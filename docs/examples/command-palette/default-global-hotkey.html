@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F01 — Default Global Hotkey (Mod+K)</title>
+  </head>
+  <body>
+    <h1>Default Global Hotkey (Mod+K)</h1>
+
+    <label>
+      <input id="hotkey-toggle" type="checkbox" checked />
+      Enable default hotkey
+    </label>
+    <label>
+      Simulated platform
+      <select id="platform">
+        <option value="auto">auto</option>
+        <option value="mac">mac</option>
+        <option value="windows">windows</option>
+        <option value="linux">linux</option>
+      </select>
+    </label>
+
+    <p>Press <kbd id="hint"></kbd> to open the command palette.</p>
+    <button id="trigger" type="button">Open command palette</button>
+    <p>Status: <output id="status">open: false</output></p>
+
+    <war-command-palette id="palette" label="Command palette">
+      <ul>
+        <li>New file</li>
+        <li>Open settings</li>
+        <li>Toggle theme</li>
+      </ul>
+    </war-command-palette>
+
+    <script type="module">
+      import {
+        WarCommandPalette,
+        formatShortcut,
+        resolvePlatform,
+      } from '@warlockcode/warui';
+
+      if (!customElements.get('war-command-palette'))
+        customElements.define('war-command-palette', WarCommandPalette);
+
+      const palette = document.getElementById('palette');
+      const select = document.getElementById('platform');
+      const hint = document.getElementById('hint');
+      const status = document.getElementById('status');
+
+      function renderHint() {
+        hint.textContent = formatShortcut(
+          'Mod+K',
+          resolvePlatform(select.value, window),
+        );
+      }
+
+      palette.addEventListener('war-open-change', (event) => {
+        status.textContent = `open: ${event.detail.open}`;
+      });
+      document.getElementById('trigger').addEventListener('click', () => {
+        palette.show().then(() => {
+          status.textContent = `open: ${palette.isOpen()}`;
+        });
+      });
+      document
+        .getElementById('hotkey-toggle')
+        .addEventListener('change', (event) => {
+          palette.hotkeys = event.target.checked ? ['Mod+K'] : [];
+        });
+      select.addEventListener('change', () => {
+        palette.platform = select.value;
+        renderHint();
+      });
+      renderHint();
+    </script>
+  </body>
+</html>

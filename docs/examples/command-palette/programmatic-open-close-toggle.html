@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F02 — Programmatic show(), close() and toggle()</title>
+  </head>
+  <body>
+    <h1>Programmatic show(), close() and toggle()</h1>
+
+    <p>
+      The opening method is named <code>show()</code> because <code>open</code>
+      is the controlled property. The palette is modal, so the same buttons are
+      repeated inside it.
+    </p>
+
+    <div>
+      <button type="button" data-method="show">show()</button>
+      <button type="button" data-method="close">close()</button>
+      <button type="button" data-method="toggle">toggle()</button>
+    </div>
+    <label>
+      <input id="await-toggle" type="checkbox" checked />
+      Await transition before logging
+    </label>
+    <label>
+      Animation duration
+      <input id="duration" type="range" min="0" max="1000" value="400" />
+      <output id="duration-value">400</output> ms
+    </label>
+    <p>isOpen(): <output id="readout">false</output></p>
+    <ol id="log" aria-live="polite"></ol>
+
+    <war-command-palette id="palette" animation-duration="400">
+      <div>
+        <button type="button" data-method="show">show()</button>
+        <button type="button" data-method="close">close()</button>
+        <button type="button" data-method="toggle">toggle()</button>
+      </div>
+    </war-command-palette>
+
+    <script type="module">
+      import { WarCommandPalette } from '@warlockcode/warui';
+
+      if (!customElements.get('war-command-palette'))
+        customElements.define('war-command-palette', WarCommandPalette);
+
+      const palette = document.getElementById('palette');
+      const logList = document.getElementById('log');
+      const readout = document.getElementById('readout');
+      const awaitToggle = document.getElementById('await-toggle');
+      const duration = document.getElementById('duration');
+
+      function log(text) {
+        const item = document.createElement('li');
+        item.textContent = `${new Date().toLocaleTimeString()} ${text}`;
+        logList.append(item);
+      }
+      function refresh() {
+        readout.textContent = String(palette.isOpen());
+      }
+
+      async function run(name) {
+        log(`${name}() called`);
+        const call = palette[name]();
+        refresh();
+        if (awaitToggle.checked) {
+          try {
+            await call;
+            log(`${name}() resolved`);
+          } catch (error) {
+            log(`${name}() rejected: ${error.message}`);
+          }
+        } else {
+          call.catch((error) => log(`${name}() rejected: ${error.message}`));
+        }
+        refresh();
+      }
+
+      for (const button of document.querySelectorAll('[data-method]'))
+        button.addEventListener('click', () => run(button.dataset.method));
+
+      palette.addEventListener('war-open-change', (event) => {
+        log(`war-open-change { open: ${event.detail.open}, reason: ${event.detail.reason} }`);
+        refresh();
+      });
+      duration.addEventListener('input', () => {
+        palette.animationDuration = Number(duration.value);
+        document.getElementById('duration-value').textContent = duration.value;
+      });
+    </script>
+  </body>
+</html>

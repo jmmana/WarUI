@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F03 — Controlled and Uncontrolled Open State</title>
+  </head>
+  <body>
+    <h1>Controlled and Uncontrolled Open State</h1>
+
+    <label>
+      Mode
+      <select id="mode">
+        <option value="controlled">controlled</option>
+        <option value="uncontrolled">uncontrolled</option>
+      </select>
+    </label>
+    <label>
+      <input id="veto" type="checkbox" />
+      Veto changes in handler
+    </label>
+    <label>
+      <input id="mirror" type="checkbox" />
+      App state: palette open
+    </label>
+
+    <p>Press Mod+K to request a change. Escape requests a close.</p>
+    <p>
+      Switching mode logs a development warning in the console; that is
+      expected.
+    </p>
+    <p>Last request: <output id="last">none</output></p>
+    <p>Visible: <output id="visible">false</output></p>
+
+    <war-command-palette id="palette">
+      <p>Palette content</p>
+    </war-command-palette>
+
+    <script type="module">
+      import { WarCommandPalette } from '@warlockcode/warui';
+
+      if (!customElements.get('war-command-palette'))
+        customElements.define('war-command-palette', WarCommandPalette);
+
+      const palette = document.getElementById('palette');
+      const mode = document.getElementById('mode');
+      const veto = document.getElementById('veto');
+      const mirror = document.getElementById('mirror');
+      const last = document.getElementById('last');
+      const visible = document.getElementById('visible');
+
+      // Controlled from the start: the app owns the state.
+      palette.open = false;
+
+      function setApp(open) {
+        mirror.checked = open;
+        if (mode.value === 'controlled') palette.open = open;
+        visible.textContent = String(open);
+      }
+
+      palette.addEventListener('war-open-change', (event) => {
+        const { open, reason } = event.detail;
+        if (mode.value === 'controlled') {
+          const vetoed = veto.checked;
+          last.textContent = `open: ${open}, reason: ${reason}${vetoed ? ' (vetoed)' : ''}`;
+          if (!vetoed) setApp(open);
+        } else {
+          last.textContent = `open: ${open}, reason: ${reason}`;
+          mirror.checked = open;
+          visible.textContent = String(open);
+        }
+      });
+
+      mirror.addEventListener('change', () => {
+        if (mode.value === 'controlled') setApp(mirror.checked);
+        else (mirror.checked ? palette.show() : palette.close());
+      });
+
+      mode.addEventListener('change', () => {
+        if (mode.value === 'controlled') palette.open = palette.isOpen();
+        else palette.open = undefined;
+      });
+    </script>
+  </body>
+</html>
