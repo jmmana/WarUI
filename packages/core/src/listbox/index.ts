@@ -1,5 +1,6 @@
 export {
   ValueModel,
+  type BeforeValueChange,
   type BlurBehavior,
   type BlurSource,
   type CommitTextResult,
@@ -12,6 +13,7 @@ export {
   type ValueChangeDetail,
   type ValueChangeReason,
   type ValueModelOptions,
+  type ValueSetOptions,
   type ValueModelProps,
 } from './value-model.js';
 export {

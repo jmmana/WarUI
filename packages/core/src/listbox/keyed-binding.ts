@@ -1,3 +1,5 @@
+import { isDevelopment } from './dev.js';
+
 /** A property name of the option, or a function that derives the key. */
 export type ValueKey<O, K> = (keyof O & string) | ((option: O) => K);
 
@@ -74,7 +76,7 @@ export class KeyedBinding<O, K = unknown> {
   }
 
   private warn(message: string): void {
-    if (this.warned.has(message)) return;
+    if (!isDevelopment() || this.warned.has(message)) return;
     this.warned.add(message);
     (this.config.onWarn ?? ((m: string) => console.warn(`[warui] ${m}`)))(
       message,

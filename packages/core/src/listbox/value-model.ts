@@ -1,9 +1,12 @@
+import { isDevelopment } from './dev.js';
+
 /** Why the committed value changed. */
-export type ValueChangeReason = 'select' | 'custom' | 'clear';
+export type ValueChangeReason =
+  'select' | 'custom' | 'clear' | 'reset' | 'exactMatch' | 'restore' | 'api';
 
 /** Why the input text changed. */
 export type InputChangeReason =
-  'input' | 'commit' | 'clear' | 'reset' | 'revert';
+  'input' | 'commit' | 'clear' | 'reset' | 'revert' | 'api';
 
 /** What "no selection" looks like to the host. `0` and `false` are real values, never empty. */
 export type EmptyValue = null | undefined | '';
@@ -28,8 +31,25 @@ export type BlurBehavior = 'revert' | 'keep' | 'commit' | 'clear';
 /** Where a blur came from. Only a real focus move out of the control applies {@link BlurBehavior}. */
 export type BlurSource = 'focus-leave' | 'window' | 'option-click';
 
-export interface ValueChangeDetail {
+export interface ValueChangeDetail<T = unknown> {
   reason: ValueChangeReason;
+  /** The value before this change, as the host sees it. */
+  previousValue: T | EmptyValue;
+  /** The committed option, for `select` and `exactMatch`. */
+  option?: T;
+}
+
+/** A pending user commit that {@link ValueModelProps.beforeValueChange} may veto. */
+export interface BeforeValueChange<T> {
+  value: T | EmptyValue;
+  previousValue: T | EmptyValue;
+  reason: ValueChangeReason;
+  preventDefault(): void;
+}
+
+export interface ValueSetOptions {
+  /** Defaults to `true`. `false` makes the change silent. */
+  emitEvent?: boolean;
 }
 
 export interface InputChangeDetail {
@@ -63,7 +83,32 @@ export interface ValueModelProps<T> {
   valueMissingMessage?: string;
   /** Resolves typed text to an existing option, used when free text exactly matches a label. */
   findOptionByLabel?: (text: string) => T | undefined;
-  onValueChange?: (value: T | EmptyValue, detail: ValueChangeDetail) => void;
+  onValueChange?: (value: T | EmptyValue, detail: ValueChangeDetail<T>) => void;
+  /**
+   * Called before a user commit (`select`, `custom`, `clear`, `exactMatch`). Call
+   * `preventDefault()` or return `false` to veto; return a promise to decide asynchronously.
+   * A promise that rejects or outlives `vetoTimeoutMs` vetoes the change.
+   */
+  beforeValueChange?: (change: BeforeValueChange<T>) => unknown;
+  /** Milliseconds an async veto may take. Defaults to 3000. */
+  vetoTimeoutMs?: number;
+  /** Form field name used by {@link ValueModel.formEntries}. */
+  name?: string;
+  /** Maps the committed value to its submitted string. */
+  serializeValue?: (value: T) => string;
+  /**
+   * Parses free text into a value. Returning `null`, or throwing, rejects the commit and calls
+   * `onParseError`. Takes precedence over `createCustomValue`.
+   */
+  parseInput?: (text: string) => T | null;
+  onParseError?: (text: string, error?: unknown) => void;
+  /** Maps a custom or parsed value to an equal existing option, using the host's options. */
+  findOptionByValue?: (candidate: T) => T | undefined;
+  /** Finds every option whose label exactly matches the (NFC-normalized) text. */
+  findOptionsByLabel?: (text: string, caseSensitive: boolean) => readonly T[];
+  /** Commits automatically when the typed text exactly matches exactly one option. */
+  commitOnExactMatch?: boolean;
+  matchCaseSensitive?: boolean;
   /** Fires after a clear that changed something. */
   onCleared?: (detail: { hadValue: boolean }) => void;
   /** Fires when {@link ValueModel.checkValidity} finds the model invalid (the `invalid` event). */
@@ -83,6 +128,14 @@ export type CommitTextResult = 'select' | 'custom' | 'none';
 
 type Listener = () => void;
 
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { then?: unknown }).then === 'function'
+  );
+}
+
 /**
  * Framework-free model for a text input bound to a committed value.
  *
@@ -97,12 +150,20 @@ export class ValueModel<T> {
   private composing = false;
   private customMessage = '';
   private validated = false;
+  private commitToken = 0;
+  private pendingTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly valueControlled: boolean;
+  private readonly textControlled: boolean;
+  private readonly defaultValueState: T | null;
   private warned = new Set<string>();
   private readonly listeners = new Set<Listener>();
 
   constructor(options: ValueModelOptions<T> = {}) {
     const { defaultValue, defaultInputValue, ...props } = options;
     this.props = props;
+    this.valueControlled = props.value !== undefined;
+    this.textControlled = props.inputValue !== undefined;
+    this.defaultValueState = this.normalize(defaultValue);
     this.ownValue = this.normalize(
       props.value !== undefined ? props.value : defaultValue,
     );
@@ -124,7 +185,7 @@ export class ValueModel<T> {
 
   /** The committed value, or `null` when empty. */
   get value(): T | null {
-    return this.props.value !== undefined
+    return this.valueControlled
       ? this.normalize(this.props.value)
       : this.ownValue;
   }
@@ -137,17 +198,15 @@ export class ValueModel<T> {
 
   /** The text shown in the input. */
   get inputValue(): string {
-    return this.props.inputValue !== undefined
-      ? this.props.inputValue
-      : this.ownText;
+    return this.textControlled ? (this.props.inputValue ?? '') : this.ownText;
   }
 
   get isValueControlled(): boolean {
-    return this.props.value !== undefined;
+    return this.valueControlled;
   }
 
   get isInputValueControlled(): boolean {
-    return this.props.inputValue !== undefined;
+    return this.textControlled;
   }
 
   /** True while the text differs from the label of the committed value. */
@@ -202,7 +261,7 @@ export class ValueModel<T> {
    */
   update(next: ValueModelProps<T>): void {
     const previousValue = this.value;
-    const wasControlled = this.isValueControlled;
+    next = this.lockModes(next);
     const previousLabel = this.labelOf(previousValue);
     const wasUncommitted = this.inputValue !== previousLabel;
     const labelChanged =
@@ -220,20 +279,18 @@ export class ValueModel<T> {
         ? previousValue !== value
         : !this.same(value, previousValue);
     if (
-      this.props.inputValue === undefined &&
+      !this.textControlled &&
       (valueChanged || (labelChanged && !wasUncommitted))
     ) {
       this.ownText = this.labelOf(value);
     }
-    // Leaving controlled mode keeps the last controlled value as the uncontrolled one.
-    if (wasControlled && !this.isValueControlled) this.ownValue = previousValue;
     this.notify();
   }
 
   /** User typing. Emits `inputValueChange` with reason `input`; never emits `valueChange`. */
   input(text: string): void {
     if (this.composing || !this.interactive) return;
-    this.setText(text, 'input');
+    this.typed(text);
   }
 
   /** Starts IME composition. Text events are withheld until {@link compositionEnd}. */
@@ -245,7 +302,7 @@ export class ValueModel<T> {
   compositionEnd(text: string): void {
     this.composing = false;
     if (!this.interactive) return;
-    this.setText(text, 'input');
+    this.typed(text);
   }
 
   /** Commits an option: one `valueChange` (if it differs) and the label as the input text. */
@@ -268,11 +325,37 @@ export class ValueModel<T> {
       this.commitValue(match, 'select');
       return 'select';
     }
-    const custom = this.props.createCustomValue
-      ? this.props.createCustomValue(text)
-      : (text as unknown as T);
+    let custom: T;
+    if (this.props.parseInput) {
+      let parsed: T | null | undefined;
+      try {
+        parsed = this.props.parseInput(text);
+      } catch (error) {
+        this.props.onParseError?.(text, error);
+        return 'none';
+      }
+      if (parsed === null || parsed === undefined) {
+        this.props.onParseError?.(text);
+        return 'none';
+      }
+      custom = parsed;
+    } else {
+      custom = this.props.createCustomValue
+        ? this.props.createCustomValue(text)
+        : (text as unknown as T);
+    }
+    const existing = this.props.findOptionByValue?.(custom);
+    if (existing !== undefined) {
+      this.commitValue(existing, 'select');
+      return 'select';
+    }
     this.commitValue(custom, 'custom');
     return 'custom';
+  }
+
+  /** Same as {@link commitText}: commits the typed text (the programmatic `commit()`). */
+  commit(): CommitTextResult {
+    return this.commitText();
   }
 
   /**
@@ -283,11 +366,12 @@ export class ValueModel<T> {
     if (!this.interactive) return false;
     const hadValue = this.value !== null;
     const hadText = this.inputValue !== '';
-    if (hadValue) this.emitValue(null, 'clear');
-    // A controlled parent may have ignored the clear; then the text reverts instead.
-    if (this.value === null) this.setText('', 'clear');
-    else this.setText(this.labelOf(this.value), 'revert');
-    if (hadValue || hadText) this.props.onCleared?.({ hadValue });
+    if (hadValue) {
+      this.commitValue(null, 'clear');
+    } else if (hadText) {
+      this.setText('', 'clear');
+      this.props.onCleared?.({ hadValue: false });
+    }
     return hadValue || hadText;
   }
 
@@ -311,21 +395,109 @@ export class ValueModel<T> {
     }
   }
 
+  /** The committed value as the host sees it (the empty value when none). */
+  getValue(): T | EmptyValue {
+    return this.outputValue;
+  }
+
   /**
-   * Programmatic value change for uncontrolled models. Silent, and allowed while read-only or
-   * disabled. In controlled mode the host owns the value, so this only warns.
+   * Programmatic value change; allowed while read-only or disabled and never vetoed. Emits
+   * `valueChange` with reason `api` unless `emitEvent` is `false`. In controlled mode the host
+   * owns the value: this only emits the event and does not change state.
    */
-  setValue(value: T | EmptyValue): void {
-    if (this.isValueControlled) {
-      this.warn(
-        'set-value-controlled',
-        'setValue() has no effect in controlled mode; update the value prop instead.',
-      );
+  setValue(value: T | EmptyValue, options: ValueSetOptions = {}): void {
+    const emit = options.emitEvent !== false;
+    const next = this.normalize(value);
+    if (this.valueControlled) {
+      if (emit) this.emitValue(next, 'api');
+      else
+        this.warn(
+          'set-value-controlled',
+          'setValue() with emitEvent=false has no effect in controlled mode; update the value prop instead.',
+        );
       return;
     }
-    this.ownValue = this.normalize(value);
-    this.ownText = this.labelOf(this.ownValue);
+    const current = this.value;
+    const differs =
+      next === null || current === null
+        ? next !== current
+        : !this.same(next, current);
+    if (emit && differs) this.emitValue(next, 'api');
+    this.ownValue = next;
+    if (!this.textControlled) {
+      const label = this.labelOf(next);
+      if (emit) this.setText(label, 'api');
+      else this.ownText = label;
+    }
     this.notify();
+  }
+
+  /**
+   * Programmatic text change. Emits `inputValueChange` with reason `api` unless `emitEvent` is
+   * `false`. Does not run auto-commit.
+   */
+  setInputValue(text: string, options: ValueSetOptions = {}): void {
+    if (options.emitEvent !== false) {
+      this.setText(text, 'api');
+    } else if (!this.textControlled) {
+      this.ownText = text;
+      this.notify();
+    }
+  }
+
+  /**
+   * Form reset: restores `defaultValue` (or the empty value), discards pending text and clears
+   * the validation state. In controlled mode the host receives `valueChange` with reason
+   * `reset`. A vetoable commit in flight is cancelled.
+   */
+  reset(): void {
+    this.cancelPending();
+    const target = this.defaultValueState;
+    const current = this.value;
+    const differs =
+      target === null || current === null
+        ? target !== current
+        : !this.same(target, current);
+    if (differs) this.emitValue(target, 'reset');
+    this.setText(this.labelOf(this.value), 'reset');
+    this.validated = false;
+    this.notify();
+  }
+
+  /** The string submitted for the committed value: `''` when empty. */
+  get formValue(): string {
+    const value = this.value;
+    if (value === null) return '';
+    const serialize = this.props.serializeValue;
+    if (!serialize) {
+      if (typeof value === 'object' || typeof value === 'function') {
+        this.warn(
+          'serialize-object',
+          'Object values need serializeValue; the option label was submitted instead.',
+        );
+        return this.labelOf(value);
+      }
+      return String(value);
+    }
+    const serialized: unknown = serialize(value);
+    if (typeof serialized === 'string') return serialized;
+    this.warn(
+      'serialize-type',
+      'serializeValue returned a non-string value; coerced with String().',
+    );
+    if (serialized === null || serialized === undefined) return '';
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string
+    return String(serialized);
+  }
+
+  /**
+   * The entries this control contributes to `FormData`: `[name, formValue]`. Nothing when it has
+   * no name or is disabled; read-only controls are submitted.
+   */
+  formEntries(): [string, string][] {
+    const { name, disabled } = this.props;
+    if (!name || disabled) return [];
+    return [[name, this.formValue]];
   }
 
   /** True when the option equals the committed value according to `compareWith`. */
@@ -424,27 +596,170 @@ export class ValueModel<T> {
     this.setText(this.labelOf(this.value), 'revert');
   }
 
-  private commitValue(next: T, reason: ValueChangeReason): void {
+  private commitValue(
+    next: T | null,
+    reason: ValueChangeReason,
+    option?: T,
+  ): void {
+    this.cancelPending();
     const current = this.value;
-    if (current === null || !this.same(next, current)) {
-      this.emitValue(next, reason);
+    const changes =
+      next === null || current === null
+        ? next !== current
+        : !this.same(next, current);
+    if (!changes) {
+      this.finishCommit(next);
+      return;
     }
-    // In controlled mode the parent may have applied, or ignored, the change by now.
-    const applied = this.value !== null && this.same(next, this.value);
-    this.setText(this.labelOf(this.value), applied ? 'commit' : 'revert');
+    const gate = this.props.beforeValueChange;
+    if (!gate) {
+      this.applyCommit(next, reason, option);
+      return;
+    }
+    const token = ++this.commitToken;
+    let canceled = false;
+    let result: unknown;
+    try {
+      result = gate({
+        value: next === null ? this.emptyOutput() : next,
+        previousValue: this.outputValue,
+        reason,
+        preventDefault: () => {
+          canceled = true;
+        },
+      });
+    } catch {
+      this.warn(
+        'veto-throw',
+        'beforeValueChange threw an error; the change was cancelled.',
+      );
+      this.revert();
+      return;
+    }
+    const decide = (vetoed: boolean): void => {
+      if (token !== this.commitToken) return;
+      if (vetoed || canceled) this.revert();
+      else this.applyCommit(next, reason, option);
+    };
+    if (isPromiseLike(result)) {
+      this.pendingTimer = setTimeout(() => {
+        this.warn(
+          'veto-timeout',
+          'beforeValueChange did not settle in time; the change was cancelled.',
+        );
+        decide(true);
+      }, this.props.vetoTimeoutMs ?? 3000);
+      result.then(
+        (resolved) => {
+          clearTimeout(this.pendingTimer);
+          decide(resolved === false);
+        },
+        () => {
+          clearTimeout(this.pendingTimer);
+          this.warn(
+            'veto-reject',
+            'beforeValueChange rejected; the change was cancelled.',
+          );
+          decide(true);
+        },
+      );
+    } else {
+      decide(result === false);
+    }
   }
 
-  private emitValue(value: T | null, reason: ValueChangeReason): void {
-    if (!this.isValueControlled) this.ownValue = value;
-    this.notify();
-    this.props.onValueChange?.(value === null ? this.emptyOutput() : value, {
+  private applyCommit(
+    next: T | null,
+    reason: ValueChangeReason,
+    option?: T,
+  ): void {
+    this.emitValue(
+      next,
       reason,
-    });
+      reason === 'select' || reason === 'exactMatch'
+        ? (option ?? next ?? undefined)
+        : undefined,
+    );
+    this.finishCommit(next);
+    if (reason === 'clear') this.props.onCleared?.({ hadValue: true });
+  }
+
+  /** In controlled mode the parent may have applied, or ignored, the change by now. */
+  private finishCommit(next: T | null): void {
+    const value = this.value;
+    const applied =
+      next === null ? value === null : value !== null && this.same(next, value);
+    const reason = applied ? (next === null ? 'clear' : 'commit') : 'revert';
+    this.setText(this.labelOf(value), reason);
+  }
+
+  private cancelPending(): void {
+    this.commitToken++;
+    clearTimeout(this.pendingTimer);
+  }
+
+  private emitValue(
+    value: T | null,
+    reason: ValueChangeReason,
+    option?: T,
+  ): void {
+    const previousValue = this.outputValue;
+    if (!this.valueControlled) this.ownValue = value;
+    this.notify();
+    const detail: ValueChangeDetail<T> = { reason, previousValue };
+    if (option !== undefined) detail.option = option;
+    this.props.onValueChange?.(
+      value === null ? this.emptyOutput() : value,
+      detail,
+    );
+  }
+
+  private typed(text: string): void {
+    this.setText(text, 'input');
+    this.autoCommit(text);
+  }
+
+  /** Commits when the text exactly matches exactly one option (NFC-normalized). */
+  private autoCommit(raw: string): void {
+    const { commitOnExactMatch, findOptionsByLabel } = this.props;
+    if (!commitOnExactMatch || !findOptionsByLabel) return;
+    const text = raw.normalize('NFC');
+    if (text.trim() === '') return;
+    const matches = findOptionsByLabel(
+      text,
+      this.props.matchCaseSensitive === true,
+    );
+    const match = matches.length === 1 ? matches[0] : undefined;
+    if (match === undefined) return;
+    const current = this.value;
+    if (current !== null && this.same(match, current)) return;
+    this.commitValue(match, 'exactMatch', match);
+  }
+
+  /**
+   * A controlled or uncontrolled mode is fixed at construction. Trying to switch it warns once
+   * per instance and the offending prop is ignored.
+   */
+  private lockModes(next: ValueModelProps<T>): ValueModelProps<T> {
+    const switchedValue =
+      'value' in next && (next.value !== undefined) !== this.valueControlled;
+    const switchedText =
+      'inputValue' in next &&
+      (next.inputValue !== undefined) !== this.textControlled;
+    if (!switchedValue && !switchedText) return next;
+    this.warn(
+      'mode-switch',
+      'A value or inputValue prop switched between controlled and uncontrolled; the initial mode is kept and the change ignored.',
+    );
+    const copy = { ...next };
+    if (switchedValue) delete copy.value;
+    if (switchedText) delete copy.inputValue;
+    return copy;
   }
 
   private setText(text: string, reason: InputChangeReason): void {
     if (text === this.inputValue) return;
-    if (this.props.inputValue === undefined) this.ownText = text;
+    if (!this.textControlled) this.ownText = text;
     this.notify();
     this.props.onInputValueChange?.(text, { reason });
   }
@@ -476,7 +791,7 @@ export class ValueModel<T> {
   }
 
   private warn(key: string, message: string): void {
-    if (this.warned.has(key)) return;
+    if (!isDevelopment() || this.warned.has(key)) return;
     this.warned.add(key);
     (this.props.onWarn ?? ((m: string) => console.warn(`[warui] ${m}`)))(
       message,

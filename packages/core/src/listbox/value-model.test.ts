@@ -111,14 +111,6 @@ describe('A01-F02 controlled value', () => {
     expect(model.inputValue).toBe('Banana');
   });
 
-  test('leaving controlled mode keeps the last value', () => {
-    const { model } = setup({ value: 'Apple' });
-    model.update({ value: 'Banana' });
-    model.update({ value: undefined });
-    expect(model.isValueControlled).toBe(false);
-    expect(model.value).toBe('Banana');
-  });
-
   test('handles rapid successive external updates', () => {
     const { model } = setup({ value: 'a' });
     for (const v of ['b', 'c', 'd']) model.update({ value: v });
@@ -746,12 +738,12 @@ describe('A01-F15 read-only and disabled', () => {
     },
   );
 
-  test('programmatic setValue still works, silently', () => {
+  test('programmatic setValue still works while read-only', () => {
     const { model, values, texts } = setup({
       defaultValue: 'A',
       readOnly: true,
     });
-    model.setValue('B');
+    model.setValue('B', { emitEvent: false });
     expect(model.value).toBe('B');
     expect(model.inputValue).toBe('B');
     expect(values).toEqual([]);
@@ -764,13 +756,6 @@ describe('A01-F15 read-only and disabled', () => {
     model.update({ disabled: true });
     model.input('xy');
     expect(model.inputValue).toBe('x');
-  });
-
-  test('setValue in controlled mode only warns', () => {
-    const { model, warnings } = setup({ value: 'A' });
-    model.setValue('B');
-    expect(model.value).toBe('A');
-    expect(warnings).toHaveLength(1);
   });
 });
 
@@ -847,5 +832,555 @@ describe('A01-F16 required and validity', () => {
       setup({ required: true, defaultValue: 812 as unknown as string }).model
         .validity.valid,
     ).toBe(true);
+  });
+});
+
+describe('A01-F17 form serialization', () => {
+  test('maps the name to serializeValue(value)', () => {
+    const { model } = setup<City>({
+      name: 'city',
+      defaultValue: paris,
+      serializeValue: (c) => String(c.id),
+    });
+    expect(model.formEntries()).toEqual([['city', '1']]);
+  });
+
+  test('an empty value serializes to an empty string', () => {
+    const { model } = setup({ name: 'city' });
+    expect(model.formEntries()).toEqual([['city', '']]);
+  });
+
+  test('primitives submit their string form; objects fall back to the label with a warning', () => {
+    expect(setup<number>({ name: 'n', defaultValue: 0 }).model.formValue).toBe(
+      '0',
+    );
+    const { model, warnings } = setup<City>({
+      name: 'city',
+      defaultValue: paris,
+      getOptionLabel: (c) => c.name,
+    });
+    expect(model.formValue).toBe('Paris');
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('a non-string serializeValue result is coerced with a warning', () => {
+    const { model, warnings } = setup<City>({
+      name: 'c',
+      defaultValue: paris,
+      serializeValue: ((c: City) => c.id) as unknown as (c: City) => string,
+    });
+    expect(model.formValue).toBe('1');
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('disabled and nameless controls submit nothing; read-only submits; names can change', () => {
+    expect(
+      setup({
+        defaultValue: 'x',
+        disabled: true,
+        name: 'f',
+      }).model.formEntries(),
+    ).toEqual([]);
+    expect(setup({ defaultValue: 'x' }).model.formEntries()).toEqual([]);
+    const ro = setup({ defaultValue: 'x', readOnly: true, name: 'f' }).model;
+    expect(ro.formEntries()).toEqual([['f', 'x']]);
+    ro.update({ name: 'g' });
+    expect(ro.formEntries()).toEqual([['g', 'x']]);
+  });
+
+  test('uncommitted text is never submitted', () => {
+    const { model } = setup({ name: 'f', defaultValue: 'Oslo' });
+    model.input('Os');
+    expect(model.formValue).toBe('Oslo');
+  });
+});
+
+describe('A01-F18 form reset', () => {
+  test('restores defaultValue, clears pending text and validity state', () => {
+    const { model, values, texts } = setup({
+      defaultValue: 'Oslo',
+      required: true,
+    });
+    model.input('Be');
+    model.select('Bergen');
+    model.clear();
+    model.checkValidity();
+    expect(model.invalid).toBe(true);
+    values.length = 0;
+    texts.length = 0;
+    model.reset();
+    expect(model.value).toBe('Oslo');
+    expect(model.inputValue).toBe('Oslo');
+    expect(model.invalid).toBe(false);
+    expect(values).toEqual([['Oslo', 'reset']]);
+    expect(texts).toEqual([['Oslo', 'reset']]);
+  });
+
+  test('without a default it restores the empty value', () => {
+    const { model } = setup();
+    model.select('A');
+    model.reset();
+    expect(model.value).toBeNull();
+    expect(model.inputValue).toBe('');
+  });
+
+  test('discards typed text even when the value is unchanged', () => {
+    const { model, values } = setup({ defaultValue: 'Oslo' });
+    model.input('xyz');
+    model.reset();
+    expect(model.inputValue).toBe('Oslo');
+    expect(values).toEqual([]);
+  });
+
+  test('a controlled host receives the reset and keeps ownership', () => {
+    const { model, values } = setup({ value: 'Bergen', defaultValue: 'Oslo' });
+    model.reset();
+    expect(values).toEqual([['Oslo', 'reset']]);
+    expect(model.value).toBe('Bergen');
+  });
+
+  test('cancels an in-flight async veto', async () => {
+    let allow!: (v: unknown) => void;
+    const { model, values } = setup({
+      beforeValueChange: () => new Promise((r) => (allow = r)),
+    });
+    model.select('A');
+    model.reset();
+    allow(true);
+    await Promise.resolve();
+    expect(values).toEqual([]);
+    expect(model.value).toBeNull();
+  });
+});
+
+describe('A01-F19 programmatic API', () => {
+  test('setValue emits reason api and sets the text', () => {
+    const { model, values, texts } = setup();
+    model.setValue('Rome');
+    expect(model.getValue()).toBe('Rome');
+    expect(values).toEqual([['Rome', 'api']]);
+    expect(texts).toEqual([['Rome', 'api']]);
+  });
+
+  test('emitEvent false is silent', () => {
+    const { model, values, texts } = setup();
+    model.setValue('Rome', { emitEvent: false });
+    model.setInputValue('Ro', { emitEvent: false });
+    expect(model.inputValue).toBe('Ro');
+    expect(values).toEqual([]);
+    expect(texts).toEqual([]);
+  });
+
+  test('in controlled mode setValue only emits and does not mutate', () => {
+    const { model, values, warnings } = setup({ value: 'A' });
+    model.setValue('B');
+    expect(values).toEqual([['B', 'api']]);
+    expect(model.value).toBe('A');
+    model.setValue('C', { emitEvent: false });
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('setValue with a value that is not in any option list is kept', () => {
+    const { model } = setup();
+    model.setValue('Atlantis');
+    expect(model.inputValue).toBe('Atlantis');
+  });
+
+  test('setInputValue emits reason api; commit() commits the text; setValue(null) empties', () => {
+    const { model, values, texts } = setup({ allowCustomValue: true });
+    model.setInputValue('Mango');
+    expect(texts).toEqual([['Mango', 'api']]);
+    expect(model.commit()).toBe('custom');
+    expect(values).toEqual([['Mango', 'custom']]);
+    model.setValue(null);
+    expect(model.getValue()).toBeNull();
+  });
+
+  test('setValue to the same value emits nothing', () => {
+    const { model, values } = setup({ defaultValue: 'A' });
+    model.setValue('A');
+    expect(values).toEqual([]);
+  });
+});
+
+describe('A01-F20 change details', () => {
+  test('carries reason, previousValue and the selected option', () => {
+    const details: unknown[] = [];
+    const model = new ValueModel<City>({
+      defaultValue: paris,
+      getOptionLabel: (c) => c.name,
+      onValueChange: (_v, detail) => details.push(detail),
+    });
+    model.select(berlin);
+    model.clear();
+    expect(details).toEqual([
+      { reason: 'select', previousValue: paris, option: berlin },
+      { reason: 'clear', previousValue: berlin },
+    ]);
+  });
+
+  test('previousValue is the empty value configured by the host', () => {
+    const details: unknown[] = [];
+    const model = new ValueModel<string>({
+      emptyValue: '',
+      onValueChange: (_v, d) => details.push(d),
+    });
+    model.select('a');
+    expect(details).toEqual([
+      { reason: 'select', previousValue: '', option: 'a' },
+    ]);
+  });
+
+  test('every documented reason is reachable', () => {
+    const reasons = new Set<string>();
+    const make = (extra: ValueModelOptions<string> = {}) =>
+      new ValueModel<string>({
+        defaultValue: 'x',
+        onValueChange: (_v, d) => reasons.add(d.reason),
+        ...extra,
+      });
+    make().select('a');
+    make().clear();
+    const resettable = make();
+    resettable.select('a');
+    resettable.reset();
+    make().setValue('z');
+    const free = make({ allowCustomValue: true });
+    free.input('new');
+    free.commitText();
+    make({
+      commitOnExactMatch: true,
+      findOptionsByLabel: (t) => (t === 'ok' ? ['ok'] : []),
+    }).input('ok');
+    expect([...reasons].sort()).toEqual([
+      'api',
+      'clear',
+      'custom',
+      'exactMatch',
+      'reset',
+      'select',
+    ]);
+  });
+});
+
+describe('A01-F21 cancelable change', () => {
+  test('preventDefault vetoes: no valueChange and the text reverts', () => {
+    const { model, values, texts } = setup({
+      defaultValue: 'Oslo',
+      beforeValueChange: (change) => change.preventDefault(),
+    });
+    model.input('Be');
+    model.select('Bergen');
+    expect(values).toEqual([]);
+    expect(model.value).toBe('Oslo');
+    expect(texts.at(-1)).toEqual(['Oslo', 'revert']);
+  });
+
+  test('returning false also vetoes; returning anything else allows', () => {
+    const allowed = setup({ beforeValueChange: () => true });
+    allowed.model.select('a');
+    expect(allowed.values).toEqual([['a', 'select']]);
+    const denied = setup({ beforeValueChange: () => false });
+    denied.model.select('a');
+    expect(denied.values).toEqual([]);
+  });
+
+  test('the hook sees value, previousValue and reason', () => {
+    const seen: unknown[] = [];
+    const { model } = setup({
+      defaultValue: 'a',
+      beforeValueChange: (c) =>
+        seen.push({ v: c.value, p: c.previousValue, r: c.reason }),
+    });
+    model.select('b');
+    model.clear();
+    expect(seen).toEqual([
+      { v: 'b', p: 'a', r: 'select' },
+      { v: null, p: 'b', r: 'clear' },
+    ]);
+  });
+
+  test('an async veto resolving true applies, false cancels', async () => {
+    const yes = setup({ beforeValueChange: () => Promise.resolve(true) });
+    yes.model.select('a');
+    expect(yes.values).toEqual([]);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(yes.values).toEqual([['a', 'select']]);
+    const no = setup({ beforeValueChange: () => Promise.resolve(false) });
+    no.model.select('a');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(no.values).toEqual([]);
+  });
+
+  test('a rejecting promise cancels with a warning', async () => {
+    const { model, values, warnings } = setup({
+      beforeValueChange: () => Promise.reject(new Error('no')),
+    });
+    model.select('a');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(values).toEqual([]);
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('a promise that never settles is cancelled after the timeout', () => {
+    vi.useFakeTimers();
+    try {
+      const { model, values, warnings } = setup({
+        vetoTimeoutMs: 100,
+        beforeValueChange: () => new Promise(() => {}),
+      });
+      model.select('a');
+      vi.advanceTimersByTime(101);
+      expect(values).toEqual([]);
+      expect(warnings).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('a newer commit supersedes a pending async veto', async () => {
+    const resolvers: ((v: unknown) => void)[] = [];
+    const { model, values } = setup({
+      beforeValueChange: () => new Promise((r) => resolvers.push(r)),
+    });
+    model.select('a');
+    model.select('b');
+    resolvers[0]?.(true);
+    resolvers[1]?.(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(values).toEqual([['b', 'select']]);
+  });
+
+  test('a throwing hook cancels the change with a warning', () => {
+    const { model, values, warnings } = setup({
+      beforeValueChange: () => {
+        throw new Error('x');
+      },
+    });
+    model.select('a');
+    expect(values).toEqual([]);
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('a veto during blur commit reverts the text', () => {
+    const { model, values } = setup({
+      defaultValue: 'Oslo',
+      allowCustomValue: true,
+      blurBehavior: 'commit',
+      beforeValueChange: (c) => c.preventDefault(),
+    });
+    model.input('Be');
+    model.blur();
+    expect(values).toEqual([]);
+    expect(model.inputValue).toBe('Oslo');
+  });
+
+  test('programmatic and reset changes are not vetoable', () => {
+    const { model, values } = setup({
+      defaultValue: 'a',
+      beforeValueChange: (c) => c.preventDefault(),
+    });
+    model.setValue('b');
+    model.reset();
+    expect(values).toEqual([
+      ['b', 'api'],
+      ['a', 'reset'],
+    ]);
+  });
+
+  test('clearing can be vetoed too', () => {
+    const { model, values } = setup({
+      defaultValue: 'a',
+      beforeValueChange: (c) => c.preventDefault(),
+    });
+    model.clear();
+    expect(values).toEqual([]);
+    expect(model.value).toBe('a');
+  });
+});
+
+describe('A01-F22 free-text parsing', () => {
+  const parseInput = (text: string) =>
+    /^\d+$/.test(text) ? Number(text) : null;
+
+  test('the committed custom value equals parseInput(text)', () => {
+    const { model, values } = setup<number>({
+      allowCustomValue: true,
+      parseInput,
+    });
+    model.input(' 42 ');
+    expect(model.commitText()).toBe('custom');
+    expect(values).toEqual([[42, 'custom']]);
+    expect(model.inputValue).toBe('42');
+  });
+
+  test('null rejects the commit and reports a parse error', () => {
+    const errors: [string, unknown][] = [];
+    const { model, values } = setup<number>({
+      allowCustomValue: true,
+      parseInput,
+      onParseError: (text, error) => errors.push([text, error]),
+    });
+    model.input('abc');
+    expect(model.commitText()).toBe('none');
+    expect(values).toEqual([]);
+    expect(errors).toEqual([['abc', undefined]]);
+    expect(model.inputValue).toBe('abc');
+  });
+
+  test('a throwing parser is contained and reported', () => {
+    const boom = new Error('bad');
+    const errors: unknown[] = [];
+    const { model } = setup<number>({
+      allowCustomValue: true,
+      parseInput: () => {
+        throw boom;
+      },
+      onParseError: (_t, e) => errors.push(e),
+    });
+    model.input('1');
+    expect(model.commitText()).toBe('none');
+    expect(errors).toEqual([boom]);
+  });
+
+  test('a parse result equal to an existing option resolves to that option', () => {
+    const existing = { id: 1, name: 'Paris' };
+    const { model, values } = setup<City>({
+      allowCustomValue: true,
+      getOptionLabel: (c) => c.name,
+      parseInput: (t) => ({ id: 1, name: t }),
+      findOptionByValue: (c) => (c.id === 1 ? existing : undefined),
+    });
+    model.input('Paree');
+    expect(model.commitText()).toBe('select');
+    expect(values[0]?.[0]).toBe(existing);
+    expect(model.inputValue).toBe('Paris');
+  });
+
+  test('a failed parse on blur commit reverts the text', () => {
+    const { model } = setup<number>({
+      defaultValue: 7,
+      allowCustomValue: true,
+      blurBehavior: 'commit',
+      parseInput,
+    });
+    model.input('abc');
+    model.blur();
+    expect(model.inputValue).toBe('7');
+  });
+});
+
+describe('A01-F23 auto-commit on exact match', () => {
+  const labels = ['Paris', 'Pari\u0073', 'paris', 'Zürich', 'Bern', 'Bern'];
+  const find = (text: string, caseSensitive: boolean) =>
+    labels.filter((label) =>
+      caseSensitive
+        ? label.normalize('NFC') === text
+        : label.normalize('NFC').toLowerCase() === text.toLowerCase(),
+    );
+  const options = { commitOnExactMatch: true, findOptionsByLabel: find };
+
+  test('commits a unique exact match with reason exactMatch', () => {
+    const { model, values, texts } = setup(options);
+    model.input('Zürich');
+    expect(values).toEqual([['Zürich', 'exactMatch']]);
+    expect(texts.map((t) => t[1])).toEqual(['input']);
+    expect(model.inputValue).toBe('Zürich');
+  });
+
+  test('ambiguous matches do not commit', () => {
+    const { model, values } = setup(options);
+    model.input('Bern');
+    expect(values).toEqual([]);
+  });
+
+  test('case-insensitive matching is ambiguous here; case-sensitive resolves', () => {
+    const insensitive = setup(options);
+    insensitive.model.input('PARIS');
+    expect(insensitive.values).toEqual([]);
+    const sensitive = setup({ ...options, matchCaseSensitive: true });
+    sensitive.model.input('paris');
+    expect(sensitive.values).toEqual([['paris', 'exactMatch']]);
+  });
+
+  test('applies NFC normalization before comparing', () => {
+    const { model, values } = setup(options);
+    model.input('Zu\u0308rich');
+    expect(values).toEqual([['Zürich', 'exactMatch']]);
+  });
+
+  test('does not commit blank text, an already committed value, or while composing', () => {
+    const { model, values } = setup({ ...options, defaultValue: 'Zürich' });
+    model.input('   ');
+    model.input('Zürich');
+    model.compositionStart();
+    model.input('Zürich');
+    expect(values).toEqual([]);
+  });
+
+  test('commits after IME composition ends', () => {
+    const { model, values } = setup(options);
+    model.compositionStart();
+    model.compositionEnd('Zürich');
+    expect(values).toEqual([['Zürich', 'exactMatch']]);
+  });
+
+  test('is off by default', () => {
+    const { model, values } = setup({ findOptionsByLabel: find });
+    model.input('Zürich');
+    expect(values).toEqual([]);
+  });
+});
+
+describe('A01-F24 mode diagnostics', () => {
+  test('the mode is locked and a switch warns exactly once per instance', () => {
+    const { model, warnings } = setup({ value: 'A' });
+    model.update({ value: undefined });
+    model.update({ value: undefined });
+    expect(model.isValueControlled).toBe(true);
+    expect(model.value).toBe('A');
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('an uncontrolled instance ignores a late value prop', () => {
+    const { model, warnings } = setup({ defaultValue: 'A' });
+    model.update({ value: 'B' });
+    expect(model.isValueControlled).toBe(false);
+    expect(model.value).toBe('A');
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('inputValue modes are locked the same way', () => {
+    const { model, warnings } = setup();
+    model.update({ inputValue: 'x' });
+    expect(model.isInputValueControlled).toBe(false);
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('null is a valid controlled value and never a switch', () => {
+    const { model, warnings } = setup({ value: 'A' });
+    model.update({ value: null });
+    expect(model.value).toBeNull();
+    expect(warnings).toEqual([]);
+  });
+
+  test('no warnings are produced in production builds', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      const { model, warnings } = setup({ value: 'A', emptyValue: undefined });
+      model.update({ value: undefined });
+      expect(warnings).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('emptyValue undefined in controlled mode warns at construction', () => {
+    expect(setup({ value: 'A', emptyValue: undefined }).warnings).toHaveLength(
+      1,
+    );
   });
 });
