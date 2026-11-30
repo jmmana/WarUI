@@ -22,3 +22,15 @@ export type {
   SubscribeOptions,
   Unsubscribe,
 } from './grid/state.js';
+export {
+  rowModelStages,
+  type GridPipeline,
+  type GridRowModel,
+  type RowModelStage,
+} from './grid/pipeline.js';
+export { DuplicateRowIdError, type RowNode } from './grid/identity.js';
+export type {
+  GridEventMap,
+  GridListener,
+  ListenerOptions,
+} from './grid/events.js';
