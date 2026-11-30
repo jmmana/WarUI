@@ -23,15 +23,23 @@ WarUI is an open-source initiative by **WarlockCode** to build powerful, accessi
 
 **137 planned components across 12 families.** [Canonical component catalog](docs/planning/component-catalog.md) · [Milestone roadmap](docs/planning/milestones.md). Registration of the full backlog is in progress.
 
-| Family | Planned components | Vision |
-|---|---|---|
-| Data | **WarGrid**, WarTreeGrid, WarPivot, WarQueryBuilder, WarDataList | Explore, filter, edit, group and analyze data |
-| Inputs | **WarComboBox**, **WarCheckbox**, WarMultiSelect, WarAutocomplete, WarDatePicker, WarNumericInput | Accessible, powerful forms and selection |
-| Media | **WarImageViewer**, WarImageComparer, WarImageEditor, WarPDFViewer, WarDocumentViewer, WarFileUploader | Navigate, annotate and compare media |
-| Visualization | WarCharts, WarHeatmap, WarKPI, WarNetworkGraph, WarTimeline, WarGantt | Explain complex data visually |
-| Productivity | WarWorkflow, WarFormBuilder, WarRuleBuilder, WarKanban, WarDiagram, WarDashboard, WarScheduler, WarFileManager | Build sophisticated enterprise experiences |
+| Milestone | Family | Components | Epic range |
+|---|---|---:|---|
+| M00 | Architecture & Engineering Foundation | 0 | Shared governance and architecture |
+| M01 | Data & Grids | 10 | EPIC-CMP-001 – EPIC-CMP-010 |
+| M02 | Buttons & Triggers | 9 | EPIC-CMP-011 – EPIC-CMP-019 |
+| M03 | Form Inputs | 16 | EPIC-CMP-020 – EPIC-CMP-035 |
+| M04 | Selection & Pickers | 12 | EPIC-CMP-036 – EPIC-CMP-047 |
+| M05 | Date & Time | 8 | EPIC-CMP-048 – EPIC-CMP-055 |
+| M06 | Navigation | 13 | EPIC-CMP-056 – EPIC-CMP-068 |
+| M07 | Layout & Surfaces | 12 | EPIC-CMP-069 – EPIC-CMP-080 |
+| M08 | Overlays & Dialogs | 10 | EPIC-CMP-081 – EPIC-CMP-090 |
+| M09 | Feedback & Indicators | 11 | EPIC-CMP-091 – EPIC-CMP-101 |
+| M10 | Charts & Data Viz | 16 | EPIC-CMP-102 – EPIC-CMP-117 |
+| M11 | Enterprise Productivity | 10 | EPIC-CMP-118 – EPIC-CMP-127 |
+| M12 | Media & Documents | 10 | EPIC-CMP-128 – EPIC-CMP-137 |
 
-Bold names and WarQueryBuilder identify the initial proposed portfolio; other components are future candidates, not release commitments.
+Each family has its own milestone. Components may be delivered incrementally; milestone numbering identifies families, not a mandatory sequential release order. M00 architecture and engineering readiness is a prerequisite for all product implementation.
 
 ## WarGrid — our flagship
 

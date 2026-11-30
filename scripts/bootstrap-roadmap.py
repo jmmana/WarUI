@@ -70,7 +70,9 @@ def main():
         if not issue:return
         current=issue.get("milestone")
         payload={}
-        if current and current["number"]!=milestone["number"]:
+        if current and current["number"]!=milestone["number"] and current["title"] in PLAN.get("previous_milestone_titles", []):
+            payload["milestone"]=milestone["number"]
+        elif current and current["number"]!=milestone["number"]:
             conflicts.append(f"#{issue['number']} has milestone {current['title']}; expected {milestone['title']}")
         elif not current:
             payload["milestone"]=milestone["number"]
