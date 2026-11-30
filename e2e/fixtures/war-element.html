@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="/packages/themes/dist/tokens.css" />
+    <title>WarElement form fixture</title>
+    <script
+      type="module"
+      src="/packages/components/fixtures/war-element.ts"
+    ></script>
+  </head>
+  <body>
+    <form>
+      <label for="war-entry">Fixture value</label>
+      <fieldset>
+        <war-form-fixture
+          id="war-entry"
+          name="entry"
+          value="initial"
+        ></war-form-fixture>
+      </fieldset>
+      <button type="submit">Submit</button>
+      <button type="reset">Reset</button>
+    </form>
+    <output aria-label="Submitted value"></output>
+  </body>
+</html>

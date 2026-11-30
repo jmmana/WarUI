@@ -1,0 +1,59 @@
+import { css, LitElement } from 'lit';
+
+export abstract class WarElement extends LitElement {
+  static override styles = css`
+    :host {
+      box-sizing: border-box;
+      color: var(--war-color-on-surface);
+      font-family: var(--war-font-family);
+      line-height: var(--war-line-height-normal);
+    }
+    *,
+    *::before,
+    *::after {
+      box-sizing: inherit;
+    }
+  `;
+
+  protected readonly disposables = new Set<() => void>();
+
+  /** Returns the current CSS direction, including the inherited direction. */
+  protected get direction(): 'ltr' | 'rtl' {
+    return this.ownerDocument.defaultView?.getComputedStyle(this).direction ===
+      'rtl'
+      ? 'rtl'
+      : 'ltr';
+  }
+
+  /** Dispatches a typed, composed event that bubbles outside the shadow root. */
+  protected emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    return this.dispatchEvent(
+      new CustomEvent<T>(`war-${name}`, {
+        detail,
+        bubbles: true,
+        composed: true,
+        cancelable: options.cancelable ?? false,
+      }),
+    );
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    const cleanups = [...this.disposables];
+    this.disposables.clear();
+    const failures: unknown[] = [];
+    for (const dispose of cleanups) {
+      try {
+        dispose();
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length)
+      throw new AggregateError(failures, 'WarUI cleanup failed');
+  }
+}
