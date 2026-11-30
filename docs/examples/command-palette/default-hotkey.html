@@ -1,0 +1,54 @@
+<!-- COMM-A01-F01: Default Global Hotkey (Mod+K). Live example. -->
+<p>
+  Press <kbd id="hint"></kbd> to open the command palette.
+  <button id="open" type="button">Open command palette</button>
+</p>
+<p id="status" role="status">open: false</p>
+<label><input id="enabled" type="checkbox" checked /> Enable default hotkey</label>
+<label>
+  Simulated platform
+  <select id="platform">
+    <option value="auto">auto</option>
+    <option value="mac">mac</option>
+    <option value="windows">windows</option>
+    <option value="linux">linux</option>
+  </select>
+</label>
+
+<war-command-palette id="palette" label="Command palette">
+  <ul>
+    <li><button type="button">Go to settings</button></li>
+    <li><button type="button">Toggle theme</button></li>
+  </ul>
+</war-command-palette>
+
+<script type="module">
+  import { WarCommandPalette, defineWarElement } from '@warlockcode/warui';
+
+  defineWarElement('command-palette', WarCommandPalette);
+
+  const palette = document.getElementById('palette');
+  const status = document.getElementById('status');
+  const hint = document.getElementById('hint');
+  const enabled = document.getElementById('enabled');
+  const platform = document.getElementById('platform');
+
+  function isApple() {
+    const value = palette.platform || navigator.platform;
+    return /mac|iphone|ipad|ipod/i.test(value);
+  }
+
+  function refresh() {
+    palette.hotkeys = enabled.checked ? ['Mod+K'] : [];
+    palette.platform = platform.value === 'auto' ? '' : platform.value;
+    hint.textContent = isApple() ? '⌘ K' : 'Ctrl K';
+  }
+
+  enabled.addEventListener('change', refresh);
+  platform.addEventListener('change', refresh);
+  document.getElementById('open').addEventListener('click', () => palette.show());
+  palette.addEventListener('war-open-change', (event) => {
+    status.textContent = `open: ${event.detail.open}`;
+  });
+  refresh();
+</script>

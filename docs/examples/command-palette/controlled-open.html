@@ -1,0 +1,59 @@
+<!-- COMM-A01-F03: Controlled and uncontrolled open state. Live example. -->
+<label>
+  Mode
+  <select id="mode">
+    <option value="uncontrolled">uncontrolled</option>
+    <option value="controlled">controlled</option>
+  </select>
+</label>
+<label><input id="veto" type="checkbox" /> Veto changes in handler</label>
+<label><input id="external" type="checkbox" /> Palette open (external state)</label>
+<button id="open" type="button">Open command palette</button>
+<p id="status" role="status">open: false</p>
+
+<war-command-palette id="palette">
+  <p>Palette content</p>
+</war-command-palette>
+
+<script type="module">
+  import { WarCommandPalette, defineWarElement } from '@warlockcode/warui';
+
+  defineWarElement('command-palette', WarCommandPalette);
+
+  const palette = document.getElementById('palette');
+  const mode = document.getElementById('mode');
+  const veto = document.getElementById('veto');
+  const external = document.getElementById('external');
+  const status = document.getElementById('status');
+
+  function sync() {
+    queueMicrotask(() => {
+      external.checked = palette.isOpen();
+      status.textContent = `open: ${palette.isOpen()}`;
+    });
+  }
+
+  palette.addEventListener('war-open-change', (event) => {
+    if (veto.checked) {
+      // Uncontrolled: cancel the notification. Controlled: simply do not update `open`.
+      event.preventDefault();
+    } else if (mode.value === 'controlled') {
+      palette.open = event.detail.open;
+    }
+    sync();
+  });
+
+  mode.addEventListener('change', () => {
+    // Switching modes at runtime logs a dev warning by design.
+    palette.open = mode.value === 'controlled' ? palette.isOpen() : undefined;
+    sync();
+  });
+
+  external.addEventListener('change', () => {
+    if (mode.value === 'controlled') palette.open = external.checked;
+    else external.checked = palette.isOpen();
+    sync();
+  });
+
+  document.getElementById('open').addEventListener('click', () => palette.show().then(sync));
+</script>

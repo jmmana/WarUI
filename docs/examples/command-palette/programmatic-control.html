@@ -1,0 +1,65 @@
+<!-- COMM-A01-F02: Programmatic show(), close() and toggle(). Live example. -->
+<div>
+  <button id="open" type="button">open()</button>
+  <button id="close" type="button">close()</button>
+  <button id="toggle" type="button">toggle()</button>
+</div>
+<p id="state" role="status">isOpen(): false</p>
+<label><input id="await" type="checkbox" checked /> Await transition before logging</label>
+<label>
+  Animation duration
+  <input id="duration" type="range" min="0" max="1000" step="50" value="300" />
+  <output id="durationOut">300 ms</output>
+</label>
+<ol id="log" aria-label="Event log"></ol>
+
+<war-command-palette id="palette" hotkeys="[]" animation-duration="300">
+  <p>Palette content</p>
+  <button id="inner-close" type="button">close()</button>
+</war-command-palette>
+
+<script type="module">
+  import { WarCommandPalette, defineWarElement } from '@warlockcode/warui';
+
+  defineWarElement('command-palette', WarCommandPalette);
+
+  const palette = document.getElementById('palette');
+  const log = document.getElementById('log');
+  const state = document.getElementById('state');
+  const awaitBox = document.getElementById('await');
+  const duration = document.getElementById('duration');
+
+  function write(message) {
+    const item = document.createElement('li');
+    item.textContent = message;
+    log.append(item);
+    state.textContent = `isOpen(): ${palette.isOpen()}`;
+  }
+
+  async function run(label, method) {
+    write(`${label} called`);
+    try {
+      const promise = palette[method]();
+      if (awaitBox.checked) {
+        await promise;
+        write(`${label} resolved`);
+      } else {
+        write(`${label} not awaited`);
+      }
+    } catch (error) {
+      write(`${label} rejected: ${error.message}`);
+    }
+  }
+
+  document.getElementById('open').addEventListener('click', () => run('open()', 'show'));
+  document.getElementById('close').addEventListener('click', () => run('close()', 'close'));
+  document.getElementById('toggle').addEventListener('click', () => run('toggle()', 'toggle'));
+  document.getElementById('inner-close').addEventListener('click', () => run('close()', 'close'));
+  palette.addEventListener('war-open-change', (event) =>
+    write(`openChange: ${event.detail.open} (${event.detail.reason})`),
+  );
+  duration.addEventListener('input', () => {
+    palette.animationDuration = Number(duration.value);
+    document.getElementById('durationOut').textContent = `${duration.value} ms`;
+  });
+</script>

@@ -28,6 +28,11 @@ export {
   type WarButtonVariant,
 } from './components/button/war-button.js';
 export {
+  WarCommandPalette,
+  type WarCommandPaletteOpenChangeDetail,
+  type WarCommandPaletteOpenReason,
+} from './components/command-palette/war-command-palette.js';
+export {
   WarCalendar,
   type RegionContent,
   type RegionName,
