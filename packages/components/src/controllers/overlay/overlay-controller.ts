@@ -21,6 +21,12 @@ export interface OverlayOptions {
   mode: OverlayMode;
   panel: () => HTMLElement | undefined;
   anchor: () => HTMLElement | undefined;
+  /**
+   * 'anchored' (default) positions the panel next to the anchor.
+   * 'fixed' leaves positioning to the caller's CSS, for example a drawer.
+   * The anchor is still used for focus restoration and outside-pointer checks.
+   */
+  position?: 'anchored' | 'fixed';
   placement?: Placement;
   offset?: number;
   arrow?: () => HTMLElement | undefined;
@@ -118,7 +124,8 @@ export class OverlayController implements ReactiveController {
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('pointerdown', this.onPointer, true);
     document.addEventListener('focusin', this.onFocus, true);
-    this.active.cleanup = autoUpdate(anchor, panel, this.updatePosition);
+    if (this.options.position !== 'fixed')
+      this.active.cleanup = autoUpdate(anchor, panel, this.updatePosition);
     this.host.requestUpdate();
     this.emit('open', { anchor });
     return true;

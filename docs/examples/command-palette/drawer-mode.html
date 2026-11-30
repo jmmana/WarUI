@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F04 — Drawer Mode</title>
+    <style>
+      @keyframes drawer-in {
+        from {
+          transform: var(--war-drawer-from);
+        }
+        to {
+          transform: none;
+        }
+      }
+      [data-drawer-side] {
+        animation: drawer-in 200ms ease-out;
+        background: Canvas;
+        color: CanvasText;
+        border: 1px solid GrayText;
+        padding: 1rem;
+        box-sizing: border-box;
+        overflow: auto;
+      }
+      [data-drawer-side]::backdrop {
+        background: rgb(0 0 0 / 40%);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [data-drawer-side] {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Drawer Mode</h1>
+
+    <label>
+      drawerSide
+      <select id="side">
+        <option value="left">left</option>
+        <option value="right" selected>right</option>
+        <option value="top">top</option>
+        <option value="bottom">bottom</option>
+      </select>
+    </label>
+    <label>
+      drawerSize
+      <input id="size" type="text" value="420px" />
+    </label>
+    <label>
+      <input id="modal" type="checkbox" checked />
+      modal
+    </label>
+
+    <drawer-demo-host>
+      <button id="toggle" type="button">Open drawer</button>
+
+      <dialog id="modal-panel" hidden aria-label="Command palette">
+        <input type="search" aria-label="Search commands" />
+        <button class="close" type="button">Close</button>
+      </dialog>
+      <section id="plain-panel" hidden role="dialog" aria-label="Command palette">
+        <input type="search" aria-label="Search commands" />
+        <button class="close" type="button">Close</button>
+      </section>
+    </drawer-demo-host>
+
+    <p>Page content stays interactive when modal is off:</p>
+    <button type="button" id="page-button">Page button</button>
+
+    <p>openChange: <output id="state">false</output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import {
+        OverlayController,
+        applyDrawerLayout,
+      } from '@warlockcode/warui';
+
+      class DrawerDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('drawer-demo-host', DrawerDemoHost);
+
+      const host = document.querySelector('drawer-demo-host');
+      const toggle = document.getElementById('toggle');
+      const modalPanel = document.getElementById('modal-panel');
+      const plainPanel = document.getElementById('plain-panel');
+      const side = document.getElementById('side');
+      const size = document.getElementById('size');
+      const modal = document.getElementById('modal');
+      const state = document.getElementById('state');
+
+      const currentPanel = () => (modal.checked ? modalPanel : plainPanel);
+      const layout = () =>
+        applyDrawerLayout(currentPanel(), side.value, size.value);
+
+      const overlay = new OverlayController(host, {
+        get mode() {
+          return modal.checked ? 'modal' : 'popover';
+        },
+        position: 'fixed',
+        // A non-modal drawer keeps the page interactive, so outside clicks do not dismiss it.
+        dismissPointer: false,
+        panel: currentPanel,
+        anchor: () => toggle,
+      });
+
+      function sync() {
+        const open = overlay.isOpen;
+        toggle.textContent = open ? 'Close drawer' : 'Open drawer';
+        modal.disabled = open;
+        state.textContent = String(open);
+      }
+
+      host.addEventListener('war-open', () => {
+        sync();
+        if (!modal.checked) plainPanel.querySelector('input').focus();
+      });
+      host.addEventListener('war-close', sync);
+
+      toggle.addEventListener('click', () => {
+        if (overlay.isOpen) {
+          overlay.close();
+          return;
+        }
+        layout();
+        overlay.open();
+      });
+      for (const button of document.querySelectorAll('.close'))
+        button.addEventListener('click', () => overlay.close());
+      side.addEventListener('change', layout);
+      size.addEventListener('change', layout);
+      sync();
+    </script>
+  </body>
+</html>
