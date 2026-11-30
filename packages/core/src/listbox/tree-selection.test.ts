@@ -21,7 +21,7 @@ const data: N[] = [
 function make(config: Partial<TreeSelectionConfig<N, string>> = {}) {
   const tree = new TreeModel<N>(data, { children: 'kids', label: 'id' });
   const sel = new TreeSelection<N, string>(tree, {
-    valueOf: (n) => n.id,
+    getValue: (n) => n.id,
     isDisabled: (n) => n.off === true,
     ...config,
   });

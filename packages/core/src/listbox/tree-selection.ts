@@ -9,7 +9,7 @@ export type TreeOutput = 'leaves' | 'all' | 'highest';
 export interface TreeSelectionConfig<T, V> {
   mode?: TreeSelectionMode;
   output?: TreeOutput;
-  valueOf: (item: T) => V;
+  getValue: (item: T) => V;
   /** Nodes that cannot change selection. Disabled leaves are skipped by a cascade. */
   isDisabled?: (item: T) => boolean;
   initial?: readonly V[];
@@ -98,16 +98,16 @@ export class TreeSelection<T, V = T> {
         const leaf = this.isLeaf(node);
         if (!this.cascade) {
           if (this.picked.has(node.id))
-            out.push(this.config.valueOf(node.item));
+            out.push(this.config.getValue(node.item));
           walk(node.children);
         } else if (strategy === 'highest' && full) {
-          out.push(this.config.valueOf(node.item));
+          out.push(this.config.getValue(node.item));
         } else if (strategy === 'all' && full && !leaf) {
-          out.push(this.config.valueOf(node.item));
+          out.push(this.config.getValue(node.item));
           walk(node.children);
         } else if (leaf) {
           if (this.picked.has(node.id))
-            out.push(this.config.valueOf(node.item));
+            out.push(this.config.getValue(node.item));
         } else walk(node.children);
       }
     };
@@ -126,7 +126,7 @@ export class TreeSelection<T, V = T> {
     const visit = (nodes: readonly TreeNode<T>[]): void => {
       for (const node of nodes) {
         const at = wanted.findIndex((v) =>
-          Object.is(v, this.config.valueOf(node.item)),
+          Object.is(v, this.config.getValue(node.item)),
         );
         if (at !== -1) {
           wanted.splice(at, 1);
