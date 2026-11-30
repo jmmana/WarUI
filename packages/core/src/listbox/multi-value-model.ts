@@ -136,6 +136,11 @@ export class MultiValueModel<T> {
     return v.length === 0 && this.config.emptyValue === 'null' ? null : v;
   }
 
+  /** The configured maximum, if any. */
+  get maxSelected(): number | undefined {
+    return this.config.maxSelected;
+  }
+
   get size(): number {
     return this.values.length;
   }
@@ -248,7 +253,10 @@ export class MultiValueModel<T> {
   }
 
   /** Programmatic replacement. Locked values stay unless `force` is set. */
-  setValue(values: readonly T[], options: { force?: boolean } = {}): boolean {
+  setValue(
+    values: readonly T[],
+    options: { force?: boolean; reason?: MultiChangeReason } = {},
+  ): boolean {
     let next = [...values];
     if (!options.force) {
       const missing = this.values.filter(
@@ -256,7 +264,7 @@ export class MultiValueModel<T> {
       );
       next = [...missing, ...next];
     }
-    return this.commit(next, 'api', !options.force);
+    return this.commit(next, options.reason ?? 'api', !options.force);
   }
 
   /** Moves a value from one position to another (insertion order only). */

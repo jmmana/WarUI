@@ -233,3 +233,12 @@ export {
   type ResetEvent,
   type SelectedVisibility,
 } from './multi-search.js';
+export {
+  BulkSelection,
+  type BulkCommand,
+  type BulkConfig,
+  type BulkOption,
+  type BulkResult,
+  type BulkScope,
+  type TriState,
+} from './bulk-selection.js';
