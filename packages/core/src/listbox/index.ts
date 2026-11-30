@@ -129,3 +129,13 @@ export {
   type NormalizeOptions,
   type Normalizer,
 } from './text-normalizer.js';
+export {
+  SearchEngine,
+  approximateDistance,
+  type FilterCompleteDetail,
+  type SearchEngineConfig,
+  type SearchGroup,
+  type SearchHit,
+  type SearchOutcome,
+  type SearchStrategy,
+} from './search-engine.js';
