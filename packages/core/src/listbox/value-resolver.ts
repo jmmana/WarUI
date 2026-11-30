@@ -14,6 +14,8 @@ export interface ValueResolverOptions<T> {
   placeholderText?: string;
   /** Text used by `unresolvedDisplay: 'loading'`. */
   loadingText?: string;
+  /** Caches successful lookups per value so each unresolved key is resolved once. Default `true`. */
+  cache?: boolean;
   onResolved?: (value: T, label: string) => void;
   onError?: (error: unknown, value: T) => void;
 }
@@ -35,6 +37,7 @@ export class ValueResolver<T> {
   private state: ResolveStatus = 'idle';
   private resolvedLabel: string | null = null;
   private lastError: unknown = null;
+  private readonly cached = new Map<T, string>();
   private readonly listeners = new Set<Listener>();
 
   constructor(private readonly options: ValueResolverOptions<T>) {}
@@ -84,6 +87,21 @@ export class ValueResolver<T> {
       Object.is(this.current.value, value)
     )
       return;
+    const hit =
+      this.options.cache === false ? undefined : this.cached.get(value);
+    if (hit !== undefined) {
+      this.current?.controller.abort();
+      this.current = {
+        value,
+        id: ++this.counter,
+        controller: new AbortController(),
+      };
+      this.state = 'resolved';
+      this.resolvedLabel = hit;
+      this.lastError = null;
+      this.notify();
+      return;
+    }
     this.current?.controller.abort();
     const request = {
       value,
@@ -107,6 +125,7 @@ export class ValueResolver<T> {
         } else {
           this.state = 'resolved';
           this.resolvedLabel = label;
+          if (this.options.cache !== false) this.cached.set(value, label);
           this.options.onResolved?.(value, label);
         }
         this.notify();
