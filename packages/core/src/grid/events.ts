@@ -1,5 +1,5 @@
 import type { RowModelStage } from './pipeline.js';
-import type { GridSort } from './state.js';
+import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 
 type LifecycleEvents = {
@@ -9,6 +9,7 @@ type LifecycleEvents = {
 };
 
 export interface GridEventMap extends LifecycleEvents {
+  'batch:committed': BatchInfo;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
   selectionChanged: { readonly rowIds: readonly string[] };

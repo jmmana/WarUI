@@ -62,6 +62,7 @@ export default {
     let input = original;
     const create = () => {
       const api = createGrid({
+        batching: 'sync',
         rows: input,
         columns: [{ id: 'sku', field: 'sku' }],
         ...(stable.checked && {

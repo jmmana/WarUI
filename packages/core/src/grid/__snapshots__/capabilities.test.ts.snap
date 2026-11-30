@@ -14,7 +14,43 @@ export declare class CapabilityMissingError extends Error {
     name: string;
     constructor(capability: GridCapability);
 }",
-  "create-grid.d.ts": "import { type GridSort, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
+  "command-log.d.ts": "import type { GridPipelineDescriptor } from './pipeline.js';
+import type { GridSort } from './state.js';
+export type GridCommand = {
+    readonly type: 'sort';
+    readonly sort: readonly GridSort[];
+} | {
+    readonly type: 'selection';
+    readonly rowIds: readonly string[];
+} | {
+    readonly type: 'column-width';
+    readonly id: string;
+    readonly width: number;
+} | {
+    readonly type: 'focus';
+    readonly rowId: string;
+    readonly columnId: string;
+} | {
+    readonly type: 'pipeline';
+    readonly config: GridPipelineDescriptor;
+} | {
+    readonly type: 'rows';
+    readonly rows: readonly object[];
+} | {
+    readonly type: 'scroll';
+    readonly top: number;
+    readonly left: number;
+};
+export interface GridCommandBatch {
+    readonly schemaVersion: 1;
+    readonly sequence: number;
+    readonly commands: readonly GridCommand[];
+}
+export interface CommandLogOptions {
+    readonly maxBatches?: number;
+    readonly redact?: (command: GridCommand) => GridCommand | undefined;
+}",
+  "create-grid.d.ts": "import { type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
 import { type GridEventMap, type GridListener, type ListenerOptions } from './events.js';
 import { type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
@@ -22,6 +58,7 @@ import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
+import { type CommandLogOptions, type GridCommandBatch } from './command-log.js';
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
     readonly id: string;
@@ -34,6 +71,8 @@ export interface GridOptions<TRow extends object> {
     readonly columns: readonly ColumnDef<TRow>[];
     /** Reject fields absent from all supplied rows. Defaults to false. */
     readonly strict?: boolean;
+    readonly batching?: GridBatching;
+    readonly commandLog?: boolean | CommandLogOptions;
     readonly pipeline?: GridPipeline<TRow>;
     readonly getRowId?: (row: TRow, index: number) => string | number | bigint | boolean;
     /** Receives configuration warnings outside strict mode. */
@@ -79,6 +118,11 @@ export interface GridApi<TRow extends object> {
     setSort(sort: readonly GridSort[]): void;
     setSelection(rowIds: readonly string[]): void;
     batch<T>(work: () => T): T;
+    flush(): void;
+    getCommandLog(): readonly GridCommandBatch[];
+    clearCommandLog(): void;
+    setCommandLogLimit(maxBatches: number): void;
+    replay(batches: readonly GridCommandBatch[]): void;
     select<T>(selector: (snapshot: GridState<TRow>) => T): T;
     subscribe<T>(selector: (snapshot: GridState<TRow>) => T, listener: (current: T, previous: T) => void, options?: SubscribeOptions<T>): Unsubscribe;
     attachRenderer(renderer: RendererAdapter): Promise<void>;
@@ -94,7 +138,7 @@ export interface GridApi<TRow extends object> {
 /** Creates an isolated instance without a renderer or access to the DOM. */
 export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
-import type { GridSort } from './state.js';
+import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 type LifecycleEvents = {
     [Phase in Exclude<GridLifecyclePhase, 'created'> as \`lifecycle:\${Phase}\`]: {
@@ -102,6 +146,7 @@ type LifecycleEvents = {
     };
 };
 export interface GridEventMap extends LifecycleEvents {
+    'batch:committed': BatchInfo;
     sortChanged: {
         readonly sort: readonly GridSort[];
     };
@@ -147,11 +192,18 @@ export declare class GridLifecycleError extends Error {
 }",
   "pipeline.d.ts": "export declare const rowModelStages: readonly ["source", "filter", "sort", "group", "flatten", "paginate", "visible"];
 export type RowModelStage = (typeof rowModelStages)[number];
-export interface GridPipeline<TRow extends object> {
-    readonly filter?: (row: TRow) => boolean;
-    readonly groupBy?: (row: TRow) => string;
+export interface GridPipelineDescriptor {
+    readonly filterText?: {
+        readonly columnId: string;
+        readonly text: string;
+    };
+    readonly groupColumn?: string;
     readonly pageIndex?: number;
     readonly pageSize?: number;
+}
+export interface GridPipeline<TRow extends object> extends GridPipelineDescriptor {
+    readonly filter?: (row: TRow) => boolean;
+    readonly groupBy?: (row: TRow) => string;
 }
 export type GridRowModel<TRow extends object> = Readonly<Record<RowModelStage, readonly TRow[]>>;",
   "renderer.d.ts": "import type { GridSort } from './state.js';
@@ -230,6 +282,12 @@ export interface GridState<TRow extends object> {
     readonly selection: {
         readonly rowIds: readonly string[];
     };
+}
+export type GridBatching = 'sync' | 'microtask';
+export interface BatchInfo {
+    readonly version: number;
+    readonly operations: number;
+    readonly mode: GridBatching;
 }
 export interface SubscribeOptions<T> {
     readonly equalityFn?: (previous: T, current: T) => boolean;

@@ -25,6 +25,7 @@ export type {
 export {
   rowModelStages,
   type GridPipeline,
+  type GridPipelineDescriptor,
   type GridRowModel,
   type RowModelStage,
 } from './grid/pipeline.js';
@@ -50,3 +51,9 @@ export type {
   RenderFrame,
   RendererAdapter,
 } from './grid/renderer.js';
+export type { BatchInfo, GridBatching } from './grid/state.js';
+export type {
+  CommandLogOptions,
+  GridCommand,
+  GridCommandBatch,
+} from './grid/command-log.js';

@@ -4,6 +4,7 @@ import type { GridSort } from './state.js';
 
 const makeGrid = (onEventError = vi.fn()) =>
   createGrid({
+    batching: 'sync',
     rows: [{ price: 4 }],
     columns: [{ id: 'price', field: 'price' }],
     getRowId: () => 'pencil',

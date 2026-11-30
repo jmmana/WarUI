@@ -12,7 +12,7 @@ const columns = [{ id: 'id', field: 'id' }] as const;
 const getRowId = (row: (typeof rows)[number]) => row.id;
 
 it('memoizes declared stage inputs and reports only the stages that ran', () => {
-  const api = createGrid({ rows, columns, getRowId });
+  const api = createGrid({ batching: 'sync', rows, columns, getRowId });
   const listener = vi.fn();
   api.on('rowModel:recomputed', listener);
   expect(api.getRowModel().visible).toEqual(rows);
@@ -35,7 +35,7 @@ it('memoizes declared stage inputs and reports only the stages that ran', () => 
 });
 
 it('groups after sorting and paginates the flattened group order', () => {
-  const api = createGrid({ rows, columns, getRowId });
+  const api = createGrid({ batching: 'sync', rows, columns, getRowId });
   api.setSort([{ columnId: 'id', direction: 'desc' }]);
   api.setPipeline({ groupBy: (row) => row.group, pageSize: 2 });
   expect(api.getStageRows('sort').map(getRowId)).toEqual([3, 2, 1]);
@@ -44,7 +44,7 @@ it('groups after sorting and paginates the flattened group order', () => {
 });
 
 it('keeps selected stable IDs across refresh and rejects duplicates atomically', () => {
-  const api = createGrid({ rows, columns, getRowId });
+  const api = createGrid({ batching: 'sync', rows, columns, getRowId });
   api.setSelection(['2']);
   api.focusCell('2', 'id');
   const refreshed = rows.map((row) => ({ ...row })).reverse();
@@ -62,7 +62,13 @@ it('keeps selected stable IDs across refresh and rejects duplicates atomically',
 
 it('warns once when an instance uses fallback index keys', () => {
   const onWarning = vi.fn();
-  const api = createGrid({ rows, columns, onWarning, development: true });
+  const api = createGrid({
+    batching: 'sync',
+    rows,
+    columns,
+    onWarning,
+    development: true,
+  });
   api.setRows([rows[1]!, rows[0]!]);
   expect(api.getRowById('0')?.data).toBe(rows[1]);
   expect(onWarning).toHaveBeenCalledOnce();

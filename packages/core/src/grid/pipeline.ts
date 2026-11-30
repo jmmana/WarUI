@@ -12,11 +12,18 @@ export const rowModelStages = [
 
 export type RowModelStage = (typeof rowModelStages)[number];
 
-export interface GridPipeline<TRow extends object> {
-  readonly filter?: (row: TRow) => boolean;
-  readonly groupBy?: (row: TRow) => string;
+export interface GridPipelineDescriptor {
+  readonly filterText?: { readonly columnId: string; readonly text: string };
+  readonly groupColumn?: string;
   readonly pageIndex?: number;
   readonly pageSize?: number;
+}
+
+export interface GridPipeline<
+  TRow extends object,
+> extends GridPipelineDescriptor {
+  readonly filter?: (row: TRow) => boolean;
+  readonly groupBy?: (row: TRow) => string;
 }
 
 export type GridRowModel<TRow extends object> = Readonly<
@@ -112,14 +119,43 @@ export function createPipeline<TRow extends object>(
       computing = true;
       try {
         const raw = run('source', [source], () => source);
-        const filtered = run('filter', [raw, config.filter], () =>
-          config.filter ? raw.rows.filter(config.filter) : raw.rows,
+        const descriptor = config.filterText;
+        const filtered = run(
+          'filter',
+          [raw, config.filter, descriptor?.columnId, descriptor?.text],
+          () => {
+            const query = descriptor?.text.toLowerCase();
+            if (descriptor && query) {
+              return raw.rows.filter((row) => {
+                const data = value(row, descriptor.columnId);
+                return (
+                  (typeof data === 'string' || typeof data === 'number') &&
+                  String(data).toLowerCase().includes(query)
+                );
+              });
+            }
+            return config.filter ? raw.rows.filter(config.filter) : raw.rows;
+          },
         );
         const sorted = run('sort', [filtered, sort], () =>
           sortRows(filtered.rows, sort, value),
         );
-        const grouped = run('group', [sorted, config.groupBy], () =>
-          groupRows(sorted.rows, config.groupBy),
+        const groupColumn = config.groupColumn;
+        const grouped = run(
+          'group',
+          [sorted, config.groupBy, groupColumn],
+          () => {
+            const key =
+              groupColumn === undefined
+                ? config.groupBy
+                : (row: TRow) => {
+                    const data = value(row, groupColumn);
+                    return typeof data === 'string' || typeof data === 'number'
+                      ? String(data)
+                      : '';
+                  };
+            return groupRows(sorted.rows, key);
+          },
         );
         const flattened = run('flatten', [grouped], () => grouped.rows);
         const paginated = run(

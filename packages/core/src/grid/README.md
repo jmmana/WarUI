@@ -126,3 +126,23 @@ Each adapter declares a grid or treegrid role model. DOM renderers own their
 accessible names, row and cell roles, keyboard navigation, focus management
 and live announcements. The dual-renderer example includes a keyboard-
 navigable DOM adapter and a textual view of the same data.
+
+## Deterministic batching and local replay
+
+Updates default to a microtask commit. Select `batching: 'sync'` for immediate
+commits. Explicit synchronous `batch(fn)` calls can nest. Reads stay on the
+previous committed snapshot while a batch is active. Failed callbacks roll
+back their operations, and async callbacks are rejected. `flush()` publishes
+pending changes synchronously outside an active explicit batch. The commit
+order is snapshot subscribers, operation events in call order, then
+`batch:committed`. Use that last event for one live announcement per commit.
+
+Command logging is disabled by default. When enabled, grid changes are
+recorded in a bounded, versioned list of batches. Use declarative filter
+and grouping options and JSON row data for a replayable session. Replay runs
+the batches in recorded order against an instance with matching initial rows,
+columns and capabilities. The size limit evicts whole batches, so replay of a
+trimmed log requires the corresponding baseline. Use the redact hook to
+replace or drop a command before it is stored. Row-replacement commands can
+contain application data. Logs and exports stay local. The logging code makes
+no network requests.

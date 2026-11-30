@@ -11,7 +11,7 @@ it('exposes the package version and closure-bound capability methods', () => {
   const packageVersion: unknown = JSON.parse(
     readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
   );
-  const api = createGrid({ rows: [], columns: [] });
+  const api = createGrid({ batching: 'sync', rows: [], columns: [] });
   expect(api.version).toBe(VERSION);
   expect(packageVersion).toMatchObject({ version: api.version });
   const {
@@ -25,7 +25,7 @@ it('exposes the package version and closure-bound capability methods', () => {
 });
 
 it('keeps duplicate providers registered independently', async () => {
-  const api = createGrid({ rows: [], columns: [] });
+  const api = createGrid({ batching: 'sync', rows: [], columns: [] });
   await api.attach({ render: () => undefined, measure: () => undefined });
   const first = vi.fn();
   const second = vi.fn();

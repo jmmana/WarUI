@@ -2,6 +2,7 @@ import { isDevelopment } from '../listbox/dev.js';
 import {
   createGridState,
   type GridSort,
+  type GridBatching,
   type GridState,
   type SubscribeOptions,
   type Unsubscribe,
@@ -42,6 +43,12 @@ import {
   type Intent,
 } from './renderer.js';
 
+import {
+  createCommandLog,
+  type CommandLogOptions,
+  type GridCommandBatch,
+} from './command-log.js';
+
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
@@ -55,6 +62,8 @@ export interface GridOptions<TRow extends object> {
   readonly columns: readonly ColumnDef<TRow>[];
   /** Reject fields absent from all supplied rows. Defaults to false. */
   readonly strict?: boolean;
+  readonly batching?: GridBatching;
+  readonly commandLog?: boolean | CommandLogOptions;
   readonly pipeline?: GridPipeline<TRow>;
   readonly getRowId?: (
     row: TRow,
@@ -122,6 +131,11 @@ export interface GridApi<TRow extends object> {
   setSort(sort: readonly GridSort[]): void;
   setSelection(rowIds: readonly string[]): void;
   batch<T>(work: () => T): T;
+  flush(): void;
+  getCommandLog(): readonly GridCommandBatch[];
+  clearCommandLog(): void;
+  setCommandLogLimit(maxBatches: number): void;
+  replay(batches: readonly GridCommandBatch[]): void;
   select<T>(selector: (snapshot: GridState<TRow>) => T): T;
   subscribe<T>(
     selector: (snapshot: GridState<TRow>) => T,
@@ -212,6 +226,19 @@ export function createGrid<TRow extends object>(
     () => new GridDisposedError(),
   );
   const capabilities = createGridCapabilities();
+  const commandLog = createCommandLog(options.commandLog ?? false, report);
+  const validateLogLimit = (limit: number) => {
+    if (!Number.isSafeInteger(limit) || limit < 1)
+      throw new GridConfigError(
+        'commandLog.maxBatches',
+        'expected a positive safe integer',
+      );
+  };
+  if (
+    typeof options.commandLog === 'object' &&
+    options.commandLog.maxBatches !== undefined
+  )
+    validateLogLimit(options.commandLog.maxBatches);
   const getRowId = options.getRowId;
   let warned = false;
   const index = (next: readonly TRow[]) => {
@@ -241,7 +268,30 @@ export function createGrid<TRow extends object>(
         'pipeline.pageIndex',
         'expected a non-negative safe integer',
       );
-    return freeze({ ...config });
+    if (commandLog.enabled && (config.filter || config.groupBy))
+      throw new GridConfigError(
+        'pipeline',
+        'command logging requires declarative filterText and groupColumn',
+      );
+    if (config.filterText && !columnLookup.has(config.filterText.columnId))
+      throw new GridConfigError(
+        'pipeline.filterText',
+        'expected an existing column',
+      );
+    if (
+      config.groupColumn !== undefined &&
+      !columnLookup.has(config.groupColumn)
+    )
+      throw new GridConfigError(
+        'pipeline.groupColumn',
+        'expected an existing column',
+      );
+    return freeze({
+      ...config,
+      ...(config.filterText && {
+        filterText: freeze({ ...config.filterText }),
+      }),
+    });
   }
   const store = createGridState<TRow>(
     {
@@ -257,6 +307,11 @@ export function createGrid<TRow extends object>(
     },
     freeze,
     report,
+    options.batching ?? 'microtask',
+    (info, commands) => {
+      commandLog.commit(commands);
+      events.emit('batch:committed', info);
+    },
   );
   const active = () => {
     const snapshot = store.read();
@@ -348,16 +403,13 @@ export function createGrid<TRow extends object>(
         api.focusCell(intent.rowId, intent.columnId);
         break;
       case 'filter': {
-        const text = intent.text.toLowerCase();
         const pipeline = { ...active().query.pipeline };
         delete pipeline.filter;
+        delete pipeline.filterText;
         api.setPipeline({
           ...pipeline,
-          ...(text && {
-            filter: (row) =>
-              String(renderValue(getCellValue(row, intent.columnId)) ?? '')
-                .toLowerCase()
-                .includes(text),
+          ...(intent.text && {
+            filterText: { columnId: intent.columnId, text: intent.text },
           }),
         });
         break;
@@ -366,11 +418,15 @@ export function createGrid<TRow extends object>(
         const { top, left } = intent;
         if (!Number.isFinite(top) || !Number.isFinite(left))
           throw new GridConfigError('scroll', 'expected finite offsets');
-        store.change((snapshot) => {
-          if (snapshot.scroll.top === top && snapshot.scroll.left === left)
-            return snapshot;
-          return { ...snapshot, scroll: freeze({ top, left }) };
-        });
+        store.change(
+          (snapshot) => {
+            if (snapshot.scroll.top === top && snapshot.scroll.left === left)
+              return snapshot;
+            return { ...snapshot, scroll: freeze({ top, left }) };
+          },
+          undefined,
+          commandLog.enabled ? { type: 'scroll', top, left } : undefined,
+        );
         break;
       }
     }
@@ -409,24 +465,31 @@ export function createGrid<TRow extends object>(
       active();
       const replacement = freeze([...next]);
       index(replacement);
+      const recorded = commandLog.enabled
+        ? cloneLogRows(replacement)
+        : undefined;
       const replacementIndex = identities.get(replacement);
-      store.change((snapshot) => {
-        const previous = snapshot.selection.rowIds;
-        const rowIds = previous.filter((id) => replacementIndex?.has(id));
-        const focused = snapshot.focusedCell;
-        const nextSnapshot = {
-          ...snapshot,
-          rows: replacement,
-          selection:
-            previous.length === rowIds.length
-              ? snapshot.selection
-              : freeze({ rowIds: freeze(rowIds) }),
-        };
-        if (focused && !replacementIndex?.has(focused.rowId)) {
-          delete nextSnapshot.focusedCell;
-        }
-        return nextSnapshot;
-      });
+      store.change(
+        (snapshot) => {
+          const previous = snapshot.selection.rowIds;
+          const rowIds = previous.filter((id) => replacementIndex?.has(id));
+          const focused = snapshot.focusedCell;
+          const nextSnapshot = {
+            ...snapshot,
+            rows: replacement,
+            selection:
+              previous.length === rowIds.length
+                ? snapshot.selection
+                : freeze({ rowIds: freeze(rowIds) }),
+          };
+          if (focused && !replacementIndex?.has(focused.rowId)) {
+            delete nextSnapshot.focusedCell;
+          }
+          return nextSnapshot;
+        },
+        undefined,
+        recorded ? { type: 'rows', rows: recorded } : undefined,
+      );
     },
     setPipeline(config) {
       active();
@@ -435,10 +498,14 @@ export function createGrid<TRow extends object>(
       store.change(
         (snapshot) => {
           const previous = snapshot.query.pipeline;
-          filterChanged = previous.filter !== next.filter;
+          filterChanged =
+            previous.filter !== next.filter ||
+            previous.filterText?.columnId !== next.filterText?.columnId ||
+            previous.filterText?.text !== next.filterText?.text;
           if (
             !filterChanged &&
             previous.groupBy === next.groupBy &&
+            previous.groupColumn === next.groupColumn &&
             previous.pageIndex === next.pageIndex &&
             previous.pageSize === next.pageSize
           )
@@ -450,8 +517,12 @@ export function createGrid<TRow extends object>(
         },
         () => {
           if (filterChanged)
-            events.emit('filterChanged', { active: next.filter !== undefined });
+            events.emit('filterChanged', {
+              active:
+                next.filter !== undefined || next.filterText !== undefined,
+            });
         },
+        commandLog.enabled ? { type: 'pipeline', config: next } : undefined,
       );
     },
     setColumnWidth(id, width) {
@@ -461,18 +532,22 @@ export function createGrid<TRow extends object>(
           'columnWidth',
           'expected an existing column and positive width',
         );
-      store.change((snapshot) => {
-        if (
-          snapshot.columns.some(
-            (column) => column.id === id && column.width === width,
+      store.change(
+        (snapshot) => {
+          if (
+            snapshot.columns.some(
+              (column) => column.id === id && column.width === width,
+            )
           )
-        )
-          return snapshot;
-        const columns = snapshot.columns.map((column) =>
-          column.id === id ? freeze({ ...column, width }) : column,
-        );
-        return { ...snapshot, columns: freeze(columns) };
-      });
+            return snapshot;
+          const columns = snapshot.columns.map((column) =>
+            column.id === id ? freeze({ ...column, width }) : column,
+          );
+          return { ...snapshot, columns: freeze(columns) };
+        },
+        undefined,
+        commandLog.enabled ? { type: 'column-width', id, width } : undefined,
+      );
     },
     focusCell(rowId, columnId) {
       active();
@@ -495,6 +570,7 @@ export function createGrid<TRow extends object>(
           return { ...snapshot, focusedCell };
         },
         () => events.emit('cellFocused', focusedCell),
+        commandLog.enabled ? { type: 'focus', ...focusedCell } : undefined,
       );
     },
     on(name, listener, config = {}) {
@@ -546,6 +622,7 @@ export function createGrid<TRow extends object>(
           };
         },
         () => events.emit('sortChanged', { sort: next }),
+        commandLog.enabled ? { type: 'sort', sort: next } : undefined,
       );
     },
     setSelection(rowIds) {
@@ -562,11 +639,102 @@ export function createGrid<TRow extends object>(
           return { ...snapshot, selection: freeze({ rowIds: next }) };
         },
         () => events.emit('selectionChanged', { rowIds: next }),
+        commandLog.enabled ? { type: 'selection', rowIds: next } : undefined,
       );
     },
     batch(work) {
       active();
-      return store.batch(work);
+      if (Object.prototype.toString.call(work) === '[object AsyncFunction]')
+        throw new GridConfigError('batch', 'expected a synchronous callback');
+      return store.batch(() => {
+        const result = work();
+        if (typeof (result as { then?: unknown } | null)?.then === 'function') {
+          void Promise.resolve(result).catch(() => undefined);
+          throw new GridConfigError('batch', 'expected a synchronous callback');
+        }
+        return result;
+      });
+    },
+    flush() {
+      active();
+      store.flush();
+    },
+    getCommandLog() {
+      active();
+      return commandLog.read();
+    },
+    clearCommandLog() {
+      active();
+      commandLog.clear();
+    },
+    setCommandLogLimit(maxBatches) {
+      active();
+      validateLogLimit(maxBatches);
+      commandLog.setLimit(maxBatches);
+    },
+    replay(batches) {
+      active();
+      if (store.batching())
+        throw new GridConfigError(
+          'commandLog',
+          'cannot replay within an existing batch',
+        );
+      const ordered = [...batches].sort((a, b) => a.sequence - b.sequence);
+      let lastSequence = 0;
+      for (const batch of ordered) {
+        if (batch.schemaVersion !== 1)
+          throw new GridConfigError(
+            'commandLog',
+            'unsupported log schema version',
+          );
+        if (
+          !Number.isSafeInteger(batch.sequence) ||
+          batch.sequence <= lastSequence
+        )
+          throw new GridConfigError(
+            'commandLog',
+            'invalid or repeated batch sequence',
+          );
+        lastSequence = batch.sequence;
+      }
+      store.flush();
+      commandLog.replay(() => {
+        for (const batch of ordered) {
+          store.batch(() => {
+            for (const command of batch.commands) {
+              switch (command.type) {
+                case 'sort':
+                  api.setSort(command.sort);
+                  break;
+                case 'selection':
+                  api.setSelection(command.rowIds);
+                  break;
+                case 'column-width':
+                  api.setColumnWidth(command.id, command.width);
+                  break;
+                case 'focus':
+                  api.focusCell(command.rowId, command.columnId);
+                  break;
+                case 'scroll':
+                  dispatch(command);
+                  break;
+                case 'pipeline':
+                  api.setPipeline(command.config);
+                  break;
+                case 'rows':
+                  api.setRows(command.rows as readonly TRow[]);
+                  break;
+                default:
+                  throw new GridConfigError(
+                    'commandLog',
+                    'unknown command type',
+                  );
+              }
+            }
+          });
+          store.flush();
+        }
+      });
     },
     select: (selector) => selector(active()),
     subscribe: (selector, listener, config = {}) =>
@@ -610,6 +778,7 @@ export function createGrid<TRow extends object>(
       lifecycle.dispose(() => {
         store.clear();
         capabilities.clear();
+        commandLog.clear();
         columnLookup.clear();
         pipeline.clear();
         events.clear();
@@ -624,4 +793,41 @@ export function createGrid<TRow extends object>(
     active(),
   );
   return api;
+}
+
+function cloneLogRows<TRow extends object>(
+  rows: readonly TRow[],
+): readonly TRow[] {
+  try {
+    const json = JSON.stringify(
+      rows,
+      function (this: Record<string, unknown>, key, item: unknown) {
+        const original = this[key];
+        if (
+          typeof original === 'object' &&
+          original !== null &&
+          !Array.isArray(original) &&
+          Object.getPrototypeOf(original) !== Object.prototype
+        )
+          throw new Error('non-plain object');
+        if (
+          item === null ||
+          typeof item === 'string' ||
+          typeof item === 'boolean' ||
+          (typeof item === 'number' && Number.isFinite(item))
+        )
+          return item;
+        if (
+          typeof item === 'object' &&
+          (Array.isArray(item) ||
+            Object.getPrototypeOf(item) === Object.prototype)
+        )
+          return item;
+        throw new Error('non-JSON value');
+      },
+    );
+    return JSON.parse(json) as readonly TRow[];
+  } catch {
+    throw new GridConfigError('rows', 'command logging requires JSON row data');
+  }
 }
