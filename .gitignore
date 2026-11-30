@@ -6,3 +6,6 @@ bin/
 obj/
 *.nupkg
 *.snupkg
+
+playwright-report/
+test-results/
