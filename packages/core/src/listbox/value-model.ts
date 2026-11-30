@@ -47,6 +47,12 @@ export interface BeforeValueChange<T> {
   preventDefault(): void;
 }
 
+/** Pristine/dirty and untouched/touched flags, as in form libraries. */
+export interface ModelState {
+  dirty: boolean;
+  touched: boolean;
+}
+
 export interface ValueSetOptions {
   /** Defaults to `true`. `false` makes the change silent. */
   emitEvent?: boolean;
@@ -109,6 +115,10 @@ export interface ValueModelProps<T> {
   /** Commits automatically when the typed text exactly matches exactly one option. */
   commitOnExactMatch?: boolean;
   matchCaseSensitive?: boolean;
+  /** Turns a serialized form value back into a value (state restoration). Defaults to identity. */
+  deserializeValue?: (serialized: string) => T;
+  /** Fires when `dirty` or `touched` flips. */
+  onStateChange?: (state: ModelState) => void;
   /** Fires after a clear that changed something. */
   onCleared?: (detail: { hadValue: boolean }) => void;
   /** Fires when {@link ValueModel.checkValidity} finds the model invalid (the `invalid` event). */
@@ -151,6 +161,9 @@ export class ValueModel<T> {
   private customMessage = '';
   private validated = false;
   private commitToken = 0;
+  private baseline: T | null = null;
+  private touchedFlag = false;
+  private lastState: ModelState = { dirty: false, touched: false };
   private pendingTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly valueControlled: boolean;
   private readonly textControlled: boolean;
@@ -181,6 +194,7 @@ export class ValueModel<T> {
       props.inputValue !== undefined
         ? props.inputValue
         : (defaultInputValue ?? this.labelOf(this.value));
+    this.baseline = this.value;
   }
 
   /** The committed value, or `null` when empty. */
@@ -461,6 +475,8 @@ export class ValueModel<T> {
     if (differs) this.emitValue(target, 'reset');
     this.setText(this.labelOf(this.value), 'reset');
     this.validated = false;
+    this.baseline = target;
+    this.touchedFlag = false;
     this.notify();
   }
 
@@ -498,6 +514,83 @@ export class ValueModel<T> {
     const { name, disabled } = this.props;
     if (!name || disabled) return [];
     return [[name, this.formValue]];
+  }
+
+  /**
+   * The value differs from the baseline (the initial value, the default after a reset, or the
+   * value at the last `markAsPristine()`), judged with `compareWith`. Typing alone never sets it.
+   */
+  get dirty(): boolean {
+    const value = this.value;
+    const base = this.baseline;
+    if (value === null || base === null) return value !== base;
+    return !this.same(value, base);
+  }
+
+  /** Focus has left the control at least once. */
+  get touched(): boolean {
+    return this.touchedFlag;
+  }
+
+  get state(): ModelState {
+    return { dirty: this.dirty, touched: this.touched };
+  }
+
+  /** Makes the current value the new baseline. */
+  markAsPristine(): void {
+    this.baseline = this.value;
+    this.notify();
+  }
+
+  markAsUntouched(): void {
+    this.touchedFlag = false;
+    this.notify();
+  }
+
+  /** The state a browser stores for form restoration: the serialized value. */
+  get formState(): string {
+    return this.formValue;
+  }
+
+  /**
+   * Restores a serialized value (back navigation, `formStateRestoreCallback`). Emits one
+   * `valueChange` with reason `restore` when the value differs, and treats the restored value as
+   * the baseline so restoration never makes the control dirty. A throwing `deserializeValue`
+   * is ignored with a warning. A key that is missing from the options is still restored;
+   * pair with `ValueResolver` to show its label.
+   */
+  restore(serialized: string): void {
+    let next: T | null;
+    try {
+      next = this.props.deserializeValue
+        ? this.normalize(this.props.deserializeValue(serialized))
+        : this.normalize(serialized as unknown as T);
+    } catch {
+      this.warn(
+        'deserialize-throw',
+        'deserializeValue threw an error; the restored state was ignored.',
+      );
+      return;
+    }
+    const current = this.value;
+    const differs =
+      next === null || current === null
+        ? next !== current
+        : !this.same(next, current);
+    if (differs) this.emitValue(next, 'restore');
+    if (!this.valueControlled) this.ownValue = next;
+    if (!this.textControlled) this.ownText = this.labelOf(this.value);
+    this.baseline = next;
+    this.notify();
+  }
+
+  /**
+   * Browser autofill text. It is ordinary typing: it never commits a value by itself, so strict
+   * mode cannot be bypassed. Only an exact unique match with `commitOnExactMatch` selects an
+   * existing option.
+   */
+  autofill(text: string): void {
+    this.input(text);
   }
 
   /** True when the option equals the committed value according to `compareWith`. */
@@ -568,8 +661,9 @@ export class ValueModel<T> {
    * apply it, and nothing happens when the text already matches the committed label.
    */
   blur(source: BlurSource = 'focus-leave'): void {
-    if (source !== 'focus-leave' || this.composing || !this.hasUncommittedText)
-      return;
+    if (source !== 'focus-leave') return;
+    this.markTouched();
+    if (this.composing || !this.hasUncommittedText) return;
     switch (this.props.blurBehavior ?? 'revert') {
       case 'keep':
         return;
@@ -788,6 +882,24 @@ export class ValueModel<T> {
 
   private notify(): void {
     for (const listener of this.listeners) listener();
+    this.emitState();
+  }
+
+  private markTouched(): void {
+    if (this.touchedFlag) return;
+    this.touchedFlag = true;
+    this.notify();
+  }
+
+  private emitState(): void {
+    const state = this.state;
+    if (
+      state.dirty === this.lastState.dirty &&
+      state.touched === this.lastState.touched
+    )
+      return;
+    this.lastState = state;
+    this.props.onStateChange?.(state);
   }
 
   private warn(key: string, message: string): void {

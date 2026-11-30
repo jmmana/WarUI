@@ -1384,3 +1384,138 @@ describe('A01-F24 mode diagnostics', () => {
     );
   });
 });
+
+describe('A01-F25 dirty and touched', () => {
+  test('typing alone does not set dirty; committing a different value does', () => {
+    const { model } = setup({ defaultValue: 'Oslo' });
+    model.input('Be');
+    expect(model.dirty).toBe(false);
+    model.select('Bergen');
+    expect(model.dirty).toBe(true);
+    model.select('Oslo');
+    expect(model.dirty).toBe(false);
+  });
+
+  test('dirty is computed with compareWith against the baseline', () => {
+    const { model } = setup<City>({
+      defaultValue: paris,
+      compareWith: (a, b) => a.id === b.id,
+    });
+    model.select({ ...paris });
+    expect(model.dirty).toBe(false);
+    model.select(berlin);
+    expect(model.dirty).toBe(true);
+  });
+
+  test('markAsPristine makes the current value the baseline', () => {
+    const { model } = setup({ defaultValue: 'a' });
+    model.select('b');
+    model.markAsPristine();
+    expect(model.dirty).toBe(false);
+    model.select('a');
+    expect(model.dirty).toBe(true);
+  });
+
+  test('touched is set when focus leaves, even without changes; window blur does not count', () => {
+    const { model } = setup();
+    model.blur('window');
+    model.blur('option-click');
+    expect(model.touched).toBe(false);
+    model.blur();
+    expect(model.touched).toBe(true);
+    model.markAsUntouched();
+    expect(model.touched).toBe(false);
+  });
+
+  test('stateChange fires only when a flag flips', () => {
+    const states: unknown[] = [];
+    const { model } = setup({ onStateChange: (s) => states.push(s) });
+    model.input('x');
+    model.select('a');
+    model.select('b');
+    model.blur();
+    model.blur();
+    expect(states).toEqual([
+      { dirty: true, touched: false },
+      { dirty: true, touched: true },
+    ]);
+  });
+
+  test('a reset clears both flags', () => {
+    const { model } = setup({ defaultValue: 'a' });
+    model.select('b');
+    model.blur();
+    model.reset();
+    expect(model.state).toEqual({ dirty: false, touched: false });
+  });
+
+  test('a controlled value that is resolved later does not set dirty', () => {
+    const { model } = setup({ value: 'a' });
+    model.update({ onWarn: () => {} });
+    expect(model.dirty).toBe(false);
+  });
+
+  test('clearing a value counts as dirty', () => {
+    const { model } = setup({ defaultValue: 'a' });
+    model.clear();
+    expect(model.dirty).toBe(true);
+  });
+});
+
+describe('A01-F26 state restoration and autofill', () => {
+  test('restores deserializeValue(serialized) with one restore event', () => {
+    const { model, values } = setup<City>({
+      getOptionLabel: (c) => c.name,
+      serializeValue: (c) => String(c.id),
+      deserializeValue: (s) => (s === '2' ? berlin : paris),
+    });
+    model.restore('2');
+    expect(model.value).toBe(berlin);
+    expect(model.inputValue).toBe('Berlin');
+    expect(values).toEqual([[berlin, 'restore']]);
+    expect(model.dirty).toBe(false);
+    expect(model.formState).toBe('2');
+  });
+
+  test('restoring the same value emits nothing; an empty string restores empty', () => {
+    const { model, values } = setup({ defaultValue: 'a' });
+    model.restore('a');
+    expect(values).toEqual([]);
+    model.restore('');
+    expect(model.value).toBeNull();
+    expect(values).toEqual([[null, 'restore']]);
+  });
+
+  test('a throwing deserializeValue is ignored with a warning', () => {
+    const { model, warnings } = setup({
+      defaultValue: 'a',
+      deserializeValue: () => {
+        throw new Error('bad');
+      },
+    });
+    model.restore('zzz');
+    expect(model.value).toBe('a');
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('a restored key that is not in the options is still restored', () => {
+    const { model } = setup({ deserializeValue: (s) => s });
+    model.restore('812');
+    expect(model.value).toBe('812');
+  });
+
+  test('autofilled text never bypasses strict mode', () => {
+    const { model, values } = setup({ defaultValue: 'Oslo' });
+    model.autofill('Nowhere');
+    expect(values).toEqual([]);
+    expect(model.value).toBe('Oslo');
+    expect(model.commitText()).toBe('none');
+  });
+
+  test('a controlled host receives restore and keeps ownership', () => {
+    const { model, values } = setup({ value: 'a' });
+    model.restore('b');
+    expect(values).toEqual([['b', 'restore']]);
+    expect(model.value).toBe('a');
+  });
+});

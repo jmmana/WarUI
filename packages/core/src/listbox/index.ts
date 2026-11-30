@@ -7,6 +7,7 @@ export {
   type EmptyValue,
   type EscapeBehavior,
   type EscapeResult,
+  type ModelState,
   type ModelValidity,
   type InputChangeDetail,
   type InputChangeReason,
