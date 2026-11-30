@@ -26,6 +26,12 @@ export interface Example {
   expectedBehavior: string;
   status?: 'planned' | 'experimental' | 'stable';
   element?: string;
+  api?: readonly {
+    kind: string;
+    name: string;
+    type?: string;
+    description: string;
+  }[];
   controls: readonly Control[];
   sources: Readonly<Record<Framework, string>>;
   render(

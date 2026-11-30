@@ -56,6 +56,9 @@ importers:
       '@warlockcode/warui':
         specifier: workspace:*
         version: link:../../packages/components
+      '@warlockcode/warui-core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@warlockcode/warui-themes':
         specifier: workspace:*
         version: link:../../packages/themes
