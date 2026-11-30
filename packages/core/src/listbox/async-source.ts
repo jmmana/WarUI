@@ -54,6 +54,34 @@ export type CachedPage<T> = Page<T>;
 export type AsyncState =
   'idle' | 'short' | 'loading' | 'ready' | 'empty' | 'error';
 
+export interface RetryOptions {
+  /** Retries after the first attempt. Default 0. */
+  attempts?: number;
+  /** Delay before the first retry. Default 200. */
+  baseMs?: number;
+  /** Backoff multiplier. Default 2. */
+  factor?: number;
+  /** Upper bound for a single delay. Default 5000. */
+  maxMs?: number;
+  /** Return `false` to stop retrying for this error (for example a 4xx). */
+  shouldRetry?: (error: unknown, attempt: number) => boolean;
+}
+
+export interface AsyncMessages {
+  loading: string;
+  empty: string;
+  error: string;
+  results: (count: number) => string;
+}
+
+/** The request exceeded `timeoutMs`. */
+export class RequestTimeoutError extends Error {
+  constructor(readonly timeoutMs: number) {
+    super(`The request timed out after ${timeoutMs} ms.`);
+    this.name = 'RequestTimeoutError';
+  }
+}
+
 export interface AsyncSourceOptions<T> {
   dataSource: DataSourceFn<T> | Subscribable<readonly T[] | Page<T>>;
   /** Wait after the last input before calling the source. `0` calls on every input. Default 250. */
@@ -71,6 +99,34 @@ export interface AsyncSourceOptions<T> {
   cache?: boolean | (LruCacheOptions & { store?: ResultStore<CachedPage<T>> });
   /** Overrides the default key (the trimmed, lower-cased query). Include external filters here. */
   cacheKey?: (query: string, context: FetchContext) => string;
+  /** `debounce` (default) waits for a pause; `throttle` runs at most once per `debounceMs`. */
+  inputRateMode?: 'debounce' | 'throttle';
+  /** Throttle only: run immediately when the interval has elapsed. Default `true`. */
+  throttleLeading?: boolean;
+  /** Throttle only: run once more with the latest text after the interval. Default `true`. */
+  throttleTrailing?: boolean;
+  /** Delay before the loading indicator shows, to avoid flicker. Invalid values mean `0`. */
+  loadingDelayMs?: number;
+  /** Fails a request that takes longer than this. `0` or unset: no timeout. */
+  timeoutMs?: number;
+  /** Automatic retries with exponential backoff. Manual `retry()` is separate. */
+  retry?: RetryOptions;
+  /** Reuse the in-flight request when the same query is asked again. Default `true`. */
+  dedupe?: boolean;
+  /** Texts for screen-reader announcements. */
+  messages?: Partial<AsyncMessages>;
+  /** Receives each announcement for a shared live region. */
+  onAnnounce?: (text: string) => void;
+  /** Fires only when `loading` actually changes. */
+  onLoadingChange?: (loading: boolean) => void;
+  /** Fires when a query is scheduled (debounce/throttle) with the planned run time. */
+  onQueryScheduled?: (detail: { query: string; scheduledAt: number }) => void;
+  onRetryAttempt?: (detail: {
+    query: string;
+    attempt: number;
+    delayMs: number;
+    error: unknown;
+  }) => void;
   onRequestStart?: (detail: { query: string }) => void;
   onRequestEnd?: (detail: { query: string; ok: boolean }) => void;
   onRequestError?: (detail: { query: string; error: unknown }) => void;
@@ -134,6 +190,12 @@ export class AsyncSource<T> {
   private lastPageError: unknown;
   private streaming = false;
   private pageWarnings: readonly unknown[] = [];
+  private pendingReason: FetchReason = 'input';
+  private lastRunAt = Number.NEGATIVE_INFINITY;
+  private indicator = false;
+  private indicatorTimer: ReturnType<typeof setTimeout> | undefined;
+  private inflightKey: string | undefined;
+  private lastAnnouncement = '';
 
   constructor(options: AsyncSourceOptions<T>) {
     this.options = options;
@@ -196,6 +258,25 @@ export class AsyncSource<T> {
   /** A streamed or subscribed source has not finished yet (`partialLoading`). */
   get partialLoading(): boolean {
     return this.streaming;
+  }
+
+  /** The loading indicator should be visible: loading for longer than `loadingDelayMs`. */
+  get showLoading(): boolean {
+    return this.indicator;
+  }
+
+  /** The text a live region should announce for the current state. */
+  get announcement(): string {
+    return this.textFor(this.currentState);
+  }
+
+  /** Runs the scheduled (debounced or throttled) query now. Returns `false` if none is pending. */
+  flushPending(): boolean {
+    if (this.timer === undefined) return false;
+    this.clearTimer();
+    this.lastRunAt = Date.now();
+    this.run(this.lastQuery, this.pendingReason, false);
+    return true;
   }
 
   subscribe(listener: Listener): () => void {
@@ -302,6 +383,7 @@ export class AsyncSource<T> {
   /** Cancels and releases subscriptions and listeners. Call when the control is destroyed. */
   dispose(): void {
     this.cancel();
+    this.stopIndicator();
     this.listeners.clear();
   }
 
@@ -323,11 +405,74 @@ export class AsyncSource<T> {
     return context;
   }
 
-  private call(context: FetchContext): Promise<unknown> {
-    const { dataSource } = this.options;
-    // The async wrapper also turns a synchronous throw into a rejection.
-    return (async () =>
-      typeof dataSource === 'function' ? dataSource(context) : dataSource)();
+  private async call(context: FetchContext): Promise<unknown> {
+    const retry = this.options.retry;
+    const total = 1 + Math.max(0, Math.floor(retry?.attempts ?? 0));
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.attempt(context);
+      } catch (error) {
+        if (
+          context.signal.aborted ||
+          attempt >= total ||
+          retry?.shouldRetry?.(error, attempt) === false
+        ) {
+          throw error;
+        }
+        const delayMs = Math.min(
+          retry?.maxMs ?? 5000,
+          (retry?.baseMs ?? 200) * (retry?.factor ?? 2) ** (attempt - 1),
+        );
+        this.options.onRetryAttempt?.({
+          query: context.query,
+          attempt,
+          delayMs,
+          error,
+        });
+        await this.pause(delayMs, context.signal);
+        if (context.signal.aborted) throw error;
+      }
+    }
+  }
+
+  private pause(ms: number, signal: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', done);
+        resolve();
+      };
+      const timer = setTimeout(done, ms);
+      signal.addEventListener('abort', done, { once: true });
+    });
+  }
+
+  /** One attempt, with its own abort signal so a timeout can cancel just this attempt. */
+  private async attempt(context: FetchContext): Promise<unknown> {
+    const { dataSource, timeoutMs } = this.options;
+    const link = new AbortController();
+    const forward = (): void => link.abort();
+    context.signal.addEventListener('abort', forward, { once: true });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // The async wrapper also turns a synchronous throw into a rejection.
+      const call = (async () =>
+        typeof dataSource === 'function'
+          ? dataSource({ ...context, signal: link.signal })
+          : dataSource)();
+      if (!timeoutMs || timeoutMs <= 0) return await call;
+      call.catch(() => undefined); // a late rejection after a timeout is not unhandled
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          link.abort();
+          reject(new RequestTimeoutError(timeoutMs));
+        }, timeoutMs);
+      });
+      return await Promise.race([call, timeout]);
+    } finally {
+      clearTimeout(timer);
+      context.signal.removeEventListener('abort', forward);
+    }
   }
 
   private schedule(
@@ -337,8 +482,9 @@ export class AsyncSource<T> {
   ): void {
     this.lastQuery = text;
     const query = text.trim();
-    this.clearTimer();
+    if (this.options.inputRateMode !== 'throttle') this.clearTimer();
     if (query.length < (this.options.minLength ?? 0)) {
+      this.clearTimer();
       this.stop();
       this.requestId++;
       this.currentResults = [];
@@ -347,27 +493,73 @@ export class AsyncSource<T> {
       this.setState('short');
       return;
     }
-    const wait = immediate ? 0 : (this.options.debounceMs ?? 250);
-    if (wait <= 0) {
+    const interval = Math.max(0, this.options.debounceMs ?? 250);
+    this.pendingReason = reason;
+    if (immediate || interval <= 0) {
+      this.lastRunAt = Date.now();
       this.run(text, reason, false);
       return;
     }
+    if (this.options.inputRateMode === 'throttle') {
+      this.throttle(text, reason, interval);
+      return;
+    }
+    this.startTimer(text, reason, interval);
+  }
+
+  private startTimer(text: string, reason: FetchReason, wait: number): void {
+    this.options.onQueryScheduled?.({
+      query: text.trim(),
+      scheduledAt: Date.now() + wait,
+    });
     this.timer = setTimeout(() => {
       this.timer = undefined;
-      if (!this.composing) this.run(text, reason, false);
+      if (this.composing) return;
+      this.lastRunAt = Date.now();
+      this.run(this.lastQuery, reason, false);
     }, wait);
+  }
+
+  private throttle(text: string, reason: FetchReason, interval: number): void {
+    const elapsed = Date.now() - this.lastRunAt;
+    if (this.timer !== undefined) return; // the trailing run will use the latest text
+    if (elapsed >= interval) {
+      if (this.options.throttleLeading !== false) {
+        this.lastRunAt = Date.now();
+        this.run(text, reason, false);
+        return;
+      }
+      if (this.options.throttleTrailing !== false) {
+        this.startTimer(text, reason, interval);
+      }
+      return;
+    }
+    if (this.options.throttleTrailing !== false) {
+      this.startTimer(text, reason, interval - elapsed);
+    }
   }
 
   private run(text: string, reason: FetchReason, bypassCache: boolean): void {
     const query = text.trim();
+    const probe = this.context(query, new AbortController().signal, reason);
+    const key = this.options.cacheKey
+      ? this.options.cacheKey(query, probe)
+      : query.toLowerCase();
+    if (
+      !bypassCache &&
+      this.options.dedupe !== false &&
+      this.inflightKey === key &&
+      this.currentState === 'loading' &&
+      this.controller
+    ) {
+      return;
+    }
     this.stop();
     const controller = new AbortController();
     this.controller = controller;
     const id = ++this.requestId;
     const context = this.context(query, controller.signal, reason);
-    const key = this.options.cacheKey
-      ? this.options.cacheKey(query, context)
-      : query.toLowerCase();
+    this.inflightKey = key;
     this.resetPaging();
     if (this.store && !bypassCache) {
       const hit = this.store.get(key);
@@ -399,6 +591,7 @@ export class AsyncSource<T> {
             );
             return;
           }
+          this.inflightKey = undefined;
           this.store?.set(key, page);
           this.options.onRequestEnd?.({ query, ok: true });
           this.replaceResults(page.items);
@@ -556,6 +749,7 @@ export class AsyncSource<T> {
   /** Keeps any earlier results visible; the typed text is never touched. */
   private fail(id: number, query: string, error: unknown): void {
     if (id !== this.requestId) return;
+    this.inflightKey = undefined;
     this.currentError = error;
     this.options.onRequestEnd?.({ query, ok: false });
     this.options.onRequestError?.({ query, error });
@@ -566,6 +760,7 @@ export class AsyncSource<T> {
   private stop(): void {
     this.controller?.abort();
     this.controller = undefined;
+    this.inflightKey = undefined;
     const teardown = this.teardown;
     this.teardown = undefined;
     teardown?.();
@@ -578,8 +773,70 @@ export class AsyncSource<T> {
   }
 
   private setState(state: AsyncState): void {
+    const previous = this.currentState;
     this.currentState = state;
+    if (state === 'loading' && previous !== 'loading') {
+      this.startIndicator();
+      this.options.onLoadingChange?.(true);
+    } else if (state !== 'loading' && previous === 'loading') {
+      this.stopIndicator();
+      this.options.onLoadingChange?.(false);
+    }
     this.notify();
+    if (state !== previous && state !== 'loading') this.announce(state);
+  }
+
+  private startIndicator(): void {
+    const delay = this.options.loadingDelayMs;
+    const wait =
+      typeof delay === 'number' && Number.isFinite(delay) ? delay : 0;
+    this.indicator = false;
+    if (wait <= 0) {
+      this.indicator = true;
+      this.announce('loading');
+      return;
+    }
+    this.indicatorTimer = setTimeout(() => {
+      this.indicatorTimer = undefined;
+      this.indicator = true;
+      this.announce('loading');
+      this.notify();
+    }, wait);
+  }
+
+  private stopIndicator(): void {
+    if (this.indicatorTimer !== undefined) clearTimeout(this.indicatorTimer);
+    this.indicatorTimer = undefined;
+    this.indicator = false;
+  }
+
+  private textFor(state: AsyncState): string {
+    const messages = this.options.messages;
+    switch (state) {
+      case 'loading':
+        return messages?.loading ?? 'Loading…';
+      case 'empty':
+        return messages?.empty ?? 'No results';
+      case 'error':
+        return messages?.error ?? 'Results could not be loaded';
+      case 'short':
+        return this.options.minLengthMessage ?? '';
+      case 'ready': {
+        const count = this.currentResults.length;
+        return messages?.results
+          ? messages.results(count)
+          : `${count} ${count === 1 ? 'result' : 'results'} available`;
+      }
+      default:
+        return '';
+    }
+  }
+
+  private announce(state: AsyncState): void {
+    const text = this.textFor(state);
+    if (text === '' || text === this.lastAnnouncement) return;
+    this.lastAnnouncement = text;
+    this.options.onAnnounce?.(text);
   }
 
   private notify(): void {
