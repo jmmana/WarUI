@@ -52,6 +52,15 @@ export type {
   RendererAdapter,
 } from './grid/renderer.js';
 export type { BatchInfo, GridBatching } from './grid/state.js';
+export {
+  AsyncDataSource,
+  ClientDataSource,
+  type DataRequest,
+  type DataResponse,
+  type DataSource,
+  type DataTransaction,
+  type GridDataState,
+} from './grid/data-source.js';
 export type {
   CommandLogOptions,
   GridCommand,

@@ -146,3 +146,27 @@ trimmed log requires the corresponding baseline. Use the redact hook to
 replace or drop a command before it is stored. Row-replacement commands can
 contain application data. Logs and exports stay local. The logging code makes
 no network requests.
+
+## Data source boundary
+
+`api.setDataSource(source)` supplies rows through a `DataSource`. The core
+sends a `DataRequest` (request ID, `AbortSignal`, start row, optional page size,
+sort and text filter) and never sees the transport. `ClientDataSource` holds an
+array and answers synchronously. `AsyncDataSource` wraps a function that returns
+a promise of `{ rows, totalCount? }`.
+
+Each request is aborted when a newer request, a source swap or disposal
+supersedes it. A response from a superseded request is discarded even if the
+source ignores the signal. Events `data:loading`, `data:loaded` and `data:error`
+report progress. A synchronous throw or a rejection becomes `data:error`, and
+`getDataState()` exposes `loading`, `error`, `hasMore` and `totalCount`.
+`refreshData()` fetches the first page again, and `loadMoreData()` appends the
+next page. More pages exist when `totalCount` is above the loaded count, or,
+with an unknown total, when the last page was full.
+
+Swap rules: columns, widths, sort and pipeline are kept. Selection, focus and
+scroll reset immediately. The previous rows stay until the new source responds.
+`applyTransaction({ add, update, remove })` works on a client source (remove,
+then update, then add). Update and remove need `getRowId`. A duplicate ID
+rejects the whole transaction. Renderers should set `aria-busy` while
+`loading` is true and announce state changes in a polite live region.
