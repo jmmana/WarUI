@@ -86,9 +86,10 @@ const sources = Object.entries(frameworks) as [Framework, string][];
   const form = document.querySelector<HTMLFormElement>('[data-controls]');
   const example = examples.find((entry) => entry.path === demo?.dataset.demo);
   if (demo && form && example) {
-    const update = async () => {
+    const update = async (reset = false) => {
       const data = new FormData(form);
       const values = Object.fromEntries(example.controls.map((control) => {
+        if (reset) return [control.name, control.default];
         if (control.type === 'checkbox') return [control.name, data.has(control.name)];
         const text = data.get(control.name);
         if (typeof text !== 'string' || (control.type === 'number' && !text)) return [control.name, control.default];
@@ -102,7 +103,7 @@ const sources = Object.entries(frameworks) as [Framework, string][];
     };
     form.addEventListener('submit', (event) => event.preventDefault());
     form.addEventListener('input', () => void update());
-    form.addEventListener('reset', () => queueMicrotask(() => void update()));
+    form.addEventListener('reset', () => void update(true));
     void update();
   }
 
