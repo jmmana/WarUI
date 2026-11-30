@@ -57,3 +57,14 @@ export type {
   GridCommand,
   GridCommandBatch,
 } from './grid/command-log.js';
+export {
+  closeDocument,
+  DockLayoutError,
+  getDocuments,
+  getPanes,
+  openDocument,
+  type DockNode,
+  type DockPane,
+  type DocumentDescriptor,
+  type PaneKind,
+} from './dock/document-area.js';
