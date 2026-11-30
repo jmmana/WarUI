@@ -1,1 +1,8 @@
 export const VERSION = '0.0.0';
+export {
+  createVirtualizer,
+  VirtualAxis,
+  type Alignment,
+  type AxisOptions,
+  type IndexRange,
+} from './virtualizer/index.js';
