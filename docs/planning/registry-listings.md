@@ -48,3 +48,33 @@ Once its scope is approved, replace that lead with a short description of the ac
 - Confirm package IDs, maintainers, and the workflow and environment names before configuring publisher access.
 - Validate package metadata and install the released artifacts in clean environments. Record the workflow run and registry URLs in #175.
 - Review how each listing renders and check that its release contents match the README and package description.
+
+
+## Name reservation
+
+| Registry | Proposed identifier | Reservation status |
+|---|---|---|
+| npm | `@warlockcode/warui` | Check availability of the `warlockcode` organization after the temporary account hold. The organization controls its scope. The individual package listing appears on first publish. |
+| NuGet.org | `WarUI.Blazor` under `WarUI.*` | Prefix request drafted below. Approval and exact ID availability are unverified. |
+| PyPI | `warui` | Check the normalized name in PyPI when configuring the pending publisher. The first publication claims the name. |
+
+Public searches did not establish availability for any of these identifiers. Validate each in the relevant registry before relying on it.
+
+### NuGet.org prefix request draft
+
+**To:** account@nuget.org  
+**Subject:** Package ID prefix reservation request for WarUI.*
+
+Hello NuGet team,
+
+I maintain WarUI, an Apache-2.0 open-source UI component project by WarlockCode. I would like to request the `WarUI.*` package ID prefix for the NuGet.org owner `jmmana`. The first planned .NET package is `WarUI.Blazor`.
+
+Source and project roadmap: https://github.com/jmmana/warui  
+NuGet.org owner profile: https://www.nuget.org/profiles/jmmana
+
+The project is currently preparing its first release. Please let me know whether the prefix can be considered at this stage and what ownership evidence or additional information you need.
+
+Thanks,  
+Juan Manuel Castillo Pinto
+
+See [NuGet.org's prefix reservation criteria](https://learn.microsoft.com/en-us/nuget/nuget-org/id-prefix-reservation).
