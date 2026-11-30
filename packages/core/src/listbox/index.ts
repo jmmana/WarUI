@@ -207,3 +207,18 @@ export {
   type MultiSerializeMode,
   type MultiValueConfig,
 } from './multi-value-model.js';
+export {
+  LazyOptions,
+  mergeOptions,
+  normalizeOptions,
+  resolveGroups,
+  toOptionArray,
+  type GroupDefinition,
+  type LazyState,
+  type MergeResult,
+  type NormalizeOptionsConfig,
+  type OptionDiagnostic,
+  type OptionDiagnosticCode,
+  type OptionInput,
+  type ResolvedGroup,
+} from './option-source.js';
