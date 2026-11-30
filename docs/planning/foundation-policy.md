@@ -10,7 +10,7 @@ G6: release validation, documentation, benchmarks and compatibility.
 
 G0–G4 precede production code. No gate is currently accepted. GitHub issues are the source of truth. Use epic → issue → task checklists; link native sub-issues and dependencies when permissions allow. Preserve canonical 23 epic IDs; expand through children.
 
-Project proposed: WarUI — Product & Engineering. Views: backlog, board, roadmap, architecture, bugs, risks, releases. Status: Backlog, Discovery, Review, Approved, Ready, In Progress, QA, Done, Blocked. Priorities P0–P3. Milestones G0–G6. See #27–#29 for setup.
+Project proposed: WarUI — Product & Engineering. Views: backlog, board, roadmap, architecture, bugs, risks, releases. Status: Backlog, Discovery, Review, Approved, Ready, In Progress, QA, Done, Blocked. Priorities P0–P3. Milestones M00–M12 (one foundation and twelve component families; gates G0–G6 are separate). See #27–#29 for setup.
 
 Definition of Ready: clear scope, acceptance tests, dependencies, risks, relevant ADR and gate approval.
 Definition of Done: reviewed deliverable, actual validation evidence, documentation and traceability, no unresolved critical risks.
