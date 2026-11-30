@@ -242,3 +242,9 @@ export {
   type BulkScope,
   type TriState,
 } from './bulk-selection.js';
+export {
+  TreeSelection,
+  type TreeOutput,
+  type TreeSelectionConfig,
+  type TreeSelectionMode,
+} from './tree-selection.js';
