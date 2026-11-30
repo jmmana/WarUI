@@ -24,3 +24,17 @@ arrays and subsequent size corrections take logarithmic time.
 
 From the repository root, run `pnpm exec vitest bench --run --config packages/core/bench/vitest.config.ts`
 to measure viewport queries locally.
+
+## Localization
+
+`resolveLocale` chooses the first valid language from the element, document and
+navigator. `resolveDirection` honors explicit direction and otherwise uses the
+locale script. The number, currency, percentage, date, time and relative-time
+helpers share cached Intl formatters.
+
+Create a `Messages` instance and call `load(locale)` to load the appropriate
+catalog. English is bundled and Spanish loads on demand. Pass additional
+language loaders and enable development messages with the constructor.
+Messages can be strings with `{argument}` placeholders or nested plural and
+select objects. Plurals support exact values, Intl plural categories, `other`
+and a localized `#` substitution.
