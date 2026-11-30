@@ -143,3 +143,12 @@ export {
   type SearchOutcome,
   type SearchStrategy,
 } from './search-engine.js';
+export {
+  GroupModel,
+  type CollapseStorage,
+  type GroupHeaderRow,
+  type GroupModelConfig,
+  type GroupMoreRow,
+  type GroupOptionRow,
+  type GroupRow,
+} from './group-model.js';
