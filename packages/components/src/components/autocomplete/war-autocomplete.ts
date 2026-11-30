@@ -130,7 +130,7 @@ export class WarAutocomplete extends WarElement {
         border: var(--war-border-width) solid var(--war-color-border);
         border-radius: var(--war-radius-md);
         background: var(--war-color-surface);
-        box-shadow: var(--war-shadow-md, 0 2px 8px rgb(0 0 0 / 20%));
+        box-shadow: var(--war-elevation-md);
       }
       [part='listbox'][hidden] {
         display: none;
