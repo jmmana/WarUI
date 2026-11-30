@@ -27,3 +27,13 @@ export {
   type WarButtonType,
   type WarButtonVariant,
 } from './components/button/war-button.js';
+export {
+  WarCalendar,
+  type RegionContent,
+  type RegionName,
+  type RegionRenderContext,
+  type RegionRenderer,
+  type ResolvedWarCalendarOptions,
+  type WarCalendarEventMap,
+  type WarCalendarOptions,
+} from './calendar/war-calendar.js';
