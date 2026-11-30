@@ -13,6 +13,13 @@ export abstract class WarElement extends LitElement {
     *::after {
       box-sizing: inherit;
     }
+
+    :host(:focus-visible),
+    :focus-visible {
+      outline: var(--war-focus-ring-width, var(--war-focus-width)) solid
+        var(--war-focus-ring-color, var(--war-color-focus-ring));
+      outline-offset: var(--war-focus-ring-offset, 2px);
+    }
   `;
 
   protected readonly disposables = new Set<() => void>();

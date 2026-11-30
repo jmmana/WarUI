@@ -6,3 +6,11 @@ export {
 } from './base/form-associated.js';
 export { defineWarElement } from './base/registration.js';
 export { WarElement } from './base/war-element.js';
+export { FocusRestoreController } from './controllers/focus-restore.js';
+export { FocusTrapController } from './controllers/focus-trap.js';
+export { KeyboardShortcutController } from './controllers/keyboard-shortcut.js';
+export {
+  RovingTabindexController,
+  nextRovingIndex,
+  type RovingTabindexOptions,
+} from './controllers/roving-tabindex.js';
