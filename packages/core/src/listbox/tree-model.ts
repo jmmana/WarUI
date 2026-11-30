@@ -16,9 +16,25 @@ export interface TreeNode<T> {
 
 export type SelectableLevels = 'leaf' | 'all' | readonly number[];
 
+/** Reported through `onDataError` when the bound data cannot be read as a tree. */
+export interface TreeDataError {
+  /** `INVALID_CHILDREN`: the children accessor returned something that is not a list. */
+  code: 'INVALID_CHILDREN' | 'CIRCULAR_REFERENCE';
+  /** Id of the node whose children were read. */
+  id: string;
+  message: string;
+}
+
 export interface TreeConfig<T> {
-  /** Field path or function giving the children of an item. */
-  children: string | ((item: T) => readonly T[] | undefined);
+  /**
+   * Field path or function giving the children of an item. The result may be an array or any
+   * other iterable (a `Set`, for example), which is converted to an array. `null` and
+   * `undefined` mean no children. Any other value is reported as `INVALID_CHILDREN` and the
+   * node is treated as a leaf.
+   */
+  children:
+    | string
+    | ((item: T) => readonly T[] | Iterable<T> | null | undefined);
   label: string | ((item: T) => string);
   /** Which levels can be chosen. Default `'leaf'`. */
   selectable?: SelectableLevels;
@@ -27,6 +43,8 @@ export interface TreeConfig<T> {
   loadChildren?: (item: T, signal: AbortSignal) => Promise<readonly T[]>;
   /** Normalizes labels the same way as the query (case/diacritics). */
   fold?: (text: string) => string;
+  /** Receives data problems found while building nodes. */
+  onDataError?: (error: TreeDataError) => void;
 }
 
 export interface TreeRow<T> {
@@ -49,6 +67,7 @@ export interface TreeRow<T> {
  */
 export class TreeModel<T> {
   private config: TreeConfig<T>;
+  private items: readonly T[] = [];
   private roots: TreeNode<T>[] = [];
   private readonly expandedIds = new Set<string>();
   private readonly loadingIds = new Map<string, AbortController>();
@@ -65,7 +84,31 @@ export class TreeModel<T> {
   }
 
   setItems(items: readonly T[]): void {
+    this.items = items;
     this.roots = items.map((item, i) => this.build(item, undefined, String(i)));
+  }
+
+  /**
+   * Applies new accessors (for example a different `children`) and rebuilds the nodes.
+   * Expansion is kept per item, so nodes that moved or stayed keep their expanded state.
+   */
+  update(config: Partial<TreeConfig<T>>): void {
+    const expandedItems = new Set<T>();
+    this.walk(this.roots, (n) => {
+      if (this.expandedIds.has(n.id)) expandedItems.add(n.item);
+    });
+    for (const controller of this.loadingIds.values()) controller.abort();
+    this.loadingIds.clear();
+    this.errors.clear();
+    this.config = { ...this.config, ...config };
+    this.setItems(this.items);
+    this.expandedIds.clear();
+    this.walk(this.roots, (n) => {
+      if (!expandedItems.has(n.item)) return;
+      this.expandedIds.add(n.id);
+      if (n.lazy) void this.load(n);
+    });
+    this.listener?.();
   }
 
   get nodes(): readonly TreeNode<T>[] {
@@ -179,11 +222,26 @@ export class TreeModel<T> {
     return this.config.fold ? this.config.fold(text) : text.toLowerCase();
   }
 
-  private childrenOf(item: T): readonly T[] | undefined {
+  private childrenOf(item: T, id: string): readonly T[] | undefined {
     const { children } = this.config;
-    if (typeof children === 'function') return children(item);
-    const value = getPath(item, children);
-    return Array.isArray(value) ? (value as T[]) : undefined;
+    const value: unknown =
+      typeof children === 'function' ? children(item) : getPath(item, children);
+    if (value === undefined || value === null) return undefined;
+    if (Array.isArray(value)) return value as T[];
+    if (typeof value === 'object' && Symbol.iterator in value)
+      return Array.from(value as Iterable<T>);
+    this.config.onDataError?.({
+      code: 'INVALID_CHILDREN',
+      id,
+      message: `The children accessor returned ${typeof value}, expected an array; treating node ${id} as a leaf.`,
+    });
+    return undefined;
+  }
+
+  private isCircular(item: T, parent: TreeNode<T> | undefined): boolean {
+    if (typeof item !== 'object' || item === null) return false;
+    for (let p = parent; p; p = p.parent) if (p.item === item) return true;
+    return false;
   }
 
   private labelOf(item: T): string {
@@ -213,12 +271,20 @@ export class TreeModel<T> {
       path: parent ? [...parent.path, label] : [label],
       lazy: false,
     };
-    const kids = this.childrenOf(item);
+    const circular = this.isCircular(item, parent);
+    if (circular) {
+      this.config.onDataError?.({
+        code: 'CIRCULAR_REFERENCE',
+        id,
+        message: `Node ${id} is one of its own ancestors; treating it as a leaf.`,
+      });
+    }
+    const kids = circular ? undefined : this.childrenOf(item, id);
     if (kids && kids.length > 0) {
       node.children = kids.map((child, i) =>
         this.build(child, node, `${id}/${i}`),
       );
-    } else if (this.config.hasLazyChildren?.(item)) {
+    } else if (!circular && this.config.hasLazyChildren?.(item)) {
       node.lazy = true;
     }
     return node;

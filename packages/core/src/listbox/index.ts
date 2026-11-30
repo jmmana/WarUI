@@ -162,6 +162,7 @@ export {
   TreeModel,
   type SelectableLevels,
   type TreeConfig,
+  type TreeDataError,
   type TreeNode,
   type TreeRow,
 } from './tree-model.js';
