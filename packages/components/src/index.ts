@@ -46,6 +46,7 @@ export {
   type WarButtonVariant,
 } from './components/button/war-button.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
+export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export {
   WarCalendar,
   type RegionContent,
