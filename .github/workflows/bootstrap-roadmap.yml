@@ -1,0 +1,38 @@
+name: WarUI — Bootstrap roadmap
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview or apply changes
+        type: choice
+        options: [preview, apply]
+        default: preview
+      scope:
+        description: Milestones only or full component backlog
+        type: choice
+        options: [milestones, full]
+        default: milestones
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: warui-roadmap-bootstrap
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/main' && github.repository == 'jmmana/warui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and reconcile roadmap
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          python3 -m py_compile scripts/bootstrap-roadmap.py
+          args=()
+          if [[ "$MODE" == "apply" ]]; then args+=(--apply); fi
+          if [[ "$SCOPE" == "milestones" ]]; then args+=(--milestones-only); fi
+          python3 scripts/bootstrap-roadmap.py "${args[@]}"
