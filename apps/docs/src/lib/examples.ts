@@ -1,0 +1,51 @@
+export const frameworks = {
+  html: 'HTML',
+  react: 'React',
+  angular: 'Angular',
+  vue: 'Vue',
+  blazor: 'Blazor',
+} as const;
+
+export type Framework = keyof typeof frameworks;
+
+export type Control = { name: string; label: string } & (
+  | { type: 'text'; default: string }
+  | { type: 'checkbox'; default: boolean }
+  | { type: 'number'; default: number; min?: number; max?: number }
+  | {
+      type: 'select';
+      default: string;
+      options: readonly { value: string; label: string }[];
+    }
+);
+
+export interface Example {
+  featureId: string;
+  title: string;
+  description: string;
+  expectedBehavior: string;
+  status?: 'planned' | 'experimental' | 'stable';
+  element?: string;
+  controls: readonly Control[];
+  sources: Readonly<Record<Framework, string>>;
+  render(
+    target: HTMLElement,
+    values: Readonly<Record<string, string | boolean | number>>,
+  ): void | Promise<void>;
+}
+
+const modules = import.meta.glob<{ default: Example }>('../examples/*/*.ts', {
+  eager: true,
+});
+
+export const examples = Object.entries(modules)
+  .map(([path, { default: example }]) => {
+    const component = path.split('/').at(-2);
+    if (!component) throw new Error(`Missing component folder: ${path}`);
+    return {
+      ...example,
+      component,
+      path: `/components/${component}/${example.featureId}/`,
+    };
+  })
+  .sort((a, b) => a.title.localeCompare(b.title));

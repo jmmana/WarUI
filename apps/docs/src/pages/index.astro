@@ -1,0 +1,15 @@
+---
+import Docs from '../layouts/Docs.astro';
+import { examples } from '../lib/examples.js';
+---
+<Docs title="Component examples">
+  <h1>Component examples</h1>
+  <ul>
+    {examples.map((entry) => (
+      <li>
+        <a href={entry.path}>{entry.title}</a>
+        <p>{entry.description}</p>
+      </li>
+    ))}
+  </ul>
+</Docs>
