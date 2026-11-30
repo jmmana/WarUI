@@ -269,3 +269,109 @@ describe('async creation and validation', () => {
     expect(said).toEqual(['a added', 'a: duplicate', 'a removed']);
   });
 });
+
+describe('A05 creation extras', () => {
+  it('applies declarative constraints before validate', () => {
+    const m = new EntryModel({
+      constraints: {
+        minLength: 2,
+        maxLength: 4,
+        pattern: /^[a-z]+$/,
+        messages: { pattern: 'letters only' },
+      },
+      validate: () => 'never',
+    });
+    expect(m.add('a')).toMatchObject({
+      reason: 'invalid',
+      message: 'At least 2 characters',
+    });
+    expect(m.add('abcde')).toMatchObject({ message: 'At most 4 characters' });
+    expect(m.add('ab1')).toMatchObject({ message: 'letters only' });
+    expect(m.add('ab')).toMatchObject({ message: 'never' });
+  });
+
+  it('beforeCreate can cancel', () => {
+    const m = new EntryModel({ beforeCreate: (t) => t !== 'no' });
+    expect(m.add('no')).toMatchObject({ reason: 'canceled' });
+    expect(m.add('yes').status).toBe('added');
+  });
+
+  it('commits on blur only when configured', () => {
+    expect(new EntryModel().blur('a')).toEqual([]);
+    const m = new EntryModel({ commitOnBlur: true });
+    expect(m.blur('a, b')).toHaveLength(2);
+  });
+
+  it('summarizes a bulk paste with partial failures', () => {
+    const said: string[] = [];
+    const m = new EntryModel({
+      validate: (t) => (t === 'bad' ? 'no' : undefined),
+      onAnnounce: (s) => said.push(s),
+    });
+    m.add('a');
+    const s = m.pasteSummary('a,b,bad,c');
+    expect(s.added).toBe(2);
+    expect(s.rejected.map((r) => r.reason)).toEqual(['duplicate', 'invalid']);
+    expect(s.message).toBe('2 added, 2 skipped (1 duplicate, 1 invalid)');
+    expect(said.at(-1)).toBe(s.message);
+  });
+});
+
+describe('A05 failed creations and concurrency', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps failed creations and retries them', async () => {
+    let fail = true;
+    const m = new EntryModel({
+      keepFailed: true,
+      createAsync: () =>
+        fail ? Promise.reject(new Error('503')) : Promise.resolve('ok'),
+    });
+    m.add('x');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.entries[0]).toMatchObject({ status: 'failed', error: '503' });
+    expect(m.values).toEqual(['x']);
+    fail = false;
+    expect(m.retry(m.entries[0]?.id ?? '')).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.entries[0]).toMatchObject({ status: 'valid', value: 'ok' });
+    expect(m.retry('missing')).toBe(false);
+  });
+
+  it('limits concurrent creations and runs the rest in order', async () => {
+    const started: string[] = [];
+    const resolvers: (() => void)[] = [];
+    const m = new EntryModel({
+      maxConcurrent: 1,
+      createAsync: (t) => {
+        started.push(t);
+        return new Promise<string>((r) => resolvers.push(() => r(t)));
+      },
+    });
+    m.add('a');
+    m.add('b');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toEqual(['a']);
+    resolvers[0]?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toEqual(['a', 'b']);
+  });
+
+  it('cancelPending aborts waiting and running creations', async () => {
+    let signal: AbortSignal | undefined;
+    const m = new EntryModel({
+      maxConcurrent: 1,
+      createAsync: (_t, s) => {
+        signal = s;
+        return new Promise<string>(() => undefined);
+      },
+    });
+    m.add('a');
+    m.add('b');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.cancelPending()).toBe(2);
+    expect(signal?.aborted).toBe(true);
+    expect(m.entries).toHaveLength(0);
+  });
+});
