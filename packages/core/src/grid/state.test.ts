@@ -7,7 +7,12 @@ const asc = [{ columnId: 'price', direction: 'asc' }] as const;
 
 describe('grid snapshots', () => {
   it('preserves references for untouched slices and freezes owned state', () => {
-    const grid = createGrid({ rows, columns, development: true });
+    const grid = createGrid({
+      batching: 'sync',
+      rows,
+      columns,
+      development: true,
+    });
     const initial = grid.getState();
     grid.setSort(asc);
     const sorted = grid.getState();
@@ -34,14 +39,19 @@ describe('grid snapshots', () => {
   });
 
   it('skips runtime freezing when development checks are disabled', () => {
-    const grid = createGrid({ rows, columns, development: false });
+    const grid = createGrid({
+      batching: 'sync',
+      rows,
+      columns,
+      development: false,
+    });
     expect(Object.isFrozen(grid.getState())).toBe(false);
     expect(Object.isFrozen(grid.getState().query.sort)).toBe(false);
     expect(Object.isFrozen(grid.getState().columns[0])).toBe(false);
   });
 
   it('exposes only the committed snapshot during a batch', () => {
-    const grid = createGrid({ rows, columns });
+    const grid = createGrid({ batching: 'sync', rows, columns });
     const before = grid.getState();
     grid.batch(() => {
       grid.setSort(asc);
@@ -55,7 +65,7 @@ describe('grid snapshots', () => {
 
 describe('grid selectors', () => {
   it('fires immediately and compares with custom equality after a commit', () => {
-    const grid = createGrid({ rows, columns });
+    const grid = createGrid({ batching: 'sync', rows, columns });
     const listener = vi.fn();
     const unsubscribe = grid.subscribe(
       (state) => [...state.selection.rowIds],
@@ -82,7 +92,7 @@ describe('grid selectors', () => {
   });
 
   it('defers observers added inside a callback and honors immediate removal', () => {
-    const grid = createGrid({ rows, columns });
+    const grid = createGrid({ batching: 'sync', rows, columns });
     const later = vi.fn();
     const removed = vi.fn();
     const stopAdding = grid.subscribe(
@@ -103,7 +113,12 @@ describe('grid selectors', () => {
 
   it('reports selector exceptions without interrupting later observers', () => {
     const report = vi.fn();
-    const grid = createGrid({ rows, columns, onSubscriptionError: report });
+    const grid = createGrid({
+      batching: 'sync',
+      rows,
+      columns,
+      onSubscriptionError: report,
+    });
     const listener = vi.fn();
     const problem = new Error('selector failed');
     grid.subscribe((state) => {

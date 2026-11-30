@@ -8,6 +8,7 @@ const rows = [
 ];
 const columns = [{ id: 'price', field: 'price' }] as const;
 const options = {
+  batching: 'sync' as const,
   rows,
   columns,
   getRowId: (row: (typeof rows)[number]) => row.id,

@@ -211,3 +211,46 @@ test('keeps the same rows across renderers and a renderer swap', async ({
     '20 | Product 20',
   );
 });
+
+test('commits a compound microtask update once and verifies replay', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F12/');
+  const commits = page.getByRole('status', { name: 'Commit meter' });
+  await page
+    .getByRole('button', { name: 'Apply filter, sort and page' })
+    .click();
+  await expect(commits).toHaveText('1 commits, 1 renders');
+  await page.getByRole('button', { name: 'Replay last sequence' }).click();
+  await expect(
+    page.getByRole('status', { name: 'Replay hash result' }),
+  ).toHaveText('Matching state hash: deb632dc');
+  await page.getByLabel('Batch mode').selectOption('sync');
+  await page
+    .getByRole('button', { name: 'Apply filter, sort and page' })
+    .click();
+  await expect(commits).toHaveText('3 commits, 3 renders');
+});
+
+test('exports and replays local commands in their recorded batches', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F13/');
+  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await page.getByRole('button', { name: 'Toggle pen filter' }).click();
+  await page.getByRole('button', { name: 'Export log JSON' }).click();
+  await expect(page.locator('pre[aria-label="Exported JSON"]')).toContainText(
+    '"schemaVersion": 1',
+  );
+  await page
+    .getByRole('button', { name: 'Replay into a new instance' })
+    .click();
+  await expect(
+    page.getByRole('status', { name: 'Replay result' }),
+  ).toContainText('Matching state hash');
+  await page.getByLabel('Maximum log batches').fill('1');
+  await page.getByLabel('Maximum log batches').press('Tab');
+  await expect(
+    page.getByRole('log', { name: 'Recorded batches' }).getByRole('listitem'),
+  ).toHaveCount(1);
+});

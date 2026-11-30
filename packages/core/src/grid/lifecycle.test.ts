@@ -4,6 +4,7 @@ import { GridLifecycleError } from './lifecycle.js';
 
 function grid() {
   return createGrid({
+    batching: 'sync',
     rows: [{ id: 1 }],
     columns: [],
     getRowId: (row) => row.id,

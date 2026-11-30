@@ -16,6 +16,7 @@ export const productColumns = [
 
 export function productGrid(count: number, development?: boolean) {
   return createGrid({
+    batching: 'sync',
     ...(development === undefined ? {} : { development }),
     columns: productColumns,
     rows: Array.from({ length: count }, (_, index) => ({
