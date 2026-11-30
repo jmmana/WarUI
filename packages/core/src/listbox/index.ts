@@ -152,3 +152,16 @@ export {
   type GroupOptionRow,
   type GroupRow,
 } from './group-model.js';
+export {
+  ScopeModel,
+  type Scope,
+  type ScopeConfig,
+  type ScopeCount,
+} from './scope-model.js';
+export {
+  TreeModel,
+  type SelectableLevels,
+  type TreeConfig,
+  type TreeNode,
+  type TreeRow,
+} from './tree-model.js';
