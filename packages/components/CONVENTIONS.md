@@ -38,3 +38,11 @@ Use `LocalizeController` for locale-sensitive messages and rendering. It
 observes the host and document language and direction, and updates again when
 the requested locale catalog finishes loading. Use logical CSS properties
 such as `padding-inline` and `margin-block` for all layouts.
+
+## Overlay layers
+
+Use `OverlayController` with a connected anchor and panel. Use a native
+`dialog` for modal layers. Popovers dismiss on outside pointer by default,
+hints do not move focus, and dismissals affect the top layer first.
+Consumers can veto `war-before-close` and observe `war-open` and `war-close`.
+Use the available width/height variables to constrain custom panel styles.
