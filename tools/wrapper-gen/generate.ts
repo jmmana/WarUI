@@ -1,3 +1,4 @@
+import { renderBlazor } from './blazor.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { analyzeFixture } from './fixture-manifest.ts';
 import { readElements, type Manifest } from './model.ts';
@@ -12,6 +13,10 @@ const angularTarget = new URL(
   import.meta.url,
 );
 const vueTarget = new URL('../../packages/vue/src/generated/', import.meta.url);
+const blazorTarget = new URL(
+  '../../dotnet/src/WarUI.Blazor/Generated/',
+  import.meta.url,
+);
 const target = new URL('../../packages/react/src/generated/', import.meta.url);
 const publicManifest = JSON.parse(
   await readFile(manifestPath, 'utf8'),
@@ -26,7 +31,14 @@ await Promise.all([
   mkdir(angularTarget, { recursive: true }),
 ]);
 await mkdir(vueTarget, { recursive: true });
+await mkdir(blazorTarget, { recursive: true });
 for (const element of elements) {
+  const blazor = renderBlazor(element);
+  await writeFile(new URL(`${element.name}.razor`, blazorTarget), blazor.razor);
+  await writeFile(
+    new URL(`${element.name}.razor.cs`, blazorTarget),
+    blazor.code,
+  );
   await writeFile(
     new URL(`${element.name}.ts`, vueTarget),
     await vueOutput(element),
