@@ -1,0 +1,33 @@
+# WarUI component conventions
+
+Extend `WarElement`. Its inherited styles use `--war-*` design tokens.
+Import the themes package's `tokens.css` once at the application boundary.
+Components use logical CSS properties. Read the effective direction rather
+than assuming the element defines its own `dir`. Register cleanup callbacks
+in `disposables` each time a component connects.
+
+## Properties and events
+
+Use camelCase JavaScript property names and kebab-case HTML attribute names.
+Reflect only string and boolean state that belongs in markup. Set
+`attribute: false` for objects, arrays and live state that should not be
+written back into attributes. Use Lit reactive property declarations. With standard decorators, use `accessor`.
+
+Use `emit('change', detail)` for a typed, bubbling, composed `war-change`
+event. Pass `{ cancelable: true }` only for a notification sent before the
+action. Check the return value and skip the action if a listener canceled it.
+
+## Forms and labels
+
+Apply `FormAssociatedMixin` to a `WarElement` subclass. The `value` attribute
+sets `defaultValue`; the live `value` is submitted and resets to that default.
+Use `effectivelyDisabled` for the rendered input to honor both the
+control's disabled state and disabled fieldsets. Component implementations
+use `setValidity` for required and other component-specific constraints.
+Native label association is available via the element's `labels` property.
+For labels within a shadow root, use `labelWithinShadowRoot` so IDs are
+resolved within the same root as the labeled control.
+
+Call `defineWarElement('name', Constructor)` from a registration entry
+point. It returns the tag name and accepts an optional prefix or registry.
+Registering the same constructor under the same tag is idempotent.
