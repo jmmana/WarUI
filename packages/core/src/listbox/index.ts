@@ -28,3 +28,12 @@ export {
   type UnresolvedDisplay,
   type ValueResolverOptions,
 } from './value-resolver.js';
+export {
+  OptionModel,
+  getPath,
+  parsePath,
+  type FilterField,
+  type ItemAccessor,
+  type OptionItem,
+  type OptionModelConfig,
+} from './options.js';
