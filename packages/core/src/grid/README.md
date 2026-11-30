@@ -307,3 +307,13 @@ context can no longer reach the grid at that point.
 `subscribe`, `provideCapability` and `onCleanup`. Listeners, subscriptions and
 capability providers created through it are removed on unregistration. Plugins
 are plain modules, so unused ones stay out of a bundle that never imports them.
+## Binding a local array
+
+`createLocalGrid({ rowData, columnDefs, onGridReady })` binds a plain array of
+row objects. Each column maps a top-level key through `field`, with an optional
+`headerName` and `colId`. The field may contain spaces or unicode. One row is
+produced per element, in array order. `null` or `undefined` `rowData` is an
+empty array. A null element is skipped and development mode warns. A missing
+key yields an empty cell. `getCellText` returns `String(value)` for primitives
+and JSON for objects. `getDisplayedRowCount()` equals the row count when no
+filter is active, and `setRowData` rebinds a new array.
