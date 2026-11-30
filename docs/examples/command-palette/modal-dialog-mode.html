@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F01 — Modal Dialog Mode</title>
+  </head>
+  <body>
+    <h1>Modal Dialog Mode</h1>
+
+    <p>
+      <button id="trigger" type="button" aria-haspopup="dialog" aria-expanded="false">
+        Open palette
+      </button>
+      Shortcut: <kbd id="hint"></kbd>
+    </p>
+
+    <label><input id="open-toggle" type="checkbox" /> Open</label>
+    <label><input id="close-on-select" type="checkbox" checked /> closeOnSelect</label>
+    <label><input id="close-on-escape" type="checkbox" checked /> closeOnEscape</label>
+    <label><input id="shortcut" type="checkbox" checked /> Keyboard shortcut enabled</label>
+
+    <p>openChange events: <output id="events">0</output> (last: <output id="last">–</output>)</p>
+    <p>Last selected: <output id="selected">–</output></p>
+
+    <war-command-palette id="palette" mode="modal" aria-label="Command palette"></war-command-palette>
+
+    <script type="module">
+      import '@warlockcode/warui';
+      import { formatShortcut, resolvePlatform } from '@warlockcode/warui';
+
+      const palette = document.getElementById('palette');
+      const trigger = document.getElementById('trigger');
+      const toggle = document.getElementById('open-toggle');
+      let count = 0;
+
+      palette.items = [
+        'New file',
+        'Open settings',
+        'Toggle theme',
+        'Go to dashboard',
+        'Invite teammate',
+        'Export report',
+      ].map((label) => ({ id: label.toLowerCase().replace(/\s+/g, '-'), label }));
+
+      palette.addEventListener('war-open-change', (event) => {
+        count += 1;
+        toggle.checked = event.detail.open;
+        trigger.setAttribute('aria-expanded', String(event.detail.open));
+        document.getElementById('events').textContent = String(count);
+        document.getElementById('last').textContent = String(event.detail.open);
+      });
+      palette.addEventListener('war-select', (event) => {
+        document.getElementById('selected').textContent = event.detail.item.label;
+      });
+
+      trigger.addEventListener('click', () => palette.show());
+      toggle.addEventListener('change', () =>
+        toggle.checked ? palette.show() : palette.hide(),
+      );
+      document.getElementById('close-on-select').addEventListener('change', (event) => {
+        palette.closeOnSelect = event.target.checked;
+      });
+      document.getElementById('close-on-escape').addEventListener('change', (event) => {
+        palette.closeOnEscape = event.target.checked;
+      });
+
+      document.getElementById('hint').textContent = formatShortcut('Mod+K', resolvePlatform());
+      document.addEventListener('keydown', (event) => {
+        if (!document.getElementById('shortcut').checked) return;
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          palette.toggle();
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F02 — Inline Embedded List Mode</title>
+  </head>
+  <body>
+    <h1>Inline Embedded List Mode</h1>
+
+    <label><input id="auto-focus" type="checkbox" /> autoFocus (applies on mount)</label>
+    <label><input id="bordered" type="checkbox" checked /> bordered</label>
+    <label>
+      Height
+      <input id="height" type="range" min="200" max="600" value="360" />
+      <output id="height-value">360</output>px
+    </label>
+
+    <section id="card" aria-label="Getting started" style="max-width: 480px; margin-top: 1rem"></section>
+
+    <p>Last selected: <output id="selected">–</output></p>
+    <p>Active item: <output id="active">–</output></p>
+
+    <script type="module">
+      import '@warlockcode/warui';
+
+      const card = document.getElementById('card');
+      const autoFocus = document.getElementById('auto-focus');
+      const bordered = document.getElementById('bordered');
+      const height = document.getElementById('height');
+      const items = [
+        'Create a project',
+        'Invite teammates',
+        'Connect a data source',
+        'Configure notifications',
+        'Set up billing',
+        'Choose a theme',
+        'Import contacts',
+        'Enable two-factor auth',
+        'Create an API key',
+        'Add a custom domain',
+        'Schedule a backup',
+        'Review permissions',
+      ].map((label, index) => ({ id: `task-${index}`, label }));
+
+      let palette;
+      function mount() {
+        card.replaceChildren();
+        palette = document.createElement('war-command-palette');
+        palette.mode = 'inline';
+        palette.items = items;
+        palette.height = Number(height.value);
+        palette.bordered = bordered.checked;
+        palette.autoFocus = autoFocus.checked;
+        palette.addEventListener('war-select', (event) => {
+          document.getElementById('selected').textContent = event.detail.item.label;
+        });
+        palette.addEventListener('war-active-item-change', (event) => {
+          document.getElementById('active').textContent = event.detail.item.label;
+        });
+        card.append(palette);
+      }
+
+      autoFocus.addEventListener('change', mount);
+      bordered.addEventListener('change', () => {
+        palette.bordered = bordered.checked;
+      });
+      height.addEventListener('input', () => {
+        document.getElementById('height-value').textContent = height.value;
+        palette.height = Number(height.value);
+      });
+      mount();
+    </script>
+  </body>
+</html>

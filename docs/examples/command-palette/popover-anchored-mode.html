@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F03 — Popover Anchored to an Input</title>
+  </head>
+  <body>
+    <h1>Popover Anchored to an Input</h1>
+
+    <label>
+      placement
+      <select id="placement">
+        <option>bottom-start</option>
+        <option>bottom</option>
+        <option>bottom-end</option>
+        <option>top-start</option>
+        <option>top-end</option>
+      </select>
+    </label>
+    <label>
+      offset
+      <input id="offset" type="number" min="0" max="24" value="4" />px
+    </label>
+    <label><input id="match" type="checkbox" checked /> matchAnchorWidth</label>
+    <label><input id="on-focus" type="checkbox" checked /> openOnFocus</label>
+    <label><input id="outside" type="checkbox" checked /> closeOnOutsideClick</label>
+
+    <header style="margin: 1rem 0">
+      <input id="search" type="text" placeholder="Search commands and pages…" aria-label="Search" style="width: 320px" />
+    </header>
+
+    <war-command-palette
+      id="palette"
+      mode="popover"
+      anchor="#search"
+      placement="bottom-start"
+    ></war-command-palette>
+
+    <p>Open: <output id="state">false</output></p>
+    <p>Last selected: <output id="selected">–</output></p>
+    <p>Scroll the page: the popover follows the input.</p>
+    <div style="height: 120vh"></div>
+
+    <script type="module">
+      import '@warlockcode/warui';
+
+      const palette = document.getElementById('palette');
+      palette.matchAnchorWidth = true;
+      palette.items = [
+        'Getting started',
+        'Install the package',
+        'Command palette: modal mode',
+        'Command palette: inline mode',
+        'Command palette: popover mode',
+        'Keyboard shortcuts',
+        'Accessibility guide',
+        'Theming tokens',
+      ].map((label, index) => ({ id: `page-${index}`, label }));
+
+      palette.addEventListener('war-open-change', (event) => {
+        document.getElementById('state').textContent = String(event.detail.open);
+      });
+      palette.addEventListener('war-select', (event) => {
+        document.getElementById('selected').textContent = event.detail.item.label;
+      });
+
+      const bind = (id, apply) =>
+        document.getElementById(id).addEventListener('change', (event) => apply(event.target));
+      bind('placement', (el) => (palette.placement = el.value));
+      bind('offset', (el) => (palette.offset = Number(el.value)));
+      bind('match', (el) => (palette.matchAnchorWidth = el.checked));
+      bind('on-focus', (el) => (palette.openOnFocus = el.checked));
+      bind('outside', (el) => (palette.closeOnOutsideClick = el.checked));
+    </script>
+  </body>
+</html>
