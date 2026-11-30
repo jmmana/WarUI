@@ -21,6 +21,8 @@ WarUI is an open-source initiative by **WarlockCode** to build powerful, accessi
 
 ## The ecosystem
 
+**41 component epics registered** — expanding toward a minimum of 137 distinct components. [Complete tracked catalog with epic, specification and delivery links](docs/planning/component-catalog.md). All entries are planned; no implementation or release is implied.
+
 | Family | Planned components | Vision |
 |---|---|---|
 | Data | **WarGrid**, WarTreeGrid, WarPivot, WarQueryBuilder, WarDataList | Explore, filter, edit, group and analyze data |
