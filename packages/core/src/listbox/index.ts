@@ -256,3 +256,20 @@ export {
   type RequestLogEntry,
   type ResolvedChip,
 } from './multi-resolver.js';
+export {
+  DisposedError,
+  SelectionStore,
+  StoreView,
+  decodeSelectionParam,
+  encodeSelectionParam,
+  type ChangeSource,
+  type Extension,
+  type PersistAdapter,
+  type SelectionSnapshot,
+  type SelectionState,
+  type StoreChange,
+  type StoreConfig,
+  type StoreEvent,
+  type TransitionEntry,
+  type UrlSyncOptions,
+} from './selection-store.js';
