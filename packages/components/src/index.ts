@@ -15,3 +15,9 @@ export {
   type RovingTabindexOptions,
 } from './controllers/roving-tabindex.js';
 export { LocalizeController } from './controllers/localize-controller.js';
+export {
+  OverlayController,
+  type OverlayCloseReason,
+  type OverlayMode,
+  type OverlayOptions,
+} from './controllers/overlay/overlay-controller.js';
