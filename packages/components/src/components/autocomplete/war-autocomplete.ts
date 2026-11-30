@@ -1,0 +1,637 @@
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import {
+  ActiveTracker,
+  OptionModel,
+  SearchEngine,
+  ValueModel,
+  type OptionItem,
+  type SearchStrategy,
+  type ValueChangeDetail,
+} from '@warlockcode/warui-core';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+
+let nextId = 0;
+
+/**
+ * Text field with a filtered list of suggestions (WAI-ARIA combobox with a listbox popup).
+ * @tag war-autocomplete
+ * @attr {string} value - Committed value (the option value, as a string).
+ * @attr {string} placeholder - Placeholder text of the input.
+ * @attr {string} label - Accessible name of the input.
+ * @attr {string} name - Form field name.
+ * @attr {boolean} disabled - Disable the control.
+ * @attr {boolean} readonly - Show the value but block changes.
+ * @attr {boolean} required - The control needs a value to be valid.
+ * @attr {boolean} clearable - Show a clear button when there is a value.
+ * @attr {boolean} allow-custom - Accept text that is not an option.
+ * @attr {string} text-field - Field of an option object used as its label.
+ * @attr {string} value-field - Field of an option object used as its value.
+ * @attr {string} description-field - Field used as secondary text.
+ * @attr {string} disabled-field - Field that disables an option.
+ * @attr {number} min-length - Characters needed before the list opens while typing.
+ * @attr {string} match - Matching strategy: substring, tokens, wordStart or fuzzy.
+ * @attr {boolean} ignore-diacritics - Match "cafe" with "café".
+ * @attr {boolean} auto-highlight - Highlight the first option when the list opens.
+ * @attr {string} no-results-text - Text shown when nothing matches.
+ * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
+ * @fires {CustomEvent<{text: string, reason: string}>} war-input - The text changed.
+ * @fires {CustomEvent<void>} war-open - The list opened.
+ * @fires {CustomEvent<void>} war-close - The list closed.
+ * @csspart base - Wrapper of the field.
+ * @csspart input - Native input.
+ * @csspart clear - Clear button.
+ * @csspart listbox - The popup list.
+ * @csspart option - One option.
+ * @csspart option-active - The highlighted option.
+ * @csspart description - Secondary text of an option.
+ * @csspart empty - The no-results row.
+ * @csspart status - Visually hidden live region.
+ * @cssprop --war-autocomplete-max-height - Height of the popup before it scrolls.
+ */
+export class WarAutocomplete extends WarElement {
+  static readonly formAssociated = true;
+  static override properties = {
+    options: { attribute: false },
+    value: { reflect: true },
+    placeholder: { reflect: true },
+    label: { reflect: true },
+    name: { reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    readonly: { type: Boolean, reflect: true },
+    required: { type: Boolean, reflect: true },
+    clearable: { type: Boolean, reflect: true },
+    allowCustom: { type: Boolean, attribute: 'allow-custom', reflect: true },
+    textField: { attribute: 'text-field' },
+    valueField: { attribute: 'value-field' },
+    descriptionField: { attribute: 'description-field' },
+    disabledField: { attribute: 'disabled-field' },
+    minLength: { type: Number, attribute: 'min-length' },
+    match: { reflect: true },
+    ignoreDiacritics: { type: Boolean, attribute: 'ignore-diacritics' },
+    autoHighlight: { type: Boolean, attribute: 'auto-highlight' },
+    noResultsText: { attribute: 'no-results-text' },
+    open: { state: true },
+    tick: { state: true },
+  };
+
+  static override styles: CSSResultGroup = [
+    WarElement.styles,
+    css`
+      :host {
+        display: inline-block;
+        position: relative;
+        min-inline-size: 12rem;
+      }
+      :host([hidden]) {
+        display: none;
+      }
+      [part='base'] {
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-xs);
+      }
+      [part='input'] {
+        flex: 1;
+        min-inline-size: 0;
+        min-block-size: var(--war-control-block-size);
+        padding-inline: var(--war-control-padding-inline);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: inherit;
+        font: inherit;
+      }
+      [part='input']:disabled {
+        background: var(--war-color-disabled);
+        color: var(--war-color-on-disabled);
+      }
+      [part='clear'] {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='listbox'] {
+        position: absolute;
+        inset-inline: 0;
+        z-index: 10;
+        margin-block-start: var(--war-space-xs);
+        max-block-size: var(--war-autocomplete-max-height, 16rem);
+        overflow-y: auto;
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        box-shadow: var(--war-elevation-md);
+      }
+      [part='listbox'][hidden] {
+        display: none;
+      }
+      [part~='option'] {
+        padding: var(--war-space-xs) var(--war-control-padding-inline);
+        cursor: pointer;
+      }
+      [part~='option-active'] {
+        background: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+      }
+      [part~='option'][aria-selected='true'] {
+        font-weight: var(--war-font-weight-semibold);
+      }
+      [part~='option'][aria-disabled='true'] {
+        color: var(--war-color-on-disabled);
+        cursor: default;
+      }
+      [part='description'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+        opacity: 0.8;
+      }
+      [part='empty'] {
+        padding: var(--war-space-xs) var(--war-control-padding-inline);
+        font-style: italic;
+      }
+      [part='status'] {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    `,
+  ];
+
+  declare options: readonly unknown[];
+  declare value: string;
+  declare placeholder: string;
+  declare label: string;
+  declare name: string;
+  declare disabled: boolean;
+  declare readonly: boolean;
+  declare required: boolean;
+  declare clearable: boolean;
+  declare allowCustom: boolean;
+  declare textField: string | undefined;
+  declare valueField: string | undefined;
+  declare descriptionField: string | undefined;
+  declare disabledField: string | undefined;
+  declare minLength: number;
+  declare match: SearchStrategy;
+  declare ignoreDiacritics: boolean;
+  declare autoHighlight: boolean;
+  declare noResultsText: string;
+  declare private open: boolean;
+  declare private tick: number;
+
+  private readonly internals =
+    typeof this.attachInternals === 'function'
+      ? this.attachInternals()
+      : undefined;
+  private readonly uid = `war-autocomplete-${++nextId}`;
+  private optionModel = new OptionModel<unknown>([]);
+  private engine = new SearchEngine<unknown>(this.optionModel);
+  private results: readonly OptionItem<unknown>[] = [];
+  private readonly tracker = new ActiveTracker<unknown>({
+    same: (a, b) => this.optionModel.sameOption(a, b),
+  });
+  private typed = false;
+  private announcement = '';
+  private syncingValue = false;
+  private readonly model: ValueModel<unknown>;
+
+  constructor() {
+    super();
+    this.options = [];
+    this.value = '';
+    this.placeholder = '';
+    this.label = '';
+    this.name = '';
+    this.disabled = false;
+    this.readonly = false;
+    this.required = false;
+    this.clearable = false;
+    this.allowCustom = false;
+    this.minLength = 0;
+    this.match = 'substring';
+    this.ignoreDiacritics = false;
+    this.autoHighlight = false;
+    this.noResultsText = 'No results';
+    this.open = false;
+    this.tick = 0;
+    this.model = new ValueModel<unknown>({
+      ...this.modelProps(),
+      onValueChange: (value, detail) => this.handleValueChange(value, detail),
+      onInputValueChange: (text, { reason }) => {
+        this.emit('input', { text, reason });
+      },
+    });
+    this.model.subscribe(() => {
+      this.tick++;
+      this.syncForm();
+    });
+  }
+
+  /** The committed value, or `null` when empty. */
+  get selectedValue(): unknown {
+    return this.model.value;
+  }
+
+  /** Text currently in the input. */
+  get inputValue(): string {
+    return this.model.inputValue;
+  }
+
+  /** The option matching the committed value, if it is in the list. */
+  get selectedOption(): unknown {
+    return this.optionModel.selectedItem(this.model.value);
+  }
+
+  get form(): HTMLFormElement | null {
+    return this.internals?.form ?? null;
+  }
+
+  /** Opens the list. */
+  show(): void {
+    this.setOpen(true);
+  }
+
+  /** Closes the list. */
+  hide(): void {
+    this.setOpen(false);
+  }
+
+  /** Clears the value and the text. */
+  clear(): void {
+    this.model.clear();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this.input?.focus(options);
+  }
+
+  formResetCallback(): void {
+    this.model.reset();
+    this.typed = false;
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.model.update({ disabled: disabled || this.disabled });
+  }
+
+  formStateRestoreCallback(state: string | File | FormData | null): void {
+    if (typeof state === 'string') this.model.restore(state);
+  }
+
+  private get input(): HTMLInputElement | null {
+    return this.renderRoot.querySelector<HTMLInputElement>('[part=input]');
+  }
+
+  private modelProps() {
+    return {
+      getOptionLabel: (value: unknown) =>
+        this.optionModel.find(value)?.label ??
+        (typeof value === 'string' ? value : String(value)),
+      allowCustomValue: this.allowCustom,
+      clearable: this.clearable,
+      readOnly: this.readonly,
+      disabled: this.disabled,
+      required: this.required,
+      name: this.name,
+      findOptionByLabel: (text: string) => {
+        const folded = text.trim().toLowerCase();
+        const hit = this.optionModel.options.find(
+          (o) => o.label.toLowerCase() === folded && !o.disabled,
+        );
+        return hit ? this.optionModel.committedOf(hit) : undefined;
+      },
+    };
+  }
+
+  private handleValueChange(
+    value: unknown,
+    detail: ValueChangeDetail<unknown>,
+  ): void {
+    this.syncingValue = true;
+    this.value =
+      typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean'
+        ? String(value)
+        : '';
+    this.syncingValue = false;
+    this.typed = false;
+    this.emit('change', { value, reason: detail.reason });
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    const rebuild =
+      changed.has('options') ||
+      changed.has('textField') ||
+      changed.has('valueField') ||
+      changed.has('descriptionField') ||
+      changed.has('disabledField');
+    if (rebuild) {
+      this.optionModel = new OptionModel<unknown>(this.options, {
+        ...(this.textField ? { textField: this.textField } : {}),
+        ...(this.valueField ? { valueField: this.valueField } : {}),
+        ...(this.descriptionField
+          ? { descriptionField: this.descriptionField }
+          : {}),
+        ...(this.disabledField ? { disabledField: this.disabledField } : {}),
+      });
+      this.engine = new SearchEngine<unknown>(this.optionModel);
+    }
+    if (
+      rebuild ||
+      changed.has('match') ||
+      changed.has('ignoreDiacritics') ||
+      changed.has('minLength')
+    ) {
+      this.engine.update({
+        strategy: this.match,
+        ignoreDiacritics: this.ignoreDiacritics,
+        minQueryLength: 0,
+      });
+    }
+    this.model.update(this.modelProps());
+    if (changed.has('value') && !this.syncingValue) {
+      const next = this.optionModel.options.find(
+        (o) => String(o.value) === this.value,
+      );
+      this.model.setValue(
+        this.value === ''
+          ? null
+          : next
+            ? this.optionModel.committedOf(next)
+            : this.value,
+        { emitEvent: false },
+      );
+    } else if (rebuild && this.value !== '') {
+      const next = this.optionModel.options.find(
+        (o) => String(o.value) === this.value,
+      );
+      if (next)
+        this.model.setValue(this.optionModel.committedOf(next), {
+          emitEvent: false,
+        });
+    }
+    this.results = this.computeResults();
+    this.tracker.update(this.results);
+    if (
+      this.open &&
+      this.autoHighlight &&
+      this.tracker.index < 0 &&
+      this.results.length > 0
+    ) {
+      this.tracker.setActiveIndex(0);
+    }
+    this.announcement = this.open
+      ? this.results.length === 0
+        ? this.noResultsText
+        : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
+      : '';
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (
+      changed.has('name') ||
+      changed.has('required') ||
+      changed.has('disabled')
+    )
+      this.syncForm();
+  }
+
+  private computeResults(): readonly OptionItem<unknown>[] {
+    const query = this.typed ? this.model.inputValue : '';
+    return this.engine.search(query).hits.map((h) => h.option);
+  }
+
+  private syncForm(): void {
+    if (!this.internals) return;
+    const disabled = this.disabled;
+    const entries =
+      disabled || this.name === '' ? [] : this.model.formEntries();
+    if (entries.length === 0) this.internals.setFormValue(null);
+    else this.internals.setFormValue(entries[0]?.[1] ?? '');
+    const validity = this.model.validity;
+    if (validity.valueMissing) {
+      this.internals.setValidity(
+        { valueMissing: true },
+        this.model.validationMessage || 'Please fill in this field.',
+        this.input ?? undefined,
+      );
+    } else this.internals.setValidity({});
+  }
+
+  private setOpen(open: boolean): void {
+    if (open === this.open) return;
+    if (open && (this.disabled || this.readonly)) return;
+    this.open = open;
+    if (open) {
+      const selected = this.optionModel.find(this.model.value);
+      const at = selected ? this.results.indexOf(selected) : -1;
+      this.tracker.setActiveIndex(this.autoHighlight && at < 0 ? 0 : at);
+      this.emit('open', undefined);
+    } else {
+      this.tracker.setActiveIndex(-1);
+      this.emit('close', undefined);
+    }
+  }
+
+  private readonly onInput = (event: Event): void => {
+    const text = (event.target as HTMLInputElement).value;
+    this.typed = true;
+    this.model.input(text);
+    this.results = this.computeResults();
+    this.tracker.update(this.results);
+    this.tracker.setActiveIndex(
+      this.autoHighlight && this.results.length > 0 ? 0 : -1,
+    );
+    const long = text.trim().length >= this.minLength;
+    this.setOpen(long);
+    this.requestUpdate();
+  };
+
+  private choose(option: OptionItem<unknown>): void {
+    if (option.disabled) return;
+    this.model.select(this.optionModel.committedOf(option));
+    this.setOpen(false);
+    this.input?.focus();
+  }
+
+  private move(direction: 1 | -1): void {
+    const count = this.results.length;
+    if (count === 0) return;
+    let next = this.tracker.index + direction;
+    for (let i = 0; i < count; i++) {
+      if (next < 0) next = count - 1;
+      if (next >= count) next = 0;
+      if (!this.results[next]?.disabled) break;
+      next += direction;
+    }
+    this.tracker.setActiveIndex(next);
+    this.requestUpdate();
+  }
+
+  private readonly onKeydown = (event: KeyboardEvent): void => {
+    if (
+      this.disabled ||
+      this.readonly ||
+      this.model.isComposing ||
+      event.isComposing
+    )
+      return;
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        if (!this.open) {
+          this.setOpen(true);
+          if (!event.altKey) this.move(1);
+        } else this.move(1);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        if (!this.open) {
+          this.setOpen(true);
+          this.move(-1);
+        } else this.move(-1);
+        break;
+      case 'Home':
+      case 'End':
+        if (this.open && this.tracker.index >= 0) {
+          event.preventDefault();
+          this.tracker.setActiveIndex(
+            event.key === 'Home' ? 0 : this.results.length - 1,
+          );
+          this.requestUpdate();
+        }
+        break;
+      case 'Enter': {
+        const active = this.tracker.active;
+        if (this.open && active) {
+          event.preventDefault();
+          this.choose(active);
+        } else {
+          this.model.commit();
+          this.setOpen(false);
+        }
+        break;
+      }
+      case 'Escape': {
+        const result = this.model.escape(this.open);
+        if (this.open) {
+          event.preventDefault();
+          this.setOpen(false);
+        } else if (result === 'cleared') event.preventDefault();
+        break;
+      }
+      case 'Tab':
+        this.setOpen(false);
+        break;
+    }
+  };
+
+  private readonly onFocusout = (event: FocusEvent): void => {
+    if (this.renderRoot.contains(event.relatedTarget as Node | null)) return;
+    this.model.blur();
+    this.setOpen(false);
+  };
+
+  override render() {
+    const listId = `${this.uid}-list`;
+    const active = this.tracker.active;
+    const showClear = this.model.showClearButton;
+    const results = this.results;
+    return html`
+      <div part="base" @focusout=${this.onFocusout}>
+        <input
+          part="input"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-expanded=${String(this.open)}
+          aria-controls=${listId}
+          aria-activedescendant=${ifDefined(this.open && active ? `${this.uid}-opt-${active.id}` : undefined)}
+          aria-label=${ifDefined(this.label || undefined)}
+          aria-required=${ifDefined(this.required ? 'true' : undefined)}
+          .value=${this.model.inputValue}
+          placeholder=${this.placeholder}
+          ?disabled=${this.disabled}
+          ?readonly=${this.readonly}
+          @input=${this.onInput}
+          @keydown=${this.onKeydown}
+          @compositionstart=${() => this.model.compositionStart()}
+          @compositionend=${(e: CompositionEvent) => this.model.compositionEnd((e.target as HTMLInputElement).value)}
+          @click=${() => this.setOpen(true)}
+        />
+        ${
+          showClear
+            ? html`<button
+                part="clear"
+                type="button"
+                aria-label="Clear"
+                tabindex="-1"
+                @click=${() => {
+                  this.clear();
+                  this.input?.focus();
+                }}
+              >
+                ×
+              </button>`
+            : nothing
+        }
+        <div
+          part="listbox"
+          role="listbox"
+          id=${listId}
+          ?hidden=${!this.open}
+          aria-label=${ifDefined(this.label || undefined)}
+        >
+          ${
+            results.length === 0
+              ? html`<div part="empty" role="presentation">
+                  ${this.noResultsText}
+                </div>`
+              : results.map((option) => {
+                  const isActive = active?.id === option.id;
+                  return html`<div
+                    part=${isActive ? 'option option-active' : 'option'}
+                    role="option"
+                    id="${this.uid}-opt-${option.id}"
+                    aria-selected=${String(this.optionModel.isSelected(option, this.model.value))}
+                    aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
+                    @mousedown=${(e: Event) => e.preventDefault()}
+                    @click=${() => this.choose(option)}
+                    @mousemove=${() => {
+                      if (!isActive && !option.disabled) {
+                        this.tracker.setActiveIndex(results.indexOf(option));
+                        this.requestUpdate();
+                      }
+                    }}
+                  >
+                    ${option.label}
+                    ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
+                  </div>`;
+                })
+          }
+        </div>
+        <span part="status" role="status" aria-live="polite"
+          >${this.announcement}</span
+        >
+      </div>
+    `;
+  }
+}
+
+defineWarElement('autocomplete', WarAutocomplete);

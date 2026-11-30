@@ -13,7 +13,8 @@
   },
   "sideEffects": [
     "./dist/index.js",
-    "./dist/components/button/war-button.js"
+    "./dist/components/button/war-button.js",
+    "./dist/components/autocomplete/war-autocomplete.js"
   ],
   "files": [
     "dist"
