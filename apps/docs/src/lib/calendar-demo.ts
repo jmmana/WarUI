@@ -27,6 +27,66 @@ export function toggle(
   return wrapper;
 }
 
+export function range(
+  doc: Document,
+  label: string,
+  min: number,
+  max: number,
+  value: number,
+  change: (value: number) => void,
+): HTMLLabelElement {
+  const input = doc.createElement('input');
+  input.type = 'range';
+  input.min = String(min);
+  input.max = String(max);
+  input.value = String(value);
+  const output = doc.createElement('output');
+  output.textContent = String(value);
+  input.addEventListener('input', () => {
+    output.textContent = input.value;
+    change(Number(input.value));
+  });
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, input, ' ', output);
+  return wrapper;
+}
+
+export function choice(
+  doc: Document,
+  label: string,
+  options: readonly string[],
+  value: string,
+  change: (value: string) => void,
+): HTMLLabelElement {
+  const select = doc.createElement('select');
+  for (const option of options) {
+    const item = doc.createElement('option');
+    item.value = option;
+    item.textContent = option;
+    item.selected = option === value;
+    select.append(item);
+  }
+  select.addEventListener('change', () => change(select.value));
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, select);
+  return wrapper;
+}
+
+export function textField(
+  doc: Document,
+  label: string,
+  value: string,
+  change: (value: string) => void,
+): HTMLLabelElement {
+  const input = doc.createElement('input');
+  input.type = 'text';
+  input.value = value;
+  input.addEventListener('input', () => change(input.value));
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, input);
+  return wrapper;
+}
+
 export function eventLog(doc: Document): {
   element: HTMLOListElement;
   write(message: string): void;
