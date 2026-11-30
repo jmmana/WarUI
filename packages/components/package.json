@@ -11,7 +11,10 @@
     },
     "./custom-elements.json": "./dist/custom-elements.json"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/index.js",
+    "./dist/components/button/war-button.js"
+  ],
   "files": [
     "dist"
   ],
