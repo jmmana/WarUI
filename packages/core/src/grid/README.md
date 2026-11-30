@@ -65,3 +65,29 @@ by descending priority, then registration order. Unsubscribing before a
 listener's turn suppresses it. Newly registered listeners wait for the next
 delivery. Callback errors go to `onEventError` or the console. `off` removes
 all registrations of the specified listener for that event.
+
+## Lifecycle and disposal
+
+The lifecycle begins at `created`. `attach` moves it to `attached` and calls
+the renderer’s render and measure steps in order. Both steps receive the
+attachment’s abort signal. Completion moves the instance to `ready`.
+A hidden container can report zero height. `detach` moves an attached or
+ready instance to `detached`, preserving state for a subsequent attachment.
+Calling `attach` while already attached or ready, or `detach` without an
+attachment, throws a `GridLifecycleError`.
+
+Reads and state changes are available from creation through detachment.
+`whenReady` called before a successful measurement waits for readiness.
+Detachment interrupts an incomplete attachment and rejects its pending
+readiness. A ready instance resolves immediately. Disposal rejects readiness
+with `GridDisposedError`.
+
+`onDispose` tracks a synchronous resource cleanup and returns a function to
+unregister it. Register browser observers, listeners, timers and plugin
+resources when creating them. `dispose` is idempotent. It aborts attachment
+work, runs the remaining cleanups in reverse registration order, and delivers
+both disposal lifecycle events even when a cleanup fails. Failures surface
+together as an `AggregateError`. The attachment can use `restoreFocus` to move
+focus to its previous sibling, host, body or an app-specified target before
+removing rendered content. `getLifecyclePhase`, `isDisposed` and repeated
+`dispose` remain available after disposal.

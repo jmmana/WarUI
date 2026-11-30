@@ -34,3 +34,8 @@ export type {
   GridListener,
   ListenerOptions,
 } from './grid/events.js';
+export {
+  GridLifecycleError,
+  type GridAttachment,
+  type GridLifecyclePhase,
+} from './grid/lifecycle.js';

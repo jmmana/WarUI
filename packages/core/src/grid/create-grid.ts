@@ -21,6 +21,12 @@ import {
   type RowModelStage,
 } from './pipeline.js';
 
+import {
+  createLifecycle,
+  type GridAttachment,
+  type GridLifecyclePhase,
+} from './lifecycle.js';
+
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
@@ -101,6 +107,12 @@ export interface GridApi<TRow extends object> {
     listener: (current: T, previous: T) => void,
     options?: SubscribeOptions<T>,
   ): Unsubscribe;
+  getLifecyclePhase(): GridLifecyclePhase;
+  attach(attachment: GridAttachment): Promise<void>;
+  detach(): void;
+  whenReady(): Promise<void>;
+  isDisposed(): boolean;
+  onDispose(release: () => void): Unsubscribe;
   dispose(): void;
 }
 
@@ -172,6 +184,10 @@ export function createGrid<TRow extends object>(
   const report =
     options.onSubscriptionError ?? ((error: unknown) => console.error(error));
   const events = createGridEvents(options.onEventError ?? report);
+  const lifecycle = createLifecycle(
+    (phase) => events.emit(`lifecycle:${phase}`, { phase }),
+    () => new GridDisposedError(),
+  );
   const getRowId = options.getRowId;
   let warned = false;
   const index = (next: readonly TRow[]) => {
@@ -219,7 +235,12 @@ export function createGrid<TRow extends object>(
   );
   const active = () => {
     const snapshot = store.read();
-    if (!snapshot) throw new GridDisposedError();
+    if (
+      !snapshot ||
+      lifecycle.phase() === 'disposing' ||
+      lifecycle.phase() === 'disposed'
+    )
+      throw new GridDisposedError();
     return snapshot;
   };
   const getCellValue = (row: TRow, columnId: string): unknown => {
@@ -410,12 +431,19 @@ export function createGrid<TRow extends object>(
     select: (selector) => selector(active()),
     subscribe: (selector, listener, config = {}) =>
       store.subscribe(selector, listener, config, active()),
+    getLifecyclePhase: lifecycle.phase,
+    attach: lifecycle.attach,
+    detach: lifecycle.detach,
+    whenReady: lifecycle.whenReady,
+    isDisposed: () => lifecycle.phase() === 'disposed',
+    onDispose: lifecycle.onDispose,
     dispose() {
-      active();
-      store.clear();
-      columnLookup.clear();
-      pipeline.clear();
-      events.clear();
+      lifecycle.dispose(() => {
+        store.clear();
+        columnLookup.clear();
+        pipeline.clear();
+        events.clear();
+      });
     },
   };
 }
