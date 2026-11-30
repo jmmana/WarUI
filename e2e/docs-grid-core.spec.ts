@@ -316,3 +316,42 @@ test('sizes the scrollbar from a server total and lands near the midpoint', asyn
   await expect(status).toHaveText('Rows: unknown');
   await expect(grid).toHaveAttribute('aria-rowcount', '-1');
 });
+
+test('keeps the grid and the query descriptor JSON in sync', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F15/');
+  const status = page.getByRole('status', { name: 'Query result' });
+  const editor = page.getByLabel('Query descriptor (JSON)');
+  await expect(status).toHaveText('10 rows');
+  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await expect(
+    page.getByRole('columnheader', { name: /price/i }),
+  ).toHaveAttribute('aria-sort', 'ascending');
+  await expect(editor).toHaveValue(/"direction": "asc"/);
+  await editor.fill(
+    JSON.stringify({
+      version: 1,
+      sort: [],
+      filter: { columnId: 'name', text: 'pen' },
+    }),
+  );
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(status).toHaveText('2 rows');
+  await editor.fill(
+    JSON.stringify({
+      version: 1,
+      sort: [{ columnId: 'nope', direction: 'asc' }],
+    }),
+  );
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('unknown column "nope"');
+  await page.getByLabel('Evaluation').selectOption('server');
+  await expect(
+    page.getByRole('region', { name: 'Server request' }),
+  ).toContainText('"text": "pen"');
+  await page.getByRole('button', { name: 'Copy as URL' }).click();
+  await expect(page.getByRole('status', { name: 'Query URL' })).toContainText(
+    '?q=',
+  );
+});

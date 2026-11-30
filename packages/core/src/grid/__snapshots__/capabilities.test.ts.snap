@@ -61,6 +61,7 @@ import { type CapabilityProvider, type GridCapability } from './capabilities.js'
 import { type RendererAdapter } from './renderer.js';
 import { type CommandLogOptions, type GridCommandBatch } from './command-log.js';
 import { type DataSource, type DataTransaction, type GridDataState } from './data-source.js';
+import { type QueryDescriptor, type QueryPatch } from './query.js';
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
     readonly id: string;
@@ -158,6 +159,12 @@ export interface GridApi<TRow extends object> {
     };
     /** Discards cached remote rows and ignores in-flight responses. */
     resetRemote(): void;
+    /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
+    getQuery(): QueryDescriptor;
+    /** Validates and applies a descriptor. Function filters and groupers are replaced. */
+    setQuery(query: QueryDescriptor): void;
+    /** Shallow merge: present keys replace, \`null\` clears. */
+    patchQuery(patch: QueryPatch): void;
     select<T>(selector: (snapshot: GridState<TRow>) => T): T;
     subscribe<T>(selector: (snapshot: GridState<TRow>) => T, listener: (current: T, previous: T) => void, options?: SubscribeOptions<T>): Unsubscribe;
     attachRenderer(renderer: RendererAdapter): Promise<void>;
@@ -235,6 +242,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
 import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged } from './remote.js';
+import type { QueryDescriptor } from './query.js';
 type LifecycleEvents = {
     [Phase in Exclude<GridLifecyclePhase, 'created'> as \`lifecycle:\${Phase}\`]: {
         readonly phase: Phase;
@@ -257,6 +265,9 @@ export interface GridEventMap extends LifecycleEvents {
     };
     'rowModel:recomputed': {
         readonly stages: readonly RowModelStage[];
+    };
+    'query:changed': {
+        readonly query: QueryDescriptor;
     };
     'data:loading': {
         readonly requestId: number;
@@ -317,6 +328,53 @@ export interface GridPipeline<TRow extends object> extends GridPipelineDescripto
     readonly groupBy?: (row: TRow) => string;
 }
 export type GridRowModel<TRow extends object> = Readonly<Record<RowModelStage, readonly TRow[]>>;",
+  "query.d.ts": "import type { GridSort } from './state.js';
+export declare const QUERY_VERSION = 1;
+/** A plain, JSON-serialisable description of sort, filter, grouping and paging. */
+export interface QueryDescriptor {
+    readonly version: 1;
+    readonly sort: readonly GridSort[];
+    readonly filter?: {
+        readonly columnId: string;
+        readonly text: string;
+    };
+    readonly groupBy?: string;
+    readonly page?: {
+        readonly index: number;
+        readonly size: number;
+    };
+}
+/**
+ * Shallow patch. A present key replaces the whole section. \`null\` clears
+ * \`filter\`, \`groupBy\` and \`page\`, and resets \`sort\` to an empty list.
+ */
+export interface QueryPatch {
+    readonly version?: number;
+    readonly sort?: readonly GridSort[] | null;
+    readonly filter?: {
+        readonly columnId: string;
+        readonly text: string;
+    } | null;
+    readonly groupBy?: string | null;
+    readonly page?: {
+        readonly index: number;
+        readonly size: number;
+    } | null;
+}
+/**
+ * Evaluates a descriptor against rows. The same code can run in the browser
+ * or behind a server, and yields the same rows as the grid pipeline.
+ * Strings compare by code unit, never by locale.
+ */
+export declare class QueryEngine<TRow extends object> {
+    private readonly value;
+    constructor(value: (row: TRow, columnId: string) => unknown);
+    /** Returns the requested page and the filtered total before paging. */
+    evaluate(rows: readonly TRow[], query: QueryDescriptor): {
+        readonly rows: readonly TRow[];
+        readonly total: number;
+    };
+}",
   "remote.d.ts": "/** A request for the half-open row range [startIndex, endIndex). */
 export interface WindowRequest {
     readonly requestId: number;

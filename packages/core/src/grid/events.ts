@@ -6,6 +6,7 @@ import type {
   RemoteWindowLoaded,
   TotalCountChanged,
 } from './remote.js';
+import type { QueryDescriptor } from './query.js';
 
 type LifecycleEvents = {
   [Phase in Exclude<GridLifecyclePhase, 'created'> as `lifecycle:${Phase}`]: {
@@ -20,6 +21,7 @@ export interface GridEventMap extends LifecycleEvents {
   selectionChanged: { readonly rowIds: readonly string[] };
   cellFocused: { readonly rowId: string; readonly columnId: string };
   'rowModel:recomputed': { readonly stages: readonly RowModelStage[] };
+  'query:changed': { readonly query: QueryDescriptor };
   'data:loading': { readonly requestId: number };
   'data:loaded': {
     readonly requestId: number;
