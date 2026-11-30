@@ -37,3 +37,16 @@ export {
   type OptionItem,
   type OptionModelConfig,
 } from './options.js';
+export {
+  AsyncSource,
+  type AsyncSourceOptions,
+  type AsyncState,
+  type DataSourceFn,
+  type FetchContext,
+  type FetchReason,
+} from './async-source.js';
+export {
+  LruCache,
+  type LruCacheOptions,
+  type ResultStore,
+} from './result-cache.js';
