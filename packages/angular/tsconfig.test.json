@@ -1,4 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "../../tools/wrapper-gen/*.d.ts"],
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "paths": {
+      "@warui/angular-test-fixture": ["./src/generated/WarFixture.ts"]
+    }
+  }
 }
