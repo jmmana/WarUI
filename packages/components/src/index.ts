@@ -10,6 +10,24 @@ export { FocusRestoreController } from './controllers/focus-restore.js';
 export { FocusTrapController } from './controllers/focus-trap.js';
 export { KeyboardShortcutController } from './controllers/keyboard-shortcut.js';
 export {
+  ariaKeyShortcuts,
+  detectPlatform,
+  formatShortcut,
+  isApplePlatform,
+  parseShortcut,
+  resolvePlatform,
+  shortcutLabels,
+  type ShortcutModifier,
+  type WarPlatform,
+  type WarPlatformOverride,
+} from './controllers/platform.js';
+export {
+  TriggerController,
+  type TriggerBehavior,
+  type TriggerOptions,
+  type TriggerSource,
+} from './controllers/trigger.js';
+export {
   RovingTabindexController,
   nextRovingIndex,
   type RovingTabindexOptions,
