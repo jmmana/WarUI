@@ -30,7 +30,7 @@ export default buttonExample(
       scope.dataset.warTheme = String(theme);
       scope.dataset.warDensity = String(density);
       scope.style.padding = 'var(--war-space-md)';
-      scope.style.background = 'var(--war-color-background)';
+      scope.style.background = 'var(--war-color-surface)';
       scope.append(button(doc, 'Save changes'));
       target.append(scope);
     },

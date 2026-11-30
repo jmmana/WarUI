@@ -58,7 +58,7 @@ const sources = Object.entries(frameworks) as [Framework, string][];
     {sources.map(([id], index) => (
       <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`}
         tabindex="0" hidden={index !== 0}>
-        <pre><code>{example.sources[id]}</code></pre>
+        <pre tabindex="0"><code>{example.sources[id]}</code></pre>
       </div>
     ))}
     <button type="button" data-copy>Copy source</button>

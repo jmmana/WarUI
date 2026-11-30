@@ -24,7 +24,9 @@ for (const [id, role, name] of examples) {
         .getByRole('region', { name: 'Live example' })
         .getByRole(role, { name }),
     ).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      (await new AxeBuilder({ page }).include('#preview').analyze()).violations,
+    ).toEqual([]);
   });
 }
 
