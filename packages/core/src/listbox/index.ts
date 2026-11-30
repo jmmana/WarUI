@@ -39,7 +39,10 @@ export {
 } from './options.js';
 export {
   AsyncSource,
+  type AsyncMessages,
   type AsyncSourceOptions,
+  type RetryOptions,
+  RequestTimeoutError,
   type CachedPage,
   type Cursor,
   type Page,
