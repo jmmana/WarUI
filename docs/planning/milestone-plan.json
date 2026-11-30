@@ -2,43 +2,25 @@
   "milestones": [
     {
       "id": 0,
-      "title": "M0 - Project Foundation",
+      "title": "M00 - Architecture & Engineering Foundation",
       "issues": [
         2,
         24,
         26,
         27,
         28,
-        29
-      ]
-    },
-    {
-      "id": 1,
-      "title": "M1 - Product Definition",
-      "issues": [
+        29,
         3,
         4,
         30,
         31,
-        32
-      ]
-    },
-    {
-      "id": 2,
-      "title": "M2 - Architecture Approved",
-      "issues": [
+        32,
         5,
         33,
         34,
         35,
         36,
-        37
-      ]
-    },
-    {
-      "id": 3,
-      "title": "M3 - Engineering Readiness",
-      "issues": [
+        37,
         6,
         7,
         20,
@@ -48,25 +30,20 @@
         39,
         41,
         42,
-        43
-      ]
-    },
-    {
-      "id": 4,
-      "title": "M4 - Core Engine & Design Tokens",
-      "issues": [
+        43,
         8,
         9,
         10,
         16,
         17,
         18,
-        19
+        19,
+        25
       ]
     },
     {
-      "id": 5,
-      "title": "M5 - Flagship Components",
+      "id": 1,
+      "title": "M01 - Data & Grids",
       "issues": [
         11,
         40,
@@ -81,26 +58,32 @@
         53,
         54,
         55,
+        56,
+        96,
+        136,
+        57,
+        97,
+        137,
+        58,
+        98,
+        138,
         15,
         95,
-        135,
-        63,
-        103,
-        143,
-        13,
-        93,
-        133,
-        12,
-        92,
-        132,
-        14,
-        94,
-        134
+        135
       ]
     },
     {
-      "id": 6,
-      "title": "M6 - Essential Forms & Selection",
+      "id": 2,
+      "title": "M02 - Buttons & Triggers",
+      "issues": [
+        63,
+        103,
+        143
+      ]
+    },
+    {
+      "id": 3,
+      "title": "M03 - Form Inputs",
       "issues": [
         64,
         104,
@@ -116,13 +99,25 @@
         147,
         81,
         121,
-        161,
+        161
+      ]
+    },
+    {
+      "id": 4,
+      "title": "M04 - Selection & Pickers",
+      "issues": [
+        13,
+        93,
+        133,
         66,
         106,
         146,
         65,
         105,
         145,
+        12,
+        92,
+        132,
         59,
         99,
         139,
@@ -132,15 +127,30 @@
       ]
     },
     {
-      "id": 7,
-      "title": "M7 - Actions, Navigation & Surfaces",
+      "id": 5,
+      "title": "M05 - Date & Time",
+      "issues": [
+        61,
+        101,
+        141
+      ]
+    },
+    {
+      "id": 6,
+      "title": "M06 - Navigation",
       "issues": [
         90,
         130,
         170,
         89,
         129,
-        169,
+        169
+      ]
+    },
+    {
+      "id": 7,
+      "title": "M07 - Layout & Surfaces",
+      "issues": [
         85,
         125,
         165
@@ -148,7 +158,7 @@
     },
     {
       "id": 8,
-      "title": "M8 - Overlays & Feedback",
+      "title": "M08 - Overlays & Dialogs",
       "issues": [
         88,
         128,
@@ -160,25 +170,12 @@
     },
     {
       "id": 9,
-      "title": "M9 - Date, Time & Advanced Grids",
-      "issues": [
-        56,
-        96,
-        136,
-        57,
-        97,
-        137,
-        58,
-        98,
-        138,
-        61,
-        101,
-        141
-      ]
+      "title": "M09 - Feedback & Indicators",
+      "issues": []
     },
     {
       "id": 10,
-      "title": "M10 - Enterprise Data Visualization",
+      "title": "M10 - Charts & Data Viz",
       "issues": [
         75,
         115,
@@ -187,7 +184,7 @@
     },
     {
       "id": 11,
-      "title": "M11 - Productivity, Workflow & Editors",
+      "title": "M11 - Enterprise Productivity",
       "issues": [
         86,
         126,
@@ -211,15 +208,17 @@
     },
     {
       "id": 12,
-      "title": "M12 - Media, Documents & AI Lab",
+      "title": "M12 - Media & Documents",
       "issues": [
-        25,
         73,
         113,
         153,
         87,
         127,
         167,
+        14,
+        94,
+        134,
         69,
         109,
         149,
@@ -239,409 +238,409 @@
     {
       "id": "EPIC-CMP-001",
       "name": "WarGrid",
-      "milestone": 5,
+      "milestone": 1,
       "existing_issue": 11
     },
     {
       "id": "EPIC-CMP-002",
       "name": "WarTreeGrid",
-      "milestone": 9,
+      "milestone": 1,
       "existing_issue": 56
     },
     {
       "id": "EPIC-CMP-003",
       "name": "WarPivotGrid",
-      "milestone": 9,
+      "milestone": 1,
       "existing_issue": 57
     },
     {
       "id": "EPIC-CMP-004",
       "name": "WarSpreadsheet",
-      "milestone": 9,
+      "milestone": 1,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-005",
       "name": "WarPropertyGrid",
-      "milestone": 9,
+      "milestone": 1,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-006",
       "name": "WarDataList",
-      "milestone": 9,
+      "milestone": 1,
       "existing_issue": 58
     },
     {
       "id": "EPIC-CMP-007",
       "name": "WarDataView",
-      "milestone": 9,
+      "milestone": 1,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-008",
       "name": "WarVirtualScroller",
-      "milestone": 9,
+      "milestone": 1,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-009",
       "name": "WarQueryBuilder",
-      "milestone": 5,
+      "milestone": 1,
       "existing_issue": 15
     },
     {
       "id": "EPIC-CMP-010",
       "name": "WarDataPager",
-      "milestone": 9,
+      "milestone": 1,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-011",
       "name": "WarButton",
-      "milestone": 5,
+      "milestone": 2,
       "existing_issue": 63
     },
     {
       "id": "EPIC-CMP-012",
       "name": "WarIconButton",
-      "milestone": 7,
+      "milestone": 2,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-013",
       "name": "WarToggleButton",
-      "milestone": 7,
+      "milestone": 2,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-014",
       "name": "WarButtonGroup",
-      "milestone": 7,
+      "milestone": 2,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-015",
       "name": "WarSplitButton",
-      "milestone": 7,
+      "milestone": 2,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-016",
       "name": "WarDropdownButton",
-      "milestone": 7,
+      "milestone": 2,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-017",
       "name": "WarFAB",
-      "milestone": 7,
+      "milestone": 2,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-018",
       "name": "WarSpeedDial",
-      "milestone": 7,
+      "milestone": 2,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-019",
       "name": "WarCopyButton",
-      "milestone": 7,
+      "milestone": 2,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-020",
       "name": "WarTextBox",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": 64
     },
     {
       "id": "EPIC-CMP-021",
       "name": "WarTextArea",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": 68
     },
     {
       "id": "EPIC-CMP-022",
       "name": "WarPasswordInput",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-023",
       "name": "WarNumericTextBox",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": 62
     },
     {
       "id": "EPIC-CMP-024",
       "name": "WarMaskedInput",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-025",
       "name": "WarCurrencyInput",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-026",
       "name": "WarSearchBox",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-027",
       "name": "WarPinInput",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-028",
       "name": "WarInPlaceEditor",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-029",
       "name": "WarSlider",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": 67
     },
     {
       "id": "EPIC-CMP-030",
       "name": "WarRangeSlider",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-031",
       "name": "WarRating",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-032",
       "name": "WarColorPicker",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-033",
       "name": "WarSignaturePad",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-034",
       "name": "WarInputGroup",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-035",
       "name": "WarForm",
-      "milestone": 6,
+      "milestone": 3,
       "existing_issue": 81
     },
     {
       "id": "EPIC-CMP-036",
       "name": "WarCheckbox",
-      "milestone": 5,
+      "milestone": 4,
       "existing_issue": 13
     },
     {
       "id": "EPIC-CMP-037",
       "name": "WarTriStateCheckbox",
-      "milestone": 5,
+      "milestone": 4,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-038",
       "name": "WarCheckboxGroup",
-      "milestone": 5,
+      "milestone": 4,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-039",
       "name": "WarRadioGroup",
-      "milestone": 6,
+      "milestone": 4,
       "existing_issue": 66
     },
     {
       "id": "EPIC-CMP-040",
       "name": "WarSwitch",
-      "milestone": 6,
+      "milestone": 4,
       "existing_issue": 65
     },
     {
       "id": "EPIC-CMP-041",
       "name": "WarSelect",
-      "milestone": 6,
+      "milestone": 4,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-042",
       "name": "WarComboBox",
-      "milestone": 5,
+      "milestone": 4,
       "existing_issue": 12
     },
     {
       "id": "EPIC-CMP-043",
       "name": "WarMultiSelect",
-      "milestone": 6,
+      "milestone": 4,
       "existing_issue": 59
     },
     {
       "id": "EPIC-CMP-044",
       "name": "WarAutoComplete",
-      "milestone": 6,
+      "milestone": 4,
       "existing_issue": 60
     },
     {
       "id": "EPIC-CMP-045",
       "name": "WarCascadingSelect",
-      "milestone": 6,
+      "milestone": 4,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-046",
       "name": "WarTransferList",
-      "milestone": 6,
+      "milestone": 4,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-047",
       "name": "WarListBox",
-      "milestone": 6,
+      "milestone": 4,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-048",
       "name": "WarDatePicker",
-      "milestone": 9,
+      "milestone": 5,
       "existing_issue": 61
     },
     {
       "id": "EPIC-CMP-049",
       "name": "WarDateRangePicker",
-      "milestone": 9,
+      "milestone": 5,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-050",
       "name": "WarTimePicker",
-      "milestone": 9,
+      "milestone": 5,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-051",
       "name": "WarDateTimePicker",
-      "milestone": 9,
+      "milestone": 5,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-052",
       "name": "WarCalendar",
-      "milestone": 9,
+      "milestone": 5,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-053",
       "name": "WarMonthYearPicker",
-      "milestone": 9,
+      "milestone": 5,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-054",
       "name": "WarClock",
-      "milestone": 9,
+      "milestone": 5,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-055",
       "name": "WarCountdown",
-      "milestone": 9,
+      "milestone": 5,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-056",
       "name": "WarAppBar",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-057",
       "name": "WarSidebar",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-058",
       "name": "WarMenuBar",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": 90
     },
     {
       "id": "EPIC-CMP-059",
       "name": "WarContextMenu",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-060",
       "name": "WarMegaMenu",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-061",
       "name": "WarBreadcrumb",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-062",
       "name": "WarTabs",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": 89
     },
     {
       "id": "EPIC-CMP-063",
       "name": "WarStepper",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-064",
       "name": "WarPagination",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-065",
       "name": "WarTreeView",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-066",
       "name": "WarAnchor",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-067",
       "name": "WarCommandPalette",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-068",
       "name": "WarBackToTop",
-      "milestone": 7,
+      "milestone": 6,
       "existing_issue": null
     },
     {
@@ -779,67 +778,67 @@
     {
       "id": "EPIC-CMP-091",
       "name": "WarAlert",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-092",
       "name": "WarToast",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-093",
       "name": "WarProgressBar",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-094",
       "name": "WarSpinner",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-095",
       "name": "WarSkeleton",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-096",
       "name": "WarBadge",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-097",
       "name": "WarChip",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-098",
       "name": "WarAvatar",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-099",
       "name": "WarEmptyState",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-100",
       "name": "WarResultPage",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
       "id": "EPIC-CMP-101",
       "name": "WarTour",
-      "milestone": 8,
+      "milestone": 9,
       "existing_issue": null
     },
     {
@@ -1013,7 +1012,7 @@
     {
       "id": "EPIC-CMP-130",
       "name": "WarImageViewer",
-      "milestone": 5,
+      "milestone": 12,
       "existing_issue": 14
     },
     {
@@ -1058,5 +1057,21 @@
       "milestone": 12,
       "existing_issue": 72
     }
+  ],
+  "schema_version": 2,
+  "previous_milestone_titles": [
+    "M0 - Project Foundation",
+    "M1 - Product Definition",
+    "M2 - Architecture Approved",
+    "M3 - Engineering Readiness",
+    "M4 - Core Engine & Design Tokens",
+    "M5 - Flagship Components",
+    "M6 - Essential Forms & Selection",
+    "M7 - Actions, Navigation & Surfaces",
+    "M8 - Overlays & Feedback",
+    "M9 - Date, Time & Advanced Grids",
+    "M10 - Enterprise Data Visualization",
+    "M11 - Productivity, Workflow & Editors",
+    "M12 - Media, Documents & AI Lab"
   ]
 }
