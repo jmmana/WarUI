@@ -14,3 +14,4 @@ export {
   nextRovingIndex,
   type RovingTabindexOptions,
 } from './controllers/roving-tabindex.js';
+export { LocalizeController } from './controllers/localize-controller.js';

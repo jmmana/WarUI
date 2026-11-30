@@ -31,3 +31,10 @@ resolved within the same root as the labeled control.
 Call `defineWarElement('name', Constructor)` from a registration entry
 point. It returns the tag name and accepts an optional prefix or registry.
 Registering the same constructor under the same tag is idempotent.
+
+## Language and direction
+
+Use `LocalizeController` for locale-sensitive messages and rendering. It
+observes the host and document language and direction, and updates again when
+the requested locale catalog finishes loading. Use logical CSS properties
+such as `padding-inline` and `margin-block` for all layouts.

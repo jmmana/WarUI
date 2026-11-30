@@ -6,3 +6,4 @@ export {
   type AxisOptions,
   type IndexRange,
 } from './virtualizer/index.js';
+export * from './i18n/index.js';
