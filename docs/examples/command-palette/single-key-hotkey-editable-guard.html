@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F07 — Single-Key '/' Hotkey with Editable-Target Guard</title>
+  </head>
+  <body>
+    <h1>Single-Key '/' Hotkey with Editable-Target Guard</h1>
+
+    <label>
+      <input id="guard" type="checkbox" checked />
+      ignoreInEditable
+    </label>
+    <label>
+      Custom ignore selector
+      <input id="selector" type="text" value=".no-hotkeys" />
+    </label>
+
+    <hotkey-demo-host>
+      <p>Plain content: press / anywhere here to open the palette.</p>
+      <label>
+        Text input
+        <input id="text-input" type="text" />
+      </label>
+      <div
+        id="editable"
+        contenteditable="true"
+        role="textbox"
+        aria-label="Editable region"
+      >
+        Contenteditable region
+      </div>
+      <div class="no-hotkeys">
+        <button id="guarded" type="button">Button inside .no-hotkeys</button>
+      </div>
+
+      <dialog id="palette" aria-label="Command palette">
+        <input id="query" type="search" aria-label="Search commands" />
+        <button id="close" type="button">Close</button>
+      </dialog>
+    </hotkey-demo-host>
+
+    <p>Last result: <output id="result">none</output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { GlobalHotkeyController } from '@warlockcode/warui';
+
+      class HotkeyDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('hotkey-demo-host', HotkeyDemoHost);
+
+      const host = document.querySelector('hotkey-demo-host');
+      const dialog = document.getElementById('palette');
+      const query = document.getElementById('query');
+      const result = document.getElementById('result');
+
+      const hotkeys = new GlobalHotkeyController(host, {
+        hotkeys: ['/'],
+        ignoreSelector: '.no-hotkeys',
+        onHotkey: () => {
+          if (dialog.open) return;
+          query.value = '';
+          dialog.showModal();
+          query.focus();
+          result.textContent = 'opened (empty query)';
+        },
+        onIgnored: (reason) => {
+          result.textContent = `ignored: ${reason}`;
+        },
+      });
+
+      document.getElementById('guard').addEventListener('change', (event) => {
+        hotkeys.ignoreInEditable = event.target.checked;
+      });
+      document.getElementById('selector').addEventListener('input', (event) => {
+        hotkeys.ignoreSelector = event.target.value || undefined;
+      });
+      document
+        .getElementById('close')
+        .addEventListener('click', () => dialog.close());
+    </script>
+  </body>
+</html>

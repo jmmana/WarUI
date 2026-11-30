@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F08 — Hotkey Enable/Disable and IME Safety</title>
+  </head>
+  <body>
+    <h1>Hotkey Enable/Disable and IME Safety</h1>
+
+    <label>
+      <input id="enabled" type="checkbox" checked />
+      hotkeysEnabled
+    </label>
+    <label>
+      <input id="filter" type="checkbox" />
+      Filter: block when a dialog is open
+    </label>
+    <button id="compose" type="button">Simulate composition</button>
+    <button id="open-form" type="button">Open form dialog</button>
+
+    <hotkey-log-host>
+      <dialog id="palette" aria-label="Command palette">
+        <input type="search" aria-label="Search commands" />
+        <button id="close-palette" type="button">Close</button>
+      </dialog>
+      <dialog id="form" aria-label="Settings form">
+        <p>A modal form: palette hotkeys are blocked while the filter is on.</p>
+        <button id="close-form" type="button">Close</button>
+      </dialog>
+    </hotkey-log-host>
+
+    <p>Press Mod+K (Ctrl+K or Cmd+K).</p>
+    <ol id="log" aria-label="Hotkey event log"></ol>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { GlobalHotkeyController, resolvePlatform } from '@warlockcode/warui';
+
+      class HotkeyLogHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('hotkey-log-host', HotkeyLogHost);
+
+      const host = document.querySelector('hotkey-log-host');
+      const palette = document.getElementById('palette');
+      const form = document.getElementById('form');
+      const log = document.getElementById('log');
+
+      function write(text) {
+        const item = document.createElement('li');
+        item.textContent = text;
+        log.prepend(item);
+      }
+
+      const hotkeys = new GlobalHotkeyController(host, {
+        hotkeys: ['Mod+K'],
+        onHotkey: (shortcut) => {
+          write(`handled: ${shortcut}`);
+          if (!palette.open) palette.showModal();
+        },
+        onIgnored: (reason) => write(`ignored: ${reason}`),
+      });
+
+      document.getElementById('enabled').addEventListener('change', (event) => {
+        hotkeys.setHotkeysEnabled(event.target.checked);
+      });
+      document.getElementById('filter').addEventListener('change', (event) => {
+        hotkeys.hotkeyFilter = event.target.checked
+          ? () => !document.querySelector('dialog[open]')
+          : undefined;
+      });
+
+      document.getElementById('compose').addEventListener('click', () => {
+        const mac = resolvePlatform('auto', window) === 'mac';
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'k',
+            metaKey: mac,
+            ctrlKey: !mac,
+            isComposing: true,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+
+      document
+        .getElementById('open-form')
+        .addEventListener('click', () => form.showModal());
+      document
+        .getElementById('close-form')
+        .addEventListener('click', () => form.close());
+      document
+        .getElementById('close-palette')
+        .addEventListener('click', () => palette.close());
+    </script>
+  </body>
+</html>

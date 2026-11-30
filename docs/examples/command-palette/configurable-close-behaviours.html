@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F09 — Configurable Close Behaviours</title>
+    <style>
+      #backdrop {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgb(0 0 0 / 40%);
+      }
+      #backdrop[hidden] {
+        display: none;
+      }
+      #panel {
+        background: Canvas;
+        color: CanvasText;
+        padding: 1rem;
+        border: 1px solid;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Configurable Close Behaviours</h1>
+
+    <fieldset>
+      <legend>Settings</legend>
+      <label><input data-setting="closeOnEscape" type="checkbox" checked /> closeOnEscape</label>
+      <label><input data-setting="closeOnBackdropClick" type="checkbox" checked /> closeOnBackdropClick</label>
+      <label><input data-setting="closeOnBlur" type="checkbox" /> closeOnBlur</label>
+      <label><input data-setting="closeOnSelect" type="checkbox" checked /> closeOnSelect</label>
+      <label><input data-setting="showCloseButton" type="checkbox" /> showCloseButton</label>
+      <label><input data-setting="escapeClearsQuery" type="checkbox" /> escapeClearsQuery</label>
+    </fieldset>
+
+    <button id="reopen" type="button">Open palette</button>
+    <p>Last close reason: <output id="reason">none</output></p>
+
+    <close-demo-host>
+      <div id="backdrop">
+        <div id="panel" role="dialog" aria-label="Command palette">
+          <input id="query" type="search" aria-label="Search commands" />
+          <button id="command" type="button">Run command</button>
+          <button id="api" type="button">Close (api)</button>
+          <button id="close" type="button">Close</button>
+        </div>
+      </div>
+    </close-demo-host>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { CloseBehaviorController } from '@warlockcode/warui';
+
+      class CloseDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('close-demo-host', CloseDemoHost);
+
+      const host = document.querySelector('close-demo-host');
+      const backdrop = document.getElementById('backdrop');
+      const query = document.getElementById('query');
+      const reason = document.getElementById('reason');
+      const closeButton = document.getElementById('close');
+      const settings = {
+        closeOnEscape: true,
+        closeOnBackdropClick: true,
+        closeOnBlur: false,
+        closeOnSelect: true,
+        showCloseButton: false,
+        escapeClearsQuery: false,
+      };
+
+      const controller = new CloseBehaviorController(host, {
+        isOpen: () => !backdrop.hidden,
+        close: (why) => {
+          backdrop.hidden = true;
+          reason.textContent = why;
+          document.getElementById('reopen').focus();
+        },
+        backdrop: () => backdrop,
+        settings: () => settings,
+        query: () => query.value,
+        clearQuery: () => {
+          query.value = '';
+        },
+      });
+
+      function render() {
+        closeButton.hidden = !controller.closeButtonVisible;
+      }
+
+      for (const input of document.querySelectorAll('[data-setting]')) {
+        input.addEventListener('change', () => {
+          settings[input.dataset.setting] = input.checked;
+          render();
+        });
+      }
+      document.getElementById('reopen').addEventListener('click', () => {
+        backdrop.hidden = false;
+        query.focus();
+      });
+      document
+        .getElementById('command')
+        .addEventListener('click', () => controller.selectCommand());
+      document
+        .getElementById('api')
+        .addEventListener('click', () => controller.requestClose('api'));
+      closeButton.addEventListener('click', () => controller.pressCloseButton());
+      render();
+      query.focus();
+    </script>
+  </body>
+</html>
