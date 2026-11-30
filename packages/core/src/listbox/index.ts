@@ -198,3 +198,12 @@ export {
   type SectionItem,
   type SectionProvider,
 } from './suggestion-sections.js';
+export {
+  MultiValueModel,
+  type MultiBeforeChange,
+  type MultiChange,
+  type MultiChangeReason,
+  type MultiInstance,
+  type MultiSerializeMode,
+  type MultiValueConfig,
+} from './multi-value-model.js';
