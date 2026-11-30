@@ -1,0 +1,34 @@
+{
+  "name": "@warlockcode/warui",
+  "version": "0.0.0",
+  "description": "WarUI Lit web components",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jmmana/warui.git",
+    "directory": "packages/components"
+  },
+  "homepage": "https://github.com/jmmana/warui/tree/main/packages/components",
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --project tsconfig.test.json --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts --project components",
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@warlockcode/warui-core": "workspace:*",
+    "lit": "3.3.3"
+  }
+}
