@@ -170,3 +170,44 @@ test('releases the actual tracked resources after 100 mount cycles', async ({
     page.getByText(/released the forgotten resource from sample-plugin/),
   ).toBeVisible();
 });
+
+test('reports a missing capability and dispatches to a registered provider', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F10/');
+  const undo = page.getByRole('button', { name: 'Call undo' });
+  await undo.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Install the WarGrid history plugin',
+  );
+  await page.getByRole('checkbox', { name: 'history', exact: true }).check();
+  await undo.click();
+  await expect(page.getByRole('status', { name: 'Undo result' })).toHaveText(
+    'Undo calls: 1',
+  );
+  await page.getByRole('checkbox', { name: 'history', exact: true }).uncheck();
+  await undo.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Install the WarGrid history plugin',
+  );
+});
+
+test('keeps the same rows across renderers and a renderer swap', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F11/');
+  const table = page.getByRole('grid', { name: 'Table renderer' });
+  await expect(table.getByRole('row')).toHaveCount(21);
+  await page.getByRole('button', { name: 'Sort by price' }).click();
+  const first = table.getByRole('gridcell').first();
+  await expect(first).toHaveText('20');
+  await first.focus();
+  await first.press('ArrowRight');
+  await expect(table.getByRole('gridcell').nth(1)).toBeFocused();
+  await page.getByRole('button', { name: 'Swap DOM renderer' }).click();
+  const list = page.getByRole('grid', { name: 'List renderer' });
+  await expect(list.getByRole('gridcell').first()).toHaveText('20');
+  await expect(page.locator('pre[aria-label="Text renderer"]')).toContainText(
+    '20 | Product 20',
+  );
+});

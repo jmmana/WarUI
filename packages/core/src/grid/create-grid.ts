@@ -27,6 +27,21 @@ import {
   type GridLifecyclePhase,
 } from './lifecycle.js';
 
+import { VERSION } from '../version.js';
+import {
+  createGridCapabilities,
+  type CapabilityProvider,
+  type GridCapability,
+} from './capabilities.js';
+
+import {
+  createRenderers,
+  renderValue,
+  type RendererAdapter,
+  type RenderFrame,
+  type Intent,
+} from './renderer.js';
+
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
@@ -52,6 +67,7 @@ export interface GridOptions<TRow extends object> {
   /** Receives errors from subscription callbacks and selectors. */
   readonly onSubscriptionError?: (error: unknown) => void;
   readonly onEventError?: (error: unknown) => void;
+  readonly onRendererError?: (error: unknown) => void;
 }
 
 export class GridDisposedError extends Error {
@@ -74,6 +90,11 @@ export class GridConfigError extends Error {
 }
 
 export interface GridApi<TRow extends object> {
+  readonly version: typeof VERSION;
+  getCapabilities(this: void): readonly GridCapability[];
+  hasCapability(this: void, capability: GridCapability): boolean;
+  provideCapability(provider: CapabilityProvider): Unsubscribe;
+  undo(this: void): void;
   getVisibleRows(): readonly TRow[];
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
@@ -107,6 +128,8 @@ export interface GridApi<TRow extends object> {
     listener: (current: T, previous: T) => void,
     options?: SubscribeOptions<T>,
   ): Unsubscribe;
+  attachRenderer(renderer: RendererAdapter): Promise<void>;
+  detachRenderer(renderer: RendererAdapter): void;
   getLifecyclePhase(): GridLifecyclePhase;
   attach(attachment: GridAttachment): Promise<void>;
   detach(): void;
@@ -188,6 +211,7 @@ export function createGrid<TRow extends object>(
     (phase) => events.emit(`lifecycle:${phase}`, { phase }),
     () => new GridDisposedError(),
   );
+  const capabilities = createGridCapabilities();
   const getRowId = options.getRowId;
   let warned = false;
   const index = (next: readonly TRow[]) => {
@@ -224,6 +248,7 @@ export function createGrid<TRow extends object>(
       version: 0,
       columns,
       rows,
+      scroll: freeze({ top: 0, left: 0 }),
       query: freeze({
         sort: freeze([]),
         pipeline: pipelineConfig(options.pipeline ?? {}),
@@ -263,7 +288,117 @@ export function createGrid<TRow extends object>(
     return pipeline.read(rows, query.sort, query.pipeline);
   };
 
-  return {
+  function frame(): RenderFrame {
+    const snapshot = active();
+    const model = getRowModel();
+    const ids = identities.get(snapshot.rows)?.values() ?? [];
+    const byRow = new Map<TRow, RowNode<TRow>[]>();
+    for (const node of ids) {
+      const occurrences = byRow.get(node.data);
+      if (occurrences) occurrences.push(node);
+      else byRow.set(node.data, [node]);
+    }
+    const occurrences = new Map<TRow, number>();
+    const page = snapshot.query.pipeline;
+    const offset = (page.pageIndex ?? 0) * (page.pageSize ?? 0);
+    const visibleIds = model.flatten
+      .slice(0, offset + model.visible.length)
+      .map((row) => {
+        const position = occurrences.get(row) ?? 0;
+        occurrences.set(row, position + 1);
+        return byRow.get(row)?.[position]?.id ?? '';
+      })
+      .slice(offset);
+    const selected = new Set(snapshot.selection.rowIds);
+    const rows = model.visible.map((row, index) => {
+      const id = visibleIds[index] ?? '';
+      return freeze({
+        id,
+        selected: selected.has(id),
+        cells: freeze(
+          snapshot.columns.map((column) =>
+            renderValue(getCellValue(row, column.id)),
+          ),
+        ),
+      });
+    });
+    return freeze({
+      version: snapshot.version,
+      columns: freeze(
+        snapshot.columns.map(({ id, width }) =>
+          freeze({ id, ...(width === undefined ? {} : { width }) }),
+        ),
+      ),
+      rows: freeze(rows),
+      scroll: freeze({ ...snapshot.scroll }),
+      ...(snapshot.focusedCell && {
+        focusedCell: freeze({ ...snapshot.focusedCell }),
+      }),
+    });
+  }
+  function dispatch(intent: Intent): void {
+    switch (intent.type) {
+      case 'sort':
+        api.setSort(intent.sort);
+        break;
+      case 'select':
+        api.setSelection(intent.rowIds);
+        break;
+      case 'focus':
+        api.focusCell(intent.rowId, intent.columnId);
+        break;
+      case 'filter': {
+        const text = intent.text.toLowerCase();
+        const pipeline = { ...active().query.pipeline };
+        delete pipeline.filter;
+        api.setPipeline({
+          ...pipeline,
+          ...(text && {
+            filter: (row) =>
+              String(renderValue(getCellValue(row, intent.columnId)) ?? '')
+                .toLowerCase()
+                .includes(text),
+          }),
+        });
+        break;
+      }
+      case 'scroll': {
+        const { top, left } = intent;
+        if (!Number.isFinite(top) || !Number.isFinite(left))
+          throw new GridConfigError('scroll', 'expected finite offsets');
+        store.change((snapshot) => {
+          if (snapshot.scroll.top === top && snapshot.scroll.left === left)
+            return snapshot;
+          return { ...snapshot, scroll: freeze({ top, left }) };
+        });
+        break;
+      }
+    }
+  }
+  const renderers = createRenderers(
+    frame,
+    dispatch,
+    options.onRendererError ?? report,
+  );
+  let managesLifecycle = false;
+  const api: GridApi<TRow> = {
+    version: VERSION,
+    getCapabilities() {
+      active();
+      return capabilities.list();
+    },
+    hasCapability(capability) {
+      active();
+      return capabilities.has(capability);
+    },
+    provideCapability(provider) {
+      active();
+      return capabilities.provide(provider);
+    },
+    undo() {
+      active();
+      capabilities.undo();
+    },
     getVisibleRows: () => getRowModel().visible,
     getRowCount: () => getRowModel().filter.length,
     getRowModel,
@@ -352,6 +487,11 @@ export function createGrid<TRow extends object>(
               'focusedCell',
               'expected an existing row and column',
             );
+          if (
+            snapshot.focusedCell?.rowId === rowId &&
+            snapshot.focusedCell.columnId === columnId
+          )
+            return snapshot;
           return { ...snapshot, focusedCell };
         },
         () => events.emit('cellFocused', focusedCell),
@@ -431,6 +571,35 @@ export function createGrid<TRow extends object>(
     select: (selector) => selector(active()),
     subscribe: (selector, listener, config = {}) =>
       store.subscribe(selector, listener, config, active()),
+    async attachRenderer(renderer) {
+      active();
+      const entry = renderers.add(renderer);
+      const phase = lifecycle.phase();
+      try {
+        if (phase === 'created' || phase === 'detached') {
+          managesLifecycle = true;
+          await lifecycle.attach({
+            render: entry.first,
+            measure: entry.measure,
+            detach: () => {
+              managesLifecycle = false;
+              renderers.clear();
+            },
+          });
+        } else {
+          await entry.first();
+          await entry.measure();
+        }
+      } catch (error) {
+        entry.release();
+        throw error;
+      }
+    },
+    detachRenderer(renderer) {
+      active();
+      if (renderers.remove(renderer) && !renderers.size && managesLifecycle)
+        lifecycle.detach();
+    },
     getLifecyclePhase: lifecycle.phase,
     attach: lifecycle.attach,
     detach: lifecycle.detach,
@@ -440,10 +609,19 @@ export function createGrid<TRow extends object>(
     dispose() {
       lifecycle.dispose(() => {
         store.clear();
+        capabilities.clear();
         columnLookup.clear();
         pipeline.clear();
         events.clear();
+        renderers.clear();
       });
     },
   };
+  store.subscribe(
+    (snapshot) => snapshot.version,
+    () => renderers.update(),
+    {},
+    active(),
+  );
+  return api;
 }

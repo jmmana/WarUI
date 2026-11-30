@@ -91,3 +91,38 @@ together as an `AggregateError`. The attachment can use `restoreFocus` to move
 focus to its previous sibling, host, body or an app-specified target before
 removing rendered content. `getLifecyclePhase`, `isDisposed` and repeated
 `dispose` remain available after disposal.
+
+## Public API and capabilities
+
+The package root exports the typed `GridApi` facade and its public types.
+Methods are closure-bound. `version` identifies the installed package.
+Use `getCapabilities` or `hasCapability` before presenting optional operations.
+Providers can register after readiness. Multiple providers of one capability
+are tracked separately, and the most recent history provider supplies
+`undo`. Missing operations report `CapabilityMissingError` with an install hint.
+
+Public signatures follow semantic versioning. Keep implementation exports
+marked `@internal` so declaration emit strips them. The Vitest suite emits
+declarations and diffs the WarGrid API snapshot in CI. Review declaration
+changes when updating the snapshot.
+
+## Renderer adapters
+
+`attachRenderer` connects an adapter to the shared row model. The first
+renderer can own readiness, which completes after its render and measure
+callbacks. Additional renderers receive the same committed snapshots as
+existing ones. `detachRenderer` aborts that renderer’s connection and calls
+its detach callback. The shared state remains available for a new renderer.
+
+`RenderFrame` is a detached JSON-serializable projection of visible rows,
+columns, focus and scroll. Cell values are primitives, with objects represented
+as JSON strings. The adapter receives an AbortSignal and a dispatch function.
+Sort, filter, selection, focus and scroll intents update the core. A slow
+renderer receives the latest pending frame after its in-progress one. A
+renderer failure is reported through `onRendererError` without skipping
+another renderer’s frame.
+
+Each adapter declares a grid or treegrid role model. DOM renderers own their
+accessible names, row and cell roles, keyboard navigation, focus management
+and live announcements. The dual-renderer example includes a keyboard-
+navigable DOM adapter and a textual view of the same data.

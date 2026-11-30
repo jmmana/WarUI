@@ -70,6 +70,7 @@ function groupRows<TRow extends object>(
   return [...groups.values()].flat();
 }
 
+/** @internal */
 export function createPipeline<TRow extends object>(
   value: (row: TRow, column: string) => unknown,
   notify: (stages: readonly RowModelStage[]) => void,

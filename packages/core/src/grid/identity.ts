@@ -12,6 +12,7 @@ export class DuplicateRowIdError extends Error {
   }
 }
 
+/** @internal */
 export function indexRows<TRow extends object>(
   rows: readonly TRow[],
   getRowId:

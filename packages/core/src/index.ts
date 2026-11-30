@@ -1,4 +1,4 @@
-export const VERSION = '0.0.0';
+export { VERSION } from './version.js';
 export {
   createVirtualizer,
   VirtualAxis,
@@ -39,3 +39,14 @@ export {
   type GridAttachment,
   type GridLifecyclePhase,
 } from './grid/lifecycle.js';
+export {
+  CapabilityMissingError,
+  type CapabilityProvider,
+  type GridCapability,
+} from './grid/capabilities.js';
+export type {
+  Intent,
+  RenderCellValue,
+  RenderFrame,
+  RendererAdapter,
+} from './grid/renderer.js';
