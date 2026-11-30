@@ -9,6 +9,15 @@ export {
 export * from './i18n/index.js';
 export * from './listbox/index.js';
 export {
+  buildTreeData,
+  treeNodeDomId,
+  type TreeData,
+  type TreeDataError,
+  type TreeDataNode,
+  type TreeDataOptions,
+  type TreeDuplicateKeyPolicy,
+} from './tree/tree-data.js';
+export {
   createGrid,
   GridConfigError,
   GridDisposedError,
