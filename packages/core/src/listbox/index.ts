@@ -40,6 +40,11 @@ export {
 export {
   AsyncSource,
   type AsyncSourceOptions,
+  type CachedPage,
+  type Cursor,
+  type Page,
+  type SourceResult,
+  type Subscribable,
   type AsyncState,
   type DataSourceFn,
   type FetchContext,
@@ -50,3 +55,12 @@ export {
   type LruCacheOptions,
   type ResultStore,
 } from './result-cache.js';
+export {
+  defaultFilterMode,
+  filterOptions,
+  foldText,
+  type FilterConfig,
+  type FilterMode,
+  type MatchMode,
+  type TextFoldOptions,
+} from './filter-mode.js';

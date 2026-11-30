@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { AsyncSource, LruCache, type FetchContext } from './index.js';
+import {
+  AsyncSource,
+  LruCache,
+  type CachedPage,
+  type FetchContext,
+} from './index.js';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -121,7 +126,7 @@ describe('A02-F09 async function source', () => {
   test('a non-array result is an error, not a crash', async () => {
     const source = new AsyncSource<string>({
       debounceMs: 0,
-      dataSource: (() => Promise.resolve({ items: [] })) as never,
+      dataSource: (() => Promise.resolve({ nope: true })) as never,
     });
     source.input('q');
     await settle();
@@ -427,7 +432,7 @@ describe('A02-F12 async result caching', () => {
 
   test('ttlMs expires entries', async () => {
     let now = 0;
-    const store = new LruCache<readonly string[]>({
+    const store = new LruCache<CachedPage<string>>({
       ttlMs: 100,
       now: () => now,
     });
@@ -445,7 +450,7 @@ describe('A02-F12 async result caching', () => {
   });
 
   test('an injected store is shared across instances and clearCache empties it', async () => {
-    const store = new LruCache<readonly string[]>();
+    const store = new LruCache<CachedPage<string>>();
     const a = make({ store });
     const b = make({ store });
     a.source.input('q');
@@ -471,5 +476,367 @@ describe('A02-F12 async result caching', () => {
     expect(cache.get('a')).toBe(9);
     cache.delete('a');
     expect(cache.get('a')).toBeUndefined();
+  });
+});
+
+describe('A02-F13 subscribable sources', () => {
+  function subject<V>() {
+    const observers = new Set<{
+      next: (v: V) => void;
+      error?: (e: unknown) => void;
+      complete?: () => void;
+    }>();
+    const unsubscribed = vi.fn();
+    return {
+      observers,
+      unsubscribed,
+      source: {
+        subscribe(observer: {
+          next: (v: V) => void;
+          error?: (e: unknown) => void;
+          complete?: () => void;
+        }) {
+          observers.add(observer);
+          return {
+            unsubscribe: () => {
+              observers.delete(observer);
+              unsubscribed();
+            },
+          };
+        },
+      },
+      emit: (v: V) => observers.forEach((o) => o.next(v)),
+    };
+  }
+
+  test('accepts any object with subscribe and renders only the latest emission', async () => {
+    const s = subject<string[]>();
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => s.source,
+    });
+    source.input('q');
+    await settle();
+    s.emit(['a']);
+    s.emit(['b', 'c']);
+    expect(source.results).toEqual(['b', 'c']);
+    expect(source.partialLoading).toBe(true);
+  });
+
+  test('completion ends partial loading and fires sourceComplete', async () => {
+    const s = subject<string[]>();
+    const onSourceComplete = vi.fn();
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => s.source,
+      onSourceComplete,
+    });
+    source.input('q');
+    await settle();
+    s.emit(['a']);
+    [...s.observers].forEach((o) => o.complete?.());
+    expect(source.partialLoading).toBe(false);
+    expect(onSourceComplete).toHaveBeenCalledTimes(1);
+  });
+
+  test('unsubscribes when the query changes, the source is replaced and on dispose', async () => {
+    const s = subject<string[]>();
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => s.source,
+    });
+    source.input('a');
+    await settle();
+    source.input('ab');
+    await settle();
+    expect(s.unsubscribed).toHaveBeenCalledTimes(1);
+    source.setDataSource(() => ['static']);
+    await settle();
+    expect(s.unsubscribed).toHaveBeenCalledTimes(2);
+    expect(source.results).toEqual(['static']);
+    const t = subject<string[]>();
+    const other = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => t.source,
+    });
+    other.input('q');
+    await settle();
+    other.dispose();
+    expect(t.unsubscribed).toHaveBeenCalledTimes(1);
+  });
+
+  test('errors surface as an error state and release the subscription', async () => {
+    const s = subject<string[]>();
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => s.source,
+    });
+    source.input('q');
+    await settle();
+    [...s.observers].forEach((o) => o.error?.(new Error('x')));
+    expect(source.state).toBe('error');
+    expect(s.unsubscribed).toHaveBeenCalledTimes(1);
+  });
+
+  test('a source that emits synchronously is still released and a bare observable object works as data', async () => {
+    const unsubscribed = vi.fn();
+    const sync = {
+      subscribe(o: { next: (v: string[]) => void }) {
+        o.next(['sync']);
+        return { unsubscribe: unsubscribed };
+      },
+    };
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: sync,
+    });
+    source.input('q');
+    await settle();
+    expect(source.results).toEqual(['sync']);
+    source.cancel();
+    expect(unsubscribed).toHaveBeenCalled();
+  });
+
+  test('a teardown function returned by subscribe is supported', async () => {
+    const teardown = vi.fn();
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => ({ subscribe: () => teardown }),
+    });
+    source.input('q');
+    await settle();
+    source.cancel();
+    expect(teardown).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('A02-F14 streaming results', () => {
+  async function* batches(...groups: string[][]) {
+    for (const group of groups) {
+      await Promise.resolve();
+      yield group;
+    }
+  }
+
+  test('appends batches, reports cumulative counts and clears partialLoading at the end', async () => {
+    const seen: [number, number][] = [];
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => batches(['a', 'b'], ['c']),
+      onBatchReceived: ({ batch, count }) => seen.push([batch.length, count]),
+    });
+    source.input('q');
+    await settle();
+    expect(source.results).toEqual(['a', 'b', 'c']);
+    expect(seen).toEqual([
+      [2, 2],
+      [1, 3],
+    ]);
+    expect(source.partialLoading).toBe(false);
+    expect(source.state).toBe('ready');
+  });
+
+  test('partialLoading stays true until the iterator finishes', async () => {
+    const gate = deferred<void>();
+    async function* slow() {
+      yield ['a'];
+      await gate.promise;
+      yield ['b'];
+    }
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => slow(),
+    });
+    source.input('q');
+    await settle();
+    expect(source.partialLoading).toBe(true);
+    expect(source.results).toEqual(['a']);
+    gate.resolve();
+    await settle();
+    expect(source.partialLoading).toBe(false);
+  });
+
+  test('return() is called when the query changes and on dispose', async () => {
+    const returned = vi.fn();
+    const make = (): AsyncIterable<string[]> => ({
+      [Symbol.asyncIterator]: () => ({
+        next: () => new Promise(() => {}),
+        return: () => {
+          returned();
+          return Promise.resolve({ done: true as const, value: undefined });
+        },
+      }),
+    });
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => make(),
+    });
+    source.input('a');
+    await settle();
+    source.input('ab');
+    await settle();
+    expect(returned).toHaveBeenCalledTimes(1);
+    source.dispose();
+    expect(returned).toHaveBeenCalledTimes(2);
+  });
+
+  test('replace mode shows only the latest batch', async () => {
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      streamMode: 'replace',
+      dataSource: () => batches(['a'], ['b']),
+    });
+    source.input('q');
+    await settle();
+    expect(source.results).toEqual(['b']);
+  });
+
+  test('an iterator that throws becomes an error and an empty stream becomes empty', async () => {
+    async function* broken() {
+      await Promise.resolve();
+      yield ['a'];
+      throw new Error('boom');
+    }
+    const failing = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => broken(),
+    });
+    failing.input('q');
+    await settle();
+    expect(failing.state).toBe('error');
+    expect(failing.results).toEqual(['a']);
+    const empty = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => batches(),
+    });
+    empty.input('q');
+    await settle();
+    expect(empty.state).toBe('empty');
+  });
+});
+
+describe('A02-F15 paging and load-more', () => {
+  const pages = (calls: FetchContext[]) => (ctx: FetchContext) => {
+    calls.push(ctx);
+    const start = ctx.cursor === undefined ? 0 : Number(ctx.cursor);
+    const items = Array.from({ length: 2 }, (_, i) => `item${start + i}`);
+    return Promise.resolve({
+      items,
+      nextCursor: start + 2 < 6 ? start + 2 : null,
+      total: 6,
+    });
+  };
+
+  test('passes cursor, offset and pageSize and appends pages', async () => {
+    const calls: FetchContext[] = [];
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      pageSize: 2,
+      dataSource: pages(calls),
+    });
+    source.input('q');
+    await settle();
+    expect(source.hasMore).toBe(true);
+    expect(source.total).toBe(6);
+    source.loadMore();
+    await settle();
+    source.loadMore();
+    await settle();
+    expect(source.results).toHaveLength(6);
+    expect(source.hasMore).toBe(false);
+    expect(
+      calls.map((c) => [c.cursor, c.offset, c.pageSize, c.reason]),
+    ).toEqual([
+      [undefined, 0, 2, 'input'],
+      [2, 2, 2, 'loadMore'],
+      [4, 4, 2, 'loadMore'],
+    ]);
+  });
+
+  test('concurrent load-more requests are prevented and exhausted lists ignore it', async () => {
+    const calls: FetchContext[] = [];
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: pages(calls),
+    });
+    source.input('q');
+    await settle();
+    source.loadMore();
+    source.loadMore();
+    expect(source.loadingMoreItems).toBe(true);
+    await settle();
+    expect(calls).toHaveLength(2);
+    source.loadMore();
+    await settle();
+    source.loadMore();
+    expect(calls).toHaveLength(3);
+  });
+
+  test('a page error keeps the loaded pages, sets pageError and can be retried', async () => {
+    let fail = true;
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: (ctx) =>
+        ctx.reason === 'loadMore' && fail
+          ? Promise.reject(new Error('page'))
+          : Promise.resolve({ items: [ctx.reason], nextCursor: 1 }),
+    });
+    source.input('q');
+    await settle();
+    source.loadMore();
+    await settle();
+    expect(source.pageError).toBeInstanceOf(Error);
+    expect(source.results).toEqual(['input']);
+    expect(source.state).toBe('ready');
+    fail = false;
+    source.loadMore();
+    await settle();
+    expect(source.pageError).toBeUndefined();
+    expect(source.results).toEqual(['input', 'loadMore']);
+  });
+
+  test('a new query discards a late page and resets paging', async () => {
+    const late = deferred<{ items: string[]; nextCursor: number }>();
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: (ctx) =>
+        ctx.reason === 'loadMore'
+          ? late.promise
+          : Promise.resolve({ items: [ctx.query], nextCursor: 1 }),
+    });
+    source.input('a');
+    await settle();
+    source.loadMore();
+    source.input('b');
+    await settle();
+    late.resolve({ items: ['stale'], nextCursor: 9 });
+    await settle();
+    expect(source.results).toEqual(['b']);
+    expect(source.loadingMoreItems).toBe(false);
+  });
+
+  test('plain arrays have no more pages; paging metadata is cached', async () => {
+    const dataSource = vi.fn((ctx: FetchContext) =>
+      Promise.resolve({ items: [ctx.query], nextCursor: 'n', total: 10 }),
+    );
+    const source = new AsyncSource<string>({
+      debounceMs: 0,
+      cache: true,
+      dataSource,
+    });
+    source.input('q');
+    await settle();
+    source.input('q');
+    await settle();
+    expect(dataSource).toHaveBeenCalledTimes(1);
+    expect(source.hasMore).toBe(true);
+    expect(source.total).toBe(10);
+    const flat = new AsyncSource<string>({
+      debounceMs: 0,
+      dataSource: () => ['x'],
+    });
+    flat.input('q');
+    await settle();
+    expect(flat.hasMore).toBe(false);
   });
 });
