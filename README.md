@@ -21,6 +21,8 @@ WarUI is an open-source initiative by **WarlockCode** to build powerful, accessi
 
 ## The ecosystem
 
+**137 planned components across 12 families.** [Canonical component catalog](docs/planning/component-catalog.md) · [Milestone roadmap](docs/planning/milestones.md). Registration of the full backlog is in progress.
+
 | Family | Planned components | Vision |
 |---|---|---|
 | Data | **WarGrid**, WarTreeGrid, WarPivot, WarQueryBuilder, WarDataList | Explore, filter, edit, group and analyze data |
@@ -94,6 +96,11 @@ Our planned website, **ui.warlockcode.com**, will offer a searchable component g
 ## Join the project
 
 Star the repository if the vision interests you. Open an issue for requirements, architecture proposals or documented defects; share constructive feedback on existing issues. Read [AGENTS.md](AGENTS.md) before contributing or using coding agents. No product code before architecture and readiness approval.
+
+## Contributors
+
+- [Juan Manuel (@jmmana)](https://github.com/jmmana) — repository owner.
+- [María Alejandra (@Alejagop12)](https://github.com/Alejagop12) — project contributor.
 
 ## License
 
