@@ -1,0 +1,61 @@
+name: Publish WarUI to PyPI
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: warui-pypi-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'jmmana/warui' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify Python package metadata
+        run: |
+          python - <<'PY'
+          import pathlib
+          import re
+          import tomllib
+
+          manifest = pathlib.Path("pyproject.toml")
+          if not manifest.is_file():
+              raise SystemExit("The WarUI Python package manifest has not been added.")
+          name = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"]["name"]
+          if re.sub(r"[-_.]+", "-", name).lower() != "warui":
+              raise SystemExit("The Python distribution name must be warui.")
+          PY
+      - name: Build and check distribution
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warui-python-distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: warui-python-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
