@@ -1,0 +1,6 @@
+# Changes to CI, repository automation and package manifests need the maintainer's eye.
+/.github/                 @jmmana
+/warcodex.yml             @jmmana
+/scripts/warcodex-*.sh    @jmmana
+package.json              @jmmana
+*.csproj                  @jmmana
