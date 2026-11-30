@@ -165,3 +165,17 @@ export {
   type TreeNode,
   type TreeRow,
 } from './tree-model.js';
+export {
+  tokenize,
+  type TokenizeOptions,
+  type TokenizeResult,
+} from './tokenizer.js';
+export {
+  EntryModel,
+  type AddResult,
+  type Entry,
+  type EntryModelConfig,
+  type EntryStatus,
+  type PastePreview,
+  type RejectReason,
+} from './entry-model.js';
