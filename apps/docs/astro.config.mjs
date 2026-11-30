@@ -1,9 +1,9 @@
 import { defineConfig } from 'astro/config';
 
-// Served from GitHub Pages at https://jmmana.github.io/warui/ until ui.warlockcode.com points here.
-// Set DOCS_BASE=/ and DOCS_SITE=https://ui.warlockcode.com when the custom domain is live.
+// Local dev and tests serve from '/'. The Pages workflow sets DOCS_BASE=/warui (https://jmmana.github.io/warui/).
+// When ui.warlockcode.com is live, deploy with DOCS_BASE=/ and DOCS_SITE=https://ui.warlockcode.com.
 export default defineConfig({
   output: 'static',
   site: process.env.DOCS_SITE ?? 'https://jmmana.github.io',
-  base: process.env.DOCS_BASE ?? '/warui',
+  base: process.env.DOCS_BASE ?? '/',
 });
