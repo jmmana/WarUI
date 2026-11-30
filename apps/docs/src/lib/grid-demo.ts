@@ -14,8 +14,9 @@ export const productColumns = [
   { id: 'stock', field: 'stock' },
 ] as const satisfies readonly ColumnDef<Product>[];
 
-export function productGrid(count: number) {
+export function productGrid(count: number, development?: boolean) {
   return createGrid({
+    ...(development === undefined ? {} : { development }),
     columns: productColumns,
     rows: Array.from({ length: count }, (_, index) => ({
       id: index + 1,

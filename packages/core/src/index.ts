@@ -16,3 +16,9 @@ export {
   type GridApi,
   type GridOptions,
 } from './grid/create-grid.js';
+export type {
+  GridSort,
+  GridState,
+  SubscribeOptions,
+  Unsubscribe,
+} from './grid/state.js';
