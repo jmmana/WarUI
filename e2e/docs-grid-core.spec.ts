@@ -126,3 +126,47 @@ test('logs typed events with once and abort semantics', async ({ page }) => {
   await page.getByRole('button', { name: 'Toggle selection' }).click();
   await expect(log.getByRole('listitem')).toHaveCount(1);
 });
+
+test('reattaches a ready grid with its selection and rejects readiness after disposal', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F08/');
+  const result = page.getByRole('status', { name: 'Lifecycle result' });
+  await page
+    .getByRole('button', { name: 'Attach to container', exact: true })
+    .click();
+  await expect(result).toContainText('ready after measuring');
+  await page.getByRole('button', { name: 'Select first row' }).click();
+  await page.getByRole('button', { name: 'Detach', exact: true }).click();
+  await expect(result).toHaveText('detached');
+  await page
+    .getByRole('button', { name: 'Re-attach to another container' })
+    .click();
+  const row = page
+    .getByRole('region', { name: 'Second container' })
+    .getByRole('button', { name: 'Select first row' });
+  await expect(row).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Dispose', exact: true }).click();
+  await expect(result).toHaveText('GridDisposedError');
+});
+
+test('releases the actual tracked resources after 100 mount cycles', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F09/');
+  const counts = page.getByRole('status', { name: 'Tracked resources' });
+  await expect(counts).toContainText('observers: 2');
+  await page
+    .getByRole('checkbox', { name: 'Attach misbehaving plugin' })
+    .check();
+  await expect(counts).toContainText('plugins: 1');
+  await page
+    .getByRole('button', { name: 'Mount and unmount 100 grids' })
+    .click();
+  await expect(counts).toHaveText(
+    'listeners: 0, observers: 0, timers: 0, plugins: 0',
+  );
+  await expect(
+    page.getByText(/released the forgotten resource from sample-plugin/),
+  ).toBeVisible();
+});

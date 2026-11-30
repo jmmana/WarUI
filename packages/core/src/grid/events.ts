@@ -1,7 +1,14 @@
 import type { RowModelStage } from './pipeline.js';
 import type { GridSort } from './state.js';
+import type { GridLifecyclePhase } from './lifecycle.js';
 
-export interface GridEventMap {
+type LifecycleEvents = {
+  [Phase in Exclude<GridLifecyclePhase, 'created'> as `lifecycle:${Phase}`]: {
+    readonly phase: Phase;
+  };
+};
+
+export interface GridEventMap extends LifecycleEvents {
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
   selectionChanged: { readonly rowIds: readonly string[] };

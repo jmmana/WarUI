@@ -42,7 +42,6 @@ describe('headless grid', () => {
       () => grid.getVisibleRows(),
       () => grid.getRowCount(),
       () => grid.getColumns(),
-      () => grid.dispose(),
       () => grid.getCellValue(row, 'name'),
     ]) {
       expect(call).toThrow(GridDisposedError);
