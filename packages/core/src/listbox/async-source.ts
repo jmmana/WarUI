@@ -24,6 +24,8 @@ export interface Page<T> {
   items: readonly T[];
   nextCursor?: Cursor | null;
   total?: number;
+  /** Non-fatal problems that came with usable data, for example GraphQL partial errors. */
+  warnings?: readonly unknown[];
 }
 
 /** Any object with `subscribe(observer)`, such as an RxJS Observable. No library is required. */
@@ -74,6 +76,8 @@ export interface AsyncSourceOptions<T> {
   onRequestError?: (detail: { query: string; error: unknown }) => void;
   /** Fires for each streamed batch with the batch and the cumulative count. */
   onBatchReceived?: (detail: { batch: readonly T[]; count: number }) => void;
+  /** Fires once per detected change of the results (reference or content), with the new items. */
+  onDataChange?: (items: readonly T[]) => void;
   /** Fires when a subscribable or streaming source completes. */
   onSourceComplete?: () => void;
 }
@@ -129,6 +133,7 @@ export class AsyncSource<T> {
   private loadingMore = false;
   private lastPageError: unknown;
   private streaming = false;
+  private pageWarnings: readonly unknown[] = [];
 
   constructor(options: AsyncSourceOptions<T>) {
     this.options = options;
@@ -181,6 +186,11 @@ export class AsyncSource<T> {
   /** The last page failed to load; the loaded pages are kept. Cleared by the next `loadMore()`. */
   get pageError(): unknown {
     return this.lastPageError;
+  }
+
+  /** Non-fatal problems reported with the current results (the "warning state"). */
+  get warnings(): readonly unknown[] {
+    return this.pageWarnings;
   }
 
   /** A streamed or subscribed source has not finished yet (`partialLoading`). */
@@ -256,6 +266,20 @@ export class AsyncSource<T> {
 
   clearCache(): void {
     this.store?.clear();
+  }
+
+  /** Clears the cache without fetching. Same as {@link clearCache}. */
+  invalidate(): void {
+    this.clearCache();
+  }
+
+  /**
+   * Re-runs the last query now, bypassing the cache. The typed query is kept, and so is the
+   * host's selection (matched by `trackBy` in the option model).
+   */
+  refresh(): void {
+    this.clearTimer();
+    this.run(this.lastQuery, 'retry', true);
   }
 
   /** Replaces the source: aborts and unsubscribes the old one, then repeats the last query. */
@@ -348,7 +372,7 @@ export class AsyncSource<T> {
     if (this.store && !bypassCache) {
       const hit = this.store.get(key);
       if (hit) {
-        this.currentResults = hit.items;
+        this.replaceResults(hit.items);
         this.applyPaging(hit);
         this.currentError = undefined;
         this.setState(hit.items.length > 0 ? 'ready' : 'empty');
@@ -377,7 +401,7 @@ export class AsyncSource<T> {
           }
           this.store?.set(key, page);
           this.options.onRequestEnd?.({ query, ok: true });
-          this.currentResults = page.items;
+          this.replaceResults(page.items);
           this.applyPaging(page);
           this.currentError = undefined;
           this.setState(page.items.length > 0 ? 'ready' : 'empty');
@@ -404,6 +428,18 @@ export class AsyncSource<T> {
         : page.nextCursor;
     this.more = this.cursor !== undefined;
     this.totalCount = page.total;
+    this.pageWarnings = page.warnings ?? [];
+  }
+
+  /** Replaces the results and reports a change when the content differs from the previous. */
+  private replaceResults(items: readonly T[]): void {
+    const previous = this.currentResults;
+    this.currentResults = items;
+    const same =
+      previous === items ||
+      (previous.length === items.length &&
+        previous.every((item, index) => Object.is(item, items[index])));
+    if (!same) this.options.onDataChange?.(items);
   }
 
   private resetPaging(): void {
@@ -413,6 +449,7 @@ export class AsyncSource<T> {
     this.loadingMore = false;
     this.lastPageError = undefined;
     this.streaming = false;
+    this.pageWarnings = [];
   }
 
   /** Only the latest emission is rendered; nothing is merged. */

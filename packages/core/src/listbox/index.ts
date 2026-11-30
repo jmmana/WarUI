@@ -93,3 +93,22 @@ export {
   escapeODataString,
   type ODataAdapterOptions,
 } from './odata-adapter.js';
+export {
+  GraphQLAdapter,
+  GraphQLError,
+  type GraphQLAdapterOptions,
+  type GraphQLRequest,
+  type GraphQLResponse,
+} from './graphql-adapter.js';
+export { cacheKeyWith, withHooks, type AdapterHooks } from './interceptors.js';
+export {
+  DataWatcher,
+  type ChangeDetection,
+  type DataWatcherOptions,
+} from './data-watcher.js';
+export {
+  ActiveTracker,
+  scrollAdjustment,
+  type ActiveTrackerOptions,
+  type ActiveUpdate,
+} from './active-tracker.js';
