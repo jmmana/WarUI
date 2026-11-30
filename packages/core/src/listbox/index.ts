@@ -3,6 +3,10 @@ export {
   type BlurBehavior,
   type BlurSource,
   type CommitTextResult,
+  type EmptyValue,
+  type EscapeBehavior,
+  type EscapeResult,
+  type ModelValidity,
   type InputChangeDetail,
   type InputChangeReason,
   type ValueChangeDetail,
@@ -10,3 +14,14 @@ export {
   type ValueModelOptions,
   type ValueModelProps,
 } from './value-model.js';
+export {
+  KeyedBinding,
+  type KeyedBindingOptions,
+  type ValueKey,
+} from './keyed-binding.js';
+export {
+  ValueResolver,
+  type ResolveStatus,
+  type UnresolvedDisplay,
+  type ValueResolverOptions,
+} from './value-resolver.js';
