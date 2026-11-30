@@ -1,0 +1,33 @@
+{
+  "name": "@warlockcode/warui-react",
+  "version": "0.0.0",
+  "description": "WarUI React integration",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jmmana/warui.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/jmmana/warui/tree/main/packages/react",
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --project tsconfig.test.json --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts --project react",
+    "build": "tsc -b"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

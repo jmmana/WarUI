@@ -1,0 +1,30 @@
+{
+  "name": "@warlockcode/warui-core",
+  "version": "0.0.0",
+  "description": "WarUI Framework-independent TypeScript core",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jmmana/warui.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/jmmana/warui/tree/main/packages/core",
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --project tsconfig.test.json --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts --project core",
+    "build": "tsc -b"
+  }
+}
