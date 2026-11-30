@@ -1,0 +1,29 @@
+{
+  "name": "warui-samples",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "ngc -p angular/tsconfig.json"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/core": "22.3.0",
+    "@angular/forms": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@angular/platform-server": "22.3.0",
+    "@warlockcode/warui": "workspace:*",
+    "@warlockcode/warui-angular": "workspace:*",
+    "@warlockcode/warui-react": "workspace:*",
+    "@warlockcode/warui-themes": "workspace:*",
+    "@warlockcode/warui-vue": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rxjs": "7.8.2",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@angular/compiler-cli": "22.3.0"
+  }
+}

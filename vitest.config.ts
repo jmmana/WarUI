@@ -10,9 +10,12 @@ const packageAliases: Record<string, Record<string, string>> = {
     ),
   },
   angular: {
+    '@warui/angular-test-entry': fileURLToPath(
+      new URL('./packages/angular/dist/fixture-tests/index.js', import.meta.url),
+    ),
     '@warui/angular-test-fixture': fileURLToPath(
       new URL(
-        './packages/angular/dist/fixture-tests/WarFixture.js',
+        './packages/angular/dist/fixture-tests/generated/WarFixture.js',
         import.meta.url,
       ),
     ),

@@ -1,0 +1,12 @@
+@using WarUI.Blazor.Generated
+@namespace WarUI.Samples
+
+<main>
+    <h1>WarButton sample</h1>
+    <form id="warui-sample">
+        <WarButton Type="submit" Name="action" Value="save">Save</WarButton>
+        <WarButton Loading="true">Saving</WarButton>
+        <WarButton IconOnly="true" Label="More options"><span aria-hidden="true">⋯</span></WarButton>
+        <output aria-label="Submitted value"></output>
+    </form>
+</main>

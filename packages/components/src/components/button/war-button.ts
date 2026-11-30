@@ -9,10 +9,9 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
-export type WarButtonVariant =
-  'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
-export type WarButtonSize = 'sm' | 'md' | 'lg';
-export type WarButtonType = 'button' | 'submit' | 'reset';
+export type WarButtonVariant = WarButton['variant'];
+export type WarButtonSize = WarButton['size'];
+export type WarButtonType = WarButton['type'];
 
 /**
  * Themed native button or link.
@@ -164,8 +163,8 @@ export class WarButton extends WarElement {
     `,
   ];
 
-  declare variant: WarButtonVariant;
-  declare size: WarButtonSize;
+  declare variant: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
+  declare size: 'sm' | 'md' | 'lg';
   declare fullWidth: boolean;
   declare iconOnly: boolean;
   declare label: string;
@@ -176,7 +175,7 @@ export class WarButton extends WarElement {
   declare target: string | undefined;
   declare rel: string | undefined;
   declare download: string | undefined;
-  declare type: WarButtonType;
+  declare type: 'button' | 'submit' | 'reset';
   declare name: string;
   declare value: string;
   declare private disabledByForm: boolean;

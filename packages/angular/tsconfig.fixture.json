@@ -1,9 +1,9 @@
 {
   "extends": "./tsconfig.lib.json",
   "compilerOptions": {
-    "rootDir": "src/generated",
+    "rootDir": "src",
     "outDir": "dist/fixture-tests"
   },
   "angularCompilerOptions": { "compilationMode": "full" },
-  "files": ["src/generated/WarFixture.ts"]
+  "files": ["src/index.ts", "src/generated/WarFixture.ts"]
 }
