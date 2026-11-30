@@ -19,3 +19,21 @@ for nested values or computed values. A getter takes precedence and any error
 it throws propagates to the caller. An invalid configuration raises a
 `GridConfigError` with the invalid path. With rows present, an unknown field
 raises an error when `strict` is true and emits a warning otherwise.
+
+## Snapshots and subscriptions
+
+`getState()` returns the last committed state. Its version starts at zero and
+increments once for each commit with a change. Columns, the sort query and
+selected row IDs retain their references until their contents change.
+Development builds freeze the grid-owned slice objects and arrays. Production
+skips freezing. Caller-owned row objects and value getters stay under caller
+ownership. Set `development` explicitly if your browser bundle does not expose
+`NODE_ENV`.
+
+Use `batch(fn)` for synchronous compound updates. Reads during a batch see the
+last committed state. Errors roll back pending changes in the failed batch.
+`select(fn)` reads a derived value synchronously. `subscribe(selector, listener,
+options)` observes committed state in registration order. The default equality
+is `Object.is`. With `fireImmediately`, the current value is passed as both
+arguments before the call returns. Unsubscription is idempotent, and callback
+and selector failures go to `onSubscriptionError` or the console.

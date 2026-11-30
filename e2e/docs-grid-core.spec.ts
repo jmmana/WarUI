@@ -41,3 +41,37 @@ test('rejects duplicate columns and preserves the last good model', async ({
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(table.getByRole('columnheader')).toHaveText('Quantity');
 });
+
+test('inspects state references and rejects direct mutation', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F03/');
+  const status = page.getByRole('status', { name: 'Snapshot changes' });
+  const tree = page.getByRole('tree', { name: 'State references' });
+  const columns = tree.getByRole('treeitem', { name: /columns/ });
+  const original = await columns.textContent();
+  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await expect(status).toHaveText('Version 1. Changed: query.');
+  await expect(columns).toHaveText(original ?? '');
+  await columns.focus();
+  await columns.press('ArrowDown');
+  await expect(tree.getByRole('treeitem', { name: /query/ })).toBeFocused();
+  await page.getByRole('button', { name: 'Attempt direct mutation' }).click();
+  await expect(status).toHaveText('TypeError');
+});
+
+test('updates subscribed widgets selectively and unsubscribes', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F04/');
+  const sort = page.getByRole('status', { name: 'Sort model' });
+  const selection = page.getByRole('status', { name: 'Selection' });
+  await page.getByRole('checkbox', { name: 'Select row 3' }).check();
+  await expect(selection).toContainText('1 (2 updates)');
+  await expect(sort).toContainText('none (1 updates)');
+  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await expect(sort).toContainText('price asc (2 updates)');
+  await page.getByRole('button', { name: 'Unsubscribe sort widget' }).click();
+  await page.getByRole('button', { name: 'Sort by name' }).click();
+  await expect(sort).toContainText('price asc (2 updates)');
+});
