@@ -42,6 +42,7 @@ export {
   type AsyncMessages,
   type AsyncSourceOptions,
   type RetryOptions,
+  OfflineError,
   RequestTimeoutError,
   type CachedPage,
   type Cursor,
