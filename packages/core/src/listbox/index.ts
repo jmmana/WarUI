@@ -57,10 +57,39 @@ export {
 } from './result-cache.js';
 export {
   defaultFilterMode,
+  FilterIndex,
   filterOptions,
+  searchOptions,
   foldText,
   type FilterConfig,
   type FilterMode,
+  type SearchOptionsConfig,
+  type SearchResult,
   type MatchMode,
   type TextFoldOptions,
 } from './filter-mode.js';
+export {
+  adapterDataSource,
+  adapterResolveValue,
+  checkAdapterConformance,
+  type AdapterBinding,
+  type AdapterCapabilities,
+  type AdapterRequest,
+  type AdapterResponse,
+  type ConformanceCheck,
+  type ConformanceSample,
+  type DataAdapter,
+  type SortSpec,
+} from './adapter.js';
+export {
+  HttpError,
+  RestAdapter,
+  type FetchLike,
+  type HttpResponse,
+  type RestAdapterOptions,
+} from './rest-adapter.js';
+export {
+  ODataAdapter,
+  escapeODataString,
+  type ODataAdapterOptions,
+} from './odata-adapter.js';
