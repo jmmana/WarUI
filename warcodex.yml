@@ -1,0 +1,15 @@
+# WarCodex configuration for this repo (keys documented in jmmana/WarCodex docs/CONFIGURAR_REPO.md).
+# An unknown key invalidates the whole file: do not add keys without verifying them.
+test_command: sh scripts/warcodex-verify.sh
+format_command: sh scripts/warcodex-format.sh
+verify_timeout_seconds: 1500
+max_duration_seconds: 3600
+fix_rounds: 2
+turn_limits:
+  S: 40
+  M: 80
+  L: 160
+draft_until_ci_green: true
+default_priority: p1
+preferred_account: Warlock
+pr_issue_keyword: closes
