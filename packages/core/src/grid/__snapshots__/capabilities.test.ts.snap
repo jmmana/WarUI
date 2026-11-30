@@ -1,0 +1,240 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`tracks the emitted WarGrid public declaration surface 1`] = `
+{
+  "capabilities.d.ts": "export type GridCapability = 'core' | 'row-model' | 'lifecycle' | 'history' | 'validation' | 'selection';
+export type CapabilityProvider = {
+    readonly capability: 'history';
+    undo: () => void;
+} | {
+    readonly capability: 'validation' | 'selection';
+};
+export declare class CapabilityMissingError extends Error {
+    readonly capability: GridCapability;
+    name: string;
+    constructor(capability: GridCapability);
+}",
+  "create-grid.d.ts": "import { type GridSort, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
+import { type GridEventMap, type GridListener, type ListenerOptions } from './events.js';
+import { type RowNode } from './identity.js';
+import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
+import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
+import { VERSION } from '../version.js';
+import { type CapabilityProvider, type GridCapability } from './capabilities.js';
+import { type RendererAdapter } from './renderer.js';
+/** A named projection from a top-level row field or a computed value. */
+export interface ColumnDef<TRow extends object> {
+    readonly id: string;
+    readonly width?: number;
+    readonly field?: Extract<keyof TRow, string>;
+    readonly valueGetter?: (row: TRow) => unknown;
+}
+export interface GridOptions<TRow extends object> {
+    readonly rows: readonly TRow[];
+    readonly columns: readonly ColumnDef<TRow>[];
+    /** Reject fields absent from all supplied rows. Defaults to false. */
+    readonly strict?: boolean;
+    readonly pipeline?: GridPipeline<TRow>;
+    readonly getRowId?: (row: TRow, index: number) => string | number | bigint | boolean;
+    /** Receives configuration warnings outside strict mode. */
+    readonly onWarning?: (message: string) => void;
+    /** Override snapshot freezing, which defaults to the development setting. */
+    readonly development?: boolean;
+    /** Receives errors from subscription callbacks and selectors. */
+    readonly onSubscriptionError?: (error: unknown) => void;
+    readonly onEventError?: (error: unknown) => void;
+    readonly onRendererError?: (error: unknown) => void;
+}
+export declare class GridDisposedError extends Error {
+    name: string;
+    constructor();
+}
+export declare class GridConfigError extends Error {
+    readonly path: string;
+    name: string;
+    constructor(path: string, message: string);
+}
+export interface GridApi<TRow extends object> {
+    readonly version: typeof VERSION;
+    getCapabilities(this: void): readonly GridCapability[];
+    hasCapability(this: void, capability: GridCapability): boolean;
+    provideCapability(provider: CapabilityProvider): Unsubscribe;
+    undo(this: void): void;
+    getVisibleRows(): readonly TRow[];
+    getRowCount(): number;
+    getColumns(): readonly ColumnDef<TRow>[];
+    getCellValue(row: TRow, columnId: string): unknown;
+    getState(): GridState<TRow>;
+    getRowModel(): GridRowModel<TRow>;
+    getStageRows(stage: RowModelStage): readonly TRow[];
+    getRowById(id: string): RowNode<TRow> | undefined;
+    getRowIndex(id: string): number;
+    setRows(rows: readonly TRow[]): void;
+    setPipeline(config: GridPipeline<TRow>): void;
+    setColumnWidth(id: string, width: number): void;
+    focusCell(rowId: string, columnId: string): void;
+    on<K extends keyof GridEventMap>(event: K, listener: GridListener<K>, options?: ListenerOptions): Unsubscribe;
+    off<K extends keyof GridEventMap>(event: K, listener: GridListener<K>): void;
+    once<K extends keyof GridEventMap>(event: K, listener: GridListener<K>, options?: ListenerOptions): Unsubscribe;
+    setSort(sort: readonly GridSort[]): void;
+    setSelection(rowIds: readonly string[]): void;
+    batch<T>(work: () => T): T;
+    select<T>(selector: (snapshot: GridState<TRow>) => T): T;
+    subscribe<T>(selector: (snapshot: GridState<TRow>) => T, listener: (current: T, previous: T) => void, options?: SubscribeOptions<T>): Unsubscribe;
+    attachRenderer(renderer: RendererAdapter): Promise<void>;
+    detachRenderer(renderer: RendererAdapter): void;
+    getLifecyclePhase(): GridLifecyclePhase;
+    attach(attachment: GridAttachment): Promise<void>;
+    detach(): void;
+    whenReady(): Promise<void>;
+    isDisposed(): boolean;
+    onDispose(release: () => void): Unsubscribe;
+    dispose(): void;
+}
+/** Creates an isolated instance without a renderer or access to the DOM. */
+export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
+  "events.d.ts": "import type { RowModelStage } from './pipeline.js';
+import type { GridSort } from './state.js';
+import type { GridLifecyclePhase } from './lifecycle.js';
+type LifecycleEvents = {
+    [Phase in Exclude<GridLifecyclePhase, 'created'> as \`lifecycle:\${Phase}\`]: {
+        readonly phase: Phase;
+    };
+};
+export interface GridEventMap extends LifecycleEvents {
+    sortChanged: {
+        readonly sort: readonly GridSort[];
+    };
+    filterChanged: {
+        readonly active: boolean;
+    };
+    selectionChanged: {
+        readonly rowIds: readonly string[];
+    };
+    cellFocused: {
+        readonly rowId: string;
+        readonly columnId: string;
+    };
+    'rowModel:recomputed': {
+        readonly stages: readonly RowModelStage[];
+    };
+}
+export interface ListenerOptions {
+    readonly priority?: number;
+    readonly signal?: AbortSignal;
+}
+export type GridListener<K extends keyof GridEventMap> = (event: GridEventMap[K]) => void;
+export {};",
+  "identity.d.ts": "export interface RowNode<TRow extends object> {
+    readonly id: string;
+    readonly index: number;
+    readonly data: TRow;
+}
+export declare class DuplicateRowIdError extends Error {
+    readonly id: string;
+    name: string;
+    constructor(id: string);
+}",
+  "lifecycle.d.ts": "export type GridLifecyclePhase = 'created' | 'attached' | 'ready' | 'detached' | 'disposing' | 'disposed';
+export interface GridAttachment {
+    render(signal: AbortSignal): void | PromiseLike<void>;
+    measure(signal: AbortSignal): void | PromiseLike<void>;
+    detach?(): void;
+    restoreFocus?(): void;
+}
+export declare class GridLifecycleError extends Error {
+    name: string;
+}",
+  "pipeline.d.ts": "export declare const rowModelStages: readonly ["source", "filter", "sort", "group", "flatten", "paginate", "visible"];
+export type RowModelStage = (typeof rowModelStages)[number];
+export interface GridPipeline<TRow extends object> {
+    readonly filter?: (row: TRow) => boolean;
+    readonly groupBy?: (row: TRow) => string;
+    readonly pageIndex?: number;
+    readonly pageSize?: number;
+}
+export type GridRowModel<TRow extends object> = Readonly<Record<RowModelStage, readonly TRow[]>>;",
+  "renderer.d.ts": "import type { GridSort } from './state.js';
+export type RenderCellValue = string | number | boolean | null;
+export interface RenderFrame {
+    readonly version: number;
+    readonly columns: readonly {
+        readonly id: string;
+        readonly width?: number;
+    }[];
+    readonly rows: readonly {
+        readonly id: string;
+        readonly cells: readonly RenderCellValue[];
+        readonly selected: boolean;
+    }[];
+    readonly focusedCell?: {
+        readonly rowId: string;
+        readonly columnId: string;
+    };
+    readonly scroll: {
+        readonly top: number;
+        readonly left: number;
+    };
+}
+export type Intent = {
+    readonly type: 'sort';
+    readonly sort: readonly GridSort[];
+} | {
+    readonly type: 'filter';
+    readonly columnId: string;
+    readonly text: string;
+} | {
+    readonly type: 'select';
+    readonly rowIds: readonly string[];
+} | {
+    readonly type: 'focus';
+    readonly rowId: string;
+    readonly columnId: string;
+} | {
+    readonly type: 'scroll';
+    readonly top: number;
+    readonly left: number;
+};
+export interface RendererAdapter {
+    readonly role: 'grid' | 'treegrid';
+    connect?(context: {
+        readonly dispatchIntent: (intent: Intent) => void;
+        readonly signal: AbortSignal;
+    }): void;
+    render(frame: RenderFrame, signal: AbortSignal): void | PromiseLike<void>;
+    measure?(signal: AbortSignal): void | PromiseLike<void>;
+    detach?(): void;
+}",
+  "state.d.ts": "import type { ColumnDef } from './create-grid.js';
+import type { GridPipeline } from './pipeline.js';
+export interface GridSort {
+    readonly columnId: string;
+    readonly direction: 'asc' | 'desc';
+}
+export interface GridState<TRow extends object> {
+    readonly version: number;
+    readonly columns: readonly ColumnDef<TRow>[];
+    readonly rows: readonly TRow[];
+    readonly scroll: {
+        readonly top: number;
+        readonly left: number;
+    };
+    readonly focusedCell?: {
+        readonly rowId: string;
+        readonly columnId: string;
+    };
+    readonly query: {
+        readonly sort: readonly GridSort[];
+        readonly pipeline: GridPipeline<TRow>;
+    };
+    readonly selection: {
+        readonly rowIds: readonly string[];
+    };
+}
+export interface SubscribeOptions<T> {
+    readonly equalityFn?: (previous: T, current: T) => boolean;
+    readonly fireImmediately?: boolean;
+}
+export type Unsubscribe = () => void;",
+}
+`;

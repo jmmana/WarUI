@@ -32,6 +32,7 @@ interface Entry {
   readonly remove: () => void;
 }
 
+/** @internal */
 export function createGridEvents(report: (error: unknown) => void) {
   const groups = new Map<keyof GridEventMap, Set<Entry>>();
 

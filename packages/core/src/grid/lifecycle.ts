@@ -14,6 +14,7 @@ export class GridLifecycleError extends Error {
 
 type LifecycleEvent = Exclude<GridLifecyclePhase, 'created'>;
 
+/** @internal */
 export function createLifecycle(
   emit: (phase: LifecycleEvent) => void,
   disposed: () => Error,

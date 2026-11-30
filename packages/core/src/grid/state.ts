@@ -10,6 +10,7 @@ export interface GridState<TRow extends object> {
   readonly version: number;
   readonly columns: readonly ColumnDef<TRow>[];
   readonly rows: readonly TRow[];
+  readonly scroll: { readonly top: number; readonly left: number };
   readonly focusedCell?: { readonly rowId: string; readonly columnId: string };
   readonly query: {
     readonly sort: readonly GridSort[];
@@ -29,6 +30,7 @@ type Change<TRow extends object> = (
   snapshot: GridState<TRow>,
 ) => GridState<TRow>;
 
+/** @internal */
 export function createGridState<TRow extends object>(
   initial: GridState<TRow>,
   freeze: <T extends object>(value: T) => T,
