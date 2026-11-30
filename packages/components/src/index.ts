@@ -21,3 +21,9 @@ export {
   type OverlayMode,
   type OverlayOptions,
 } from './controllers/overlay/overlay-controller.js';
+export {
+  WarButton,
+  type WarButtonSize,
+  type WarButtonType,
+  type WarButtonVariant,
+} from './components/button/war-button.js';

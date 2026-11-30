@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>WarButton fixture</title>
+    <link rel="stylesheet" href="/packages/themes/dist/tokens.css" />
+    <script type="module">
+      import '/packages/components/dist/index.js';
+      const form = document.querySelector('form');
+      const result = document.querySelector('output');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const data = new FormData(form, event.submitter);
+        result.textContent = [data.get('value'), data.get('action')].join(' ');
+      });
+    </script>
+  </head>
+  <body>
+    <main>
+      <form id="demo">
+        <label>Value <input name="value" value="default" /></label>
+      </form>
+      <war-button form="demo" type="submit" name="action" value="save"
+        >Save</war-button
+      >
+      <war-button form="demo" type="reset" variant="secondary"
+        >Reset</war-button
+      >
+      <war-button soft-disabled>Unavailable</war-button>
+      <war-button loading>Saving</war-button>
+      <war-button icon-only label="Settings">⚙</war-button>
+      <output aria-label="Submission"></output>
+    </main>
+  </body>
+</html>
