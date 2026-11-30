@@ -6,6 +6,7 @@
     "allowImportingTsExtensions": true,
     "types": ["node"],
     "paths": {
+      "@warui/angular-test-entry": ["./src/index.ts"],
       "@warui/angular-test-fixture": ["./src/generated/WarFixture.ts"]
     }
   }

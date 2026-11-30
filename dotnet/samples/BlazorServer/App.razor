@@ -1,0 +1,17 @@
+@using WarUI.Samples
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@page "/"
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WarButton Blazor Server sample</title>
+</head>
+<body>
+    <SampleForm @rendermode="InteractiveServer" />
+    <script src="sample.js" type="module"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

@@ -7,9 +7,15 @@ function pascal(name: string): string {
 }
 
 function cs(type: string): string {
+  const alternatives = type.trim().split(/\s*\|\s*/);
+  if (
+    alternatives.every((part) =>
+      /^(?:string|undefined|'[\w-]+'|"[\w-]+")$/.test(part),
+    )
+  ) {
+    return 'string';
+  }
   switch (type.trim()) {
-    case 'string':
-      return 'string';
     case 'boolean':
       return 'bool';
     case 'number':

@@ -12,6 +12,27 @@ export default defineConfig({
       command: 'pnpm --filter docs preview --host 127.0.0.1 --port 4321',
       url: 'http://127.0.0.1:4321/',
     },
+    {
+      command:
+        'dotnet run --project dotnet/samples/BlazorServer --no-launch-profile --urls http://127.0.0.1:5181',
+      env: { ASPNETCORE_ENVIRONMENT: 'Development' },
+      url: 'http://127.0.0.1:5181/',
+      timeout: 120_000,
+    },
+    {
+      command:
+        'dotnet run --project dotnet/samples/BlazorWasm --no-launch-profile --urls http://127.0.0.1:5182',
+      env: { ASPNETCORE_ENVIRONMENT: 'Development' },
+      url: 'http://127.0.0.1:5182/',
+      timeout: 120_000,
+    },
+    {
+      command:
+        'pnpm --filter warui-samples exec next dev next --hostname 127.0.0.1 --port 5183',
+      env: { NEXT_TELEMETRY_DISABLED: '1' },
+      url: 'http://127.0.0.1:5183/',
+      timeout: 120_000,
+    },
   ],
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },

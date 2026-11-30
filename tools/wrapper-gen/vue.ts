@@ -15,8 +15,11 @@ function propDeclaration(property: PropertyModel): string {
 }
 
 export function renderVue(element: ElementModel): string {
+  const modelsValue =
+    element.formAssociated &&
+    element.events.some(({ name }) => name === 'war-change');
   const bindingName = (name: string) =>
-    element.formAssociated && name === 'value' ? 'modelValue' : name;
+    modelsValue && name === 'value' ? 'modelValue' : name;
   const native = element.properties.map(
     ({ name, type }) => `  ${name}?: ${type};`,
   );
@@ -28,13 +31,13 @@ export function renderVue(element: ElementModel): string {
     ({ name, type }) =>
       `    ${JSON.stringify(eventName(name))}: (event: ${type}) => event instanceof CustomEvent,`,
   );
-  if (element.formAssociated)
+  if (modelsValue)
     emitDeclarations.push(
       "    'update:modelValue': (value: string) => typeof value === \'string\',",
     );
   const listeners = element.events.map(({ name, type }) => {
     const model =
-      element.formAssociated && name === 'war-change'
+      modelsValue && name === 'war-change'
         ? `
         const value = control.value?.value;
         if (value !== undefined) emit('update:modelValue', value);`
