@@ -45,7 +45,7 @@ export const examples = Object.entries(modules)
     return {
       ...example,
       component,
-      path: `/components/${component}/${example.featureId}/`,
+      path: `${import.meta.env.BASE_URL.replace(/\/$/, '')}/components/${component}/${example.featureId}/`,
     };
   })
   .sort((a, b) => a.title.localeCompare(b.title));
