@@ -55,19 +55,19 @@ Once its scope is approved, replace that lead with a short description of the ac
 | Registry | Proposed identifier | Reservation status |
 |---|---|---|
 | npm | `@warlockcode/warui` | Check availability of the `warlockcode` organization after the temporary account hold. The organization controls its scope. The individual package listing appears on first publish. |
-| NuGet.org | `WarUI.Blazor` under `WarUI.*` | Prefix request drafted below. Approval and exact ID availability are unverified. |
+| NuGet.org | `WarUI` | Requested `WarUI.*` on 2026-11-30 and asked whether the exact ID can be protected alongside it. Response pending. |
 | PyPI | `warui` | Check the normalized name in PyPI when configuring the pending publisher. The first publication claims the name. |
 
 Public searches did not establish availability for any of these identifiers. Validate each in the relevant registry before relying on it.
 
-### NuGet.org prefix request draft
+### NuGet.org prefix request sent on 2026-11-30
 
 **To:** account@nuget.org  
 **Subject:** Package ID prefix reservation request for WarUI.*
 
 Hello NuGet team,
 
-I maintain WarUI, an Apache-2.0 open-source UI component project by WarlockCode. I would like to request the `WarUI.*` package ID prefix for the NuGet.org owner `jmmana`. The first planned .NET package is `WarUI.Blazor`.
+I maintain WarUI, an Apache-2.0 open-source UI component project by WarlockCode. I would like to request the `WarUI.*` package ID prefix for the NuGet.org owner `jmmana`. The main package is planned as `WarUI`. Please confirm whether the exact ID can be protected alongside the dotted prefix and how to request that protection.
 
 Source and project roadmap: https://github.com/jmmana/warui  
 NuGet.org owner profile: https://www.nuget.org/profiles/jmmana
