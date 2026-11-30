@@ -244,3 +244,78 @@ describe('war-autocomplete free text, clear and states', () => {
     expect(customElements.get('war-autocomplete')).toBe(WarAutocomplete);
   });
 });
+
+describe('war-autocomplete async dataSource', () => {
+  const settle = async (el: WarAutocomplete): Promise<void> => {
+    for (let i = 0; i < 5; i++) {
+      await new Promise((r) => setTimeout(r, 5));
+      await el.updateComplete;
+    }
+  };
+
+  it('loads options from the data source and shows them', async () => {
+    const calls: string[] = [];
+    const el = await create((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = ({ query }) => {
+        calls.push(query);
+        return countries.filter((c) =>
+          c.toLowerCase().startsWith(query.toLowerCase()),
+        );
+      };
+    });
+    await type(el, 'ch');
+    await settle(el);
+    expect(calls).toContain('ch');
+    expect(optionTexts(el)).toEqual(['Chile']);
+  });
+
+  it('shows the loading text while the request is pending', async () => {
+    let release: (items: string[]) => void = () => undefined;
+    const el = await create((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = () =>
+        new Promise<string[]>((resolve) => {
+          release = resolve;
+        });
+    });
+    await type(el, 'a');
+    await settle(el);
+    expect(
+      el.shadowRoot?.querySelector('[part~=loading]')?.textContent,
+    ).toContain('Loading');
+    release(['Austria']);
+    await settle(el);
+    expect(optionTexts(el)).toEqual(['Austria']);
+  });
+
+  it('shows the error text when the source fails', async () => {
+    const el = await create((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = () => Promise.reject(new Error('boom'));
+    });
+    await type(el, 'a');
+    await settle(el);
+    expect(
+      el.shadowRoot?.querySelector('[part~=error]')?.textContent,
+    ).toContain('Could not load');
+  });
+
+  it('selects an option that came from the source', async () => {
+    const el = await create((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = () => ['Brazil', 'Belgium'];
+    });
+    await type(el, 'b');
+    await settle(el);
+    (
+      el.shadowRoot?.querySelectorAll('[role=option]')[1] as HTMLElement
+    ).click();
+    await el.updateComplete;
+    expect(input(el).value).toBe('Belgium');
+  });
+});
