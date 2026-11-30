@@ -1,5 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ValueModel, type ValueModelOptions } from './index.js';
+import {
+  ValueModel,
+  type EmptyValue,
+  type ValueModelOptions,
+} from './index.js';
 
 interface City {
   id: number;
@@ -8,8 +12,8 @@ interface City {
 const paris: City = { id: 1, name: 'Paris' };
 const berlin: City = { id: 2, name: 'Berlin' };
 
-function setup<T = string>(options: ValueModelOptions<T> = {}) {
-  const values: [T | null, string][] = [];
+function setup<T = string>(options: ValueModelOptions<NoInfer<T>> = {}) {
+  const values: [T | EmptyValue, string][] = [];
   const texts: [string, string][] = [];
   const warnings: string[] = [];
   const model = new ValueModel<T>({
@@ -195,7 +199,8 @@ describe('A01-F04 controlled input text', () => {
   test('supports a parent text transform and a frozen parent', () => {
     const upper = new ValueModel<string>({
       inputValue: '',
-      onInputValueChange: (text) => upper.update({ inputValue: text.toUpperCase() }),
+      onInputValueChange: (text) =>
+        upper.update({ inputValue: text.toUpperCase() }),
     });
     upper.input('abc');
     expect(upper.inputValue).toBe('ABC');
@@ -235,7 +240,9 @@ describe('A01-F05 default input text', () => {
   });
 
   test('empty and whitespace defaults are honoured as given', () => {
-    expect(setup({ defaultInputValue: '', defaultValue: 'Oslo' }).model.inputValue).toBe('');
+    expect(
+      setup({ defaultInputValue: '', defaultValue: 'Oslo' }).model.inputValue,
+    ).toBe('');
     expect(setup({ defaultInputValue: '  ' }).model.inputValue).toBe('  ');
   });
 
@@ -256,7 +263,10 @@ describe('A01-F06 display text mapping', () => {
   });
 
   test('changing the label function re-renders text without events', () => {
-    const { model, values, texts } = setup<City>({ defaultValue: paris, getOptionLabel });
+    const { model, values, texts } = setup<City>({
+      defaultValue: paris,
+      getOptionLabel,
+    });
     model.update({ getOptionLabel: (c) => `${c.id}: ${c.name}` });
     expect(model.inputValue).toBe('1: Paris');
     expect(model.value).toBe(paris);
@@ -290,7 +300,10 @@ describe('A01-F06 display text mapping', () => {
     });
     expect(model.inputValue).toBe('');
     expect(warnings).toHaveLength(1);
-    expect(setup<City>({ defaultValue: paris, getOptionLabel: () => '' }).model.inputValue).toBe('');
+    expect(
+      setup<City>({ defaultValue: paris, getOptionLabel: () => '' }).model
+        .inputValue,
+    ).toBe('');
   });
 
   test('null or undefined labels become empty text', () => {
@@ -306,7 +319,11 @@ describe('A01-F06 display text mapping', () => {
     const strict = setup<City>({ defaultValue: paris, getOptionLabel });
     strict.model.select(copy);
     expect(strict.values).toHaveLength(1);
-    const loose = setup<City>({ defaultValue: paris, getOptionLabel, isEqual: (a, b) => a.id === b.id });
+    const loose = setup<City>({
+      defaultValue: paris,
+      getOptionLabel,
+      compareWith: (a, b) => a.id === b.id,
+    });
     loose.model.select(copy);
     expect(loose.values).toHaveLength(0);
   });
@@ -323,7 +340,9 @@ describe('A01-F07 strict vs free text', () => {
   });
 
   test('free mode commits createCustomValue(text) with reason custom', () => {
-    const { model, values, texts } = setup<string | { label: string; isNew: boolean }>({
+    const { model, values, texts } = setup<
+      string | { label: string; isNew: boolean }
+    >({
       allowCustomValue: true,
       createCustomValue: (label) => ({ label, isNew: true }),
       getOptionLabel: (v) => (typeof v === 'string' ? v : v.label),
@@ -400,7 +419,10 @@ describe('A01-F08 blur behaviour', () => {
   });
 
   test('commit stores the text as a custom value when allowed', () => {
-    const { model, values } = withOslo({ blurBehavior: 'commit', allowCustomValue: true });
+    const { model, values } = withOslo({
+      blurBehavior: 'commit',
+      allowCustomValue: true,
+    });
     model.input('Os');
     model.blur();
     expect(values).toEqual([['Os', 'custom']]);
@@ -419,7 +441,10 @@ describe('A01-F08 blur behaviour', () => {
   });
 
   test('commit with blank text reverts', () => {
-    const { model, values } = withOslo({ blurBehavior: 'commit', allowCustomValue: true });
+    const { model, values } = withOslo({
+      blurBehavior: 'commit',
+      allowCustomValue: true,
+    });
     model.input('  ');
     model.blur();
     expect(model.inputValue).toBe('Oslo');
@@ -477,5 +502,350 @@ describe('A01-F08 blur behaviour', () => {
     model.blur();
     expect(values).toEqual([[null, 'clear']]);
     expect(model.inputValue).toBe('Oslo');
+  });
+});
+
+describe('A01-F09 clear', () => {
+  test('clear empties value and text and emits reason clear once', () => {
+    const cleared = vi.fn();
+    const { model, values, texts } = setup({
+      defaultValue: 'Rome',
+      onCleared: cleared,
+    });
+    expect(model.clear()).toBe(true);
+    expect(values).toEqual([[null, 'clear']]);
+    expect(texts).toEqual([['', 'clear']]);
+    expect(cleared).toHaveBeenCalledWith({ hadValue: true });
+    expect(model.value).toBeNull();
+  });
+
+  test('emits valueChange only when the value was non-empty', () => {
+    const { model, values, texts } = setup();
+    model.input('abc');
+    model.clear();
+    expect(values).toEqual([]);
+    expect(texts.at(-1)).toEqual(['', 'clear']);
+    expect(model.clear()).toBe(false);
+  });
+
+  test('the button is visible only when clearable, interactive and not empty', () => {
+    const base = { clearable: true };
+    expect(setup(base).model.showClearButton).toBe(false);
+    expect(setup({ ...base, defaultValue: 'Rome' }).model.showClearButton).toBe(
+      true,
+    );
+    const typed = setup(base).model;
+    typed.input('x');
+    expect(typed.showClearButton).toBe(true);
+    expect(setup({ defaultValue: 'Rome' }).model.showClearButton).toBe(false);
+    expect(
+      setup({ ...base, defaultValue: 'Rome', readOnly: true }).model
+        .showClearButton,
+    ).toBe(false);
+    expect(
+      setup({ ...base, defaultValue: 'Rome', disabled: true }).model
+        .showClearButton,
+    ).toBe(false);
+  });
+
+  test('a controlled parent that ignores the clear gets its text back', () => {
+    const { model, values, texts } = setup({ value: 'Rome' });
+    model.clear();
+    expect(values).toEqual([[null, 'clear']]);
+    expect(model.value).toBe('Rome');
+    expect(texts).toEqual([]);
+  });
+
+  test('is blocked while read-only or disabled', () => {
+    expect(setup({ defaultValue: 'Rome', readOnly: true }).model.clear()).toBe(
+      false,
+    );
+    expect(setup({ defaultValue: 'Rome', disabled: true }).model.clear()).toBe(
+      false,
+    );
+  });
+});
+
+describe('A01-F10 escape policy', () => {
+  const lima = (escapeBehavior: 'close-only' | 'revert' | 'clear') => {
+    const ctx = setup({ defaultValue: 'Lima', escapeBehavior });
+    ctx.model.input('Li');
+    return ctx;
+  };
+
+  test('with the listbox open, Escape closes and never changes the value', () => {
+    const { model, values } = lima('clear');
+    expect(model.escape(true)).toBe('closed');
+    expect(model.value).toBe('Lima');
+    expect(values).toEqual([]);
+  });
+
+  test('second Escape: close-only does nothing', () => {
+    const { model } = lima('close-only');
+    expect(model.escape(false)).toBe('none');
+    expect(model.inputValue).toBe('Li');
+  });
+
+  test('second Escape: revert restores the committed label', () => {
+    const { model } = lima('revert');
+    expect(model.escape(false)).toBe('reverted');
+    expect(model.inputValue).toBe('Lima');
+    expect(model.escape(false)).toBe('none');
+  });
+
+  test('second Escape: clear empties the value', () => {
+    const { model, values } = lima('clear');
+    expect(model.escape(false)).toBe('cleared');
+    expect(values).toEqual([[null, 'clear']]);
+  });
+
+  test('Escape during IME composition is ignored', () => {
+    const { model } = lima('clear');
+    model.compositionStart();
+    expect(model.escape(true)).toBe('ignored');
+    expect(model.escape(false)).toBe('ignored');
+  });
+
+  test('revert and clear do nothing while read-only', () => {
+    expect(
+      setup({
+        defaultValue: 'Lima',
+        readOnly: true,
+        escapeBehavior: 'clear',
+      }).model.escape(false),
+    ).toBe('none');
+    expect(
+      setup({
+        defaultValue: 'Lima',
+        readOnly: true,
+        escapeBehavior: 'revert',
+      }).model.escape(false),
+    ).toBe('none');
+  });
+});
+
+describe('A01-F11 empty value', () => {
+  test.each([null, undefined, ''] as const)(
+    'clear emits the configured empty value %j',
+    (emptyValue) => {
+      const { model, values } = setup({ defaultValue: 'Kyiv', emptyValue });
+      model.clear();
+      expect(values).toEqual([[emptyValue, 'clear']]);
+      expect(model.outputValue).toBe(emptyValue);
+    },
+  );
+
+  test('incoming null and empty string are both empty for display', () => {
+    expect(
+      setup({ value: null, defaultInputValue: undefined }).model.inputValue,
+    ).toBe('');
+    expect(setup({ value: '' }).model.value).toBeNull();
+    expect(setup({ value: '' }).model.isValueControlled).toBe(true);
+  });
+
+  test('0 and false are real values, not empty', () => {
+    const zero = setup<number>({ value: 0 }).model;
+    expect(zero.value).toBe(0);
+    expect(zero.inputValue).toBe('0');
+    const no = setup<boolean>({ defaultValue: false }).model;
+    expect(no.value).toBe(false);
+    expect(no.inputValue).toBe('false');
+  });
+
+  test('NaN is kept as a value', () => {
+    expect(Number.isNaN(setup<number>({ defaultValue: NaN }).model.value)).toBe(
+      true,
+    );
+  });
+
+  test('emptyValue undefined in controlled mode warns', () => {
+    const { warnings } = setup({ value: 'x', emptyValue: undefined });
+    expect(warnings).toHaveLength(1);
+  });
+});
+
+describe('A01-F12 compareWith', () => {
+  const byId = (a: City, b: City) => a.id === b.id;
+  const label = (c: City) => c.name;
+
+  test('is called with (option, value) in that order', () => {
+    const calls: [number, number][] = [];
+    const { model } = setup<City>({
+      defaultValue: paris,
+      getOptionLabel: label,
+      compareWith: (option, value) => {
+        calls.push([option.id, value.id]);
+        return option.id === value.id;
+      },
+    });
+    model.isSelected(berlin);
+    expect(calls).toEqual([[2, 1]]);
+  });
+
+  test('isSelected survives a refetch only with a comparator', () => {
+    const refetched = { ...paris };
+    const reference = setup<City>({
+      defaultValue: paris,
+      getOptionLabel: label,
+    }).model;
+    expect(reference.isSelected(refetched)).toBe(false);
+    const keyed = setup<City>({
+      defaultValue: paris,
+      getOptionLabel: label,
+      compareWith: byId,
+    }).model;
+    expect(keyed.isSelected(refetched)).toBe(true);
+  });
+
+  test('re-selecting an equal option emits no valueChange', () => {
+    const { model, values } = setup<City>({
+      defaultValue: paris,
+      getOptionLabel: label,
+      compareWith: byId,
+    });
+    model.select({ ...paris });
+    expect(values).toEqual([]);
+  });
+
+  test('a throwing comparator is contained and treated as different', () => {
+    const { model, warnings } = setup<City>({
+      defaultValue: paris,
+      compareWith: () => {
+        throw new Error('boom');
+      },
+    });
+    expect(model.isSelected(berlin)).toBe(false);
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('an empty value selects nothing', () => {
+    expect(setup<City>({ compareWith: byId }).model.isSelected(paris)).toBe(
+      false,
+    );
+  });
+});
+
+describe('A01-F15 read-only and disabled', () => {
+  test.each([{ readOnly: true }, { disabled: true }])(
+    'blocks typing, selecting and committing %j',
+    (flag) => {
+      const { model, values, texts } = setup({
+        defaultValue: 'Warehouse B',
+        allowCustomValue: true,
+        ...flag,
+      });
+      model.input('x');
+      model.compositionStart();
+      model.compositionEnd('y');
+      model.select('Other');
+      expect(model.commitText()).toBe('none');
+      expect(values).toEqual([]);
+      expect(texts).toEqual([]);
+      expect(model.value).toBe('Warehouse B');
+      expect(model.interactive).toBe(false);
+    },
+  );
+
+  test('programmatic setValue still works, silently', () => {
+    const { model, values, texts } = setup({
+      defaultValue: 'A',
+      readOnly: true,
+    });
+    model.setValue('B');
+    expect(model.value).toBe('B');
+    expect(model.inputValue).toBe('B');
+    expect(values).toEqual([]);
+    expect(texts).toEqual([]);
+  });
+
+  test('switching to disabled mid-typing keeps state and stops interaction', () => {
+    const { model } = setup({ defaultValue: 'A' });
+    model.input('x');
+    model.update({ disabled: true });
+    model.input('xy');
+    expect(model.inputValue).toBe('x');
+  });
+
+  test('setValue in controlled mode only warns', () => {
+    const { model, warnings } = setup({ value: 'A' });
+    model.setValue('B');
+    expect(model.value).toBe('A');
+    expect(warnings).toHaveLength(1);
+  });
+});
+
+describe('A01-F16 required and validity', () => {
+  test('text-only input is invalid; a committed option is valid', () => {
+    const { model } = setup({ required: true });
+    model.input('Ams');
+    expect(model.validity.valueMissing).toBe(true);
+    expect(model.checkValidity()).toBe(false);
+    expect(model.validationMessage).toBe(
+      'Please select an item from the list.',
+    );
+    model.select('Amsterdam');
+    expect(model.validity.valid).toBe(true);
+    expect(model.checkValidity()).toBe(true);
+    expect(model.validationMessage).toBe('');
+  });
+
+  test('fires the invalid callback on a failed check only', () => {
+    const onInvalid = vi.fn();
+    const { model } = setup({ required: true, onInvalid });
+    model.checkValidity();
+    model.select('A');
+    model.checkValidity();
+    expect(onInvalid).toHaveBeenCalledTimes(1);
+  });
+
+  test('aria-invalid appears after the first failed validation and tracks validity after', () => {
+    const { model } = setup({ required: true });
+    expect(model.invalid).toBe(false);
+    model.checkValidity();
+    expect(model.invalid).toBe(true);
+    model.select('A');
+    expect(model.invalid).toBe(false);
+    model.clear();
+    expect(model.invalid).toBe(true);
+  });
+
+  test('a custom value satisfies required in free mode', () => {
+    const { model } = setup({ required: true, allowCustomValue: true });
+    model.input('Mango');
+    model.commitText();
+    expect(model.validity.valueMissing).toBe(false);
+  });
+
+  test('custom validity message', () => {
+    const { model } = setup();
+    model.setCustomValidity('Pick a city');
+    expect(model.validity.customError).toBe(true);
+    expect(model.validationMessage).toBe('Pick a city');
+    model.setCustomValidity('');
+    expect(model.validity.valid).toBe(true);
+  });
+
+  test('a custom valueMissing message is used', () => {
+    const { model } = setup({
+      required: true,
+      valueMissingMessage: 'Required!',
+    });
+    expect(model.validationMessage).toBe('Required!');
+  });
+
+  test('read-only and disabled controls are barred from validation', () => {
+    const readOnly = setup({ required: true, readOnly: true }).model;
+    expect(readOnly.willValidate).toBe(false);
+    expect(readOnly.checkValidity()).toBe(true);
+    expect(setup({ required: true, disabled: true }).model.validity.valid).toBe(
+      true,
+    );
+  });
+
+  test("an empty value pending resolution is the host's non-empty value and counts as present", () => {
+    expect(
+      setup({ required: true, defaultValue: 812 as unknown as string }).model
+        .validity.valid,
+    ).toBe(true);
   });
 });
