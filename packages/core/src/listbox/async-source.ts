@@ -17,6 +17,8 @@ export interface FetchContext {
   /** Number of items already loaded, when paging by offset. */
   offset: number;
   pageSize?: number;
+  /** The `params` option, when set. */
+  params?: unknown;
 }
 
 /** A page of results. `total` lets the host announce "Showing 40 of 500". */
@@ -105,7 +107,7 @@ export interface AsyncSourceOptions<T> {
   streamMode?: 'append' | 'replace';
   /** Opt in to caching: `true` for defaults, or LRU options, or `{ store }` to inject a store. */
   cache?: boolean | (LruCacheOptions & { store?: ResultStore<CachedPage<T>> });
-  /** Overrides the default key (the trimmed, lower-cased query). Include external filters here. */
+  /** Overrides the default key (the trimmed, lower-cased query), which also includes `params`. Include external filters here. */
   cacheKey?: (query: string, context: FetchContext) => string;
   /** `debounce` (default) waits for a pause; `throttle` runs at most once per `debounceMs`. */
   inputRateMode?: 'debounce' | 'throttle';
@@ -119,6 +121,10 @@ export interface AsyncSourceOptions<T> {
   timeoutMs?: number;
   /** Automatic retries with exponential backoff. Manual `retry()` is separate. */
   retry?: RetryOptions;
+  /** Extra request parameters (a filter, a tenant). Part of the cache key; see `setParams`. */
+  params?: unknown;
+  /** Identity of an item. When set, pages loaded with `loadMore` never repeat an item. */
+  dedupeKey?: (item: T) => unknown;
   /** Show the last known results for a query while it is fetched again. */
   staleWhileRevalidate?: boolean;
   /**
@@ -313,7 +319,7 @@ export class AsyncSource<T> {
   /** Fetches a query into the cache without touching the visible state. Needs `cache`. */
   prefetch(text: string): void {
     const query = text.trim();
-    const key = query.toLowerCase();
+    const key = this.defaultKey(query);
     if (!this.store || this.store.get(key) || this.prefetching.has(key)) return;
     this.prefetching.add(key);
     const controller = new AbortController();
@@ -368,6 +374,17 @@ export class AsyncSource<T> {
     if (this.options.fetchOnFocus) this.schedule(this.lastQuery, 'focus', true);
   }
 
+  /**
+   * Changes the request parameters. When they differ, the results are discarded and the last
+   * query is fetched again (parameters are part of the cache key, so each set has its own cache).
+   */
+  setParams(params: unknown): void {
+    if (JSON.stringify(params) === JSON.stringify(this.options.params)) return;
+    this.options = { ...this.options, params };
+    this.lastComplete = undefined;
+    if (this.currentState !== 'idle') this.run(this.lastQuery, 'retry', false);
+  }
+
   /** Repeats the last query immediately and bypasses the cache. */
   retry(): void {
     this.clearTimer();
@@ -399,7 +416,7 @@ export class AsyncSource<T> {
             'A paged dataSource must resolve to an array or a page.',
           );
         } else {
-          this.currentResults = [...this.currentResults, ...page.items];
+          this.currentResults = this.appendUnique(page.items);
           this.applyPaging(page);
         }
         this.notify();
@@ -471,6 +488,7 @@ export class AsyncSource<T> {
       context.cursor = this.cursor;
     if (this.options.pageSize !== undefined)
       context.pageSize = this.options.pageSize;
+    if (this.options.params !== undefined) context.params = this.options.params;
     return context;
   }
 
@@ -613,7 +631,7 @@ export class AsyncSource<T> {
     const probe = this.context(query, new AbortController().signal, reason);
     const key = this.options.cacheKey
       ? this.options.cacheKey(query, probe)
-      : query.toLowerCase();
+      : this.defaultKey(query);
     if (
       !bypassCache &&
       this.options.dedupe !== false &&
@@ -723,6 +741,13 @@ export class AsyncSource<T> {
         this.fail(id, query, error);
       },
     );
+  }
+
+  private appendUnique(items: readonly T[]): readonly T[] {
+    const key = this.options.dedupeKey;
+    if (!key) return [...this.currentResults, ...items];
+    const seen = new Set(this.currentResults.map(key));
+    return [...this.currentResults, ...items.filter((i) => !seen.has(key(i)))];
   }
 
   private toPage(value: unknown): Page<T> | undefined {
@@ -884,6 +909,13 @@ export class AsyncSource<T> {
     this.teardown = undefined;
     teardown?.();
     this.streaming = false;
+  }
+
+  private defaultKey(query: string): string {
+    const base = query.toLowerCase();
+    return this.options.params === undefined
+      ? base
+      : `${base}\u0000${JSON.stringify(this.options.params)}`;
   }
 
   private isOffline(): boolean {
