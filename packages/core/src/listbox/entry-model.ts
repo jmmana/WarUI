@@ -1,6 +1,6 @@
 import { tokenize, type TokenizeOptions } from './tokenizer.js';
 
-export type EntryStatus = 'valid' | 'invalid' | 'pending';
+export type EntryStatus = 'valid' | 'invalid' | 'pending' | 'failed';
 
 export interface Entry<T> {
   id: string;
@@ -25,6 +25,22 @@ export type AddResult<T> =
       text: string;
       message?: string;
     };
+
+export interface PasteSummary<T> {
+  results: AddResult<T>[];
+  added: number;
+  rejected: { text: string; reason: RejectReason }[];
+  /** Ready for a live region, for example "3 added, 2 skipped (1 duplicate, 1 invalid)". */
+  message: string;
+}
+
+export interface EntryConstraints {
+  minLength?: number;
+  maxLength?: number;
+  pattern?: RegExp;
+  /** Messages for each rule. */
+  messages?: { minLength?: string; maxLength?: string; pattern?: string };
+}
 
 export interface PastePreview {
   accepted: string[];
@@ -61,6 +77,16 @@ export interface EntryModelConfig<T = string> extends TokenizeOptions {
   maxEntries?: number;
   /** Keep invalid entries as error entries instead of rejecting them. Default `false`. */
   keepInvalid?: boolean;
+  /** Declarative length and pattern rules, checked before `validate`. */
+  constraints?: EntryConstraints;
+  /** Called before creating a new entry; return `false` to cancel it. */
+  beforeCreate?: (text: string) => boolean | void;
+  /** Keep failed async creations as `failed` entries that can be retried. */
+  keepFailed?: boolean;
+  /** At most this many async creations run at once; the rest wait. */
+  maxConcurrent?: number;
+  /** Commit the typed text on blur. */
+  commitOnBlur?: boolean;
   /** Receives text for live regions. */
   onAnnounce?: (message: string) => void;
   onChange?: (entries: readonly Entry<T>[]) => void;
@@ -84,6 +110,8 @@ export class EntryModel<T = string> {
   private list: Entry<T>[] = [];
   private counter = 0;
   private readonly controllers = new Map<string, AbortController>();
+  private waiting: { id: string; text: string }[] = [];
+  private running = 0;
   private draft: {
     timer?: ReturnType<typeof setTimeout>;
     controller?: AbortController;
@@ -178,7 +206,7 @@ export class EntryModel<T = string> {
     if (reason === 'empty' || reason === 'duplicate' || reason === 'limit') {
       return this.reject(text, reason);
     }
-    const message = this.config.validate?.(text);
+    const message = this.rules(text);
     if (message !== undefined) {
       if (!this.config.keepInvalid)
         return this.reject(text, 'invalid', message);
@@ -189,6 +217,9 @@ export class EntryModel<T = string> {
         status: 'invalid',
         error: message,
       });
+    }
+    if (!existing && this.config.beforeCreate?.(text) === false) {
+      return this.reject(text, 'canceled');
     }
     const entry: Omit<Entry<T>, 'id'> = existing
       ? {
@@ -242,7 +273,7 @@ export class EntryModel<T = string> {
         this.config.duplicates !== 'allow',
     );
     if (clash) return this.reject(text, 'duplicate');
-    const message = this.config.validate?.(text);
+    const message = this.rules(text);
     if (message !== undefined && !this.config.keepInvalid) {
       return this.reject(text, 'invalid', message);
     }
@@ -303,6 +334,23 @@ export class EntryModel<T = string> {
     return tokenize(text, { ...this.config, delimiters }, true).tokens;
   }
 
+  private rules(text: string): string | undefined {
+    const c = this.config.constraints;
+    if (c) {
+      const length = Array.from(text).length;
+      if (c.minLength !== undefined && length < c.minLength) {
+        return c.messages?.minLength ?? `At least ${c.minLength} characters`;
+      }
+      if (c.maxLength !== undefined && length > c.maxLength) {
+        return c.messages?.maxLength ?? `At most ${c.maxLength} characters`;
+      }
+      if (c.pattern && !c.pattern.test(text)) {
+        return c.messages?.pattern ?? 'Invalid format';
+      }
+    }
+    return this.config.validate?.(text);
+  }
+
   private make(text: string): T {
     return this.config.create
       ? this.config.create(text)
@@ -354,21 +402,48 @@ export class EntryModel<T = string> {
     };
     this.list.push(entry);
     this.changed();
+    this.enqueue(entry.id, text);
+    return { status: 'pending', entry };
+  }
+
+  private enqueue(id: string, text: string): void {
+    this.waiting.push({ id, text });
+    this.pump();
+  }
+
+  /** Starts queued creations while fewer than `maxConcurrent` are running. */
+  private pump(): void {
+    const limit = this.config.maxConcurrent ?? Number.POSITIVE_INFINITY;
+    while (this.running < limit) {
+      const job = this.waiting.shift();
+      if (!job) return;
+      if (!this.list.some((e) => e.id === job.id)) continue;
+      this.running++;
+      void this.execute(job.id, job.text).finally(() => {
+        this.running--;
+        this.pump();
+      });
+    }
+  }
+
+  private async execute(id: string, text: string): Promise<void> {
     const controller = new AbortController();
-    this.controllers.set(entry.id, controller);
+    this.controllers.set(id, controller);
+    const current = (): Entry<T> | undefined =>
+      controller.signal.aborted
+        ? undefined
+        : this.list.find((e) => e.id === id);
     const settle = (patch: Partial<Entry<T>>): void => {
-      const at = this.list.findIndex((e) => e.id === entry.id);
-      if (at === -1 || controller.signal.aborted) return;
+      const entry = current();
+      if (!entry) return;
+      const at = this.list.indexOf(entry);
       this.list[at] = { ...entry, ...patch };
-      this.controllers.delete(entry.id);
+      this.controllers.delete(id);
       this.changed();
     };
-    const rollback = (error: unknown): void => {
-      const at = this.list.findIndex((e) => e.id === entry.id);
-      if (at === -1 || controller.signal.aborted) return;
-      this.list.splice(at, 1);
-      this.controllers.delete(entry.id);
-      this.changed();
+    const fail = (error: unknown): void => {
+      const entry = current();
+      if (!entry) return;
       const message = error instanceof Error ? error.message : undefined;
       this.config.onReject?.({
         text,
@@ -376,8 +451,15 @@ export class EntryModel<T = string> {
         ...(message ? { message } : {}),
       });
       this.say(`${text} could not be added`);
+      if (this.config.keepFailed) {
+        settle({ status: 'failed', error: message ?? 'failed' });
+        return;
+      }
+      this.list.splice(this.list.indexOf(entry), 1);
+      this.controllers.delete(id);
+      this.changed();
     };
-    const run = async (): Promise<void> => {
+    try {
       const problem = await this.config.validateAsync?.(
         text,
         controller.signal,
@@ -385,7 +467,7 @@ export class EntryModel<T = string> {
       if (problem !== undefined) {
         if (this.config.keepInvalid)
           settle({ status: 'invalid', error: problem });
-        else rollback(new Error(problem));
+        else fail(new Error(problem));
         return;
       }
       if (this.config.createAsync) {
@@ -393,9 +475,58 @@ export class EntryModel<T = string> {
         settle({ status: 'valid', value });
       } else settle({ status: 'valid' });
       this.say(`${text} added`);
-    };
-    run().catch(rollback);
-    return { status: 'pending', entry };
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  /** Tries a failed creation again (needs `keepFailed`). Returns `false` if it cannot retry. */
+  retry(id: string): boolean {
+    const at = this.list.findIndex((e) => e.id === id);
+    const entry = this.list[at];
+    if (!entry || entry.status !== 'failed') return false;
+    const next: Entry<T> = { ...entry, status: 'pending' };
+    delete next.error;
+    this.list[at] = next;
+    this.changed();
+    this.enqueue(id, entry.text);
+    return true;
+  }
+
+  /** Cancels creations that have not finished and removes them. Returns how many. */
+  cancelPending(): number {
+    const pending = this.list.filter((e) => e.status === 'pending');
+    for (const e of pending) this.remove(e.id);
+    this.waiting = this.waiting.filter((j) =>
+      this.list.some((e) => e.id === j.id),
+    );
+    return pending.length;
+  }
+
+  /** Commits text when the field loses focus, if `commitOnBlur` is set. */
+  blur(text: string): AddResult<T>[] {
+    return this.config.commitOnBlur ? this.commit(text) : [];
+  }
+
+  /** Pastes and summarizes: what was added, what was rejected and why. */
+  pasteSummary(text: string): PasteSummary<T> {
+    const results = this.paste(text);
+    const added = results.filter((r) => r.status !== 'rejected').length;
+    const rejected = results.flatMap((r) =>
+      r.status === 'rejected' ? [{ text: r.text, reason: r.reason }] : [],
+    );
+    const parts = [`${added} added`];
+    if (rejected.length > 0) {
+      const byReason = new Map<string, number>();
+      for (const r of rejected)
+        byReason.set(r.reason, (byReason.get(r.reason) ?? 0) + 1);
+      parts.push(
+        `${rejected.length} skipped (${[...byReason].map(([k, n]) => `${n} ${k}`).join(', ')})`,
+      );
+    }
+    const message = parts.join(', ');
+    this.say(message);
+    return { results, added, rejected, message };
   }
 
   private reject(
