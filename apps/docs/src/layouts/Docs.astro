@@ -1,0 +1,115 @@
+---
+import '@warlockcode/warui-themes/tokens.css';
+import { examples } from '../lib/examples.js';
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | WarUI</title>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header>
+      <a class="brand" href="/">WarUI documentation</a>
+      <div class="settings" aria-label="Display preferences">
+        <label>Theme
+          <select data-preference="theme">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="high-contrast">High contrast</option>
+          </select>
+        </label>
+        <label>Density
+          <select data-preference="density">
+            <option value="compact">Compact</option>
+            <option value="normal" selected>Normal</option>
+            <option value="comfortable">Comfortable</option>
+          </select>
+        </label>
+        <label>Direction
+          <select data-preference="direction">
+            <option value="ltr">Left to right</option>
+            <option value="rtl">Right to left</option>
+          </select>
+        </label>
+      </div>
+    </header>
+    <div class="layout">
+      <nav aria-label="Components and examples">
+        <label for="example-search">Search components and features</label>
+        <input id="example-search" type="search" />
+        <ul>
+          {examples.map((entry) => (
+            <li data-search={`${entry.component} ${entry.featureId} ${entry.title} ${entry.description}`}>
+              <a href={entry.path} aria-current={Astro.url.pathname === entry.path ? 'page' : undefined}>{entry.title}</a>
+            </li>
+          ))}
+        </ul>
+        <p data-search-status aria-live="polite" hidden>No matching examples.</p>
+      </nav>
+      <main id="main"><slot /></main>
+    </div>
+    <script>
+      for (const control of document.querySelectorAll<HTMLSelectElement>('[data-preference]')) {
+        const key = control.dataset.preference;
+        const root = document.documentElement;
+        const apply = () => {
+          if (key === 'direction') root.dir = control.value;
+          else if (key === 'theme' && control.value === 'system') root.removeAttribute('data-war-theme');
+          else root.setAttribute(`data-war-${key}`, control.value);
+        };
+        if (!key) continue;
+        try {
+          const stored = localStorage.getItem(`warui-docs-${key}`);
+          if (stored !== null && Array.from(control.options).some((item) => item.value === stored)) control.value = stored;
+        } catch {
+          // Display settings also work without persistent storage.
+        }
+        apply();
+        control.addEventListener('change', () => {
+          apply();
+          try { localStorage.setItem(`warui-docs-${key}`, control.value); } catch { /* Storage can be unavailable. */ }
+        });
+      }
+
+      const search = document.querySelector<HTMLInputElement>('#example-search');
+      const items = [...document.querySelectorAll<HTMLLIElement>('[data-search]')];
+      const status = document.querySelector<HTMLElement>('[data-search-status]');
+      search?.addEventListener('input', () => {
+        const query = search.value.trim().toLowerCase();
+        for (const item of items) item.hidden = !item.dataset.search?.toLowerCase().includes(query);
+        if (status) status.hidden = items.some((item) => !item.hidden);
+      });
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--war-color-surface); color: var(--war-color-on-surface); font-family: var(--war-font-family); line-height: var(--war-line-height-normal); }
+  a { color: var(--war-color-primary); }
+  :focus-visible { outline: var(--war-focus-width) solid var(--war-color-focus-ring); outline-offset: 2px; }
+  .skip { position: absolute; inset-inline-start: var(--war-space-md); inset-block-start: var(--war-space-md); background: var(--war-color-surface); }
+  .skip:not(:focus) { clip-path: inset(100%); }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--war-space-lg); padding: var(--war-space-lg); border-block-end: var(--war-border-width) solid var(--war-color-border); }
+  .brand { font-size: var(--war-font-size-lg); font-weight: var(--war-font-weight-semibold); }
+  .settings { display: flex; flex-wrap: wrap; gap: var(--war-space-md); }
+  label { display: grid; gap: var(--war-space-xs); }
+  input:not([type="checkbox"]), select, button { font: inherit; color: inherit; background: var(--war-color-surface); border: var(--war-border-width) solid var(--war-color-border); border-radius: var(--war-radius-sm); min-block-size: var(--war-control-block-size); padding-inline: var(--war-control-padding-inline); }
+  .layout { display: grid; grid-template-columns: minmax(13rem, 19rem) minmax(0, 1fr); max-inline-size: 88rem; margin-inline: auto; }
+  nav, main { padding: var(--war-space-xl); }
+  nav { border-inline-end: var(--war-border-width) solid var(--war-color-border); }
+  nav input { inline-size: 100%; }
+  nav ul { padding-inline-start: var(--war-space-lg); }
+  [aria-current="page"] { font-weight: var(--war-font-weight-semibold); }
+  main { max-inline-size: 72rem; min-inline-size: 0; }
+  h1 { line-height: 1.15; }
+  @media (max-width: 46rem) {
+    .layout { display: block; }
+    nav { border-inline-end: none; border-block-end: var(--war-border-width) solid var(--war-color-border); }
+  }
+</style>

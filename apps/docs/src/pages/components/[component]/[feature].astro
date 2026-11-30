@@ -1,0 +1,164 @@
+---
+import Docs from '../../../layouts/Docs.astro';
+import { apiRows } from '../../../lib/api.js';
+import { examples, frameworks, type Framework } from '../../../lib/examples.js';
+
+export function getStaticPaths() {
+  return examples.map((example) => ({
+    params: { component: example.component, feature: example.featureId },
+    props: { example },
+  }));
+}
+const { example } = Astro.props as { example: (typeof examples)[number] };
+const api = apiRows(example.element);
+const sources = Object.entries(frameworks) as [Framework, string][];
+---
+<Docs title={example.title}>
+  <h1>{example.title}</h1>
+  <p class="status">{example.status ?? 'experimental'}</p>
+  <p>{example.description}</p>
+  <section aria-labelledby="preview">
+    <h2 id="preview">Live example</h2>
+    <div class="demo" data-demo={example.path} aria-live="polite"></div>
+    <form data-controls>
+      <fieldset>
+        <legend>Example controls</legend>
+        {example.controls.map((control) => (
+          <label>
+            {control.label}
+            {control.type === 'checkbox'
+              ? <input name={control.name} type="checkbox" checked={control.default} />
+              : control.type === 'select'
+              ? <select name={control.name}>
+                  {control.options.map((option) => (
+                    <option value={option.value} selected={control.default === option.value}>{option.label}</option>
+                  ))}
+                </select>
+              : control.type === 'number'
+              ? <input name={control.name} type="number" value={control.default} min={control.min} max={control.max} />
+              : <input name={control.name} type="text" value={control.default} />}
+          </label>
+        ))}
+      </fieldset>
+      <button type="reset">Reset example</button>
+    </form>
+  </section>
+  <section aria-labelledby="expected">
+    <h2 id="expected">Expected behavior</h2>
+    <p>{example.expectedBehavior}</p>
+  </section>
+  <section aria-labelledby="source">
+    <h2 id="source">Source</h2>
+    <div role="tablist" aria-label="Framework" data-source-tabs>
+      {sources.map(([id, label], index) => (
+        <button type="button" role="tab" id={`tab-${id}`} aria-selected={index === 0}
+          aria-controls={`panel-${id}`} tabindex={index === 0 ? 0 : -1}>{label}</button>
+      ))}
+    </div>
+    {sources.map(([id], index) => (
+      <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`}
+        tabindex="0" hidden={index !== 0}>
+        <pre><code>{example.sources[id]}</code></pre>
+      </div>
+    ))}
+    <button type="button" data-copy>Copy source</button>
+    <p data-copy-status aria-live="polite"></p>
+  </section>
+  {api.length > 0 && (
+    <section aria-labelledby="api">
+      <h2 id="api">API reference</h2>
+      <table>
+        <caption>{example.element} manifest</caption>
+        <thead><tr><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+        <tbody>{api.map((item) => (
+          <tr><td>{item.kind}</td><th scope="row"><code>{item.name}</code></th>
+            <td>{item.type ?? '—'}</td><td>{item.description ?? '—'}</td></tr>
+        ))}</tbody>
+      </table>
+    </section>
+  )}
+</Docs>
+
+<script>
+  import { examples } from '../../../lib/examples.js';
+
+  const demo = document.querySelector<HTMLElement>('[data-demo]');
+  const form = document.querySelector<HTMLFormElement>('[data-controls]');
+  const example = examples.find((entry) => entry.path === demo?.dataset.demo);
+  if (demo && form && example) {
+    const update = async () => {
+      const data = new FormData(form);
+      const values = Object.fromEntries(example.controls.map((control) => {
+        if (control.type === 'checkbox') return [control.name, data.has(control.name)];
+        const text = data.get(control.name);
+        if (typeof text !== 'string' || (control.type === 'number' && !text)) return [control.name, control.default];
+        const number = Number(text);
+        return [control.name, control.type === 'number' ? (Number.isFinite(number) ? number : control.default) : text];
+      }));
+      const next = document.createElement('div');
+      demo.replaceChildren(next);
+      try { await example.render(next, values); }
+      catch { next.textContent = 'The example could not load.'; }
+    };
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('input', () => void update());
+    form.addEventListener('reset', () => queueMicrotask(() => void update()));
+    void update();
+  }
+
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-source-tabs] [role=tab]')];
+  function select(next: HTMLButtonElement, focus = false): void {
+    for (const tab of tabs) {
+      const selected = tab === next;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      const id = tab.getAttribute('aria-controls');
+      const panel = id ? document.getElementById(id) : null;
+      if (panel) panel.hidden = !selected;
+    }
+    if (focus) next.focus();
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (event) => {
+      const rtl = document.documentElement.dir === 'rtl';
+      const next = ({
+        ArrowLeft: (index + (rtl ? 1 : -1) + tabs.length) % tabs.length,
+        ArrowRight: (index + (rtl ? -1 : 1) + tabs.length) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      } as Record<string, number>)[event.key];
+      const target = next === undefined ? undefined : tabs[next];
+      if (target) {
+        event.preventDefault();
+        select(target, true);
+      }
+    });
+  });
+  document.querySelector('[data-copy]')?.addEventListener('click', () => {
+    const code = document.querySelector('[role=tabpanel]:not([hidden]) code')?.textContent;
+    const status = document.querySelector('[data-copy-status]');
+    if (!status || !code) return;
+    if (!navigator.clipboard) {
+      status.textContent = 'Copy unavailable. Select the source to copy it.';
+      return;
+    }
+    void navigator.clipboard.writeText(code).then(
+      () => { status.textContent = 'Source copied.'; },
+      () => { status.textContent = 'Copy unavailable. Select the source to copy it.'; },
+    );
+  });
+</script>
+
+<style>
+  .status { display: inline-block; border: var(--war-border-width) solid var(--war-color-border); border-radius: var(--war-radius-sm); padding-inline: var(--war-space-sm); text-transform: capitalize; }
+  section { margin-block: var(--war-space-xl); }
+  .demo { border: var(--war-border-width) solid var(--war-color-border); border-radius: var(--war-radius-md); padding: var(--war-space-lg); }
+  fieldset { display: flex; flex-wrap: wrap; gap: var(--war-space-md); border: 0; margin-inline: 0; padding-inline: 0; }
+  legend, caption { text-align: start; font-weight: var(--war-font-weight-semibold); }
+  [data-source-tabs] { display: flex; flex-wrap: wrap; gap: var(--war-space-xs); }
+  [aria-selected="true"] { color: var(--war-color-on-primary); background: var(--war-color-primary); }
+  pre { padding: var(--war-space-md); overflow: auto; border: var(--war-border-width) solid var(--war-color-border); }
+  table { border-collapse: collapse; }
+  td, th { padding: var(--war-space-sm); text-align: start; vertical-align: top; border-block-end: var(--war-border-width) solid var(--war-color-border); }
+</style>
