@@ -41,7 +41,7 @@ Use .NET project package metadata for the description, Apache-2.0 license expres
 
 Once its scope is approved, replace that lead with a short description of the actual Python deliverable. Add the approved distribution name, description, license, README, and project URLs to `pyproject.toml`. Document Python version support and a tested usage example. Mention UI components in the linked roadmap and describe the Python package's own capabilities in its listing.
 
-**GitHub connection:** Once the distribution name and workflow filename are agreed, configure the pending Trusted Publisher for `jmmana/warui` under the intended account. TestPyPI has a separate account and publisher configuration.
+**GitHub connection:** Configure the pending Trusted Publisher with project `warui`, owner `jmmana`, repository `warui`, workflow `publish-pypi.yml`, and environment `pypi`. Before merging or dispatching the workflow, create the `pypi` GitHub environment, restrict deployments to `main`, and require release approval where supported. The workflow expects a root `pyproject.toml` with distribution name `warui`; update the path in the same change if package architecture puts it elsewhere. Dispatch from `main` only after G6 approval. TestPyPI has a separate account and publisher configuration.
 
 ## First release checks
 
