@@ -155,6 +155,11 @@ export class OptionModel<T> {
     return this.config.valuePrimitive === false ? option.item : option.value;
   }
 
+  /** True when two options are the same item, by `compareWith`/`trackBy` identity. */
+  sameOption(a: OptionItem<T>, b: OptionItem<T>): boolean {
+    return this.same(this.committedOf(a), this.committedOf(b));
+  }
+
   isSelected(option: OptionItem<T>, committed: unknown): boolean {
     return (
       committed !== null &&
