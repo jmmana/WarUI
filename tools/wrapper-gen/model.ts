@@ -1,0 +1,116 @@
+export interface PropertyModel {
+  name: string;
+  type: string;
+  attribute?: string;
+}
+
+export interface EventModel {
+  name: string;
+  callback: string;
+  type: string;
+}
+
+export interface ElementModel {
+  name: string;
+  tag: string;
+  properties: PropertyModel[];
+  events: EventModel[];
+  slots: string[];
+  formAssociated: boolean;
+}
+
+interface Field {
+  name: string;
+  kind: string;
+  type?: { text: string };
+  attribute?: string;
+  default?: string;
+  static?: boolean;
+  privacy?: string;
+  readonly?: boolean;
+}
+
+interface Declaration {
+  name: string;
+  tagName?: string;
+  members?: Field[];
+  attributes?: { name: string; fieldName?: string }[];
+  events?: { name: string; type?: { text: string } }[];
+  slots?: { name: string }[];
+  waruiFormAssociated?: boolean;
+}
+
+export interface Manifest {
+  modules: { declarations?: Declaration[] }[];
+}
+
+function upperCamel(name: string): string {
+  return name.replace(/(?:^|-)([a-z])/g, (_all, letter: string) =>
+    letter.toUpperCase(),
+  );
+}
+
+/** Takes the public, writable API of each element from the CEM analyzer. */
+export function readElements(manifest: Manifest): ElementModel[] {
+  return manifest.modules.flatMap((module) =>
+    (module.declarations ?? []).flatMap((declaration) => {
+      const tag = declaration.tagName;
+      if (!tag) return [];
+      const fields = declaration.members ?? [];
+      const formAssociated =
+        declaration.waruiFormAssociated === true ||
+        fields.some(
+          (field) =>
+            field.name === 'formAssociated' &&
+            field.static &&
+            field.default === 'true',
+        );
+      const properties = fields
+        .filter(
+          (field) =>
+            field.kind === 'field' &&
+            !field.static &&
+            !field.readonly &&
+            field.privacy !== 'private' &&
+            field.privacy !== 'protected' &&
+            /^[A-Za-z][\w]*$/.test(field.name),
+        )
+        .map((field) => ({
+          name: field.name,
+          type: field.type?.text ?? 'unknown',
+          attribute:
+            field.attribute ??
+            declaration.attributes?.find(
+              (attribute) =>
+                (attribute.fieldName ?? attribute.name) === field.name,
+            )?.name,
+        }));
+      if (
+        formAssociated &&
+        !properties.some((field) => field.name === 'value')
+      ) {
+        properties.push({
+          name: 'value',
+          type: 'string',
+          attribute: undefined,
+        });
+      }
+      return [
+        {
+          name: upperCamel(tag),
+          tag,
+          properties,
+          slots: (declaration.slots ?? []).map((slot) => slot.name),
+          events: (declaration.events ?? [])
+            .filter((event) => event.name.startsWith('war-'))
+            .map((event) => ({
+              name: event.name,
+              callback: `on${upperCamel(event.name.slice(4))}`,
+              type: event.type?.text ?? 'CustomEvent<unknown>',
+            })),
+          formAssociated,
+        },
+      ];
+    }),
+  );
+}

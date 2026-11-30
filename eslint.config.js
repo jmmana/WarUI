@@ -3,7 +3,7 @@ import wc from 'eslint-plugin-wc';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config({
-  files: ['packages/*/src/**/*.ts'],
+  files: ['packages/*/src/**/*.{ts,tsx}'],
   extends: [
     ...tseslint.configs.recommendedTypeChecked,
     lit.configs['flat/recommended'],

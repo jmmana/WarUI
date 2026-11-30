@@ -8,7 +8,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./custom-elements.json": "./dist/custom-elements.json"
   },
   "sideEffects": false,
   "files": [
@@ -25,11 +26,13 @@
     "lint": "eslint src",
     "typecheck": "tsc --project tsconfig.test.json --noEmit",
     "test": "vitest run --config ../../vitest.config.ts --project components",
-    "build": "tsc -b"
+    "build": "tsc -b && pnpm run manifest",
+    "manifest": "cem analyze"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
     "@warlockcode/warui-core": "workspace:*",
     "lit": "3.3.3"
-  }
+  },
+  "customElements": "dist/custom-elements.json"
 }
