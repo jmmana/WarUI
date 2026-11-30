@@ -1,7 +1,7 @@
-import { css, LitElement } from 'lit';
+import { css, LitElement, type CSSResultGroup } from 'lit';
 
 export abstract class WarElement extends LitElement {
-  static override styles = css`
+  static override styles: CSSResultGroup = css`
     :host {
       box-sizing: border-box;
       color: var(--war-color-on-surface);
