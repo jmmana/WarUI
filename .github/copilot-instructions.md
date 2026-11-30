@@ -1,2 +1,2 @@
 # Copilot instructions
-Follow AGENTS.md in the repository root. Read relevant issues and existing PRs. No production code until maintainers approve G4. Do not finalize architecture or add dependencies prematurely. Keep repository content in English; link every PR to an issue and report actual verification evidence.
+Follow AGENTS.md in the repository root. Read the relevant issue and existing PRs. The stack is fixed by ADR-001 (#212); implement only approved issues (foundation #213–#218 first) and do not add dependencies outside ADR-001 without justification in the PR. Keep repository content in English; link every PR to an issue and report actual verification evidence. Never publish packages.
