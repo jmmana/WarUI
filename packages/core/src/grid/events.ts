@@ -1,0 +1,90 @@
+import type { RowModelStage } from './pipeline.js';
+import type { GridSort } from './state.js';
+
+export interface GridEventMap {
+  sortChanged: { readonly sort: readonly GridSort[] };
+  filterChanged: { readonly active: boolean };
+  selectionChanged: { readonly rowIds: readonly string[] };
+  cellFocused: { readonly rowId: string; readonly columnId: string };
+  'rowModel:recomputed': { readonly stages: readonly RowModelStage[] };
+}
+
+export interface ListenerOptions {
+  readonly priority?: number;
+  readonly signal?: AbortSignal;
+}
+
+export type GridListener<K extends keyof GridEventMap> = (
+  event: GridEventMap[K],
+) => void;
+
+interface Entry {
+  readonly listener: unknown;
+  readonly run: (event: GridEventMap[keyof GridEventMap]) => void;
+  readonly priority: number;
+  readonly remove: () => void;
+}
+
+export function createGridEvents(report: (error: unknown) => void) {
+  const groups = new Map<keyof GridEventMap, Set<Entry>>();
+
+  function register<K extends keyof GridEventMap>(
+    name: K,
+    listener: GridListener<K>,
+    options: ListenerOptions,
+    once: boolean,
+  ): () => void {
+    if (options.signal?.aborted) return () => undefined;
+    let group = groups.get(name);
+    if (!group) {
+      group = new Set();
+      groups.set(name, group);
+    }
+    const remove = () => {
+      group.delete(entry);
+      if (!group.size && groups.get(name) === group) groups.delete(name);
+      options.signal?.removeEventListener('abort', remove);
+    };
+    const entry: Entry = {
+      listener,
+      priority: options.priority ?? 0,
+      remove,
+      run: (event) => {
+        if (once) remove();
+        listener(event as GridEventMap[K]);
+      },
+    };
+    group.add(entry);
+    options.signal?.addEventListener('abort', remove, { once: true });
+    return remove;
+  }
+
+  return {
+    register,
+    off<K extends keyof GridEventMap>(
+      name: K,
+      listener: GridListener<K>,
+    ): void {
+      for (const entry of groups.get(name) ?? []) {
+        if (entry.listener === listener) entry.remove();
+      }
+    },
+    emit<K extends keyof GridEventMap>(name: K, event: GridEventMap[K]): void {
+      const group = groups.get(name);
+      if (!group) return;
+      const ordered = [...group].sort((a, b) => b.priority - a.priority);
+      for (const entry of ordered) {
+        if (!group.has(entry)) continue;
+        try {
+          entry.run(event);
+        } catch (error) {
+          report(error);
+        }
+      }
+    },
+    clear(): void {
+      for (const group of groups.values())
+        for (const entry of group) entry.remove();
+    },
+  };
+}

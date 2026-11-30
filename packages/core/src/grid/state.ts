@@ -1,4 +1,5 @@
 import type { ColumnDef } from './create-grid.js';
+import type { GridPipeline } from './pipeline.js';
 
 export interface GridSort {
   readonly columnId: string;
@@ -8,7 +9,12 @@ export interface GridSort {
 export interface GridState<TRow extends object> {
   readonly version: number;
   readonly columns: readonly ColumnDef<TRow>[];
-  readonly query: { readonly sort: readonly GridSort[] };
+  readonly rows: readonly TRow[];
+  readonly focusedCell?: { readonly rowId: string; readonly columnId: string };
+  readonly query: {
+    readonly sort: readonly GridSort[];
+    readonly pipeline: GridPipeline<TRow>;
+  };
   readonly selection: { readonly rowIds: readonly string[] };
 }
 
@@ -33,20 +39,35 @@ export function createGridState<TRow extends object>(
   let nesting = 0;
   let dispatching = false;
   const observers = new Set<Observer<TRow>>();
-  const notifications: GridState<TRow>[] = [];
+  const effects: (() => void)[] = [];
+  const notifications: {
+    snapshot: GridState<TRow>;
+    changed: boolean;
+    effects: readonly (() => void)[];
+  }[] = [];
 
   function publish(): void {
-    if (!committed || !pending || pending === committed) return;
-    committed = freeze({ ...pending, version: committed.version + 1 });
+    if (!committed || !pending) return;
+    const changed = pending !== committed;
+    if (!changed && !effects.length) return;
+    if (changed)
+      committed = freeze({ ...pending, version: committed.version + 1 });
     pending = committed;
-    notifications.push(committed);
+    notifications.push({
+      snapshot: committed,
+      changed,
+      effects: effects.splice(0),
+    });
     if (dispatching) return;
     dispatching = true;
     try {
-      for (const snapshot of notifications) {
-        for (const observe of [...observers]) {
-          if (observers.has(observe)) observe(snapshot);
+      for (const { snapshot, changed, effects: events } of notifications) {
+        if (changed) {
+          for (const observe of [...observers]) {
+            if (observers.has(observe)) observe(snapshot);
+          }
         }
+        for (const emit of events) emit();
       }
     } finally {
       notifications.length = 0;
@@ -56,18 +77,26 @@ export function createGridState<TRow extends object>(
 
   return {
     read: () => committed,
-    change(change: Change<TRow>): void {
+    afterBatch(effect: () => void): void {
+      if (nesting) effects.push(effect);
+      else effect();
+    },
+    change(change: Change<TRow>, afterCommit?: () => void): void {
       if (!pending) return;
-      pending = change(pending);
+      const next = change(pending);
+      if (next !== pending && afterCommit) effects.push(afterCommit);
+      pending = next;
       if (!nesting) publish();
     },
     batch<T>(work: () => T): T {
       const checkpoint = pending;
+      const savedEffects = effects.length;
       nesting++;
       try {
         return work();
       } catch (error) {
         if (committed) pending = checkpoint;
+        effects.length = savedEffects;
         throw error;
       } finally {
         nesting--;
@@ -116,6 +145,7 @@ export function createGridState<TRow extends object>(
       committed = undefined;
       pending = undefined;
       observers.clear();
+      effects.length = 0;
       notifications.length = 0;
     },
   };

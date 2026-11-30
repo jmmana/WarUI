@@ -75,3 +75,54 @@ test('updates subscribed widgets selectively and unsubscribes', async ({
   await page.getByRole('button', { name: 'Sort by name' }).click();
   await expect(sort).toContainText('price asc (2 updates)');
 });
+
+test('recomputes only the row model stages affected by an input', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F05/');
+  const status = page.getByRole('status', { name: 'Recomputed stages' });
+  await page.getByLabel('Page size').selectOption('10');
+  await expect(status).toHaveText('Recomputed: paginate, visible');
+  await page
+    .getByRole('button', { name: 'Change unrelated column width' })
+    .click();
+  await expect(status).toHaveText('No stage recomputed');
+  await page.getByLabel('Filter products').fill('product 50');
+  await expect(status).toHaveText(
+    'Recomputed: filter, sort, group, flatten, paginate, visible',
+  );
+});
+
+test('preserves selected row IDs through refresh and rejects a duplicate', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F06/');
+  const selected = page.getByRole('button', { name: 'SKU-02 (selected)' });
+  await selected.focus();
+  await page.getByRole('button', { name: 'Shuffle source order' }).click();
+  await expect(selected).toBeFocused();
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Inject duplicate ID' }).click();
+  await expect(
+    page.getByRole('status', { name: 'Identity result' }),
+  ).toContainText('DuplicateRowIdError');
+  await expect(
+    page
+      .getByRole('list', { name: 'Products by source position' })
+      .getByRole('listitem'),
+  ).toHaveCount(30);
+});
+
+test('logs typed events with once and abort semantics', async ({ page }) => {
+  await page.goto('/components/grid/GRID-A01-F07/');
+  const log = page.getByRole('log', { name: 'Grid event log' });
+  await page.getByRole('checkbox', { name: 'Use once' }).check();
+  const sort = page.getByRole('button', { name: 'Sort rows' });
+  await sort.click();
+  await sort.click();
+  await expect(log.getByRole('listitem')).toHaveCount(1);
+  await expect(log).toContainText('sortChanged');
+  await page.getByRole('button', { name: 'Abort all listeners' }).click();
+  await page.getByRole('button', { name: 'Toggle selection' }).click();
+  await expect(log.getByRole('listitem')).toHaveCount(1);
+});

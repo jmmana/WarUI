@@ -3,12 +3,12 @@
 `createGrid({ rows, columns })` creates a grid in Node 18+, in a Web Worker,
 or in a browser. It has no DOM access, framework dependency, or shared instance
 state. The caller supplies an array of rows and named column definitions.
-The current row model returns all input rows in order.
+With no query, the row model returns all input rows in order.
 
 | Method                        | Result                                                                     |
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `getVisibleRows()`            | Read-only array snapshot of visible rows in encounter order                |
-| `getRowCount()`               | Number of input rows                                                       |
+| `getRowCount()`               | Number of filtered rows before pagination                                  |
 | `getColumns()`                | Read-only column definitions                                               |
 | `getCellValue(row, columnId)` | Computed getter value, field value, or `undefined` for an empty column     |
 | `dispose()`                   | Releases retained rows and columns. Later calls throw `GridDisposedError`. |
@@ -37,3 +37,31 @@ options)` observes committed state in registration order. The default equality
 is `Object.is`. With `fireImmediately`, the current value is passed as both
 arguments before the call returns. Unsubscription is idempotent, and callback
 and selector failures go to `onSubscriptionError` or the console.
+
+## Row model and stable identity
+
+The row model runs in this fixed order. Source reads input rows. Filter depends
+on the source and predicate. Sort depends on the filtered stage and sort model.
+Group depends on sorted rows and the group key. Flatten projects the resulting
+group order. Paginate takes flattened rows, page index and page size. Visible
+reads the page. A read through `getRowModel()` or `getStageRows(stage)` emits
+`rowModel:recomputed` with the stages that ran, in pipeline order. Earlier
+stages and unrelated changes keep their cached outputs. Predicates and
+grouping keys should be pure. A reentrant mutation takes effect on the next
+read.
+
+`getRowId` supplies logical identity. Numeric and other primitive IDs are
+coerced to strings. With no getter, zero-based source positions act as IDs
+and development mode issues one warning. `getRowById` uses a map and
+`getRowIndex` returns its current source position or `-1`. A duplicate ID
+rejects an entire source replacement. Selection and focus stay associated
+with IDs that survive the replacement.
+
+## Events
+
+`on` and `once` register typed listeners with optional priority and abort
+signal. Events run after the state commit, in operation order. Listeners run
+by descending priority, then registration order. Unsubscribing before a
+listener's turn suppresses it. Newly registered listeners wait for the next
+delivery. Callback errors go to `onEventError` or the console. `off` removes
+all registrations of the specified listener for that event.
