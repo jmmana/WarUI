@@ -49,6 +49,16 @@ import {
   type GridCommandBatch,
 } from './command-log.js';
 
+import {
+  ClientDataSource,
+  isThenable,
+  type DataRequest,
+  type DataResponse,
+  type DataSource,
+  type DataTransaction,
+  type GridDataState,
+} from './data-source.js';
+
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
@@ -136,6 +146,18 @@ export interface GridApi<TRow extends object> {
   clearCommandLog(): void;
   setCommandLogLimit(maxBatches: number): void;
   replay(batches: readonly GridCommandBatch[]): void;
+  /**
+   * Sets or removes the row source. Columns, widths, sort and pipeline are kept.
+   * Selection, focus and scroll are reset. Rows are replaced when the new source responds.
+   */
+  setDataSource(source: DataSource<TRow> | undefined): void;
+  /** Fetches the first page again from the current source. */
+  refreshData(): void;
+  /** Fetches and appends the next page when more rows are available. */
+  loadMoreData(): void;
+  /** Applies add, update and remove changes. Requires a client data source. */
+  applyTransaction(transaction: DataTransaction<TRow>): void;
+  getDataState(): GridDataState;
   select<T>(selector: (snapshot: GridState<TRow>) => T): T;
   subscribe<T>(
     selector: (snapshot: GridState<TRow>) => T,
@@ -436,6 +458,87 @@ export function createGrid<TRow extends object>(
     dispatch,
     options.onRendererError ?? report,
   );
+  let dataSource: DataSource<TRow> | undefined;
+  let dataAbort: AbortController | undefined;
+  let requestSeq = 0;
+  let dataState: GridDataState = {
+    loading: false,
+    error: undefined,
+    hasMore: false,
+    totalCount: undefined,
+  };
+  function fetchData(append: boolean): void {
+    const source = dataSource;
+    if (!source) return;
+    dataAbort?.abort();
+    const controller = new AbortController();
+    dataAbort = controller;
+    const requestId = ++requestSeq;
+    const snapshot = active();
+    const filterText = snapshot.query.pipeline.filterText;
+    const request: DataRequest = {
+      requestId,
+      signal: controller.signal,
+      startRow: append ? snapshot.rows.length : 0,
+      sort: snapshot.query.sort,
+      ...(source.pageSize !== undefined && { pageSize: source.pageSize }),
+      ...(filterText && { filterText }),
+    };
+    const stale = () => requestId !== requestSeq || controller.signal.aborted;
+    dataState = { ...dataState, loading: true, error: undefined };
+    events.emit('data:loading', { requestId });
+    const fail = (error: unknown) => {
+      if (stale()) return;
+      dataAbort = undefined;
+      dataState = { ...dataState, loading: false, error };
+      events.emit('data:error', { requestId, error });
+    };
+    const done = (response: DataResponse<TRow>) => {
+      if (stale()) return;
+      try {
+        if (!isArray((response as { rows?: unknown } | undefined)?.rows))
+          throw new TypeError(
+            'A data source must return an object with a rows array.',
+          );
+        const next = append
+          ? [...active().rows, ...response.rows]
+          : response.rows;
+        const total = response.totalCount;
+        const hasMore =
+          total !== undefined
+            ? response.rows.length > 0 && next.length < total
+            : source.pageSize !== undefined &&
+              response.rows.length >= source.pageSize;
+        api.setRows(next);
+        dataAbort = undefined;
+        dataState = {
+          loading: false,
+          error: undefined,
+          hasMore,
+          totalCount: total,
+        };
+        store.afterBatch(() =>
+          events.emit('data:loaded', {
+            requestId,
+            rowCount: next.length,
+            totalCount: total,
+            hasMore,
+          }),
+        );
+      } catch (error) {
+        fail(error);
+      }
+    };
+    let result: DataResponse<TRow> | PromiseLike<DataResponse<TRow>>;
+    try {
+      result = source.getRows(request);
+    } catch (error) {
+      fail(error);
+      return;
+    }
+    if (isThenable(result)) result.then(done, fail);
+    else done(result);
+  }
   let managesLifecycle = false;
   const api: GridApi<TRow> = {
     version: VERSION,
@@ -736,6 +839,67 @@ export function createGrid<TRow extends object>(
         }
       });
     },
+    setDataSource(source) {
+      active();
+      dataAbort?.abort();
+      dataAbort = undefined;
+      dataSource = source;
+      dataState = {
+        loading: false,
+        error: undefined,
+        hasMore: false,
+        totalCount: undefined,
+      };
+      if (!source) return;
+      store.batch(() => {
+        api.setSelection([]);
+        store.change((snapshot) => {
+          if (!snapshot.focusedCell) return snapshot;
+          const next = { ...snapshot };
+          delete next.focusedCell;
+          return next;
+        });
+        dispatch({ type: 'scroll', top: 0, left: 0 });
+      });
+      fetchData(false);
+    },
+    refreshData() {
+      active();
+      if (!dataSource)
+        throw new GridConfigError('dataSource', 'no data source is set');
+      fetchData(false);
+    },
+    loadMoreData() {
+      active();
+      if (!dataSource)
+        throw new GridConfigError('dataSource', 'no data source is set');
+      if (!dataState.hasMore || dataState.loading) return;
+      fetchData(true);
+    },
+    applyTransaction(transaction) {
+      active();
+      if (!(dataSource instanceof ClientDataSource))
+        throw new GridConfigError(
+          'dataSource',
+          'transactions require a client data source',
+        );
+      if (!getRowId && (transaction.update || transaction.remove))
+        throw new GridConfigError(
+          'getRowId',
+          'update and remove transactions require getRowId',
+        );
+      const client = dataSource as ClientDataSource<TRow>;
+      const next = client.withTransaction(
+        transaction,
+        getRowId ?? ((_row, position) => position),
+      );
+      api.setRows(next);
+      client.replaceRows(next);
+    },
+    getDataState: () => {
+      active();
+      return { ...dataState };
+    },
     select: (selector) => selector(active()),
     subscribe: (selector, listener, config = {}) =>
       store.subscribe(selector, listener, config, active()),
@@ -776,6 +940,8 @@ export function createGrid<TRow extends object>(
     onDispose: lifecycle.onDispose,
     dispose() {
       lifecycle.dispose(() => {
+        dataAbort?.abort();
+        dataSource = undefined;
         store.clear();
         capabilities.clear();
         commandLog.clear();

@@ -15,6 +15,14 @@ export interface GridEventMap extends LifecycleEvents {
   selectionChanged: { readonly rowIds: readonly string[] };
   cellFocused: { readonly rowId: string; readonly columnId: string };
   'rowModel:recomputed': { readonly stages: readonly RowModelStage[] };
+  'data:loading': { readonly requestId: number };
+  'data:loaded': {
+    readonly requestId: number;
+    readonly rowCount: number;
+    readonly totalCount: number | undefined;
+    readonly hasMore: boolean;
+  };
+  'data:error': { readonly requestId: number; readonly error: unknown };
 }
 
 export interface ListenerOptions {

@@ -59,6 +59,7 @@ import { VERSION } from '../version.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
 import { type CommandLogOptions, type GridCommandBatch } from './command-log.js';
+import { type DataSource, type DataTransaction, type GridDataState } from './data-source.js';
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
     readonly id: string;
@@ -123,6 +124,18 @@ export interface GridApi<TRow extends object> {
     clearCommandLog(): void;
     setCommandLogLimit(maxBatches: number): void;
     replay(batches: readonly GridCommandBatch[]): void;
+    /**
+     * Sets or removes the row source. Columns, widths, sort and pipeline are kept.
+     * Selection, focus and scroll are reset. Rows are replaced when the new source responds.
+     */
+    setDataSource(source: DataSource<TRow> | undefined): void;
+    /** Fetches the first page again from the current source. */
+    refreshData(): void;
+    /** Fetches and appends the next page when more rows are available. */
+    loadMoreData(): void;
+    /** Applies add, update and remove changes. Requires a client data source. */
+    applyTransaction(transaction: DataTransaction<TRow>): void;
+    getDataState(): GridDataState;
     select<T>(selector: (snapshot: GridState<TRow>) => T): T;
     subscribe<T>(selector: (snapshot: GridState<TRow>) => T, listener: (current: T, previous: T) => void, options?: SubscribeOptions<T>): Unsubscribe;
     attachRenderer(renderer: RendererAdapter): Promise<void>;
@@ -137,6 +150,65 @@ export interface GridApi<TRow extends object> {
 }
 /** Creates an isolated instance without a renderer or access to the DOM. */
 export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
+  "data-source.d.ts": "import type { GridSort } from './state.js';
+/** The query descriptor the core sends to a data source. It carries no transport detail. */
+export interface DataRequest {
+    /** Identifies the request. Later requests have larger numbers. */
+    readonly requestId: number;
+    /** Aborted when a newer request, a source swap or disposal supersedes this request. */
+    readonly signal: AbortSignal;
+    /** Zero-based index of the first row wanted. */
+    readonly startRow: number;
+    /** Rows wanted per page, when the source declares a page size. */
+    readonly pageSize?: number;
+    readonly sort: readonly GridSort[];
+    readonly filterText?: {
+        readonly columnId: string;
+        readonly text: string;
+    };
+}
+export interface DataResponse<TRow extends object> {
+    readonly rows: readonly TRow[];
+    /** Total rows on the server. Omit it when unknown (infinite). */
+    readonly totalCount?: number;
+}
+export interface DataSource<TRow extends object> {
+    readonly kind: 'client' | 'async';
+    readonly pageSize?: number;
+    getRows(request: DataRequest): DataResponse<TRow> | PromiseLike<DataResponse<TRow>>;
+}
+export interface DataTransaction<TRow extends object> {
+    readonly add?: readonly TRow[];
+    readonly update?: readonly TRow[];
+    /** Row IDs to remove. */
+    readonly remove?: readonly string[];
+}
+export interface GridDataState {
+    readonly loading: boolean;
+    readonly error: unknown;
+    readonly hasMore: boolean;
+    readonly totalCount: number | undefined;
+}
+/** An in-memory source. It returns every row synchronously. */
+export declare class ClientDataSource<TRow extends object> implements DataSource<TRow> {
+    readonly kind: "client";
+    private current;
+    constructor(rows: readonly TRow[]);
+    getRows(): DataResponse<TRow>;
+    /** Returns the rows after a transaction (remove, then update, then add) without storing them. */
+    withTransaction(transaction: DataTransaction<TRow>, getId: (row: TRow, index: number) => string | number | bigint | boolean): readonly TRow[];
+    replaceRows(rows: readonly TRow[]): void;
+}
+/** A source that fetches rows through a caller-supplied function, for example a REST call. */
+export declare class AsyncDataSource<TRow extends object> implements DataSource<TRow> {
+    private readonly fetchRows;
+    readonly kind: "async";
+    readonly pageSize?: number;
+    constructor(fetchRows: (request: DataRequest) => DataResponse<TRow> | PromiseLike<DataResponse<TRow>>, options?: {
+        readonly pageSize?: number;
+    });
+    getRows(request: DataRequest): DataResponse<TRow> | PromiseLike<DataResponse<TRow>>;
+}",
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
@@ -162,6 +234,19 @@ export interface GridEventMap extends LifecycleEvents {
     };
     'rowModel:recomputed': {
         readonly stages: readonly RowModelStage[];
+    };
+    'data:loading': {
+        readonly requestId: number;
+    };
+    'data:loaded': {
+        readonly requestId: number;
+        readonly rowCount: number;
+        readonly totalCount: number | undefined;
+        readonly hasMore: boolean;
+    };
+    'data:error': {
+        readonly requestId: number;
+        readonly error: unknown;
     };
 }
 export interface ListenerOptions {

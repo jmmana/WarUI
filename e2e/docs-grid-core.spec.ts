@@ -254,3 +254,21 @@ test('exports and replays local commands in their recorded batches', async ({
     page.getByRole('log', { name: 'Recorded batches' }).getByRole('listitem'),
   ).toHaveCount(1);
 });
+
+test('switches data sources, pages on demand and offers retry on errors', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F14/');
+  const status = page.getByRole('status', { name: 'Data status' });
+  await expect(status).toHaveText('Loaded 500 of 500 rows');
+  await page.getByLabel('Data source').selectOption('async');
+  await expect(status).toHaveText('Loaded 50 of 500 rows');
+  await page.getByRole('button', { name: 'Load more' }).click();
+  await expect(status).toHaveText('Loaded 100 of 500 rows');
+  await page.getByLabel('Simulate errors').check();
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(status).toContainText('Error: Server unavailable');
+  await page.getByLabel('Simulate errors').uncheck();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(status).toHaveText('Loaded 50 of 500 rows');
+});
