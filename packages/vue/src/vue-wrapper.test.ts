@@ -1,0 +1,52 @@
+import { mount } from '@vue/test-utils';
+import { defineComponent, h, nextTick, ref } from 'vue';
+import { expect, test } from 'vitest';
+import { WarFixture } from './generated/WarFixture.js';
+
+class NativeFixture extends HTMLElement {
+  value = '';
+  label = '';
+}
+
+if (!customElements.get('war-fixture'))
+  customElements.define('war-fixture', NativeFixture);
+
+test('round-trips v-model and projects named and default content', async () => {
+  const value = ref('initial');
+  const TestHost = defineComponent({
+    setup: () => () =>
+      h(
+        WarFixture,
+        {
+          modelValue: value.value,
+          'onUpdate:modelValue': (next: string) => {
+            value.value = next;
+          },
+        },
+        {
+          default: () => h('b', 'Default content'),
+          extra: () => h('em', 'Extra content'),
+        },
+      ),
+  });
+  const wrapper = mount(TestHost);
+  try {
+    const element = wrapper.get('war-fixture').element as NativeFixture;
+    await nextTick();
+    expect(element.value).toBe('initial');
+    expect(wrapper.get('war-fixture > b').text()).toBe('Default content');
+    expect(wrapper.get('[slot=extra] > em').text()).toBe('Extra content');
+
+    value.value = 'from Vue';
+    await nextTick();
+    expect(element.value).toBe('from Vue');
+
+    element.value = 'from element';
+    element.dispatchEvent(
+      new CustomEvent('war-change', { detail: { value: element.value } }),
+    );
+    expect(value.value).toBe('from element');
+  } finally {
+    wrapper.unmount();
+  }
+});
