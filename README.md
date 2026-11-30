@@ -44,7 +44,23 @@ The minimum functional reference is [Angular UI-Grid](https://ui-grid.info/). Wa
 | Import/export and state persistence | Custom renderers and extensible plugins |
 | Keyboard navigation and accessibility | Optional intelligent data exploration |
 
-[Feature parity requirements](docs/product/wargrid-baseline.md) · [Track discovery #40](https://github.com/jmmana/warui/issues/40)
+### WarGrid engineering blueprint
+
+| Workstream | Planned capabilities |
+|---|---|
+| Cross-framework | Shared core, native templates, React hooks, Angular Signals, Blazor Server/WASM batched interop |
+| Rendering | 2D virtualization, pinned regions, variable dimensions, accessible focus and rendering experiments |
+| Data | Local, windowed remote and streaming; typed query AST and backend adapters |
+| BI | Grouping, pivot, aggregates, tree data, master-detail, sparklines and charts |
+| Spreadsheet | Range selection, status aggregates, fill handle, clipboard, formulas, undo/redo |
+| Editing | Cell, row, form and batch editing; validation, optimistic updates and conflict recovery |
+| Productivity | Advanced filters, column chooser, context menu, command palette and saved views |
+| Interoperability | CSV, JSON, XLSX, PDF, versioned state and extensible exporters |
+| Intelligence | Optional structured AI commands, data quality, lineage and reactive analytics |
+
+[Full blueprint](docs/product/wargrid-blueprint.md) · [Feature parity](docs/product/wargrid-baseline.md) · [WarGrid epic](https://github.com/jmmana/warui/issues/11) · [Benchmark plan](https://github.com/jmmana/warui/issues/42)
+
+All capabilities are planned. Performance targets are hypotheses until independently measured. No installation instructions yet: packages are not released.
 
 ## Your framework, your choice
 
