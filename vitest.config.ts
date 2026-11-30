@@ -3,20 +3,27 @@ import { defineConfig } from 'vitest/config';
 
 const packages = ['core', 'components', 'themes', 'react', 'angular', 'vue'];
 
+const packageAliases: Record<string, Record<string, string>> = {
+  components: {
+    '@warlockcode/warui-core': fileURLToPath(
+      new URL('./packages/core/src/index.ts', import.meta.url),
+    ),
+  },
+  angular: {
+    '@warui/angular-test-fixture': fileURLToPath(
+      new URL(
+        './packages/angular/dist/fixture-tests/WarFixture.js',
+        import.meta.url,
+      ),
+    ),
+  },
+};
+
 export default defineConfig({
   root: import.meta.dirname,
   test: {
     projects: packages.map((name) => ({
-      resolve: {
-        alias:
-          name === 'components'
-            ? {
-                '@warlockcode/warui-core': fileURLToPath(
-                  new URL('./packages/core/src/index.ts', import.meta.url),
-                ),
-              }
-            : {},
-      },
+      resolve: { alias: packageAliases[name] ?? {} },
       test: {
         name,
         environment: 'happy-dom',

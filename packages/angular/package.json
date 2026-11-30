@@ -3,17 +3,13 @@
   "version": "0.0.0",
   "description": "WarUI Angular integration",
   "type": "module",
-  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/types/warlockcode-warui-angular.d.ts",
+      "default": "./dist/fesm2022/warlockcode-warui-angular.mjs"
     }
   },
   "sideEffects": false,
-  "files": [
-    "dist"
-  ],
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -24,7 +20,25 @@
   "scripts": {
     "lint": "eslint src",
     "typecheck": "tsc --project tsconfig.test.json --noEmit",
-    "test": "vitest run --config ../../vitest.config.ts --project angular",
-    "build": "tsc -b"
+    "test": "ngc -p tsconfig.fixture.json && vitest run --config ../../vitest.config.ts --project angular",
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json"
+  },
+  "peerDependencies": {
+    "@angular/core": "^22.0.0",
+    "@angular/common": "^22.0.0",
+    "@angular/forms": "^22.0.0"
+  },
+  "devDependencies": {
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
+    "@angular/core": "22.3.0",
+    "@angular/forms": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "ng-packagr": "22.3.0",
+    "rxjs": "7.8.2"
+  },
+  "dependencies": {
+    "tslib": "2.8.1"
   }
 }
