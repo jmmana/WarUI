@@ -248,3 +248,11 @@ export {
   type TreeSelectionConfig,
   type TreeSelectionMode,
 } from './tree-selection.js';
+export {
+  MultiValueResolver,
+  RequestLog,
+  type ChipStatus,
+  type MultiResolverConfig,
+  type RequestLogEntry,
+  type ResolvedChip,
+} from './multi-resolver.js';
