@@ -10,7 +10,7 @@ export function getStaticPaths() {
   }));
 }
 const { example } = Astro.props as { example: (typeof examples)[number] };
-const api = apiRows(example.element);
+const api = example.api ?? apiRows(example.element);
 const sources = Object.entries(frameworks) as [Framework, string][];
 ---
 <Docs title={example.title}>
@@ -20,7 +20,7 @@ const sources = Object.entries(frameworks) as [Framework, string][];
   <section aria-labelledby="preview">
     <h2 id="preview">Live example</h2>
     <div class="demo" data-demo={example.path} aria-live="polite"></div>
-    <form data-controls>
+    <form data-controls hidden={example.controls.length === 0}>
       <fieldset>
         <legend>Example controls</legend>
         {example.controls.map((control) => (
@@ -68,7 +68,7 @@ const sources = Object.entries(frameworks) as [Framework, string][];
     <section aria-labelledby="api">
       <h2 id="api">API reference</h2>
       <table>
-        <caption>{example.element} manifest</caption>
+        <caption>{example.element ? `${example.element} manifest` : `${example.featureId} API`}</caption>
         <thead><tr><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
         <tbody>{api.map((item) => (
           <tr><td>{item.kind}</td><th scope="row"><code>{item.name}</code></th>

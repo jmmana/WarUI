@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@warlockcode/warui": "workspace:*",
+    "@warlockcode/warui-core": "workspace:*",
     "@warlockcode/warui-themes": "workspace:*",
     "astro": "7.4.13"
   }
