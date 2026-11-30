@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F10 — Initial Focus on Open</title>
+  </head>
+  <body>
+    <h1>Initial Focus on Open</h1>
+
+    <label>
+      initialFocus
+      <select id="target">
+        <option value="input">input</option>
+        <option value="first-item">first item</option>
+        <option value="custom">custom selector</option>
+        <option value="none">none</option>
+      </select>
+    </label>
+    <label>
+      Custom selector
+      <input id="selector" type="text" value="#footer-action" />
+    </label>
+    <label>
+      <input id="select-query" type="checkbox" checked />
+      selectQueryOnOpen
+    </label>
+
+    <button id="open" type="button">Open palette</button>
+    <p>Focused element: <output id="focused">(palette closed)</output></p>
+
+    <div id="palette" role="dialog" aria-label="Command palette" hidden>
+      <input id="query" type="search" aria-label="Search commands" value="theme" />
+      <ul role="listbox" aria-label="Commands">
+        <li><button role="option" type="button">Toggle theme</button></li>
+        <li><button role="option" type="button">Open settings</button></li>
+      </ul>
+      <button id="footer-action" type="button">Footer action</button>
+      <button id="close" type="button">Close</button>
+    </div>
+
+    <script type="module">
+      import { resolveInitialFocus } from '@warlockcode/warui';
+
+      const palette = document.getElementById('palette');
+      const query = document.getElementById('query');
+      const opener = document.getElementById('open');
+      const output = document.getElementById('focused');
+
+      function describe(element) {
+        return element === palette
+          ? 'dialog container'
+          : (element.id || element.textContent.trim() || element.tagName);
+      }
+
+      function currentTarget() {
+        const value = document.getElementById('target').value;
+        return value === 'custom'
+          ? document.getElementById('selector').value
+          : value;
+      }
+
+      // Runs synchronously inside the click handler so the focus call stays in
+      // the user-gesture stack and mobile keyboards open.
+      opener.addEventListener('click', () => {
+        palette.hidden = false;
+        const focused = resolveInitialFocus({
+          target: currentTarget(),
+          dialog: palette,
+          input: query,
+          firstItem: palette.querySelector('[role="option"]'),
+          selectQuery: document.getElementById('select-query').checked,
+        });
+        output.textContent = describe(focused);
+      });
+
+      function close() {
+        palette.hidden = true;
+        output.textContent = '(palette closed)';
+        opener.focus();
+      }
+      document.getElementById('close').addEventListener('click', close);
+      palette.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+      });
+    </script>
+  </body>
+</html>

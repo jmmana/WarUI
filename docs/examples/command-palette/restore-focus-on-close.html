@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F12 — Restore Focus on Close</title>
+  </head>
+  <body>
+    <h1>Restore Focus on Close</h1>
+
+    <label>
+      <input id="restore-toggle" type="checkbox" checked />
+      restoreFocus
+    </label>
+    <label>
+      <input id="remove-toggle" type="checkbox" />
+      Remove origin element while open
+    </label>
+    <label>
+      Fallback target
+      <select id="fallback">
+        <option value="">none (document body)</option>
+        <option value="fallback-button">Fallback button</option>
+      </select>
+    </label>
+
+    <p>Focus the second input, then press Ctrl+K / Cmd+K or the button.</p>
+    <restore-demo-host>
+      <p>
+        <input id="one" type="text" aria-label="First input" value="one" />
+        <input id="two" type="text" aria-label="Second input" value="two" />
+        <input id="three" type="text" aria-label="Third input" value="three" />
+      </p>
+      <button id="fallback-button" type="button">Fallback button</button>
+      <button id="open" type="button">Open palette</button>
+
+      <div id="palette" role="dialog" aria-label="Command palette" hidden>
+        <input type="search" aria-label="Search commands" />
+        <button id="run" type="button">
+          Run command (moves focus to third input)
+        </button>
+        <button id="close" type="button">Close</button>
+      </div>
+    </restore-demo-host>
+    <p>Focused after close: <output id="result">(not closed yet)</output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { FocusRestoreController } from '@warlockcode/warui';
+
+      class RestoreDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('restore-demo-host', RestoreDemoHost);
+
+      const host = document.querySelector('restore-demo-host');
+      const palette = document.getElementById('palette');
+      const restoreToggle = document.getElementById('restore-toggle');
+      const removeToggle = document.getElementById('remove-toggle');
+      const result = document.getElementById('result');
+      const restore = new FocusRestoreController(host);
+      let removed;
+
+      function openPalette() {
+        if (!palette.hidden) return;
+        restore.capture(); // before the palette takes focus
+        const origin = document.activeElement;
+        palette.hidden = false;
+        palette.querySelector('input').focus({ preventScroll: true });
+        if (removeToggle.checked && origin?.id) {
+          const marker = document.createComment('origin');
+          origin.replaceWith(marker);
+          removed = { origin, marker };
+        }
+      }
+
+      function closePalette(restoreFocus = restoreToggle.checked) {
+        if (palette.hidden) return;
+        palette.hidden = true;
+        const fallback = document.getElementById(
+          document.getElementById('fallback').value,
+        );
+        restore.restore(fallback ?? undefined, { restoreFocus });
+        const active = document.activeElement;
+        result.textContent =
+          !active || active === document.body
+            ? 'document body'
+            : active.id || active.tagName;
+        if (removed) {
+          removed.marker.replaceWith(removed.origin);
+          removed = undefined;
+        }
+      }
+
+      // Keep focus on the origin input when the button is clicked with a mouse.
+      document
+        .getElementById('open')
+        .addEventListener('mousedown', (event) => event.preventDefault());
+      document.getElementById('open').addEventListener('click', openPalette);
+      document
+        .getElementById('close')
+        .addEventListener('click', () => closePalette());
+      document.getElementById('run').addEventListener('click', () => {
+        document.getElementById('three').focus();
+        closePalette(false); // close({ restoreFocus: false })
+      });
+      document.addEventListener('keydown', (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          openPalette();
+        } else if (event.key === 'Escape') closePalette();
+      });
+    </script>
+  </body>
+</html>

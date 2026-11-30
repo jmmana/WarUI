@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F11 — Focus Trap</title>
+  </head>
+  <body>
+    <h1>Focus Trap</h1>
+
+    <label>
+      <input id="trap-toggle" type="checkbox" checked />
+      trapFocus
+    </label>
+    <label>
+      <input id="modal-toggle" type="checkbox" checked />
+      modal (takes effect on next open)
+    </label>
+
+    <div id="background">
+      <a href="#background-one">Background link one</a>
+      <a href="#background-two">Background link two</a>
+      <button id="open" type="button">Open palette</button>
+    </div>
+
+    <trap-demo-host>
+      <div id="palette" role="dialog" aria-label="Command palette" hidden>
+        <input type="search" aria-label="Search commands" />
+        <button type="button" aria-pressed="false">Files</button>
+        <button type="button" aria-pressed="false">Commands</button>
+        <button id="add" type="button">Add chip</button>
+        <button type="button" tabindex="-1">Skipped by the trap</button>
+        <a href="#help">Help</a>
+        <button id="close" type="button">Close</button>
+      </div>
+    </trap-demo-host>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { FocusTrapController } from '@warlockcode/warui';
+
+      class TrapDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('trap-demo-host', TrapDemoHost);
+
+      const host = document.querySelector('trap-demo-host');
+      const palette = document.getElementById('palette');
+      const background = document.getElementById('background');
+      const opener = document.getElementById('open');
+      const trapToggle = document.getElementById('trap-toggle');
+      const modalToggle = document.getElementById('modal-toggle');
+
+      // The query runs on every Tab, so chips added later join the trap.
+      const trap = new FocusTrapController(host, () =>
+        Array.from(palette.querySelectorAll('input, button, a[href]')),
+      );
+
+      opener.addEventListener('click', () => {
+        palette.hidden = false;
+        // inert keeps screen reader virtual cursors inside the palette too.
+        background.inert = modalToggle.checked;
+        palette.setAttribute('aria-modal', String(modalToggle.checked));
+        if (trapToggle.checked) trap.activate();
+        else palette.querySelector('input').focus();
+      });
+
+      trapToggle.addEventListener('change', () => {
+        if (palette.hidden) return;
+        if (trapToggle.checked) trap.activate();
+        else trap.deactivate();
+      });
+
+      function close() {
+        trap.deactivate();
+        background.inert = false;
+        palette.hidden = true;
+        opener.focus();
+      }
+      document.getElementById('close').addEventListener('click', close);
+      palette.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+      });
+
+      let count = 0;
+      document.getElementById('add').addEventListener('click', () => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.textContent = `Chip ${++count}`;
+        document.getElementById('add').before(chip);
+      });
+      for (const chip of palette.querySelectorAll('[aria-pressed]'))
+        chip.addEventListener('click', () =>
+          chip.setAttribute(
+            'aria-pressed',
+            String(chip.getAttribute('aria-pressed') !== 'true'),
+          ),
+        );
+    </script>
+  </body>
+</html>
