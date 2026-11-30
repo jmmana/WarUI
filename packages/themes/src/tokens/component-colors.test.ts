@@ -1,0 +1,105 @@
+// @vitest-environment node
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import { expect, test } from 'vitest';
+
+const namedColors = new Set(
+  `
+aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet
+brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan
+darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
+darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey
+darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite
+forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew
+hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue
+lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon
+lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen
+linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen
+mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream
+mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod
+palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple
+rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna
+silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato
+turquoise violet wheat white whitesmoke yellow yellowgreen
+`
+    .trim()
+    .split(/\s+/),
+);
+
+function isColorLiteral(value: string): boolean {
+  if (
+    /#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})(?![\w-])|\b(?:rgba?|hsla?)\s*\(/i.test(
+      value,
+    )
+  ) {
+    return true;
+  }
+  const text = value.trim().toLowerCase();
+  if (namedColors.has(text)) return true;
+
+  // Match CSS declaration values without treating identifiers in token names as colors.
+  for (const match of text.matchAll(
+    /(?:^|[;{\n])\s*[-\w]+\s*:\s*([^;}\n]+)/g,
+  )) {
+    const words = match[1]?.match(/[a-z][\w-]*/g) ?? [];
+    if (words.some((word) => namedColors.has(word))) return true;
+  }
+  return false;
+}
+
+function sourceFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    return entry.isDirectory()
+      ? sourceFiles(path)
+      : path.endsWith('.ts')
+        ? [path]
+        : [];
+  });
+}
+
+test('component sources use theme tokens instead of color literals', () => {
+  const root = fileURLToPath(
+    new URL('../../../components/src/', import.meta.url),
+  );
+  const violations: string[] = [];
+  for (const path of sourceFiles(root)) {
+    const source = ts.createSourceFile(
+      path,
+      readFileSync(path, 'utf8'),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    function visit(node: ts.Node): void {
+      if (
+        (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) &&
+        isColorLiteral(node.text)
+      ) {
+        const { line } = source.getLineAndCharacterOfPosition(
+          node.getStart(source),
+        );
+        violations.push(`${path}:${line + 1}`);
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  expect(violations).toEqual([]);
+});
+
+test('color scanner rejects hex, functional and named colors', () => {
+  for (const sample of [
+    '#fff',
+    '#11223344',
+    'rgb(1 2 3)',
+    'hsl(0 0% 0%)',
+    'Rebeccapurple',
+    'a { border: 1px solid red; }',
+  ]) {
+    expect(isColorLiteral(sample)).toBe(true);
+  }
+  expect(isColorLiteral('color: var(--war-color-primary);')).toBe(false);
+});

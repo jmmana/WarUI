@@ -1,0 +1,63 @@
+import { themes } from './palette.js';
+
+export { themes };
+
+export const scales = {
+  'font-family': 'system-ui, sans-serif',
+  'font-size-sm': '0.875rem',
+  'font-size-md': '1rem',
+  'font-size-lg': '1.25rem',
+  'font-weight-normal': '400',
+  'font-weight-semibold': '600',
+  'line-height-normal': '1.5',
+  'space-xs': '0.25rem',
+  'space-sm': '0.5rem',
+  'space-md': '0.75rem',
+  'space-lg': '1rem',
+  'space-xl': '1.5rem',
+  'radius-sm': '0.25rem',
+  'radius-md': '0.5rem',
+  'radius-lg': '0.75rem',
+  'border-width': '1px',
+  'focus-width': '2px',
+  'elevation-none': 'none',
+  'elevation-sm': '0 1px 3px var(--war-color-border)',
+  'elevation-md': '0 2px 8px var(--war-color-border)',
+  'duration-fast': '120ms',
+  'duration-normal': '200ms',
+  'duration-slow': '320ms',
+  'easing-standard': 'ease-in-out',
+  'easing-enter': 'ease-out',
+  'z-base': '0',
+  'z-dropdown': '100',
+  'z-overlay': '200',
+  'z-dialog': '300',
+  'z-toast': '400',
+} as const;
+
+export const densities = {
+  compact: {
+    'control-block-size': '1.75rem',
+    'control-padding-inline': '0.5rem',
+  },
+  normal: {
+    'control-block-size': '2.25rem',
+    'control-padding-inline': '0.75rem',
+  },
+  comfortable: {
+    'control-block-size': '2.75rem',
+    'control-padding-inline': '1rem',
+  },
+} as const;
+
+export type TokenName =
+  | `color-${keyof typeof themes.light}`
+  | keyof typeof scales
+  | keyof typeof densities.normal;
+
+/** Returns a CSS reference for a WarUI design token. */
+export function cssVar<Name extends TokenName>(
+  name: Name,
+): `var(--war-${Name})` {
+  return `var(--war-${name})`;
+}
