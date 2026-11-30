@@ -1,0 +1,23 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/components"
+    },
+    {
+      "path": "./packages/themes"
+    },
+    {
+      "path": "./packages/react"
+    },
+    {
+      "path": "./packages/angular"
+    },
+    {
+      "path": "./packages/vue"
+    }
+  ]
+}

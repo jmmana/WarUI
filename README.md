@@ -105,6 +105,21 @@ Our planned website, **ui.warlockcode.com**, will offer a searchable component g
 
 Star the repository if the vision interests you. Open an issue for requirements, architecture proposals or documented defects; share constructive feedback on existing issues. Read [AGENTS.md](AGENTS.md) before contributing or using coding agents. No product code before architecture and readiness approval.
 
+## Developing WarUI
+
+Use Node.js 22 and the exact pnpm version specified in the root `package.json`.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run lint
+pnpm run typecheck
+pnpm run test
+pnpm run build
+pnpm run format
+sh scripts/warcodex-verify.sh
+pnpm -r exec pnpm pack --dry-run
+```
+
 ## Contributors
 
 - [Juan Manuel (@jmmana)](https://github.com/jmmana) — repository owner.
