@@ -1,25 +1,12 @@
 import { type ReactiveController } from 'lit';
 import { type ControllerHost } from './focus-utils.js';
+import { isApplePlatform, parseShortcut } from './platform.js';
 
 type ShortcutAction = (event: KeyboardEvent) => void;
 
-function normalize(parts: readonly string[], apple: boolean): string {
-  const key = parts.at(-1)?.trim();
-  if (!key) throw new TypeError('Shortcut requires a key');
-  const aliases: Record<string, string> = {
-    mod: apple ? 'meta' : 'ctrl',
-    control: 'ctrl',
-    cmd: 'meta',
-    option: 'alt',
-  };
-  const flags = parts.slice(0, -1).map((flag) => {
-    const lower = flag.trim().toLowerCase();
-    const resolved = aliases[lower] ?? lower;
-    if (!['alt', 'ctrl', 'meta', 'shift'].includes(resolved))
-      throw new TypeError(`Unknown modifier: ${flag}`);
-    return resolved;
-  });
-  return [...new Set(flags)].sort().concat(key.toLowerCase()).join('+');
+function normalize(shortcut: string, apple: boolean): string {
+  const { modifiers, key } = parseShortcut(shortcut, apple);
+  return [...modifiers, key].join('+');
 }
 
 /** Adds declarative keyboard shortcuts scoped to a Lit host. */
@@ -35,9 +22,9 @@ export class KeyboardShortcutController implements ReactiveController {
       options.platform ??
       host.ownerDocument.defaultView?.navigator.platform ??
       '';
-    const apple = /mac|iphone|ipad|ipod/i.test(platform);
+    const apple = isApplePlatform(platform);
     for (const [shortcut, action] of Object.entries(bindings)) {
-      const key = normalize(shortcut.split('+'), apple);
+      const key = normalize(shortcut, apple);
       if (this.bindings.has(key)) {
         if (options.development)
           console.warn(`Duplicate WarUI keyboard shortcut: ${shortcut}`);

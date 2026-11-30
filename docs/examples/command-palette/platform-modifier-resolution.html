@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F05 — Platform-Aware Modifier Resolution</title>
+  </head>
+  <body>
+    <h1>Platform-Aware Modifier Resolution</h1>
+
+    <label>
+      Simulated platform
+      <select id="platform">
+        <option value="auto">auto</option>
+        <option value="mac">mac</option>
+        <option value="windows">windows</option>
+        <option value="linux">linux</option>
+      </select>
+    </label>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Configured</th>
+          <th>Rendered label</th>
+          <th>aria-keyshortcuts</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p>Resolved platform: <output id="resolved"></output></p>
+
+    <script type="module">
+      import {
+        ariaKeyShortcuts,
+        formatShortcut,
+        resolvePlatform,
+      } from '@warlockcode/warui';
+
+      const shortcuts = ['Mod+K', 'Mod+Shift+P', 'Escape'];
+      const select = document.getElementById('platform');
+      const rows = document.getElementById('rows');
+
+      function render() {
+        const platform = resolvePlatform(select.value, window);
+        document.getElementById('resolved').textContent = platform;
+        rows.replaceChildren(
+          ...shortcuts.map((shortcut) => {
+            const row = document.createElement('tr');
+            for (const text of [
+              shortcut,
+              formatShortcut(shortcut, platform),
+              ariaKeyShortcuts(shortcut, platform),
+            ]) {
+              const cell = document.createElement('td');
+              cell.textContent = text;
+              row.append(cell);
+            }
+            return row;
+          }),
+        );
+      }
+      select.addEventListener('change', render);
+      render();
+    </script>
+  </body>
+</html>

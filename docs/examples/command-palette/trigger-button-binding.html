@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F04 — Trigger Button Binding</title>
+  </head>
+  <body>
+    <h1>Trigger Button Binding</h1>
+
+    <label>
+      Trigger behaviour
+      <select id="behavior">
+        <option value="open">open</option>
+        <option value="toggle">toggle</option>
+      </select>
+    </label>
+    <label>
+      <input id="hint-toggle" type="checkbox" checked />
+      Show shortcut hint inside trigger
+    </label>
+
+    <trigger-demo-host>
+      <header>
+        <button id="pill" type="button">
+          Search…
+          <kbd class="hint" aria-hidden="true"></kbd>
+        </button>
+        <button id="icon" type="button" aria-label="Open command palette">
+          🔍
+        </button>
+      </header>
+      <dialog id="palette" aria-label="Command palette">
+        <input type="search" aria-label="Search commands" />
+        <button id="close" type="button">Close</button>
+      </dialog>
+    </trigger-demo-host>
+
+    <p>pill aria-expanded: <output id="pill-state"></output></p>
+    <p>icon aria-expanded: <output id="icon-state"></output></p>
+    <p>Shortcut: <span id="shortcut-text"></span></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import {
+        TriggerController,
+        ariaKeyShortcuts,
+        formatShortcut,
+        resolvePlatform,
+      } from '@warlockcode/warui';
+
+      class TriggerDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('trigger-demo-host', TriggerDemoHost);
+
+      const host = document.querySelector('trigger-demo-host');
+      const dialog = document.getElementById('palette');
+      const platform = resolvePlatform();
+      let behavior = 'open';
+
+      const triggers = new TriggerController(host, {
+        isOpen: () => dialog.open,
+        open: () => {
+          dialog.showModal();
+          triggers.sync();
+          report();
+        },
+        close: () => dialog.close(),
+        controls: () => dialog.id,
+        behavior: () => behavior,
+        keyShortcuts: () => ariaKeyShortcuts('Mod+K', platform),
+      });
+      triggers.registerTrigger(document.getElementById('pill'));
+      triggers.registerTrigger(document.getElementById('icon'));
+
+      function report() {
+        for (const id of ['pill', 'icon'])
+          document.getElementById(`${id}-state`).textContent =
+            document.getElementById(id).getAttribute('aria-expanded');
+      }
+
+      dialog.addEventListener('close', () => {
+        triggers.sync();
+        triggers.focusTrigger();
+        report();
+      });
+      document
+        .getElementById('close')
+        .addEventListener('click', () => dialog.close());
+
+      const label = formatShortcut('Mod+K', platform);
+      document.getElementById('shortcut-text').textContent = label;
+      const hint = document.querySelector('.hint');
+      hint.textContent = label;
+      document
+        .getElementById('hint-toggle')
+        .addEventListener('change', (event) => {
+          hint.hidden = !event.target.checked;
+        });
+      document.getElementById('behavior').addEventListener('change', (event) => {
+        behavior = event.target.value;
+      });
+      report();
+    </script>
+  </body>
+</html>
