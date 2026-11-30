@@ -30,6 +30,14 @@ export {
   type RowModelStage,
 } from './grid/pipeline.js';
 export { DuplicateRowIdError, type RowNode } from './grid/identity.js';
+export {
+  computeWindow,
+  type RemoteSource,
+  type RemoteWindowFailed,
+  type RemoteWindowLoaded,
+  type WindowRequest,
+  type WindowResult,
+} from './grid/remote.js';
 export type {
   GridEventMap,
   GridListener,

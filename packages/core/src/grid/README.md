@@ -170,3 +170,27 @@ scroll reset immediately. The previous rows stay until the new source responds.
 then update, then add). Update and remove need `getRowId`. A duplicate ID
 rejects the whole transaction. Renderers should set `aria-busy` while
 `loading` is true and announce state changes in a polite live region.
+
+## Remote data source
+
+Set `rowModel: 'remote'` and `remoteSource: { fetchWindow }` to let the grid
+ask a backend for rows by index range instead of holding the dataset. Pass
+`rows: []`. `fetchWindow({ startIndex, endIndex, requestId, signal })` receives
+integer indices, inclusive start and exclusive end with `endIndex > startIndex`,
+and returns `{ rows, totalCount? }` synchronously or as a promise. Rows land at
+`startIndex + position`.
+
+`requestWindow(start, end)` fetches only the contiguous runs that are neither
+cached nor already in flight. `computeWindow(first, last, buffer, total?)`
+builds a window from the visible range plus a buffer. Read rows with
+`getRemoteRow(index)`, the total with `getRemoteRowCount()` and the pending
+state with `isRemoteLoading()`. `resetRemote()` clears the cache, aborts the
+request signals and ignores late responses.
+
+A result shorter than requested without `totalCount` marks the end of data.
+Extra rows are ignored with a development warning. A rejection or synchronous
+throw never escapes: it emits `remoteWindowFailed` with `{ requestId,
+startIndex, endIndex, error }`. Success emits `remoteWindowLoaded` with
+`{ requestId, startIndex, endIndex, rowCount, totalCount? }`. Renderers should
+set `aria-busy` while the first window loads and announce an empty dataset
+(`totalCount` 0) through a polite live region.

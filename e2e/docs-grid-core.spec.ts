@@ -272,3 +272,27 @@ test('switches data sources, pages on demand and offers retry on errors', async 
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(status).toHaveText('Loaded 50 of 500 rows');
 });
+
+test('loads only unloaded windows from a remote source', async ({ page }) => {
+  await page.goto('/components/grid/GRID-A04-F01/');
+  const log = page.getByRole('log', { name: 'Request log' });
+  const grid = page.getByRole('grid', { name: 'Orders' });
+  await expect(
+    grid.getByRole('gridcell', { name: 'Customer 1', exact: true }),
+  ).toBeVisible();
+  await expect(grid).toHaveAttribute('aria-busy', 'false');
+  await expect(log.getByRole('listitem')).toHaveCount(1);
+  await expect(log).toContainText('startIndex 0, endIndex 20');
+  await page.getByRole('button', { name: 'Scroll down 10 rows' }).click();
+  await expect(log.getByRole('listitem')).toHaveCount(2);
+  await expect(log).toContainText('startIndex 20, endIndex 30');
+  await page.getByRole('button', { name: 'Jump to index 50,000' }).click();
+  await expect(log.getByRole('listitem')).toHaveCount(3);
+  await expect(log).toContainText('startIndex 49990, endIndex 50020');
+  await expect(
+    grid.getByRole('gridcell', { name: 'Customer 50001', exact: true }),
+  ).toBeVisible();
+  await page.getByLabel('Dataset size').selectOption('1000');
+  await expect(log.getByRole('listitem')).toHaveCount(1);
+  await expect(log).toContainText('startIndex 0, endIndex 20');
+});

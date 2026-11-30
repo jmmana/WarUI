@@ -56,6 +56,7 @@ import { type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
+import { type RemoteSource } from './remote.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
 import { type CommandLogOptions, type GridCommandBatch } from './command-log.js';
@@ -75,6 +76,9 @@ export interface GridOptions<TRow extends object> {
     readonly batching?: GridBatching;
     readonly commandLog?: boolean | CommandLogOptions;
     readonly pipeline?: GridPipeline<TRow>;
+    /** \`remote\` loads rows by index window from \`remoteSource\`. Defaults to \`local\`. */
+    readonly rowModel?: 'local' | 'remote';
+    readonly remoteSource?: RemoteSource<TRow>;
     readonly getRowId?: (row: TRow, index: number) => string | number | bigint | boolean;
     /** Receives configuration warnings outside strict mode. */
     readonly onWarning?: (message: string) => void;
@@ -136,6 +140,14 @@ export interface GridApi<TRow extends object> {
     /** Applies add, update and remove changes. Requires a client data source. */
     applyTransaction(transaction: DataTransaction<TRow>): void;
     getDataState(): GridDataState;
+    /** Loads the missing rows of [startIndex, endIndex) from the remote source. */
+    requestWindow(startIndex: number, endIndex: number): void;
+    getRemoteRow(index: number): TRow | undefined;
+    /** Known total of the remote dataset, or undefined until the source reports it. */
+    getRemoteRowCount(): number | undefined;
+    isRemoteLoading(): boolean;
+    /** Discards cached remote rows and ignores in-flight responses. */
+    resetRemote(): void;
     select<T>(selector: (snapshot: GridState<TRow>) => T): T;
     subscribe<T>(selector: (snapshot: GridState<TRow>) => T, listener: (current: T, previous: T) => void, options?: SubscribeOptions<T>): Unsubscribe;
     attachRenderer(renderer: RendererAdapter): Promise<void>;
@@ -212,6 +224,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded } from './remote.js';
 type LifecycleEvents = {
     [Phase in Exclude<GridLifecyclePhase, 'created'> as \`lifecycle:\${Phase}\`]: {
         readonly phase: Phase;
@@ -248,6 +261,8 @@ export interface GridEventMap extends LifecycleEvents {
         readonly requestId: number;
         readonly error: unknown;
     };
+    remoteWindowLoaded: RemoteWindowLoaded;
+    remoteWindowFailed: RemoteWindowFailed;
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -291,6 +306,43 @@ export interface GridPipeline<TRow extends object> extends GridPipelineDescripto
     readonly groupBy?: (row: TRow) => string;
 }
 export type GridRowModel<TRow extends object> = Readonly<Record<RowModelStage, readonly TRow[]>>;",
+  "remote.d.ts": "/** A request for the half-open row range [startIndex, endIndex). */
+export interface WindowRequest {
+    readonly requestId: number;
+    /** Inclusive start index. */
+    readonly startIndex: number;
+    /** Exclusive end index. Always greater than startIndex. */
+    readonly endIndex: number;
+    /** Aborted when the grid is reset or disposed. */
+    readonly signal: AbortSignal;
+}
+export interface WindowResult<TRow extends object> {
+    /** Rows for startIndex, startIndex + 1, and so on. */
+    readonly rows: readonly TRow[];
+    readonly totalCount?: number;
+}
+export interface RemoteSource<TRow extends object> {
+    fetchWindow(request: WindowRequest): WindowResult<TRow> | PromiseLike<WindowResult<TRow>>;
+}
+export interface RemoteWindowLoaded {
+    readonly requestId: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    /** Number of rows stored, after ignoring over-delivered rows. */
+    readonly rowCount: number;
+    readonly totalCount?: number;
+}
+export interface RemoteWindowFailed {
+    readonly requestId: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    readonly error: unknown;
+}
+/** Computes the window for a visible index range plus a buffer on both sides. */
+export declare function computeWindow(firstVisible: number, lastVisible: number, buffer: number, totalCount?: number): {
+    startIndex: number;
+    endIndex: number;
+};",
   "renderer.d.ts": "import type { GridSort } from './state.js';
 export type RenderCellValue = string | number | boolean | null;
 export interface RenderFrame {
