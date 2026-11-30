@@ -68,3 +68,18 @@ export {
   type DocumentDescriptor,
   type PaneKind,
 } from './dock/document-area.js';
+export {
+  createDockModel,
+  MIN_SIZE,
+  normalizeLayout,
+  normalizeSizes,
+  resizeDividerByKey,
+  SIZE_TOLERANCE,
+  type DockLayout,
+  type DockModel,
+  type DockModelEventMap,
+  type DockModelOptions,
+  type LayoutChangeEvent,
+  type LayoutChangeReason,
+  type LayoutWarning,
+} from './dock/layout.js';
