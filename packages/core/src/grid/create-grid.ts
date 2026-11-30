@@ -29,6 +29,7 @@ import {
 } from './lifecycle.js';
 
 import { VERSION } from '../version.js';
+import { createRemote, type RemoteSource } from './remote.js';
 import {
   createGridCapabilities,
   type CapabilityProvider,
@@ -75,6 +76,9 @@ export interface GridOptions<TRow extends object> {
   readonly batching?: GridBatching;
   readonly commandLog?: boolean | CommandLogOptions;
   readonly pipeline?: GridPipeline<TRow>;
+  /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
+  readonly rowModel?: 'local' | 'remote';
+  readonly remoteSource?: RemoteSource<TRow>;
   readonly getRowId?: (
     row: TRow,
     index: number,
@@ -158,6 +162,14 @@ export interface GridApi<TRow extends object> {
   /** Applies add, update and remove changes. Requires a client data source. */
   applyTransaction(transaction: DataTransaction<TRow>): void;
   getDataState(): GridDataState;
+  /** Loads the missing rows of [startIndex, endIndex) from the remote source. */
+  requestWindow(startIndex: number, endIndex: number): void;
+  getRemoteRow(index: number): TRow | undefined;
+  /** Known total of the remote dataset, or undefined until the source reports it. */
+  getRemoteRowCount(): number | undefined;
+  isRemoteLoading(): boolean;
+  /** Discards cached remote rows and ignores in-flight responses. */
+  resetRemote(): void;
   select<T>(selector: (snapshot: GridState<TRow>) => T): T;
   subscribe<T>(
     selector: (snapshot: GridState<TRow>) => T,
@@ -261,6 +273,38 @@ export function createGrid<TRow extends object>(
     options.commandLog.maxBatches !== undefined
   )
     validateLogLimit(options.commandLog.maxBatches);
+  if (
+    options.rowModel !== undefined &&
+    options.rowModel !== 'local' &&
+    options.rowModel !== 'remote'
+  )
+    throw new GridConfigError('rowModel', 'expected "local" or "remote"');
+  if (
+    options.rowModel === 'remote' &&
+    typeof options.remoteSource?.fetchWindow !== 'function'
+  )
+    throw new GridConfigError(
+      'remoteSource',
+      'expected an object with a fetchWindow function',
+    );
+  const remote =
+    options.rowModel === 'remote' && options.remoteSource
+      ? createRemote<TRow>(options.remoteSource, {
+          loaded: (payload) => events.emit('remoteWindowLoaded', payload),
+          failed: (payload) => events.emit('remoteWindowFailed', payload),
+          warn: (message) => {
+            if (development) warn(message);
+          },
+        })
+      : undefined;
+  const needRemote = () => {
+    if (!remote)
+      throw new GridConfigError(
+        'rowModel',
+        'the remote row model is not enabled',
+      );
+    return remote;
+  };
   const getRowId = options.getRowId;
   let warned = false;
   const index = (next: readonly TRow[]) => {
@@ -900,6 +944,37 @@ export function createGrid<TRow extends object>(
       active();
       return { ...dataState };
     },
+    requestWindow(startIndex, endIndex) {
+      active();
+      const source = needRemote();
+      if (
+        !Number.isSafeInteger(startIndex) ||
+        startIndex < 0 ||
+        !Number.isSafeInteger(endIndex) ||
+        endIndex <= startIndex
+      )
+        throw new GridConfigError(
+          'remoteWindow',
+          'expected integer startIndex >= 0 and endIndex > startIndex',
+        );
+      source.request(startIndex, endIndex);
+    },
+    getRemoteRow(index) {
+      active();
+      return needRemote().getRow(index);
+    },
+    getRemoteRowCount() {
+      active();
+      return needRemote().total();
+    },
+    isRemoteLoading() {
+      active();
+      return needRemote().loading();
+    },
+    resetRemote() {
+      active();
+      needRemote().reset();
+    },
     select: (selector) => selector(active()),
     subscribe: (selector, listener, config = {}) =>
       store.subscribe(selector, listener, config, active()),
@@ -946,6 +1021,7 @@ export function createGrid<TRow extends object>(
         capabilities.clear();
         commandLog.clear();
         columnLookup.clear();
+        remote?.reset();
         pipeline.clear();
         events.clear();
         renderers.clear();

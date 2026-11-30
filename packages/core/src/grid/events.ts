@@ -1,6 +1,7 @@
 import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded } from './remote.js';
 
 type LifecycleEvents = {
   [Phase in Exclude<GridLifecyclePhase, 'created'> as `lifecycle:${Phase}`]: {
@@ -23,6 +24,8 @@ export interface GridEventMap extends LifecycleEvents {
     readonly hasMore: boolean;
   };
   'data:error': { readonly requestId: number; readonly error: unknown };
+  remoteWindowLoaded: RemoteWindowLoaded;
+  remoteWindowFailed: RemoteWindowFailed;
 }
 
 export interface ListenerOptions {
