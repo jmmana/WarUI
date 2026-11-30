@@ -74,6 +74,14 @@ export interface AsyncMessages {
   results: (count: number) => string;
 }
 
+/** The network is unavailable and nothing was cached for the query. */
+export class OfflineError extends Error {
+  constructor() {
+    super('The network is unavailable.');
+    this.name = 'OfflineError';
+  }
+}
+
 /** The request exceeded `timeoutMs`. */
 export class RequestTimeoutError extends Error {
   constructor(readonly timeoutMs: number) {
@@ -111,6 +119,20 @@ export interface AsyncSourceOptions<T> {
   timeoutMs?: number;
   /** Automatic retries with exponential backoff. Manual `retry()` is separate. */
   retry?: RetryOptions;
+  /** Show the last known results for a query while it is fetched again. */
+  staleWhileRevalidate?: boolean;
+  /**
+   * Narrows already loaded results locally when the new query extends the previous one and the
+   * previous results were complete (no more pages). Skips the request.
+   */
+  refine?: (items: readonly T[], query: string) => readonly T[];
+  /** Reports whether the network is unavailable. Defaults to `navigator.onLine === false`. */
+  isOffline?: () => boolean;
+  /**
+   * Adapts the debounce to the observed latency: `factor` times the average latency, kept
+   * between `minMs` and `maxMs`. Starts at `debounceMs`.
+   */
+  adaptiveDebounce?: { minMs: number; maxMs: number; factor?: number };
   /** Reuse the in-flight request when the same query is asked again. Default `true`. */
   dedupe?: boolean;
   /** Texts for screen-reader announcements. */
@@ -196,6 +218,15 @@ export class AsyncSource<T> {
   private indicatorTimer: ReturnType<typeof setTimeout> | undefined;
   private inflightKey: string | undefined;
   private lastAnnouncement = '';
+  private readonly staleStore = new LruCache<CachedPage<T>>({
+    maxEntries: 100,
+  });
+  private revalidatingNow = false;
+  private offlineFallbackNow = false;
+  private lastComplete: { query: string; items: readonly T[] } | undefined;
+  private latencyAverage: number | undefined;
+  private startedAt = 0;
+  private readonly prefetching = new Set<string>();
 
   constructor(options: AsyncSourceOptions<T>) {
     this.options = options;
@@ -258,6 +289,44 @@ export class AsyncSource<T> {
   /** A streamed or subscribed source has not finished yet (`partialLoading`). */
   get partialLoading(): boolean {
     return this.streaming;
+  }
+
+  /** Results shown are from an earlier request while a fresh one is in flight. */
+  get revalidating(): boolean {
+    return this.revalidatingNow;
+  }
+
+  /** The results come from the cache because the network is unavailable. */
+  get offlineFallback(): boolean {
+    return this.offlineFallbackNow;
+  }
+
+  /** The debounce currently in effect (changes when `adaptiveDebounce` is set). */
+  get effectiveDebounceMs(): number {
+    const base = Math.max(0, this.options.debounceMs ?? 250);
+    const adaptive = this.options.adaptiveDebounce;
+    if (!adaptive || this.latencyAverage === undefined) return base;
+    const wanted = this.latencyAverage * (adaptive.factor ?? 0.5);
+    return Math.min(adaptive.maxMs, Math.max(adaptive.minMs, wanted));
+  }
+
+  /** Fetches a query into the cache without touching the visible state. Needs `cache`. */
+  prefetch(text: string): void {
+    const query = text.trim();
+    const key = query.toLowerCase();
+    if (!this.store || this.store.get(key) || this.prefetching.has(key)) return;
+    this.prefetching.add(key);
+    const controller = new AbortController();
+    const context = this.context(query, controller.signal, 'focus');
+    void this.call(context)
+      .then(
+        (value) => {
+          const page = this.toPage(value);
+          if (page) this.store?.set(key, page);
+        },
+        () => undefined,
+      )
+      .finally(() => this.prefetching.delete(key));
   }
 
   /** The loading indicator should be visible: loading for longer than `loadingDelayMs`. */
@@ -493,7 +562,7 @@ export class AsyncSource<T> {
       this.setState('short');
       return;
     }
-    const interval = Math.max(0, this.options.debounceMs ?? 250);
+    const interval = this.effectiveDebounceMs;
     this.pendingReason = reason;
     if (immediate || interval <= 0) {
       this.lastRunAt = Date.now();
@@ -549,7 +618,7 @@ export class AsyncSource<T> {
       !bypassCache &&
       this.options.dedupe !== false &&
       this.inflightKey === key &&
-      this.currentState === 'loading' &&
+      (this.currentState === 'loading' || this.revalidatingNow) &&
       this.controller
     ) {
       return;
@@ -560,10 +629,29 @@ export class AsyncSource<T> {
     const id = ++this.requestId;
     const context = this.context(query, controller.signal, reason);
     this.inflightKey = key;
+    this.offlineFallbackNow = false;
+    this.startedAt = Date.now();
+    const complete = this.lastComplete;
+    if (
+      !bypassCache &&
+      this.options.refine &&
+      complete &&
+      query !== '' &&
+      query.toLowerCase().startsWith(complete.query.toLowerCase()) &&
+      query.length > complete.query.length
+    ) {
+      this.inflightKey = undefined;
+      this.resetPaging();
+      this.replaceResults(this.options.refine(complete.items, query));
+      this.currentError = undefined;
+      this.setState(this.currentResults.length > 0 ? 'ready' : 'empty');
+      return;
+    }
     this.resetPaging();
     if (this.store && !bypassCache) {
       const hit = this.store.get(key);
       if (hit) {
+        this.offlineFallbackNow = this.isOffline();
         this.replaceResults(hit.items);
         this.applyPaging(hit);
         this.currentError = undefined;
@@ -572,7 +660,30 @@ export class AsyncSource<T> {
       }
     }
     this.currentError = undefined;
-    this.setState('loading');
+    if (this.isOffline()) {
+      this.inflightKey = undefined;
+      const saved = this.store?.get(key) ?? this.staleStore.get(key);
+      if (saved) {
+        this.offlineFallbackNow = true;
+        this.replaceResults(saved.items);
+        this.applyPaging(saved);
+        this.setState(saved.items.length > 0 ? 'ready' : 'empty');
+      } else {
+        this.fail(id, query, new OfflineError());
+      }
+      return;
+    }
+    const stale = this.options.staleWhileRevalidate
+      ? this.staleStore.get(key)
+      : undefined;
+    if (stale) {
+      this.revalidatingNow = true;
+      this.replaceResults(stale.items);
+      this.applyPaging(stale);
+      this.setState(stale.items.length > 0 ? 'ready' : 'empty');
+    } else {
+      this.setState('loading');
+    }
     this.options.onRequestStart?.({ query });
     this.call(context).then(
       (value) => {
@@ -592,7 +703,13 @@ export class AsyncSource<T> {
             return;
           }
           this.inflightKey = undefined;
+          this.revalidatingNow = false;
           this.store?.set(key, page);
+          this.staleStore.set(key, page);
+          this.recordLatency();
+          this.lastComplete = page.nextCursor
+            ? undefined
+            : { query, items: page.items };
           this.options.onRequestEnd?.({ query, ok: true });
           this.replaceResults(page.items);
           this.applyPaging(page);
@@ -750,6 +867,7 @@ export class AsyncSource<T> {
   private fail(id: number, query: string, error: unknown): void {
     if (id !== this.requestId) return;
     this.inflightKey = undefined;
+    this.revalidatingNow = false;
     this.currentError = error;
     this.options.onRequestEnd?.({ query, ok: false });
     this.options.onRequestError?.({ query, error });
@@ -761,10 +879,25 @@ export class AsyncSource<T> {
     this.controller?.abort();
     this.controller = undefined;
     this.inflightKey = undefined;
+    this.revalidatingNow = false;
     const teardown = this.teardown;
     this.teardown = undefined;
     teardown?.();
     this.streaming = false;
+  }
+
+  private isOffline(): boolean {
+    if (this.options.isOffline) return this.options.isOffline();
+    const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
+    return nav?.onLine === false;
+  }
+
+  private recordLatency(): void {
+    const latency = Date.now() - this.startedAt;
+    this.latencyAverage =
+      this.latencyAverage === undefined
+        ? latency
+        : (this.latencyAverage + latency) / 2;
   }
 
   private clearTimer(): void {
