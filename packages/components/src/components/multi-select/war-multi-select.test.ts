@@ -1,0 +1,210 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WarMultiSelect } from './war-multi-select.js';
+
+const countries = ['Austria', 'Belgium', 'Brazil', 'Canada', 'Chile'];
+
+async function create(
+  setup: (el: WarMultiSelect) => void = () => undefined,
+): Promise<WarMultiSelect> {
+  const el = new WarMultiSelect();
+  el.options = countries;
+  setup(el);
+  document.body.append(el);
+  await el.updateComplete;
+  return el;
+}
+
+const input = (el: WarMultiSelect): HTMLInputElement => {
+  const node = el.shadowRoot?.querySelector<HTMLInputElement>('[part=input]');
+  if (!node) throw new Error('no input');
+  return node;
+};
+const options = (el: WarMultiSelect): HTMLElement[] => [
+  ...(el.shadowRoot?.querySelectorAll<HTMLElement>('[role=option]') ?? []),
+];
+const chips = (el: WarMultiSelect): string[] =>
+  [...(el.shadowRoot?.querySelectorAll('[part=chip-label]') ?? [])].map((c) =>
+    c.textContent.trim(),
+  );
+
+async function press(el: WarMultiSelect, key: string): Promise<void> {
+  input(el).dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+  );
+  await el.updateComplete;
+}
+
+async function type(el: WarMultiSelect, text: string): Promise<void> {
+  const field = input(el);
+  field.value = text;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  await el.updateComplete;
+}
+
+afterEach(() => document.body.replaceChildren());
+
+describe('war-multi-select', () => {
+  it('renders a combobox with a multiselectable listbox', async () => {
+    const el = await create();
+    expect(input(el).getAttribute('role')).toBe('combobox');
+    expect(input(el).getAttribute('aria-expanded')).toBe('false');
+    const list = el.shadowRoot?.querySelector('[role=listbox]');
+    expect(list?.getAttribute('aria-multiselectable')).toBe('true');
+  });
+
+  it('opens on click and lists all options', async () => {
+    const el = await create();
+    input(el).click();
+    await el.updateComplete;
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+    expect(options(el)).toHaveLength(5);
+  });
+
+  it('adds several values with clicks and shows chips', async () => {
+    const el = await create();
+    input(el).click();
+    await el.updateComplete;
+    options(el)[0]?.click();
+    await el.updateComplete;
+    options(el)[3]?.click();
+    await el.updateComplete;
+    expect(el.selectedValues).toEqual(['Austria', 'Canada']);
+    expect(chips(el)).toEqual(['Austria', 'Canada']);
+    expect(options(el)[0]?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('toggles a value off when it is clicked again', async () => {
+    const el = await create((e) => {
+      e.value = ['Brazil'];
+    });
+    input(el).click();
+    await el.updateComplete;
+    options(el)[2]?.click();
+    await el.updateComplete;
+    expect(el.selectedValues).toEqual([]);
+  });
+
+  it('filters while typing', async () => {
+    const el = await create();
+    await type(el, 'br');
+    expect(options(el).map((o) => o.textContent.trim())).toEqual(['Brazil']);
+  });
+
+  it('shows the no-results row', async () => {
+    const el = await create();
+    await type(el, 'zzz');
+    expect(el.shadowRoot?.querySelector('[part=empty]')?.textContent).toContain(
+      'No results',
+    );
+  });
+
+  it('selects with the keyboard and keeps the list open', async () => {
+    const el = await create();
+    await press(el, 'ArrowDown');
+    expect(input(el).getAttribute('aria-activedescendant')).not.toBeNull();
+    await press(el, 'Enter');
+    expect(el.selectedValues).toEqual(['Austria']);
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('closes with Escape', async () => {
+    const el = await create();
+    await press(el, 'ArrowDown');
+    await press(el, 'Escape');
+    expect(input(el).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('removes the last chip with Backspace on empty input', async () => {
+    const el = await create((e) => {
+      e.value = ['Austria', 'Chile'];
+    });
+    await press(el, 'Backspace');
+    expect(el.selectedValues).toEqual(['Austria']);
+  });
+
+  it('removes a chip with its button', async () => {
+    const el = await create((e) => {
+      e.value = ['Austria', 'Chile'];
+    });
+    el.shadowRoot?.querySelector<HTMLElement>('[part=chip-remove]')?.click();
+    await el.updateComplete;
+    expect(el.selectedValues).toEqual(['Chile']);
+  });
+
+  it('respects max-selected and emits war-limit', async () => {
+    const limit = vi.fn();
+    const el = await create((e) => {
+      e.maxSelected = 1;
+    });
+    el.addEventListener('war-limit', limit);
+    el.select('Austria');
+    el.select('Chile');
+    expect(el.selectedValues).toEqual(['Austria']);
+    expect(limit).toHaveBeenCalledTimes(1);
+  });
+
+  it('emits war-change with added and removed values', async () => {
+    const changes: unknown[] = [];
+    const el = await create();
+    el.addEventListener('war-change', (e) =>
+      changes.push((e as CustomEvent).detail),
+    );
+    el.select('Brazil');
+    el.deselect('Brazil');
+    expect(changes).toHaveLength(2);
+    expect(changes[0]).toMatchObject({
+      value: ['Brazil'],
+      added: ['Brazil'],
+      removed: [],
+    });
+    expect(changes[1]).toMatchObject({ value: [], removed: ['Brazil'] });
+  });
+
+  it('hides selected options when hide-selected is set', async () => {
+    const el = await create((e) => {
+      e.hideSelected = true;
+      e.value = ['Austria'];
+    });
+    input(el).click();
+    await el.updateComplete;
+    expect(options(el)).toHaveLength(4);
+  });
+
+  it('supports object options', async () => {
+    const el = await create((e) => {
+      e.options = [
+        { id: 1, name: 'One' },
+        { id: 2, name: 'Two' },
+      ];
+      e.textField = 'name';
+      e.valueField = 'id';
+      e.value = [2];
+    });
+    expect(chips(el)).toEqual(['Two']);
+  });
+
+  it('does not change when disabled or readonly', async () => {
+    const el = await create((e) => {
+      e.readonly = true;
+      e.value = ['Austria'];
+    });
+    input(el).click();
+    await el.updateComplete;
+    expect(input(el).getAttribute('aria-expanded')).toBe('false');
+    expect(el.shadowRoot?.querySelector('[part=chip-remove]')).toBeNull();
+  });
+
+  it('clears and resets', async () => {
+    const el = await create((e) => {
+      e.value = ['Austria', 'Chile'];
+    });
+    expect(el.clear()).toBe(true);
+    expect(el.selectedValues).toEqual([]);
+    el.formResetCallback();
+    expect(el.selectedValues).toEqual(['Austria', 'Chile']);
+  });
+
+  it('is registered', () => {
+    expect(customElements.get('war-multi-select')).toBe(WarMultiSelect);
+  });
+});
