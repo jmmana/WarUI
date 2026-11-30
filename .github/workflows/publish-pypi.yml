@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'jmmana/warui' && github.ref == 'refs/heads/main'
+    if: github.repository == 'jmmana/warui' && github.ref == 'refs/heads/main' && vars.WARUI_PYPI_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
