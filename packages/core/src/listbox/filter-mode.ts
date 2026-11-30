@@ -1,4 +1,5 @@
 import type { OptionItem, OptionModel } from './options.js';
+import { normalizeText } from './text-normalizer.js';
 
 /** `client`: the control filters the loaded items. `server`: the source already did. */
 export type FilterMode = 'client' | 'server';
@@ -16,13 +17,14 @@ export interface TextFoldOptions {
   ignoreDiacritics?: boolean;
 }
 
-/** Normalizes text for matching: NFC, optional diacritic folding (NFD), optional lower-casing. */
+/** Normalizes text for matching: NFC, optional diacritic folding (NFD), optional case folding. */
 export function foldText(text: string, options: TextFoldOptions = {}): string {
-  let result = options.ignoreDiacritics
-    ? text.normalize('NFD').replace(/\p{M}+/gu, '')
-    : text.normalize('NFC');
-  if (options.ignoreCase !== false) result = result.toLowerCase();
-  return result;
+  return normalizeText(text, {
+    caseSensitive: options.ignoreCase === false,
+    ignoreDiacritics: options.ignoreDiacritics === true,
+    trim: false,
+    collapseWhitespace: false,
+  }).text;
 }
 
 export interface FilterConfig<T> extends TextFoldOptions {

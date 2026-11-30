@@ -112,3 +112,20 @@ export {
   type ActiveTrackerOptions,
   type ActiveUpdate,
 } from './active-tracker.js';
+export {
+  MATCH_SCORES,
+  Matcher,
+  type MatchKind,
+  type MatcherConfig,
+  type MatcherMode,
+  type TextMatch,
+} from './matcher.js';
+export {
+  graphemeLength,
+  mapRange,
+  normalizeText,
+  resolveMatchLocale,
+  type NormalizedText,
+  type NormalizeOptions,
+  type Normalizer,
+} from './text-normalizer.js';
