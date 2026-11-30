@@ -179,3 +179,22 @@ export {
   type PastePreview,
   type RejectReason,
 } from './entry-model.js';
+export {
+  HistoryStore,
+  localStorageAdapter,
+  type HistoryConfig,
+  type HistoryEntry,
+  type HistoryEvent,
+  type RecordTrigger,
+  type StorageAdapter,
+} from './history-store.js';
+export {
+  SectionComposer,
+  pinnedProvider,
+  recentsProvider,
+  type ComposerConfig,
+  type Section,
+  type SectionContext,
+  type SectionItem,
+  type SectionProvider,
+} from './suggestion-sections.js';
