@@ -222,3 +222,12 @@ export {
   type OptionInput,
   type ResolvedGroup,
 } from './option-source.js';
+export {
+  MultiSearchController,
+  highlightSegments,
+  type EmptyKind,
+  type HighlightSegment,
+  type MultiSearchConfig,
+  type ResetEvent,
+  type SelectedVisibility,
+} from './multi-search.js';
