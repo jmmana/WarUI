@@ -1,0 +1,44 @@
+name: Architecture or research spike
+description: Propose time-bounded research; this does not authorize production implementation.
+title: "[Research]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Research issues must link to a roadmap epic and identify alternatives. Do not include secrets or sensitive data."
+  - type: input
+    id: roadmap
+    attributes:
+      label: Roadmap epic and objective
+      placeholder: "EPIC-004 — Architecture Discovery"
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Decision question or hypothesis
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and evaluation criteria
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Research method and approved experiment boundaries
+      description: Findings should include negative results and limitations. Experiments must not become production code by default.
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: Expected deliverables, validation, dependencies, and risks
+    validations:
+      required: true
+  - type: input
+    id: adr
+    attributes:
+      label: Related ADRs
+      placeholder: "ADR-0001 (Proposed)"

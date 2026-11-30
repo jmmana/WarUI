@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible issue (no product releases are currently available).
+title: "[Bug]: "
+labels:
+  - "bug"
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include credentials, personal data, or vulnerability details. Report security issues through a private channel."
+  - type: input
+    id: roadmap
+    attributes:
+      label: Related roadmap epic or issue
+  - type: input
+    id: version
+    attributes:
+      label: Version or revision
+      description: State the affected release/revision, or explain that this is a documentation issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Safe reproduction steps and environment
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact, workaround, and sanitized diagnostics

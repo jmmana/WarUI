@@ -1,0 +1,30 @@
+name: Documentation task
+description: Propose documentation or planning work linked to the roadmap.
+title: "[Docs]: "
+labels:
+  - "documentation"
+body:
+  - type: input
+    id: roadmap
+    attributes:
+      label: Roadmap epic and objective
+    validations:
+      required: true
+  - type: textarea
+    id: audience
+    attributes:
+      label: Audience and user task or question
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and out of scope
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria, sources, and related ADRs
+    validations:
+      required: true
