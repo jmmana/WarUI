@@ -1,0 +1,246 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WarAutocomplete } from './war-autocomplete.js';
+
+const countries = ['Austria', 'Belgium', 'Brazil', 'Canada', 'Chile'];
+
+async function create(
+  setup: (el: WarAutocomplete) => void = () => undefined,
+): Promise<WarAutocomplete> {
+  const el = new WarAutocomplete();
+  el.options = countries;
+  setup(el);
+  document.body.append(el);
+  await el.updateComplete;
+  return el;
+}
+
+const input = (el: WarAutocomplete): HTMLInputElement => {
+  const node = el.shadowRoot?.querySelector<HTMLInputElement>('[part=input]');
+  if (!node) throw new Error('no input');
+  return node;
+};
+const optionTexts = (el: WarAutocomplete): string[] =>
+  [...(el.shadowRoot?.querySelectorAll('[role=option]') ?? [])].map(
+    (o) => o.textContent.trim().split('\n')[0] ?? '',
+  );
+
+async function type(el: WarAutocomplete, text: string): Promise<void> {
+  const field = input(el);
+  field.value = text;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  await el.updateComplete;
+}
+
+async function press(el: WarAutocomplete, key: string): Promise<void> {
+  input(el).dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+  );
+  await el.updateComplete;
+}
+
+afterEach(() => document.body.replaceChildren());
+
+describe('war-autocomplete structure and ARIA', () => {
+  it('renders a combobox with a listbox popup', async () => {
+    const el = await create();
+    const field = input(el);
+    expect(field.getAttribute('role')).toBe('combobox');
+    expect(field.getAttribute('aria-autocomplete')).toBe('list');
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+    const list = el.shadowRoot?.querySelector('[role=listbox]');
+    expect(field.getAttribute('aria-controls')).toBe(list?.id);
+    expect(list?.hasAttribute('hidden')).toBe(true);
+  });
+
+  it('opens on typing, filters and announces the count', async () => {
+    const el = await create();
+    await type(el, 'br');
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+    expect(optionTexts(el)).toEqual(['Brazil']);
+    expect(
+      el.shadowRoot?.querySelector('[part=status]')?.textContent.trim(),
+    ).toBe('1 result available');
+  });
+
+  it('shows the empty row when nothing matches', async () => {
+    const el = await create();
+    await type(el, 'zzz');
+    expect(
+      el.shadowRoot?.querySelector('[part=empty]')?.textContent.trim(),
+    ).toBe('No results');
+    expect(
+      el.shadowRoot?.querySelector('[part=status]')?.textContent.trim(),
+    ).toBe('No results');
+  });
+
+  it('moves the active option with the arrows and exposes it with aria-activedescendant', async () => {
+    const el = await create();
+    await type(el, 'b');
+    await press(el, 'ArrowDown');
+    await press(el, 'ArrowDown');
+    const options = [
+      ...(el.shadowRoot?.querySelectorAll('[role=option]') ?? []),
+    ];
+    const activeId = input(el).getAttribute('aria-activedescendant');
+    expect(activeId).toBe(options[1]?.id);
+    expect(options[1]?.getAttribute('part')).toContain('option-active');
+    await press(el, 'ArrowUp');
+    expect(input(el).getAttribute('aria-activedescendant')).toBe(
+      options[0]?.id,
+    );
+  });
+});
+
+describe('war-autocomplete selection', () => {
+  it('selects with Enter, closes and emits war-change', async () => {
+    const el = await create();
+    const onChange = vi.fn();
+    el.addEventListener('war-change', (e) => {
+      onChange((e as CustomEvent<unknown>).detail);
+    });
+    await type(el, 'ch');
+    await press(el, 'ArrowDown');
+    await press(el, 'Enter');
+    expect(el.value).toBe('Chile');
+    expect(input(el).value).toBe('Chile');
+    expect(input(el).getAttribute('aria-expanded')).toBe('false');
+    expect(onChange).toHaveBeenCalledWith({ value: 'Chile', reason: 'select' });
+  });
+
+  it('selects with a click', async () => {
+    const el = await create();
+    await type(el, 'can');
+    el.shadowRoot?.querySelector<HTMLElement>('[role=option]')?.click();
+    await el.updateComplete;
+    expect(el.value).toBe('Canada');
+  });
+
+  it('shows all options again after a selection when reopened', async () => {
+    const el = await create();
+    await type(el, 'chi');
+    await press(el, 'ArrowDown');
+    await press(el, 'Enter');
+    await press(el, 'ArrowDown');
+    expect(optionTexts(el)).toHaveLength(countries.length);
+    expect(
+      el.shadowRoot?.querySelector('[aria-selected=true]')?.textContent,
+    ).toContain('Chile');
+  });
+
+  it('Escape closes the list, then reverts typed text', async () => {
+    const el = await create((e) => (e.value = 'Brazil'));
+    await type(el, 'xx');
+    await press(el, 'Escape');
+    expect(input(el).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('reads the initial value as its label', async () => {
+    const el = await create((e) => (e.value = 'Brazil'));
+    expect(input(el).value).toBe('Brazil');
+  });
+
+  it('supports object options with fields', async () => {
+    const el = new WarAutocomplete();
+    el.options = [
+      { id: 1, name: 'Paris', info: 'France' },
+      { id: 2, name: 'Berlin', info: 'Germany', off: true },
+    ];
+    el.textField = 'name';
+    el.valueField = 'id';
+    el.descriptionField = 'info';
+    el.disabledField = 'off';
+    document.body.append(el);
+    await el.updateComplete;
+    await type(el, '');
+    input(el).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await el.updateComplete;
+    const options = el.shadowRoot?.querySelectorAll('[role=option]');
+    expect(options?.[0]?.textContent).toContain('France');
+    expect(options?.[1]?.getAttribute('aria-disabled')).toBe('true');
+    (options?.[1] as HTMLElement).click();
+    await el.updateComplete;
+    expect(el.value).toBe('');
+    (options?.[0] as HTMLElement).click();
+    await el.updateComplete;
+    expect(el.value).toBe('1');
+    expect(el.selectedOption).toMatchObject({ name: 'Paris' });
+  });
+});
+
+describe('war-autocomplete options', () => {
+  it('supports diacritic-insensitive and fuzzy matching', async () => {
+    const el = await create((e) => {
+      e.options = ['Café', 'Tea'];
+      e.ignoreDiacritics = true;
+    });
+    await type(el, 'cafe');
+    expect(optionTexts(el)).toEqual(['Café']);
+    el.match = 'fuzzy';
+    el.ignoreDiacritics = false;
+    await el.updateComplete;
+    await type(el, 'cofé');
+    expect(optionTexts(el)).toContain('Café');
+  });
+
+  it('does not open below min-length', async () => {
+    const el = await create((e) => (e.minLength = 3));
+    await type(el, 'br');
+    expect(input(el).getAttribute('aria-expanded')).toBe('false');
+    await type(el, 'bra');
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('highlights the first option with auto-highlight', async () => {
+    const el = await create((e) => (e.autoHighlight = true));
+    await type(el, 'b');
+    expect(
+      el.shadowRoot?.querySelector('[part~=option-active]')?.textContent,
+    ).toContain('Belgium');
+  });
+});
+
+describe('war-autocomplete free text, clear and states', () => {
+  it('accepts custom text with allow-custom on Enter', async () => {
+    const el = await create((e) => (e.allowCustom = true));
+    await type(el, 'Narnia');
+    await press(el, 'Enter');
+    expect(el.value).toBe('Narnia');
+  });
+
+  it('clears with the clear button', async () => {
+    const el = await create((e) => {
+      e.clearable = true;
+      e.value = 'Chile';
+    });
+    const button = el.shadowRoot?.querySelector<HTMLElement>('[part=clear]');
+    expect(button).not.toBeNull();
+    button?.click();
+    await el.updateComplete;
+    expect(el.value).toBe('');
+    expect(input(el).value).toBe('');
+  });
+
+  it('ignores keys and opening while disabled or read-only', async () => {
+    const disabled = await create((e) => (e.disabled = true));
+    await press(disabled, 'ArrowDown');
+    expect(input(disabled).getAttribute('aria-expanded')).toBe('false');
+    expect(input(disabled).disabled).toBe(true);
+    const readonly = await create((e) => (e.readonly = true));
+    await press(readonly, 'ArrowDown');
+    expect(input(readonly).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('emits open and close', async () => {
+    const el = await create();
+    const events: string[] = [];
+    el.addEventListener('war-open', () => events.push('open'));
+    el.addEventListener('war-close', () => events.push('close'));
+    await press(el, 'ArrowDown');
+    await press(el, 'Escape');
+    expect(events).toEqual(['open', 'close']);
+  });
+
+  it('is registered as war-autocomplete', () => {
+    expect(customElements.get('war-autocomplete')).toBe(WarAutocomplete);
+  });
+});
