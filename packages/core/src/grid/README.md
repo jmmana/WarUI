@@ -809,6 +809,7 @@ elements with `data-war-interactive` inside a row. Renderers skip `click` for th
 Renderers set `role="grid"` with `aria-multiselectable="false"` and use
 `getAriaSelected(key)` for `aria-selected` on every row. Space on a focused row
 should call the same `click`.
+
 ## Pointer range selection
 
 `createRangeSelection(api, { rangeSelection: { enabled, mode }, onRangeChange,
@@ -833,6 +834,7 @@ tick: zero beyond 24px from both viewport edges, then growing linearly up to
 `--war-grid-range-border`. Use `role="grid"` with `aria-multiselectable="true"`,
 set `aria-selected="true"` on selected cells and keep the active cell as the
 roving `tabindex` stop.
+
 ## Typed column definitions
 
 `resolveColumnDefs<TRow>(defs, { development, onWarning })` takes
@@ -870,3 +872,24 @@ Names are compared exactly: no case folding (unless `ignoreCase` is set, which
 uses `toLowerCase` only), no Unicode normalization, so lookalike names are
 unknown. A name with dots is one key, not a path. Disabled filter controls
 should use `aria-disabled` and a tooltip reachable by keyboard focus.
+## Built-in text column type
+
+`createTextColumn({ type: 'text', textOverflow, wrapText, autoRowHeight,
+collator, emptyPlaceholder, formatter })` supplies the defaults of the text
+column type. `renderCell(element, value)` writes with `textContent` only, so
+HTML-like strings appear literally. Non-strings go through `formatter` or
+`String()`. Null, undefined and `''` show `emptyPlaceholder` (default an em
+dash) in a muted color (`--war-grid-muted`). The glyph is `aria-hidden` and a
+visually hidden "empty" text is announced instead. Whitespace-only strings are
+values, not empty, and render literally.
+
+`textOverflow` is `'ellipsis'` (default) or `'clip'`. Without `wrapText` the
+cell does not wrap and truncated text gets a `title` with the full value;
+`syncTitle(element)` removes it when the text fits. `wrapText` uses
+`overflow-wrap: anywhere` so long unbroken strings break. `autoRowHeight` only
+has effect with `wrapText`; `getRowHeightMode()` returns `'auto'` or `'fixed'`.
+
+`compare` and `sort(rows, getValue, direction)` use `Intl.Collator` with the
+configured `collator` locale (or a ready collator), so `ä` sorts after `z` in
+`sv` and next to `a` in `de`. Empty values sort last in both directions.
+`setLocale` changes the collation. An invalid locale throws `GridConfigError`.
