@@ -1,3 +1,4 @@
+import { inspectGridUrl, type GridLinkColumnOptions } from './link-column.js';
 import { resolveFieldPath } from './field-path.js';
 import { renderGridCellText, renderValue } from './renderer.js';
 
@@ -14,6 +15,8 @@ export interface GridCellTemplate {
 }
 
 const tags = new Set([
+  'a',
+  'img',
   'b',
   'code',
   'em',
@@ -57,7 +60,14 @@ function validate(descriptor: GridCellTemplate, depth = 0): void {
   if (!tags.has(descriptor.tag))
     throw new TypeError(`Unsupported cell template tag: ${descriptor.tag}.`);
   for (const attribute of Object.keys(descriptor.attrs ?? {})) {
-    if (!attributes.has(attribute))
+    if (
+      !attributes.has(attribute) &&
+      !(descriptor.tag === 'a' && attribute === 'href') &&
+      !(
+        descriptor.tag === 'img' &&
+        (attribute === 'src' || attribute === 'alt')
+      )
+    )
       throw new TypeError(`Unsupported cell template attribute: ${attribute}.`);
   }
   for (const property of Object.keys(descriptor.styles ?? {})) {
@@ -83,7 +93,10 @@ function snapshot(descriptor: GridCellTemplate): GridCellTemplate {
   };
 }
 
-export function createGridCellTemplate(descriptor: GridCellTemplate) {
+export function createGridCellTemplate(
+  descriptor: GridCellTemplate,
+  options: GridLinkColumnOptions = {},
+) {
   validate(descriptor);
   const template = snapshot(descriptor);
   return (document: Document, row: object): HTMLElement => {
@@ -99,7 +112,25 @@ export function createGridCellTemplate(descriptor: GridCellTemplate) {
       const element = document.createElement(node.tag);
       if (node.bind !== undefined) renderGridCellText(element, read(node.bind));
       for (const [name, value] of Object.entries(node.attrs ?? {})) {
-        element.setAttribute(name, read(value));
+        const text = read(value);
+        if (name === 'href' || name === 'src') {
+          const decision = inspectGridUrl(
+            text,
+            document.baseURI,
+            options.urlPolicy,
+          );
+          if (
+            decision.allowed &&
+            (name === 'href' ||
+              ['http:', 'https:'].includes(decision.url.protocol))
+          ) {
+            element.setAttribute(name, decision.url.href);
+          } else
+            options.onUrlBlocked?.({
+              value: text,
+              reason: decision.allowed ? 'protocol' : decision.reason,
+            });
+        } else element.setAttribute(name, text);
       }
       for (const [name, value] of Object.entries(node.styles ?? {})) {
         element.style.setProperty(name, read(value));
