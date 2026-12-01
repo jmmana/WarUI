@@ -319,3 +319,51 @@ describe('war-autocomplete async dataSource', () => {
     expect(input(el).value).toBe('Belgium');
   });
 });
+
+describe('war-autocomplete grouping', () => {
+  const cities = [
+    { name: 'Lima', country: 'Cuba' },
+    { name: 'Rome', country: 'Italy' },
+    { name: 'Cusco', country: 'Cuba' },
+    { name: 'Milan', country: 'Italy' },
+  ];
+  const grouped = (e: WarAutocomplete): void => {
+    e.options = cities;
+    e.textField = 'name';
+    e.valueField = 'name';
+    e.groupBy = 'country';
+  };
+
+  it('renders options under labelled groups', async () => {
+    const el = await create(grouped);
+    input(el).click();
+    await el.updateComplete;
+    const groups = [...(el.shadowRoot?.querySelectorAll('[role=group]') ?? [])];
+    expect(groups).toHaveLength(2);
+    const labels = [
+      ...(el.shadowRoot?.querySelectorAll('[part=group-label]') ?? []),
+    ].map((l) => l.textContent.trim());
+    expect(labels).toEqual(['Cuba', 'Italy']);
+    const first = groups[0] as HTMLElement;
+    const labelId = first.getAttribute('aria-labelledby') ?? '';
+    expect(el.shadowRoot?.getElementById(labelId)?.textContent).toContain(
+      'Cuba',
+    );
+    expect(first.querySelectorAll('[role=option]')).toHaveLength(2);
+  });
+
+  it('keeps headers out of keyboard navigation', async () => {
+    const el = await create(grouped);
+    await press(el, 'ArrowDown');
+    await press(el, 'ArrowDown');
+    await press(el, 'Enter');
+    expect(input(el).value).toBe('Cusco');
+  });
+
+  it('filters inside groups and drops empty ones', async () => {
+    const el = await create(grouped);
+    await type(el, 'mi');
+    expect(el.shadowRoot?.querySelectorAll('[role=group]')).toHaveLength(1);
+    expect(optionTexts(el)).toEqual(['Milan']);
+  });
+});

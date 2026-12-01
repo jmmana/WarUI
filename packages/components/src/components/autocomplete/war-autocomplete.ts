@@ -11,6 +11,9 @@ import {
   OptionModel,
   SearchEngine,
   AsyncSource,
+  GroupModel,
+  type GroupHeaderRow,
+  type GroupRow,
   type DataSourceFn,
   ValueModel,
   type OptionItem,
@@ -43,6 +46,8 @@ let nextId = 0;
  * @attr {boolean} ignore-diacritics - Match "cafe" with "café".
  * @attr {boolean} auto-highlight - Highlight the first option when the list opens.
  * @attr {string} no-results-text - Text shown when nothing matches.
+
+ * @attr {string} group-by - Option field that names each option's group; options are shown under group headings.
  * @attr {number} debounce - Milliseconds to wait after typing before calling `dataSource`.
  * @attr {string} loading-text - Text shown while `dataSource` is loading.
  * @attr {string} error-text - Text shown when `dataSource` fails.
@@ -58,6 +63,8 @@ let nextId = 0;
  * @csspart option-active - The highlighted option.
  * @csspart description - Secondary text of an option.
  * @csspart empty - The no-results row.
+ * @csspart group - Wrapper of one group of options.
+ * @csspart group-label - Heading of a group.
  * @csspart status - Visually hidden live region.
  * @cssprop --war-autocomplete-max-height - Height of the popup before it scrolls.
  */
@@ -85,6 +92,7 @@ export class WarAutocomplete extends WarElement {
     noResultsText: { attribute: 'no-results-text' },
     dataSource: { attribute: false },
     debounce: { type: Number },
+    groupBy: { attribute: 'group-by' },
     loadingText: { attribute: 'loading-text' },
     errorText: { attribute: 'error-text' },
     open: { state: true },
@@ -164,6 +172,12 @@ export class WarAutocomplete extends WarElement {
         font-size: var(--war-font-size-sm);
         opacity: 0.8;
       }
+      [part='group-label'] {
+        padding: var(--war-space-xs) var(--war-control-padding-inline);
+        font-size: var(--war-font-size-sm);
+        font-weight: var(--war-font-weight-semibold);
+        opacity: 0.8;
+      }
       [part='empty'] {
         padding: var(--war-space-xs) var(--war-control-padding-inline);
         font-style: italic;
@@ -201,6 +215,9 @@ export class WarAutocomplete extends WarElement {
   /** Function that loads options for the typed text. When set, `options` is ignored. */
   declare dataSource: DataSourceFn<unknown> | undefined;
   declare debounce: number;
+  /** Option field (or function) that names each option's group. Headers are not focusable. */
+  declare groupBy:
+    string | ((item: unknown) => string | null | undefined) | undefined;
   declare loadingText: string;
   declare errorText: string;
   declare private open: boolean;
@@ -219,6 +236,8 @@ export class WarAutocomplete extends WarElement {
   });
   private typed = false;
   private announcement = '';
+  private groupModel: GroupModel<unknown> | undefined;
+  private groupRows: readonly GroupRow<unknown>[] | undefined;
   private source: AsyncSource<unknown> | undefined;
   private unsubscribeSource: (() => void) | undefined;
   private sourceItems: readonly unknown[] | undefined;
@@ -244,6 +263,7 @@ export class WarAutocomplete extends WarElement {
     this.noResultsText = 'No results';
     this.dataSource = undefined;
     this.debounce = 250;
+    this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.errorText = 'Could not load results';
     this.open = false;
@@ -483,9 +503,19 @@ export class WarAutocomplete extends WarElement {
   }
 
   private computeResults(): readonly OptionItem<unknown>[] {
-    if (this.source) return this.optionModel.options;
     const query = this.typed ? this.model.inputValue : '';
-    return this.engine.search(query).hits.map((h) => h.option);
+    const flat = this.source
+      ? this.optionModel.options
+      : this.engine.search(query).hits.map((h) => h.option);
+    if (!this.groupBy) {
+      this.groupModel = undefined;
+      this.groupRows = undefined;
+      return flat;
+    }
+    this.groupModel ??= new GroupModel<unknown>({ groupBy: this.groupBy });
+    this.groupModel.update({ groupBy: this.groupBy, fallbackGroup: 'Other' });
+    this.groupRows = this.groupModel.setItems(flat, query);
+    return this.groupModel.options;
   }
 
   private syncForm(): void {
@@ -620,6 +650,61 @@ export class WarAutocomplete extends WarElement {
     this.setOpen(false);
   };
 
+  private renderOption(
+    option: OptionItem<unknown>,
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const isActive = active?.id === option.id;
+    return html`<div
+      part=${isActive ? 'option option-active' : 'option'}
+      role="option"
+      id="${this.uid}-opt-${option.id}"
+      aria-selected=${String(this.optionModel.isSelected(option, this.model.value))}
+      aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
+      @mousedown=${(e: Event) => e.preventDefault()}
+      @click=${() => this.choose(option)}
+      @mousemove=${() => {
+        if (!isActive && !option.disabled) {
+          this.tracker.setActiveIndex(results.indexOf(option));
+          this.requestUpdate();
+        }
+      }}
+    >
+      ${option.label}
+      ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
+    </div>`;
+  }
+
+  private renderGroups(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const groups: { header: GroupHeaderRow; options: OptionItem<unknown>[] }[] =
+      [];
+    for (const row of this.groupRows ?? []) {
+      if (row.type === 'header') groups.push({ header: row, options: [] });
+      else if (row.type === 'option') groups.at(-1)?.options.push(row.option);
+    }
+    return groups.map(
+      ({ header, options }, index) =>
+        html`<div
+          part="group"
+          role="group"
+          aria-labelledby="${this.uid}-group-${index}"
+        >
+          <div
+            part="group-label"
+            role="presentation"
+            id="${this.uid}-group-${index}"
+          >
+            ${header.label}
+          </div>
+          ${options.map((option) => this.renderOption(option, results, active))}
+        </div>`,
+    );
+  }
+
   override render() {
     const listId = `${this.uid}-list`;
     const active = this.tracker.active;
@@ -687,27 +772,11 @@ export class WarAutocomplete extends WarElement {
                     : html`<div part="empty" role="presentation">
                         ${this.noResultsText}
                       </div>`
-              : results.map((option) => {
-                  const isActive = active?.id === option.id;
-                  return html`<div
-                    part=${isActive ? 'option option-active' : 'option'}
-                    role="option"
-                    id="${this.uid}-opt-${option.id}"
-                    aria-selected=${String(this.optionModel.isSelected(option, this.model.value))}
-                    aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() => this.choose(option)}
-                    @mousemove=${() => {
-                      if (!isActive && !option.disabled) {
-                        this.tracker.setActiveIndex(results.indexOf(option));
-                        this.requestUpdate();
-                      }
-                    }}
-                  >
-                    ${option.label}
-                    ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
-                  </div>`;
-                })
+              : this.groupRows
+                ? this.renderGroups(results, active)
+                : results.map((option) =>
+                    this.renderOption(option, results, active),
+                  )
           }
         </div>
         <span part="status" role="status" aria-live="polite"
