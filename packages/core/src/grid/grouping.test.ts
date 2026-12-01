@@ -98,3 +98,29 @@ it('emits one committed grouping change and ignores ineffective selections', () 
     groupBy: ['region'],
   });
 });
+
+it('expands ancestor paths, honors depth defaults and ignores stale paths', () => {
+  const api = createGrid({
+    ...options,
+    columns: options.columns.map((column) => ({ ...column, groupable: true })),
+    grouping: { groupBy: ['region', 'id'], defaultExpanded: 1 },
+  });
+  const changed = vi.fn();
+  api.on('groupExpandedChanged', changed);
+  expect(api.isGroupExpanded(['East'])).toBe(true);
+  expect(api.isGroupExpanded(['East', '1'])).toBe(false);
+  api.collapseGroup(['East']);
+  api.expandGroup(['East', '1']);
+  expect(api.isGroupExpanded(['East'])).toBe(true);
+  expect(api.isGroupExpanded(['East', '1'])).toBe(true);
+  expect(api.isGroupExpanded(['East', '3'])).toBe(false);
+  expect(changed.mock.calls).toEqual([
+    [{ path: ['East'], expanded: false }],
+    [{ path: ['East'], expanded: true }],
+    [{ path: ['East', '1'], expanded: true }],
+  ]);
+  api.setRows([]);
+  api.expandGroup(['East', '1']);
+  expect(api.isGroupExpanded(['East'])).toBe(false);
+  expect(changed).toHaveBeenCalledTimes(3);
+});

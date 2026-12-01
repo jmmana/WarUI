@@ -50,7 +50,7 @@ export interface CommandLogOptions {
     readonly maxBatches?: number;
     readonly redact?: (command: GridCommand) => GridCommand | undefined;
 }",
-  "create-grid.d.ts": "import { type GridGroupingOptions, type GridRowGroup } from './grouping.js';
+  "create-grid.d.ts": "import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
 import { type CsvExport, type GridExportOptions, type GridExportScope } from './csv-export.js';
 import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
 import { type GridEventMap, type GridListener, type ListenerOptions } from './events.js';
@@ -173,6 +173,9 @@ export interface GridApi<TRow extends object> {
     getGroupBy(): readonly string[];
     setGroupBy(columns: readonly string[]): void;
     getGroupedRows(): readonly GridRowGroup<TRow>[];
+    expandGroup(path: GridGroupPath): void;
+    collapseGroup(path: GridGroupPath): void;
+    isGroupExpanded(path: GridGroupPath): boolean;
     getGroupingOptions(): Readonly<GridGroupingOptions>;
     getStageRows(stage: RowModelStage): readonly TRow[];
     getRowById(id: string): RowNode<TRow> | undefined;
@@ -367,7 +370,8 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
     });
     getRows(request: DataRequest): DataResponse<TRow> | PromiseLike<DataResponse<TRow>>;
 }",
-  "events.d.ts": "import type { RowModelStage } from './pipeline.js';
+  "events.d.ts": "import type { GridGroupExpansion } from './grouping.js';
+import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed, RequestCancelled } from './remote.js';
@@ -379,6 +383,7 @@ type LifecycleEvents = {
     };
 };
 export interface GridEventMap extends LifecycleEvents {
+    groupExpandedChanged: GridGroupExpansion;
     groupingChanged: {
         readonly previous: readonly string[];
         readonly groupBy: readonly string[];
@@ -460,6 +465,7 @@ export declare function resolveFieldPath(source: unknown, field: string, suppres
     readonly groupBy: readonly string[];
     readonly showChildCount?: boolean;
     readonly indentPerLevel?: number;
+    readonly defaultExpanded?: boolean | number;
     readonly panel?: {
         readonly visible?: boolean;
         readonly placeholderText?: string;
@@ -470,6 +476,12 @@ export interface GridRowGroup<TRow> {
     readonly rows: readonly TRow[];
     readonly childCount: number;
     readonly children?: readonly GridRowGroup<TRow>[];
+}
+/** Ordered grouping keys from the root to a group. */
+export type GridGroupPath = readonly unknown[];
+export interface GridGroupExpansion {
+    readonly path: GridGroupPath;
+    readonly expanded: boolean;
 }",
   "identity.d.ts": "export interface RowNode<TRow extends object> {
     readonly id: string;
@@ -850,7 +862,8 @@ export interface RendererAdapter {
     measure?(signal: AbortSignal): void | PromiseLike<void>;
     detach?(): void;
 }",
-  "state.d.ts": "import type { ColumnDef } from './create-grid.js';
+  "state.d.ts": "import type { GridGroupExpansion } from './grouping.js';
+import type { ColumnDef } from './create-grid.js';
 import type { GridPipeline } from './pipeline.js';
 export interface GridSort {
     readonly columnId: string;
@@ -879,6 +892,7 @@ export interface GridState<TRow extends object> {
         readonly sort: readonly GridSort[];
         readonly pipeline: GridPipeline<TRow>;
         readonly groupBy?: readonly string[];
+        readonly groupExpansion?: readonly GridGroupExpansion[];
     };
     readonly selection: {
         readonly rowIds: readonly string[];

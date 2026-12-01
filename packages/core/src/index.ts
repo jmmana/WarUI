@@ -396,7 +396,12 @@ export {
   type ValueGetterParams,
 } from './grid/column-defs.js';
 
-export type { GridGroupingOptions, GridRowGroup } from './grid/grouping.js';
+export type {
+  GridGroupPath,
+  GridGroupExpansion,
+  GridGroupingOptions,
+  GridRowGroup,
+} from './grid/grouping.js';
 
 export {
   importCsv as importData,
