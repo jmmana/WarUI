@@ -1515,3 +1515,24 @@ Defaults: `maxFormulaLength` 2000 and `maxAstDepth` 32 (at most 200). Longer or
 deeper formulas are rejected with a "too long" or "too complex" message, also
 for 10,000 nested parentheses. The AST viewer should use `role="tree"` and
 announce errors in a polite live region.
+## Roving focus model with single tab stop (GRID-A11-F09)
+
+`createFocusModel(api, { focusModel, initialFocus, getRowId, idPrefix,
+onFocusedCellChange })` derives the tab stop from the logical focus. Pass the
+same `getRowId` as the grid. `focusModel` is `'roving-tabindex'` (default) or
+`'active-descendant'`.
+
+In roving mode `getTabIndex(rowId, columnId)` is 0 for exactly one cell, the
+focused cell or the one `getTabStop()` resolves, and -1 for all others. In
+active-descendant mode the container holds focus: `getContainerTabIndex()` is 0,
+cells are -1 and `getActiveDescendantId()` returns the id (`getCellId`) for
+`aria-activedescendant`.
+
+Call `enter()` when focus enters the grid. It restores the last focused cell
+and stores it as the focused cell. If that row or column is gone, the nearest
+row or column by position is used. With nothing remembered, `initialFocus`
+(`first-cell`, `last-focused`, `selected-row`) decides. `isEmpty()` is true when
+no row is visible, so renderers should make the empty message container the
+focus target. `onFocusedCellChange({ previous, next })` fires once per change,
+including clicks routed through `focusCell`. Renderers expose `role="grid"`,
+`aria-rowindex` and `aria-colindex`, and draw a 3px outline on the focused cell.
