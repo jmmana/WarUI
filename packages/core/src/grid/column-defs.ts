@@ -1,4 +1,5 @@
 import type { GridExportValueContext } from './csv-export.js';
+import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { isDevelopment } from '../listbox/dev.js';
 import { GridConfigError, type ColumnDef } from './create-grid.js';
 import { checkFieldPath, resolveFieldPath } from './field-path.js';
@@ -40,6 +41,7 @@ export interface TypedColumnDef<TRow extends object, TValue = unknown> {
   readonly header?: string;
   readonly exportable?: boolean;
   readonly exportHeader?: string;
+  readonly renderMode?: GridCellRenderMode;
   readonly valueFormatter?: (value: unknown, row: TRow) => string;
   readonly exportValueGetter?: (
     context: GridExportValueContext<TRow>,
@@ -169,6 +171,7 @@ export function resolveColumnDefs<TRow extends object>(
       header,
       ...(def.exportable !== undefined && { exportable: def.exportable }),
       ...(def.exportHeader !== undefined && { exportHeader: def.exportHeader }),
+      ...(def.renderMode && { renderMode: def.renderMode }),
       ...(def.valueFormatter && { valueFormatter: def.valueFormatter }),
       ...(def.exportValueGetter !== undefined && {
         exportValueGetter: def.exportValueGetter,

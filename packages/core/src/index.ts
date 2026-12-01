@@ -200,6 +200,16 @@ export {
   type RenderFrame,
   type RendererAdapter,
 } from './grid/renderer.js';
+export {
+  createGridHtmlRenderer,
+  createGridHtmlSanitizer,
+  type GridCellRenderMode,
+  type GridHtmlRendererOptions,
+  type GridHtmlSanitizer,
+  type GridSanitizationResult,
+  type GridSanitizerConfig,
+} from './grid/trusted-cell-html.js';
+
 
 export {
   attachGridTooltip,

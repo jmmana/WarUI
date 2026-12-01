@@ -198,6 +198,17 @@ replace or drop a command before it is stored. Row-replacement commands can
 contain application data. Logs and exports stay local. The logging code makes
 no network requests.
 
+#### Opt-in HTML (GRID-A29-F03)
+
+Set a column's `renderMode` to `html` and pass its frame value to a
+`createGridHtmlRenderer` instance configured with a sanitizer. Without a
+sanitizer, or if it throws, the renderer writes literal text and reports
+one warning per instance. The built-in sanitizer reconstructs a restricted
+HTML fragment in the cell document. It removes active elements, other
+namespaces, event attributes and non-web link protocols. Configuration can
+restrict its allowlist. Custom sanitizers must return a safe DOM fragment
+and report the node and attribute removal counts.
+
 ### Literal text outside cells (GRID-A29-F02)
 
 Use `renderGridCellText` for column headers, group labels, menu entries,

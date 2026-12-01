@@ -53,6 +53,7 @@ export interface CommandLogOptions {
 }",
   "create-grid.d.ts": "import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
+import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
 import { type CsvExport, type GridExportOptions, type GridExportScope, type GridExportValueContext } from './csv-export.js';
 import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
@@ -91,6 +92,7 @@ export interface ColumnDef<TRow extends object> {
     readonly sortable?: boolean;
     /** Header-click cycle for this column. Overrides the grid-level \`sortingOrder\`. */
     readonly sortingOrder?: readonly SortCycleStep[];
+    readonly renderMode?: GridCellRenderMode;
     readonly valueFormatter?: (value: unknown, row: TRow) => string;
 }
 /** One step of a sort cycle: a direction, or \`null\` for unsorted. */
@@ -877,13 +879,15 @@ export declare function computeWindow(firstVisible: number, lastVisible: number,
     startIndex: number;
     endIndex: number;
 };",
-  "renderer.d.ts": "import type { GridSort } from './state.js';
+  "renderer.d.ts": "import type { GridCellRenderMode } from './trusted-cell-html.js';
+import type { GridSort } from './state.js';
 export type RenderCellValue = string | number | boolean | null;
 export interface RenderFrame {
     readonly version: number;
     readonly columns: readonly {
         readonly id: string;
         readonly width?: number;
+        readonly renderMode?: GridCellRenderMode;
     }[];
     readonly rows: readonly {
         readonly id: string;
@@ -977,5 +981,25 @@ export interface SubscribeOptions<T> {
     readonly fireImmediately?: boolean;
 }
 export type Unsubscribe = () => void;",
+  "trusted-cell-html.d.ts": "export type GridCellRenderMode = 'text' | 'html';
+export interface GridSanitizerConfig {
+    readonly allowedTags?: readonly string[];
+    readonly allowedAttributes?: readonly string[];
+}
+export interface GridSanitizationResult {
+    readonly fragment: DocumentFragment;
+    readonly removedNodes: number;
+    readonly removedAttributes: number;
+}
+export type GridHtmlSanitizer = (text: string, document: Document) => GridSanitizationResult;
+export interface GridHtmlRendererOptions {
+    readonly sanitizer?: GridHtmlSanitizer;
+    readonly onSanitized?: (result: Omit<GridSanitizationResult, 'fragment'>) => void;
+    readonly onWarning?: (message: string) => void;
+}
+/** Parses in an inert template and rebuilds the allowed subtree without reparsing it. */
+export declare function createGridHtmlSanitizer(config?: GridSanitizerConfig): GridHtmlSanitizer;
+/** Creates one renderer per grid; missing or failing sanitizers fall back to text. */
+export declare function createGridHtmlRenderer(options?: GridHtmlRendererOptions): (cell: HTMLElement, text: string, mode?: GridCellRenderMode) => void;",
 }
 `;
