@@ -670,3 +670,13 @@ export {
   type CycleEngine,
   type CycleEngineOptions,
 } from './grid/formula-cycles.js';
+export {
+  createPivotMode,
+  type PivotColumnDef,
+  type PivotMode,
+  type PivotModeChange,
+  type PivotModeOptions,
+  type PivotRow,
+  type PivotValueDef,
+  type PivotZone,
+} from './grid/pivot.js';
