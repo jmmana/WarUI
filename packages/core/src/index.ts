@@ -579,3 +579,18 @@ export {
   type FillSkipped,
   type FillStart,
 } from './grid/fill-handle.js';
+export {
+  createFormulaEngine,
+  formulaAstChildren,
+  formulaFunctionNames,
+  type FormulaAst,
+  type FormulaBinaryOp,
+  type FormulaEngine,
+  type FormulaEngineOptions,
+  type FormulaErrorCode,
+  type FormulaParseResult,
+  type FormulaSyntaxError,
+  type FormulaToken,
+  type FormulaTokenResult,
+  type FormulaValidation,
+} from './grid/formula-parser.js';

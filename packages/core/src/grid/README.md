@@ -1377,6 +1377,7 @@ and its cell shows the formatted text with `data-error`; other cells are not
 affected. `getRenderCount()` counts renderer calls and refreshes.
 Custom content must not trap focus: Enter enters interactive children and
 Escape leaves them.
+
 ## Opt-in formulas (GRID-A13-F01)
 
 `createFormulaModule(api, { formulas: { enabled, prefix }, columns,
@@ -1491,3 +1492,26 @@ target, changes, skipped }`. Cells for which `isCellEditable` is false are
 skipped and listed in `skipped`. `undo()` reverts the last fill in one batch.
 Release the pointer from the document so a release outside the grid ends the
 drag, and call `cancel()` on Escape.
+## Safe expression parser (GRID-A13-F02)
+
+`createFormulaEngine({ formulas: { maxFormulaLength, maxAstDepth } })` returns
+`parse(text)`, `validate(text)` and `tokenize(text)`. A hand-written tokenizer
+and recursive-descent parser build a plain-data `FormulaAst`. Nothing is run as
+JavaScript: the module has no `eval`, `new Function` or string timers (a unit
+test checks the source), so it works under `script-src 'self'`.
+
+Grammar, lowest precedence first: comparison (`= <> < > <= >=`), concatenation
+`&`, `+ -`, `* /`, `^`, unary `+ -`, postfix `%`, then numbers, strings
+(`""` escapes a quote), references (`A1`), ranges (`A1:A3`), calls and
+parentheses. Unary minus binds tighter than `^`, so `-2^2` is `(-2)^2`. A
+leading `=` is optional. Full-width ASCII operators and digits are normalized
+outside string literals. Unicode identifiers are accepted.
+
+`parse` never throws. It returns `{ ok: true, ast }` or `{ ok: false, error }`
+with `code` (`#ERROR!` or `#NAME?`), `message` and a character `offset`.
+Property access (`.`) is a `#NAME?` error. `validate` also reports unknown
+functions and names as `#NAME?`; names are never resolved to JS objects.
+Defaults: `maxFormulaLength` 2000 and `maxAstDepth` 32 (at most 200). Longer or
+deeper formulas are rejected with a "too long" or "too complex" message, also
+for 10,000 nested parentheses. The AST viewer should use `role="tree"` and
+announce errors in a polite live region.
