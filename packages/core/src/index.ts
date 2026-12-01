@@ -27,6 +27,13 @@ export {
   type GridConfig,
   type GridConfigColumn,
 } from './grid/config.js';
+export {
+  getActiveGridCount,
+  GridContainerInUseError,
+  GridDestroyedError,
+  mountGrid,
+  type MountedGrid,
+} from './grid/mount.js';
 export type {
   GridSort,
   GridState,
