@@ -1302,6 +1302,7 @@ structure is sound, `FIELD_UNKNOWN`, `FIELD_NOT_SORTABLE`,
 rejected. To answer an HTTP request, return status 400 with the `issues` array
 as the body when `ok` is false. Render issues in a table with column headers
 and announce the selected message in a `role="status"` region.
+
 ## Multi-row selection with Ctrl/Cmd toggle (GRID-A11-F02)
 
 `createMultiRowSelection({ selectionMode, multiSelectTrigger, selectedRowKeys,
@@ -1345,3 +1346,19 @@ empty string. A formatter that throws or returns a Promise (unsupported) shows
 the raw value and reports one error per column through `onError`. `exportCsv`
 writes raw values by default and formatted text when `exportUsesFormatted` is
 true. The formatted text is the accessible name of the cell.
+
+## Shift-click range selection (GRID-A11-F03)
+
+Pass `getRowKeys` (keys in the current displayed order, so only the current
+page) and optionally `selectionAnchor` to `createMultiRowSelection`. A plain
+or modifier click sets the anchor, read with `getSelectionAnchor()` and set
+with `setSelectionAnchor(key)`. Shift+click selects every selectable row from
+the anchor to the target inclusive and replaces the selection. A repeated
+Shift+click recomputes from the same anchor, since the anchor does not move.
+Ctrl/Cmd+Shift+click unions the range with the existing selection. Without an
+anchor, or when the anchor is no longer displayed (filtered out), Shift+click
+falls back to a plain click and sets the anchor (documented choice).
+Non-selectable rows inside a range stay unselected. Switching to mode `none`
+clears the anchor. Renderers pass `shiftKey` in the click modifiers, announce
+the resulting count in a polite status region, and prevent text selection on
+Shift mousedown.

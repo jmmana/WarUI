@@ -8,6 +8,7 @@ export type SelectionPlatform = 'auto' | 'mac' | 'other';
 export interface ClickModifiers {
   readonly ctrlKey?: boolean;
   readonly metaKey?: boolean;
+  readonly shiftKey?: boolean;
 }
 
 export interface MultiRowSelectionOptions {
@@ -20,6 +21,10 @@ export interface MultiRowSelectionOptions {
   readonly isRowSelectable?: (rowKey: string) => boolean;
   /** Defaults to 'auto' (navigator.platform). On 'mac' Meta is the modifier. */
   readonly platform?: SelectionPlatform;
+  /** Initial anchor row key for Shift-click ranges. */
+  readonly selectionAnchor?: string;
+  /** Row keys in the current displayed order (current page only). Required for Shift-click ranges. */
+  readonly getRowKeys?: () => readonly string[];
   readonly onSelectionChange?: (selectedRowKeys: readonly string[]) => void;
 }
 
@@ -41,6 +46,9 @@ export interface MultiRowSelection {
    * Ctrl+click is the context menu and is ignored.
    */
   click(rowKey: string, event?: ClickModifiers): boolean;
+  /** The row a Shift-click range starts from, or undefined. */
+  getSelectionAnchor(): string | undefined;
+  setSelectionAnchor(rowKey: string | undefined): void;
   isSelected(rowKey: string): boolean;
   getAriaSelected(rowKey: string): 'true' | 'false' | undefined;
   /** 'true' in multiple mode, otherwise 'false'. */
@@ -86,12 +94,26 @@ export function createMultiRowSelection(
         ? keys.slice(0, 1)
         : [...new Set(keys)];
   let keys: readonly string[] = limit(options.selectedRowKeys ?? []);
+  let anchor: string | undefined =
+    mode === 'none' ? undefined : options.selectionAnchor;
   const set = (next: readonly string[]): boolean => {
     if (next.length === keys.length && next.every((k, i) => k === keys[i]))
       return false;
     keys = next;
     options.onSelectionChange?.(keys);
     return true;
+  };
+  /** Returns undefined when no range can be computed, so the click acts as a plain click. */
+  const rangeClick = (rowKey: string, additive: boolean) => {
+    const order = options.getRowKeys?.();
+    if (!order || anchor === undefined) return undefined;
+    const from = order.indexOf(anchor);
+    const to = order.indexOf(rowKey);
+    if (from < 0 || to < 0) return undefined;
+    const range = order
+      .slice(Math.min(from, to), Math.max(from, to) + 1)
+      .filter(selectable);
+    return set(additive ? [...new Set([...keys, ...range])] : range);
   };
   const isModifierClick = (event: ClickModifiers): boolean =>
     mac() ? event.metaKey === true : event.ctrlKey === true;
@@ -109,6 +131,7 @@ export function createMultiRowSelection(
     setSelectionMode(next) {
       checkMode(next);
       mode = next;
+      if (mode === 'none') anchor = undefined;
       set(limit(keys));
     },
     getMultiSelectTrigger: () => trigger,
@@ -118,8 +141,17 @@ export function createMultiRowSelection(
     },
     getModifierLabel: () => (mac() ? 'Cmd' : 'Ctrl'),
     isModifierClick,
+    getSelectionAnchor: () => anchor,
+    setSelectionAnchor(rowKey) {
+      anchor = rowKey;
+    },
     click(rowKey, event = {}) {
       if (mode === 'none' || !selectable(rowKey)) return false;
+      if (event.shiftKey === true && mode === 'multiple') {
+        const result = rangeClick(rowKey, isModifierClick(event));
+        if (result !== undefined) return result;
+      }
+      anchor = rowKey;
       if (mode === 'single') return set([rowKey]);
       const toggle = () =>
         set(
