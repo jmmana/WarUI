@@ -556,3 +556,12 @@ export {
   type FormattedColumnsOptions,
   type FormatterParams,
 } from './grid/formatters.js';
+export {
+  createClassRules,
+  type ClassRuleColumn,
+  type ClassRuleParams,
+  type ClassRulePredicate,
+  type ClassRules,
+  type ClassRulesOptions,
+  type ClassSpec,
+} from './grid/class-rules.js';

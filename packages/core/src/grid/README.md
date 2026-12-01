@@ -1381,6 +1381,7 @@ Non-selectable rows inside a range stay unselected. Switching to mode `none`
 clears the anchor. Renderers pass `shiftKey` in the click modifiers, announce
 the resulting count in a polite status region, and prevent text selection on
 Shift mousedown.
+
 ## Keyboard range selection (GRID-A12-F02)
 
 `createKeyboardRangeSelection(api, { rangeSelection: { keyboard }, keymap:
@@ -1404,3 +1405,33 @@ Remap an action with `keymap.extendSelection`, for example `{ jumpDown:
 ['Shift+Mod+J'] }`, which replaces that action's defaults. `getShortcuts()`
 lists actions for a help dialog. `onAnnounce` receives a debounced polite
 message such as "B2 to B40, 39 rows selected".
+
+## Rule-driven cell CSS classes (GRID-A07-F19)
+
+`createClassRules(api, { columns: [{ id, cellClass, classRules }], rowClass,
+rowClassRules, onError })` computes classes declaratively. `cellClass` is a
+string, an array or a function of `{ value, row, rowIndex, columnId, api,
+getValue }`. `classRules` maps a class name to a predicate with the same
+parameters, so a rule can read other columns through `getValue`.
+`rowClassRules` and `rowClass` do the same for rows (`value` and `columnId` are
+undefined).
+
+`applyCell(element, row, columnId)` and `applyRow(element, row)` evaluate the
+rules and set the classes. Rules run again on every call, so call them whenever
+the value or row data changes. Classes added earlier by the controller that no
+longer match are removed, so they never accumulate, and foreign classes are
+left alone. `refreshCells()` re-evaluates every applied element with its stored
+row, for example after an external threshold changed. `release(element)`
+removes the classes.
+
+Class names must be non-empty without whitespace. Static names with spaces and
+rule keys with spaces throw `GridConfigError` at creation, and names returned by
+a function are skipped and reported. A throwing predicate counts as false and is
+reported through `onError`; other rules still run.
+
+Performance budget: evaluation is linear in the number of rules, with no work
+for columns without rules. 60 rules applied 5,000 times must finish within 2
+seconds in CI. Apply rules only to rendered cells.
+
+Meaning must not depend on a class alone: also expose it as text, a tooltip or
+visually hidden text.
