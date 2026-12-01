@@ -1,7 +1,16 @@
 export { VERSION } from './version.js';
 export {
+  createColumnFilters,
+  type ColumnFilterDef,
+  type ColumnFilterOptions,
+  type ColumnFilters,
+  type FilterChanged,
+  type FilterRowCell,
+} from './grid/column-filters.js';
+export {
   createOverlay,
   type GridOverlay,
+  type LoadingOverlayMode,
   type OverlayChanged,
   type OverlayOptions,
   type OverlayType,
@@ -13,6 +22,19 @@ export {
   type AxisOptions,
   type IndexRange,
 } from './virtualizer/index.js';
+export {
+  autoScrollDelta,
+  autoScrollThreshold,
+  createRangeSelection,
+  normalizeRange,
+  type CellPosition,
+  type CellRange,
+  type RangeChange,
+  type RangeSelection,
+  type RangeSelectionConfig,
+  type RangeSelectionMode,
+  type RangeSelectionOptions,
+} from './grid/range-selection.js';
 export * from './i18n/index.js';
 export * from './listbox/index.js';
 export * from './datetime/index.js';
@@ -63,7 +85,12 @@ export {
   type GridRowModel,
   type RowModelStage,
 } from './grid/pipeline.js';
-export { DuplicateRowIdError, type RowNode } from './grid/identity.js';
+export {
+  DuplicateRowIdError,
+  InvalidRowIdError,
+  type DuplicateRowIdInfo,
+  type RowNode,
+} from './grid/identity.js';
 export {
   gridSlotNames,
   mountGridDom,
@@ -171,6 +198,25 @@ export {
 } from './grid/row-virtualization.js';
 export { resolveFieldPath } from './grid/field-path.js';
 export {
+  createRowDataLoader,
+  type RowDataLoadCancelled,
+  type RowDataLoadError,
+  type RowDataLoadStart,
+  type RowDataLoaded,
+  type RowDataLoader,
+  type RowDataLoaderOptions,
+  type RowDataLoadState,
+  type RowDataResult,
+} from './grid/async-row-data.js';
+export {
+  createRowSelection,
+  isInteractiveTarget,
+  resolveRowKey,
+  type RowSelection,
+  type RowSelectionMode,
+  type RowSelectionOptions,
+} from './grid/single-selection.js';
+export {
   createCursorPager,
   CursorError,
   defaultMaxPageSize,
@@ -254,3 +300,32 @@ export {
   type LayoutChangeReason,
   type LayoutWarning,
 } from './dock/layout.js';
+export type {
+  ChangeRejected,
+  CollisionConfig,
+  LayoutItem,
+} from './dashboard/collision-modes.js';
+export {
+  compareIds,
+  engineVersion,
+  layoutHash,
+  resolveLayout,
+} from './dashboard/layout-resolve.js';
+export {
+  reflowLayout,
+  reflowStrategies,
+  type ColumnsChange,
+  type ReflowStrategy,
+} from './dashboard/layout-reflow.js';
+export {
+  createLayoutEngine,
+  layoutErrorCodes,
+  validateLayout,
+  type LayoutApplyResult,
+  type LayoutEngine,
+  type LayoutEngineOptions,
+  type LayoutErrorCode,
+  type LayoutOperation,
+  type LayoutValidation,
+  type LayoutValidationError,
+} from './dashboard/layout-engine.js';

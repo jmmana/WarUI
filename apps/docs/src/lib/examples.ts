@@ -51,6 +51,8 @@ export const examples = Object.entries(modules)
     return {
       ...example,
       component,
+      /** Module key relative to src/lib, used by pages to lazy-load only this example on the client. */
+      module: path,
       path: `${import.meta.env.BASE_URL.replace(/\/$/, '')}/components/${component}/${example.featureId}/`,
     };
   })

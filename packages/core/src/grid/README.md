@@ -57,6 +57,21 @@ and development mode issues one warning. `getRowById` uses a map and
 rejects an entire source replacement. Selection and focus stay associated
 with IDs that survive the replacement.
 
+## Row identity with getRowId
+
+`api.getRowNode(id)` returns the `RowNode` (`id`, `index`, `data`) for an id in
+constant time, or `undefined`. `rowNode.id` equals `String(getRowId(row))`, so
+numeric ids are coerced. Without `getRowId`, ids are sequential positions and
+stay valid only for the bound array. A fresh array gets new ids, so selection
+of replaced rows is not carried over.
+
+By default a duplicate id rejects the data with `DuplicateRowIdError`. Set
+`onDuplicateRowId(info)` to keep the data instead: the first occurrence wins,
+later rows with the same id are ignored, and the callback receives
+`{ id, index, firstIndex }`. Development mode also warns. In development mode
+a `getRowId` that returns `undefined` or `null` throws `InvalidRowIdError`.
+Focus and selection stay keyed by id across refetches and reordering.
+
 ## Events
 
 `on` and `once` register typed listeners with optional priority and abort
@@ -594,6 +609,23 @@ Renderers should put the text in a `role="status"` `aria-live="polite"`
 container outside the grid role, keep headers focusable and let long text wrap.
 Pinned rows are not modelled by the core.
 
+## Loading overlay
+
+`createOverlay(api, { loading, overlayLoadingText, loadingOverlayMode,
+loadingDelayMs, onOverlayChanged })` also drives a loading overlay. The
+controller's `setLoading(flag)` is the imperative equivalent of the `loading`
+option. Loading shows regardless of row count and reports `'loading'` through
+`onOverlayChanged`. A show requested through `setLoading(true)` waits
+`loadingDelayMs` (default 150) so short loads do not flicker. Hiding is
+immediate, and the initial `loading` option shows immediately.
+
+`loadingOverlayMode` is `'replace'` (renderers hide rows) or `'dim'` (rows stay
+rendered but inert). `isInert()` reports the dim state and `notifyEditBlocked()`
+returns the reason once per loading period for a polite live region. The
+overlay never touches scroll or focus, so both survive. Renderers set
+`aria-busy` from `isBusy()`, put the text in a polite live region and show a
+static indicator under `prefers-reduced-motion`.
+
 ## Typed comparison filter nodes
 
 A leaf is `{ field, op, value }` and its value is a native literal of the
@@ -704,3 +736,86 @@ and/or group has two or more children. Double negation is preserved unless
 tests one row. Deleting the last child of a group leaves an empty group, which
 normalizes away. A visual builder should use `role="tree"` with nested
 `role="group"`, arrow-key navigation, Enter to edit and Delete with an undo.
+
+## Column filtering with a filter row
+
+`createColumnFilters(api, { enableFiltering, showFilterRow, columnDefs,
+onFilterChanged })` adds opt-in per-column text filtering. Filtering is off by
+default. `columnDefs[].filterable` (default true) leaves a column out, and
+`columnDefs[].headerName` names its input `<header> filter`. Each filter is a
+typed `contains` leaf (see typed comparison filter nodes) and columns combine
+with AND. The controller replaces any `filter` or `filterText` on the pipeline
+and keeps grouping and paging.
+
+`getFilterRow()` returns one cell per column (empty and inert when not
+filterable, and an empty list while filtering is off or the row is hidden).
+`setFilter(columnId, text)` commits text and an empty string clears it.
+`onFilterChanged({ filters, displayedRowCount })` fires once per committed
+change. `getDisplayedRowCount()` equals `api.getRowCount()` and
+`getResultAnnouncement()` gives polite live-region text such as "3 of 200
+rows". Turning filtering off restores all rows but keeps the typed text, and
+hiding a column keeps its filter applied. Empty data or no match is reported by
+`createOverlay`, never as an error. Renderers put inputs in a `role="row"` of
+the header and announce the count in a `role="status"` region.
+
+## Async row data
+
+`createRowDataLoader(api, { rowData, rowDataLoader, onRowDataLoadStart,
+onRowDataLoaded, onRowDataLoadError, onRowDataLoadCancelled, overlay })`
+manages the load lifecycle. `rowData` may be a promise or an array, and
+`rowDataLoader(signal)` returns an array or a promise, so `reload()` can run it
+again. The last request wins: a new load aborts the previous `AbortSignal`,
+fires `onRowDataLoadCancelled({ requestId })` and ignores the old response even
+if the loader ignores the signal. Passing the same in-flight promise again does
+nothing.
+
+Events: `onRowDataLoadStart({ requestId })`, then once per successful latest
+load `onRowDataLoaded({ requestId, rowCount })`, or on a rejection or
+synchronous throw `onRowDataLoadError({ requestId, error })`. A non-array
+result is treated as empty with a development warning. Pass an `overlay` from
+`createOverlay` to show the loading overlay from start until settle.
+Disposing the grid aborts the request and fires no callbacks. `getState()` and
+`isBusy()` expose the state. Renderers should set `aria-busy` from it and may
+announce "Loaded N rows" in a polite live region.
+
+## Single row selection by click
+
+`createRowSelection({ selectionMode, allowDeselectOnClick, selectedRowKeys,
+onSelectionChange })` is the state machine for selecting one row. `click(key)`
+replaces the selected key, so `getSelectedRowKeys()` never holds more than one.
+With `allowDeselectOnClick` a click on the selected row clears it. With
+`selectionMode: 'none'` clicks change nothing. Ctrl and Shift are ignored, so
+they behave like a plain click. An empty data source simply has no keys.
+
+`resolveRowKey(row, index, rowKey)` reads the key from a field name or function.
+Without `rowKey` the row position is the key, which is stable only for one array.
+`isInteractiveTarget(target, row)` is true for links, buttons, inputs and
+elements with `data-war-interactive` inside a row. Renderers skip `click` for them.
+
+Renderers set `role="grid"` with `aria-multiselectable="false"` and use
+`getAriaSelected(key)` for `aria-selected` on every row. Space on a focused row
+should call the same `click`.
+## Pointer range selection
+
+`createRangeSelection(api, { rangeSelection: { enabled, mode }, onRangeChange,
+onRangeChangeEnd })` tracks a rectangular range of cells by zero-based row and
+column index. It is off by default. A renderer forwards `pointerDown(cell)`,
+`pointerMove(cell)` and `pointerUp()`. A press selects a 1x1 range and marks it
+as the active (anchor) cell. In `range` mode a drag produces one range with
+normalized inclusive bounds `{ startRow, endRow, startColumn, endColumn }`. In
+`cell` mode drags do not extend it. While disabled, input selects nothing.
+
+`onRangeChange` (the `selection:rangeChange` payload `{ ranges, activeCell }`)
+fires during a drag at most once per animation frame, and `onRangeChangeEnd`
+fires exactly once on release. Forward pointer release from the document, and
+also `pointercancel` and window blur, so a release outside the grid or window
+still ends the drag. Out-of-range cells are clamped. `getSelectedRanges()`,
+`getActiveCell()`, `isCellSelected(r, c)` and `clearRangeSelection()` read and
+reset the state.
+
+`autoScrollDelta(position, start, end, maxSpeed)` returns the scroll step per
+tick: zero beyond 24px from both viewport edges, then growing linearly up to
+`maxSpeed`. Style ranges with `--war-grid-range-bg` and
+`--war-grid-range-border`. Use `role="grid"` with `aria-multiselectable="true"`,
+set `aria-selected="true"` on selected cells and keep the active cell as the
+roving `tabindex` stop.
