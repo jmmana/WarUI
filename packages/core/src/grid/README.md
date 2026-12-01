@@ -1234,3 +1234,23 @@ so rows move or disappear, and focus and selection follow row ids. Unchanged
 rows keep their object reference, so renderers can re-render only rows whose
 reference changed. `update` and `add` may be combined; updates apply first.
 The transaction helper requires `getRowId`, so reference matching is not used.
+
+## Schema validation with a structured report (GRID-A05-F10)
+
+`validateQuery(ast, { validationMode, schema })` takes an AST object or JSON
+text and returns `{ ok, issues }`. Each issue has a stable `code`, an RFC 6901
+JSON Pointer `path` (the empty string is the root) and a `message`. Valid ASTs
+return `{ ok: true, issues: [] }`. `collect-all` (default) lists every problem
+and `fail-fast` returns only the first. The function is pure and makes no
+network calls.
+
+Codes (listed in `validationIssueCodes`, changed only in major versions):
+`JSON_PARSE` (with one-based `line` and `column`), `NOT_OBJECT`,
+`VERSION_UNSUPPORTED`, `UNKNOWN_PROPERTY`, `TYPE_INVALID`,
+`SORT_DIRECTION_INVALID`, `SORT_NULLS_INVALID`, `DUPLICATE_SORT_COLUMN`,
+`PAGE_INVALID` and, when a `schema` from `createQuerySchema` is passed and the
+structure is sound, `FIELD_UNKNOWN`, `FIELD_NOT_SORTABLE`,
+`FIELD_NOT_FILTERABLE` and `FIELD_NOT_GROUPABLE`. Unknown extra properties are
+rejected. To answer an HTTP request, return status 400 with the `issues` array
+as the body when `ok` is false. Render issues in a table with column headers
+and announce the selected message in a `role="status"` region.

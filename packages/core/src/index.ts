@@ -489,3 +489,13 @@ export {
   type ValueFieldType,
   type ValueTypeSpec,
 } from './grid/value-types.js';
+
+export {
+  validateQuery,
+  validationIssueCodes,
+  type ValidateQueryOptions,
+  type ValidationIssue,
+  type ValidationIssueCode,
+  type ValidationMode,
+  type ValidationResult,
+} from './grid/query-validation.js';
