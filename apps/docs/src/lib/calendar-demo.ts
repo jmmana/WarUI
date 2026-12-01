@@ -27,6 +27,69 @@ export function toggle(
   return wrapper;
 }
 
+export function slider(
+  doc: Document,
+  label: string,
+  options: { min: number; max: number; step: number; value: number },
+  change: (value: number) => void,
+): HTMLLabelElement {
+  const input = doc.createElement('input');
+  input.type = 'range';
+  input.min = String(options.min);
+  input.max = String(options.max);
+  input.step = String(options.step);
+  input.value = String(options.value);
+  const output = doc.createElement('output');
+  output.textContent = String(options.value);
+  input.addEventListener('input', () => {
+    output.textContent = input.value;
+    change(Number(input.value));
+  });
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, input, ' ', output);
+  return wrapper;
+}
+
+export function choice<T extends string>(
+  doc: Document,
+  label: string,
+  options: readonly T[],
+  value: T,
+  change: (value: T) => void,
+): HTMLLabelElement {
+  const select = doc.createElement('select');
+  for (const option of options) {
+    const element = doc.createElement('option');
+    element.value = option;
+    element.textContent = option;
+    select.append(element);
+  }
+  select.value = value;
+  select.addEventListener('change', () => change(select.value as T));
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, select);
+  return wrapper;
+}
+
+/** A number input; an empty field reports `undefined`. */
+export function numberField(
+  doc: Document,
+  label: string,
+  value: number | undefined,
+  change: (value: number | undefined) => void,
+): HTMLLabelElement {
+  const input = doc.createElement('input');
+  input.type = 'number';
+  input.min = '0';
+  input.value = value === undefined ? '' : String(value);
+  input.addEventListener('change', () =>
+    change(input.value === '' ? undefined : Number(input.value)),
+  );
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, input);
+  return wrapper;
+}
+
 export function eventLog(doc: Document): {
   element: HTMLOListElement;
   write(message: string): void;
