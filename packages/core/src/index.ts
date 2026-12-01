@@ -713,3 +713,12 @@ export {
   type PivotValueDef,
   type PivotZone,
 } from './grid/pivot.js';
+export {
+  createErrorIndicators,
+  type CellIndicator,
+  type ErrorIndicatorOptions,
+  type ErrorIndicators,
+  type ErrorTemplateContext,
+  type ShowErrorOn,
+  type ValidationIndicatorStyle,
+} from './grid/error-indicators.js';
