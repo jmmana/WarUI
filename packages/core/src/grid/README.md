@@ -244,6 +244,16 @@ format })` overrides either mode. CSV serializes dates as ISO strings and
 objects as JSON. If conversion throws, the cell is empty and the grid emits
 `exportError` with the column ID and error.
 
+### Selecting export columns (GRID-A20-F04)
+
+Pass `columns: ['id', 'amount']` to select and order columns explicitly.
+The explicit list can include hidden fields, rejects unknown or empty lists
+and reports duplicates through `export:duplicate-columns`. Without a list,
+export uses the grid's column order, with optional `exportOrder` positions.
+`includeHiddenColumns` then appends hidden fields in definition order.
+Utility columns marked `selection`, `drag-handle` or `actions`, and
+columns with `exportable: false`, are excluded in either mode.
+
 ## Data source boundary
 
 `api.setDataSource(source)` supplies rows through a `DataSource`. The core
