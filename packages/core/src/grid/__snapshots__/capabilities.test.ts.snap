@@ -56,7 +56,7 @@ import { type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
-import { type CountKind, type RemoteSource } from './remote.js';
+import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy } from './remote.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
 import { type PlaceholderRenderer, type PlaceholderStyle, type RemoteRowNode, type RowPlaceholder } from './placeholder.js';
@@ -97,6 +97,12 @@ export interface GridOptions<TRow extends object> {
     readonly blockSize?: number;
     /** Rows added to the scrollable area beyond the loaded rows while the total is unknown. Defaults to blockSize or 100. */
     readonly infiniteGrowthRows?: number;
+    /** Maximum unprotected loaded blocks kept. Requires blockSize. Unset means unlimited. Not applied in cursor mode. */
+    readonly maxCachedBlocks?: number;
+    /** Which unprotected block is evicted first. Defaults to 'lru'. */
+    readonly evictionPolicy?: EvictionPolicy;
+    /** Return true to keep a block in the cache. Viewport blocks are always kept. */
+    readonly protectBlock?: (info: BlockInfo) => boolean;
     /** How unloaded remote rows look. Defaults to 'skeleton'. */
     readonly placeholderStyle?: PlaceholderStyle;
     /** Supplies the text of a placeholder row from its index and load state. */
@@ -194,6 +200,8 @@ export interface GridApi<TRow extends object> {
     resetRemote(): void;
     /** Rows the scroll area covers: the known total, or loaded rows plus the growth zone. */
     getScrollableRowCount(): number;
+    /** Cached blocks with index, state and lastAccess. */
+    getCacheState(): CacheState;
     /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
     getQuery(): QueryDescriptor;
     /** Validates and applies a descriptor. Function filters and groupers are replaced. */
@@ -284,7 +292,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
-import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached } from './remote.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
 type LifecycleEvents = {
@@ -344,6 +352,7 @@ export interface GridEventMap extends LifecycleEvents {
         readonly id: string;
     };
     endOfDataReached: EndOfDataReached;
+    blockEvicted: BlockEvicted;
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -572,6 +581,27 @@ export interface TotalCountChanged {
 }
 export interface EndOfDataReached {
     readonly totalCount: number;
+}
+export type EvictionPolicy = 'lru' | 'distance';
+export interface BlockInfo {
+    readonly index: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+}
+export interface BlockEvicted extends BlockInfo {
+    readonly policy: EvictionPolicy;
+}
+export interface CacheBlockInfo extends BlockInfo {
+    readonly state: 'loaded' | 'loading';
+    /** Logical access counter. Larger means more recent. */
+    readonly lastAccess: number;
+    readonly protected: boolean;
+}
+export interface CacheState {
+    readonly blockSize: number | undefined;
+    readonly maxCachedBlocks: number | undefined;
+    readonly evictionPolicy: EvictionPolicy;
+    readonly blocks: readonly CacheBlockInfo[];
 }
 export interface RemoteSource<TRow extends object> {
     fetchWindow(request: WindowRequest): WindowResult<TRow> | PromiseLike<WindowResult<TRow>>;

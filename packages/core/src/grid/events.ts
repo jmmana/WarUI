@@ -6,6 +6,7 @@ import type {
   RemoteWindowLoaded,
   TotalCountChanged,
   EndOfDataReached,
+  BlockEvicted,
 } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
@@ -43,6 +44,7 @@ export interface GridEventMap extends LifecycleEvents {
   'plugin:registered': { readonly id: string; readonly version: string };
   'plugin:unregistered': { readonly id: string };
   endOfDataReached: EndOfDataReached;
+  blockEvicted: BlockEvicted;
 }
 
 export interface ListenerOptions {

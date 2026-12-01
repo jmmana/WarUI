@@ -36,6 +36,9 @@ import {
   virtualHeight,
   type CountKind,
   type RemoteSource,
+  type BlockInfo,
+  type CacheState,
+  type EvictionPolicy,
 } from './remote.js';
 import {
   createGridCapabilities,
@@ -130,6 +133,12 @@ export interface GridOptions<TRow extends object> {
   readonly blockSize?: number;
   /** Rows added to the scrollable area beyond the loaded rows while the total is unknown. Defaults to blockSize or 100. */
   readonly infiniteGrowthRows?: number;
+  /** Maximum unprotected loaded blocks kept. Requires blockSize. Unset means unlimited. Not applied in cursor mode. */
+  readonly maxCachedBlocks?: number;
+  /** Which unprotected block is evicted first. Defaults to 'lru'. */
+  readonly evictionPolicy?: EvictionPolicy;
+  /** Return true to keep a block in the cache. Viewport blocks are always kept. */
+  readonly protectBlock?: (info: BlockInfo) => boolean;
   /** How unloaded remote rows look. Defaults to 'skeleton'. */
   readonly placeholderStyle?: PlaceholderStyle;
   /** Supplies the text of a placeholder row from its index and load state. */
@@ -249,6 +258,8 @@ export interface GridApi<TRow extends object> {
   resetRemote(): void;
   /** Rows the scroll area covers: the known total, or loaded rows plus the growth zone. */
   getScrollableRowCount(): number;
+  /** Cached blocks with index, state and lastAccess. */
+  getCacheState(): CacheState;
   /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
   getQuery(): QueryDescriptor;
   /** Validates and applies a descriptor. Function filters and groupers are replaced. */
@@ -427,9 +438,42 @@ export function createGrid<TRow extends object>(
       'infiniteGrowthRows',
       'expected a non-negative safe integer',
     );
+  if (options.maxCachedBlocks !== undefined) {
+    if (
+      !Number.isSafeInteger(options.maxCachedBlocks) ||
+      options.maxCachedBlocks < 1
+    )
+      throw new GridConfigError(
+        'maxCachedBlocks',
+        'expected a positive safe integer',
+      );
+    if (options.blockSize === undefined)
+      throw new GridConfigError('maxCachedBlocks', 'requires blockSize');
+  }
+  if (
+    options.evictionPolicy !== undefined &&
+    options.evictionPolicy !== 'lru' &&
+    options.evictionPolicy !== 'distance'
+  )
+    throw new GridConfigError('evictionPolicy', 'expected "lru" or "distance"');
+  if (
+    options.protectBlock !== undefined &&
+    typeof options.protectBlock !== 'function'
+  )
+    throw new GridConfigError('protectBlock', 'expected a function');
   const remote =
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
+          evicted: (payload) => events.emit('blockEvicted', payload),
+          ...(options.maxCachedBlocks !== undefined && {
+            maxCachedBlocks: options.maxCachedBlocks,
+          }),
+          ...(options.evictionPolicy !== undefined && {
+            evictionPolicy: options.evictionPolicy,
+          }),
+          ...(options.protectBlock !== undefined && {
+            protectBlock: options.protectBlock,
+          }),
           loaded: (payload) => events.emit('remoteWindowLoaded', payload),
           failed: (payload) => events.emit('remoteWindowFailed', payload),
           countChanged: (payload) => events.emit('totalCountChanged', payload),
@@ -1242,6 +1286,10 @@ export function createGrid<TRow extends object>(
         Math.max(source.loadedEnd(), known ?? 0) +
         (options.infiniteGrowthRows ?? options.blockSize ?? 100)
       );
+    },
+    getCacheState() {
+      active();
+      return needRemote().cacheState();
     },
     getQuery() {
       const { query } = active();
