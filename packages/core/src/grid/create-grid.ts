@@ -220,6 +220,7 @@ export interface GridApi<TRow extends object> {
   getState(): GridState<TRow>;
   getRowModel(): GridRowModel<TRow>;
   getGroupBy(): readonly string[];
+  setGroupBy(columns: readonly string[]): void;
   getGroupedRows(): readonly GridRowGroup<TRow>[];
   getGroupingOptions(): Readonly<GridGroupingOptions>;
   getStageRows(stage: RowModelStage): readonly TRow[];
@@ -422,21 +423,27 @@ export function createGrid<TRow extends object>(
     }),
   );
 
-  const groupBy = Object.freeze(
-    (options.grouping?.groupBy ?? [])
-      .filter((id) => {
-        const column = columnLookup.get(id);
-        if (column && column.groupable !== false) return true;
+  const emptyGroupBy: readonly string[] = Object.freeze([]);
+  const normalizeGroupBy = (ids: readonly string[]) => {
+    const accepted = new Set<string>();
+    for (const id of ids) {
+      const column = columnLookup.get(id);
+      if (!column || column.groupable === false) {
         warn(
           `WarGrid: cannot group by column "${id}" because it is unknown or not groupable`,
         );
-        return false;
-      })
-      .slice(0, 1),
-  );
+      } else if (accepted.has(id)) {
+        warn(`WarGrid: duplicate grouping column "${id}" ignored`);
+      } else {
+        accepted.add(id);
+      }
+    }
+    return accepted.size ? Object.freeze([...accepted]) : emptyGroupBy;
+  };
+  const initialGroupBy = normalizeGroupBy(options.grouping?.groupBy ?? []);
   const grouping = Object.freeze({
-    groupBy,
     showChildCount: options.grouping?.showChildCount ?? true,
+    indentPerLevel: options.grouping?.indentPerLevel ?? 16,
   });
 
   const report =
@@ -733,6 +740,7 @@ export function createGrid<TRow extends object>(
       query: freeze({
         sort: freeze([]),
         pipeline: pipelineConfig(options.pipeline ?? {}),
+        ...(initialGroupBy.length && { groupBy: initialGroupBy }),
       }),
       selection: freeze({ rowIds: freeze([]) }),
     },
@@ -777,10 +785,11 @@ export function createGrid<TRow extends object>(
     return pipeline.read(rows, query.sort, query.pipeline);
   };
 
-  const readGroups = createGroupReader(getCellValue, groupBy);
+  const groupReader = createGroupReader(getCellValue);
+  const getGroupBy = () => active().query.groupBy ?? emptyGroupBy;
   const getGroupedRows = () => {
-    active();
-    return readGroups(groupBy.length ? getRowModel().sort : []);
+    const groupBy = getGroupBy();
+    return groupReader.read(groupBy.length ? getRowModel().sort : [], groupBy);
   };
 
   function frame(): RenderFrame {
@@ -1003,15 +1012,26 @@ export function createGrid<TRow extends object>(
     getVisibleRows: () => getRowModel().visible,
     getRowCount: () => getRowModel().filter.length,
     getRowModel,
-    getGroupBy: () => {
+    getGroupBy,
+    setGroupBy(ids) {
       active();
-      return groupBy;
+      const next = normalizeGroupBy(ids);
+      store.change((snapshot) => {
+        const previous = snapshot.query.groupBy ?? emptyGroupBy;
+        if (
+          previous.length === next.length &&
+          previous.every((id, i) => id === next[i])
+        )
+          return snapshot;
+        return {
+          ...snapshot,
+          query: freeze({ ...snapshot.query, groupBy: next }),
+        };
+      });
     },
     getGroupedRows,
-    getGroupingOptions: () => {
-      active();
-      return grouping;
-    },
+    getGroupingOptions: () =>
+      Object.freeze({ ...grouping, groupBy: getGroupBy() }),
     getStageRows: (stage) => getRowModel()[stage],
     getRowById: (id) => identities.get(active().rows)?.get(id),
     getRowNode: (id) => identities.get(active().rows)?.get(id),
@@ -1712,6 +1732,7 @@ export function createGrid<TRow extends object>(
       });
     },
   };
+  lifecycle.onDispose(() => groupReader.clear());
   lifecycle.onDispose(() => plugins.disposeAll());
   if (options.plugins !== undefined) {
     if (!isArray(options.plugins))

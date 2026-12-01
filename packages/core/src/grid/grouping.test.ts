@@ -56,3 +56,31 @@ it('preserves source order in flat mode and warns for invalid group columns', ()
   expect(flat.getVisibleRows()).toEqual(rows);
   expect(flat.getGroupingOptions().showChildCount).toBe(false);
 });
+
+it('nests groups in configuration order and preserves leaves on reorder', () => {
+  const onWarning = vi.fn<(message: string) => void>();
+  const api = createGrid({
+    ...options,
+    onWarning,
+    columns: options.columns.map((column) => ({ ...column, groupable: true })),
+    grouping: { groupBy: ['region', 'id', 'id'], indentPerLevel: 24 },
+  });
+  expect(api.getGroupBy()).toEqual(['region', 'id']);
+  expect(onWarning).toHaveBeenCalledWith(
+    'WarGrid: duplicate grouping column "id" ignored',
+  );
+  expect(api.getGroupingOptions().indentPerLevel).toBe(24);
+  const east = api.getGroupedRows()[0];
+  expect(east?.childCount).toBe(2);
+  expect(east?.children?.map((group) => group.key)).toEqual(['1', '3']);
+  api.setGroupBy(['id', 'region']);
+  expect(api.getGroupedRows().map((group) => group.children?.[0]?.key)).toEqual(
+    ['East', 'West', 'East'],
+  );
+  expect(api.getGroupedRows().flatMap((group) => group.rows)).toEqual(rows);
+  api.batch(() => {
+    api.setGroupBy([]);
+    expect(api.getGroupBy()).toEqual(['id', 'region']);
+  });
+  expect(api.getGroupedRows()).toEqual([]);
+});

@@ -906,3 +906,9 @@ column. An empty selection leaves the original flat model intact.
 in first-encounter order after filtering and sorting. Flat row reads keep
 their existing contract. Renderers use `getGroupingOptions().showChildCount`
 to decide whether to show counts alongside group labels.
+
+Use multiple IDs in `grouping.groupBy` to nest groups in order, or call
+`setGroupBy(ids)` to change that order after creation. Duplicate IDs log a
+warning and are ignored. Each parent reports its total leaf count and
+exposes its next level through `children`. Renderers can use
+`grouping.indentPerLevel` (default 16 pixels) for logical indentation.
