@@ -1167,3 +1167,20 @@ uses the same rule. A disallowed leaf yields `OPERATOR_NOT_ALLOWED` at the node
 path (`filter.children[1].child.op`). `not` nodes are checked through their inner
 leaf. An empty set makes `isFilterable(field)` false. Operator menus should be
 listboxes that list only allowed operators and never show disabled ones.
+
+## Built-in number column type
+
+`createNumberColumn({ type: 'number', numberFormat, locale, align, negativeStyle,
+nullAs, nanText, infinityText })` supplies the number column behaviour. Text is
+`Intl.NumberFormat(locale, numberFormat).format(value)`. Cells and header are
+right-aligned by default (`getAlign()`, `getHeaderAlign()`). Numbers, BigInt and
+numeric strings (including integer strings beyond the safe range) are accepted.
+Null, undefined and `''` show `nullAs` and are announced as "empty". NaN and
+±Infinity show configurable tokens and never throw. `-0` keeps the Intl output.
+
+`negativeStyle` is `'minus'` (default), `'parentheses'` or `'red'`. Red keeps the
+minus sign, so meaning never depends on color. `compare` and `sort(rows,
+getValue, direction)` use raw numeric values and keep empty, NaN and
+non-numeric values last in both directions. `setLocale`, `setNumberFormat` and
+`setNegativeStyle` update the column. Invalid options throw `GridConfigError`.
+`renderCell(element, value)` writes with `textContent`.

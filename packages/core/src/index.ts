@@ -7,6 +7,14 @@ export {
   type TextOverflow,
 } from './grid/text-column.js';
 export {
+  createNumberColumn,
+  type NegativeStyle,
+  type NumberAlign,
+  type NumberCellDisplay,
+  type NumberColumn,
+  type NumberColumnOptions,
+} from './grid/number-column.js';
+export {
   createColumnFilters,
   type FilterInputError,
   type FilterModel,
