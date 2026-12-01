@@ -15,7 +15,11 @@ import {
   type GridListener,
   type ListenerOptions,
 } from './events.js';
-import { indexRows, type RowNode } from './identity.js';
+import {
+  indexRows,
+  type DuplicateRowIdInfo,
+  type RowNode,
+} from './identity.js';
 import {
   createPipeline,
   type GridPipeline,
@@ -151,6 +155,11 @@ export interface GridOptions<TRow extends object> {
     row: TRow,
     index: number,
   ) => string | number | bigint | boolean;
+  /**
+   * Called for each row whose id repeats an earlier one. When set, the first
+   * occurrence wins and later duplicates are ignored instead of rejecting the data.
+   */
+  readonly onDuplicateRowId?: (info: DuplicateRowIdInfo) => void;
   /** Receives configuration warnings outside strict mode. */
   readonly onWarning?: (message: string) => void;
   /** Override snapshot freezing, which defaults to the development setting. */
@@ -196,6 +205,8 @@ export interface GridApi<TRow extends object> {
   getRowModel(): GridRowModel<TRow>;
   getStageRows(stage: RowModelStage): readonly TRow[];
   getRowById(id: string): RowNode<TRow> | undefined;
+  /** Looks up a row node by its id in constant time. */
+  getRowNode(id: string): RowNode<TRow> | undefined;
   getRowIndex(id: string): number;
   setRows(rows: readonly TRow[]): void;
   setPipeline(config: GridPipeline<TRow>): void;
@@ -527,7 +538,25 @@ export function createGrid<TRow extends object>(
   const getRowId = options.getRowId;
   let warned = false;
   const index = (next: readonly TRow[]) => {
-    identities.set(next, indexRows(next, getRowId));
+    identities.set(
+      next,
+      indexRows(next, getRowId, {
+        strictId: development,
+        ...(options.onDuplicateRowId && {
+          onDuplicate: (info: DuplicateRowIdInfo) => {
+            if (development)
+              warn(
+                `Duplicate row id "${info.id}" at index ${info.index} was ignored. The first occurrence at index ${info.firstIndex} wins.`,
+              );
+            try {
+              options.onDuplicateRowId?.(info);
+            } catch (error) {
+              report(error);
+            }
+          },
+        }),
+      }),
+    );
     if (development && !getRowId && !warned && next.length) {
       warned = true;
       warn(
@@ -851,6 +880,7 @@ export function createGrid<TRow extends object>(
     getRowModel,
     getStageRows: (stage) => getRowModel()[stage],
     getRowById: (id) => identities.get(active().rows)?.get(id),
+    getRowNode: (id) => identities.get(active().rows)?.get(id),
     getRowIndex: (id) => identities.get(active().rows)?.get(id)?.index ?? -1,
     setRows(next) {
       active();
