@@ -62,5 +62,8 @@ export {
   type KanbanBoardContext,
   type KanbanCard,
   type KanbanColumn,
+  type KanbanColumnContext,
+  type KanbanColumnTemplate,
   type KanbanWidthMode,
+  type KanbanHeightMode,
 } from './components/kanban/war-kanban.js';

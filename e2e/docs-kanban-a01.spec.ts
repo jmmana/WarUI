@@ -126,7 +126,7 @@ test('shows the toolbar above the scroller and keeps it aligned horizontally', a
   await add.click();
   await expect(board.getByRole('group', { name: 'Column 7' })).toBeVisible();
   await page.getByLabel('Sticky header').check();
-  const header = page.locator('war-kanban').locator('header');
+  const header = page.locator('war-kanban').locator('[part="header"]');
   const stickyOffset = await header.evaluate((element) => {
     const panel = element.getRootNode();
     if (!(panel instanceof ShadowRoot) || !panel.host.parentElement)
@@ -145,7 +145,7 @@ test('shows the toolbar above the scroller and keeps it aligned horizontally', a
 
 test('updates footer totals and opts in to announcements', async ({ page }) => {
   await page.goto('/components/kanban/KANB-A01-F07/');
-  const footer = page.locator('war-kanban').locator('footer');
+  const footer = page.locator('war-kanban').locator('[part="footer"]');
   await expect(footer).toContainText('Total: 9 cards');
   await page.getByRole('button', { name: 'Add a card' }).click();
   await expect(footer).toContainText('Total: 10 cards');
@@ -159,4 +159,45 @@ test('updates footer totals and opts in to announcements', async ({ page }) => {
   await expect(footer).toHaveAttribute('aria-live', 'polite');
   await page.getByLabel('Show board footer').uncheck();
   await expect(footer).toHaveCount(0);
+});
+
+test('supports per-column template overrides and live accessible counts', async ({
+  page,
+}) => {
+  await page.goto('/components/kanban/KANB-A01-F08/');
+  await expect(
+    page.getByRole('heading', { name: 'Review queue (0)' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Add card to Review' }).click();
+  const group = page.getByRole('group', { name: 'Review, 1 card' });
+  await expect(
+    group.getByRole('heading', { name: 'Review queue (1)' }),
+  ).toBeVisible();
+  await expect(group.getByRole('listitem')).toHaveText('New task 1');
+  await page.getByLabel('Custom column headers').uncheck();
+  await expect(
+    page.getByRole('heading', { name: 'Review, 0 cards' }),
+  ).toBeVisible();
+});
+
+test('switches fixed, auto, capped and fill-parent sizing', async ({
+  page,
+}) => {
+  await page.goto('/components/kanban/KANB-A01-F09/');
+  const board = page.getByRole('region', { name: 'Kanban board' });
+  const height = async () => (await board.boundingBox())?.height;
+  await expect.poll(height).toBe(480);
+  await expect(board).toHaveAttribute('tabindex', '0');
+  await page.getByLabel('Height mode').selectOption('auto');
+  await expect.poll(height).toBeGreaterThan(480);
+  expect(
+    await board.evaluate(
+      (element) => element.scrollHeight - element.clientHeight,
+    ),
+  ).toBe(0);
+  await page.getByLabel('Maximum height (px, 0 for none)').fill('300');
+  await expect.poll(height).toBe(300);
+  await page.getByLabel('Maximum height (px, 0 for none)').fill('0');
+  await page.getByLabel('Height mode').selectOption('fill-parent');
+  await expect.poll(height).toBe(360);
 });

@@ -17,7 +17,19 @@ export interface KanbanColumn {
   readonly width?: number;
   readonly minWidth?: number;
   readonly maxWidth?: number;
+  readonly headerTemplate?: KanbanColumnTemplate;
+  readonly footerTemplate?: KanbanColumnTemplate;
 }
+
+export interface KanbanColumnContext {
+  readonly column: KanbanColumn;
+  readonly cardCount: number;
+  readonly isCollapsed: boolean;
+}
+
+export type KanbanColumnTemplate = (
+  context: KanbanColumnContext,
+) => TemplateResult | HTMLElement | null;
 
 export interface KanbanCard {
   readonly id: string;
@@ -35,6 +47,19 @@ export interface KanbanBoardContext {
 type BoardTemplate = (
   context: KanbanBoardContext,
 ) => TemplateResult | HTMLElement | null;
+
+export type KanbanHeightMode = 'auto' | 'fixed' | 'fill-parent';
+
+function blockSize(value: number | string | undefined): string | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) && value > 0 ? `${value}px` : undefined;
+  return value &&
+    /^(?:\d+(?:\.\d+)?|\.\d+)(?:px|%|rem|em|vh|dvh|svh|lvh|vmin|vmax|vw)$/.test(
+      value,
+    )
+    ? value
+    : undefined;
+}
 
 export type KanbanWidthMode = 'fixed' | 'fluid';
 
@@ -64,9 +89,16 @@ export class WarKanban extends WarElement {
     cards: { attribute: false },
     columnKeyField: { attribute: 'column-key-field' },
     boardLabel: { attribute: 'board-label' },
+    height: { reflect: false },
+    heightMode: { attribute: 'height-mode', reflect: true },
+    maxHeight: { attribute: 'max-height' },
+    scrollable: { state: true },
     columnWidth: { type: Number, attribute: 'column-width' },
     columnWidthMode: { attribute: 'column-width-mode' },
     cardTemplate: { attribute: false },
+    columnHeaderTemplate: { attribute: false },
+    columnFooterTemplate: { attribute: false },
+    showColumnCount: { type: Boolean, attribute: 'show-column-count' },
     columnMinWidth: { type: Number, attribute: 'column-min-width' },
     columnMaxWidth: { type: Number, attribute: 'column-max-width' },
     boardAlign: { attribute: 'board-align' },
@@ -84,6 +116,21 @@ export class WarKanban extends WarElement {
     css`
       :host {
         display: block;
+      }
+      :host([height-mode='fill-parent']) {
+        block-size: 100%;
+      }
+      .war-kanban-shell {
+        display: flex;
+        flex-direction: column;
+      }
+      .war-kanban-shell > .war-kanban {
+        flex: 1 1 auto;
+        min-block-size: 0;
+      }
+      .war-kanban-shell > header,
+      .war-kanban-shell > footer {
+        flex: none;
       }
       .war-kanban-header.sticky,
       .war-kanban-footer.sticky {
@@ -116,6 +163,13 @@ export class WarKanban extends WarElement {
         margin: 0.75rem 0.75rem 0;
         font-size: 1rem;
       }
+      .war-kanban-column-header > h2 {
+        margin: 0;
+        font-size: inherit;
+      }
+      .war-kanban-column-footer {
+        margin: 0 0.75rem 0.75rem;
+      }
       .war-kanban-cards {
         display: grid;
         gap: 0.5rem;
@@ -129,11 +183,20 @@ export class WarKanban extends WarElement {
   declare cards: readonly KanbanCard[];
   declare columnKeyField: string;
   declare boardLabel: string;
+  declare height: number | string | undefined;
+  declare heightMode: KanbanHeightMode;
+  declare maxHeight: number | string | undefined;
+  declare protected scrollable: boolean;
+  private resizeObserver: ResizeObserver | undefined;
+  private warnedZeroParent = false;
   declare columnWidth: number;
   declare columnWidthMode: KanbanWidthMode;
   declare columnMinWidth: number | undefined;
   declare columnMaxWidth: number | undefined;
   declare boardAlign: 'start' | 'center' | 'end';
+  declare columnHeaderTemplate: KanbanColumnTemplate | undefined;
+  declare columnFooterTemplate: KanbanColumnTemplate | undefined;
+  declare showColumnCount: boolean;
   declare headerTemplate: BoardTemplate | undefined;
   declare footerTemplate: BoardTemplate | undefined;
   declare showHeader: boolean;
@@ -149,9 +212,12 @@ export class WarKanban extends WarElement {
     this.cards = [];
     this.columnKeyField = 'columnId';
     this.boardLabel = 'Kanban board';
+    this.heightMode = 'auto';
+    this.scrollable = false;
     this.columnWidth = defaultWidth;
     this.columnWidthMode = 'fixed';
     this.boardAlign = 'start';
+    this.showColumnCount = false;
     this.showHeader = false;
     this.showFooter = false;
     this.headerSticky = false;
@@ -167,7 +233,48 @@ export class WarKanban extends WarElement {
     this.emit('board-ready', {});
   }
 
+  override disconnectedCallback(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
+    super.disconnectedCallback();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.requestUpdate();
+  }
+
+  private readonly updateScrollability = (): void => {
+    const board = this.renderRoot.querySelector<HTMLElement>('[part="board"]');
+    if (!board) return;
+    this.scrollable =
+      board.scrollHeight > board.clientHeight ||
+      board.scrollWidth > board.clientWidth;
+    const zeroParent =
+      this.heightMode === 'fill-parent' &&
+      this.parentElement?.clientHeight === 0;
+    if (WarKanban.development && zeroParent && !this.warnedZeroParent) {
+      console.warn(
+        'WarKanban: fill-parent requires a parent with a non-zero height',
+      );
+    }
+    this.warnedZeroParent = zeroParent;
+  };
+
   protected override updated(changes: PropertyValues<this>): void {
+    this.updateScrollability();
+    if (typeof ResizeObserver !== 'undefined' && this.isConnected) {
+      this.resizeObserver ??= new ResizeObserver(this.updateScrollability);
+      this.resizeObserver.disconnect();
+      for (const element of this.renderRoot.querySelectorAll(
+        '[part="board"], [part="column"]',
+      )) {
+        this.resizeObserver.observe(element);
+      }
+      if (this.heightMode === 'fill-parent' && this.parentElement) {
+        this.resizeObserver.observe(this.parentElement);
+      }
+    }
     for (const reason of ['columnWidth', 'columnWidthMode'] as const) {
       if (changes.has(reason) && changes.get(reason) !== undefined) {
         this.emit('layout-change', { reason, value: this[reason] });
@@ -188,6 +295,23 @@ export class WarKanban extends WarElement {
     event.preventDefault();
     next.focus();
   };
+
+  private renderColumnTemplate(
+    template: KanbanColumnTemplate | undefined,
+    context: KanbanColumnContext,
+    part: 'header' | 'footer',
+  ): TemplateResult | HTMLElement | null {
+    try {
+      return template?.(context) ?? null;
+    } catch (error) {
+      console.error(
+        `WarKanban: column ${part} template failed`,
+        context.column.id,
+        error,
+      );
+      return null;
+    }
+  }
 
   protected override render(): TemplateResult {
     const columns = new Map<
@@ -223,72 +347,101 @@ export class WarKanban extends WarElement {
       fluid && this.boardAlign !== 'start'
         ? `safe ${this.boardAlign}`
         : undefined;
+    const blockHeight =
+      this.heightMode === 'fill-parent'
+        ? '100%'
+        : this.heightMode === 'fixed'
+          ? blockSize(this.height)
+          : undefined;
+    const maxBlockSize = blockSize(this.maxHeight);
     return html`
-      ${header == null ? null : html`<header class=${this.headerSticky ? 'war-kanban-header sticky' : 'war-kanban-header'} part="header">${header}</header>`}
       <div
-        class="war-kanban"
-        style=${styleMap({ justifyContent })}
-        part="board"
-        role="region"
-        aria-label=${this.boardLabel}
-        @keydown=${this.moveColumnFocus}
+        class="war-kanban-shell"
+        style=${styleMap({ blockSize: blockHeight, maxBlockSize })}
       >
-        ${repeat(
-          columns.values(),
-          (group) => group.column.id,
-          ({ column, cards }, index) => {
-            const headingId = `column-heading-${index}`;
-            const override = fluid ? positiveNumber(column.width, 0) : 0;
-            const min = positiveNumber(
-              column.minWidth,
-              positiveNumber(this.columnMinWidth, 0),
-            );
-            const max = positiveNumber(
-              column.maxWidth,
-              positiveNumber(this.columnMaxWidth, Infinity),
-            );
-            const constrained = fluid && !override;
-            if (constrained && min > max && WarKanban.development) {
-              console.warn(
-                'WarKanban: minimum width exceeds maximum width',
-                column.id,
+        ${header == null ? null : html`<header class=${this.headerSticky ? 'war-kanban-header sticky' : 'war-kanban-header'} part="header">${header}</header>`}
+        <div
+          class="war-kanban"
+          style=${styleMap({ justifyContent })}
+          part="board"
+          role="region"
+          aria-label=${this.boardLabel}
+          tabindex=${this.scrollable ? '0' : '-1'}
+          @keydown=${this.moveColumnFocus}
+        >
+          ${repeat(
+            columns.values(),
+            (group) => group.column.id,
+            ({ column, cards }, index) => {
+              const headingId = `column-heading-${index}`;
+              const columnContext: KanbanColumnContext = {
+                column,
+                cardCount: cards.length,
+                isCollapsed: false,
+              };
+              const columnHeader = this.renderColumnTemplate(
+                column.headerTemplate ?? this.columnHeaderTemplate,
+                columnContext,
+                'header',
               );
-            }
-            const flex = constrained
-              ? `${positiveNumber(column.flex, 1)} 1 0px`
-              : `0 0 ${override || positiveNumber(this.columnWidth, defaultWidth)}px`;
-            return html`
-              <section
-                class="war-kanban-column"
-                part="column"
-                role="group"
-                aria-labelledby=${headingId}
-                tabindex=${index === 0 ? '0' : '-1'}
-                style=${styleMap({
-                  flex,
-                  minInlineSize: constrained && min ? `${min}px` : undefined,
-                  maxInlineSize:
-                    constrained && Number.isFinite(max)
-                      ? `${Math.max(min, max)}px`
-                      : undefined,
-                })}
-              >
-                <h2
-                  class="war-kanban-column-header"
-                  part="column-header"
-                  id=${headingId}
+              const columnFooter = this.renderColumnTemplate(
+                column.footerTemplate ?? this.columnFooterTemplate,
+                columnContext,
+                'footer',
+              );
+              const name = this.showColumnCount
+                ? `${column.title}, ${cards.length} ${cards.length === 1 ? 'card' : 'cards'}`
+                : column.title;
+              const override = fluid ? positiveNumber(column.width, 0) : 0;
+              const min = positiveNumber(
+                column.minWidth,
+                positiveNumber(this.columnMinWidth, 0),
+              );
+              const max = positiveNumber(
+                column.maxWidth,
+                positiveNumber(this.columnMaxWidth, Infinity),
+              );
+              const constrained = fluid && !override;
+              if (constrained && min > max && WarKanban.development) {
+                console.warn(
+                  'WarKanban: minimum width exceeds maximum width',
+                  column.id,
+                );
+              }
+              const flex = constrained
+                ? `${positiveNumber(column.flex, 1)} 1 0px`
+                : `0 0 ${override || positiveNumber(this.columnWidth, defaultWidth)}px`;
+              return html`
+                <section
+                  class="war-kanban-column"
+                  part="column"
+                  role="group"
+                  aria-labelledby=${headingId}
+                  tabindex=${index === 0 ? '0' : '-1'}
+                  style=${styleMap({
+                    flex,
+                    minInlineSize: constrained && min ? `${min}px` : undefined,
+                    maxInlineSize:
+                      constrained && Number.isFinite(max)
+                        ? `${Math.max(min, max)}px`
+                        : undefined,
+                  })}
                 >
-                  ${column.title}
-                </h2>
-                <ul class="war-kanban-cards">
-                  ${cards.map((card) => html`<li part="card">${this.cardTemplate ? this.cardTemplate(card) : card.title}</li>`)}
-                </ul>
-              </section>
-            `;
-          },
-        )}
+                  <span id=${headingId} hidden>${name}</span>
+                  <header class="war-kanban-column-header" part="column-header">
+                    ${columnHeader ?? html`<h2>${name}</h2>`}
+                  </header>
+                  <ul class="war-kanban-cards">
+                    ${cards.map((card) => html`<li part="card">${this.cardTemplate ? this.cardTemplate(card) : card.title}</li>`)}
+                  </ul>
+                  ${columnFooter === null ? null : html`<footer class="war-kanban-column-footer" part="column-footer">${columnFooter}</footer>`}
+                </section>
+              `;
+            },
+          )}
+        </div>
+        ${footer == null ? null : html`<footer class=${this.footerSticky ? 'war-kanban-footer sticky' : 'war-kanban-footer'} part="footer" aria-live=${this.announceFooter ? 'polite' : 'off'}>${footer}</footer>`}
       </div>
-      ${footer == null ? null : html`<footer class=${this.footerSticky ? 'war-kanban-footer sticky' : 'war-kanban-footer'} part="footer" aria-live=${this.announceFooter ? 'polite' : 'off'}>${footer}</footer>`}
     `;
   }
 }

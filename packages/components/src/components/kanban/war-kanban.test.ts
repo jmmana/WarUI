@@ -96,3 +96,39 @@ it('resolves fluid width conflicts and honors per-column bounds and fixed overri
     'todo',
   );
 });
+
+it('uses the per-column heading and falls back when a template throws', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const board = new WarKanban();
+  const heading = document.createElement('strong');
+  heading.textContent = 'Custom heading';
+  board.columns = [
+    { id: 'todo', title: 'To Do', headerTemplate: () => heading },
+    { id: 'done', title: 'Done' },
+  ];
+  board.columnHeaderTemplate = () => {
+    throw new Error('invalid template');
+  };
+  document.body.append(board);
+  await board.updateComplete;
+  const headers = board.shadowRoot?.querySelectorAll('[part="column-header"]');
+  expect(headers?.[0]?.textContent?.trim()).toBe('Custom heading');
+  expect(headers?.[1]?.querySelector('h2')?.textContent?.trim()).toBe('Done');
+  expect(error).toHaveBeenCalledTimes(1);
+});
+
+it('warns once when a fill-parent board has a zero-height parent', async () => {
+  WarKanban.development = true;
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const parent = document.createElement('div');
+  const board = new WarKanban();
+  board.heightMode = 'fill-parent';
+  parent.append(board);
+  document.body.append(parent);
+  await board.updateComplete;
+  board.refresh();
+  await board.updateComplete;
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    'WarKanban: fill-parent requires a parent with a non-zero height',
+  );
+});
