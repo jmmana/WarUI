@@ -261,3 +261,67 @@ it('computes auto-scroll steps within 40px of the viewport edges', () => {
   expect(columnAutoScrollDelta(1000, 0, 1000)).toBe(20);
   expect(columnAutoScrollDelta(-100, 0, 1000)).toBe(-20);
 });
+
+it('pins through the definition and the API with the same result', () => {
+  const pinnedEvents = vi.fn();
+  const viaDef = createColumnModel({
+    columns: [
+      { id: 'a' },
+      { id: 'b', pinned: 'left' },
+      { id: 'c' },
+      { id: 'd', pinned: 'right' },
+    ],
+  });
+  const viaApi = createColumnModel({
+    columns: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+    onColumnPinned: pinnedEvents,
+  });
+  viaApi.setColumnPinned('b', 'left');
+  viaApi.setColumnPinned('d', 'right');
+  expect(viaApi.getColumnRegions()).toEqual(viaDef.getColumnRegions());
+  expect(viaDef.getColumnRegions()).toEqual({
+    left: ['b'],
+    center: ['a', 'c'],
+    right: ['d'],
+  });
+  expect(pinnedEvents).toHaveBeenCalledWith({
+    columnId: 'b',
+    side: 'left',
+    previousSide: null,
+    source: 'api',
+  });
+});
+
+it('orders aria-colindex left, centre, right and skips no-op pins', () => {
+  const pinnedEvents = vi.fn();
+  const model = createColumnModel({
+    columns: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    onColumnPinned: pinnedEvents,
+  });
+  model.setColumnPinned('c', 'left');
+  model.setColumnPinned('a', 'right');
+  model.setColumnPinned('a', 'right');
+  expect(model.getDisplayOrder()).toEqual(['c', 'b', 'a']);
+  expect(model.getAriaColIndex('c')).toBe(1);
+  expect(model.getAriaColIndex('a')).toBe(3);
+  expect(pinnedEvents).toHaveBeenCalledTimes(2);
+  model.setColumnPinned('a', null);
+  expect(model.getColumnPinned('a')).toBeNull();
+  expect(model.getColumnOrder()).toEqual(['a', 'b', 'c']);
+});
+
+it('supports every column pinned and validates the side', () => {
+  const model = createColumnModel({
+    columns: [
+      { id: 'a', pinned: 'left' },
+      { id: 'b', pinned: 'right' },
+    ],
+  });
+  expect(model.getColumnRegions().center).toEqual([]);
+  expect(() => model.setColumnPinned('a', 'top' as never)).toThrow(
+    GridConfigError,
+  );
+  expect(() =>
+    createColumnModel({ columns: [{ id: 'a', pinned: 'x' as never }] }),
+  ).toThrow(GridConfigError);
+});
