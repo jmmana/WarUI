@@ -669,6 +669,7 @@ cursor. `fetchPage` may throw `CursorError` (`code` `invalid` or `expired`),
 which the pager rethrows after dropping its cursors, so the next call starts
 from the first page. Announce page loads politely, for example "Page loaded,
 rows 26 to 50" or "Next 25 rows loaded".
+
 ## Cache invalidation and refresh
 
 `api.refreshRemote({ mode, display })` reloads a remote grid. `mode` is
@@ -738,3 +739,23 @@ rows". Turning filtering off restores all rows but keeps the typed text, and
 hiding a column keeps its filter applied. Empty data or no match is reported by
 `createOverlay`, never as an error. Renderers put inputs in a `role="row"` of
 the header and announce the count in a `role="status"` region.
+
+## Async row data
+
+`createRowDataLoader(api, { rowData, rowDataLoader, onRowDataLoadStart,
+onRowDataLoaded, onRowDataLoadError, onRowDataLoadCancelled, overlay })`
+manages the load lifecycle. `rowData` may be a promise or an array, and
+`rowDataLoader(signal)` returns an array or a promise, so `reload()` can run it
+again. The last request wins: a new load aborts the previous `AbortSignal`,
+fires `onRowDataLoadCancelled({ requestId })` and ignores the old response even
+if the loader ignores the signal. Passing the same in-flight promise again does
+nothing.
+
+Events: `onRowDataLoadStart({ requestId })`, then once per successful latest
+load `onRowDataLoaded({ requestId, rowCount })`, or on a rejection or
+synchronous throw `onRowDataLoadError({ requestId, error })`. A non-array
+result is treated as empty with a development warning. Pass an `overlay` from
+`createOverlay` to show the loading overlay from start until settle.
+Disposing the grid aborts the request and fires no callbacks. `getState()` and
+`isBusy()` expose the state. Renderers should set `aria-busy` from it and may
+announce "Loaded N rows" in a polite live region.
