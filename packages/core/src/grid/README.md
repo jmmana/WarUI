@@ -1119,3 +1119,25 @@ uses the same rule. A disallowed leaf yields `OPERATOR_NOT_ALLOWED` at the node
 path (`filter.children[1].child.op`). `not` nodes are checked through their inner
 leaf. An empty set makes `isFilterable(field)` false. Operator menus should be
 listboxes that list only allowed operators and never show disabled ones.
+
+## Value setters and parsers
+
+`createValueSetters(api, { columns, onCellValueChanged, onEditRejected })`
+writes edited input back into row data. Each column may set `valueParser` and
+`valueSetter`, both receiving `{ oldValue, newValue, data, node, colDef }`.
+`setDataValue(rowId, columnId, input)` runs the parser first (raw input in
+`newValue`), then the setter with the parsed value, and returns
+`{ changed, reason?, message }`. Editors call the same method, so typed edits
+and `setDataValue` share one pipeline.
+
+The setter returns true when it changed the data. Only then does the grid rebind
+the rows (so dependent and derived cells refresh) and fire
+`onCellValueChanged({ rowId, colId, oldValue, newValue, data })`. A false
+return reverts the edit with reason `rejected`. A parser result of `NaN` or a
+thrown parser is rejected as `invalid`. Without a setter, a column with `field`
+uses the default setter, which writes the nested dot path and creates missing
+intermediate objects. It returns false when the value is equal, and on frozen
+row data it fails gracefully with a development warning.
+
+Rejections call `onEditRejected` with a message for a polite live region. The
+renderer should revert the input and keep focus on the edited cell.

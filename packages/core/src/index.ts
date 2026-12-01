@@ -444,3 +444,13 @@ export {
   type ValueGetterOptions,
   type ValueGetters,
 } from './grid/value-getters.js';
+export {
+  createValueSetters,
+  type CellEditRejectReason,
+  type CellEditResult,
+  type CellValueChanged,
+  type ValueSetterColumnDef,
+  type ValueSetterParams,
+  type ValueSetters,
+  type ValueSettersOptions,
+} from './grid/value-setters.js';
