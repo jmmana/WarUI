@@ -1201,6 +1201,31 @@ non-numeric values last in both directions. `setLocale`, `setNumberFormat` and
 `setNegativeStyle` update the column. Invalid options throw `GridConfigError`.
 `renderCell(element, value)` writes with `textContent`.
 
+## Date and date-time column types (GRID-A07-F06)
+
+`createDateColumn({ type, dateFormat, timeZone, inputFormat, locale,
+relativeTime })` formats `'date'` and `'datetime'` values with
+`Intl.DateTimeFormat`. Accepted inputs: `Date`, epoch milliseconds and ISO
+strings (`YYYY-MM-DD`, or with `T` time, optional seconds, fraction and
+`Z`/`+hh:mm` offset). Expanded years (`+012345`) and years below 1000 work.
+
+A date-only string is a calendar date: it is shown in UTC and never shifts
+day, whatever `timeZone` is. Instants are shown in `timeZone` (an IANA name,
+`UTC` or `browser`). A string without an offset follows `inputFormat`:
+`'utc'` (default) or `'local'`, meaning wall time in `timeZone`. A time in a
+DST gap moves forward and a repeated time takes the earlier occurrence.
+
+`toInstant(value)` returns epoch milliseconds, which sorting (`compare`,
+`sort`) and filtering must use instead of the display text. Unparseable
+values show `Invalid date` and, like null values, sort last in both
+directions. `getDisplay` returns `text`, `label` (always the absolute date and
+time), `machine` (ISO value) and `title`.
+
+With `relativeTime`, text is humanized with `Intl.RelativeTimeFormat` and the
+absolute text becomes the tooltip. `renderCell` sets `data-value`, `title` and
+`aria-label`. `startAutoRefresh()` re-renders connected relative cells at most
+once per minute.
+
 ## Type system and value coercion (GRID-A05-F09)
 
 `ValueTypeSpec` declares `fieldType`: `string`, `int`, `decimal`, `bool`,
@@ -1223,6 +1248,7 @@ decimals and offset-less datetimes give `TYPE_MISMATCH`.
 A renamed enum value is not migrated: it fails until the data is updated.
 Link a coercion preview to its input with `aria-describedby` and state the
 locale format hint as text.
+
 ## Transaction: update rows (GRID-A03-F17)
 
 `applyTransaction({ update })` on `createRowTransactions` replaces rows matched
