@@ -15,7 +15,8 @@
     "./dist/index.js",
     "./dist/components/button/war-button.js",
     "./dist/components/autocomplete/war-autocomplete.js",
-    "./dist/components/multi-select/war-multi-select.js"
+    "./dist/components/multi-select/war-multi-select.js",
+    "./dist/components/date-time-picker/war-date-time-picker.js"
   ],
   "files": [
     "dist"
