@@ -208,3 +208,71 @@ describe('war-multi-select', () => {
     expect(customElements.get('war-multi-select')).toBe(WarMultiSelect);
   });
 });
+
+describe('war-multi-select async, groups and highlight', () => {
+  const settle = async (el: WarMultiSelect): Promise<void> => {
+    for (let i = 0; i < 5; i++) {
+      await new Promise((r) => setTimeout(r, 5));
+      await el.updateComplete;
+    }
+  };
+
+  it('loads options from dataSource and keeps chip labels after the list changes', async () => {
+    const el = await create((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = ({ query }) =>
+        countries.filter((c) =>
+          c.toLowerCase().startsWith(query.toLowerCase()),
+        );
+    });
+    await type(el, 'br');
+    await settle(el);
+    expect(options(el).map((o) => o.textContent.trim())).toEqual(['Brazil']);
+    options(el)[0]?.click();
+    await el.updateComplete;
+    await type(el, 'ca');
+    await settle(el);
+    expect(options(el).map((o) => o.textContent.trim())).toEqual(['Canada']);
+    expect(chips(el)).toEqual(['Brazil']);
+  });
+
+  it('shows the error text when the source fails', async () => {
+    const el = await create((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = () => Promise.reject(new Error('boom'));
+    });
+    await type(el, 'a');
+    await settle(el);
+    expect(el.shadowRoot?.querySelector('[part~=error]')).not.toBeNull();
+  });
+
+  it('renders groups with labels', async () => {
+    const el = await create((e) => {
+      e.options = [
+        { name: 'Lima', country: 'Cuba' },
+        { name: 'Rome', country: 'Italy' },
+      ];
+      e.textField = 'name';
+      e.valueField = 'name';
+      e.groupBy = 'country';
+    });
+    input(el).click();
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('[role=group]')).toHaveLength(2);
+    expect(
+      el.shadowRoot?.querySelector('[part=group-label]')?.textContent,
+    ).toContain('Cuba');
+  });
+
+  it('highlights matches when enabled', async () => {
+    const el = await create((e) => {
+      e.highlight = true;
+    });
+    await type(el, 'ra');
+    expect(el.shadowRoot?.querySelector('mark[part=match]')?.textContent).toBe(
+      'ra',
+    );
+  });
+});
