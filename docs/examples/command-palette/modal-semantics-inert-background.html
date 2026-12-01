@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F24 — Modal Semantics and Inert Background</title>
+  </head>
+  <body>
+    <h1>Modal Semantics and Inert Background</h1>
+
+    <section data-demo-allow>
+      <label><input id="modal" type="checkbox" checked /> modal</label>
+      <label>
+        <input id="inert" type="checkbox" checked />
+        inertBackground
+      </label>
+      <label>
+        Accessible label text
+        <input id="label" type="text" value="Command palette" />
+      </label>
+      <button id="open" type="button">Open</button>
+      <button id="close" type="button">Close</button>
+      <pre id="tree" aria-live="polite"></pre>
+    </section>
+
+    <header data-region="header">
+      <button type="button">Page action</button>
+    </header>
+    <main data-region="main">
+      <button type="button">Background button</button>
+    </main>
+    <div data-region="toast" data-demo-allow>
+      Toast (allowlisted, stays interactive)
+    </div>
+    <div data-region="portal">
+      <div id="palette" data-region="palette">
+        <input type="search" aria-label="Search commands" />
+      </div>
+    </div>
+
+    <h2>Browsers without native inert</h2>
+    <p>
+      Support: <output id="support"></output>. Where the inert property is
+      missing, load a polyfill that honours the inert attribute (for example
+      the WICG inert polyfill) before opening the palette. Without it the
+      background stays reachable even though the attribute is set.
+    </p>
+
+    <script type="module">
+      import { ModalSemanticsController } from '@warlockcode/warui';
+
+      const host = document.createElement('div');
+      host.addController = () => undefined;
+      const palette = document.getElementById('palette');
+      const tree = document.getElementById('tree');
+
+      const modal = new ModalSemanticsController(host, () => ({
+        panel: palette,
+        modal: document.getElementById('modal').checked,
+        inertBackground: document.getElementById('inert').checked,
+        ariaLabel: document.getElementById('label').value,
+        allowlist: '[data-demo-allow]',
+      }));
+
+      function report() {
+        const regions = [...document.querySelectorAll('[data-region]')].map(
+          (el) =>
+            `${el.getAttribute('data-region')}: ${el.closest('[inert]') ? 'inert' : 'interactive'}`,
+        );
+        tree.textContent = [
+          ...regions,
+          `palette role=${palette.getAttribute('role') ?? '-'} aria-modal=${palette.getAttribute('aria-modal') ?? '-'} aria-label=${palette.getAttribute('aria-label') ?? '-'}`,
+        ].join('\n');
+      }
+
+      function open() {
+        modal.activate();
+        palette.hidden = false;
+        report();
+      }
+
+      function close() {
+        modal.deactivate();
+        palette.hidden = true;
+        report();
+      }
+
+      document.getElementById('open').addEventListener('click', open);
+      document.getElementById('close').addEventListener('click', close);
+      palette.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+      });
+      document.getElementById('support').textContent =
+        'inert' in HTMLElement.prototype ? 'native' : 'missing (polyfill needed)';
+      open();
+    </script>
+  </body>
+</html>

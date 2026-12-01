@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F23 — Lazy Mounting, Keep-Mounted and Destroy</title>
+  </head>
+  <body>
+    <h1>Lazy Mounting, Keep-Mounted and Destroy</h1>
+
+    <label>
+      Mount mode
+      <select id="mode">
+        <option value="lazy">lazy</option>
+        <option value="eager">eager</option>
+      </select>
+    </label>
+    <label>
+      <input id="keep" type="checkbox" />
+      keepMounted
+    </label>
+    <label>
+      Portal container
+      <select id="container">
+        <option value="body">body</option>
+        <option value="custom">custom</option>
+      </select>
+    </label>
+
+    <div id="stage"></div>
+    <p>Focus a button and press Mod+K to open. After destroy() it no longer works.</p>
+    <div id="custom-container" aria-label="Custom portal container"></div>
+    <p><output id="counter"></output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import {
+        KeyboardShortcutController,
+        MountController,
+      } from '@warlockcode/warui';
+
+      class MountDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('mount-demo-host', MountDemoHost);
+
+      const stage = document.getElementById('stage');
+      const counter = document.getElementById('counter');
+      const custom = document.getElementById('custom-container');
+      let mount;
+      let host;
+
+      function create() {
+        const root = document.createElement('div');
+        root.setAttribute('role', 'dialog');
+        root.setAttribute('aria-label', 'Command palette');
+        root.innerHTML =
+          '<input type="search" aria-label="Search commands" /><button type="button">Close</button>';
+        root.querySelector('button').addEventListener('click', () => {
+          mount.hide();
+          report();
+        });
+        return root;
+      }
+
+      function report() {
+        const root = mount.root;
+        const nodes = root ? 1 + root.querySelectorAll('*').length : 0;
+        const state = mount.isDestroyed
+          ? 'destroyed'
+          : !root
+            ? 'not mounted'
+            : root.hasAttribute('hidden')
+              ? 'mounted, hidden and inert'
+              : 'open';
+        counter.textContent = `Palette nodes: ${nodes} (${state})`;
+      }
+
+      function open() {
+        mount.show()?.querySelector('input')?.focus();
+        report();
+      }
+
+      function button(label, action) {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.textContent = label;
+        element.addEventListener('click', () => {
+          action();
+          report();
+        });
+        return element;
+      }
+
+      function setup() {
+        mount?.destroy();
+        host?.remove();
+        host = document.createElement('mount-demo-host');
+        mount = new MountController(host, {
+          mode: document.getElementById('mode').value,
+          keepMounted: document.getElementById('keep').checked,
+          container: () =>
+            document.getElementById('container').value === 'custom'
+              ? custom
+              : document.body,
+          create,
+        });
+        const shortcuts = new KeyboardShortcutController(
+          host,
+          { 'Mod+K': open },
+          { platform: navigator.platform },
+        );
+        mount.addCleanup(() => shortcuts.destroy());
+        host.append(
+          button('Open', open),
+          button('Close', () => mount.hide()),
+          button('destroy()', () => mount.destroy()),
+        );
+        stage.append(host);
+        report();
+      }
+
+      for (const id of ['mode', 'keep', 'container'])
+        document.getElementById(id).addEventListener('change', setup);
+      setup();
+    </script>
+  </body>
+</html>

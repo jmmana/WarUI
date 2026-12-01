@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F22 — Hotkey Conflict Detection and Dev Diagnostics</title>
+  </head>
+  <body>
+    <h1>Hotkey Conflict Detection and Dev Diagnostics</h1>
+
+    <label>
+      Binding
+      <input id="binding" type="text" value="Mod+W" />
+    </label>
+    <button id="add" type="button">Add binding</button>
+    <label>
+      <input id="dev" type="checkbox" checked />
+      devWarnings
+    </label>
+
+    <h2>Active bindings</h2>
+    <ul id="active"></ul>
+    <h2>Diagnostics</h2>
+    <ul id="log" aria-live="polite"></ul>
+
+    <script type="module">
+      import { HotkeyRegistry, resolvePlatform } from '@warlockcode/warui';
+
+      const apple = resolvePlatform() === 'mac';
+      const registry = new HotkeyRegistry();
+      const names = new Map();
+      let count = 0;
+
+      function line(listId, text) {
+        const item = document.createElement('li');
+        item.textContent = text;
+        document.getElementById(listId).append(item);
+      }
+
+      function renderActive() {
+        document.getElementById('active').replaceChildren();
+        for (const hotkey of registry.getActiveHotkeys())
+          line(
+            'active',
+            `${names.get(hotkey.owner)}: ${hotkey.shortcut} → ${hotkey.normalized}`,
+          );
+      }
+
+      function add(shortcut) {
+        const owner = document.createElement('div');
+        names.set(owner, `Palette ${++count}`);
+        owner.addEventListener('war-hotkey-conflict', (event) =>
+          line(
+            'log',
+            `hotkeyConflict: ${event.detail.instances.map((i) => names.get(i)).join(', ')}`,
+          ),
+        );
+        try {
+          const { warnings } = registry.register(owner, shortcut, {
+            apple,
+            devWarnings: document.getElementById('dev').checked,
+          });
+          for (const warning of warnings)
+            line('log', `${warning.kind}: ${warning.message}`);
+        } catch (error) {
+          line('log', `error: ${error.message}`);
+        }
+        renderActive();
+      }
+
+      add('Mod+K');
+      document
+        .getElementById('add')
+        .addEventListener('click', () =>
+          add(document.getElementById('binding').value),
+        );
+    </script>
+  </body>
+</html>
