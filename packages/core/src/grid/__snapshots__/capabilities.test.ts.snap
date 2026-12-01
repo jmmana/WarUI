@@ -52,6 +52,7 @@ export interface CommandLogOptions {
     readonly redact?: (command: GridCommand) => GridCommand | undefined;
 }",
   "create-grid.d.ts": "import { type GridAggregator } from './aggregation.js';
+import { type JsonExportOptions } from './json-export.js';
 import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
 import { type CsvExport, type GridExportOptions, type GridExportScope, type GridExportValueContext } from './csv-export.js';
 import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
@@ -178,7 +179,7 @@ export interface GridApi<TRow extends object> {
     provideCapability(provider: CapabilityProvider): Unsubscribe;
     undo(this: void): void;
     getVisibleRows(): readonly TRow[];
-    exportData(options: GridExportOptions): CsvExport;
+    exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
     getExportRowCount(scope?: GridExportScope): number;
     getRowCount(): number;
     getColumns(): readonly ColumnDef<TRow>[];
@@ -349,7 +350,7 @@ export interface CsvExport {
 }
 export declare function resolveExportValue<TRow extends object>(context: GridExportValueContext<TRow>, mode: GridExportValueMode): unknown;
 export declare function createCsvExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, rows: readonly TRow[], options: GridExportOptions, onError?: (columnId: string, error: unknown) => void, onDuplicate?: (ids: readonly string[]) => void): CsvExport;
-export declare function downloadCsv(file: CsvExport): void;",
+export declare function downloadCsv(file: CsvExport, format?: 'csv' | 'json'): void;",
   "data-source.d.ts": "import type { GridSort } from './state.js';
 /** The query descriptor the core sends to a data source. It carries no transport detail. */
 export interface DataRequest {
@@ -429,6 +430,9 @@ export interface GridEventMap extends LifecycleEvents {
     };
     'export:warning': {
         readonly code: 'empty-selection';
+    };
+    'export:non-finite': {
+        readonly columnId: string;
     };
     exportError: {
         readonly columnId: string;
@@ -553,6 +557,21 @@ export declare class InvalidRowIdError extends Error {
     name: string;
     constructor(index: number);
 }",
+  "json-export.d.ts": "import type { GridApi } from './create-grid.js';
+import { type CsvExport, type GridExportOptions } from './csv-export.js';
+export interface JsonDialect {
+    readonly shape?: 'objects' | 'arrays';
+    readonly includeSchema?: boolean;
+    readonly keyField?: 'field' | 'header';
+    readonly indent?: 0 | 2 | 4;
+    readonly dateFormat?: 'iso' | 'epoch';
+    readonly nested?: boolean;
+}
+export interface JsonExportOptions extends Omit<GridExportOptions, 'format' | 'includeHeader'> {
+    readonly format: 'json';
+    readonly json?: JsonDialect;
+}
+export declare function createJsonExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: JsonExportOptions, onError: (columnId: string, error: unknown) => void, onNonFinite: (columnId: string) => void): CsvExport;",
   "lifecycle.d.ts": "export type GridLifecyclePhase = 'created' | 'attached' | 'ready' | 'detached' | 'disposing' | 'disposed';
 export interface GridAttachment {
     render(signal: AbortSignal): void | PromiseLike<void>;

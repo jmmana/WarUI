@@ -27,6 +27,7 @@ export interface GridEventMap extends LifecycleEvents {
     readonly groupBy: readonly string[];
   };
   'export:warning': { readonly code: 'empty-selection' };
+  'export:non-finite': { readonly columnId: string };
   exportError: { readonly columnId: string; readonly error: unknown };
   'export:duplicate-columns': { readonly columnIds: readonly string[] };
   'batch:committed': BatchInfo;

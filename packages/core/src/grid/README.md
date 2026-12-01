@@ -254,6 +254,19 @@ export uses the grid's column order, with optional `exportOrder` positions.
 Utility columns marked `selection`, `drag-handle` or `actions`, and
 columns with `exportable: false`, are excluded in either mode.
 
+### JSON export (GRID-A20-F07)
+
+Use `format: 'json'` to serialize visible rows as objects or arrays.
+Number, boolean, string and null values retain their JSON types. Finite
+dates use ISO strings by default or milliseconds with `dateFormat: 'epoch'`.
+Nonfinite numbers become null and emit `export:non-finite`. Circular
+references become `[Circular]`. BigInts become strings.
+
+`keyField: 'header'` uses headers with numbered suffixes for collisions.
+`nested: true` expands dot-delimited field keys in object output.
+`includeSchema: true` wraps rows in `{ schema, rows }` and lists each
+column ID, header, emitted key, and inferred type in output order.
+
 ## Data source boundary
 
 `api.setDataSource(source)` supplies rows through a `DataSource`. The core

@@ -96,6 +96,8 @@ export type {
   GridExportValueContext,
   GridExportValueMode,
 } from './grid/csv-export.js';
+
+export type { JsonDialect, JsonExportOptions } from './grid/json-export.js';
 export {
   configSchemaVersion,
   createGridFromConfig,
