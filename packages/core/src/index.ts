@@ -183,6 +183,17 @@ export {
 } from './grid/row-virtualization.js';
 export { resolveFieldPath } from './grid/field-path.js';
 export {
+  createRowDataLoader,
+  type RowDataLoadCancelled,
+  type RowDataLoadError,
+  type RowDataLoadStart,
+  type RowDataLoaded,
+  type RowDataLoader,
+  type RowDataLoaderOptions,
+  type RowDataLoadState,
+  type RowDataResult,
+} from './grid/async-row-data.js';
+export {
   createCursorPager,
   CursorError,
   defaultMaxPageSize,
