@@ -992,3 +992,19 @@ Pass the server nonce through the framework adapter without generating a
 client-side replacement. Recreate the style manager if the policy changes.
 `onCspViolation` observes browser reports and `dispose()` removes the manager's
 listener and stylesheet. Only pass trusted, generated CSS to `replace`.
+## Value getters
+
+`createValueGetters({ columns, context })` computes cell values from the whole
+row. Each getter receives `{ data, node, colDef, getValue, context }`.
+`getValue(columnId)` returns another column's value for the same row. Pass
+`columnDefs()` to `createGrid` and call `attach(api)`, so sort, filter,
+`api.getCellValue` and `exportRows()` all use the computed value. Getters run
+only when a cell is read or sort and filter need the value.
+
+After `setContext(next)`, call `refreshCells()` to rebind the rows and
+recompute every value. A getter that throws is isolated: the value is
+`undefined`, a development log is written and `getCellState` returns
+`text: '#ERROR'`, `invalid: true` and a `description`. Renderers set
+`aria-invalid` and an accessible description on such cells. A Promise result is
+not supported and raises a development warning. A circular `getValue`
+reference is reported and resolves to `undefined`.

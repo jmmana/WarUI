@@ -397,3 +397,13 @@ export {
   type GridCspStyles,
   type GridStyleInjection,
 } from './grid/csp-styles.js';
+export {
+  createValueGetters,
+  valueGetterErrorText,
+  type CellState,
+  type CellValueGetterParams,
+  type ValueGetterColumnDef,
+  type ValueGetterNode,
+  type ValueGetterOptions,
+  type ValueGetters,
+} from './grid/value-getters.js';
