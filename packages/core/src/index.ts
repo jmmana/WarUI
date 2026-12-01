@@ -35,6 +35,7 @@ export {
   type MountedGrid,
 } from './grid/mount.js';
 export type {
+  FocusPosition,
   GridSort,
   GridState,
   SubscribeOptions,
