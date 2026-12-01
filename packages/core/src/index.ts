@@ -65,6 +65,14 @@ export type {
   RendererAdapter,
 } from './grid/renderer.js';
 export type { BatchInfo, GridBatching } from './grid/state.js';
+export type {
+  PlaceholderContext,
+  PlaceholderRenderer,
+  PlaceholderStyle,
+  RemoteRowNode,
+  RowLoadState,
+  RowPlaceholder,
+} from './grid/placeholder.js';
 export {
   AsyncDataSource,
   ClientDataSource,

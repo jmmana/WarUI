@@ -355,3 +355,25 @@ test('keeps the grid and the query descriptor JSON in sync', async ({
     '?q=',
   );
 });
+
+test('shows busy placeholder rows that fill in place and honour reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/components/grid/GRID-A04-F03/');
+  const grid = page.getByRole('grid', { name: 'Products' });
+  await expect(grid.locator('[aria-busy="true"]')).toHaveCount(10);
+  await expect(grid).toHaveAttribute('data-animated', 'false');
+  await page
+    .getByRole('checkbox', { name: 'Respect prefers-reduced-motion' })
+    .uncheck();
+  await expect(grid).toHaveAttribute('data-animated', 'true');
+  await expect(
+    grid.getByRole('gridcell', { name: 'Customer 1', exact: true }),
+  ).toBeVisible({ timeout: 10000 });
+  await expect(grid.locator('[aria-busy="true"]')).toHaveCount(0);
+  await page.getByLabel('Placeholder style').selectOption('text');
+  await expect(
+    grid.getByRole('gridcell', { name: /Loading/ }).first(),
+  ).toBeVisible();
+});

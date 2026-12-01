@@ -134,6 +134,7 @@ export function createRemote<TRow extends object>(
 ) {
   const cache = new Map<number, TRow>();
   const inflight = new Set<number>();
+  const failedIdx = new Set<number>();
   const controllers = new Set<AbortController>();
   let total: number | undefined;
   let countKind: CountKind = 'unknown';
@@ -147,7 +148,10 @@ export function createRemote<TRow extends object>(
     const requestId = ++nextId;
     const controller = new AbortController();
     controllers.add(controller);
-    for (let i = start; i < end; i++) inflight.add(i);
+    for (let i = start; i < end; i++) {
+      inflight.add(i);
+      failedIdx.delete(i);
+    }
     pending++;
     const release = (): boolean => {
       controllers.delete(controller);
@@ -158,6 +162,7 @@ export function createRemote<TRow extends object>(
     };
     const fail = (error: unknown) => {
       if (!release()) return;
+      for (let i = start; i < end; i++) failedIdx.add(i);
       hooks.failed({ requestId, startIndex: start, endIndex: end, error });
     };
     const succeed = (result: WindowResult<TRow>) => {
@@ -270,12 +275,15 @@ export function createRemote<TRow extends object>(
     total: (): number | undefined => total,
     kind: (): CountKind => countKind,
     loading: (): boolean => pending > 0,
+    loadState: (index: number): 'loading' | 'loaded' | 'error' =>
+      cache.has(index) ? 'loaded' : failedIdx.has(index) ? 'error' : 'loading',
     reset(): void {
       generation++;
       for (const controller of controllers) controller.abort();
       controllers.clear();
       cache.clear();
       inflight.clear();
+      failedIdx.clear();
       total = undefined;
       countKind = 'unknown';
       countRequest = 0;
