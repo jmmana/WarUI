@@ -301,6 +301,7 @@ export {
   type ColumnPinnedEvent,
   type ColumnPinSide,
   type ColumnRegions,
+  type ColumnVisibilityChangedEvent,
   type ColumnResizeEvent,
   type ColumnResizeSession,
   type ColumnResizeStartEvent,

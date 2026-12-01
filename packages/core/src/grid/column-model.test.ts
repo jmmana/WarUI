@@ -325,3 +325,68 @@ it('supports every column pinned and validates the side', () => {
     createColumnModel({ columns: [{ id: 'a', pinned: 'x' as never }] }),
   ).toThrow(GridConfigError);
 });
+
+const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id }));
+
+it('hides and shows columns while keeping width, index and pin side', () => {
+  const model = createColumnModel({
+    columns: [
+      { id: 'a', width: 90 },
+      { id: 'b', width: 200, pinned: 'left' },
+      { id: 'c', hidden: true },
+    ],
+  });
+  expect(model.isColumnVisible('c')).toBe(false);
+  expect(model.getDisplayOrder()).toEqual(['b', 'a']);
+  model.setColumnsVisible(['b'], false);
+  model.setColumnsVisible(['b', 'c'], true);
+  expect(model.getColumnWidth('b')).toBe(200);
+  expect(model.getColumnPinned('b')).toBe('left');
+  expect(model.getColumnOrder()).toEqual(['a', 'b', 'c']);
+  expect(model.getDisplayOrder()).toEqual(['b', 'a', 'c']);
+});
+
+it('emits one event per batch listing only the ids that changed', () => {
+  const events = vi.fn();
+  const model = createColumnModel({
+    columns: [...six.slice(0, 5), { id: 'f', hidden: true }],
+    onColumnVisibilityChanged: events,
+  });
+  model.setColumnsVisible(['c', 'a', 'f'], false);
+  expect(events).toHaveBeenCalledTimes(1);
+  expect(events).toHaveBeenCalledWith({
+    columnIds: ['a', 'c'],
+    visible: false,
+    source: 'api',
+  });
+  model.setColumnsVisible(['a', 'c', 'f'], false);
+  expect(events).toHaveBeenCalledTimes(1);
+  expect(() => model.setColumnsVisible(['zzz'], true)).toThrow(
+    /unknown column/,
+  );
+});
+
+it('excludes hidden columns from the count and aria-colindex', () => {
+  const model = createColumnModel({ columns: six });
+  model.setColumnsVisible(['b', 'c'], false);
+  expect(model.getVisibleColumnCount()).toBe(4);
+  expect(model.getAriaColIndex('d')).toBe(2);
+  expect(model.getAriaColIndex('b')).toBe(0);
+});
+
+it('allows hiding the last visible column', () => {
+  const model = createColumnModel({ columns: six.slice(0, 2) });
+  model.setColumnsVisible(['a', 'b'], false);
+  expect(model.getVisibleColumnCount()).toBe(0);
+  expect(model.getDisplayOrder()).toEqual([]);
+  expect(model.getFocusFallback('a')).toBeNull();
+});
+
+it('picks the nearest visible column when the focused one is hidden', () => {
+  const model = createColumnModel({ columns: six });
+  model.setColumnsVisible(['c'], false);
+  expect(model.getFocusFallback('c')).toBe('d');
+  model.setColumnsVisible(['d', 'e', 'f'], false);
+  expect(model.getFocusFallback('c')).toBe('b');
+  expect(model.getFocusFallback('b')).toBe('b');
+});
