@@ -16,6 +16,17 @@ export {
   type GridApi,
   type GridOptions,
 } from './grid/create-grid.js';
+export {
+  configSchemaVersion,
+  createGridFromConfig,
+  gridConfigFunctionKeys,
+  validateConfig,
+  type ConfigIssue,
+  type ConfigIssueCode,
+  type ConfigValidation,
+  type GridConfig,
+  type GridConfigColumn,
+} from './grid/config.js';
 export type {
   GridSort,
   GridState,

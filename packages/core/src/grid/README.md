@@ -127,6 +127,23 @@ accessible names, row and cell roles, keyboard navigation, focus management
 and live announcements. The dual-renderer example includes a keyboard-
 navigable DOM adapter and a textual view of the same data.
 
+## Shared configuration contract
+
+`GridConfig` is one framework-neutral object accepted by every adapter:
+`schemaVersion`, `columns`, `rowData`, `getRowId` and `defaultColDef`.
+`configSchemaVersion` exposes the current version, and `createGridFromConfig`
+checks it at mount. The config is JSON-serializable except for the
+function-valued keys listed in `gridConfigFunctionKeys` (`getRowId`,
+`columns[].valueGetter`, `columns[].comparator`).
+
+`validateConfig(config)` takes untrusted input and returns `valid`, `errors`,
+`warnings` and `functionKeys`. Each issue has a stable `code`, a `path` and a
+message, independent of the calling adapter. Codes include
+`config.not-object`, `config.schema-version`, `config.columns`,
+`config.rowData`, `column.id`, `column.duplicate`, `column.field` and
+`column.width`. Unknown keys produce `*.unknown-key` warnings, never errors.
+Blazor receives the config through System.Text.Json with camelCase names.
+
 ## Deterministic batching and local replay
 
 Updates default to a microtask commit. Select `batching: 'sync'` for immediate
