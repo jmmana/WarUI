@@ -40,6 +40,10 @@ import {
   type CacheState,
   type EvictionPolicy,
   type RemoteFocusRestore,
+  type RefreshMode,
+  type RefreshDisplay,
+  type RefreshOptions,
+  type InvalidateOptions,
 } from './remote.js';
 import {
   createGridCapabilities,
@@ -142,6 +146,8 @@ export interface GridOptions<TRow extends object> {
   readonly maxCachedBlocks?: number;
   /** Which unprotected block is evicted first. Defaults to 'lru'. */
   readonly evictionPolicy?: EvictionPolicy;
+  /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
+  readonly refreshDisplay?: RefreshDisplay;
   /** Return true to keep a block in the cache. Viewport blocks are always kept. */
   readonly protectBlock?: (info: BlockInfo) => boolean;
   /** How unloaded remote rows look. Defaults to 'skeleton'. */
@@ -271,6 +277,21 @@ export interface GridApi<TRow extends object> {
   setRemoteFocus(index: number, columnId: string): void;
   /** Resolves the remembered focus: the same id if loaded, otherwise the same index. */
   resolveRemoteFocus(): RemoteFocusRestore | undefined;
+  /** Refreshes the remote cache. Calls in the same tick are coalesced. Scroll and focus are kept. */
+  refreshRemote(options?: RefreshOptions): void;
+  /** Marks [startIndex, endIndex) stale and refetches the part in view. */
+  invalidateRange(
+    startIndex: number,
+    endIndex: number,
+    options?: InvalidateOptions,
+  ): void;
+  /** Invalidates the rows of a group path, resolved by the source's groupRange. */
+  invalidateGroup(
+    groupPath: readonly string[],
+    options?: InvalidateOptions,
+  ): void;
+  /** True while a refreshRemote call is queued or still reloading. */
+  isRemoteRefreshing(): boolean;
   /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
   getQuery(): QueryDescriptor;
   /** Validates and applies a descriptor. Function filters and groupers are replaced. */
@@ -490,6 +511,16 @@ export function createGrid<TRow extends object>(
       'defaultNullsOrder',
       'expected "first", "last" or "backend-default"',
     );
+  const displayFor = (value: RefreshDisplay | undefined): RefreshDisplay => {
+    const display = value ?? options.refreshDisplay ?? 'staleWhileRevalidate';
+    if (display !== 'staleWhileRevalidate' && display !== 'placeholders')
+      throw new GridConfigError(
+        'refreshDisplay',
+        'expected "staleWhileRevalidate" or "placeholders"',
+      );
+    return display;
+  };
+  displayFor(undefined);
   const maxSortKeys = options.maxSortKeys ?? 3;
   const defaultNulls =
     options.defaultNullsOrder === 'first' ||
@@ -522,8 +553,14 @@ export function createGrid<TRow extends object>(
           ...(options.protectBlock !== undefined && {
             protectBlock: options.protectBlock,
           }),
-          loaded: (payload) => events.emit('remoteWindowLoaded', payload),
-          failed: (payload) => events.emit('remoteWindowFailed', payload),
+          loaded: (payload) => {
+            events.emit('remoteWindowLoaded', payload);
+            queueMicrotask(settleRefresh);
+          },
+          failed: (payload) => {
+            events.emit('remoteWindowFailed', payload);
+            queueMicrotask(settleRefresh);
+          },
           countChanged: (payload) => events.emit('totalCountChanged', payload),
           ended: (payload) => events.emit('endOfDataReached', payload),
           ...(options.blockSize !== undefined && {
@@ -542,6 +579,30 @@ export function createGrid<TRow extends object>(
       );
     return remote;
   };
+  interface RefreshJob {
+    mode: RefreshMode;
+    display: RefreshDisplay;
+    calls: number;
+  }
+  const refreshModes: readonly RefreshMode[] = ['visible', 'all', 'purge'];
+  let queuedRefresh: RefreshJob | undefined;
+  let refreshing: RefreshJob | undefined;
+  function settleRefresh(): void {
+    if (!refreshing || !remote || remote.loading()) return;
+    const done = refreshing;
+    refreshing = undefined;
+    events.emit('remoteRefreshed', { ...done });
+  }
+  function flushRefresh(): void {
+    const job = queuedRefresh;
+    queuedRefresh = undefined;
+    const phase = lifecycle.phase();
+    if (!job || !remote || phase === 'disposing' || phase === 'disposed')
+      return;
+    refreshing = { ...job, calls: job.calls + (refreshing?.calls ?? 0) };
+    remote.refresh(job.mode, job.display);
+    queueMicrotask(settleRefresh);
+  }
   const getRowId = options.getRowId;
   let warned = false;
   const index = (next: readonly TRow[]) => {
@@ -1391,6 +1452,85 @@ export function createGrid<TRow extends object>(
         id: focus.id,
         by: 'index',
       };
+    },
+    refreshRemote(refresh = {}) {
+      active();
+      needRemote();
+      const mode = refresh.mode ?? 'visible';
+      if (!refreshModes.includes(mode))
+        throw new GridConfigError(
+          'refreshRemote.mode',
+          'expected "visible", "all" or "purge"',
+        );
+      const display = displayFor(refresh.display);
+      const previous = queuedRefresh;
+      const strongest =
+        previous &&
+        refreshModes.indexOf(previous.mode) > refreshModes.indexOf(mode)
+          ? previous.mode
+          : mode;
+      queuedRefresh = {
+        mode: strongest,
+        display,
+        calls: (previous?.calls ?? 0) + 1,
+      };
+      if (!previous) queueMicrotask(flushRefresh);
+    },
+    invalidateRange(startIndex, endIndex, invalidate = {}) {
+      active();
+      const source = needRemote();
+      if (
+        !Number.isSafeInteger(startIndex) ||
+        startIndex < 0 ||
+        !Number.isSafeInteger(endIndex) ||
+        endIndex <= startIndex
+      )
+        throw new GridConfigError(
+          'invalidateRange',
+          'expected integer startIndex >= 0 and endIndex > startIndex',
+        );
+      source.invalidate(startIndex, endIndex, displayFor(invalidate.display));
+    },
+    invalidateGroup(groupPath, invalidate = {}) {
+      active();
+      const source = needRemote();
+      if (
+        !isArray(groupPath) ||
+        !groupPath.length ||
+        (groupPath as readonly unknown[]).some(
+          (part) => typeof part !== 'string',
+        )
+      )
+        throw new GridConfigError(
+          'groupPath',
+          'expected a non-empty array of strings',
+        );
+      const display = displayFor(invalidate.display);
+      const found = (() => {
+        try {
+          return options.remoteSource?.groupRange?.(groupPath);
+        } catch {
+          return undefined;
+        }
+      })();
+      const range =
+        found &&
+        Number.isSafeInteger(found.startIndex) &&
+        found.startIndex >= 0 &&
+        Number.isSafeInteger(found.endIndex) &&
+        found.endIndex > found.startIndex
+          ? found
+          : undefined;
+      source.invalidate(
+        range?.startIndex ?? 0,
+        range?.endIndex ?? Infinity,
+        display,
+      );
+    },
+    isRemoteRefreshing() {
+      active();
+      needRemote();
+      return queuedRefresh !== undefined || refreshing !== undefined;
     },
     getQuery() {
       const { query } = active();

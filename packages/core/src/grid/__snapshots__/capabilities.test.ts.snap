@@ -56,7 +56,7 @@ import { type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
-import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore } from './remote.js';
+import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore, type RefreshDisplay, type RefreshOptions, type InvalidateOptions } from './remote.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
 import { type PlaceholderRenderer, type PlaceholderStyle, type RemoteRowNode, type RowPlaceholder } from './placeholder.js';
@@ -105,6 +105,8 @@ export interface GridOptions<TRow extends object> {
     readonly maxCachedBlocks?: number;
     /** Which unprotected block is evicted first. Defaults to 'lru'. */
     readonly evictionPolicy?: EvictionPolicy;
+    /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
+    readonly refreshDisplay?: RefreshDisplay;
     /** Return true to keep a block in the cache. Viewport blocks are always kept. */
     readonly protectBlock?: (info: BlockInfo) => boolean;
     /** How unloaded remote rows look. Defaults to 'skeleton'. */
@@ -212,6 +214,14 @@ export interface GridApi<TRow extends object> {
     setRemoteFocus(index: number, columnId: string): void;
     /** Resolves the remembered focus: the same id if loaded, otherwise the same index. */
     resolveRemoteFocus(): RemoteFocusRestore | undefined;
+    /** Refreshes the remote cache. Calls in the same tick are coalesced. Scroll and focus are kept. */
+    refreshRemote(options?: RefreshOptions): void;
+    /** Marks [startIndex, endIndex) stale and refetches the part in view. */
+    invalidateRange(startIndex: number, endIndex: number, options?: InvalidateOptions): void;
+    /** Invalidates the rows of a group path, resolved by the source's groupRange. */
+    invalidateGroup(groupPath: readonly string[], options?: InvalidateOptions): void;
+    /** True while a refreshRemote call is queued or still reloading. */
+    isRemoteRefreshing(): boolean;
     /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
     getQuery(): QueryDescriptor;
     /** Validates and applies a descriptor. Function filters and groupers are replaced. */
@@ -302,7 +312,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
-import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted } from './remote.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
 type LifecycleEvents = {
@@ -366,6 +376,7 @@ export interface GridEventMap extends LifecycleEvents {
     };
     endOfDataReached: EndOfDataReached;
     blockEvicted: BlockEvicted;
+    remoteRefreshed: RemoteRefreshed;
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -601,6 +612,25 @@ export interface EndOfDataReached {
     readonly totalCount: number;
 }
 export type EvictionPolicy = 'lru' | 'distance';
+/** \`visible\` refetches the viewport and marks the rest stale, \`all\` refetches every loaded block, \`purge\` clears the cache. */
+export type RefreshMode = 'visible' | 'all' | 'purge';
+/** What a refreshing row shows: its old values or a placeholder. */
+export type RefreshDisplay = 'staleWhileRevalidate' | 'placeholders';
+export interface RefreshOptions {
+    /** Defaults to 'visible'. */
+    readonly mode?: RefreshMode;
+    /** Defaults to the \`refreshDisplay\` grid option. */
+    readonly display?: RefreshDisplay;
+}
+export interface InvalidateOptions {
+    readonly display?: RefreshDisplay;
+}
+export interface RemoteRefreshed {
+    readonly mode: RefreshMode;
+    readonly display: RefreshDisplay;
+    /** Number of coalesced refreshRemote calls. */
+    readonly calls: number;
+}
 /** Where a remembered focus position resolves to after a reload. */
 export interface RemoteFocusRestore {
     readonly index: number;
@@ -622,6 +652,8 @@ export interface CacheBlockInfo extends BlockInfo {
     /** Logical access counter. Larger means more recent. */
     readonly lastAccess: number;
     readonly protected: boolean;
+    /** True when the block was invalidated and has not been refetched yet. */
+    readonly stale: boolean;
 }
 export interface CacheState {
     readonly blockSize: number | undefined;
@@ -630,6 +662,11 @@ export interface CacheState {
     readonly blocks: readonly CacheBlockInfo[];
 }
 export interface RemoteSource<TRow extends object> {
+    /** Optional: maps a group path to the row range [startIndex, endIndex) it covers. */
+    groupRange?(path: readonly string[]): {
+        startIndex: number;
+        endIndex: number;
+    } | undefined;
     fetchWindow(request: WindowRequest): WindowResult<TRow> | PromiseLike<WindowResult<TRow>>;
 }
 export interface RemoteWindowLoaded {

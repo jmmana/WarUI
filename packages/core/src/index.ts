@@ -90,6 +90,11 @@ export {
   type CacheState,
   type EvictionPolicy,
   type RemoteFocusRestore,
+  type RefreshMode,
+  type RefreshDisplay,
+  type RefreshOptions,
+  type InvalidateOptions,
+  type RemoteRefreshed,
 } from './grid/remote.js';
 export type {
   GridEventMap,
