@@ -1223,3 +1223,14 @@ decimals and offset-less datetimes give `TYPE_MISMATCH`.
 A renamed enum value is not migrated: it fails until the data is updated.
 Link a coercion preview to its input with `aria-describedby` and state the
 locale format hint as text.
+## Transaction: update rows (GRID-A03-F17)
+
+`applyTransaction({ update })` on `createRowTransactions` replaces rows matched
+strictly by `getRowId`. The result adds `update` (nodes in source order) and
+`missing` (`id`, `inputIndex`, `reason: 'missing-id'`). An unknown id is reported
+there and never thrown. When one id appears twice the last row wins and
+`onWarning` (default `console.warn`) is called. Sort and filter are re-applied,
+so rows move or disappear, and focus and selection follow row ids. Unchanged
+rows keep their object reference, so renderers can re-render only rows whose
+reference changed. `update` and `add` may be combined; updates apply first.
+The transaction helper requires `getRowId`, so reference matching is not used.

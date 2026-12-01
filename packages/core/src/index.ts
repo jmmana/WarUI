@@ -264,6 +264,7 @@ export {
 export { resolveFieldPath } from './grid/field-path.js';
 export {
   createRowTransactions,
+  type MissingRow,
   type RejectedRow,
   type RowDataTransaction,
   type RowNodeTransaction,
