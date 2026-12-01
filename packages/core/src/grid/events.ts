@@ -30,6 +30,7 @@ export interface GridEventMap extends LifecycleEvents {
   'rowModel:recomputed': { readonly stages: readonly RowModelStage[] };
   'query:changed': { readonly query: QueryDescriptor };
   queryChange: { readonly ast: WarQueryAst };
+  sortChange: { readonly sort: WarQueryAst['sort'] };
   'data:loading': { readonly requestId: number };
   'data:loaded': {
     readonly requestId: number;

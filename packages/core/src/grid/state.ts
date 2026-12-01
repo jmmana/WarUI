@@ -5,6 +5,8 @@ import type { GridPipeline } from './pipeline.js';
 export interface GridSort {
   readonly columnId: string;
   readonly direction: 'asc' | 'desc';
+  /** Where null and undefined values go. Absent means the backend default. */
+  readonly nulls?: 'first' | 'last';
 }
 
 /** Logical focus position, keyed by row ID and column ID rather than by DOM node. */

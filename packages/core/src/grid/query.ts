@@ -36,6 +36,7 @@ export function validateQuery(
   input: unknown,
   hasColumn: (id: string) => boolean,
   fail: QueryFail,
+  maxSortKeys?: number,
 ): QueryDescriptor {
   if (!isRecord(input)) return fail('query', 'expected an object');
   if (input.version !== QUERY_VERSION)
@@ -51,6 +52,11 @@ export function validateQuery(
   };
   const rawSort: unknown = input.sort ?? [];
   if (!Array.isArray(rawSort)) return fail('query.sort', 'expected an array');
+  if (maxSortKeys !== undefined && rawSort.length > maxSortKeys)
+    return fail(
+      'query.sort',
+      `expected at most ${maxSortKeys} sort keys, got ${rawSort.length}`,
+    );
   const seen = new Set<string>();
   const sort: GridSort[] = (rawSort as unknown[]).map((item, i) => {
     const path = `query.sort[${i}]`;
@@ -61,7 +67,16 @@ export function validateQuery(
     seen.add(columnId);
     if (item.direction !== 'asc' && item.direction !== 'desc')
       return fail(`${path}.direction`, 'expected "asc" or "desc"');
-    return { columnId, direction: item.direction };
+    const nulls = item.nulls;
+    let nodeNulls: 'first' | 'last' | undefined;
+    if (nulls === 'first' || nulls === 'last') nodeNulls = nulls;
+    else if (nulls !== undefined)
+      return fail(`${path}.nulls`, 'expected "first" or "last"');
+    return {
+      columnId,
+      direction: item.direction,
+      ...(nodeNulls && { nulls: nodeNulls }),
+    };
   });
   let filter: { columnId: string; text: string } | undefined;
   if (input.filter !== undefined) {
@@ -125,7 +140,11 @@ export function descriptorFromState(
 ): QueryDescriptor {
   return {
     version: QUERY_VERSION,
-    sort: sort.map(({ columnId, direction }) => ({ columnId, direction })),
+    sort: sort.map(({ columnId, direction, nulls }) => ({
+      columnId,
+      direction,
+      ...(nulls && { nulls }),
+    })),
     ...(pipeline.filterText && {
       filter: {
         columnId: pipeline.filterText.columnId,
