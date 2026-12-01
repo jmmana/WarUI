@@ -1200,3 +1200,26 @@ getValue, direction)` use raw numeric values and keep empty, NaN and
 non-numeric values last in both directions. `setLocale`, `setNumberFormat` and
 `setNegativeStyle` update the column. Invalid options throw `GridConfigError`.
 `renderCell(element, value)` writes with `textContent`.
+
+## Type system and value coercion (GRID-A05-F09)
+
+`ValueTypeSpec` declares `fieldType`: `string`, `int`, `decimal`, `bool`,
+`date`, `datetime`, `enum` (with `enumValues`) or `uuid`. `decimal` and
+`datetimeTz` are ready-made specs. `coerceValue(spec, input, { locale, strict,
+zone, overlap })` returns `{ ok: true, value }` or `{ ok: false, code:
+'TYPE_MISMATCH', message }`. An invalid spec throws `GridConfigError`.
+
+Canonical values are locale-neutral. Decimals are strings (`"1000.50"`), so
+they round-trip without float loss. Integers are numbers inside the safe range
+and digit strings beyond it. Datetimes are ISO strings with an explicit
+offset (`2024-06-01T10:00:00-04:00`). Enum values must be in `enumValues`.
+
+Typed input is parsed with `locale` (`1.000,50` is `1000.50` in `de-DE`). A
+datetime typed without an offset is interpreted in `zone`: a time in a DST gap
+moves forward, and a repeated time follows `overlap` (default earlier).
+Strict mode accepts canonical values only, so locale text, numbers for
+decimals and offset-less datetimes give `TYPE_MISMATCH`.
+`validateTypedValue(spec, value)` is strict coercion, for validating an AST.
+A renamed enum value is not migrated: it fails until the data is updated.
+Link a coercion preview to its input with `aria-describedby` and state the
+locale format hint as text.

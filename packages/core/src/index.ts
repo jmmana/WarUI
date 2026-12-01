@@ -475,3 +475,16 @@ export {
 } from './grid/value-getters.js';
 
 export type { GridAggregator } from './grid/aggregation.js';
+
+export {
+  coerceValue,
+  datetimeTz,
+  decimal,
+  parseLocaleDecimal,
+  TYPE_MISMATCH,
+  validateTypedValue,
+  type CoerceOptions,
+  type CoerceResult,
+  type ValueFieldType,
+  type ValueTypeSpec,
+} from './grid/value-types.js';
