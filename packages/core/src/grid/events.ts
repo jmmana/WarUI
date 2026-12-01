@@ -1,3 +1,4 @@
+import type { GridGroupExpansion } from './grouping.js';
 import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
@@ -20,6 +21,7 @@ type LifecycleEvents = {
 };
 
 export interface GridEventMap extends LifecycleEvents {
+  groupExpandedChanged: GridGroupExpansion;
   groupingChanged: {
     readonly previous: readonly string[];
     readonly groupBy: readonly string[];

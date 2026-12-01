@@ -1,5 +1,9 @@
 import {
   createGroupReader,
+  hasGroupPath,
+  sameGroupPath,
+  type GridGroupPath,
+  type GridGroupExpansion,
   type GridGroupingOptions,
   type GridRowGroup,
 } from './grouping.js';
@@ -242,6 +246,9 @@ export interface GridApi<TRow extends object> {
   getGroupBy(): readonly string[];
   setGroupBy(columns: readonly string[]): void;
   getGroupedRows(): readonly GridRowGroup<TRow>[];
+  expandGroup(path: GridGroupPath): void;
+  collapseGroup(path: GridGroupPath): void;
+  isGroupExpanded(path: GridGroupPath): boolean;
   getGroupingOptions(): Readonly<GridGroupingOptions>;
   getStageRows(stage: RowModelStage): readonly TRow[];
   getRowById(id: string): RowNode<TRow> | undefined;
@@ -478,6 +485,7 @@ export function createGrid<TRow extends object>(
   const grouping = Object.freeze({
     showChildCount: options.grouping?.showChildCount ?? true,
     indentPerLevel: options.grouping?.indentPerLevel ?? 16,
+    defaultExpanded: options.grouping?.defaultExpanded ?? false,
     ...(options.grouping?.panel && {
       panel: Object.freeze({ ...options.grouping.panel }),
     }),
@@ -854,6 +862,66 @@ export function createGrid<TRow extends object>(
     );
   }
 
+  function expandedAt(
+    path: GridGroupPath,
+    overrides: readonly GridGroupExpansion[],
+  ): boolean {
+    const configured = grouping.defaultExpanded;
+    const defaultExpanded =
+      configured === true ||
+      (typeof configured === 'number' && path.length <= configured);
+    return (
+      overrides.find((entry) => sameGroupPath(entry.path, path))?.expanded ??
+      defaultExpanded
+    );
+  }
+
+  function changeGroupExpansion(path: GridGroupPath, expanded: boolean): void {
+    active();
+    const keyPath = Object.freeze([...path]);
+    let changes: GridGroupExpansion[] = [];
+    store.change(
+      (snapshot) => {
+        const groupBy = snapshot.query.groupBy ?? emptyGroupBy;
+        const sorted = pipeline.read(
+          snapshot.rows,
+          snapshot.query.sort,
+          snapshot.query.pipeline,
+        ).sort;
+        const groups = groupReader.read(sorted, groupBy);
+        if (!hasGroupPath(groups, keyPath)) return snapshot;
+        let overrides = [...(snapshot.query.groupExpansion ?? [])];
+        const paths = expanded
+          ? keyPath.map((_, index) =>
+              Object.freeze(keyPath.slice(0, index + 1)),
+            )
+          : [keyPath];
+        for (const level of paths) {
+          if (expandedAt(level, overrides) === expanded) continue;
+          const change = Object.freeze({ path: level, expanded });
+          changes.push(change);
+          overrides = [
+            ...overrides.filter((entry) => !sameGroupPath(entry.path, level)),
+            change,
+          ];
+        }
+        if (!changes.length) return snapshot;
+        return {
+          ...snapshot,
+          query: freeze({
+            ...snapshot.query,
+            groupExpansion: Object.freeze(overrides),
+          }),
+        };
+      },
+      () => {
+        for (const change of changes)
+          events.emit('groupExpandedChanged', change);
+        changes = [];
+      },
+    );
+  }
+
   function frame(): RenderFrame {
     const snapshot = active();
     const model = getRowModel();
@@ -1097,11 +1165,20 @@ export function createGrid<TRow extends object>(
           return snapshot;
         return {
           ...snapshot,
-          query: freeze({ ...snapshot.query, groupBy: next }),
+          query: freeze({
+            ...snapshot.query,
+            groupBy: next,
+            groupExpansion: undefined,
+          }),
         };
       });
     },
     getGroupedRows,
+    expandGroup: (path) => changeGroupExpansion(path, true),
+    collapseGroup: (path) => changeGroupExpansion(path, false),
+    isGroupExpanded: (path) =>
+      hasGroupPath(getGroupedRows(), path) &&
+      expandedAt(path, active().query.groupExpansion ?? []),
     getGroupingOptions: () =>
       Object.freeze({ ...grouping, groupBy: getGroupBy() }),
     getStageRows: (stage) => getRowModel()[stage],

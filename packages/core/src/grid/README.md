@@ -1020,6 +1020,12 @@ and bind its `grid` property to the grid API. The panel supports native
 column dragging as well as keyboard grouping and reordering. Subscribe
 to `groupingChanged` for the committed previous and current column lists.
 
+`grouping.defaultExpanded` accepts a boolean or the number of initially
+expanded levels. A group path contains its ordered grouping keys.
+`expandGroup(path)` opens that group and its ancestors, while
+`collapseGroup(path)` closes the specified group. Missing paths are ignored.
+Subscribe to `groupExpandedChanged` for committed expansion changes.
+
 ## Validating imported rows (GRID-A20-F19)
 
 `validateImport` maps and coerces CSV values, checks required fields, numeric
@@ -1057,6 +1063,7 @@ Pass the server nonce through the framework adapter without generating a
 client-side replacement. Recreate the style manager if the policy changes.
 `onCspViolation` observes browser reports and `dispose()` removes the manager's
 listener and stylesheet. Only pass trusted, generated CSS to `replace`.
+
 ## Value getters
 
 `createValueGetters({ columns, context })` computes cell values from the whole
