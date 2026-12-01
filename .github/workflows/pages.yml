@@ -1,13 +1,14 @@
 name: Docs portal
 
 # Builds apps/docs and deploys it to Cloudflare Pages (project `warui-docs`).
-# main -> production at https://ui.warlockcode.com (also served on warui.warlockcode.com)
+# main    -> production at https://ui.warlockcode.com (also served on warui.warlockcode.com)
+# develop -> staging at https://develop.warui-docs.pages.dev
 # pull requests -> a preview deployment; its URL is posted as a PR comment.
 # The deploy step never fails the check, so a Cloudflare hiccup cannot block a merge.
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
 
@@ -47,7 +48,7 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         continue-on-error: true
         env:
-          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
         run: |
           out=$(pnpm dlx wrangler@4.162.0 pages deploy apps/docs/dist --project-name=warui-docs --branch="$BRANCH" --commit-dirty=true 2>&1) || { echo "$out"; exit 1; }
           echo "$out"
@@ -62,4 +63,4 @@ jobs:
           URL: ${{ steps.deploy.outputs.url }}
         run: |
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --edit-last --create-if-none \
-            --body "Docs preview for this PR: $URL (production: https://ui.warlockcode.com)"
+            --body "Docs preview for this PR: $URL (staging: https://develop.warui-docs.pages.dev, production: https://ui.warlockcode.com)"
