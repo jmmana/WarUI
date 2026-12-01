@@ -636,3 +636,33 @@ cursor. `fetchPage` may throw `CursorError` (`code` `invalid` or `expired`),
 which the pager rethrows after dropping its cursors, so the next call starts
 from the first page. Announce page loads politely, for example "Page loaded,
 rows 26 to 50" or "Next 25 rows loaded".
+## Cache invalidation and refresh
+
+`api.refreshRemote({ mode, display })` reloads a remote grid. `mode` is
+`'visible'` (default), `'all'` or `'purge'`. A visible refresh refetches only
+the blocks that intersect the last requested window and marks every other
+loaded block stale. A stale block is refetched the next time a request covers
+it. `'all'` refetches every loaded block, and `'purge'` drops the whole cache,
+keeps the known total count and the last window, and refetches that window.
+Cursor pagination always purges. Scroll and logical focus live outside the
+cache, so they never change. Focus resolves by row ID again after a reload.
+
+`refreshDisplay` (option, or `display` per call) is `'staleWhileRevalidate'`
+(default: old rows stay readable while stale) or `'placeholders'` (invalidated
+rows report `loading` placeholders). Calls in the same tick are coalesced into
+one refresh that uses the strongest mode, and a refresh supersedes in-flight
+requests (their signals abort and late responses are ignored). A result with a
+smaller `totalCount` drops rows past the new end, so renderers clamp the
+viewport. `remoteRefreshed` fires once the reload settles with `{ mode,
+display, calls }`. `isRemoteRefreshing()` is true until then.
+
+`api.invalidateRange(start, end)` marks `[start, end)` stale and refetches the
+part in view. Only blocks that overlap the range are affected.
+`api.invalidateGroup(path)` resolves the rows through the optional
+`remoteSource.groupRange(path)`. A collapsed group is not in view, so it
+stays stale until it is expanded. Without a resolvable range the whole cache
+is invalidated. `getCacheState()` reports `stale` for each block.
+
+Renderers should show the refreshing state in a `role="status"` element with
+text, flash changed cells only when `prefers-reduced-motion` allows it, and
+update rows in place so focus is never moved.
