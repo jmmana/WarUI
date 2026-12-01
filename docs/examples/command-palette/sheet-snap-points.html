@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F19 — Sheet Snap Points and Drag to Dismiss</title>
+    <style>
+      #device {
+        position: relative;
+        inline-size: 320px;
+        block-size: 560px;
+        border: 2px solid #444;
+        border-radius: 24px;
+        overflow: hidden;
+        background: #e8e8e8;
+      }
+      #sheet {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 0;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -4px 16px rgb(0 0 0 / 25%);
+        transition: block-size 200ms ease;
+      }
+      #sheet.dragging {
+        transition: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #sheet {
+          transition: none;
+        }
+      }
+      #handle {
+        touch-action: none;
+        cursor: grab;
+        border: 0;
+        background: transparent;
+        padding: 12px;
+      }
+      #handle::before {
+        content: '';
+        display: block;
+        inline-size: 40px;
+        block-size: 5px;
+        margin-inline: auto;
+        border-radius: 3px;
+        background: #888;
+      }
+      #list {
+        flex: 1;
+        overflow: auto;
+        overscroll-behavior: contain;
+        margin: 0;
+        padding: 0 16px;
+        list-style: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sheet Snap Points and Drag to Dismiss</h1>
+
+    <label>
+      snapPoints (comma separated)
+      <input id="snap-points" type="text" value="50%, 90%" />
+    </label>
+    <label>
+      <input id="drag-to-dismiss" type="checkbox" checked />
+      dragToDismiss
+    </label>
+    <label>
+      dismissThreshold
+      <input id="threshold" type="range" min="0" max="1" step="0.05" value="0.3" />
+      <output id="threshold-value">0.3</output>
+    </label>
+    <label>
+      Velocity sensitivity
+      <input id="velocity" type="range" min="0" max="3" step="0.25" value="1" />
+      <output id="velocity-value">1</output>
+    </label>
+    <p id="error" role="alert"></p>
+    <p>
+      Drag the handle, or focus it and press Up / Down. Press Escape or use
+      the Close button to dismiss without a gesture. Dragging the list moves
+      the sheet only while the list is scrolled to the top.
+    </p>
+
+    <div id="device">
+      <button id="reopen" type="button" hidden>Open palette</button>
+      <div id="sheet" role="dialog" aria-label="Command palette">
+        <button id="handle" type="button" role="slider" aria-label="Resize sheet"></button>
+        <button id="close" type="button">Close</button>
+        <ul id="list"></ul>
+      </div>
+    </div>
+    <p>snapChange: <output id="result">(none yet)</output></p>
+
+    <script type="module">
+      import { SheetSnapModel, canStartDrag } from '@warlockcode/warui';
+
+      const $ = (id) => document.getElementById(id);
+      const device = $('device');
+      const sheet = $('sheet');
+      const handle = $('handle');
+      const list = $('list');
+      const result = $('result');
+      let model;
+      let drag;
+
+      for (let i = 1; i <= 30; i++) {
+        const item = document.createElement('li');
+        item.textContent = `Command ${i}`;
+        list.append(item);
+      }
+
+      function applyHeight() {
+        sheet.style.blockSize = `${model.height}px`;
+        handle.setAttribute('aria-valuemin', '0');
+        handle.setAttribute('aria-valuemax', String(model.snapPoints.length - 1));
+        handle.setAttribute('aria-valuenow', String(model.index));
+        handle.setAttribute('aria-valuetext', model.valueText());
+      }
+
+      function build() {
+        const snapPoints = $('snap-points')
+          .value.split(',')
+          .map((value) => value.trim())
+          .filter(Boolean);
+        try {
+          model = new SheetSnapModel(
+            {
+              snapPoints,
+              dragToDismiss: $('drag-to-dismiss').checked,
+              dismissThreshold: Number($('threshold').value),
+              velocitySensitivity: Number($('velocity').value),
+            },
+            device.clientHeight,
+            {
+              snapChange: ({ index, value }) => {
+                result.textContent = `index ${index}, value ${value}`;
+              },
+              dismiss: close,
+            },
+          );
+          $('error').textContent = '';
+        } catch (error) {
+          $('error').textContent = error.message;
+          return;
+        }
+        applyHeight();
+      }
+
+      function close() {
+        sheet.hidden = true;
+        $('reopen').hidden = false;
+        $('reopen').focus();
+        result.textContent = 'dismissed';
+      }
+
+      function open() {
+        sheet.hidden = false;
+        $('reopen').hidden = true;
+        build();
+        handle.focus();
+      }
+
+      function syncTouchAction() {
+        list.style.touchAction = list.scrollTop <= 0 ? 'none' : 'pan-y';
+      }
+      list.addEventListener('scroll', syncTouchAction);
+      syncTouchAction();
+
+      function attach(element, fromHandle) {
+        element.addEventListener('pointerdown', (event) => {
+          if (
+            event.button !== 0 ||
+            !canStartDrag({ fromHandle, listScrollTop: list.scrollTop })
+          )
+            return;
+          element.setPointerCapture(event.pointerId);
+          sheet.classList.add('dragging');
+          drag = {
+            id: event.pointerId,
+            fromHandle,
+            y: event.clientY,
+            t: event.timeStamp,
+            height: model.height,
+            velocity: 0,
+            scrolling: false,
+          };
+        });
+        element.addEventListener('pointermove', (event) => {
+          if (!drag || drag.id !== event.pointerId) return;
+          const dy = drag.y - event.clientY; // positive when moving up
+          const dt = Math.max(1, event.timeStamp - drag.t);
+          drag.y = event.clientY;
+          drag.t = event.timeStamp;
+          if (
+            drag.scrolling ||
+            (!drag.fromHandle && dy > 0 && drag.height >= model.maxHeight)
+          ) {
+            drag.scrolling = true; // fully open: the list scrolls instead
+            list.scrollTop += dy;
+            return;
+          }
+          drag.height = model.clamp(drag.height + dy);
+          drag.velocity = dy / dt;
+          sheet.style.blockSize = `${drag.height}px`;
+        });
+        const end = (event) => {
+          if (!drag || drag.id !== event.pointerId) return;
+          const finished = drag;
+          drag = undefined;
+          sheet.classList.remove('dragging');
+          syncTouchAction();
+          if (finished.scrolling) return;
+          model.release(finished.height, finished.velocity);
+          if (!sheet.hidden) applyHeight();
+        };
+        element.addEventListener('pointerup', end);
+        element.addEventListener('pointercancel', end);
+      }
+      attach(handle, true);
+      attach(list, false);
+
+      handle.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        if (model.step(event.key)) applyHeight();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !sheet.hidden) close();
+      });
+      $('close').addEventListener('click', close);
+      $('reopen').addEventListener('click', open);
+
+      for (const id of ['snap-points', 'drag-to-dismiss', 'threshold', 'velocity']) {
+        $(id).addEventListener('input', () => {
+          $('threshold-value').textContent = $('threshold').value;
+          $('velocity-value').textContent = $('velocity').value;
+          build();
+        });
+      }
+      build();
+    </script>
+  </body>
+</html>

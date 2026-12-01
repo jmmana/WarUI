@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F20 — Open/Close Transitions and Reduced Motion</title>
+    <style>
+      #stage {
+        position: relative;
+        block-size: 320px;
+        border: 1px solid #888;
+        overflow: hidden;
+      }
+      #panel {
+        position: absolute;
+        background: #fff;
+        border: 1px solid #444;
+        padding: 12px;
+        box-sizing: border-box;
+      }
+      #panel[data-mode='modal'] {
+        inset-block-start: 40px;
+        inset-inline-start: 50%;
+        margin-inline-start: -130px;
+        inline-size: 260px;
+      }
+      #panel[data-mode='drawer'] {
+        inset-block: 0;
+        inset-inline-end: 0;
+        inline-size: 220px;
+      }
+      #panel[data-mode='sheet'] {
+        inset-inline: 0;
+        inset-block-end: 0;
+        block-size: 160px;
+      }
+      #panel[data-mode='popover'] {
+        inset-block-start: 8px;
+        inset-inline-start: 8px;
+        inline-size: 200px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Open/Close Transitions and Reduced Motion</h1>
+
+    <label>
+      mode
+      <select id="mode">
+        <option value="modal">modal</option>
+        <option value="drawer">drawer</option>
+        <option value="sheet">sheet</option>
+        <option value="popover">popover</option>
+      </select>
+    </label>
+    <label>
+      transition
+      <select id="transition">
+        <option value="none">none</option>
+        <option value="fade">fade</option>
+        <option value="scale" selected>scale</option>
+        <option value="slide">slide</option>
+      </select>
+    </label>
+    <label>
+      transitionDuration
+      <input id="duration" type="range" min="0" max="600" step="10" value="160" />
+      <output id="duration-value">160 ms</output>
+    </label>
+    <label>
+      <input id="reduced" type="checkbox" />
+      Simulate reduced motion
+    </label>
+    <p>The mode applies the next time the palette opens. Press Escape to close.</p>
+    <p><button id="toggle" type="button">Toggle palette</button></p>
+
+    <div id="stage">
+      <div id="panel" role="dialog" aria-label="Command palette" data-mode="modal">
+        <input type="search" aria-label="Search commands" />
+      </div>
+    </div>
+    <h2>Events</h2>
+    <ol id="log" aria-live="polite"></ol>
+
+    <script type="module">
+      import { TransitionController } from '@warlockcode/warui';
+
+      const $ = (id) => document.getElementById(id);
+      const stage = $('stage');
+      const panel = $('panel');
+      const started = performance.now();
+      panel.remove(); // The palette is only in the DOM while open.
+
+      function log(message) {
+        const item = document.createElement('li');
+        item.textContent = `${Math.round(performance.now() - started)} ms — ${message}`;
+        $('log').prepend(item);
+      }
+
+      const transition = new TransitionController({
+        target: () => panel,
+        mount() {
+          panel.dataset.mode = $('mode').value;
+          stage.append(panel);
+          // Focus moves in at the start of the animation, not after it.
+          panel.querySelector('input').focus({ preventScroll: true });
+          log('mounted, focus moved in');
+        },
+        unmount() {
+          panel.remove();
+        },
+        mode: () => $('mode').value,
+        prefersReducedMotion: () =>
+          $('reduced').checked ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches,
+        options: () => ({
+          transition: $('transition').value,
+          transitionDuration: Number($('duration').value),
+          respectReducedMotion: true,
+          afterOpen: () => log('afterOpen'),
+          afterClose: () =>
+            log(`afterClose (node removed: ${!panel.isConnected})`),
+        }),
+      });
+
+      function toggle() {
+        if (transition.state === 'closed' || transition.state === 'closing')
+          transition.open();
+        else transition.close();
+      }
+
+      $('toggle').addEventListener('click', toggle);
+      $('duration').addEventListener('input', () => {
+        $('duration-value').textContent = `${$('duration').value} ms`;
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && transition.state !== 'closed') {
+          transition.close();
+          $('toggle').focus();
+        }
+      });
+    </script>
+  </body>
+</html>

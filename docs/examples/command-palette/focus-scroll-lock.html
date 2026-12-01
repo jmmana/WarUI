@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F21 — Focus Management and Scroll Lock Across Modes</title>
+    <style>
+      #probe {
+        max-inline-size: 400px;
+        margin-inline: auto;
+        border: 1px solid #444;
+        padding: 8px;
+      }
+      #tall {
+        block-size: 1600px;
+        padding-block-start: 600px;
+        background: linear-gradient(#fff, #cde);
+      }
+      #panel {
+        background: #fff;
+        border: 1px solid #444;
+        padding: 12px;
+        inline-size: 280px;
+      }
+      #panel[data-mode='modal'] {
+        position: fixed;
+        inset-block-start: 80px;
+        inset-inline-start: 50%;
+        margin-inline-start: -140px;
+      }
+      #panel[data-mode='drawer'] {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-end: 0;
+      }
+      #panel[data-mode='sheet'] {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        inline-size: auto;
+      }
+      #panel[data-mode='popover'] {
+        position: fixed;
+        inset-block-start: 8px;
+        inset-inline-end: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <lock-demo-host>
+      <h1>Focus Management and Scroll Lock Across Modes</h1>
+
+      <label>
+        mode
+        <select id="mode">
+          <option value="modal">modal</option>
+          <option value="drawer">drawer</option>
+          <option value="sheet">sheet</option>
+          <option value="popover">popover</option>
+          <option value="inline">inline</option>
+        </select>
+      </label>
+      <label><input id="trap" type="checkbox" checked /> trapFocus</label>
+      <label>
+        restoreFocus
+        <select id="restore">
+          <option value="auto">auto</option>
+          <option value="none">none</option>
+          <option value="custom">custom selector</option>
+        </select>
+      </label>
+      <label>
+        selector
+        <input id="selector" type="text" value="#trigger-bottom" />
+      </label>
+      <label><input id="lock" type="checkbox" checked /> lockScroll</label>
+      <label>
+        <input id="gap" type="checkbox" checked />
+        preserveScrollbarGap
+      </label>
+      <label>
+        <input id="disable-origin" type="checkbox" />
+        Disable the opening trigger while open
+      </label>
+
+      <p>
+        Horizontal layout shift when locking: <output id="shift">—</output>.
+        Scroll lock holders: <output id="holders">0</output>.
+        Focus after close: <output id="result">(not closed yet)</output>.
+      </p>
+      <details>
+        <summary>iOS Safari notes</summary>
+        <p>
+          The lock sets overflow:hidden on the root element. It never makes
+          the body position:fixed, so fixed headers and the scroll position
+          are unaffected. Current iOS Safari honours it; older versions may
+          still rubber-band the page behind the overlay. iOS and macOS overlay
+          scrollbars take no width, so no gap is added there. This has not
+          been verified on a physical iOS device.
+        </p>
+      </details>
+
+      <div id="trigger-bar" tabindex="0" aria-label="Trigger bar">
+        <button id="trigger-top" data-trigger type="button">Open from top</button>
+      </div>
+      <div id="probe">Layout probe</div>
+      <div id="tall">
+        <button id="trigger-middle" data-trigger type="button">Open from middle</button>
+      </div>
+      <button id="trigger-bottom" data-trigger type="button">Open from bottom</button>
+
+      <div id="panel" role="dialog" aria-label="Command palette" data-mode="modal" hidden>
+        <input type="search" aria-label="Search commands" />
+        <button id="nested-add" type="button">Add nested lock</button>
+        <button id="nested-release" type="button">Release nested lock</button>
+        <button id="close" type="button">Close</button>
+      </div>
+    </lock-demo-host>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import {
+        FOCUS_SCROLL_DEFAULTS,
+        FocusTrapController,
+        acquirePageScrollLock,
+        resolveFocusScrollPolicy,
+        resolveInitialFocus,
+        resolveRestoreTarget,
+        scrollLockCount,
+      } from '@warlockcode/warui';
+
+      class LockDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('lock-demo-host', LockDemoHost);
+
+      const $ = (id) => document.getElementById(id);
+      const host = document.querySelector('lock-demo-host');
+      const panel = $('panel');
+      const trap = new FocusTrapController(host, () =>
+        Array.from(panel.querySelectorAll('input, button')),
+      );
+      const nested = [];
+      let session;
+
+      const holders = () => {
+        $('holders').textContent = String(scrollLockCount(document));
+      };
+
+      function syncDefaults() {
+        const defaults = FOCUS_SCROLL_DEFAULTS[$('mode').value];
+        $('trap').checked = defaults.trapFocus;
+        $('lock').checked = defaults.lockScroll;
+        $('gap').checked = defaults.preserveScrollbarGap;
+      }
+
+      function restoreSetting() {
+        const value = $('restore').value;
+        return value === 'custom' ? $('selector').value : value;
+      }
+
+      function open(origin) {
+        if (!panel.hidden) return;
+        const mode = $('mode').value;
+        const policy = resolveFocusScrollPolicy(mode, {
+          trapFocus: $('trap').checked,
+          lockScroll: $('lock').checked,
+          preserveScrollbarGap: $('gap').checked,
+          restoreFocus: restoreSetting(),
+        });
+        const before = $('probe').getBoundingClientRect().left;
+        const release = policy.lockScroll
+          ? acquirePageScrollLock(document, {
+              preserveScrollbarGap: policy.preserveScrollbarGap,
+            })
+          : undefined;
+        $('shift').textContent = `${$('probe').getBoundingClientRect().left - before}px`;
+        session = { origin, policy, release };
+        panel.dataset.mode = mode;
+        panel.hidden = false;
+        resolveInitialFocus({
+          target: policy.initialFocus,
+          dialog: panel,
+          input: panel.querySelector('input'),
+        });
+        if (policy.trapFocus) trap.activate();
+        if ($('disable-origin').checked) origin.disabled = true;
+        holders();
+      }
+
+      function close() {
+        if (panel.hidden || !session) return;
+        const { origin, policy, release } = session;
+        session = undefined;
+        panel.hidden = true;
+        trap.deactivate();
+        while (nested.length) nested.pop()();
+        release?.();
+        const target = resolveRestoreTarget({
+          restoreFocus: policy.restoreFocus,
+          origin,
+          document,
+        });
+        target?.focus();
+        origin.disabled = false;
+        const active = document.activeElement;
+        $('result').textContent =
+          !active || active === document.body
+            ? 'document body'
+            : active.id || active.tagName;
+        holders();
+      }
+
+      for (const trigger of document.querySelectorAll('[data-trigger]'))
+        trigger.addEventListener('click', () => open(trigger));
+      $('close').addEventListener('click', close);
+      $('nested-add').addEventListener('click', () => {
+        nested.push(acquirePageScrollLock(document));
+        holders();
+      });
+      $('nested-release').addEventListener('click', () => {
+        nested.pop()?.();
+        holders();
+      });
+      $('mode').addEventListener('change', syncDefaults);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+      });
+      syncDefaults();
+    </script>
+  </body>
+</html>
