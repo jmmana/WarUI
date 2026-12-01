@@ -101,7 +101,6 @@ export type {
   GridFormulaOptions,
 } from './grid/spreadsheet-formulas.js';
 
-
 export type { JsonDialect, JsonExportOptions } from './grid/json-export.js';
 export {
   configSchemaVersion,
@@ -214,7 +213,6 @@ export {
   type GridSanitizationResult,
   type GridSanitizerConfig,
 } from './grid/trusted-cell-html.js';
-
 
 export {
   attachGridTooltip,
@@ -668,6 +666,16 @@ export {
   type RuleMessageSources,
   type ValidationRule,
 } from './grid/validation-rules.js';
+export {
+  createRowValidation,
+  type RowAria,
+  type RowValidation,
+  type RowValidationChange,
+  type RowValidationError,
+  type RowValidationOptions,
+  type RowValidatorContext,
+  type RowValidatorFn,
+} from './grid/row-validation.js';
 export {
   createFocusModel,
   type FocusedCellChange,

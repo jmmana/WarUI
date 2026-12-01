@@ -1652,6 +1652,24 @@ that throws yields the key `validatorException` and is logged to the console.
 Renderers use `getCellAria` for `aria-invalid` and `aria-describedby`. Validation
 never moves focus.
 
+## Row-level cross-field validators (GRID-A15-F05)
+
+`createRowValidation(api, cellValidation, { rowValidators, getRowId,
+onRowValidationChange })` adds validators that receive the whole row. A
+`RowValidatorFn(row, { rowId })` returns null, one `RowValidationError`
+(`{ key, message, fields? }`) or a list. Row validators run after the cell
+validators whenever a cell of the row commits through the cell validation.
+
+Errors with `fields` mark each listed cell (`getCellRowErrors(rowId, field)`).
+Errors without `fields` mark only the row. A hidden column never marks a cell,
+so its error shows on the row header only. `getRowErrors(rowId)` and
+`getInvalidRowCount()` feed summaries, and `rowValidationChange` (the
+`onRowValidationChange` callback) fires with `{ rowId, errors }` when a row's
+errors change. `getRowAria(rowId)` returns `invalid`, `describedBy` and a
+description with the messages and the affected field header names for the row
+header's `aria-invalid` and `aria-describedby`. `setRowValidators` and
+`setEnabled` re-validate every row.
+
 ## Roving focus model with single tab stop (GRID-A11-F09)
 
 `createFocusModel(api, { focusModel, initialFocus, getRowId, idPrefix,
@@ -1813,6 +1831,7 @@ is thrown. `beforeToggle` lets a host commit or cancel an open editor first.
 `getAnnouncement()` returns text such as "Pivot mode on, 6 summary rows" for a
 polite live region. Render the toggle as a `role="switch"` with `aria-checked`
 and keep focus on it.
+
 ## Accessible error indicators (GRID-A15-F03)
 
 `createErrorIndicators(validation, { validationIndicator, errorTemplate,
