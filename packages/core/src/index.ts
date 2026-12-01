@@ -762,3 +762,14 @@ export {
   type PaginationOptions,
   type PaginationPosition,
 } from './grid/pagination.js';
+export {
+  createChangeTracking,
+  type ChangeTracking,
+  type ChangeTrackingChanged,
+  type ChangeTrackingOptions,
+  type DeletedRowDisplay,
+  type DirtyIndicatorStyle,
+  type FieldChange,
+  type PendingChanges,
+  type RowChangeState,
+} from './grid/change-tracking.js';

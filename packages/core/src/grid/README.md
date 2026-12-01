@@ -1924,3 +1924,25 @@ the state. `onPageChange({ pageIndex, pageSize, pageCount })` fires on changes.
 pager as a `nav` named "Pagination" with buttons labelled "First page",
 "Previous page", "Next page" and "Last page", and use `aria-disabled` for
 unavailable buttons.
+
+## Change tracking and batch transactions (GRID-A15-F13)
+
+`createChangeTracking(api, { getRowId, dirtyIndicator, deletedRows, autoBegin,
+onChange })` tracks added, updated and deleted rows against a baseline.
+`updateRow(id, patch)`, `addRow(row, index?)` and `deleteRow(id)` change the
+grid rows. `getPendingChanges()` returns `added`, `updated` (with `original`,
+`current` and per-field `{ field, original, current }`), `deleted` and the
+changed-row `count`. `hasChanges` and `getChangeCount()` feed a badge.
+
+`getRowChangeState(id)` is `added`, `updated`, `deleted` or `unchanged`. Values
+are compared deeply (objects, arrays, dates), so setting a value back to its
+original clears the dirty state. Deleting an added row removes it from the
+change set. `rollbackTransaction()` restores original values, row order and
+deleted rows. `commitTransaction()` accepts the changes as the new baseline and
+returns what was committed. With `autoBegin: false`, edits need
+`beginTransaction()` first, which throws while changes are pending.
+
+`deletedRows` is `strikethrough` (deleted rows stay in the grid, state
+`deleted`) or `hidden`. `dirtyIndicator` is `background`, `marker` or `border`
+for renderers. Dirty cells use `getCellAria` (`modified`) as visually hidden
+text or `aria-description`, and the badge belongs in a `role="status"` region.
