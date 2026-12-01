@@ -67,3 +67,38 @@ it('preserves Unicode and escapes cells', () => {
     'name,notes\r\n"🌍 東京,""JP""\nJapan",',
   );
 });
+
+it('exports each scope in grid order and previews the exact row count', () => {
+  const grid = createGrid({
+    rows: [1, 2, 3, 4, 5].map((id) => ({ id })),
+    getRowId: (row) => row.id,
+    columns: [{ id: 'id', field: 'id' }],
+    batching: 'sync',
+  });
+  grid.setSort([{ columnId: 'id', direction: 'desc' }]);
+  grid.setPipeline({
+    filter: ({ id }) => id % 2 === 1,
+    pageSize: 1,
+    pageIndex: 1,
+  });
+  grid.setSelection(['2', '5']);
+  const expected = {
+    all: [5, 4, 3, 2, 1],
+    filtered: [5, 3, 1],
+    visible: [3],
+    selected: [5, 2],
+  } as const;
+  for (const scope of ['all', 'filtered', 'visible', 'selected'] as const) {
+    expect(grid.getExportRowCount(scope)).toBe(expected[scope].length);
+    expect(grid.exportData({ format: 'csv', scope }).text).toBe(
+      ['id', ...expected[scope]].join('\r\n'),
+    );
+  }
+
+  grid.setSelection([]);
+  const warnings: string[] = [];
+  grid.on('export:warning', ({ code }) => warnings.push(code));
+  expect(grid.getExportRowCount('selected')).toBe(0);
+  expect(grid.exportData({ format: 'csv', scope: 'selected' }).text).toBe('id');
+  expect(warnings).toEqual(['empty-selection']);
+});

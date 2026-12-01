@@ -1,10 +1,13 @@
 import type { GridApi } from './create-grid.js';
 import { renderValue } from './renderer.js';
 
+export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
+
 export interface GridExportOptions {
   readonly format: 'csv';
   readonly fileName?: string;
   readonly includeHeader?: boolean;
+  readonly scope?: GridExportScope;
 }
 
 export interface CsvExport {
@@ -18,13 +21,13 @@ function quoteCsv(value: unknown): string {
 }
 
 export function createCsvExport<TRow extends object>(
-  grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>,
+  grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>,
+  rows: readonly TRow[],
   options: GridExportOptions,
 ): CsvExport {
   const columns = grid
     .getColumns()
     .filter((column) => column.exportable !== false);
-  const rows = grid.getVisibleRows();
   const records = rows.map((row) =>
     columns
       .map((column) => quoteCsv(grid.getCellValue(row, column.id)))
