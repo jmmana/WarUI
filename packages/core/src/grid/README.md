@@ -1641,3 +1641,27 @@ exposed as the `onSeriesDetected` callback (one call per column or row lane) and
 such as "Filled 12 cells, monthly date series". `setSeriesDetection`,
 `setDetectors` and `setLocale` change the options at runtime. Ctrl-held
 incrementing of a single cell belongs to GRID-A12-F17.
+## Built-in declarative rules (GRID-A15-F02)
+
+`createCellValidation` accepts `columns[].rules`, a list of plain objects built
+by hand or with `WarValidators`. Rules run before function validators and all
+errors are merged. Empty values (null, undefined, `''`) pass every rule except
+`required`.
+
+| Rule        | Parameters                   | Error key   | Template placeholders |
+| ----------- | ---------------------------- | ----------- | --------------------- |
+| `required`  | `trim` (whitespace is empty) | `required`  | `{field}`             |
+| `min`/`max` | `value`                      | `min`/`max` | `{min}` / `{max}`     |
+| `minLength` | `value` (characters)         | `minLength` | `{min}`               |
+| `maxLength` | `value` (characters)         | `maxLength` | `{max}`               |
+| `pattern`   | string or RegExp, `flags`    | `pattern`   | `{field}`             |
+| `email`     | none                         | `email`     | `{field}`             |
+| `integer`   | none                         | `integer`   | `{field}`             |
+| `oneOf`     | `values`, `ignoreCase`       | `oneOf`     | `{values}`            |
+
+Messages resolve in this order: the rule's own `message` (column override), the
+grid `validationMessages` by rule key, then the default for the `locale`
+(`en`, `de`, `ar`, falling back to `en`). `setLocale(locale)` re-resolves the
+stored messages without re-running validators, and `getDirection()` returns
+`rtl` or `ltr` for rendering. Messages are plain text. Invalid rule
+configuration throws `GridConfigError`.

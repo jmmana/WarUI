@@ -1,9 +1,17 @@
 import { GridConfigError, type GridApi } from './create-grid.js';
+import { resolveDirection } from '../i18n/locale.js';
+import {
+  compileRule,
+  resolveRuleMessage,
+  type ValidationRule,
+} from './validation-rules.js';
 
 /** A validation failure. `key` is a stable machine name such as `min`. */
 export interface ValidationError {
   readonly key: string;
   readonly message: string;
+  /** Rule parameters. Present on built-in rule errors, whose message resolves lazily. */
+  readonly params?: Readonly<Record<string, unknown>>;
 }
 
 export interface ValidatorContext<TRow extends object> {
@@ -21,6 +29,8 @@ export type ValidatorFn<TRow extends object = object> = (
 export interface ValidatedColumn<TRow extends object> {
   readonly id: string;
   readonly validators?: ValidatorFn<TRow> | readonly ValidatorFn<TRow>[];
+  /** Built-in declarative rules. They run before function validators and errors are merged. */
+  readonly rules?: readonly ValidationRule[];
 }
 
 /** Payload of `cellValidationChange`. */
@@ -40,6 +50,10 @@ export interface CellValidationOptions<TRow extends object> {
   /** When true an invalid commit is not stored. Defaults to false (keep the invalid value). */
   readonly revertOnInvalid?: boolean;
   readonly onCellValidationChange?: (event: CellValidationChange) => void;
+  /** Grid-level message templates by rule key. */
+  readonly validationMessages?: Readonly<Record<string, string>>;
+  /** Locale of default rule messages. Defaults to 'en'. */
+  readonly locale?: string;
 }
 
 export interface CommitResult {
@@ -66,6 +80,11 @@ export interface CellValidation {
   /** Disabling clears all errors. Enabling re-validates. */
   setEnabled(enabled: boolean): void;
   setRevertOnInvalid(revert: boolean): void;
+  /** Changes the message locale and re-resolves stored messages without re-running validators. */
+  setLocale(locale: string): void;
+  getLocale(): string;
+  /** Text direction of the locale, for rendering messages. */
+  getDirection(): 'ltr' | 'rtl';
   getInvalidCount(): number;
   getErrorId(rowId: string, field: string): string;
   getCellAria(rowId: string, field: string): CellAria;
@@ -90,6 +109,9 @@ export function createCellValidation<TRow extends object>(
     throw new GridConfigError('getRowId', 'expected a function');
   const known = new Map(api.getColumns().map((c) => [c.id, c]));
   const validators = new Map<string, readonly ValidatorFn<TRow>[]>();
+  const overrides = new Map<string, Map<string, string>>();
+  const gridMessages = options.validationMessages;
+  let locale = options.locale ?? 'en';
   options.columns.forEach((def, i) => {
     if (!known.has(def.id))
       throw new GridConfigError(
@@ -97,8 +119,24 @@ export function createCellValidation<TRow extends object>(
         `unknown column "${def.id}"`,
       );
     const raw = def.validators;
-    if (raw === undefined) return;
-    const list = typeof raw === 'function' ? [raw] : [...raw];
+    const rules = def.rules ?? [];
+    if (!isArray(rules))
+      throw new GridConfigError(`columns[${i}].rules`, 'expected an array');
+    if (raw === undefined && !rules.length) return;
+    const own = new Map<string, string>();
+    const compiled = rules.map((rule, r) => {
+      if (typeof rule.message === 'string') own.set(rule.rule, rule.message);
+      return compileRule(rule, `columns[${i}].rules[${r}]`);
+    });
+    if (own.size) overrides.set(def.id, own);
+    const list: ValidatorFn<TRow>[] = [
+      ...compiled,
+      ...(raw === undefined
+        ? []
+        : typeof raw === 'function'
+          ? [raw]
+          : [...raw]),
+    ];
     if (list.some((fn) => typeof fn !== 'function'))
       throw new GridConfigError(
         `columns[${i}].validators`,
@@ -114,6 +152,20 @@ export function createCellValidation<TRow extends object>(
   if (options.onCellValidationChange)
     listeners.add(options.onCellValidationChange);
   const key = (rowId: string, field: string) => `${rowId}${sep}${field}`;
+  const localize = (field: string, error: ValidationError): ValidationError => {
+    const message = error.params
+      ? resolveRuleMessage(error.key, error.params, error.message, {
+          override: overrides.get(field)?.get(error.key),
+          messages: gridMessages,
+          locale,
+        })
+      : error.message;
+    return Object.freeze({
+      key: error.key,
+      message,
+      ...(error.params && { params: error.params }),
+    });
+  };
 
   const emit = (event: CellValidationChange) => {
     for (const l of [...listeners]) {
@@ -143,10 +195,7 @@ export function createCellValidation<TRow extends object>(
     for (const fn of defs) {
       try {
         const result = fn(value, { rowId, field, row });
-        if (result)
-          errors.push(
-            Object.freeze({ key: result.key, message: result.message }),
-          );
+        if (result) errors.push(localize(field, result));
       } catch (error) {
         console.error(`validator for "${field}" threw:`, error);
         errors.push(
@@ -225,6 +274,29 @@ export function createCellValidation<TRow extends object>(
     setRevertOnInvalid(value) {
       revert = value;
     },
+    setLocale(next) {
+      if (typeof next !== 'string' || !next.trim())
+        throw new GridConfigError('locale', 'expected a non-empty string');
+      locale = next;
+      for (const [k, errs] of [...store]) {
+        const at = k.indexOf(sep);
+        const rowId = k.slice(0, at);
+        const field = k.slice(at + 1);
+        const updated = errs.map((e) => localize(field, e));
+        if (updated.every((e, n) => e.message === errs[n]?.message)) continue;
+        store.set(k, Object.freeze(updated));
+        const node = api.getRowNode(rowId);
+        if (node)
+          emit({
+            rowId,
+            field,
+            value: api.getCellValue(node.data, field),
+            errors: updated,
+          });
+      }
+    },
+    getLocale: () => locale,
+    getDirection: () => resolveDirection(locale),
     getInvalidCount: () => store.size,
     getErrorId: (rowId, field) => `war-grid-error-${rowId}-${field}`,
     getCellAria(rowId, field) {
