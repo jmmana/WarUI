@@ -1582,3 +1582,19 @@ no row is visible, so renderers should make the empty message container the
 focus target. `onFocusedCellChange({ previous, next })` fires once per change,
 including clicks routed through `focusCell`. Renderers expose `role="grid"`,
 `aria-rowindex` and `aria-colindex`, and draw a 3px outline on the focused cell.
+
+## Tree data from nested children (GRID-A17-F01)
+
+`createTreeData({ rowData, treeData, treeDataMode: 'nested', childrenField,
+getRowId, defaultExpanded })` flattens records that carry children in a nested
+array. `getRows()` returns the visible rows with `id`, `data`, `level`
+(`aria-level`, 1 for roots), `hasChildren` and `expanded`. Only rows with a
+non-empty children array have a toggle. A null, missing or non-array field means
+no children. The source is never mutated.
+
+`expand`, `collapse` and `toggle` take a row id. `setChildrenField` re-parses at
+runtime and `setTreeData(false)` lists only root records, flat, with role
+`grid` (`getRole()` is `treegrid` otherwise). `getRowId` must be unique across
+all levels: a repeated id is skipped (first wins) and a circular reference is
+skipped, both reported by `getIssues()` and a development warning. Traversal is
+iterative, so very deep trees do not overflow the stack.

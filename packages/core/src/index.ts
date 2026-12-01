@@ -626,3 +626,11 @@ export {
   type FocusModelOptions,
   type InitialFocusTarget,
 } from './grid/focus-model.js';
+export {
+  createTreeData,
+  type TreeData,
+  type TreeDataIssue,
+  type TreeDataMode,
+  type TreeDataOptions,
+  type TreeDataRow,
+} from './grid/tree-data.js';
