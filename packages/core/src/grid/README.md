@@ -558,6 +558,7 @@ keys, create a new grid and drop the oldest keys first. `sortChange` carries
 
 Renderers should set `aria-sort` on the primary key only. Describe the other
 keys through `aria-describedby` text such as "sorted second, descending".
+
 ## Angular standalone component
 
 `WarGridComponent` (`@warlockcode/warui-angular`) wraps `<war-grid>` with no
@@ -575,6 +576,7 @@ through `DestroyRef`, so destroying the host disposes the grid. The component
 works in lazy routes and `@defer` blocks because it only needs the element
 registered. Supported Angular: the peer range `^22.0.0`, tested against 22.3.0
 in CI.
+
 ## Empty state overlay
 
 `createOverlay(api, { overlayNoRowsText, overlayNoMatchText,
@@ -615,3 +617,22 @@ while null and undefined match only `isNull`. `evaluateFilterLeaf(leaf, value,
 type)` tests one cell. UIs should offer only the operators of the field type and
 label editors with the column name, using `aria-invalid` and `aria-errormessage`
 for errors.
+## Paging nodes: offset and cursor
+
+A `PageNode` is `{ mode: 'offset', limit, offset }` or `{ mode: 'cursor', limit,
+after?, before? }`. `validatePageNode(input, { maxPageSize, tiebreakerField },
+sort)` returns the normalised `page` and `sort`, and throws `GridConfigError`
+with a path otherwise. A limit above `maxPageSize` (default 1000) is an error,
+never clamped, and a limit of 0 is invalid. Offset and cursor fields are
+mutually exclusive, and `after` and `before` cannot both be set.
+
+Cursor mode needs `tiebreakerField`, a unique field. The validator appends it
+to the sort as an ascending key when it is missing. Tokens are opaque strings
+issued by the server and are never parsed on the client.
+
+`createCursorPager({ limit, sort, tiebreakerField, fetchPage })` offers `first`,
+`next`, `previous`, `setSort` and `getState`. Changing the sort resets the
+cursor. `fetchPage` may throw `CursorError` (`code` `invalid` or `expired`),
+which the pager rethrows after dropping its cursors, so the next call starts
+from the first page. Announce page loads politely, for example "Page loaded,
+rows 26 to 50" or "Next 25 rows loaded".
