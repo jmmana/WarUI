@@ -37,7 +37,8 @@ export type DateTimeChangeSource =
   | 'clear'
   | 'api'
   | 'normalization'
-  | 'reset';
+  | 'reset'
+  | 'mode-change';
 
 export interface ValueChange {
   /** The new value in the emitted type (or `emptyValue`). */
@@ -90,6 +91,8 @@ export interface DateTimeConfig {
   adapter?: WarDateAdapter | string;
   parseValue?: (raw: unknown) => unknown;
   serializeValue?: (value: unknown) => unknown;
+  /** Emit `{ start, end }` for the period of the stored value (coarse modes, `periodValue="range"`). */
+  periodRange?: (ms: number) => { start: number; end: number } | undefined;
   referenceDate?: Date | number;
   defaultTime?: string;
   preserveTimeOnDateChange?: boolean;
@@ -306,7 +309,15 @@ export class DateTimeModel {
 
   // ---- parse / serialize ------------------------------------------------------------------
 
-  private parse(raw: unknown): Parsed {
+  private parse(rawValue: unknown): Parsed {
+    const raw =
+      typeof rawValue === 'object' &&
+      rawValue !== null &&
+      !(rawValue instanceof Date) &&
+      'start' in rawValue &&
+      'end' in rawValue
+        ? (rawValue as { start: unknown }).start
+        : rawValue;
     let input = raw;
     let type = this.valueType;
     if (this.cfg.parseValue) {
@@ -346,6 +357,16 @@ export class DateTimeModel {
 
   private serialize(ms: number | null): unknown {
     if (ms === null) return this.get('emptyValue');
+    const range = this.cfg.periodRange?.(ms);
+    if (range) {
+      const one = (value: number): unknown =>
+        serializeValue(
+          convertKind(value, this.plain, isPlain(this.emitType)),
+          this.emitType,
+          this.codec(),
+        );
+      return { start: one(range.start), end: one(range.end) };
+    }
     const converted = convertKind(ms, this.plain, isPlain(this.emitType));
     const value = serializeValue(converted, this.emitType, this.codec());
     return this.cfg.serializeValue ? this.cfg.serializeValue(value) : value;
@@ -699,6 +720,27 @@ export class DateTimeModel {
 
   private now(): number {
     return this.cfg.now?.() ?? Date.now();
+  }
+
+  /** Wall-clock milliseconds of an internal value (the picker's own zone). */
+  toWall(ms: number): number {
+    return this.wallOf(ms);
+  }
+
+  /** Internal value of wall-clock milliseconds (applies the DST and overlap policies). */
+  toInstant(wall: number): number {
+    return this.instantOf(wall);
+  }
+
+  /** The configured limits as internal values; undefined when absent or inconsistent. */
+  get limits(): { min?: number; max?: number } {
+    if (this.boundsBroken) return {};
+    const min = this.bound(this.cfg.min);
+    const max = this.bound(this.cfg.max);
+    return {
+      ...(min === undefined ? {} : { min }),
+      ...(max === undefined ? {} : { max }),
+    };
   }
 
   private wallOf(ms: number): number {

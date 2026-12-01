@@ -8,9 +8,34 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   DateTimeModel,
+  addUnits,
+  dayPeriods,
+  analyzeFormat,
+  defaultPattern,
+  formatTokens,
   formatWall,
+  monthGrid,
+  monthNames,
+  parseTokens,
   partsToWall,
+  periodBounds,
+  representative,
+  resolveViews,
+  startOfDay,
+  viewLadder,
+  wallParts,
+  weekNumber,
+  weekStartOf,
+  weekSystem,
+  weekdayNames,
   type DateTimeConfig,
+  type FormatOptions,
+  type ParsedParts,
+  type PeriodOptions,
+  type PeriodValue,
+  type PickerMode,
+  type ViewName,
+  type WeekNumbering,
   type DateTimeChangeSource,
   type ExternalUpdatePolicy,
   type InvalidReason,
@@ -23,16 +48,49 @@ import {
   instantToWall,
   resolveZone,
 } from '@warlockcode/warui-core';
+import {
+  OverlayController,
+  type OverlayOptions,
+} from '../../controllers/overlay/overlay-controller.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
 let nextId = 0;
-export type DateTimeMode = 'date' | 'time' | 'datetime';
+export type DateTimeMode = PickerMode;
+export type PickerVariant = 'auto' | 'desktop' | 'mobile';
+export type DatetimeLayout = 'tabs' | 'side-by-side' | 'stacked';
 export type SubmitFormat = 'value' | 'iso' | 'date' | 'epoch';
 
 const TEXT =
   /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/;
 const TIME_TEXT = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/;
+
+/** ISO-style text (`2024-03-05 14:30`, `14:30`) as parts: the lenient fallback of typed input. */
+function isoParts(text: string): ParsedParts | undefined {
+  const time = TIME_TEXT.exec(text);
+  if (time)
+    return {
+      hour: Number(time[1]),
+      minute: Number(time[2]),
+      second: Number(time[3] ?? 0),
+      millisecond: Number((time[4] ?? '0').padEnd(3, '0')),
+    };
+  const m = TEXT.exec(text);
+  if (!m) return undefined;
+  return {
+    year: Number(m[1]),
+    month: Number(m[2]),
+    day: Number(m[3]),
+    ...(m[4] === undefined
+      ? {}
+      : {
+          hour: Number(m[4]),
+          minute: Number(m[5]),
+          second: Number(m[6] ?? 0),
+          millisecond: Number((m[7] ?? '0').padEnd(3, '0')),
+        }),
+  };
+}
 
 /**
  * Date and time picker. This area provides the value model: controlled and uncontrolled values,
@@ -127,8 +185,69 @@ export class WarDateTimePicker extends WarElement {
     placeholder: {},
     devWarnings: { type: Boolean, attribute: 'dev-warnings' },
     now: { attribute: false },
+    format: {},
+    strictFormat: { type: Boolean, attribute: 'strict-format' },
+    locale: {},
+    hourCycle: { attribute: 'hour-cycle' },
+    showSeconds: { type: Boolean, attribute: 'show-seconds' },
+    periodValue: { attribute: 'period-value' },
+    display: { reflect: true },
+    open: { type: Boolean, reflect: true },
+    placement: {},
+    closeOnSelect: { type: Boolean, attribute: 'close-on-select' },
+    startView: { attribute: 'start-view' },
+    minView: { attribute: 'min-view' },
+    maxView: { attribute: 'max-view' },
+    variant: {},
+    mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
+    mobileQuery: { attribute: 'mobile-query' },
+    useNativeOnMobile: { type: Boolean, attribute: 'use-native-on-mobile' },
+    datetimeLayout: { attribute: 'datetime-layout' },
+    allowedModes: {
+      attribute: 'allowed-modes',
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null
+            ? undefined
+            : value
+                .split(',')
+                .map((s) => s.trim())
+                .filter((s) => s !== ''),
+        toAttribute: (value: unknown) =>
+          Array.isArray(value) ? value.join(',') : null,
+      },
+    },
+    commitMode: { attribute: 'commit-mode' },
+    weekNumbering: { attribute: 'week-numbering' },
+    showWeekNumbers: { type: Boolean, attribute: 'show-week-numbers' },
+    weekStartsOn: { type: Number, attribute: 'week-starts-on' },
+    minimalDaysInFirstWeek: {
+      type: Number,
+      attribute: 'minimal-days-in-first-week',
+    },
+    fiscalYearStartMonth: {
+      type: Number,
+      attribute: 'fiscal-year-start-month',
+    },
+    yearsPerPage: { type: Number, attribute: 'years-per-page' },
+    quarterLabelFormatter: { attribute: false },
+    decadeLabelFormatter: { attribute: false },
+    secondStep: { type: Number, attribute: 'second-step' },
+    autoAdvanceToTime: { type: Boolean, attribute: 'auto-advance-to-time' },
+    showInput: { type: Boolean, attribute: 'show-input' },
+    mobilePresentation: { attribute: 'mobile-presentation' },
+    showModeSwitcher: { type: Boolean, attribute: 'show-mode-switcher' },
+    coerceOnModeChange: { attribute: 'coerce-on-mode-change' },
+    allowTyping: { type: Boolean, attribute: 'allow-typing' },
+    ariaLabels: { attribute: false },
+    fiscalYearLabel: { attribute: 'fiscal-year-label' },
     tick: { state: true },
     editing: { state: true },
+    view: { state: true },
+    cursor: { state: true },
+    draft: { state: true },
+    tab: { state: true },
+    mobile: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -166,12 +285,147 @@ export class WarDateTimePicker extends WarElement {
         color: inherit;
         font: inherit;
       }
-      [part='clear'] {
+      [part='clear'],
+      [part='trigger'] {
         border: 0;
         background: transparent;
         color: inherit;
         font: inherit;
         cursor: pointer;
+      }
+      [part='popup'] {
+        position: fixed;
+        margin: 0;
+        padding: var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        box-shadow: var(--war-elevation-md);
+        inline-size: max-content;
+        max-inline-size: var(--war-overlay-available-width, 100vw);
+      }
+      [part='popup'][hidden],
+      [part='sheet'][hidden] {
+        display: none;
+      }
+      [part='sheet'] {
+        inline-size: 100%;
+        max-inline-size: 100%;
+        margin: auto 0 0;
+        padding: var(--war-space-sm);
+        border: 0;
+        border-radius: var(--war-radius-lg) var(--war-radius-lg) 0 0;
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+      [part='sheet'][data-presentation='fullscreen'] {
+        block-size: 100%;
+        max-block-size: 100%;
+        border-radius: 0;
+      }
+      [part='inline'] {
+        display: inline-block;
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-sm);
+      }
+      .panel[data-layout='side-by-side'] .body {
+        display: flex;
+        gap: var(--war-space-sm);
+      }
+      .panel[data-layout='stacked'] .body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-sm);
+      }
+      .panel[data-variant='mobile'] .cell,
+      .panel[data-variant='mobile'] button {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-xs);
+      }
+      .title {
+        font-weight: var(--war-font-weight-semibold);
+      }
+      .row {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        text-align: center;
+      }
+      .cells {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--war-space-xs);
+      }
+      .cell {
+        border: var(--war-border-width) solid transparent;
+        border-radius: var(--war-radius-md);
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        padding: var(--war-space-xs);
+        cursor: pointer;
+      }
+      .cell[data-outside] {
+        opacity: 0.6;
+      }
+      .cell[data-today] {
+        border-color: var(--war-color-border);
+      }
+      .cell[data-selected],
+      .column [data-selected],
+      .modes [aria-pressed='true'],
+      .tabs [aria-selected='true'] {
+        background: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+      }
+      .cell:disabled {
+        color: var(--war-color-on-disabled);
+        cursor: default;
+      }
+      .week-number {
+        color: var(--war-color-on-disabled);
+        font-size: var(--war-font-size-sm);
+      }
+      .time {
+        display: flex;
+        gap: var(--war-space-xs);
+      }
+      .column {
+        display: flex;
+        flex-direction: column;
+        max-block-size: 14rem;
+        overflow-y: auto;
+      }
+      .column button {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        padding: var(--war-space-xs);
+        cursor: pointer;
+      }
+      .modes,
+      .tabs,
+      .footer {
+        display: flex;
+        gap: var(--war-space-xs);
+      }
+      .footer {
+        justify-content: flex-end;
+      }
+      :focus-visible {
+        outline: var(--war-focus-ring-width) solid var(--war-focus-ring-color);
+        outline-offset: var(--war-focus-ring-offset);
       }
     `,
   ];
@@ -216,6 +470,51 @@ export class WarDateTimePicker extends WarElement {
   declare placeholder: string;
   declare devWarnings: boolean;
   declare now: (() => number) | undefined;
+  declare format: string | undefined;
+  declare strictFormat: boolean;
+  declare locale: string | undefined;
+  declare hourCycle: 'h12' | 'h23' | undefined;
+  declare showSeconds: boolean;
+  declare periodValue: PeriodValue;
+  declare display: 'popup' | 'inline';
+  declare open: boolean;
+  declare placement: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  declare closeOnSelect: boolean;
+  declare startView: ViewName | undefined;
+  declare minView: ViewName | undefined;
+  declare maxView: ViewName | undefined;
+  declare variant: PickerVariant;
+  declare mobileBreakpoint: number;
+  declare mobileQuery: string | undefined;
+  declare useNativeOnMobile: boolean;
+  declare datetimeLayout: DatetimeLayout;
+  declare allowedModes: PickerMode[] | undefined;
+  declare commitMode: 'immediate' | 'confirm';
+  declare weekNumbering: WeekNumbering;
+  declare showWeekNumbers: boolean;
+  declare weekStartsOn: number | undefined;
+  declare minimalDaysInFirstWeek: number | undefined;
+  declare fiscalYearStartMonth: number;
+  declare yearsPerPage: number;
+  declare quarterLabelFormatter:
+    ((quarter: number, wall: number) => string) | undefined;
+  declare decadeLabelFormatter: ((startYear: number) => string) | undefined;
+  declare secondStep: number;
+  declare autoAdvanceToTime: boolean;
+  declare showInput: boolean;
+  declare mobilePresentation: 'sheet' | 'fullscreen';
+  declare showModeSwitcher: boolean | undefined;
+  declare coerceOnModeChange: 'truncate' | 'clear' | 'keep';
+  declare allowTyping: boolean;
+  declare fiscalYearLabel: 'start-year' | 'end-year';
+  declare ariaLabels:
+    | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
+    | undefined;
+  declare private view: ViewName;
+  declare private cursor: number;
+  declare private draft: number | undefined;
+  declare private tab: 'date' | 'time';
+  declare private mobile: boolean;
   declare private tick: number;
   declare private editing: string | undefined;
 
@@ -246,6 +545,35 @@ export class WarDateTimePicker extends WarElement {
     this.placeholder = '';
     this.devWarnings = true;
     this.tick = 0;
+    this.strictFormat = false;
+    this.showSeconds = false;
+    this.periodValue = 'start';
+    this.display = 'popup';
+    this.open = false;
+    this.placement = 'bottom-start';
+    this.closeOnSelect = true;
+    this.variant = 'auto';
+    this.mobileBreakpoint = 640;
+    this.useNativeOnMobile = false;
+    this.datetimeLayout = 'side-by-side';
+    this.commitMode = 'immediate';
+    this.weekNumbering = 'iso';
+    this.showWeekNumbers = false;
+    this.fiscalYearStartMonth = 1;
+    this.yearsPerPage = 12;
+    this.secondStep = 1;
+    this.autoAdvanceToTime = true;
+    this.showInput = false;
+    this.mobilePresentation = 'sheet';
+    this.coerceOnModeChange = 'truncate';
+    this.allowTyping = true;
+    this.fiscalYearLabel = 'start-year';
+    this.view = 'day';
+    this.cursor = 0;
+    this.draft = undefined;
+    this.tab = 'date';
+    this.mobile = false;
+    this.addEventListener('war-close', this.onOverlayClose);
   }
 
   // ---- imperative API ---------------------------------------------------------------------
@@ -368,8 +696,10 @@ export class WarDateTimePicker extends WarElement {
           ? 'plain-time'
           : this.valueType;
     const floating = plain && this.mode === 'datetime';
+    const dayPrecision =
+      this.mode === 'date' || (this.periodMode && this.periodValue !== 'end');
     const precision: Precision | undefined =
-      this.precision ?? (this.mode === 'date' ? 'day' : undefined);
+      this.precision ?? (dayPrecision ? 'day' : undefined);
     const base: DateTimeConfig = {
       defaultValue: this.defaultValue,
       valueType: floating && valueType === 'auto' ? 'iso' : valueType,
@@ -403,6 +733,22 @@ export class WarDateTimePicker extends WarElement {
       externalUpdatePolicy: this.externalUpdatePolicy,
       emptyValue: this.emptyValue,
       now: this.now,
+      periodRange:
+        this.periodMode && this.periodValue === 'range'
+          ? (ms: number) => {
+              const model = this.model;
+              if (!model) return undefined;
+              const b = periodBounds(
+                this.mode,
+                model.toWall(ms),
+                this.periodOptions,
+              );
+              return {
+                start: model.toInstant(b.start),
+                end: model.toInstant(b.end),
+              };
+            }
+          : () => undefined,
     };
     for (const [key, value] of Object.entries(optional))
       if (value !== undefined) (base as Record<string, unknown>)[key] = value;
@@ -427,36 +773,400 @@ export class WarDateTimePicker extends WarElement {
     });
   }
 
+  private readonly popupOptions: OverlayOptions = {
+    mode: 'popover',
+    panel: () =>
+      this.renderRoot.querySelector<HTMLElement>('[part=popup]') ?? undefined,
+    anchor: () =>
+      this.renderRoot.querySelector<HTMLElement>('[part=base]') ?? undefined,
+    placement: 'bottom-start',
+  };
+  private readonly popup = new OverlayController(this, this.popupOptions);
+  private readonly sheet = new OverlayController(this, {
+    mode: 'modal',
+    panel: () =>
+      this.renderRoot.querySelector<HTMLElement>('[part=sheet]') ?? undefined,
+    anchor: () =>
+      this.renderRoot.querySelector<HTMLElement>('[part=base]') ?? undefined,
+  });
+  private mediaQuery: MediaQueryList | undefined;
+  private mediaKey = '';
+  private lastMode: PickerMode | undefined;
+  private warned = new Set<string>();
+  private pendingFocus = false;
+
+  private readonly onMedia = (): void => {
+    const next = this.mediaQuery?.matches === true;
+    if (next === this.mobile) return;
+    const before = this.resolvedVariant;
+    this.mobile = next;
+    if (this.resolvedVariant !== before) {
+      this.closeOverlays();
+      this.emit('variant-change', { variant: this.resolvedVariant });
+    }
+  };
+
+  private readonly onOverlayClose = (event: Event): void => {
+    if (event.target !== this) return;
+    const reason = (event as CustomEvent<{ reason?: string }>).detail?.reason;
+    if (this.open && reason !== undefined) {
+      this.open = false;
+      this.draft = undefined;
+    }
+  };
+
+  private warnOnce(key: string, message: string): void {
+    if (!this.devWarnings || this.warned.has(key)) return;
+    this.warned.add(key);
+    console.warn(message);
+  }
+
+  private syncMedia(): void {
+    const query =
+      this.mobileQuery ??
+      `(max-width: ${Math.max(0, this.mobileBreakpoint - 1)}px)`;
+    if (query === this.mediaKey && this.mediaQuery) return;
+    this.mediaQuery?.removeEventListener('change', this.onMedia);
+    this.mediaKey = query;
+    this.mediaQuery =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia(query)
+        : undefined;
+    this.mediaQuery?.addEventListener('change', this.onMedia);
+    this.mobile = this.mediaQuery?.matches === true;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.syncMedia();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.mediaQuery?.removeEventListener('change', this.onMedia);
+    this.mediaQuery = undefined;
+    this.mediaKey = '';
+  }
+
+  private checkConfiguration(): void {
+    const views = resolveViews(this.mode, this.viewConfig());
+    for (const warning of views.warnings)
+      this.warnOnce(`view:${warning}`, `war-date-time-picker: ${warning}`);
+    const analysis = analyzeFormat(this.effectiveFormat, this.mode);
+    if (analysis.finer.length > 0 || analysis.coarser.length > 0) {
+      const key = `format:${this.mode}:${this.effectiveFormat}`;
+      if (!this.warned.has(key)) {
+        this.emit('format-warning', {
+          format: this.effectiveFormat,
+          mode: this.mode,
+          finer: analysis.finer,
+          coarser: analysis.coarser,
+        });
+        this.warnOnce(
+          key,
+          `war-date-time-picker: format "${this.effectiveFormat}" does not match mode "${this.mode}" (finer: ${analysis.finer.join(', ') || 'none'}; missing: ${analysis.coarser.join(', ') || 'none'}).`,
+        );
+      }
+    }
+  }
+
+  private viewConfig() {
+    return {
+      ...(this.startView === undefined ? {} : { startView: this.startView }),
+      ...(this.minView === undefined ? {} : { minView: this.minView }),
+      ...(this.maxView === undefined ? {} : { maxView: this.maxView }),
+    };
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('mobileBreakpoint') || changed.has('mobileQuery'))
+      if (this.isConnected) this.syncMedia();
     if (!this.model) {
       this.model = this.createModel();
+      this.lastMode = this.mode;
+      this.resetView();
+      this.checkConfiguration();
       return;
     }
     const patch = this.config();
     delete patch.defaultValue;
     if (changed.has('value')) patch.value = this.value;
     this.model.update(patch);
+    this.popupOptions.placement = this.placement;
+    if (this.mode !== this.lastMode) {
+      const previous = this.lastMode as PickerMode;
+      this.lastMode = this.mode;
+      this.coerceToMode(previous);
+    }
+    if (
+      changed.has('mode') ||
+      changed.has('format') ||
+      changed.has('locale') ||
+      changed.has('startView') ||
+      changed.has('minView') ||
+      changed.has('maxView')
+    ) {
+      this.checkConfiguration();
+      if (!changed.has('open')) this.resetView();
+    }
+    if (changed.has('open') && this.open) {
+      this.draft = undefined;
+      this.tab = 'date';
+      this.resetView();
+    }
+  }
+
+  /** Re-expresses the current value in the new mode (a month value becomes its first day, and so on). */
+  private coerceToMode(previous: PickerMode): void {
+    const model = this.model;
+    if (!model) return;
+    const ms = model.displayMs;
+    this.draft = undefined;
+    if (ms === null) {
+      this.emit('mode-change', {
+        mode: this.mode,
+        previousMode: previous,
+        value: model.getValue(),
+      });
+      return;
+    }
+    if (this.coerceOnModeChange === 'clear') {
+      model.clear();
+      this.emit('mode-change', {
+        mode: this.mode,
+        previousMode: previous,
+        value: model.getValue(),
+      });
+      return;
+    }
+    if (this.coerceOnModeChange === 'keep') {
+      this.emit('mode-change', {
+        mode: this.mode,
+        previousMode: previous,
+        value: model.getValue(),
+      });
+      return;
+    }
+    const wall = model.toWall(ms);
+    const next = representative(
+      this.mode,
+      wall,
+      this.periodValue,
+      this.periodOptions,
+    );
+    if (next !== wall) {
+      const p = wallParts(next);
+      const target = model.completeParts(p);
+      if (target !== undefined) model.input(target, { source: 'mode-change' });
+    }
+    this.emit('mode-change', {
+      mode: this.mode,
+      previousMode: previous,
+      value: model.getValue(),
+    });
+  }
+
+  private resetView(): void {
+    const views = resolveViews(this.mode, this.viewConfig());
+    this.view = views.startView;
+    this.cursor = this.selectedWall() ?? this.nowWall();
+    this.tab = 'date';
   }
 
   protected override updated(): void {
     this.syncForm();
+    this.syncOverlays();
+    if (this.pendingFocus) {
+      this.pendingFocus = false;
+      this.renderRoot
+        .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
+        ?.focus();
+    }
   }
 
-  private format(ms: number | null): string {
-    const model = this.model;
-    if (ms === null || !model) return '';
-    const wall = model.plain
-      ? ms
-      : instantToWall(ms, resolveZone(this.timeZone));
-    const fine =
+  private closeOverlays(): void {
+    this.popup.close('api');
+    this.sheet.close('api');
+  }
+
+  private syncOverlays(): void {
+    const wantPopup =
+      this.open &&
+      this.display === 'popup' &&
+      !this.native &&
+      this.resolvedVariant === 'desktop';
+    const wantSheet =
+      this.open &&
+      this.display === 'popup' &&
+      !this.native &&
+      this.resolvedVariant === 'mobile';
+    if (wantPopup && !this.popup.isOpen) this.popup.open();
+    if (!wantPopup && this.popup.isOpen) this.popup.close('api');
+    if (wantSheet && !this.sheet.isOpen) this.sheet.open();
+    if (!wantSheet && this.sheet.isOpen) this.sheet.close('api');
+  }
+
+  /** Opens the calendar panel (popup display only). */
+  show(): void {
+    if (this.locked || this.display === 'inline') return;
+    this.open = true;
+  }
+
+  hide(): void {
+    this.open = false;
+  }
+
+  toggle(): void {
+    if (this.open) this.hide();
+    else this.show();
+  }
+
+  /** Switches the picker mode. Rejected (with a warning) when `allowedModes` excludes it. */
+  setMode(mode: PickerMode): boolean {
+    if (this.allowedModes && !this.allowedModes.includes(mode)) {
+      this.warnOnce(
+        `mode:${mode}`,
+        `war-date-time-picker: mode "${mode}" is not in allowedModes (${this.allowedModes.join(', ')}).`,
+      );
+      return false;
+    }
+    if (mode === this.mode) return true;
+    this.mode = mode;
+    return true;
+  }
+
+  private get periodMode(): boolean {
+    return !['date', 'time', 'datetime'].includes(this.mode);
+  }
+
+  private get periodOptions(): PeriodOptions {
+    return {
+      weekStartsOn: this.system().weekStartsOn,
+      fiscalYearStartMonth: this.fiscalYearStartMonth,
+    };
+  }
+
+  private system() {
+    const custom: { weekStartsOn?: number; minimalDaysInFirstWeek?: number } =
+      {};
+    if (this.weekStartsOn !== undefined)
+      custom.weekStartsOn = this.weekStartsOn;
+    if (this.minimalDaysInFirstWeek !== undefined)
+      custom.minimalDaysInFirstWeek = this.minimalDaysInFirstWeek;
+    return weekSystem(this.weekNumbering, custom);
+  }
+
+  private get formatOptions(): FormatOptions {
+    const system = this.system();
+    return {
+      ...(this.locale === undefined ? {} : { locale: this.locale }),
+      fiscalYearStartMonth: this.fiscalYearStartMonth,
+      weekStartsOn: system.weekStartsOn,
+      minimalDaysInFirstWeek: system.minimalDaysInFirstWeek,
+    };
+  }
+
+  private get withSeconds(): boolean {
+    return (
+      this.showSeconds ||
+      this.precision === 'second' ||
       this.precision === 'millisecond'
-        ? 'millisecond'
-        : this.precision === 'second'
-          ? 'second'
-          : 'minute';
-    if (this.mode === 'date') return formatWall(wall, 'date');
-    if (this.mode === 'time') return formatWall(wall, fine).slice(11);
-    return formatWall(wall, fine, ' ');
+    );
+  }
+
+  /** The pattern used to display and parse text: `format`, else a default for the mode. */
+  get effectiveFormat(): string {
+    if (this.format !== undefined && this.format !== '') return this.format;
+    const hour12 = this.hourCycle === 'h12';
+    if (this.locale !== undefined)
+      return defaultPattern(this.mode, {
+        locale: this.locale,
+        ...(this.hourCycle === undefined ? {} : { hourCycle: this.hourCycle }),
+        showSeconds: this.withSeconds,
+      });
+    const time = `${hour12 ? 'hh' : 'HH'}:mm${this.withSeconds ? ':ss' : ''}${
+      this.precision === 'millisecond' ? '.SSS' : ''
+    }${hour12 ? ' a' : ''}`;
+    switch (this.mode) {
+      case 'date':
+        return 'yyyy-MM-dd';
+      case 'time':
+        return time;
+      case 'datetime':
+        return `yyyy-MM-dd ${time}`;
+      case 'month':
+        return 'yyyy-MM';
+      case 'quarter':
+        return "yyyy-'Q'{q}";
+      case 'year':
+        return 'yyyy';
+      case 'decade':
+        return "yyyy's'";
+      case 'week':
+        return "YYYY-'W'ww";
+    }
+  }
+
+  private wallOfMs(ms: number): number {
+    return this.model ? this.model.toWall(ms) : ms;
+  }
+
+  private formatMs(ms: number | null): string {
+    if (ms === null || !this.model) return '';
+    const wall = this.wallOfMs(ms);
+    return formatTokens(
+      this.mode === 'decade' ? periodBounds('decade', wall).start : wall,
+      this.effectiveFormat,
+      this.formatOptions,
+    );
+  }
+
+  private nowWall(): number {
+    const instant = this.now?.() ?? Date.now();
+    return this.model ? this.model.toWall(instant) : instant;
+  }
+
+  private selectedWall(): number | undefined {
+    const ms = this.model?.displayMs;
+    return ms === null || ms === undefined ? undefined : this.wallOfMs(ms);
+  }
+
+  /** Selects the period (month, quarter, week, …) that contains an instant, as a click would. */
+  selectPeriod(instant: Date | number): boolean {
+    const model = this.api('selectPeriod');
+    const ms = instant instanceof Date ? instant.getTime() : instant;
+    const target = representative(
+      this.mode,
+      model.toWall(ms),
+      this.periodValue,
+      this.periodOptions,
+    );
+    const changed = this.applyWall(target, 'selection');
+    this.editing = undefined;
+    this.refresh();
+    return changed;
+  }
+
+  getEffectiveFormat(): string {
+    return this.effectiveFormat;
+  }
+
+  getActiveVariant(): 'desktop' | 'mobile' {
+    return this.resolvedVariant;
+  }
+
+  /** The resolved variant: `auto` follows the viewport query. */
+  get resolvedVariant(): 'desktop' | 'mobile' {
+    if (this.variant === 'auto') return this.mobile ? 'mobile' : 'desktop';
+    return this.variant;
+  }
+
+  private get native(): boolean {
+    return (
+      this.resolvedVariant === 'mobile' &&
+      this.useNativeOnMobile &&
+      (this.mode === 'date' || this.mode === 'time' || this.mode === 'datetime')
+    );
   }
 
   private syncForm(): void {
@@ -512,38 +1222,135 @@ export class WarDateTimePicker extends WarElement {
 
   private parseText(
     text: string,
-  ): { ms: number } | { reason: InvalidReason } | 'empty' {
-    const model = this.api('input');
-    if (text.trim() === '') return 'empty';
-    const time = this.mode === 'time' ? TIME_TEXT.exec(text.trim()) : undefined;
-    const full = this.mode === 'time' ? undefined : TEXT.exec(text.trim());
-    if (this.mode === 'time' ? !time : !full) return { reason: 'unparseable' };
-    if (this.mode === 'date' && full?.[4] !== undefined)
-      return { reason: 'unparseable' };
-    if (this.mode === 'datetime' && full?.[4] === undefined)
-      return { reason: 'unparseable' };
-    const m = (time ?? full) as RegExpExecArray;
-    const offset = this.mode === 'time' ? 0 : 3;
-    const parts = {
-      ...(this.mode === 'time'
-        ? {}
-        : { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) }),
-      ...(this.mode === 'date'
-        ? {}
-        : {
-            hour: Number(m[1 + offset]),
-            minute: Number(m[2 + offset]),
-            second: Number(m[3 + offset] ?? 0),
-            millisecond: Number((m[4 + offset] ?? '0').padEnd(3, '0')),
-          }),
-    };
-    if (this.mode === 'date') {
-      const wall = partsToWall({ ...parts, hour: 0 });
-      if (wall === undefined) return { reason: 'impossible-date' };
-      return { ms: -1 };
+  ): { wall: number } | { reason: InvalidReason } | 'empty' {
+    const trimmed = text.trim();
+    if (trimmed === '') return 'empty';
+    let parts: ParsedParts | undefined = parseTokens(
+      trimmed,
+      this.effectiveFormat,
+      this.formatOptions,
+    );
+    if (parts === undefined && !this.strictFormat) parts = isoParts(trimmed);
+    if (parts === undefined) return { reason: 'unparseable' };
+    const wall = this.wallFromParts(parts);
+    if (wall === 'bad') return { reason: 'unparseable' };
+    return wall === undefined ? { reason: 'impossible-date' } : { wall };
+  }
+
+  /** Wall time for parsed parts under the current mode; `bad` when needed parts are missing. */
+  private wallFromParts(p: ParsedParts): number | undefined | 'bad' {
+    const popts = this.periodOptions;
+    switch (this.mode) {
+      case 'date': {
+        if (
+          p.year === undefined ||
+          p.month === undefined ||
+          p.day === undefined
+        )
+          return 'bad';
+        if (p.hour !== undefined) return 'bad';
+        return partsToWall({ year: p.year, month: p.month, day: p.day });
+      }
+      case 'datetime': {
+        if (
+          p.year === undefined ||
+          p.month === undefined ||
+          p.day === undefined ||
+          p.hour === undefined
+        )
+          return 'bad';
+        return partsToWall({ ...p, minute: p.minute ?? 0 });
+      }
+      case 'time':
+        if (p.hour === undefined || p.year !== undefined) return 'bad';
+        return partsToWall({
+          year: 1970,
+          month: 1,
+          day: 1,
+          hour: p.hour,
+          minute: p.minute ?? 0,
+          second: p.second ?? 0,
+          millisecond: p.millisecond ?? 0,
+        });
+      case 'month': {
+        if (p.year === undefined || p.month === undefined) return 'bad';
+        const wall = partsToWall({ year: p.year, month: p.month, day: 1 });
+        return wall === undefined
+          ? undefined
+          : representative('month', wall, this.periodValue, popts);
+      }
+      case 'quarter': {
+        if (p.year === undefined) return 'bad';
+        let month = p.month;
+        if (month === undefined && p.quarter !== undefined) {
+          const m0 = this.fiscalYearStartMonth - 1 + (p.quarter - 1) * 3;
+          month = (m0 % 12) + 1;
+          const wall = partsToWall({
+            year: p.year + Math.floor(m0 / 12),
+            month,
+            day: 1,
+          });
+          return wall === undefined
+            ? undefined
+            : representative('quarter', wall, this.periodValue, popts);
+        }
+        if (month === undefined) return 'bad';
+        const wall = partsToWall({ year: p.year, month, day: 1 });
+        return wall === undefined
+          ? undefined
+          : representative('quarter', wall, this.periodValue, popts);
+      }
+      case 'year':
+      case 'decade': {
+        if (p.year === undefined) return 'bad';
+        const wall = partsToWall({ year: p.year, month: 1, day: 1 });
+        return wall === undefined
+          ? undefined
+          : representative(this.mode, wall, this.periodValue, popts);
+      }
+      case 'week': {
+        let wall: number | undefined;
+        if (p.weekYear !== undefined && p.week !== undefined) {
+          if (p.week < 1 || p.week > 53) return undefined;
+          wall = weekStartOf(p.weekYear, p.week, this.system());
+        } else if (
+          p.year !== undefined &&
+          p.month !== undefined &&
+          p.day !== undefined
+        )
+          wall = partsToWall({ year: p.year, month: p.month, day: p.day });
+        else return 'bad';
+        return wall === undefined
+          ? undefined
+          : representative('week', wall, this.periodValue, popts);
+      }
     }
-    const ms = model.completeParts(parts);
-    return ms === undefined ? { reason: 'impossible-date' } : { ms };
+  }
+
+  /** Stores a wall time as the value, the way a selection or typed entry does. */
+  private applyWall(
+    wall: number,
+    source: DateTimeChangeSource,
+    text?: string,
+  ): boolean {
+    const model = this.api('input');
+    const p = wallParts(wall);
+    if (this.mode === 'date')
+      return model.selectDate(
+        { year: p.year, month: p.month, day: p.day },
+        source,
+      );
+    const ms =
+      this.mode === 'time'
+        ? model.completeParts({
+            hour: p.hour,
+            minute: p.minute,
+            second: p.second,
+            millisecond: p.millisecond,
+          })
+        : model.completeParts(p);
+    if (ms === undefined) return false;
+    return model.input(ms, text === undefined ? { source } : { source, text });
   }
 
   private applyText(
@@ -557,13 +1364,7 @@ export class WarDateTimePicker extends WarElement {
       if (final || model.ms !== null) model.input(null, { source, text });
     } else if ('reason' in parsed) {
       if (final) model.inputInvalid(text, parsed.reason);
-    } else if (this.mode === 'date') {
-      const m = TEXT.exec(text.trim()) as RegExpExecArray;
-      model.selectDate(
-        { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) },
-        source,
-      );
-    } else model.input(parsed.ms, { source, text });
+    } else this.applyWall(parsed.wall, source, text);
   }
 
   private readonly onInput = (event: Event): void => {
@@ -587,6 +1388,13 @@ export class WarDateTimePicker extends WarElement {
       model.revert();
       this.editing = undefined;
       this.refresh();
+    } else if (
+      event.key === 'ArrowDown' &&
+      event.altKey &&
+      this.display === 'popup'
+    ) {
+      event.preventDefault();
+      this.show();
     }
   };
 
@@ -605,42 +1413,781 @@ export class WarDateTimePicker extends WarElement {
     this.input?.focus();
   };
 
+  private readonly onNativeChange = (event: Event): void => {
+    if (this.locked || !this.model) return;
+    const raw = (event.target as HTMLInputElement).value.replace('T', ' ');
+    if (raw === '') {
+      this.model.input(null, { source: 'typing', text: '' });
+    } else {
+      const parts = isoParts(raw);
+      const wall = parts === undefined ? 'bad' : this.wallFromParts(parts);
+      if (wall === 'bad' || wall === undefined)
+        this.model.inputInvalid(raw, 'unparseable');
+      else this.applyWall(wall, 'typing', raw);
+    }
+    this.model.commit();
+    this.refresh();
+  };
+
+  // ---- panel ------------------------------------------------------------------------------
+
+  /** The view currently shown by the panel. */
+  get currentView(): ViewName {
+    return this.view;
+  }
+
+  /** Moves the panel to a view (clamped to minView..maxView). */
+  setView(view: ViewName): boolean {
+    const views = resolveViews(this.mode, this.viewConfig());
+    const ladder = viewLadder(this.mode);
+    if (
+      !ladder.includes(view) ||
+      ladder.indexOf(view) < ladder.indexOf(views.minView) ||
+      ladder.indexOf(view) > ladder.indexOf(views.maxView)
+    )
+      return false;
+    this.changeView(view, 'api');
+    return true;
+  }
+
+  private changeView(view: ViewName, reason: string): void {
+    if (view === this.view) return;
+    const previous = this.view;
+    this.view = view;
+    this.emit('view-change', { view, previousView: previous, reason });
+  }
+
+  private unitMode(view: ViewName): PickerMode {
+    return view === 'day' ? 'date' : view;
+  }
+
+  private sameUnit(view: ViewName, a: number, b: number): boolean {
+    const unit =
+      this.mode === 'week' && view === 'day' ? 'week' : this.unitMode(view);
+    return (
+      periodBounds(unit, a, this.periodOptions).start ===
+      periodBounds(unit, b, this.periodOptions).start
+    );
+  }
+
+  private blocked(start: number, end: number): boolean {
+    const model = this.model;
+    if (!model) return false;
+    const { min, max } = model.limits;
+    return (
+      (min !== undefined && end < model.toWall(min)) ||
+      (max !== undefined && start > model.toWall(max))
+    );
+  }
+
+  /** The years shown by the year view: 12 cells padded around a decade, or `yearsPerPage` plain cells. */
+  private yearPage(year: number): {
+    start: number;
+    count: number;
+    padded: boolean;
+    first: number;
+    last: number;
+  } {
+    const n = Math.max(1, Math.floor(this.yearsPerPage));
+    if (n === 12) {
+      const d = Math.floor(year / 10) * 10;
+      return { start: d - 1, count: 12, padded: true, first: d, last: d + 9 };
+    }
+    const start = Math.floor(year / n) * n;
+    return {
+      start,
+      count: n,
+      padded: false,
+      first: start,
+      last: start + n - 1,
+    };
+  }
+
+  private shiftCursor(amount: number): void {
+    const unit = this.view === 'day' ? 'month' : 'year';
+    const years =
+      this.view === 'year'
+        ? this.yearPage(wallParts(this.cursor).year).last -
+          this.yearPage(wallParts(this.cursor).year).first +
+          1
+        : this.view === 'decade'
+          ? 100
+          : 1;
+    this.cursor = addUnits(
+      this.cursor,
+      this.view === 'day' ? amount : amount * years,
+      unit,
+    );
+  }
+
+  private readonly onGridKey = (event: KeyboardEvent): void => {
+    const view = this.view;
+    const move = (n: number, unit: 'day' | 'month' | 'year'): void => {
+      event.preventDefault();
+      this.cursor = addUnits(this.cursor, n, unit);
+      this.pendingFocus = true;
+    };
+    const step: Record<
+      ViewName,
+      [
+        number,
+        'day' | 'month' | 'year',
+        number,
+        'day' | 'month' | 'year',
+        number,
+        'month' | 'year',
+      ]
+    > = {
+      day: [1, 'day', 7, 'day', 1, 'month'],
+      month: [1, 'month', 3, 'month', 1, 'year'],
+      quarter: [3, 'month', 6, 'month', 1, 'year'],
+      year: [1, 'year', 4, 'year', 10, 'year'],
+      decade: [10, 'year', 40, 'year', 100, 'year'],
+    };
+    const [h, hu, v, vu, page, pu] = step[view];
+    switch (event.key) {
+      case 'ArrowLeft':
+        move(this.rtlSign() * -h, hu);
+        break;
+      case 'ArrowRight':
+        move(this.rtlSign() * h, hu);
+        break;
+      case 'ArrowUp':
+        move(-v, vu);
+        break;
+      case 'ArrowDown':
+        move(v, vu);
+        break;
+      case 'PageUp':
+        move(-page, pu);
+        break;
+      case 'PageDown':
+        move(page, pu);
+        break;
+      case 'Home':
+      case 'End': {
+        if (view !== 'day') return;
+        event.preventDefault();
+        const start = periodBounds(
+          'week',
+          this.cursor,
+          this.periodOptions,
+        ).start;
+        this.cursor = event.key === 'Home' ? start : start + 6 * 86_400_000;
+        this.pendingFocus = true;
+        break;
+      }
+      default:
+    }
+  };
+
+  private rtlSign(): number {
+    return this.direction === 'rtl' ? -1 : 1;
+  }
+
+  private cellSelected(view: ViewName, wall: number): boolean {
+    const sel = this.draft ?? this.selectedWall();
+    return sel !== undefined && this.sameUnit(view, sel, wall);
+  }
+
+  private pickCell(view: ViewName, wall: number): void {
+    const views = resolveViews(this.mode, this.viewConfig());
+    const ladder = viewLadder(this.mode);
+    this.cursor = wall;
+    if (view !== views.minView) {
+      const finer = ladder[ladder.indexOf(view) - 1];
+      if (finer) this.changeView(finer, 'drill-down');
+      return;
+    }
+    if (this.locked) return;
+    const popts = this.periodOptions;
+    const unit = this.mode === 'datetime' ? 'datetime' : this.mode;
+    if (this.mode === 'date' || this.mode === 'datetime') {
+      const p = wallParts(wall);
+      if (this.commitMode === 'confirm') {
+        const base = this.draft ?? this.selectedWall();
+        const t = base === undefined ? undefined : wallParts(base);
+        this.draft = partsToWall({
+          year: p.year,
+          month: p.month,
+          day: p.day,
+          hour: t?.hour ?? 0,
+          minute: t?.minute ?? 0,
+          second: t?.second ?? 0,
+          millisecond: t?.millisecond ?? 0,
+        });
+      } else {
+        this.api('select').selectDate(
+          { year: p.year, month: p.month, day: p.day },
+          'selection',
+        );
+        this.editing = undefined;
+        this.refresh();
+      }
+      if (this.mode === 'datetime') {
+        if (this.datetimeLayout === 'tabs' && this.autoAdvanceToTime)
+          this.tab = 'time';
+        return;
+      }
+    } else {
+      const target = representative(unit, wall, this.periodValue, popts);
+      if (this.commitMode === 'confirm') this.draft = target;
+      else {
+        this.applyWall(target, 'selection');
+        this.editing = undefined;
+        this.refresh();
+      }
+    }
+    if (this.commitMode === 'immediate' && this.closeOnSelect) this.hide();
+  }
+
+  private pickTime(part: 'hour' | 'minute' | 'second', value: number): void {
+    if (this.locked) return;
+    const model = this.api('time');
+    const base = this.draft ?? this.selectedWall();
+    const t = wallParts(base ?? this.nowWall());
+    const next = {
+      hour: base === undefined ? 0 : t.hour,
+      minute: base === undefined ? 0 : t.minute,
+      second: base === undefined ? 0 : t.second,
+      millisecond: 0,
+      [part]: value,
+    };
+    if (this.commitMode === 'confirm') {
+      const day = startOfDay(base ?? this.nowWall());
+      this.draft =
+        day + ((next.hour * 60 + next.minute) * 60 + next.second) * 1000;
+      return;
+    }
+    const ms = model.completeParts(next);
+    if (ms !== undefined) model.input(ms, { source: 'selection' });
+    this.editing = undefined;
+    this.refresh();
+  }
+
+  private readonly onConfirm = (): void => {
+    if (this.draft !== undefined) this.applyWall(this.draft, 'selection');
+    this.draft = undefined;
+    this.editing = undefined;
+    this.refresh();
+    this.hide();
+  };
+
+  private readonly onCancel = (): void => {
+    this.draft = undefined;
+    this.hide();
+  };
+
+  private periodTitle(): string {
+    const f = this.formatOptions;
+    const p = wallParts(this.cursor);
+    switch (this.view) {
+      case 'day':
+        return formatTokens(this.cursor, 'MMMM yyyy', f);
+      case 'quarter':
+        if (this.fiscalYearStartMonth > 1) {
+          const start =
+            p.month >= this.fiscalYearStartMonth ? p.year : p.year - 1;
+          return `FY${this.fiscalYearLabel === 'end-year' ? start + 1 : start}`;
+        }
+        return String(p.year);
+      case 'month':
+        return String(p.year);
+      case 'year': {
+        const page = this.yearPage(p.year);
+        return `${page.first} – ${page.last}`;
+      }
+      case 'decade': {
+        const c = Math.floor(p.year / 100) * 100;
+        return `${c} – ${c + 99}`;
+      }
+    }
+  }
+
+  private cells(): { wall: number; label: string; outside?: boolean }[] {
+    const p = wallParts(this.cursor);
+    const make = (year: number, month: number) =>
+      partsToWall({ year, month, day: 1 }) ?? 0;
+    switch (this.view) {
+      case 'month':
+        return monthNames(this.locale, 'short').map((label, i) => ({
+          wall: make(p.year, i + 1),
+          label,
+        }));
+      case 'quarter': {
+        const fs = this.fiscalYearStartMonth;
+        const startYear = p.month >= fs ? p.year : p.year - 1;
+        return [0, 1, 2, 3].map((i) => {
+          const m0 = fs - 1 + i * 3;
+          return {
+            wall: make(startYear + Math.floor(m0 / 12), (m0 % 12) + 1),
+            label:
+              this.quarterLabelFormatter?.(
+                i + 1,
+                make(startYear + Math.floor(m0 / 12), (m0 % 12) + 1),
+              ) ?? `Q${i + 1}`,
+          };
+        });
+      }
+      case 'year': {
+        const page = this.yearPage(p.year);
+        return Array.from({ length: page.count }, (_, i) => ({
+          wall: make(page.start + i, 1),
+          label: String(page.start + i),
+          outside: page.padded && (i === 0 || i === page.count - 1),
+        }));
+      }
+      case 'decade': {
+        const c = Math.floor(p.year / 100) * 100;
+        return Array.from({ length: 12 }, (_, i) => ({
+          wall: make(c - 10 + i * 10, 1),
+          label:
+            this.decadeLabelFormatter?.(c - 10 + i * 10) ??
+            `${c - 10 + i * 10}s`,
+          outside: i === 0 || i === 11,
+        }));
+      }
+      default:
+        return [];
+    }
+  }
+
+  private cell(view: ViewName, wall: number, label: string, outside = false) {
+    const popts = this.periodOptions;
+    const unit =
+      this.mode === 'week' && view === 'day' ? 'week' : this.unitMode(view);
+    const bounds = periodBounds(
+      view === 'day' ? 'date' : this.unitMode(view),
+      wall,
+      popts,
+    );
+    void unit;
+    const selected = this.cellSelected(view, wall);
+    const today = this.sameUnit(view, wall, this.nowWall());
+    const focusable = this.sameUnit(view, wall, this.cursor);
+    const disabled = this.locked || this.blocked(bounds.start, bounds.end);
+    return html`<button
+      type="button"
+      role="gridcell"
+      data-cell
+      class="cell"
+      ?data-outside=${outside}
+      ?data-selected=${selected}
+      ?data-today=${today}
+      aria-selected=${selected ? 'true' : 'false'}
+      aria-current=${ifDefined(today ? 'date' : undefined)}
+      aria-label=${
+        view === 'day'
+          ? formatTokens(wall, 'EEEE, MMMM d, yyyy', this.formatOptions)
+          : label
+      }
+      tabindex=${focusable ? '0' : '-1'}
+      ?disabled=${disabled}
+      @click=${() => {
+        this.pickCell(view, wall);
+      }}
+    >
+      ${label}
+    </button>`;
+  }
+
+  private renderDays() {
+    const p = wallParts(this.cursor);
+    const system = this.system();
+    const grid = monthGrid(p.year, p.month, {
+      weekStartsOn: system.weekStartsOn,
+      fixedWeeks: true,
+    });
+    const names = weekdayNames(this.locale, 'short');
+    const order = Array.from(
+      { length: 7 },
+      (_, i) => names[(system.weekStartsOn + i) % 7] ?? '',
+    );
+    return html`<div
+      role="grid"
+      aria-label=${this.periodTitle()}
+      @keydown=${this.onGridKey}
+    >
+      <div role="row" class="row head">
+        ${
+          this.showWeekNumbers
+            ? html`<span role="columnheader" class="week-number">Wk</span>`
+            : nothing
+        }
+        ${order.map((n) => html`<span role="columnheader">${n}</span>`)}
+      </div>
+      ${grid.map(
+        (week) =>
+          html`<div role="row" class="row">
+            ${
+              this.showWeekNumbers
+                ? html`<span
+                    class="week-number"
+                    aria-label="Week ${weekNumber(week[0]?.wall ?? 0, system).week}"
+                    >${weekNumber(week[0]?.wall ?? 0, system).week}</span
+                  >`
+                : nothing
+            }
+            ${week.map((c) => this.cell('day', c.wall, String(c.day), c.outside))}
+          </div>`,
+      )}
+    </div>`;
+  }
+
+  private renderCells() {
+    const items = this.cells();
+    return html`<div
+      role="grid"
+      aria-label=${this.periodTitle()}
+      class="cells"
+      @keydown=${this.onGridKey}
+    >
+      ${items.map((c) => this.cell(this.view, c.wall, c.label, c.outside))}
+    </div>`;
+  }
+
+  private renderCalendar() {
+    const views = resolveViews(this.mode, this.viewConfig());
+    const ladder = viewLadder(this.mode);
+    const canUp = ladder.indexOf(this.view) < ladder.indexOf(views.maxView);
+    const labels: Record<ViewName, string> = {
+      day: 'month',
+      month: 'year',
+      quarter: 'year',
+      year: 'decade',
+      decade: 'century',
+    };
+    return html`<div class="calendar" part="calendar">
+      <div class="header">
+        <button
+          type="button"
+          part="previous"
+          aria-label=${this.ariaLabels?.previous ?? `Previous ${labels[this.view]}`}
+          @click=${() => {
+            this.shiftCursor(-1);
+          }}
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          part="title"
+          class="title"
+          aria-live="polite"
+          ?disabled=${!canUp}
+          @click=${() => {
+            const up = ladder[ladder.indexOf(this.view) + 1];
+            if (up && canUp) this.changeView(up, 'drill-up');
+          }}
+        >
+          ${this.periodTitle()}
+        </button>
+        <button
+          type="button"
+          part="next"
+          aria-label=${this.ariaLabels?.next ?? `Next ${labels[this.view]}`}
+          @click=${() => {
+            this.shiftCursor(1);
+          }}
+        >
+          ›
+        </button>
+      </div>
+      ${this.view === 'day' ? this.renderDays() : this.renderCells()}
+    </div>`;
+  }
+
+  private column(
+    label: string,
+    items: { label: string; value: number; selected: boolean }[],
+    pick: (value: number) => void,
+  ) {
+    return html`<div role="listbox" class="column" aria-label=${label}>
+      ${items.map(
+        (item) =>
+          html`<button
+            type="button"
+            role="option"
+            aria-selected=${item.selected ? 'true' : 'false'}
+            ?data-selected=${item.selected}
+            ?disabled=${this.locked}
+            @click=${() => {
+              pick(item.value);
+            }}
+          >
+            ${item.label}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private renderTime() {
+    const sel = this.draft ?? this.selectedWall();
+    const t = sel === undefined ? undefined : wallParts(sel);
+    const h12 = this.hourCycle === 'h12';
+    const step = Math.max(1, this.minuteStep ?? 1);
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    const hours = h12
+      ? [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => ({
+          label: pad(h),
+          value: h,
+          selected:
+            t !== undefined && (t.hour % 12 === 0 ? 12 : t.hour % 12) === h,
+        }))
+      : Array.from({ length: 24 }, (_, h) => ({
+          label: pad(h),
+          value: h,
+          selected: t?.hour === h,
+        }));
+    const minutes = Array.from({ length: Math.ceil(60 / step) }, (_, i) => ({
+      label: pad(i * step),
+      value: i * step,
+      selected: t?.minute === i * step,
+    }));
+    const sstep = Math.max(1, this.secondStep);
+    const seconds = Array.from({ length: Math.ceil(60 / sstep) }, (_, i) => ({
+      label: pad(i * sstep),
+      value: i * sstep,
+      selected: t?.second === i * sstep,
+    }));
+    const pm = t !== undefined && t.hour >= 12;
+    const periods = dayPeriods(this.locale);
+    return html`<div class="time" part="time" role="group" aria-label="Time">
+      ${this.column('Hours', hours, (v) => {
+        const hour = h12 ? (v % 12) + (pm ? 12 : 0) : v;
+        this.pickTime('hour', hour);
+      })}
+      ${this.column('Minutes', minutes, (v) => {
+        this.pickTime('minute', v);
+      })}
+      ${
+        this.withSeconds
+          ? this.column('Seconds', seconds, (v) => {
+              this.pickTime('second', v);
+            })
+          : nothing
+      }
+      ${
+        h12
+          ? this.column(
+              'Period',
+              [
+                {
+                  label: periods.am,
+                  value: 0,
+                  selected: t !== undefined && !pm,
+                },
+                { label: periods.pm, value: 1, selected: pm },
+              ],
+              (v) => {
+                const hour = (t?.hour ?? 0) % 12;
+                this.pickTime('hour', hour + (v === 1 ? 12 : 0));
+              },
+            )
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderSwitcher() {
+    const modes = this.allowedModes;
+    if (!modes || modes.length < 2 || this.showModeSwitcher === false)
+      return nothing;
+    return html`<div
+      class="modes"
+      part="mode-switcher"
+      role="group"
+      aria-label="Picker mode"
+    >
+      ${modes.map(
+        (m) =>
+          html`<button
+            type="button"
+            aria-pressed=${m === this.mode ? 'true' : 'false'}
+            @click=${() => {
+              this.setMode(m);
+            }}
+          >
+            ${m}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private renderPanel() {
+    const hasDate = this.mode !== 'time';
+    const hasTime = this.mode === 'time' || this.mode === 'datetime';
+    const layout = this.datetimeLayout;
+    const both = hasDate && hasTime;
+    return html`<div
+      class="panel"
+      part="panel"
+      data-mode=${this.mode}
+      data-layout=${both ? layout : 'single'}
+      data-variant=${this.resolvedVariant}
+    >
+      ${this.renderSwitcher()}
+      ${
+        both && layout === 'tabs'
+          ? html`<div role="tablist" class="tabs" aria-label="Date or time">
+              ${(['date', 'time'] as const).map(
+                (name) =>
+                  html`<button
+                    type="button"
+                    role="tab"
+                    aria-selected=${this.tab === name ? 'true' : 'false'}
+                    @click=${() => {
+                      this.tab = name;
+                    }}
+                  >
+                    ${name}
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
+      <div class="body">
+        ${
+          hasDate && (!both || layout !== 'tabs' || this.tab === 'date')
+            ? this.renderCalendar()
+            : nothing
+        }
+        ${
+          hasTime && (!both || layout !== 'tabs' || this.tab === 'time')
+            ? this.renderTime()
+            : nothing
+        }
+      </div>
+      ${
+        this.commitMode === 'confirm'
+          ? html`<div class="footer" part="footer">
+              <button type="button" part="cancel" @click=${this.onCancel}>
+                Cancel
+              </button>
+              <button type="button" part="confirm" @click=${this.onConfirm}>
+                OK
+              </button>
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private nativeType(): string {
+    return this.mode === 'time'
+      ? 'time'
+      : this.mode === 'date'
+        ? 'date'
+        : 'datetime-local';
+  }
+
+  private nativeValue(ms: number | null): string {
+    if (ms === null || !this.model) return '';
+    const pattern =
+      this.mode === 'time'
+        ? 'HH:mm'
+        : this.mode === 'date'
+          ? 'yyyy-MM-dd'
+          : "yyyy-MM-dd'T'HH:mm";
+    return formatTokens(this.model.toWall(ms), pattern);
+  }
+
   override render() {
     const model = this.model;
+    const invalid = model?.validity.badInput === true;
+    const popup = this.display === 'popup';
+    const panelId = `${this.id || this.uid}-panel`;
+    const desktop = this.resolvedVariant === 'desktop';
     const text =
       this.editing ??
       model?.invalid?.text ??
-      this.format(model?.displayMs ?? null);
-    const invalid = model?.validity.badInput === true;
-    return html`<div part="base" ?data-invalid=${invalid}>
-      <input
-        part="input"
-        type="text"
-        autocomplete="off"
-        aria-label=${ifDefined(this.label || undefined)}
-        aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
-        aria-required=${ifDefined(this.required ? 'true' : undefined)}
-        placeholder=${this.placeholder}
-        .value=${text}
-        ?disabled=${this.disabled}
-        ?readonly=${this.readonly}
-        @input=${this.onInput}
-        @keydown=${this.onKeydown}
-        @blur=${this.onBlur}
-      />
+      this.formatMs(model?.displayMs ?? null);
+    const field = this.native
+      ? html`<input
+          part="input"
+          type=${this.nativeType()}
+          aria-label=${ifDefined(this.label || undefined)}
+          aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+          .value=${this.nativeValue(model?.displayMs ?? null)}
+          ?disabled=${this.disabled}
+          ?readonly=${this.readonly}
+          @change=${this.onNativeChange}
+        />`
+      : html`<input
+          part="input"
+          type="text"
+          autocomplete="off"
+          aria-label=${ifDefined(this.label || undefined)}
+          aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+          aria-required=${ifDefined(this.required ? 'true' : undefined)}
+          aria-haspopup=${ifDefined(popup ? 'dialog' : undefined)}
+          placeholder=${this.placeholder}
+          .value=${text}
+          ?disabled=${this.disabled}
+          ?readonly=${this.readonly || !this.allowTyping}
+          @input=${this.onInput}
+          @keydown=${this.onKeydown}
+          @blur=${this.onBlur}
+        />`;
+    const input = html`<div part="base" ?data-invalid=${invalid}>
+      ${field}
       ${
         this.clearable && model && !model.isEmpty && !this.locked
           ? html`<button
               part="clear"
               type="button"
-              aria-label="Clear"
+              aria-label=${this.ariaLabels?.clear ?? 'Clear'}
               @click=${this.onClear}
             >
               ×
             </button>`
           : nothing
       }
+      ${
+        popup && !this.native
+          ? html`<button
+              part="trigger"
+              type="button"
+              aria-label=${this.ariaLabels?.trigger ?? 'Open calendar'}
+              aria-haspopup="dialog"
+              aria-expanded=${this.open ? 'true' : 'false'}
+              aria-controls=${panelId}
+              ?disabled=${this.disabled || this.readonly}
+              @click=${() => {
+                this.toggle();
+              }}
+            >
+              ▾
+            </button>`
+          : nothing
+      }
     </div>`;
+    if (!popup)
+      return html`<div
+        part="inline"
+        role="group"
+        aria-label=${ifDefined(this.label || undefined)}
+      >
+        ${this.showInput ? input : nothing} ${this.renderPanel()}
+      </div>`;
+    return html`${input}
+      <div
+        part="popup"
+        id=${panelId}
+        role="dialog"
+        aria-label=${ifDefined(this.label || undefined)}
+        hidden
+      >
+        ${this.open && desktop && !this.native ? this.renderPanel() : nothing}
+      </div>
+      <dialog
+        part="sheet"
+        data-presentation=${this.mobilePresentation}
+        aria-label=${ifDefined(this.label || undefined)}
+        hidden
+      >
+        ${this.open && !desktop && !this.native ? this.renderPanel() : nothing}
+      </dialog>`;
   }
 }
 

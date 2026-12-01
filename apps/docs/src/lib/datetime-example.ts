@@ -51,6 +51,17 @@ export function show(value: unknown): string {
   return text;
 }
 
+/** Types text into the picker's input as a user would and presses Enter. */
+export function typeInto(el: WarDateTimePicker, value: string): void {
+  const input = el.shadowRoot?.querySelector<HTMLInputElement>('[part=input]');
+  if (!input) return;
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+  );
+}
+
 export interface Harness {
   readonly doc: Document;
   readonly el: WarDateTimePicker;
@@ -90,6 +101,12 @@ const EVENTS = [
   'external-update-conflict',
   'reset-request',
   'virtual-range',
+  'view-change',
+  'mode-change',
+  'format-warning',
+  'variant-change',
+  'open',
+  'close',
 ];
 
 export function select(
