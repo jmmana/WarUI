@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F07 — Throttled Search</title>
+  </head>
+  <body>
+    <h1>Throttled Search</h1>
+    <p>
+      Semantics: with <code>throttleMs</code> the first input searches at once, later
+      inputs collapse into one trailing call with the final query, and calls are never
+      closer than <code>throttleMs</code>. If <code>debounceMs</code> is also set,
+      throttle wins and a development warning is logged.
+    </p>
+
+    <label>
+      throttleMs
+      <input id="throttle" type="range" min="50" max="1000" step="50" value="150" />
+      <output id="throttle-value">150</output>
+    </label>
+    <fieldset>
+      <legend>Mode that drives the results</legend>
+      <label><input type="radio" name="mode" value="none" /> none</label>
+      <label><input type="radio" name="mode" value="debounce" /> debounce</label>
+      <label><input type="radio" name="mode" value="throttle" checked /> throttle</label>
+    </fieldset>
+
+    <input id="query" type="search" aria-label="Search symbols" placeholder="Type a long symbol name" />
+    <button id="reset" type="button">Clear timeline</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <ul id="results"></ul>
+
+    <h2>Timeline (search calls per mode)</h2>
+    <div style="display: flex; gap: 2rem">
+      <div><h3>none</h3><ol id="log-none"></ol></div>
+      <div><h3>debounce</h3><ol id="log-debounce"></ol></div>
+      <div><h3>throttle</h3><ol id="log-throttle"></ol></div>
+    </div>
+
+    <script type="module">
+      import { SearchInput } from '@warlockcode/warui-core';
+
+      const items = Array.from({ length: 50000 }, (_, i) => `symbol-${i.toString(36)}`);
+      const slider = document.getElementById('throttle');
+      const query = document.getElementById('query');
+      const results = document.getElementById('results');
+      const status = document.getElementById('status');
+      const modes = ['none', 'debounce', 'throttle'];
+      const logs = Object.fromEntries(
+        modes.map((m) => [m, document.getElementById(`log-${m}`)]),
+      );
+      let t0 = null;
+      let controllers = [];
+
+      const selected = () => document.querySelector('input[name="mode"]:checked').value;
+
+      function log(mode, text) {
+        const now = performance.now();
+        t0 ??= now;
+        const entry = document.createElement('li');
+        entry.textContent = `+${Math.round(now - t0)} ms "${text}"`;
+        logs[mode].append(entry);
+      }
+
+      function show(text) {
+        const matches = items.filter((item) => item.includes(text));
+        results.replaceChildren(
+          ...matches.slice(0, 10).map((item) => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            return li;
+          }),
+        );
+        // The live region only changes when a search runs, so it follows the selected rate.
+        status.textContent = `${matches.length} results`;
+      }
+
+      function build() {
+        controllers.forEach((c) => c.dispose());
+        const ms = Number(slider.value);
+        document.getElementById('throttle-value').textContent = String(ms);
+        controllers = modes.map(
+          (mode) =>
+            new SearchInput({
+              debounceMs: mode === 'debounce' ? ms : 0,
+              throttleMs: mode === 'throttle' ? ms : 0,
+              onSearch: (text) => {
+                log(mode, text);
+                if (mode === selected()) show(text);
+              },
+            }),
+        );
+      }
+
+      slider.addEventListener('input', build);
+      query.addEventListener('input', () => {
+        controllers.forEach((c) => c.setQuery(query.value));
+      });
+      document.getElementById('reset').addEventListener('click', () => {
+        t0 = null;
+        Object.values(logs).forEach((ol) => ol.replaceChildren());
+      });
+      build();
+    </script>
+  </body>
+</html>

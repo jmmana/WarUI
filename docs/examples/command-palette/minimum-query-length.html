@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F08 — Minimum Query Length Threshold</title>
+  </head>
+  <body>
+    <h1>Minimum Query Length Threshold</h1>
+    <p>
+      Rules: length is counted in grapheme clusters on the trimmed query without its prefix
+      character (<code>&gt; @ # :</code>, also the full-width forms). Per-mode overrides:
+      go-to-line (<code>:</code>) uses a threshold of 1; add more with
+      <code>modeMinQueryLength</code>. <code>minQueryLength: 0</code> always searches.
+    </p>
+
+    <label>
+      minQueryLength
+      <input id="min" type="number" min="0" max="5" value="3" />
+    </label>
+    <fieldset>
+      <legend>Below the minimum show</legend>
+      <label><input type="radio" name="below" value="hint" checked /> hint</label>
+      <label><input type="radio" name="below" value="recent" /> recent items</label>
+      <label><input type="radio" name="below" value="none" /> nothing</label>
+    </fieldset>
+
+    <input id="query" type="search" aria-label="Search people" placeholder="Search people" />
+    <p>Requests made: <output id="requests">0</output></p>
+
+    <p id="hint" hidden></p>
+    <ul id="recent" aria-label="Recent items" hidden>
+      <li>Ada Lovelace</li>
+      <li>Grace Hopper</li>
+    </ul>
+    <ul id="results" aria-label="Results" hidden></ul>
+    <p id="announce" aria-live="polite" style="position: absolute; inline-size: 1px; overflow: hidden"></p>
+
+    <script type="module">
+      import { SearchInput } from '@warlockcode/warui-core';
+
+      const query = document.getElementById('query');
+      const hint = document.getElementById('hint');
+      const recent = document.getElementById('recent');
+      const results = document.getElementById('results');
+      const announce = document.getElementById('announce');
+      let requests = 0;
+      let controller;
+
+      function render() {
+        const min = Number(document.getElementById('min').value);
+        const below = controller.isBelowMinimum;
+        const content = controller.belowMinContent;
+        hint.textContent = `Type at least ${min} characters`;
+        hint.hidden = !(below && content === 'hint' && min > 0);
+        recent.hidden = !(below && content === 'recent');
+        results.hidden = below;
+        if (hint.hidden) query.removeAttribute('aria-describedby');
+        else query.setAttribute('aria-describedby', 'hint');
+      }
+
+      function build() {
+        controller?.dispose();
+        const min = Number(document.getElementById('min').value);
+        controller = new SearchInput({
+          minQueryLength: min,
+          belowMinContent: document.querySelector('input[name="below"]:checked').value,
+          onSearch: (text) => {
+            requests++;
+            document.getElementById('requests').textContent = String(requests);
+            results.replaceChildren(
+              ...['One', 'Two'].map((n) => {
+                const li = document.createElement('li');
+                li.textContent = `${text} — result ${n}`;
+                return li;
+              }),
+            );
+            render();
+          },
+          onBelowMinChange: (below) => {
+            if (below) {
+              results.replaceChildren(); // discard stale results
+              if (controller.belowMinContent === 'hint' && min > 0) {
+                announce.textContent = hint.textContent; // announced politely once
+              }
+            } else {
+              announce.textContent = '';
+            }
+            render();
+          },
+        });
+        controller.setQuery(query.value);
+        render();
+      }
+
+      document.getElementById('min').addEventListener('input', build);
+      document.querySelectorAll('input[name="below"]').forEach((r) => r.addEventListener('change', build));
+      query.addEventListener('input', () => controller.setQuery(query.value));
+      build();
+    </script>
+  </body>
+</html>
