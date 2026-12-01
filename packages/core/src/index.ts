@@ -327,3 +327,36 @@ export {
   type LayoutValidation,
   type LayoutValidationError,
 } from './dashboard/layout-engine.js';
+export {
+  autoPlace,
+  panelPlacementStrategies,
+  placementAnnouncement,
+  type AutoPlaceOptions,
+  type PanelPlacementStrategy,
+  type PlacedPanel,
+  type PlacementPanel,
+} from './dashboard/panel-placement.js';
+export {
+  clampPanelSize,
+  createConstrainedPanels,
+  describePanelConstraints,
+  panelResizeLimitMessages,
+  resolvePanelConstraints,
+  type ConstrainedPanel,
+  type ConstrainedPanels,
+  type ConstrainedPanelsOptions,
+  type PanelConstraints,
+  type PanelConstraintViolation,
+  type PanelPatch,
+  type PanelSize,
+  type ResolvedConstraints,
+} from './dashboard/panel-constraints.js';
+export {
+  panelHeadingLevels,
+  renderPanelHeader,
+  resolvePanelHeader,
+  type PanelHeaderModel,
+  type PanelHeaderOptions,
+  type PanelHeaderRenderOptions,
+  type PanelHeadingLevel,
+} from './dashboard/panel-header.js';
