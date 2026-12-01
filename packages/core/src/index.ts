@@ -123,6 +123,8 @@ export {
   type RefreshOptions,
   type InvalidateOptions,
   type RemoteRefreshed,
+  type CancelReason,
+  type RequestCancelled,
 } from './grid/remote.js';
 export type {
   GridEventMap,

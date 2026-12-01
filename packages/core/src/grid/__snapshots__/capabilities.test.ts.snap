@@ -105,6 +105,8 @@ export interface GridOptions<TRow extends object> {
     readonly maxCachedBlocks?: number;
     /** Which unprotected block is evicted first. Defaults to 'lru'. */
     readonly evictionPolicy?: EvictionPolicy;
+    /** Abort in-flight requests whose range left the viewport. Defaults to true. */
+    readonly cancelOutOfRangeRequests?: boolean;
     /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
     readonly refreshDisplay?: RefreshDisplay;
     /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -211,6 +213,8 @@ export interface GridApi<TRow extends object> {
     };
     /** Discards cached remote rows and ignores in-flight responses. */
     resetRemote(): void;
+    /** Aborts every pending remote request with reason 'manual'. */
+    cancelPendingRequests(): void;
     /** Rows the scroll area covers: the known total, or loaded rows plus the growth zone. */
     getScrollableRowCount(): number;
     /** Cached blocks with index, state and lastAccess. */
@@ -319,7 +323,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
-import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed } from './remote.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed, RequestCancelled } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
 type LifecycleEvents = {
@@ -384,6 +388,7 @@ export interface GridEventMap extends LifecycleEvents {
     endOfDataReached: EndOfDataReached;
     blockEvicted: BlockEvicted;
     remoteRefreshed: RemoteRefreshed;
+    requestCancelled: RequestCancelled;
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -632,6 +637,14 @@ export interface EndOfDataReached {
     readonly totalCount: number;
 }
 export type EvictionPolicy = 'lru' | 'distance';
+/** Why a request was aborted. */
+export type CancelReason = 'outOfRange' | 'modelChanged' | 'evicted' | 'destroyed' | 'manual' | 'superseded';
+export interface RequestCancelled {
+    readonly requestId: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    readonly reason: CancelReason;
+}
 /** \`visible\` refetches the viewport and marks the rest stale, \`all\` refetches every loaded block, \`purge\` clears the cache. */
 export type RefreshMode = 'visible' | 'all' | 'purge';
 /** What a refreshing row shows: its old values or a placeholder. */
