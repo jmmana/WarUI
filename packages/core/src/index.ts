@@ -15,6 +15,7 @@ export {
 } from './virtualizer/index.js';
 export * from './i18n/index.js';
 export * from './listbox/index.js';
+export * from './datetime/index.js';
 export {
   createGrid,
   GridConfigError,

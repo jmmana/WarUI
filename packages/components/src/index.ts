@@ -47,6 +47,7 @@ export {
 } from './components/button/war-button.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
+export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
 export {
   WarCalendar,
   type RegionContent,
