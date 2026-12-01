@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F26 — Runtime Mode and Layout Switching Playground</title>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      #stage {
+        display: flex;
+        min-block-size: 22rem;
+        padding: 1rem;
+        box-sizing: border-box;
+      }
+      #stage[data-backdrop='dim'] {
+        background: rgb(0 0 0 / 0.4);
+      }
+      #stage[data-backdrop='blur'] {
+        background: rgb(128 128 128 / 0.4);
+        backdrop-filter: blur(4px);
+      }
+      #stage[data-mode='modal'] {
+        align-items: center;
+        justify-content: center;
+      }
+      #stage[data-mode='drawer'] {
+        justify-content: flex-end;
+      }
+      #stage[data-mode='sheet'] {
+        align-items: flex-end;
+      }
+      #stage[data-mode='popover'] {
+        align-items: flex-start;
+      }
+      #palette {
+        --pad: 0.5rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'header' 'input' 'list' 'toggle' 'preview' 'footer';
+        box-sizing: border-box;
+        overflow: auto;
+        border: 1px solid currentColor;
+        background: Canvas;
+        color: CanvasText;
+      }
+      #palette[data-density='compact'] {
+        --pad: 0.25rem;
+      }
+      #palette[data-density='spacious'] {
+        --pad: 1rem;
+      }
+      #palette[data-width='sm'] {
+        inline-size: 18rem;
+      }
+      #palette[data-width='md'] {
+        inline-size: 28rem;
+      }
+      #palette[data-width='lg'] {
+        inline-size: 40rem;
+      }
+      #palette[data-width='full'] {
+        inline-size: 100%;
+      }
+      #palette[data-layout='split'] {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas: 'header header' 'input preview' 'list preview' 'footer footer';
+      }
+      #palette > * {
+        padding: var(--pad);
+      }
+      #header { grid-area: header; }
+      #query { grid-area: input; }
+      #list { grid-area: list; margin: 0; list-style: none; max-block-size: 9rem; overflow: auto; }
+      #preview-toggle { grid-area: toggle; }
+      #preview { grid-area: preview; }
+      #footer { grid-area: footer; }
+      #list li[aria-selected='true'] {
+        background: Highlight;
+        color: HighlightText;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Runtime Mode and Layout Switching Playground</h1>
+
+    <label>
+      mode
+      <select id="mode">
+        <option value="modal">modal</option>
+        <option value="inline">inline</option>
+        <option value="popover">popover</option>
+        <option value="drawer">drawer</option>
+        <option value="sheet">sheet</option>
+        <option value="auto">auto</option>
+      </select>
+    </label>
+    <label>
+      density
+      <select id="density">
+        <option value="compact">compact</option>
+        <option value="comfortable" selected>comfortable</option>
+        <option value="spacious">spacious</option>
+      </select>
+    </label>
+    <label>
+      layout
+      <select id="layout">
+        <option value="single">single</option>
+        <option value="split">split</option>
+      </select>
+    </label>
+    <label>
+      width
+      <select id="width">
+        <option value="sm">sm</option>
+        <option value="md" selected>md</option>
+        <option value="lg">lg</option>
+        <option value="full">full</option>
+      </select>
+    </label>
+    <label>
+      maxHeight
+      <select id="max-height">
+        <option value="">none</option>
+        <option value="50vh">50vh</option>
+        <option value="320px">320px</option>
+      </select>
+    </label>
+    <label>
+      backdrop
+      <select id="backdrop">
+        <option value="none">none</option>
+        <option value="dim" selected>dim</option>
+        <option value="blur">blur</option>
+      </select>
+    </label>
+    <label><input id="header-toggle" type="checkbox" /> header slot</label>
+    <label><input id="footer-toggle" type="checkbox" /> footer slot</label>
+    <button id="copy" type="button">Copy config</button>
+
+    <p>Resolved: <output id="resolved"></output></p>
+    <p>Fallbacks: <output id="fallbacks">none</output></p>
+    <p>resolvedModeChange: <output id="mode-change">none</output></p>
+
+    <div id="stage">
+      <div id="palette" aria-label="Command palette">
+        <div id="header">Header</div>
+        <input id="query" type="search" aria-label="Search commands" value="set" />
+        <ul id="list" role="listbox" aria-label="Commands"></ul>
+        <button id="preview-toggle" type="button" aria-expanded="true">Toggle preview</button>
+        <aside id="preview" aria-label="Preview">Preview of the active command</aside>
+        <div id="footer">Footer</div>
+      </div>
+    </div>
+
+    <pre id="config" aria-label="Declarative configuration"></pre>
+
+    <script type="module">
+      import {
+        DEFAULT_PALETTE_LAYOUT,
+        PaletteLayoutResolver,
+        paletteConfigToDeclaration,
+        paletteDeclarationToHtml,
+        resolvePaletteLayout,
+      } from '@warlockcode/warui';
+
+      const $ = (id) => document.getElementById(id);
+      const palette = $('palette');
+      const query = $('query');
+      const list = $('list');
+      const commands = [
+        'Set theme', 'Set language', 'Set font size', 'Open settings',
+        'Reset layout', 'Reset zoom', 'Toggle sidebar', 'Open file',
+        'Offset guides', 'Upset report',
+      ];
+      let active = 0;
+
+      // The list is rendered only when the query changes, so switching mode,
+      // density, layout or width keeps the query, active item and scroll.
+      function renderList() {
+        const matches = commands.filter((c) => c.toLowerCase().includes(query.value.toLowerCase()));
+        active = Math.min(active, Math.max(matches.length - 1, 0));
+        list.replaceChildren(
+          ...matches.map((label, index) => {
+            const item = document.createElement('li');
+            item.role = 'option';
+            item.textContent = label;
+            item.setAttribute('aria-selected', String(index === active));
+            return item;
+          }),
+        );
+      }
+      function select(next) {
+        const items = Array.from(list.children);
+        if (!items.length) return;
+        active = Math.max(0, Math.min(next, items.length - 1));
+        items.forEach((item, index) => item.setAttribute('aria-selected', String(index === active)));
+        items[active].scrollIntoView({ block: 'nearest' });
+      }
+      query.addEventListener('input', renderList);
+      query.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        select(active + (event.key === 'ArrowDown' ? 1 : -1));
+      });
+      $('preview-toggle').addEventListener('click', (event) => {
+        const expanded = event.currentTarget.getAttribute('aria-expanded') !== 'true';
+        event.currentTarget.setAttribute('aria-expanded', String(expanded));
+        $('preview').hidden = !expanded;
+      });
+
+      const resolver = new PaletteLayoutResolver(({ from, to }) => {
+        $('mode-change').textContent = `${from} → ${to}`;
+      });
+
+      function currentConfig() {
+        return {
+          ...DEFAULT_PALETTE_LAYOUT,
+          mode: $('mode').value,
+          density: $('density').value,
+          layout: $('layout').value,
+          width: $('width').value,
+          ...($('max-height').value ? { maxHeight: $('max-height').value } : {}),
+          backdrop: $('backdrop').value,
+          header: $('header-toggle').checked,
+          footer: $('footer-toggle').checked,
+        };
+      }
+
+      function apply() {
+        const config = currentConfig();
+        const resolved = resolver.update(config, window.innerWidth);
+        $('stage').dataset.mode = resolved.mode;
+        $('stage').dataset.backdrop = resolved.backdrop;
+        palette.dataset.density = resolved.density;
+        palette.dataset.width = resolved.width;
+        palette.dataset.layout = resolved.layout === 'split' ? 'split' : 'single';
+        palette.style.maxBlockSize = resolved.maxHeight ?? '';
+        if (resolved.role === 'dialog') palette.setAttribute('role', 'dialog');
+        else palette.setAttribute('role', 'none');
+        $('header').hidden = !resolved.regions.includes('header');
+        $('footer').hidden = !resolved.regions.includes('footer');
+        $('preview-toggle').hidden = !resolved.regions.includes('preview-toggle');
+        $('preview').hidden =
+          !resolved.regions.includes('preview') ||
+          (resolved.layout === 'collapsible-preview' &&
+            $('preview-toggle').getAttribute('aria-expanded') !== 'true');
+        $('resolved').textContent =
+          `${resolved.mode}, ${resolved.layout}, ${resolved.width}, role=${resolved.role}`;
+        $('fallbacks').textContent = resolved.fallbacks.length
+          ? resolved.fallbacks.map((f) => `${f.option}: ${f.requested} → ${f.applied} (${f.reason})`).join(' ')
+          : 'none';
+        $('config').textContent = paletteDeclarationToHtml(paletteConfigToDeclaration(config));
+        // Focus stays in the input while controls change the layout.
+      }
+
+      for (const id of ['mode', 'density', 'layout', 'width', 'max-height', 'backdrop']) {
+        $(id).addEventListener('change', apply);
+      }
+      for (const id of ['header-toggle', 'footer-toggle']) $(id).addEventListener('change', apply);
+      window.addEventListener('resize', apply);
+
+      $('copy').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText($('config').textContent);
+        } catch {
+          // Clipboard access can be denied; the configuration stays visible below.
+        }
+      });
+
+      renderList();
+      apply();
+    </script>
+  </body>
+</html>
