@@ -44,6 +44,11 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, palette) => {
   test.each(controls)('meets control contrast for %s on surface', (role) => {
     expect(contrast(role, 'surface')).toBeGreaterThanOrEqual(3);
   });
+
+  // WarMonthView renders dimmed adjacent-month day numbers with the border token (CALE-A02-F04).
+  test('dimmed adjacent-day text (border token on surface) meets 3:1', () => {
+    expect(contrast('border', 'surface')).toBeGreaterThanOrEqual(3);
+  });
 });
 
 test('returns the CSS reference for a typed token', () => {
