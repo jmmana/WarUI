@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F02 — Inline Embedded List Mode</title>
+    <style>
+      #card {
+        max-inline-size: 28rem;
+        padding: 0.5rem;
+      }
+      #card.bordered {
+        border: 1px solid #888;
+        border-radius: 0.5rem;
+      }
+      inline-demo-host {
+        display: flex;
+        flex-direction: column;
+        min-inline-size: 0;
+      }
+      inline-demo-host ul {
+        flex: 1;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        list-style: none;
+      }
+      inline-demo-host [role='option'] {
+        display: block;
+        inline-size: 100%;
+        overflow: hidden;
+        text-align: start;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      inline-demo-host [role='option'][aria-selected='true'] {
+        outline: 2px solid currentColor;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Inline Embedded List Mode</h1>
+
+    <label>
+      <input id="auto-focus" type="checkbox" />
+      autoFocus (applies on remount)
+    </label>
+    <label>
+      <input id="bordered" type="checkbox" checked />
+      bordered
+    </label>
+    <label>
+      Height
+      <input id="height" type="range" min="200" max="600" value="360" />
+      <output id="height-value">360px</output>
+    </label>
+    <button id="remount" type="button">Remount palette</button>
+
+    <button type="button">Focusable element before the card</button>
+    <div id="card" class="bordered"></div>
+    <button type="button">Focusable element after the card</button>
+
+    <p>Last select: <output id="selected">(none yet)</output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { PresentationController, nextPaletteId } from '@warlockcode/warui';
+
+      class InlineDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('inline-demo-host', InlineDemoHost);
+
+      const commands = [
+        'Create project',
+        'Invite teammates',
+        'Connect repository',
+        'Configure environment variables',
+        'Set up billing',
+        'Enable two-factor authentication',
+        'Install the command line tool',
+        'Import existing data',
+        'Choose a theme',
+        'Add a custom domain',
+        'Create an API token',
+        'Schedule a product tour',
+      ];
+
+      const card = document.getElementById('card');
+
+      function mount() {
+        card.replaceChildren();
+        const host = document.createElement('inline-demo-host');
+        // Every instance gets its own ids, so several palettes can share a page.
+        const listId = nextPaletteId();
+        host.innerHTML = `
+          <input type="search" role="combobox" aria-label="Search commands"
+            aria-expanded="true" aria-controls="${listId}" />
+          <ul id="${listId}" role="listbox" aria-label="Commands"></ul>`;
+        const input = host.querySelector('input');
+        const list = host.querySelector('ul');
+        let active = 0;
+        let shown = commands;
+
+        const render = () => {
+          list.replaceChildren(
+            ...shown.map((name, index) => {
+              const li = document.createElement('li');
+              const option = document.createElement('button');
+              option.type = 'button';
+              option.tabIndex = -1;
+              option.role = 'option';
+              option.id = `${listId}-${index}`;
+              option.textContent = name;
+              option.setAttribute('aria-selected', String(index === active));
+              option.addEventListener('click', () => choose(name));
+              li.append(option);
+              return li;
+            }),
+          );
+          const current = list.children[active]?.firstElementChild;
+          if (current) input.setAttribute('aria-activedescendant', current.id);
+          else input.removeAttribute('aria-activedescendant');
+        };
+
+        const palette = new PresentationController(host, {
+          mode: () => 'inline',
+          autoFocus: () => document.getElementById('auto-focus').checked,
+          input: () => input,
+          onOpenChange: () => {}, // never fires in inline mode
+        });
+
+        function choose(name) {
+          document.getElementById('selected').textContent =
+            `${name} (palette is still visible, open=${palette.open})`;
+          palette.handleSelect(); // does not hide an inline palette
+        }
+
+        input.addEventListener('input', () => {
+          const query = input.value.toLowerCase();
+          shown = commands.filter((name) => name.toLowerCase().includes(query));
+          active = 0;
+          render();
+        });
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowDown') active = Math.min(active + 1, shown.length - 1);
+          else if (event.key === 'ArrowUp') active = Math.max(active - 1, 0);
+          else if (event.key === 'Enter' && shown[active]) return choose(shown[active]);
+          else return;
+          event.preventDefault();
+          render();
+        });
+
+        render();
+        card.append(host);
+        applyHeight();
+      }
+
+      function applyHeight() {
+        const value = document.getElementById('height').value;
+        document.getElementById('height-value').textContent = `${value}px`;
+        const host = card.querySelector('inline-demo-host');
+        if (host) host.style.height = `${value}px`;
+      }
+
+      document.getElementById('height').addEventListener('input', applyHeight);
+      document.getElementById('bordered').addEventListener('change', (event) => {
+        card.classList.toggle('bordered', event.target.checked);
+      });
+      document.getElementById('remount').addEventListener('click', mount);
+      mount();
+    </script>
+  </body>
+</html>

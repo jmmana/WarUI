@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F03 — Popover Anchored to an Input</title>
+    <style>
+      #scroller {
+        block-size: 16rem;
+        overflow: auto;
+        border: 1px solid #888;
+      }
+      #spacer {
+        block-size: 8rem;
+      }
+      #tail {
+        block-size: 24rem;
+      }
+      #panel {
+        max-block-size: 14rem;
+        overflow-y: auto;
+        border: 1px solid #888;
+        background: Canvas;
+        color: CanvasText;
+      }
+      #panel [role='option'] {
+        padding: 0.25rem 0.5rem;
+        cursor: pointer;
+      }
+      #panel [role='option'][aria-selected='true'] {
+        outline: 2px solid currentColor;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Popover Anchored to an Input</h1>
+
+    <label>
+      placement
+      <select id="placement">
+        <option value="bottom-start">bottom-start</option>
+        <option value="bottom">bottom</option>
+        <option value="bottom-end">bottom-end</option>
+        <option value="top-start">top-start</option>
+        <option value="top-end">top-end</option>
+      </select>
+    </label>
+    <label>
+      offset
+      <input id="offset" type="number" min="0" max="24" value="4" />
+    </label>
+    <label>
+      <input id="match-width" type="checkbox" checked />
+      matchAnchorWidth
+    </label>
+    <label>
+      <input id="open-on-focus" type="checkbox" checked />
+      openOnFocus
+    </label>
+    <label>
+      <input id="outside-click" type="checkbox" checked />
+      closeOnOutsideClick
+    </label>
+    <p>Placement and offset apply the next time the popover opens.</p>
+
+    <popover-demo-host>
+      <div id="scroller">
+        <div id="spacer"></div>
+        <input
+          id="search"
+          type="search"
+          aria-label="Search the documentation"
+          placeholder="Search…"
+          autocomplete="off"
+        />
+        <div id="tail">Scroll this box: the popover follows the input.</div>
+      </div>
+
+      <div id="panel" hidden>
+        <div id="list" role="listbox" aria-label="Results"></div>
+      </div>
+    </popover-demo-host>
+
+    <p>Last openChange: <output id="changes">(none yet)</output></p>
+    <p>Last select: <output id="selected">(none yet)</output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { PresentationController, nextPaletteId } from '@warlockcode/warui';
+
+      class PopoverDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('popover-demo-host', PopoverDemoHost);
+
+      const entries = [
+        'Getting started',
+        'Install the package',
+        'Theming and design tokens',
+        'Keyboard shortcuts',
+        'Accessibility guide',
+        'Command palette',
+        'Release notes',
+      ];
+
+      const host = document.querySelector('popover-demo-host');
+      const input = document.getElementById('search');
+      const panel = document.getElementById('panel');
+      const list = document.getElementById('list');
+      const listId = nextPaletteId();
+      list.id = listId;
+      let shown = entries;
+      let active = 0;
+      let count = 0;
+
+      const checked = (id) => document.getElementById(id).checked;
+      const palette = new PresentationController(host, {
+        mode: () => 'popover',
+        anchor: () => '#search', // selector; an element or a callback also works
+        panel: () => panel,
+        input: () => input,
+        listboxId: () => listId,
+        placement: () => document.getElementById('placement').value,
+        offset: () => Number(document.getElementById('offset').value),
+        matchAnchorWidth: () => checked('match-width'),
+        openOnFocus: () => checked('open-on-focus'),
+        openOnType: () => true,
+        closeOnOutsideClick: () => checked('outside-click'),
+        onOpenChange: (open) => {
+          document.getElementById('changes').textContent =
+            `#${++count}: openChange(${open})`;
+        },
+      });
+
+      function render() {
+        list.replaceChildren(
+          ...shown.map((name, index) => {
+            const option = document.createElement('div');
+            option.role = 'option';
+            option.id = `${listId}-${index}`;
+            option.textContent = name;
+            option.setAttribute('aria-selected', String(index === active));
+            option.addEventListener('click', () => choose(name));
+            return option;
+          }),
+        );
+        palette.setActiveDescendant(
+          shown.length ? `${listId}-${active}` : undefined,
+        );
+      }
+
+      function choose(name) {
+        document.getElementById('selected').textContent = name;
+        palette.handleSelect();
+      }
+
+      // Clicking an option must not move focus out of the anchor input.
+      panel.addEventListener('mousedown', (event) => event.preventDefault());
+
+      input.addEventListener('input', () => {
+        const query = input.value.toLowerCase();
+        shown = entries.filter((name) => name.toLowerCase().includes(query));
+        active = 0;
+        render();
+      });
+      input.addEventListener('keydown', (event) => {
+        if (!palette.open) return;
+        if (event.key === 'ArrowDown') active = Math.min(active + 1, shown.length - 1);
+        else if (event.key === 'ArrowUp') active = Math.max(active - 1, 0);
+        else if (event.key === 'Enter' && shown[active]) return choose(shown[active]);
+        else return;
+        event.preventDefault();
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F01 — Modal Dialog Mode</title>
+  </head>
+  <body>
+    <h1>Modal Dialog Mode</h1>
+
+    <label>
+      <input id="close-select" type="checkbox" checked />
+      closeOnSelect
+    </label>
+    <label>
+      <input id="close-escape" type="checkbox" checked />
+      closeOnEscape
+    </label>
+    <label>
+      <input id="shortcut" type="checkbox" checked />
+      Keyboard shortcut enabled
+    </label>
+    <button id="toggle-later" type="button">
+      Call toggle() in 2 seconds
+    </button>
+
+    <modal-demo-host>
+      <button id="open" type="button">Open palette</button>
+      <kbd>Ctrl/Cmd+K</kbd>
+
+      <dialog id="palette">
+        <input type="search" aria-label="Search commands" />
+        <ul role="listbox" aria-label="Commands">
+          <li><button role="option" type="button">Toggle theme</button></li>
+          <li><button role="option" type="button">Open settings</button></li>
+          <li><button role="option" type="button">Go to dashboard</button></li>
+        </ul>
+        <button id="close" type="button">Close</button>
+      </dialog>
+    </modal-demo-host>
+
+    <p>Last openChange: <output id="changes">(none yet)</output></p>
+    <p>Last chosen command: <output id="chosen">(none yet)</output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { PresentationController } from '@warlockcode/warui';
+
+      class ModalDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('modal-demo-host', ModalDemoHost);
+
+      const host = document.querySelector('modal-demo-host');
+      const dialog = document.getElementById('palette');
+      const changes = document.getElementById('changes');
+      let count = 0;
+
+      // Uncontrolled: no `open` option, so the controller owns the state.
+      const palette = new PresentationController(host, {
+        mode: () => 'modal',
+        ariaLabel: () => 'Command palette',
+        dialog: () => dialog,
+        input: () => dialog.querySelector('input'),
+        closeOnSelect: () => document.getElementById('close-select').checked,
+        closeOnEscape: () => document.getElementById('close-escape').checked,
+        onOpenChange: (open) => {
+          changes.textContent = `#${++count}: openChange(${open})`;
+        },
+      });
+
+      // Keep focus on the trigger when it is clicked with a mouse, so focus
+      // returns to it on close.
+      const opener = document.getElementById('open');
+      opener.addEventListener('mousedown', (event) => event.preventDefault());
+      opener.addEventListener('click', () => palette.show());
+
+      document.addEventListener('keydown', (event) => {
+        if (
+          document.getElementById('shortcut').checked &&
+          (event.metaKey || event.ctrlKey) &&
+          event.key.toLowerCase() === 'k'
+        ) {
+          event.preventDefault();
+          palette.show(); // a second call while open emits nothing
+        }
+      });
+
+      document.getElementById('toggle-later').addEventListener('click', () => {
+        setTimeout(() => palette.toggle(), 2000);
+      });
+
+      for (const option of dialog.querySelectorAll('[role="option"]'))
+        option.addEventListener('click', () => {
+          document.getElementById('chosen').textContent =
+            option.textContent.trim();
+          palette.handleSelect();
+        });
+      document
+        .getElementById('close')
+        .addEventListener('click', () => palette.hide());
+    </script>
+  </body>
+</html>
