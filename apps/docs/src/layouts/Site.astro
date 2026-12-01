@@ -1,0 +1,134 @@
+---
+import '@warlockcode/warui-themes/tokens.css';
+import '../styles/portal.css';
+import { href } from '../lib/portal.js';
+
+interface Props {
+  title: string;
+  description?: string;
+  current?: 'home' | 'components' | 'grid';
+}
+const {
+  title,
+  description = 'WarUI: free, open-source components for data-heavy applications in React, Angular, Vue, Blazor and JavaScript.',
+  current,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === 'WarUI' ? 'WarUI · Enterprise power. Open-source freedom.' : `${title} | WarUI`}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="preload" href={href('/fonts/space-grotesk-latin.woff2')} as="font" type="font/woff2" crossorigin />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#0b1020" />
+    <link rel="icon" href={`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28" rx="7" fill="#0b1020"/><path d="M6 9l3.2 11L14 11.5 18.8 20 22 9" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')}`} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="topbar">
+      <div class="wrap">
+        <a class="brand" href={href('/')} aria-label="WarUI home">
+          <svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#0b1020" /><path d="M6 9l3.2 11L14 11.5 18.8 20 22 9" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          WarUI
+        </a>
+        <nav class="mainnav" aria-label="Main">
+          <a href={href('/components/')} aria-current={current === 'components' ? 'page' : undefined}>Components</a>
+          <a href={href('/components/grid/')} aria-current={current === 'grid' ? 'page' : undefined}>WarGrid</a>
+          <a href="https://github.com/jmmana/warui">GitHub</a>
+        </nav>
+        <span class="grow"></span>
+        <div class="settings" role="group" aria-label="Display preferences">
+          <label><span class="sr-only">Theme</span>
+            <select data-preference="theme">
+              <option value="system">System theme</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="high-contrast">High contrast</option>
+            </select>
+          </label>
+          <label><span class="sr-only">Density</span>
+            <select data-preference="density">
+              <option value="compact">Compact</option>
+              <option value="normal" selected>Normal density</option>
+              <option value="comfortable">Comfortable</option>
+            </select>
+          </label>
+          <label><span class="sr-only">Direction</span>
+            <select data-preference="direction">
+              <option value="ltr">LTR</option>
+              <option value="rtl">RTL</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <slot />
+
+    <footer class="site-foot">
+      <div class="wrap">
+        <div>
+          <a class="brand" href={href('/')}>WarUI</a>
+          <p>Free, open-source components for data-heavy applications. Apache 2.0, no premium tiers, no mandatory telemetry.</p>
+        </div>
+        <nav aria-label="Product">
+          <h2>Product</h2>
+          <ul>
+            <li><a href={href('/components/')}>All components</a></li>
+            <li><a href={href('/components/grid/')}>WarGrid</a></li>
+            <li><a href={href('/components/button/')}>WarButton</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Project">
+          <h2>Project</h2>
+          <ul>
+            <li><a href="https://github.com/jmmana/warui">GitHub repository</a></li>
+            <li><a href="https://github.com/jmmana/warui/issues/11">WarGrid roadmap</a></li>
+            <li><a href="https://github.com/jmmana/warui/issues">Issues and proposals</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Legal">
+          <h2>License</h2>
+          <ul>
+            <li><a href="https://github.com/jmmana/warui/blob/main/LICENSE">Apache License 2.0</a></li>
+            <li><a href={href('/fonts/OFL-SpaceGrotesk.txt')}>Font license (OFL)</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      for (const control of document.querySelectorAll<HTMLSelectElement>('[data-preference]')) {
+        const key = control.dataset.preference;
+        if (!key) continue;
+        const root = document.documentElement;
+        const apply = () => {
+          if (key === 'direction') root.dir = control.value;
+          else if (key === 'theme' && control.value === 'system') root.removeAttribute('data-war-theme');
+          else root.setAttribute(`data-war-${key}`, control.value);
+        };
+        try {
+          const stored = localStorage.getItem(`warui-docs-${key}`);
+          if (stored !== null && Array.from(control.options).some((item) => item.value === stored)) control.value = stored;
+        } catch {
+          // Display settings also work without persistent storage.
+        }
+        apply();
+        control.addEventListener('change', () => {
+          apply();
+          try {
+            localStorage.setItem(`warui-docs-${key}`, control.value);
+          } catch {
+            // Storage can be unavailable.
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
