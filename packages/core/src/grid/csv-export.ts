@@ -28,6 +28,8 @@ export interface GridExportOptions {
   readonly fileName?: string;
   readonly includeHeader?: boolean;
   readonly scope?: GridExportScope;
+  readonly columns?: readonly string[];
+  readonly includeHiddenColumns?: boolean;
 }
 
 export interface CsvExport {
@@ -91,18 +93,66 @@ function csvQuoter(dialect: CsvDialect) {
   };
 }
 
+function resolveColumns<TRow extends object>(
+  columns: readonly ColumnDef<TRow>[],
+  options: GridExportOptions,
+  onDuplicate?: (ids: readonly string[]) => void,
+): readonly ColumnDef<TRow>[] {
+  const exportable = (column: ColumnDef<TRow>) =>
+    column.exportable !== false && column.utility === undefined;
+  if (options.columns) {
+    if (!options.columns.length)
+      throw new RangeError('CSV export requires at least one column.');
+    const index = new Map(columns.map((column) => [column.id, column]));
+    const unknown = [
+      ...new Set(options.columns.filter((id) => !index.has(id))),
+    ];
+    if (unknown.length)
+      throw new RangeError(
+        `Unknown CSV export columns: ${unknown.join(', ')}.`,
+      );
+    const unique = new Set<string>();
+    const duplicates = new Set<string>();
+    for (const id of options.columns) {
+      if (unique.has(id)) duplicates.add(id);
+      else unique.add(id);
+    }
+    if (duplicates.size) onDuplicate?.([...duplicates]);
+    return [...unique].flatMap((id) => {
+      const column = index.get(id);
+      return column && exportable(column) ? [column] : [];
+    });
+  }
+
+  const visible = columns.filter(
+    (column) => !column.hidden && exportable(column),
+  );
+  const ordered = visible
+    .map((column, index) => ({ column, index }))
+    .sort(
+      (a, b) =>
+        (a.column.exportOrder ?? a.index) - (b.column.exportOrder ?? b.index),
+    )
+    .map(({ column }) => column);
+  return options.includeHiddenColumns
+    ? [
+        ...ordered,
+        ...columns.filter((column) => column.hidden && exportable(column)),
+      ]
+    : ordered;
+}
+
 export function createCsvExport<TRow extends object>(
   grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>,
   rows: readonly TRow[],
   options: GridExportOptions,
   onError?: (columnId: string, error: unknown) => void,
+  onDuplicate?: (ids: readonly string[]) => void,
 ): CsvExport {
   const dialect = options.csv ?? {};
   const quoteCsv = csvQuoter(dialect);
   const delimiter = dialect.delimiter ?? ',';
-  const columns = grid
-    .getColumns()
-    .filter((column) => column.exportable !== false);
+  const columns = resolveColumns(grid.getColumns(), options, onDuplicate);
   const records = rows.map((row) =>
     columns
       .map((column) => {

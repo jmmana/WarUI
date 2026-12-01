@@ -45,6 +45,9 @@ export interface TypedColumnDef<TRow extends object, TValue = unknown> {
     context: GridExportValueContext<TRow>,
   ) => unknown;
   readonly exportFormatter?: (value: unknown) => string;
+  readonly hidden?: boolean;
+  readonly exportOrder?: number;
+  readonly utility?: 'selection' | 'drag-handle' | 'actions';
   /** Required when `header` is an empty string. */
   readonly ariaLabel?: string;
   readonly width?: number;
@@ -173,6 +176,9 @@ export function resolveColumnDefs<TRow extends object>(
       ...(def.exportFormatter !== undefined && {
         exportFormatter: def.exportFormatter,
       }),
+      ...(def.hidden !== undefined && { hidden: def.hidden }),
+      ...(def.exportOrder !== undefined && { exportOrder: def.exportOrder }),
+      ...(def.utility !== undefined && { utility: def.utility }),
       ...(read && { valueGetter: read }),
       ...(width !== undefined && { width }),
     });

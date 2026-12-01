@@ -77,6 +77,9 @@ export interface ColumnDef<TRow extends object> {
     readonly exportHeader?: string;
     readonly exportValueGetter?: (context: GridExportValueContext<TRow>) => unknown;
     readonly exportFormatter?: (value: unknown) => string;
+    readonly hidden?: boolean;
+    readonly exportOrder?: number;
+    readonly utility?: 'selection' | 'drag-handle' | 'actions';
     readonly width?: number;
     readonly groupable?: boolean;
     readonly aggregate?: GridAggregator;
@@ -337,13 +340,15 @@ export interface GridExportOptions {
     readonly fileName?: string;
     readonly includeHeader?: boolean;
     readonly scope?: GridExportScope;
+    readonly columns?: readonly string[];
+    readonly includeHiddenColumns?: boolean;
 }
 export interface CsvExport {
     readonly fileName: string;
     readonly text: string;
 }
 export declare function resolveExportValue<TRow extends object>(context: GridExportValueContext<TRow>, mode: GridExportValueMode): unknown;
-export declare function createCsvExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, rows: readonly TRow[], options: GridExportOptions, onError?: (columnId: string, error: unknown) => void): CsvExport;
+export declare function createCsvExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, rows: readonly TRow[], options: GridExportOptions, onError?: (columnId: string, error: unknown) => void, onDuplicate?: (ids: readonly string[]) => void): CsvExport;
 export declare function downloadCsv(file: CsvExport): void;",
   "data-source.d.ts": "import type { GridSort } from './state.js';
 /** The query descriptor the core sends to a data source. It carries no transport detail. */
@@ -428,6 +433,9 @@ export interface GridEventMap extends LifecycleEvents {
     exportError: {
         readonly columnId: string;
         readonly error: unknown;
+    };
+    'export:duplicate-columns': {
+        readonly columnIds: readonly string[];
     };
     'batch:committed': BatchInfo;
     sortChanged: {

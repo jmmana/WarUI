@@ -178,3 +178,32 @@ it('exports raw and formatted values, honoring overrides and reporting failures'
   );
   expect(failures).toEqual(['bad', 'bad']);
 });
+
+it('resolves explicit export order, hidden columns and utility exclusions', () => {
+  const grid = createGrid({
+    rows: [{ id: 1, name: 'Ada', city: 'Bogotá' }],
+    columns: [
+      { id: 'id', field: 'id' },
+      { id: 'name', field: 'name', exportOrder: -1 },
+      { id: 'city', field: 'city', hidden: true },
+      { id: 'action', utility: 'actions' },
+    ],
+  });
+  const exportCsv = (
+    options: Partial<import('./csv-export.js').GridExportOptions>,
+  ) => grid.exportData({ format: 'csv', ...options }).text;
+  const warnings: (readonly string[])[] = [];
+  grid.on('export:duplicate-columns', ({ columnIds }) =>
+    warnings.push(columnIds),
+  );
+  expect(exportCsv({})).toBe('name,id\r\nAda,1');
+  expect(exportCsv({ includeHiddenColumns: true })).toBe(
+    'name,id,city\r\nAda,1,Bogotá',
+  );
+  expect(exportCsv({ columns: ['city', 'city', 'id', 'action'] })).toBe(
+    'city,id\r\nBogotá,1',
+  );
+  expect(warnings).toEqual([['city']]);
+  expect(() => exportCsv({ columns: [] })).toThrow('at least one column');
+  expect(() => exportCsv({ columns: ['x', 'y'] })).toThrow('x, y');
+});

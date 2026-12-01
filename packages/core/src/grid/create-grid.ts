@@ -138,6 +138,9 @@ export interface ColumnDef<TRow extends object> {
     context: GridExportValueContext<TRow>,
   ) => unknown;
   readonly exportFormatter?: (value: unknown) => string;
+  readonly hidden?: boolean;
+  readonly exportOrder?: number;
+  readonly utility?: 'selection' | 'drag-handle' | 'actions';
   readonly width?: number;
   readonly groupable?: boolean;
   readonly aggregate?: GridAggregator;
@@ -1212,8 +1215,12 @@ export function createGrid<TRow extends object>(
     getExportRowCount: (scope) => getExportRows(scope).length,
     exportData(options) {
       const rows = getExportRows(options.scope);
-      const file = createCsvExport(api, rows, options, (columnId, error) =>
-        events.emit('exportError', { columnId, error }),
+      const file = createCsvExport(
+        api,
+        rows,
+        options,
+        (columnId, error) => events.emit('exportError', { columnId, error }),
+        (columnIds) => events.emit('export:duplicate-columns', { columnIds }),
       );
       if (options.scope === 'selected' && rows.length === 0) {
         events.emit('export:warning', { code: 'empty-selection' });
