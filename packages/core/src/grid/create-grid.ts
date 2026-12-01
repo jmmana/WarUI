@@ -131,7 +131,12 @@ export interface ColumnDef<TRow extends object> {
   readonly field?:
     Extract<keyof TRow, string> | `${Extract<keyof TRow, string>}.${string}`;
   readonly valueGetter?: (row: TRow) => unknown;
+  /** Whether a header click sorts this column. Falls back to `defaultColDef.sortable`, then false. */
+  readonly sortable?: boolean;
 }
+
+/** Aria sort state of a column header. */
+export type AriaSortValue = 'ascending' | 'descending' | 'none';
 
 export interface GridOptions<TRow extends object> {
   /** Treat dots in `field` as literal key characters. Defaults to false. */
@@ -141,6 +146,8 @@ export interface GridOptions<TRow extends object> {
   /** Reject fields absent from all supplied rows. Defaults to false. */
   readonly strict?: boolean;
   readonly batching?: GridBatching;
+  /** Defaults merged into every column definition. */
+  readonly defaultColDef?: { readonly sortable?: boolean };
   /** Maximum number of sort keys. Defaults to 3. */
   readonly maxSortKeys?: number;
   /** Null placement for sort keys that do not set `nulls`. Defaults to 'backend-default'. */
@@ -260,6 +267,18 @@ export interface GridApi<TRow extends object> {
     options?: ListenerOptions,
   ): Unsubscribe;
   setSort(sort: readonly GridSort[]): void;
+  /** Returns the current sort model: an ordered list of sort keys. */
+  getSortModel(): readonly GridSort[];
+  /** True when a header click may sort the column. Throws for an unknown column. */
+  isSortable(columnId: string): boolean;
+  /**
+   * Applies a header click: sorts ascending, flips an only-sorted column to
+   * descending, and replaces any other sort. Returns false and changes nothing
+   * for a non-sortable column.
+   */
+  toggleSort(columnId: string): boolean;
+  /** The `aria-sort` value for a column header. */
+  getAriaSort(columnId: string): AriaSortValue;
   setSelection(rowIds: readonly string[]): void;
   batch<T>(work: () => T): T;
   flush(): void;
@@ -427,6 +446,8 @@ export function createGrid<TRow extends object>(
           if (development) warn(error.message);
         }
       }
+      if (column.sortable !== undefined && typeof column.sortable !== 'boolean')
+        throw new GridConfigError(`${path}.sortable`, 'expected a boolean');
       const definition = freeze({ ...column });
       columnLookup.set(definition.id, definition);
       return definition;
@@ -589,6 +610,11 @@ export function createGrid<TRow extends object>(
   };
   displayFor(undefined);
   const maxSortKeys = options.maxSortKeys ?? 3;
+  for (const [name, value] of [
+    ['defaultColDef.sortable', options.defaultColDef?.sortable],
+  ] as const)
+    if (value !== undefined && typeof value !== 'boolean')
+      throw new GridConfigError(name, 'expected a boolean');
   const defaultNulls =
     options.defaultNullsOrder === 'first' ||
     options.defaultNullsOrder === 'last'
@@ -1289,6 +1315,40 @@ export function createGrid<TRow extends object>(
         () => events.emit('sortChanged', { sort: next }),
         commandLog.enabled ? { type: 'sort', sort: next } : undefined,
       );
+    },
+    getSortModel: () => active().query.sort,
+    isSortable(columnId) {
+      active();
+      const column = columnLookup.get(columnId);
+      if (!column)
+        throw new GridConfigError('sort', `unknown column "${columnId}"`);
+      return column.sortable ?? options.defaultColDef?.sortable ?? false;
+    },
+    toggleSort(columnId) {
+      if (!api.isSortable(columnId)) return false;
+      const current = active().query.sort;
+      const only = current.length === 1 ? current[0] : undefined;
+      api.setSort([
+        {
+          columnId,
+          direction:
+            only?.columnId === columnId && only.direction === 'asc'
+              ? 'desc'
+              : 'asc',
+        },
+      ]);
+      return true;
+    },
+    getAriaSort(columnId) {
+      active();
+      if (!columnLookup.has(columnId))
+        throw new GridConfigError('sort', `unknown column "${columnId}"`);
+      const key = active().query.sort.find((k) => k.columnId === columnId);
+      return key
+        ? key.direction === 'asc'
+          ? 'ascending'
+          : 'descending'
+        : 'none';
     },
     setSelection(rowIds) {
       active();

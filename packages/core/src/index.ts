@@ -49,6 +49,7 @@ export {
   createGrid,
   GridConfigError,
   GridDisposedError,
+  type AriaSortValue,
   type ColumnDef,
   type GridApi,
   type GridOptions,
