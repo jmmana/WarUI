@@ -78,7 +78,7 @@ it('applies setQueryAst to the grid and round-trips', () => {
   const api = make();
   const ast: WarQueryAst = {
     v: 1,
-    sort: [{ columnId: 'price', direction: 'asc' }],
+    sort: [{ columnId: 'price', direction: 'asc', nulls: 'last' }],
     filter: { columnId: 'name', text: 'pen' },
     page: { mode: 'offset', offset: 10, limit: 10 },
   };
@@ -104,7 +104,7 @@ it('rejects invalid ASTs without changing state', () => {
   expect(() =>
     api.setQueryAst({
       ...empty,
-      sort: [{ columnId: 'nope', direction: 'asc' }],
+      sort: [{ columnId: 'nope', direction: 'asc', nulls: 'last' }],
     }),
   ).toThrow('unknown column');
   expect(api.getState()).toBe(before);

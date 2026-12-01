@@ -117,6 +117,10 @@ export interface GridOptions<TRow extends object> {
   /** Reject fields absent from all supplied rows. Defaults to false. */
   readonly strict?: boolean;
   readonly batching?: GridBatching;
+  /** Maximum number of sort keys. Defaults to 3. */
+  readonly maxSortKeys?: number;
+  /** Null placement for sort keys that do not set `nulls`. Defaults to 'backend-default'. */
+  readonly defaultNullsOrder?: 'first' | 'last' | 'backend-default';
   readonly commandLog?: boolean | CommandLogOptions;
   /**
    * When a refresh removes the focused row, move focus to the next surviving
@@ -461,6 +465,32 @@ export function createGrid<TRow extends object>(
     typeof options.protectBlock !== 'function'
   )
     throw new GridConfigError('protectBlock', 'expected a function');
+  if (
+    options.maxSortKeys !== undefined &&
+    (!Number.isSafeInteger(options.maxSortKeys) || options.maxSortKeys < 1)
+  )
+    throw new GridConfigError(
+      'maxSortKeys',
+      'expected a positive safe integer',
+    );
+  if (
+    options.defaultNullsOrder !== undefined &&
+    options.defaultNullsOrder !== 'first' &&
+    options.defaultNullsOrder !== 'last' &&
+    options.defaultNullsOrder !== 'backend-default'
+  )
+    throw new GridConfigError(
+      'defaultNullsOrder',
+      'expected "first", "last" or "backend-default"',
+    );
+  const maxSortKeys = options.maxSortKeys ?? 3;
+  const defaultNulls =
+    options.defaultNullsOrder === 'first' ||
+    options.defaultNullsOrder === 'last'
+      ? options.defaultNullsOrder
+      : undefined;
+  const nullsFor = (direction: 'asc' | 'desc'): 'first' | 'last' =>
+    defaultNulls ?? (direction === 'asc' ? 'last' : 'first');
   const remote =
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
@@ -594,6 +624,7 @@ export function createGrid<TRow extends object>(
     (stages) =>
       store.afterBatch(() => events.emit('rowModel:recomputed', { stages })),
     freeze,
+    defaultNulls,
   );
   const getRowModel = () => {
     const { rows, query } = active();
@@ -778,7 +809,12 @@ export function createGrid<TRow extends object>(
     throw new GridConfigError(path, message);
   };
   const applyQuery = (input: unknown): void => {
-    const next = validateQuery(input, (id) => columnLookup.has(id), queryFail);
+    const next = validateQuery(
+      input,
+      (id) => columnLookup.has(id),
+      queryFail,
+      maxSortKeys,
+    );
     if (JSON.stringify(api.getQuery()) === JSON.stringify(next)) return;
     store.batch(() => {
       api.setSort(next.sort);
@@ -1010,18 +1046,24 @@ export function createGrid<TRow extends object>(
     getState: active,
     setSort(sort) {
       active();
+      if (sort.length > maxSortKeys)
+        throw new GridConfigError(
+          'sort',
+          `expected at most ${maxSortKeys} sort keys, got ${sort.length}`,
+        );
       const next = freeze(
-        sort.map(({ columnId, direction }) => {
+        sort.map(({ columnId, direction, nulls }) => {
           if (
             !columnLookup.has(columnId) ||
-            (direction !== 'asc' && direction !== 'desc')
+            (direction !== 'asc' && direction !== 'desc') ||
+            (nulls !== undefined && nulls !== 'first' && nulls !== 'last')
           ) {
             throw new GridConfigError(
               'sort',
               `invalid sort column or direction for "${columnId}"`,
             );
           }
-          return freeze({ columnId, direction });
+          return freeze({ columnId, direction, ...(nulls && { nulls }) });
         }),
       );
       store.change(
@@ -1032,7 +1074,8 @@ export function createGrid<TRow extends object>(
             next.every(
               (item, i) =>
                 item.columnId === previous[i]?.columnId &&
-                item.direction === previous[i]?.direction,
+                item.direction === previous[i]?.direction &&
+                item.nulls === previous[i]?.nulls,
             )
           )
             return snapshot;
@@ -1324,7 +1367,7 @@ export function createGrid<TRow extends object>(
       );
     },
     getQueryAst() {
-      return deepFreeze(astFromDescriptor(api.getQuery()));
+      return deepFreeze(astFromDescriptor(api.getQuery(), nullsFor));
     },
     setQueryAst(ast) {
       active();
@@ -1400,9 +1443,22 @@ export function createGrid<TRow extends object>(
       JSON.stringify(
         astFromDescriptor(
           descriptorFromState(snapshot.query.sort, snapshot.query.pipeline),
+          nullsFor,
         ),
       ),
     () => events.emit('queryChange', { ast: api.getQueryAst() }),
+    {},
+    active(),
+  );
+  store.subscribe<string>(
+    (snapshot) =>
+      JSON.stringify(
+        astFromDescriptor(
+          descriptorFromState(snapshot.query.sort, {}),
+          nullsFor,
+        ).sort,
+      ),
+    () => events.emit('sortChange', { sort: api.getQueryAst().sort }),
     {},
     active(),
   );

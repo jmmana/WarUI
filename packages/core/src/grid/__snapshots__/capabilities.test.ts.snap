@@ -81,6 +81,10 @@ export interface GridOptions<TRow extends object> {
     /** Reject fields absent from all supplied rows. Defaults to false. */
     readonly strict?: boolean;
     readonly batching?: GridBatching;
+    /** Maximum number of sort keys. Defaults to 3. */
+    readonly maxSortKeys?: number;
+    /** Null placement for sort keys that do not set \`nulls\`. Defaults to 'backend-default'. */
+    readonly defaultNullsOrder?: 'first' | 'last' | 'backend-default';
     readonly commandLog?: boolean | CommandLogOptions;
     /**
      * When a refresh removes the focused row, move focus to the next surviving
@@ -328,6 +332,9 @@ export interface GridEventMap extends LifecycleEvents {
     queryChange: {
         readonly ast: WarQueryAst;
     };
+    sortChange: {
+        readonly sort: WarQueryAst['sort'];
+    };
     'data:loading': {
         readonly requestId: number;
     };
@@ -485,13 +492,18 @@ export declare class PluginConflictError extends PluginError {
 export declare function definePlugin<TRow extends object = object>(plugin: GridPlugin<TRow>): GridPlugin<TRow>;",
   "query-ast.d.ts": "/** Version written to the \`v\` field of every query AST. */
 export declare const astVersion = 1;
+/** Placement of null and undefined values in a sort node. */
+export type NullsOrder = 'first' | 'last';
+/** One sort key. \`nulls\` is always explicit in an AST. */
+export interface SortNode {
+    readonly columnId: string;
+    readonly direction: 'asc' | 'desc';
+    readonly nulls: NullsOrder;
+}
 /** A typed, versioned, JSON-serialisable tree of sort, filter, group and page state. */
 export interface WarQueryAst {
     readonly v: 1;
-    readonly sort: readonly {
-        readonly columnId: string;
-        readonly direction: 'asc' | 'desc';
-    }[];
+    readonly sort: readonly SortNode[];
     readonly filter: {
         readonly columnId: string;
         readonly text: string;
@@ -690,6 +702,8 @@ import type { GridPipeline } from './pipeline.js';
 export interface GridSort {
     readonly columnId: string;
     readonly direction: 'asc' | 'desc';
+    /** Where null and undefined values go. Absent means the backend default. */
+    readonly nulls?: 'first' | 'last';
 }
 /** Logical focus position, keyed by row ID and column ID rather than by DOM node. */
 export interface FocusPosition {

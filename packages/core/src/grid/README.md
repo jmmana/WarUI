@@ -462,6 +462,7 @@ Change `blockSize` by creating a new grid or calling `resetRemote()`.
 
 Renderers should expose `aria-rowcount` as `-1` until the end is known and then
 the real count, and announce "All rows loaded" politely.
+
 ## Row virtualization with fixed row height
 
 `createRowVirtualizer({ rowCount, rowHeight, rowVirtualization, overscanRows,
@@ -511,3 +512,24 @@ evictionPolicy, blocks }`, where each block has `index`, `startIndex`,
 and `protected`. Choose a limit of the visible blocks plus the prefetch buffer
 plus a few for back-scrolling. Focus is tracked by row ID, so eviction never
 moves it.
+## Sort nodes with multi-key and null ordering
+
+A sort is an ordered list of nodes `{ columnId, direction, nulls }`. Earlier
+nodes have higher priority. `nulls` (`'first'` or `'last'`) places null and
+undefined values independently of the direction. In `getQueryAst().sort` and
+the `sortChange` payload `nulls` is always present, never omitted.
+
+`setSort`, `setQuery` and `setQueryAst` accept a node without `nulls`. It then
+takes `defaultNullsOrder`: `'first'` or `'last'` applies to every node, and
+`'backend-default'` (the default) puts nulls last for ascending and first for
+descending keys. Because the AST always resolves the value, a server that
+receives it orders rows the same way on any database engine.
+
+`maxSortKeys` (default 3) limits the list. A longer list fails with
+`GridConfigError` from `setSort`, `setQuery` and `setQueryAst`, and so does a
+repeated column. Nothing changes on failure. To reduce the limit for existing
+keys, create a new grid and drop the oldest keys first. `sortChange` carries
+`{ sort }` and fires once per change of the sort list.
+
+Renderers should set `aria-sort` on the primary key only. Describe the other
+keys through `aria-describedby` text such as "sorted second, descending".

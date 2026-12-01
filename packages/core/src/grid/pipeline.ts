@@ -46,6 +46,7 @@ export function sortRows<TRow extends object>(
   rows: readonly TRow[],
   sort: readonly GridSort[],
   value: (row: TRow, columnId: string) => unknown,
+  defaultNulls?: 'first' | 'last',
 ): readonly TRow[] {
   if (!sort.length) return rows;
   return rows
@@ -55,7 +56,19 @@ export function sortRows<TRow extends object>(
     }))
     .sort((a, b) => {
       for (const [index, clause] of sort.entries()) {
-        const order = compare(a.values[index], b.values[index]);
+        const left = a.values[index];
+        const right = b.values[index];
+        const nulls = clause.nulls ?? defaultNulls;
+        if (nulls) {
+          const leftNull = left == null;
+          const rightNull = right == null;
+          if (leftNull && rightNull) continue;
+          if (leftNull || rightNull) {
+            const nullFirst = nulls === 'first';
+            return leftNull === nullFirst ? -1 : 1;
+          }
+        }
+        const order = compare(left, right);
         if (order) return clause.direction === 'asc' ? order : -order;
       }
       return 0;
@@ -84,6 +97,7 @@ export function createPipeline<TRow extends object>(
   value: (row: TRow, column: string) => unknown,
   notify: (stages: readonly RowModelStage[]) => void,
   freeze: <T extends object>(value: T) => T,
+  defaultNulls?: 'first' | 'last',
 ) {
   interface Stage {
     readonly keys: readonly unknown[];
@@ -140,7 +154,7 @@ export function createPipeline<TRow extends object>(
           },
         );
         const sorted = run('sort', [filtered, sort], () =>
-          sortRows(filtered.rows, sort, value),
+          sortRows(filtered.rows, sort, value, defaultNulls),
         );
         const groupColumn = config.groupColumn;
         const grouped = run(
