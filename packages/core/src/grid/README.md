@@ -1470,6 +1470,7 @@ build markup yourself. A test renders a corpus of more than 100 payloads through
 the text, number and date column types, the default cell renderer and the
 generic cell writer. Do not use raw HTML bindings in framework templates for
 cell data.
+
 ## Fill handle: copy fill (GRID-A12-F15)
 
 `createFillHandle(api, { fillHandle: { enabled, axis }, getRanges, setValue,
@@ -1492,6 +1493,31 @@ target, changes, skipped }`. Cells for which `isCellEditable` is false are
 skipped and listed in `skipped`. `undo()` reverts the last fill in one batch.
 Release the pointer from the document so a release outside the grid ends the
 drag, and call `cancel()` on Escape.
+
+## Cell reference grammar (GRID-A13-F03)
+
+`createReferenceResolver(api, { formulas: { referenceMode, columnLetterMap,
+rowAddressing, maxColumns } })` maps A1-style references onto a grid.
+`resolveReference(ref)` accepts relative (`A1`), absolute (`$A$1`), mixed
+(`A$1`), ranges (`A1:C5`), whole columns (`A:A`), whole rows (`2:2`) and
+unions (`A1,C3`), case-insensitively. It returns `{ ok: true, normalized,
+ranges }` where each range lists `columnIds` and zero-based `rowIndices`, or
+`{ ok: false, error }`. Reversed ranges normalize (`C5:A1` is `A1:C5`).
+An out-of-bounds reference gives `#REF!`, malformed text gives `#ERROR!`.
+
+Column letters run A to Z, then AA, AB and on, up to `maxColumns` (default
+16384, XFD). `referenceMode` `'visual'` (default) letters visible columns in
+order, so hiding a column shifts letters. `'columnId'` letters every column in
+definition order, so hiding does not change resolution. `columnLetterMap`
+overrides both with explicit letters. `rowAddressing` `'index'` (default)
+numbers rows by source position, so sorting and filtering do not change
+addresses. `'rowId'` treats row `n` as the row whose id is `"n"`.
+`getCellAddress(rowId, columnId)` and `getColumnLetters(columnId)` give the
+reverse mapping. Highlighted cells should point `aria-describedby` at a
+"referenced by input" text, and letter headers should be named "Column C".
+The resolver is a standalone module, not a method of `formulaEngine` or the
+grid API.
+
 ## Safe expression parser (GRID-A13-F02)
 
 `createFormulaEngine({ formulas: { maxFormulaLength, maxAstDepth } })` returns
