@@ -444,6 +444,9 @@ export function createGrid<TRow extends object>(
   const grouping = Object.freeze({
     showChildCount: options.grouping?.showChildCount ?? true,
     indentPerLevel: options.grouping?.indentPerLevel ?? 16,
+    ...(options.grouping?.panel && {
+      panel: Object.freeze({ ...options.grouping.panel }),
+    }),
   });
 
   const report =
@@ -1742,6 +1745,13 @@ export function createGrid<TRow extends object>(
   store.subscribe(
     (snapshot) => snapshot.version,
     () => renderers.update(),
+    {},
+    active(),
+  );
+  store.subscribe(
+    (snapshot) => snapshot.query.groupBy ?? emptyGroupBy,
+    (groupBy, previous) =>
+      events.emit('groupingChanged', { groupBy, previous }),
     {},
     active(),
   );

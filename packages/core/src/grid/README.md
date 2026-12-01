@@ -913,6 +913,11 @@ warning and are ignored. Each parent reports its total leaf count and
 exposes its next level through `children`. Renderers can use
 `grouping.indentPerLevel` (default 16 pixels) for logical indentation.
 
+Enable the `war-grid-group-panel` control with `grouping.panel.visible`
+and bind its `grid` property to the grid API. The panel supports native
+column dragging as well as keyboard grouping and reordering. Subscribe
+to `groupingChanged` for the committed previous and current column lists.
+
 ## CSV import and column mapping (GRID-A20-F18)
 
 Call `importData(columns, { format: 'csv', file, mapping })` for headless
