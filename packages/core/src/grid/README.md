@@ -719,6 +719,7 @@ and/or group has two or more children. Double negation is preserved unless
 tests one row. Deleting the last child of a group leaves an empty group, which
 normalizes away. A visual builder should use `role="tree"` with nested
 `role="group"`, arrow-key navigation, Enter to edit and Delete with an undo.
+
 ## Column filtering with a filter row
 
 `createColumnFilters(api, { enableFiltering, showFilterRow, columnDefs,
@@ -777,3 +778,27 @@ elements with `data-war-interactive` inside a row. Renderers skip `click` for th
 Renderers set `role="grid"` with `aria-multiselectable="false"` and use
 `getAriaSelected(key)` for `aria-selected` on every row. Space on a focused row
 should call the same `click`.
+## Pointer range selection
+
+`createRangeSelection(api, { rangeSelection: { enabled, mode }, onRangeChange,
+onRangeChangeEnd })` tracks a rectangular range of cells by zero-based row and
+column index. It is off by default. A renderer forwards `pointerDown(cell)`,
+`pointerMove(cell)` and `pointerUp()`. A press selects a 1x1 range and marks it
+as the active (anchor) cell. In `range` mode a drag produces one range with
+normalized inclusive bounds `{ startRow, endRow, startColumn, endColumn }`. In
+`cell` mode drags do not extend it. While disabled, input selects nothing.
+
+`onRangeChange` (the `selection:rangeChange` payload `{ ranges, activeCell }`)
+fires during a drag at most once per animation frame, and `onRangeChangeEnd`
+fires exactly once on release. Forward pointer release from the document, and
+also `pointercancel` and window blur, so a release outside the grid or window
+still ends the drag. Out-of-range cells are clamped. `getSelectedRanges()`,
+`getActiveCell()`, `isCellSelected(r, c)` and `clearRangeSelection()` read and
+reset the state.
+
+`autoScrollDelta(position, start, end, maxSpeed)` returns the scroll step per
+tick: zero beyond 24px from both viewport edges, then growing linearly up to
+`maxSpeed`. Style ranges with `--war-grid-range-bg` and
+`--war-grid-range-border`. Use `role="grid"` with `aria-multiselectable="true"`,
+set `aria-selected="true"` on selected cells and keep the active cell as the
+roving `tabindex` stop.
