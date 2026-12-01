@@ -1066,6 +1066,22 @@ cells) get synchronized vertical scrolling and row heights for free. Show a
 shadow divider on the inner edge of a pinned region only while centre
 content is scrolled beneath it.
 
+## Column visibility
+
+`columnDef.hidden` starts a column hidden. `setColumnsVisible(ids, visible)`
+shows or hides several columns and fires one `columnVisibilityChanged` event
+`{ columnIds, visible, source }` per call, listing only the ids that changed
+(no event when nothing changed). `isColumnVisible(id)` reads the state.
+
+Hidden columns stay in the model, so width, logical index (`getColumnOrder`)
+and pin side are restored when they are shown again. `getDisplayOrder()`,
+`getColumnRegions()` and `getAriaColIndex(id)` skip hidden columns (the index
+of a hidden column is 0), and `getVisibleColumnCount()` is the value for
+`aria-colcount`. Hiding every column is allowed: render an empty-state message
+in a `role="status"` element. When the focused column is hidden, move focus
+to `getFocusFallback(id)`, the nearest visible column (the next one first), or
+to the grid itself when it returns null.
+
 ## Field allowlist
 
 `createQuerySchema({ fields, ignoreCase? })` declares the only fields a query
