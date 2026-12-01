@@ -116,6 +116,15 @@ export type {
   GridCommandBatch,
 } from './grid/command-log.js';
 export {
+  createLocalGrid,
+  formatCellText,
+  normalizeRowData,
+  type LocalColumnDef,
+  type LocalGrid,
+  type LocalGridOptions,
+  type LocalRowData,
+} from './grid/local-data.js';
+export {
   closeDocument,
   DockLayoutError,
   getDocuments,
