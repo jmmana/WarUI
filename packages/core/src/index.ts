@@ -580,6 +580,18 @@ export {
   type FillStart,
 } from './grid/fill-handle.js';
 export {
+  columnLettersToIndex,
+  createReferenceResolver,
+  defaultMaxColumns,
+  indexToColumnLetters,
+  type ReferenceMode,
+  type ReferenceOptions,
+  type ReferenceResolution,
+  type ReferenceResolver,
+  type ResolvedRange,
+  type RowAddressing,
+} from './grid/cell-references.js';
+export {
   createFormulaEngine,
   formulaAstChildren,
   formulaFunctionNames,
