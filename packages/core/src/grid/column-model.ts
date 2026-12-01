@@ -9,11 +9,36 @@ export interface ColumnModelColumn {
   readonly width?: number;
   /** Allow resizing by drag. Defaults to `defaultColumnDef.resizable`, then false. */
   readonly resizable?: boolean;
+  /** Allow moving by drag or API. Defaults to `defaultColumnDef.movable`, then true. */
+  readonly movable?: boolean;
 }
 
 export interface ColumnModelDefaults {
   readonly width?: number;
   readonly resizable?: boolean;
+  readonly movable?: boolean;
+}
+
+export interface ColumnMovedEvent {
+  readonly columnId: string;
+  readonly fromIndex: number;
+  readonly toIndex: number;
+  readonly source: ColumnChangeSource;
+}
+
+/** One pointer drag of a header cell. */
+export interface ColumnMoveSession {
+  readonly columnId: string;
+  readonly fromIndex: number;
+  /**
+   * Sets the drop slot: 0 is before the first column and `n` after the last.
+   * Out of range slots are clamped. Returns the slot in effect.
+   */
+  setDropSlot(slot: number): number;
+  /** Moves the column to the current slot. Fires `columnMoved` if the order changed. */
+  end(): void;
+  /** Leaves the order untouched and fires no event. */
+  cancel(): void;
 }
 
 export interface ColumnResizeStartEvent {
@@ -39,6 +64,11 @@ export interface ColumnModelOptions {
   readonly onColumnResizeStart?: (event: ColumnResizeStartEvent) => void;
   readonly onColumnResizing?: (event: ColumnResizeEvent) => void;
   readonly onColumnResized?: (event: ColumnResizeEvent) => void;
+  /** Disable all column moves (drag and API). Defaults to false. */
+  readonly suppressColumnMove?: boolean;
+  /** Hint for renderers: animate cells into place after a move. Defaults to true. */
+  readonly animateColumnMove?: boolean;
+  readonly onColumnMoved?: (event: ColumnMovedEvent) => void;
 }
 
 /** One pointer drag on a resize handle. */
@@ -62,6 +92,23 @@ export interface ColumnModel {
    * a pointer drag on its edge has no effect.
    */
   startResize(columnId: string): ColumnResizeSession | null;
+  /** Column ids in display order. */
+  getColumnOrder(): readonly string[];
+  isColumnMovable(columnId: string): boolean;
+  setColumnMovable(columnId: string, movable: boolean): void;
+  isColumnMoveSuppressed(): boolean;
+  setSuppressColumnMove(suppressed: boolean): void;
+  isColumnMoveAnimated(): boolean;
+  setAnimateColumnMove(animate: boolean): void;
+  /**
+   * Moves a column to `toIndex` (its final index). Fires `columnMoved` with
+   * source 'api' unless the index is unchanged. Throws when the column is not
+   * movable or moves are suppressed.
+   */
+  moveColumn(columnId: string, toIndex: number): void;
+  /** Starts a drag move, or returns null when the column cannot move. */
+  startMove(columnId: string): ColumnMoveSession | null;
+  onColumnMoved(listener: (event: ColumnMovedEvent) => void): () => void;
   onColumnResizeStart(
     listener: (event: ColumnResizeStartEvent) => void,
   ): () => void;
@@ -72,6 +119,32 @@ export interface ColumnModel {
 
 const isArray: (value: unknown) => boolean = Array.isArray;
 const defaultWidth = 120;
+const autoScrollEdge = 40;
+const autoScrollMaxSpeed = 20;
+
+/**
+ * Horizontal scroll step for a drag near the viewport edges: negative near
+ * the left edge, positive near the right edge, 0 elsewhere. The zone is 40px
+ * wide and the speed grows towards the edge, up to 20px per tick.
+ */
+export function columnAutoScrollDelta(
+  pointerX: number,
+  viewportLeft: number,
+  viewportRight: number,
+  edge = autoScrollEdge,
+): number {
+  const speed = (depth: number) =>
+    Math.max(
+      1,
+      Math.round((Math.min(depth, edge) / edge) * autoScrollMaxSpeed),
+    );
+  if (pointerX < viewportLeft + edge)
+    return -speed(viewportLeft + edge - pointerX);
+  if (pointerX > viewportRight - edge)
+    return speed(pointerX - (viewportRight - edge));
+  return 0;
+}
+
 const defaultMinWidth = 20;
 
 const positive = (value: unknown): value is number =>
@@ -87,6 +160,10 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
     throw new GridConfigError('minWidth', 'expected a positive number');
   const widths = new Map<string, number>();
   const resizable = new Map<string, boolean>();
+  const movable = new Map<string, boolean>();
+  let order: string[] = [];
+  let suppressMove = options.suppressColumnMove ?? false;
+  let animateMove = options.animateColumnMove ?? true;
   options.columns.forEach((column, index) => {
     const path = `columns[${index}]`;
     if (typeof column?.id !== 'string' || !column.id.trim())
@@ -101,6 +178,8 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
       throw new GridConfigError(`${path}.width`, 'expected a positive number');
     widths.set(column.id, width);
     resizable.set(column.id, column.resizable ?? defaults.resizable ?? false);
+    movable.set(column.id, column.movable ?? defaults.movable ?? true);
+    order.push(column.id);
   });
 
   const startListeners = new Set<(e: ColumnResizeStartEvent) => void>();
@@ -110,6 +189,8 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
     startListeners.add(options.onColumnResizeStart);
   if (options.onColumnResizing) resizingListeners.add(options.onColumnResizing);
   if (options.onColumnResized) resizedListeners.add(options.onColumnResized);
+  const movedListeners = new Set<(e: ColumnMovedEvent) => void>();
+  if (options.onColumnMoved) movedListeners.add(options.onColumnMoved);
   let disposed = false;
 
   const live = () => {
@@ -136,11 +217,92 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
     };
   };
 
+  const canMove = (id: string) => !suppressMove && movable.get(id) === true;
+  const relocate = (
+    id: string,
+    toIndex: number,
+    source: ColumnChangeSource,
+  ) => {
+    const fromIndex = order.indexOf(id);
+    const target = Math.min(Math.max(toIndex, 0), order.length - 1);
+    if (target === fromIndex) return;
+    const next = order.filter((existing) => existing !== id);
+    next.splice(target, 0, id);
+    order = next;
+    emit(movedListeners, { columnId: id, fromIndex, toIndex: target, source });
+  };
+
   return {
     getColumnIds() {
       live();
       return [...widths.keys()];
     },
+    getColumnOrder() {
+      live();
+      return [...order];
+    },
+    isColumnMovable(id) {
+      live();
+      known(id);
+      return movable.get(id)!;
+    },
+    setColumnMovable(id, value) {
+      live();
+      known(id);
+      movable.set(id, value);
+    },
+    isColumnMoveSuppressed() {
+      live();
+      return suppressMove;
+    },
+    setSuppressColumnMove(value) {
+      live();
+      suppressMove = value;
+    },
+    isColumnMoveAnimated() {
+      live();
+      return animateMove;
+    },
+    setAnimateColumnMove(value) {
+      live();
+      animateMove = value;
+    },
+    moveColumn(id, toIndex) {
+      live();
+      known(id);
+      if (!Number.isInteger(toIndex))
+        throw new GridConfigError('toIndex', 'expected an integer');
+      if (!canMove(id))
+        throw new GridConfigError('columnId', `column "${id}" cannot be moved`);
+      relocate(id, toIndex, 'api');
+    },
+    startMove(id) {
+      live();
+      known(id);
+      if (!canMove(id)) return null;
+      const fromIndex = order.indexOf(id);
+      let slot = fromIndex;
+      let open = true;
+      return {
+        columnId: id,
+        fromIndex,
+        setDropSlot(value) {
+          live();
+          if (open && Number.isFinite(value))
+            slot = Math.min(Math.max(Math.round(value), 0), order.length);
+          return slot;
+        },
+        end() {
+          if (!open || disposed) return;
+          open = false;
+          relocate(id, slot > fromIndex ? slot - 1 : slot, 'pointer');
+        },
+        cancel() {
+          open = false;
+        },
+      };
+    },
+    onColumnMoved: (listener) => subscribe(movedListeners, listener),
     getColumnWidth(id) {
       live();
       known(id);
@@ -207,6 +369,7 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
       startListeners.clear();
       resizingListeners.clear();
       resizedListeners.clear();
+      movedListeners.clear();
     },
   };
 }

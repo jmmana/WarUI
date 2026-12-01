@@ -922,6 +922,30 @@ only when the width changed. Make the handle at least 6px wide (larger for
 `user-select: none` during the drag and announce the final width in a polite
 live region.
 
+## Column reordering
+
+The column model also tracks column order. `columnDef.movable` (default true,
+or `defaultColumnDef.movable`) allows a column to move, and the
+`suppressColumnMove` option (`setSuppressColumnMove`) disables every move.
+`getColumnOrder()` returns the ids in display order.
+
+`startMove(id)` begins a header drag and returns a session, or `null` when the
+column is not movable (start no drag). Call `session.setDropSlot(slot)` while
+the pointer moves, where slot 0 is before the first column and `n` after the
+last, and draw the drop indicator at that slot. `session.end()` applies the
+move and `session.cancel()` (Escape) leaves everything unchanged. Dropping on
+the original position fires nothing. `moveColumn(id, toIndex)` moves through
+the API and throws `GridConfigError` for non-movable columns or when moves are
+suppressed.
+
+`columnMoved` carries `{ columnId, fromIndex, toIndex, source }` where
+`source` is `'pointer'` or `'api'`. `columnAutoScrollDelta(pointerX, left,
+right)` gives the horizontal scroll step for dragging within 40px of the
+viewport edges. `animateColumnMove` (default true) is a hint for renderers;
+skip the animation when `prefers-reduced-motion` is set. A drag that starts on
+a resize handle must resize, so the handle should stop pointer events from
+reaching the header.
+
 ## Field allowlist
 
 `createQuerySchema({ fields, ignoreCase? })` declares the only fields a query
