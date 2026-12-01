@@ -519,6 +519,16 @@ export {
 } from './grid/query-validation.js';
 
 export {
+  createCellRenderers,
+  type CellHandle,
+  type CellRenderer,
+  type CellRendererColumn,
+  type CellRendererInstance,
+  type CellRendererProps,
+  type CellRenderers,
+  type CellRenderersOptions,
+} from './grid/cell-renderer.js';
+export {
   createFormattedColumns,
   type FormattedCell,
   type FormattedColumnDef,

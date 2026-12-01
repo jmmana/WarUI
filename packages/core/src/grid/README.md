@@ -1280,6 +1280,7 @@ structure is sound, `FIELD_UNKNOWN`, `FIELD_NOT_SORTABLE`,
 rejected. To answer an HTTP request, return status 400 with the `issues` array
 as the body when `ok` is false. Render issues in a table with column headers
 and announce the selected message in a `role="status"` region.
+
 ## Multi-row selection with Ctrl/Cmd toggle (GRID-A11-F02)
 
 `createMultiRowSelection({ selectionMode, multiSelectTrigger, selectedRowKeys,
@@ -1296,6 +1297,7 @@ renderers. Set `aria-multiselectable` from `getAriaMultiselectable()` and
 `aria-selected` from `getAriaSelected(key)`. Renderers should suppress text
 selection on a modifier mousedown and expose the count in a polite status
 region.
+
 ## Transaction: remove rows (GRID-A03-F18)
 
 `applyTransaction({ remove })` on `createRowTransactions` deletes rows matched
@@ -1307,6 +1309,24 @@ moves to the next surviving row (the previous one at the end). Removing every
 row gives the `noRows` overlay (`noMatch` when a filter hid the rest).
 `onRowsRemoved(count)` supports a polite announcement. The core has no edit
 model, so a renderer cancels an edit in a removed row when it re-renders.
+
+## Custom cell renderers (GRID-A07-F16)
+
+`createCellRenderers(api, { columns, onError })` mounts a `cellRenderer` per
+column. `cellRenderer(props, container)` receives `CellRendererProps`:
+`value`, `formattedValue`, `row`, `column`, `rowIndex`, `api` and `params`
+(`cellRendererParams`). The contract is the same for every framework adapter,
+which wraps its component in this function. It may return `{ refresh, destroy }`.
+
+`mount(container, row, columnId, rowIndex)` returns a handle. `refresh(row)`
+calls the instance `refresh(props)` so the cell is reused without remounting.
+Without a hook, or when it returns `false`, the cell is destroyed and rendered
+again. `unmount()` calls `destroy` and clears the container, and disposing the
+grid unmounts every cell. A renderer that throws is reported through `onError`
+and its cell shows the formatted text with `data-error`; other cells are not
+affected. `getRenderCount()` counts renderer calls and refreshes.
+Custom content must not trap focus: Enter enters interactive children and
+Escape leaves them.
 
 ## Value getters and formatters (GRID-A07-F14)
 
