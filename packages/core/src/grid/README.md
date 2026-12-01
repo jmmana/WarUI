@@ -318,6 +318,7 @@ empty array. A null element is skipped and development mode warns. A missing
 key yields an empty cell. `getCellText` returns `String(value)` for primitives
 and JSON for objects. `getDisplayedRowCount()` equals the row count when no
 filter is active, and `setRowData` rebinds a new array.
+
 ## Query AST
 
 `api.getQueryAst()` returns a deep-frozen `WarQueryAst`: `{ v: 1, sort, filter,
@@ -335,6 +336,29 @@ The `queryChange` event carries `{ ast }` and fires once for each commit that
 changes the sort, filter, group or page, whether the change came from a UI
 intent, `setSort`, `setPipeline` or `setQueryAst`. Renderers should announce
 "Query updated" in a polite live region, at most once per second.
+
+## Focus ownership and restoration
+
+The core tracks one logical `FocusPosition` (`{ rowId, columnId }`),
+independent of DOM nodes. `api.getFocusedCell()` reads it and
+`api.setFocusedCell(position)` sets it (`undefined` clears it). An unknown row
+or column throws `GridConfigError`. `focus:changed` fires once per change with
+`{ previous, next }`. Sorting, filtering, paging, virtualisation and a
+`setRows` refresh keep the position because it is keyed by ID.
+
+When a refresh removes the focused row, focus is cleared by default. With
+`focusRestoreOnRefresh: true` it moves to the next surviving row in source
+order (same column), or to the previous one at the end, and clears only when
+no rows remain. `api.focusGrid()` ensures a position exists (first visible row,
+first column) and returns it.
+
+Focus-stealing policy: these methods only change the logical position and never
+call `element.focus()`. A renderer moves DOM focus only when it already holds
+focus inside the grid or the user asks for it. Renderers map the position to a
+single roving `tabindex="0"` cell, fall back to the first rendered cell when the
+focused row is outside the virtual window, set `aria-rowindex` and
+`aria-colindex` from the logical position, and must not scroll when only
+re-creating the focused element.
 
 ## DOM ownership contract
 

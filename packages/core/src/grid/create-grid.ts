@@ -1,6 +1,7 @@
 import { isDevelopment } from '../listbox/dev.js';
 import {
   createGridState,
+  type FocusPosition,
   type GridSort,
   type GridBatching,
   type GridState,
@@ -109,6 +110,11 @@ export interface GridOptions<TRow extends object> {
   readonly strict?: boolean;
   readonly batching?: GridBatching;
   readonly commandLog?: boolean | CommandLogOptions;
+  /**
+   * When a refresh removes the focused row, move focus to the next surviving
+   * row (or the previous one at the end). Defaults to false, which clears focus.
+   */
+  readonly focusRestoreOnRefresh?: boolean;
   readonly pipeline?: GridPipeline<TRow>;
   /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
   readonly rowModel?: 'local' | 'remote';
@@ -173,6 +179,12 @@ export interface GridApi<TRow extends object> {
   setPipeline(config: GridPipeline<TRow>): void;
   setColumnWidth(id: string, width: number): void;
   focusCell(rowId: string, columnId: string): void;
+  /** Logical focus position, or undefined when nothing is focused. */
+  getFocusedCell(): FocusPosition | undefined;
+  /** Sets or clears (undefined) the logical focus. Never moves DOM focus. */
+  setFocusedCell(position: FocusPosition | undefined): void;
+  /** Ensures a logical focus position exists (first visible cell) and returns it. */
+  focusGrid(): FocusPosition | undefined;
   on<K extends keyof GridEventMap>(
     event: K,
     listener: GridListener<K>,
@@ -728,6 +740,10 @@ export function createGrid<TRow extends object>(
         ? cloneLogRows(replacement)
         : undefined;
       const replacementIndex = identities.get(replacement);
+      const focusEvents: {
+        previous: FocusPosition | undefined;
+        next: FocusPosition | undefined;
+      }[] = [];
       store.change(
         (snapshot) => {
           const previous = snapshot.selection.rowIds;
@@ -742,11 +758,33 @@ export function createGrid<TRow extends object>(
                 : freeze({ rowIds: freeze(rowIds) }),
           };
           if (focused && !replacementIndex?.has(focused.rowId)) {
-            delete nextSnapshot.focusedCell;
+            let target: string | undefined;
+            if (options.focusRestoreOnRefresh) {
+              const old = [...(identities.get(snapshot.rows)?.values() ?? [])];
+              const at = old.findIndex((node) => node.id === focused.rowId);
+              const survives = (node: { id: string }) =>
+                replacementIndex?.has(node.id) === true;
+              target = (
+                old.slice(at + 1).find(survives) ??
+                old.slice(0, Math.max(at, 0)).reverse().find(survives)
+              )?.id;
+            }
+            if (target !== undefined)
+              nextSnapshot.focusedCell = freeze({
+                rowId: target,
+                columnId: focused.columnId,
+              });
+            else delete nextSnapshot.focusedCell;
+            focusEvents.push({
+              previous: focused,
+              next: nextSnapshot.focusedCell,
+            });
           }
           return nextSnapshot;
         },
-        undefined,
+        () => {
+          for (const event of focusEvents) events.emit('focus:changed', event);
+        },
         recorded ? { type: 'rows', rows: recorded } : undefined,
       );
     },
@@ -811,6 +849,7 @@ export function createGrid<TRow extends object>(
     focusCell(rowId, columnId) {
       active();
       const focusedCell = freeze({ rowId, columnId });
+      let previousFocus: FocusPosition | undefined;
       store.change(
         (snapshot) => {
           if (
@@ -826,11 +865,49 @@ export function createGrid<TRow extends object>(
             snapshot.focusedCell.columnId === columnId
           )
             return snapshot;
+          previousFocus = snapshot.focusedCell;
           return { ...snapshot, focusedCell };
         },
-        () => events.emit('cellFocused', focusedCell),
+        () => {
+          events.emit('cellFocused', focusedCell);
+          events.emit('focus:changed', {
+            previous: previousFocus,
+            next: focusedCell,
+          });
+        },
         commandLog.enabled ? { type: 'focus', ...focusedCell } : undefined,
       );
+    },
+    getFocusedCell: () => active().focusedCell,
+    setFocusedCell(position) {
+      active();
+      if (position === undefined) {
+        let previous: FocusPosition | undefined;
+        store.change(
+          (snapshot) => {
+            if (!snapshot.focusedCell) return snapshot;
+            previous = snapshot.focusedCell;
+            const next = { ...snapshot };
+            delete next.focusedCell;
+            return next;
+          },
+          () => events.emit('focus:changed', { previous, next: undefined }),
+        );
+        return;
+      }
+      api.focusCell(position.rowId, position.columnId);
+    },
+    focusGrid() {
+      const current = active().focusedCell;
+      if (current) return current;
+      const first = getRowModel().visible[0];
+      const node = [...(identities.get(active().rows)?.values() ?? [])].find(
+        (item) => item.data === first,
+      );
+      const column = active().columns[0];
+      if (!node || !column) return undefined;
+      api.focusCell(node.id, column.id);
+      return api.getFocusedCell();
     },
     on(name, listener, config = {}) {
       active();

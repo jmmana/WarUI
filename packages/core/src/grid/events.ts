@@ -1,5 +1,5 @@
 import type { RowModelStage } from './pipeline.js';
-import type { BatchInfo, GridSort } from './state.js';
+import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type {
   RemoteWindowFailed,
@@ -21,6 +21,10 @@ export interface GridEventMap extends LifecycleEvents {
   filterChanged: { readonly active: boolean };
   selectionChanged: { readonly rowIds: readonly string[] };
   cellFocused: { readonly rowId: string; readonly columnId: string };
+  'focus:changed': {
+    readonly previous: FocusPosition | undefined;
+    readonly next: FocusPosition | undefined;
+  };
   'rowModel:recomputed': { readonly stages: readonly RowModelStage[] };
   'query:changed': { readonly query: QueryDescriptor };
   queryChange: { readonly ast: WarQueryAst };

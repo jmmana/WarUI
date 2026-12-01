@@ -50,7 +50,7 @@ export interface CommandLogOptions {
     readonly maxBatches?: number;
     readonly redact?: (command: GridCommand) => GridCommand | undefined;
 }",
-  "create-grid.d.ts": "import { type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
+  "create-grid.d.ts": "import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
 import { type GridEventMap, type GridListener, type ListenerOptions } from './events.js';
 import { type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
@@ -79,6 +79,11 @@ export interface GridOptions<TRow extends object> {
     readonly strict?: boolean;
     readonly batching?: GridBatching;
     readonly commandLog?: boolean | CommandLogOptions;
+    /**
+     * When a refresh removes the focused row, move focus to the next surviving
+     * row (or the previous one at the end). Defaults to false, which clears focus.
+     */
+    readonly focusRestoreOnRefresh?: boolean;
     readonly pipeline?: GridPipeline<TRow>;
     /** \`remote\` loads rows by index window from \`remoteSource\`. Defaults to \`local\`. */
     readonly rowModel?: 'local' | 'remote';
@@ -129,6 +134,12 @@ export interface GridApi<TRow extends object> {
     setPipeline(config: GridPipeline<TRow>): void;
     setColumnWidth(id: string, width: number): void;
     focusCell(rowId: string, columnId: string): void;
+    /** Logical focus position, or undefined when nothing is focused. */
+    getFocusedCell(): FocusPosition | undefined;
+    /** Sets or clears (undefined) the logical focus. Never moves DOM focus. */
+    setFocusedCell(position: FocusPosition | undefined): void;
+    /** Ensures a logical focus position exists (first visible cell) and returns it. */
+    focusGrid(): FocusPosition | undefined;
     on<K extends keyof GridEventMap>(event: K, listener: GridListener<K>, options?: ListenerOptions): Unsubscribe;
     off<K extends keyof GridEventMap>(event: K, listener: GridListener<K>): void;
     once<K extends keyof GridEventMap>(event: K, listener: GridListener<K>, options?: ListenerOptions): Unsubscribe;
@@ -262,7 +273,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
     getRows(request: DataRequest): DataResponse<TRow> | PromiseLike<DataResponse<TRow>>;
 }",
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
-import type { BatchInfo, GridSort } from './state.js';
+import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged } from './remote.js';
 import type { QueryDescriptor } from './query.js';
@@ -286,6 +297,10 @@ export interface GridEventMap extends LifecycleEvents {
     cellFocused: {
         readonly rowId: string;
         readonly columnId: string;
+    };
+    'focus:changed': {
+        readonly previous: FocusPosition | undefined;
+        readonly next: FocusPosition | undefined;
     };
     'rowModel:recomputed': {
         readonly stages: readonly RowModelStage[];
@@ -620,6 +635,11 @@ import type { GridPipeline } from './pipeline.js';
 export interface GridSort {
     readonly columnId: string;
     readonly direction: 'asc' | 'desc';
+}
+/** Logical focus position, keyed by row ID and column ID rather than by DOM node. */
+export interface FocusPosition {
+    readonly rowId: string;
+    readonly columnId: string;
 }
 export interface GridState<TRow extends object> {
     readonly version: number;

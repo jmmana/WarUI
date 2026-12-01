@@ -28,6 +28,7 @@ export {
   type GridConfigColumn,
 } from './grid/config.js';
 export type {
+  FocusPosition,
   GridSort,
   GridState,
   SubscribeOptions,

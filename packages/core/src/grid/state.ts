@@ -7,6 +7,12 @@ export interface GridSort {
   readonly direction: 'asc' | 'desc';
 }
 
+/** Logical focus position, keyed by row ID and column ID rather than by DOM node. */
+export interface FocusPosition {
+  readonly rowId: string;
+  readonly columnId: string;
+}
+
 export interface GridState<TRow extends object> {
   readonly version: number;
   readonly columns: readonly ColumnDef<TRow>[];
