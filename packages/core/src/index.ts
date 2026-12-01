@@ -671,6 +671,17 @@ export {
   type CycleEngineOptions,
 } from './grid/formula-cycles.js';
 export {
+  createPivotRows,
+  type PivotRowGroupDisplay,
+  type PivotRowNode,
+  type PivotRows,
+  type PivotRowsChange,
+  type PivotRowsColumn,
+  type PivotRowsColumnDef,
+  type PivotRowsOptions,
+  type PivotRowsValueDef,
+} from './grid/pivot-rows.js';
+export {
   createPivotMode,
   type PivotColumnDef,
   type PivotMode,
