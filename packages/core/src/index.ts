@@ -162,6 +162,21 @@ export {
   type RowVirtualizerOptions,
 } from './grid/row-virtualization.js';
 export { resolveFieldPath } from './grid/field-path.js';
+export {
+  createCursorPager,
+  CursorError,
+  defaultMaxPageSize,
+  validatePageNode,
+  type CursorPageNode,
+  type CursorPageResult,
+  type CursorPageState,
+  type CursorPager,
+  type CursorPagerOptions,
+  type CursorRequest,
+  type OffsetPageNode,
+  type PageNode,
+  type PageNodeOptions,
+} from './grid/page-node.js';
 export type {
   CommandLogOptions,
   GridCommand,
