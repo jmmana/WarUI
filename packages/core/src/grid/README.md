@@ -216,3 +216,33 @@ and `getVirtualHeight(rowHeight, maxHeight?)` applies the configured strategy.
 `ariaRowCount(total, kind, headerRows?)` returns total plus header rows for exact
 counts and `-1` otherwise. Announce count changes politely, at most once every
 two seconds, and word estimates as "about 1.2 million rows".
+
+## Query descriptor
+
+`api.getQuery()` returns a plain `QueryDescriptor`: `version` (currently 1),
+`sort` (ordered `{ columnId, direction }` clauses), optional `filter`
+(`{ columnId, text }`), optional `groupBy` (a column ID) and optional `page`
+(`{ index, size }`). It survives `JSON.stringify` and `JSON.parse` unchanged,
+so it can be stored, compared or sent to a server.
+
+`api.setQuery(query)` validates the descriptor and applies it in one commit.
+It throws `GridConfigError` with a path for a version mismatch, an unknown
+column ID (including a filter on a removed column), a duplicate sort column or
+an invalid page. Nothing changes on failure. Function filters and groupers set
+through `setPipeline` are not representable and are replaced. `query:changed`
+fires once after a change.
+
+`api.patchQuery(patch)` merges shallowly. A present key (`sort`, `filter`,
+`groupBy`, `page`) replaces that whole section. `null` clears a section, and
+`sort: null` resets sorting. Absent keys keep their value. A `version` in the
+patch must match.
+
+`new QueryEngine(getValue).evaluate(rows, query)` returns `{ rows, total }`
+with the same row order as the grid pipeline, so a server can evaluate a
+forwarded descriptor and match client evaluation. Comparison uses code units,
+not the locale. Renderers should map the first sort clause to `aria-sort` and
+announce the result count after `query:changed`.
+
+To persist a query in the URL, store `encodeURIComponent(JSON.stringify(query))`
+in a `q` parameter and pass the parsed value to `setQuery`. Catch
+`GridConfigError` for links that are stale or hand-edited.

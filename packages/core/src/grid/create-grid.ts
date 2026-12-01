@@ -65,6 +65,15 @@ import {
   type GridDataState,
 } from './data-source.js';
 
+import {
+  descriptorFromState,
+  mergeQuery,
+  pipelineFromQuery,
+  validateQuery,
+  type QueryDescriptor,
+  type QueryPatch,
+} from './query.js';
+
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
@@ -185,6 +194,12 @@ export interface GridApi<TRow extends object> {
   ): { height: number; scale: number };
   /** Discards cached remote rows and ignores in-flight responses. */
   resetRemote(): void;
+  /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
+  getQuery(): QueryDescriptor;
+  /** Validates and applies a descriptor. Function filters and groupers are replaced. */
+  setQuery(query: QueryDescriptor): void;
+  /** Shallow merge: present keys replace, `null` clears. */
+  patchQuery(patch: QueryPatch): void;
   select<T>(selector: (snapshot: GridState<TRow>) => T): T;
   subscribe<T>(
     selector: (snapshot: GridState<TRow>) => T,
@@ -608,6 +623,18 @@ export function createGrid<TRow extends object>(
     if (isThenable(result)) result.then(done, fail);
     else done(result);
   }
+  const queryFail = (path: string, message: string): never => {
+    throw new GridConfigError(path, message);
+  };
+  const applyQuery = (input: unknown): void => {
+    const next = validateQuery(input, (id) => columnLookup.has(id), queryFail);
+    if (JSON.stringify(api.getQuery()) === JSON.stringify(next)) return;
+    store.batch(() => {
+      api.setSort(next.sort);
+      api.setPipeline(pipelineFromQuery(next));
+      store.afterBatch(() => events.emit('query:changed', { query: next }));
+    });
+  };
   let managesLifecycle = false;
   const api: GridApi<TRow> = {
     version: VERSION,
@@ -1016,6 +1043,18 @@ export function createGrid<TRow extends object>(
     resetRemote() {
       active();
       needRemote().reset();
+    },
+    getQuery() {
+      const { query } = active();
+      return descriptorFromState(query.sort, query.pipeline);
+    },
+    setQuery(query) {
+      active();
+      applyQuery(query);
+    },
+    patchQuery(patch) {
+      active();
+      applyQuery(mergeQuery(api.getQuery(), patch, queryFail));
     },
     select: (selector) => selector(active()),
     subscribe: (selector, listener, config = {}) =>

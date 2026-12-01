@@ -41,7 +41,8 @@ function compare(left: unknown, right: unknown): number {
   return 0;
 }
 
-function sortRows<TRow extends object>(
+/** @internal */
+export function sortRows<TRow extends object>(
   rows: readonly TRow[],
   sort: readonly GridSort[],
   value: (row: TRow, columnId: string) => unknown,
@@ -62,7 +63,8 @@ function sortRows<TRow extends object>(
     .map(({ row }) => row);
 }
 
-function groupRows<TRow extends object>(
+/** @internal */
+export function groupRows<TRow extends object>(
   rows: readonly TRow[],
   by: GridPipeline<TRow>['groupBy'],
 ): readonly TRow[] {

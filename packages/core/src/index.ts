@@ -74,6 +74,11 @@ export {
   type DataTransaction,
   type GridDataState,
 } from './grid/data-source.js';
+export {
+  QueryEngine,
+  type QueryDescriptor,
+  type QueryPatch,
+} from './grid/query.js';
 export type {
   CommandLogOptions,
   GridCommand,
