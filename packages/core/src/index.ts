@@ -744,3 +744,11 @@ export {
   type RowDetailProps,
   type RowDetailRenderer,
 } from './grid/row-detail.js';
+export {
+  createPagination,
+  type PageChanged,
+  type PagerState,
+  type Pagination,
+  type PaginationOptions,
+  type PaginationPosition,
+} from './grid/pagination.js';

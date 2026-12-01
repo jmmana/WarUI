@@ -1840,6 +1840,7 @@ is thrown. `beforeToggle` lets a host commit or cancel an open editor first.
 `getAnnouncement()` returns text such as "Pivot mode on, 6 summary rows" for a
 polite live region. Render the toggle as a `role="switch"` with `aria-checked`
 and keep focus on it.
+
 ## Accessible error indicators (GRID-A15-F03)
 
 `createErrorIndicators(validation, { validationIndicator, errorTemplate,
@@ -1885,3 +1886,23 @@ unless `keepDetailAlive` is true. Removing a row closes its detail.
 inside the detail. Renderers draw the detail as one cell spanning every column,
 pinned regions included, so horizontal scrolling keeps it aligned. Toggle
 buttons use `getToggleAria` for `aria-expanded` and `aria-controls`.
+
+## Client-side pagination (GRID-A19-F01)
+
+`createPagination(api, { pagination, paginationPageSize, paginationPosition,
+pageIndex, onPageChange })` splits a loaded dataset into pages. It is off by
+default, the page size defaults to 25 and the position to `bottom` (`top`,
+`bottom` or `both`). It drives the pipeline `pageSize` and `pageIndex` and keeps
+filter and grouping. With pagination off every row is returned.
+
+`getPageIndex()` is zero-based and always clamped to the existing pages, so a
+dataset that shrinks moves the user to the new last page. `setPageIndex`,
+`first`, `previous`, `next`, `last`, `setPageSize` and `setPagination` change
+the state. `onPageChange({ pageIndex, pageSize, pageCount })` fires on changes.
+
+`getPager()` returns `rangeLabel` (`Rows 1–25 of 500`), `pageLabel`
+(`Page 1 of 20`, or `Page 0 of 0` when empty) and `canFirst`, `canPrevious`,
+`canNext`, `canLast`. A page size above the row count gives one page. Render the
+pager as a `nav` named "Pagination" with buttons labelled "First page",
+"Previous page", "Next page" and "Last page", and use `aria-disabled` for
+unavailable buttons.
