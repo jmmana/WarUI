@@ -57,3 +57,15 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export {
+  WarCalendarLifecycle,
+  type PlaceholderContext,
+  type PlaceholderRenderer,
+  type ResolvedWarCalendarLifecycleOptions,
+  type VisibilityStrategy,
+  type WarCalendarFirstPaintDetail,
+  type WarCalendarLifecycleEventMap,
+  type WarCalendarLifecycleOptions,
+  type WarCalendarResizeDetail,
+  type WarCalendarSize,
+} from './calendar/war-calendar-lifecycle.js';
