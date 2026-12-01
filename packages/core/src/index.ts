@@ -569,3 +569,13 @@ export {
   type FormatterParams,
 } from './grid/formatters.js';
 export { escapeHtml } from './grid/safe-render.js';
+export {
+  createFillHandle,
+  type FillAxis,
+  type FillChange,
+  type FillEnd,
+  type FillHandle,
+  type FillHandleOptions,
+  type FillSkipped,
+  type FillStart,
+} from './grid/fill-handle.js';
