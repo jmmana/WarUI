@@ -1541,6 +1541,26 @@ Defaults: `maxFormulaLength` 2000 and `maxAstDepth` 32 (at most 200). Longer or
 deeper formulas are rejected with a "too long" or "too complex" message, also
 for 10,000 nested parentheses. The AST viewer should use `role="tree"` and
 announce errors in a polite live region.
+
+## Synchronous cell validator (GRID-A15-F01)
+
+`createCellValidation(api, { columns: [{ id, validators }], getRowId, enabled,
+revertOnInvalid, onCellValidationChange })` attaches synchronous validators to
+columns. A `ValidatorFn(value, { rowId, field, row })` returns `null` or a
+`ValidationError` (`{ key, message }`). `commit(rowId, field, value)` runs the
+validators exactly once, stores the value and keeps it even when invalid, unless
+`revertOnInvalid` is set, in which case the value is not stored and the commit
+returns `committed: false`. A null result clears the cell's errors.
+
+`getCellErrors(rowId, field)` reads the errors, `validateCell` validates the
+current value and `revalidate()` re-checks every cell. `setEnabled(false)` clears
+all errors. Errors are keyed by row id, so rows scrolled out of view keep them.
+`cellValidationChange` carries `{ rowId, field, value, errors }`. A validator
+that throws yields the key `validatorException` and is logged to the console.
+
+Renderers use `getCellAria` for `aria-invalid` and `aria-describedby`. Validation
+never moves focus.
+
 ## Roving focus model with single tab stop (GRID-A11-F09)
 
 `createFocusModel(api, { focusModel, initialFocus, getRowId, idPrefix,

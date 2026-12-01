@@ -607,6 +607,18 @@ export {
   type FormulaValidation,
 } from './grid/formula-parser.js';
 export {
+  createCellValidation,
+  type CellAria,
+  type CellValidation,
+  type CellValidationChange,
+  type CellValidationOptions,
+  type CommitResult,
+  type ValidatedColumn,
+  type ValidationError,
+  type ValidatorContext,
+  type ValidatorFn,
+} from './grid/cell-validation.js';
+export {
   createFocusModel,
   type FocusedCellChange,
   type FocusModel,
