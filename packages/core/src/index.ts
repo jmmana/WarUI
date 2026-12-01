@@ -2,6 +2,7 @@ export { VERSION } from './version.js';
 export {
   createOverlay,
   type GridOverlay,
+  type LoadingOverlayMode,
   type OverlayChanged,
   type OverlayOptions,
   type OverlayType,

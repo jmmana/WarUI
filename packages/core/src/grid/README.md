@@ -594,6 +594,23 @@ Renderers should put the text in a `role="status"` `aria-live="polite"`
 container outside the grid role, keep headers focusable and let long text wrap.
 Pinned rows are not modelled by the core.
 
+## Loading overlay
+
+`createOverlay(api, { loading, overlayLoadingText, loadingOverlayMode,
+loadingDelayMs, onOverlayChanged })` also drives a loading overlay. The
+controller's `setLoading(flag)` is the imperative equivalent of the `loading`
+option. Loading shows regardless of row count and reports `'loading'` through
+`onOverlayChanged`. A show requested through `setLoading(true)` waits
+`loadingDelayMs` (default 150) so short loads do not flicker. Hiding is
+immediate, and the initial `loading` option shows immediately.
+
+`loadingOverlayMode` is `'replace'` (renderers hide rows) or `'dim'` (rows stay
+rendered but inert). `isInert()` reports the dim state and `notifyEditBlocked()`
+returns the reason once per loading period for a polite live region. The
+overlay never touches scroll or focus, so both survive. Renderers set
+`aria-busy` from `isBusy()`, put the text in a polite live region and show a
+static indicator under `prefers-reduced-motion`.
+
 ## Typed comparison filter nodes
 
 A leaf is `{ field, op, value }` and its value is a native literal of the
@@ -617,6 +634,7 @@ while null and undefined match only `isNull`. `evaluateFilterLeaf(leaf, value,
 type)` tests one cell. UIs should offer only the operators of the field type and
 label editors with the column name, using `aria-invalid` and `aria-errormessage`
 for errors.
+
 ## Paging nodes: offset and cursor
 
 A `PageNode` is `{ mode: 'offset', limit, offset }` or `{ mode: 'cursor', limit,
