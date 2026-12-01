@@ -52,7 +52,7 @@ export interface CommandLogOptions {
 }",
   "create-grid.d.ts": "import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
 import { type GridEventMap, type GridListener, type ListenerOptions } from './events.js';
-import { type RowNode } from './identity.js';
+import { type DuplicateRowIdInfo, type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
@@ -114,6 +114,11 @@ export interface GridOptions<TRow extends object> {
     /** Supplies the text of a placeholder row from its index and load state. */
     readonly placeholderRenderer?: PlaceholderRenderer;
     readonly getRowId?: (row: TRow, index: number) => string | number | bigint | boolean;
+    /**
+     * Called for each row whose id repeats an earlier one. When set, the first
+     * occurrence wins and later duplicates are ignored instead of rejecting the data.
+     */
+    readonly onDuplicateRowId?: (info: DuplicateRowIdInfo) => void;
     /** Receives configuration warnings outside strict mode. */
     readonly onWarning?: (message: string) => void;
     /** Override snapshot freezing, which defaults to the development setting. */
@@ -148,6 +153,8 @@ export interface GridApi<TRow extends object> {
     getRowModel(): GridRowModel<TRow>;
     getStageRows(stage: RowModelStage): readonly TRow[];
     getRowById(id: string): RowNode<TRow> | undefined;
+    /** Looks up a row node by its id in constant time. */
+    getRowNode(id: string): RowNode<TRow> | undefined;
     getRowIndex(id: string): number;
     setRows(rows: readonly TRow[]): void;
     setPipeline(config: GridPipeline<TRow>): void;
@@ -399,6 +406,19 @@ export declare class DuplicateRowIdError extends Error {
     readonly id: string;
     name: string;
     constructor(id: string);
+}
+/** Describes a row whose id was already taken by an earlier row. */
+export interface DuplicateRowIdInfo {
+    readonly id: string;
+    /** Source position of the ignored row. */
+    readonly index: number;
+    /** Source position of the first occurrence, which wins. */
+    readonly firstIndex: number;
+}
+export declare class InvalidRowIdError extends Error {
+    readonly index: number;
+    name: string;
+    constructor(index: number);
 }",
   "lifecycle.d.ts": "export type GridLifecyclePhase = 'created' | 'attached' | 'ready' | 'detached' | 'disposing' | 'disposed';
 export interface GridAttachment {

@@ -64,7 +64,12 @@ export {
   type GridRowModel,
   type RowModelStage,
 } from './grid/pipeline.js';
-export { DuplicateRowIdError, type RowNode } from './grid/identity.js';
+export {
+  DuplicateRowIdError,
+  InvalidRowIdError,
+  type DuplicateRowIdInfo,
+  type RowNode,
+} from './grid/identity.js';
 export {
   gridSlotNames,
   mountGridDom,

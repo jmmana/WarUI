@@ -57,6 +57,21 @@ and development mode issues one warning. `getRowById` uses a map and
 rejects an entire source replacement. Selection and focus stay associated
 with IDs that survive the replacement.
 
+## Row identity with getRowId
+
+`api.getRowNode(id)` returns the `RowNode` (`id`, `index`, `data`) for an id in
+constant time, or `undefined`. `rowNode.id` equals `String(getRowId(row))`, so
+numeric ids are coerced. Without `getRowId`, ids are sequential positions and
+stay valid only for the bound array. A fresh array gets new ids, so selection
+of replaced rows is not carried over.
+
+By default a duplicate id rejects the data with `DuplicateRowIdError`. Set
+`onDuplicateRowId(info)` to keep the data instead: the first occurrence wins,
+later rows with the same id are ignored, and the callback receives
+`{ id, index, firstIndex }`. Development mode also warns. In development mode
+a `getRowId` that returns `undefined` or `null` throws `InvalidRowIdError`.
+Focus and selection stay keyed by id across refetches and reordering.
+
 ## Events
 
 `on` and `once` register typed listeners with optional priority and abort
