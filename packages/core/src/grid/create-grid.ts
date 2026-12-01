@@ -884,6 +884,7 @@ export function createGrid<TRow extends object>(
     freeze,
     defaultNulls,
   );
+  let warnedAboutUnsafeExport = false;
   const getRowModel = () => {
     const { rows, query } = active();
     return pipeline.read(rows, query.sort, query.pipeline);
@@ -1218,6 +1219,14 @@ export function createGrid<TRow extends object>(
       const rows = getExportRows(
         options.format === 'csv' ? options.scope : undefined,
       );
+      if (
+        options.format === 'csv' &&
+        options.sanitizeFormulas === false &&
+        !warnedAboutUnsafeExport
+      ) {
+        warnedAboutUnsafeExport = true;
+        console.warn('WarGrid spreadsheet formula sanitization is disabled.');
+      }
       const onError = (columnId: string, error: unknown) =>
         events.emit('exportError', { columnId, error });
       const file =

@@ -96,6 +96,11 @@ export type {
   GridExportValueContext,
   GridExportValueMode,
 } from './grid/csv-export.js';
+export type {
+  GridFormulaEscapeStrategy,
+  GridFormulaOptions,
+} from './grid/spreadsheet-formulas.js';
+
 
 export type { JsonDialect, JsonExportOptions } from './grid/json-export.js';
 export {

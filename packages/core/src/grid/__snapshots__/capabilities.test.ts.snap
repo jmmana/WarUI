@@ -316,7 +316,8 @@ export interface GridApi<TRow extends object> {
 }
 /** Creates an isolated instance without a renderer or access to the DOM. */
 export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
-  "csv-export.d.ts": "import type { ColumnDef, GridApi } from './create-grid.js';
+  "csv-export.d.ts": "import { type GridFormulaOptions } from './spreadsheet-formulas.js';
+import type { ColumnDef, GridApi } from './create-grid.js';
 export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
 export type GridExportValueMode = 'raw' | 'formatted';
 export interface GridExportValueContext<TRow extends object> {
@@ -333,7 +334,7 @@ export interface CsvDialect {
     readonly includeBom?: boolean;
     readonly decimalSeparator?: '.' | ',';
 }
-export interface GridExportOptions {
+export interface GridExportOptions extends GridFormulaOptions {
     readonly csv?: CsvDialect;
     readonly download?: boolean;
     readonly valueMode?: GridExportValueMode;
@@ -930,6 +931,13 @@ export interface RendererAdapter {
 }
 /** Writes the default grid cell as literal, direction-isolated text. */
 export declare function renderGridCellText(element: HTMLElement, value: unknown): void;",
+  "spreadsheet-formulas.d.ts": "export type GridFormulaEscapeStrategy = 'prefixQuote' | 'prefixSpace' | 'strip';
+export interface GridFormulaOptions {
+    readonly sanitizeFormulas?: boolean;
+    readonly formulaTriggerChars?: string;
+    readonly formulaEscapeStrategy?: GridFormulaEscapeStrategy;
+}
+export declare function protectSpreadsheetValue(value: unknown, options: GridFormulaOptions): unknown;",
   "state.d.ts": "import type { GridGroupExpansion } from './grouping.js';
 import type { ColumnDef } from './create-grid.js';
 import type { GridPipeline } from './pipeline.js';

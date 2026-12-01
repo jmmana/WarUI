@@ -228,6 +228,19 @@ selected rows hidden by filters and follows the current sort. An empty
 selection emits `export:warning` with code `empty-selection` and exports
 only the header when headers are enabled.
 
+### Spreadsheet formula protection
+
+CSV protects string values that begin with `= + - @`, a tab, or a carriage
+return. It checks after leading whitespace and after export value conversion.
+Actual numbers, including negative numbers, retain their value. Text such as
+`'-5'` is treated as a string and protected.
+
+The default `prefixQuote` strategy adds an apostrophe. `strip` removes the
+trigger prefix, and `prefixSpace` adds a space for spreadsheet environments
+that preserve it. `formulaTriggerChars` replaces the default trigger set.
+Disabling `sanitizeFormulas` allows the spreadsheet to interpret input as
+formulas and emits one console warning per grid.
+
 ### CSV dialect (GRID-A20-F03)
 
 Pass `csv: { delimiter, quoteChar, quoteMode, lineEnding, includeBom,
