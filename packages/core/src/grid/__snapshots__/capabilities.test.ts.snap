@@ -85,6 +85,10 @@ export interface GridOptions<TRow extends object> {
     readonly remoteSource?: RemoteSource<TRow>;
     /** How very large row counts map to scroll height. Defaults to 'scale'. */
     readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
+    /** Fixed block size for aligned remote requests. Enables infinite-scroll blocks. */
+    readonly blockSize?: number;
+    /** Rows added to the scrollable area beyond the loaded rows while the total is unknown. Defaults to blockSize or 100. */
+    readonly infiniteGrowthRows?: number;
     /** How unloaded remote rows look. Defaults to 'skeleton'. */
     readonly placeholderStyle?: PlaceholderStyle;
     /** Supplies the text of a placeholder row from its index and load state. */
@@ -174,6 +178,8 @@ export interface GridApi<TRow extends object> {
     };
     /** Discards cached remote rows and ignores in-flight responses. */
     resetRemote(): void;
+    /** Rows the scroll area covers: the known total, or loaded rows plus the growth zone. */
+    getScrollableRowCount(): number;
     /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
     getQuery(): QueryDescriptor;
     /** Validates and applies a descriptor. Function filters and groupers are replaced. */
@@ -264,7 +270,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
-import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged } from './remote.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
 type LifecycleEvents = {
@@ -319,6 +325,7 @@ export interface GridEventMap extends LifecycleEvents {
     'plugin:unregistered': {
         readonly id: string;
     };
+    endOfDataReached: EndOfDataReached;
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -519,6 +526,8 @@ export interface WindowRequest {
     readonly endIndex: number;
     /** Aborted when the grid is reset or disposed. */
     readonly signal: AbortSignal;
+    /** Cursor returned as nextCursor by the previous block. Absent for the first block. */
+    readonly cursor?: unknown;
 }
 export interface WindowResult<TRow extends object> {
     /** Rows for startIndex, startIndex + 1, and so on. */
@@ -526,12 +535,19 @@ export interface WindowResult<TRow extends object> {
     readonly totalCount?: number;
     /** How to read totalCount. Defaults to 'exact'. 'unknown' ignores totalCount. */
     readonly countKind?: CountKind;
+    /** Marks this block as the last one, which fixes the total count. */
+    readonly isLastBlock?: boolean;
+    /** Cursor to pass in the request of the following block. */
+    readonly nextCursor?: unknown;
 }
 export type CountKind = 'exact' | 'estimate' | 'unknown';
 export interface TotalCountChanged {
     readonly previous: number | undefined;
     readonly next: number;
     readonly kind: CountKind;
+}
+export interface EndOfDataReached {
+    readonly totalCount: number;
 }
 export interface RemoteSource<TRow extends object> {
     fetchWindow(request: WindowRequest): WindowResult<TRow> | PromiseLike<WindowResult<TRow>>;

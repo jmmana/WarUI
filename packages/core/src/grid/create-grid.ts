@@ -115,6 +115,10 @@ export interface GridOptions<TRow extends object> {
   readonly remoteSource?: RemoteSource<TRow>;
   /** How very large row counts map to scroll height. Defaults to 'scale'. */
   readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
+  /** Fixed block size for aligned remote requests. Enables infinite-scroll blocks. */
+  readonly blockSize?: number;
+  /** Rows added to the scrollable area beyond the loaded rows while the total is unknown. Defaults to blockSize or 100. */
+  readonly infiniteGrowthRows?: number;
   /** How unloaded remote rows look. Defaults to 'skeleton'. */
   readonly placeholderStyle?: PlaceholderStyle;
   /** Supplies the text of a placeholder row from its index and load state. */
@@ -226,6 +230,8 @@ export interface GridApi<TRow extends object> {
   ): { height: number; scale: number };
   /** Discards cached remote rows and ignores in-flight responses. */
   resetRemote(): void;
+  /** Rows the scroll area covers: the known total, or loaded rows plus the growth zone. */
+  getScrollableRowCount(): number;
   /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
   getQuery(): QueryDescriptor;
   /** Validates and applies a descriptor. Function filters and groupers are replaced. */
@@ -381,12 +387,30 @@ export function createGrid<TRow extends object>(
     typeof options.placeholderRenderer !== 'function'
   )
     throw new GridConfigError('placeholderRenderer', 'expected a function');
+  if (
+    options.blockSize !== undefined &&
+    (!Number.isSafeInteger(options.blockSize) || options.blockSize < 1)
+  )
+    throw new GridConfigError('blockSize', 'expected a positive safe integer');
+  if (
+    options.infiniteGrowthRows !== undefined &&
+    (!Number.isSafeInteger(options.infiniteGrowthRows) ||
+      options.infiniteGrowthRows < 0)
+  )
+    throw new GridConfigError(
+      'infiniteGrowthRows',
+      'expected a non-negative safe integer',
+    );
   const remote =
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
           loaded: (payload) => events.emit('remoteWindowLoaded', payload),
           failed: (payload) => events.emit('remoteWindowFailed', payload),
           countChanged: (payload) => events.emit('totalCountChanged', payload),
+          ended: (payload) => events.emit('endOfDataReached', payload),
+          ...(options.blockSize !== undefined && {
+            blockSize: options.blockSize,
+          }),
           warn: (message) => {
             if (development) warn(message);
           },
@@ -1115,6 +1139,16 @@ export function createGrid<TRow extends object>(
     resetRemote() {
       active();
       needRemote().reset();
+    },
+    getScrollableRowCount() {
+      active();
+      const source = needRemote();
+      const known = source.total();
+      if (known !== undefined && source.kind() !== 'estimate') return known;
+      return (
+        Math.max(source.loadedEnd(), known ?? 0) +
+        (options.infiniteGrowthRows ?? options.blockSize ?? 100)
+      );
     },
     getQuery() {
       const { query } = active();
