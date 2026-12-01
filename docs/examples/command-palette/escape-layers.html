@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F19 — Layered Escape Behaviour</title>
+  </head>
+  <body>
+    <h1>Layered Escape Behaviour</h1>
+    <p>
+      Expected: in layered mode each Esc peels one layer and the log shows which layer was
+      handled. In close mode the first Esc closes the palette. Escape during IME composition is
+      never handled.
+    </p>
+
+    <fieldset>
+      <legend>escapeBehavior</legend>
+      <label><input type="radio" name="behavior" value="layered" checked /> layered</label>
+      <label><input type="radio" name="behavior" value="close" /> close</label>
+    </fieldset>
+    <label><input type="checkbox" id="clear-tokens" /> clearing removes chips too</label>
+
+    <div id="palette" role="dialog" aria-label="Command palette">
+      <input id="query" value="theme" aria-label="Query" />
+      <span id="chip">scope: docs</span>
+    </div>
+    <button id="reopen" type="button">Reopen palette</button>
+
+    <h2>Layer log</h2>
+    <ol id="log" aria-live="polite"></ol>
+
+    <h2>API</h2>
+    <pre>
+new PaletteEscape({
+  state, escapeBehavior: 'layered' | 'close', clearRemovesTokens,
+  onEscape(payload /* { layer, preventDefault() } */),
+  onDismissSubFocus, onExitMode, onClearQuery /* return false to reject */,
+  onRemoveTokens, onClose,
+});
+escape.handleKeyDown(keyboardEvent);
+    </pre>
+    <p>
+      Layer order: sub-focus, mode, query, tokens, close. Keyboard shortcut table: Esc dismisses
+      the focused chip or suggestion, then leaves the mode, then clears the query, then removes
+      chips, then closes the palette.
+    </p>
+
+    <script type="module">
+      import { PaletteEscape } from '@warlockcode/warui-core';
+
+      const $ = (id) => document.getElementById(id);
+      const log = (message) => {
+        const item = document.createElement('li');
+        item.textContent = message;
+        $('log').append(item);
+      };
+
+      // The config is read on every key press, so the getters follow the controls.
+      const escape = new PaletteEscape({
+        state: () => ({
+          composing: false,
+          subFocus: false,
+          mode: false,
+          query: $('query').value,
+          tokens: $('chip').hidden ? 0 : 1,
+        }),
+        get escapeBehavior() {
+          return document.querySelector('input[name=behavior]:checked').value;
+        },
+        get clearRemovesTokens() {
+          return $('clear-tokens').checked;
+        },
+        onEscape: (payload) => log(`Escape → layer: ${payload.layer}`),
+        onClearQuery: () => {
+          $('query').value = '';
+        },
+        onRemoveTokens: () => {
+          $('chip').hidden = true;
+        },
+        onClose: () => {
+          $('palette').hidden = true;
+          log('palette closed');
+        },
+      });
+
+      $('palette').addEventListener('keydown', (event) => escape.handleKeyDown(event));
+      $('reopen').addEventListener('click', () => {
+        $('palette').hidden = false;
+        $('query').value = 'theme';
+        $('chip').hidden = false;
+        $('query').focus();
+      });
+    </script>
+  </body>
+</html>

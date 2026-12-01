@@ -191,6 +191,29 @@ export {
   type StorageAdapter,
 } from './history-store.js';
 export {
+  PaletteEscape,
+  type PaletteEscapeBehavior,
+  type PaletteEscapeConfig,
+  type PaletteEscapeKeyEvent,
+  type PaletteEscapeLayer,
+  type PaletteEscapePayload,
+  type PaletteEscapeResult,
+  type PaletteEscapeState,
+} from './escape-layers.js';
+export {
+  QueryHistory,
+  type QueryHistoryOptions,
+  type QueryHistoryStorage,
+  type RecallResult,
+} from './query-history.js';
+export {
+  LatestSearch,
+  type LatestSearchContext,
+  type LatestSearchOptions,
+  type LatestSearchSource,
+  type SearchDiscardDetail,
+} from './latest-search.js';
+export {
   SectionComposer,
   pinnedProvider,
   recentsProvider,

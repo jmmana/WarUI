@@ -1,0 +1,179 @@
+=== FILE: packages/core/src/listbox/latest-search.test.ts ===
+import { describe, expect, it, vi } from 'vitest';
+import { LatestSearch, type LatestSearchSource } from './index.js';
+
+function deferred<V>() {
+  let resolve!: (value: V) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<V>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const abortError = () =>
+  Object.assign(new Error('aborted'), { name: 'AbortError' });
+
+function controlled() {
+  const pending = new Map<string, ReturnType<typeof deferred<string[]>>>();
+  const signals: AbortSignal[] = [];
+  const source: LatestSearchSource<string> = (query, { signal }) => {
+    signals.push(signal);
+    const d = deferred<string[]>();
+    pending.set(query, d);
+    return d.promise;
+  };
+  return { source, pending, signals };
+}
+
+describe('LatestSearch', () => {
+  it('never renders an out-of-order response', async () => {
+    const { source, pending } = controlled();
+    const onResults = vi.fn();
+    const onDiscard = vi.fn();
+    const search = new LatestSearch<string>({ source, onResults, onDiscard });
+    const slow = search.search('re');
+    const fast = search.search('rea');
+    pending.get('rea')?.resolve(['rea-result']);
+    await fast;
+    pending.get('re')?.resolve(['re-result']);
+    await slow;
+    expect(search.results).toEqual(['rea-result']);
+    expect(search.query).toBe('rea');
+    expect(onResults).toHaveBeenCalledTimes(1);
+    expect(onResults).toHaveBeenCalledWith(['rea-result'], 'rea');
+    expect(onDiscard).toHaveBeenCalledWith({ query: 're', reason: 'stale' });
+  });
+
+  it('aborts the previous signal when a new search starts', () => {
+    const { source, signals } = controlled();
+    const search = new LatestSearch<string>({ source });
+    void search.search('a');
+    void search.search('ab');
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
+  });
+
+  it('does not report AbortError through onSearchError', async () => {
+    const onSearchError = vi.fn();
+    const onDiscard = vi.fn();
+    const source: LatestSearchSource<string> = (_q, { signal }) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(abortError()));
+      });
+    const search = new LatestSearch<string>({
+      source,
+      onSearchError,
+      onDiscard,
+    });
+    const first = search.search('a');
+    const second = search.search('ab');
+    await first;
+    search.close();
+    await second;
+    expect(onSearchError).not.toHaveBeenCalled();
+    expect(onDiscard).toHaveBeenCalledWith({ query: 'a', reason: 'aborted' });
+    expect(onDiscard).toHaveBeenCalledWith({ query: 'ab', reason: 'aborted' });
+  });
+
+  it('reports a real failure of the latest search but not of a stale one', async () => {
+    const { source, pending } = controlled();
+    const onSearchError = vi.fn();
+    const search = new LatestSearch<string>({ source, onSearchError });
+    const first = search.search('a');
+    const second = search.search('ab');
+    const boom = new Error('boom');
+    pending.get('a')?.reject(new Error('old'));
+    await first;
+    expect(onSearchError).not.toHaveBeenCalled();
+    pending.get('ab')?.reject(boom);
+    await second;
+    expect(onSearchError).toHaveBeenCalledTimes(1);
+    expect(onSearchError).toHaveBeenCalledWith(boom, 'ab');
+    expect(search.loading).toBe(false);
+  });
+
+  it('aborts the in-flight request on close and drops its late response', async () => {
+    const { source, pending, signals } = controlled();
+    const onResults = vi.fn();
+    const search = new LatestSearch<string>({ source, onResults });
+    const run = search.search('a');
+    expect(search.loading).toBe(true);
+    search.close();
+    expect(signals[0]?.aborted).toBe(true);
+    expect(search.loading).toBe(false);
+    pending.get('a')?.resolve(['late']);
+    await run;
+    expect(onResults).not.toHaveBeenCalled();
+    expect(search.results).toEqual([]);
+  });
+
+  it('drops a response even when the source ignores the signal', async () => {
+    const { source, pending } = controlled();
+    const search = new LatestSearch<string>({ source });
+    const first = search.search('a');
+    pending.get('a')?.resolve(['a']);
+    void search.search('ab');
+    await first;
+    expect(search.results).toEqual([]);
+  });
+
+  it('handles a source that returns synchronously', async () => {
+    const onResults = vi.fn();
+    const search = new LatestSearch<string>({
+      source: (q) => [q.toUpperCase()],
+      onResults,
+    });
+    const run = search.search('a');
+    expect(search.results).toEqual(['A']);
+    expect(search.loading).toBe(false);
+    await run;
+    expect(onResults).toHaveBeenCalledWith(['A'], 'a');
+  });
+
+  it('handles a source that throws synchronously', async () => {
+    const onSearchError = vi.fn();
+    const error = new Error('sync');
+    const search = new LatestSearch<string>({
+      source: () => {
+        throw error;
+      },
+      onSearchError,
+    });
+    await search.search('a');
+    expect(onSearchError).toHaveBeenCalledWith(error, 'a');
+    expect(search.loading).toBe(false);
+  });
+
+  it('uses the newest request when the same query is re-entered while pending', async () => {
+    const calls: ReturnType<typeof deferred<string[]>>[] = [];
+    const search = new LatestSearch<string>({
+      source: () => {
+        const d = deferred<string[]>();
+        calls.push(d);
+        return d.promise;
+      },
+    });
+    const first = search.search('q');
+    const second = search.search('q');
+    calls[1]?.resolve(['new']);
+    await second;
+    calls[0]?.resolve(['old']);
+    await first;
+    expect(search.results).toEqual(['new']);
+  });
+
+  it('reports loading changes once, without flicker between superseding searches', async () => {
+    const { source, pending } = controlled();
+    const onLoadingChange = vi.fn();
+    const search = new LatestSearch<string>({ source, onLoadingChange });
+    const first = search.search('a');
+    const second = search.search('ab');
+    pending.get('ab')?.resolve([]);
+    await second;
+    pending.get('a')?.resolve([]);
+    await first;
+    expect(onLoadingChange.mock.calls).toEqual([[true], [false]]);
+  });
+});

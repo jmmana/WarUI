@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F20 — Query History Recall</title>
+  </head>
+  <body>
+    <h1>Query History Recall</h1>
+    <p>
+      Expected: ArrowUp in an empty input recalls previous queries; ArrowUp and ArrowDown then
+      cycle the history. Typing exits recall. With a non-empty query the arrows navigate results
+      as usual. Press Enter to execute a query and record it. A recalled value is announced as
+      the input value; result navigation never changes the input text, history navigation does.
+    </p>
+    <p>
+      Privacy: history stays on this device. It is kept in memory unless you choose localStorage;
+      nothing is sent anywhere.
+    </p>
+
+    <label><input type="checkbox" id="enabled" checked /> history enabled</label>
+    <label>
+      storage
+      <select id="storage">
+        <option value="memory">memory</option>
+        <option value="localStorage">localStorage</option>
+        <option value="none">none</option>
+      </select>
+    </label>
+    <label>historySize <input type="number" id="size" value="5" min="1" max="20" /></label>
+    <button id="clear" type="button">clearHistory()</button>
+
+    <p><input id="query" aria-label="Query" placeholder="Press ArrowUp…" autocomplete="off" /></p>
+    <h2>Stored entries (newest first)</h2>
+    <ol id="entries"></ol>
+
+    <h2>API</h2>
+    <pre>
+const history = new QueryHistory({ enabled, historySize, historyStorage, onHistoryChange, prefixes });
+history.arrowUp(query) / history.arrowDown(query)  // RecallResult | undefined
+history.input(text); history.record(text); history.clearHistory();
+    </pre>
+
+    <script type="module">
+      import { QueryHistory } from '@warlockcode/warui-core';
+
+      const $ = (id) => document.getElementById(id);
+      const SEED = ['deploy staging', 'open settings', '>toggle theme'];
+      let history;
+
+      function render(entries) {
+        $('entries').replaceChildren(
+          ...entries.map((text) => Object.assign(document.createElement('li'), { textContent: text })),
+        );
+      }
+
+      function build() {
+        history = new QueryHistory({
+          enabled: $('enabled').checked,
+          historySize: Number($('size').value),
+          historyStorage: $('storage').value,
+          namespace: 'warui-docs-f20',
+          prefixes: ['>', '@', '#', ':'],
+          onHistoryChange: render,
+        });
+        for (const text of SEED) history.record(text);
+        render(history.entries());
+      }
+
+      $('query').addEventListener('input', (event) => history.input(event.target.value));
+      $('query').addEventListener('keydown', (event) => {
+        const input = event.target;
+        const recalled =
+          event.key === 'ArrowUp'
+            ? history.arrowUp(input.value)
+            : event.key === 'ArrowDown'
+              ? history.arrowDown(input.value)
+              : undefined;
+        if (recalled) {
+          event.preventDefault();
+          input.value = recalled.text;
+        } else if (event.key === 'Enter' && !event.isComposing && input.value) {
+          history.record(input.value);
+          input.value = '';
+        }
+      });
+      for (const id of ['enabled', 'storage', 'size']) $(id).addEventListener('change', build);
+      $('clear').addEventListener('click', () => history.clearHistory());
+      build();
+    </script>
+  </body>
+</html>

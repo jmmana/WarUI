@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F21 — Stale Response Guard and Request Cancellation</title>
+  </head>
+  <body>
+    <h1>Stale Response Guard and Request Cancellation</h1>
+    <p>
+      Expected: the log shows earlier requests aborted or discarded, and the rendered results
+      always match the visible query. Type quickly, for example "re" then "rea". Closing the
+      palette aborts any in-flight request. Only rendered results are announced.
+    </p>
+
+    <label><input type="checkbox" id="random" checked /> randomized latency (100–1500 ms)</label>
+    <label><input type="checkbox" id="honor" checked /> honor AbortSignal in mock</label>
+
+    <p>
+      <input id="query" aria-label="Query" autocomplete="off" />
+      <button id="close" type="button">Close palette (abort)</button>
+      <output id="loading"></output>
+    </p>
+    <h2>Results for <span id="shown"></span></h2>
+    <ul id="results" aria-live="polite"></ul>
+    <h2>Response log</h2>
+    <ol id="log"></ol>
+
+    <h2>API</h2>
+    <pre>
+const search = new LatestSearch({
+  source(query, { signal }) { … },
+  onResults, onSearchError, onLoadingChange, onDiscard,
+});
+search.search(query); search.close();
+    </pre>
+
+    <script type="module">
+      import { LatestSearch } from '@warlockcode/warui-core';
+
+      const $ = (id) => document.getElementById(id);
+      const WORDS = ['react', 'real', 'read', 'readme', 'rebase', 'redo', 'release', 'rename', 'reset'];
+      const log = (message) => {
+        const item = document.createElement('li');
+        item.textContent = message;
+        $('log').append(item);
+      };
+
+      const search = new LatestSearch({
+        source: (query, { signal }) =>
+          new Promise((resolve, reject) => {
+            const delay = $('random').checked ? 100 + Math.random() * 1400 : 300;
+            const timer = setTimeout(() => {
+              log(`response for "${query}" arrived after ${Math.round(delay)} ms`);
+              resolve(WORDS.filter((word) => word.includes(query)));
+            }, delay);
+            if ($('honor').checked) {
+              signal.addEventListener('abort', () => {
+                clearTimeout(timer);
+                log(`request for "${query}" aborted`);
+                reject(new DOMException('Aborted', 'AbortError'));
+              });
+            }
+          }),
+        onResults: (items, query) => {
+          $('shown').textContent = `"${query}"`;
+          $('results').replaceChildren(
+            ...items.map((text) => Object.assign(document.createElement('li'), { textContent: text })),
+          );
+        },
+        onSearchError: (error) => log(`error: ${error}`),
+        onLoadingChange: (loading) => {
+          $('loading').textContent = loading ? 'Loading…' : '';
+        },
+        onDiscard: ({ query, reason }) => log(`discarded "${query}" (${reason})`),
+      });
+
+      $('query').addEventListener('input', (event) => {
+        if (!event.isComposing) search.search(event.target.value);
+      });
+      $('close').addEventListener('click', () => search.close());
+    </script>
+  </body>
+</html>
