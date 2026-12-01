@@ -154,3 +154,110 @@ it('throws after dispose', () => {
   model.dispose();
   expect(() => model.getColumnWidth('a')).toThrow(GridDisposedError);
 });
+
+import { columnAutoScrollDelta } from './column-model.js';
+
+const four = [
+  { id: 'a' },
+  { id: 'b' },
+  { id: 'c' },
+  { id: 'd', movable: false },
+];
+
+it('moves a column through the API and reports from/to indices', () => {
+  const moved = vi.fn();
+  const model = createColumnModel({ columns: four, onColumnMoved: moved });
+  model.moveColumn('c', 0);
+  expect(model.getColumnOrder()).toEqual(['c', 'a', 'b', 'd']);
+  expect(moved).toHaveBeenCalledWith({
+    columnId: 'c',
+    fromIndex: 2,
+    toIndex: 0,
+    source: 'api',
+  });
+  model.moveColumn('c', 0);
+  expect(moved).toHaveBeenCalledTimes(1);
+  model.moveColumn('a', 99);
+  expect(model.getColumnOrder()).toEqual(['c', 'b', 'd', 'a']);
+});
+
+it('rejects API moves of non-movable columns and when suppressed', () => {
+  const model = createColumnModel({ columns: four });
+  expect(() => model.moveColumn('d', 0)).toThrow(GridConfigError);
+  expect(() => model.moveColumn('a', 1.5)).toThrow(GridConfigError);
+  model.setSuppressColumnMove(true);
+  expect(model.isColumnMoveSuppressed()).toBe(true);
+  expect(() => model.moveColumn('a', 1)).toThrow(/cannot be moved/);
+  expect(model.startMove('a')).toBeNull();
+  model.setSuppressColumnMove(false);
+  model.setColumnMovable('d', true);
+  expect(model.isColumnMovable('d')).toBe(true);
+});
+
+it('drag move lands where the drop slot indicates', () => {
+  const moved = vi.fn();
+  const model = createColumnModel({ columns: four, onColumnMoved: moved });
+  const session = model.startMove('a')!;
+  expect(session.setDropSlot(3)).toBe(3);
+  session.end();
+  expect(model.getColumnOrder()).toEqual(['b', 'c', 'a', 'd']);
+  expect(moved).toHaveBeenCalledWith({
+    columnId: 'a',
+    fromIndex: 0,
+    toIndex: 2,
+    source: 'pointer',
+  });
+  const back = model.startMove('a')!;
+  back.setDropSlot(0);
+  back.end();
+  expect(model.getColumnOrder()).toEqual(['a', 'b', 'c', 'd']);
+});
+
+it('drops onto the original position without an event and clamps slots', () => {
+  const moved = vi.fn();
+  const model = createColumnModel({ columns: four, onColumnMoved: moved });
+  const session = model.startMove('b')!;
+  session.setDropSlot(1);
+  session.setDropSlot(2);
+  expect(session.setDropSlot(-5)).toBe(0);
+  expect(session.setDropSlot(Number.NaN)).toBe(0);
+  expect(session.setDropSlot(100)).toBe(4);
+  session.setDropSlot(1);
+  session.end();
+  expect(moved).not.toHaveBeenCalled();
+});
+
+it('cancel leaves the order and emits nothing', () => {
+  const moved = vi.fn();
+  const model = createColumnModel({ columns: four, onColumnMoved: moved });
+  const session = model.startMove('a')!;
+  session.setDropSlot(3);
+  session.cancel();
+  session.end();
+  expect(model.getColumnOrder()).toEqual(['a', 'b', 'c', 'd']);
+  expect(moved).not.toHaveBeenCalled();
+  expect(model.startMove('d')).toBeNull();
+});
+
+it('uses defaultColumnDef.movable and exposes the animation hint', () => {
+  const model = createColumnModel({
+    columns: four,
+    defaultColumnDef: { movable: false },
+    animateColumnMove: false,
+  });
+  expect(model.isColumnMovable('a')).toBe(false);
+  expect(model.isColumnMovable('d')).toBe(false);
+  expect(model.isColumnMoveAnimated()).toBe(false);
+  model.setAnimateColumnMove(true);
+  expect(model.isColumnMoveAnimated()).toBe(true);
+});
+
+it('computes auto-scroll steps within 40px of the viewport edges', () => {
+  expect(columnAutoScrollDelta(500, 0, 1000)).toBe(0);
+  expect(columnAutoScrollDelta(40, 0, 1000)).toBe(0);
+  expect(columnAutoScrollDelta(39, 0, 1000)).toBeLessThan(0);
+  expect(columnAutoScrollDelta(0, 0, 1000)).toBe(-20);
+  expect(columnAutoScrollDelta(961, 0, 1000)).toBeGreaterThan(0);
+  expect(columnAutoScrollDelta(1000, 0, 1000)).toBe(20);
+  expect(columnAutoScrollDelta(-100, 0, 1000)).toBe(-20);
+});

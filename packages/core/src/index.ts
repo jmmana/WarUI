@@ -226,9 +226,12 @@ export {
   type RowVirtualizerOptions,
 } from './grid/row-virtualization.js';
 export {
+  columnAutoScrollDelta,
   createColumnModel,
   type ColumnChangeSource,
   type ColumnModel,
+  type ColumnMovedEvent,
+  type ColumnMoveSession,
   type ColumnModelColumn,
   type ColumnModelDefaults,
   type ColumnModelOptions,
