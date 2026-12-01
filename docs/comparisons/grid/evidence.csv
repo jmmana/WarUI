@@ -1,0 +1,2 @@
+feature_id,vendor,status,edition,source_url,checked_on,note
+GRID-A18-F13,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo/docs/Topics/Grid/CustomCells/Sparklines,2026-12-01,Sparklines via CellMaker; carried over from #1880
