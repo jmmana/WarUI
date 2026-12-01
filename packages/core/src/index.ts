@@ -559,3 +559,4 @@ export {
   type FormattedColumnsOptions,
   type FormatterParams,
 } from './grid/formatters.js';
+export { escapeHtml } from './grid/safe-render.js';

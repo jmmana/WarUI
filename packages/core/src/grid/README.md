@@ -1399,6 +1399,7 @@ Non-selectable rows inside a range stay unselected. Switching to mode `none`
 clears the anchor. Renderers pass `shiftKey` in the click modifiers, announce
 the resulting count in a polite status region, and prevent text selection on
 Shift mousedown.
+
 ## Keyboard range selection (GRID-A12-F02)
 
 `createKeyboardRangeSelection(api, { rangeSelection: { keyboard }, keymap:
@@ -1422,3 +1423,18 @@ Remap an action with `keymap.extendSelection`, for example `{ jumpDown:
 ['Shift+Mod+J'] }`, which replaces that action's defaults. `getShortcuts()`
 lists actions for a help dialog. `onAnnounce` receives a debounced polite
 message such as "B2 to B40, 39 rows selected".
+
+## Safe rendering by default (GRID-A07-F26)
+
+Every built-in renderer, formatter result and tooltip is written with
+`textContent` or the `title` property. Nothing in the default configuration
+writes data through `innerHTML`, so payloads such as `<img onerror>` display
+literally. This also works under Trusted Types enforcement
+(`require-trusted-types-for 'script'`), because no sink that needs a trusted
+value is used. Formatter return values are inserted as text, objects use JSON
+without calling `toString`, and bidi override characters are isolated at the
+cell boundary. `escapeHtml(value)` is exported for the rare case where you
+build markup yourself. A test renders a corpus of more than 100 payloads through
+the text, number and date column types, the default cell renderer and the
+generic cell writer. Do not use raw HTML bindings in framework templates for
+cell data.
