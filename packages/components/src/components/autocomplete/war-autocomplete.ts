@@ -10,6 +10,8 @@ import {
   ActiveTracker,
   OptionModel,
   SearchEngine,
+  AsyncSource,
+  type DataSourceFn,
   ValueModel,
   type OptionItem,
   type SearchStrategy,
@@ -41,6 +43,9 @@ let nextId = 0;
  * @attr {boolean} ignore-diacritics - Match "cafe" with "café".
  * @attr {boolean} auto-highlight - Highlight the first option when the list opens.
  * @attr {string} no-results-text - Text shown when nothing matches.
+ * @attr {number} debounce - Milliseconds to wait after typing before calling `dataSource`.
+ * @attr {string} loading-text - Text shown while `dataSource` is loading.
+ * @attr {string} error-text - Text shown when `dataSource` fails.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
  * @fires {CustomEvent<{text: string, reason: string}>} war-input - The text changed.
  * @fires {CustomEvent<void>} war-open - The list opened.
@@ -78,6 +83,10 @@ export class WarAutocomplete extends WarElement {
     ignoreDiacritics: { type: Boolean, attribute: 'ignore-diacritics' },
     autoHighlight: { type: Boolean, attribute: 'auto-highlight' },
     noResultsText: { attribute: 'no-results-text' },
+    dataSource: { attribute: false },
+    debounce: { type: Number },
+    loadingText: { attribute: 'loading-text' },
+    errorText: { attribute: 'error-text' },
     open: { state: true },
     tick: { state: true },
   };
@@ -189,6 +198,11 @@ export class WarAutocomplete extends WarElement {
   declare ignoreDiacritics: boolean;
   declare autoHighlight: boolean;
   declare noResultsText: string;
+  /** Function that loads options for the typed text. When set, `options` is ignored. */
+  declare dataSource: DataSourceFn<unknown> | undefined;
+  declare debounce: number;
+  declare loadingText: string;
+  declare errorText: string;
   declare private open: boolean;
   declare private tick: number;
 
@@ -205,6 +219,9 @@ export class WarAutocomplete extends WarElement {
   });
   private typed = false;
   private announcement = '';
+  private source: AsyncSource<unknown> | undefined;
+  private unsubscribeSource: (() => void) | undefined;
+  private sourceItems: readonly unknown[] | undefined;
   private syncingValue = false;
   private readonly model: ValueModel<unknown>;
 
@@ -225,6 +242,10 @@ export class WarAutocomplete extends WarElement {
     this.ignoreDiacritics = false;
     this.autoHighlight = false;
     this.noResultsText = 'No results';
+    this.dataSource = undefined;
+    this.debounce = 250;
+    this.loadingText = 'Loading…';
+    this.errorText = 'Could not load results';
     this.open = false;
     this.tick = 0;
     this.model = new ValueModel<unknown>({
@@ -332,22 +353,68 @@ export class WarAutocomplete extends WarElement {
     this.emit('change', { value, reason: detail.reason });
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.dataSource && !this.source) this.setupSource();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.teardownSource();
+  }
+
+  private setupSource(): void {
+    this.teardownSource();
+    if (!this.dataSource) return;
+    const source = new AsyncSource<unknown>({
+      dataSource: this.dataSource,
+      debounceMs: this.debounce,
+      minLength: this.minLength,
+    });
+    this.source = source;
+    this.unsubscribeSource = source.subscribe(() => this.requestUpdate());
+  }
+
+  private teardownSource(): void {
+    this.unsubscribeSource?.();
+    this.unsubscribeSource = undefined;
+    this.source?.dispose();
+    this.source = undefined;
+    this.sourceItems = undefined;
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (
+      changed.has('dataSource') ||
+      changed.has('debounce') ||
+      changed.has('minLength')
+    ) {
+      if (this.dataSource) this.setupSource();
+      else this.teardownSource();
+    }
+    const asyncItems = this.source?.results;
+    const asyncChanged =
+      this.source !== undefined && asyncItems !== this.sourceItems;
+    if (asyncChanged) this.sourceItems = asyncItems;
     const rebuild =
+      asyncChanged ||
       changed.has('options') ||
       changed.has('textField') ||
       changed.has('valueField') ||
       changed.has('descriptionField') ||
       changed.has('disabledField');
     if (rebuild) {
-      this.optionModel = new OptionModel<unknown>(this.options, {
-        ...(this.textField ? { textField: this.textField } : {}),
-        ...(this.valueField ? { valueField: this.valueField } : {}),
-        ...(this.descriptionField
-          ? { descriptionField: this.descriptionField }
-          : {}),
-        ...(this.disabledField ? { disabledField: this.disabledField } : {}),
-      });
+      this.optionModel = new OptionModel<unknown>(
+        this.source ? (asyncItems ?? []) : this.options,
+        {
+          ...(this.textField ? { textField: this.textField } : {}),
+          ...(this.valueField ? { valueField: this.valueField } : {}),
+          ...(this.descriptionField
+            ? { descriptionField: this.descriptionField }
+            : {}),
+          ...(this.disabledField ? { disabledField: this.disabledField } : {}),
+        },
+      );
       this.engine = new SearchEngine<unknown>(this.optionModel);
     }
     if (
@@ -394,10 +461,15 @@ export class WarAutocomplete extends WarElement {
     ) {
       this.tracker.setActiveIndex(0);
     }
+    const asyncState = this.source?.state;
     this.announcement = this.open
-      ? this.results.length === 0
-        ? this.noResultsText
-        : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
+      ? asyncState === 'loading'
+        ? this.loadingText
+        : asyncState === 'error'
+          ? this.errorText
+          : this.results.length === 0
+            ? this.noResultsText
+            : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
       : '';
   }
 
@@ -411,6 +483,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   private computeResults(): readonly OptionItem<unknown>[] {
+    if (this.source) return this.optionModel.options;
     const query = this.typed ? this.model.inputValue : '';
     return this.engine.search(query).hits.map((h) => h.option);
   }
@@ -451,6 +524,7 @@ export class WarAutocomplete extends WarElement {
     const text = (event.target as HTMLInputElement).value;
     this.typed = true;
     this.model.input(text);
+    this.source?.input(text);
     this.results = this.computeResults();
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(
@@ -600,9 +674,19 @@ export class WarAutocomplete extends WarElement {
         >
           ${
             results.length === 0
-              ? html`<div part="empty" role="presentation">
-                  ${this.noResultsText}
-                </div>`
+              ? this.source?.state === 'loading'
+                ? html`<div part="empty loading" role="presentation">
+                    ${this.loadingText}
+                  </div>`
+                : this.source?.state === 'error'
+                  ? html`<div part="empty error" role="presentation">
+                      ${this.errorText}
+                    </div>`
+                  : this.source && this.source.state !== 'empty'
+                    ? nothing
+                    : html`<div part="empty" role="presentation">
+                        ${this.noResultsText}
+                      </div>`
               : results.map((option) => {
                   const isActive = active?.id === option.id;
                   return html`<div
