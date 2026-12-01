@@ -30,6 +30,7 @@ import {
 } from './lifecycle.js';
 
 import { VERSION } from '../version.js';
+import { checkFieldPath, resolveFieldPath } from './field-path.js';
 import {
   createRemote,
   virtualHeight,
@@ -99,11 +100,15 @@ import {
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
   readonly width?: number;
-  readonly field?: Extract<keyof TRow, string>;
+  /** A top-level key or a dot path such as `address.city` rooted at a key. */
+  readonly field?:
+    Extract<keyof TRow, string> | `${Extract<keyof TRow, string>}.${string}`;
   readonly valueGetter?: (row: TRow) => unknown;
 }
 
 export interface GridOptions<TRow extends object> {
+  /** Treat dots in `field` as literal key characters. Defaults to false. */
+  readonly suppressFieldDotNotation?: boolean;
   readonly rows: readonly TRow[];
   readonly columns: readonly ColumnDef<TRow>[];
   /** Reject fields absent from all supplied rows. Defaults to false. */
@@ -299,6 +304,12 @@ export function createGrid<TRow extends object>(
   const columnLookup = new Map<string, ColumnDef<TRow>>();
   const warn =
     options.onWarning ?? ((message: string) => console.warn(message));
+  if (
+    options.suppressFieldDotNotation !== undefined &&
+    typeof options.suppressFieldDotNotation !== 'boolean'
+  )
+    throw new GridConfigError('suppressFieldDotNotation', 'expected a boolean');
+  const suppressDots = options.suppressFieldDotNotation === true;
   const columns = freeze(
     options.columns.map((column, index) => {
       const path = `columns[${index}]`;
@@ -325,7 +336,10 @@ export function createGrid<TRow extends object>(
             'expected a non-empty string',
           );
         }
-        if (rows.length && !rows.some((row) => field in row)) {
+        const problem = checkFieldPath(field, suppressDots);
+        if (problem) throw new GridConfigError(`${path}.field`, problem);
+        const root = suppressDots ? field : (field.split('.')[0] ?? field);
+        if (rows.length && !rows.some((row) => root in row)) {
           const error = new GridConfigError(
             `${path}.field`,
             `unknown field "${field}"`,
@@ -526,7 +540,9 @@ export function createGrid<TRow extends object>(
     if (!column)
       throw new GridConfigError('columnId', `unknown column "${columnId}"`);
     if (column.valueGetter) return column.valueGetter(row);
-    return column.field === undefined ? undefined : row[column.field];
+    return column.field === undefined
+      ? undefined
+      : resolveFieldPath(row, column.field, suppressDots);
   };
 
   const pipeline = createPipeline<TRow>(

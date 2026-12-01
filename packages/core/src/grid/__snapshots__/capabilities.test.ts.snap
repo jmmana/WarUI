@@ -69,10 +69,13 @@ import { type WarQueryAst } from './query-ast.js';
 export interface ColumnDef<TRow extends object> {
     readonly id: string;
     readonly width?: number;
-    readonly field?: Extract<keyof TRow, string>;
+    /** A top-level key or a dot path such as \`address.city\` rooted at a key. */
+    readonly field?: Extract<keyof TRow, string> | \`\${Extract<keyof TRow, string>}.\${string}\`;
     readonly valueGetter?: (row: TRow) => unknown;
 }
 export interface GridOptions<TRow extends object> {
+    /** Treat dots in \`field\` as literal key characters. Defaults to false. */
+    readonly suppressFieldDotNotation?: boolean;
     readonly rows: readonly TRow[];
     readonly columns: readonly ColumnDef<TRow>[];
     /** Reject fields absent from all supplied rows. Defaults to false. */
@@ -348,6 +351,12 @@ export interface ListenerOptions {
 }
 export type GridListener<K extends keyof GridEventMap> = (event: GridEventMap[K]) => void;
 export {};",
+  "field-path.d.ts": "/**
+ * Reads a nested value. \`a.b.c\` resolves to \`source.a.b.c\`. A null, undefined
+ * or primitive intermediate yields undefined. Numeric segments index arrays.
+ * With \`suppress\` the whole string is one key. The source is never mutated.
+ */
+export declare function resolveFieldPath(source: unknown, field: string, suppress?: boolean): unknown;",
   "identity.d.ts": "export interface RowNode<TRow extends object> {
     readonly id: string;
     readonly index: number;
