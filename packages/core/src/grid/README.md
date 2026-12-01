@@ -1897,6 +1897,20 @@ and placeholders look like `{page}`.
 grid root in sync so screen readers use the right pronunciation. ARIA labels
 use the same catalog. `setRawKeys(true)` shows keys for translators.
 
+## Catalog fallback chain (GRID-A24-F02)
+
+Lookup walks `getResolvedLocaleChain()`: the exact tag, then the tag with
+subtags removed one at a time (`zh-Hant-TW`, `zh-Hant`, `zh`), then each of
+`fallbackLocales` expanded the same way, then `en`. The list is
+de-duplicated. A key whose value is an empty string is an intentional value.
+
+`onMissingTranslation({ key, locale, chain })` runs at most once per key and
+locale when a key is found nowhere, or only in the implicit English fallback.
+With `strictTranslations` such keys render as `⟦key⟧`; strict mode never
+throws and hook errors are logged. `getStringLang(key)` returns the tag of the
+catalog when its language differs from the active one, for a `lang` attribute
+on that element.
+
 ## Expandable row detail template (GRID-A17-F11)
 
 `createRowDetail(api, { detailRowRenderer, detailRowTemplate,

@@ -769,4 +769,5 @@ export {
   type GridLocaleOptions,
   type GridMessageCatalog,
   type LocaleChanged,
+  type MissingTranslation,
 } from './grid/locale.js';
