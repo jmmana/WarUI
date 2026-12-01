@@ -14,6 +14,9 @@ export interface KanbanColumn {
   readonly id: string;
   readonly title: string;
   readonly flex?: number;
+  readonly width?: number;
+  readonly minWidth?: number;
+  readonly maxWidth?: number;
 }
 
 export interface KanbanCard {
@@ -53,6 +56,9 @@ export class WarKanban extends WarElement {
     columnWidth: { type: Number, attribute: 'column-width' },
     columnWidthMode: { attribute: 'column-width-mode' },
     cardTemplate: { attribute: false },
+    columnMinWidth: { type: Number, attribute: 'column-min-width' },
+    columnMaxWidth: { type: Number, attribute: 'column-max-width' },
+    boardAlign: { attribute: 'board-align' },
   };
 
   static override styles: CSSResultGroup = [
@@ -67,24 +73,20 @@ export class WarKanban extends WarElement {
         overflow-x: auto;
         padding: 4px;
       }
-      .war-kanban.fluid {
-        display: grid;
-      }
       .war-kanban-column {
         min-inline-size: 0;
-        padding: 0.75rem;
-        border: 1px solid var(--war-color-outline, currentColor);
+        box-shadow: inset 0 0 0 1px var(--war-color-outline, currentColor);
         border-radius: 0.5rem;
         overflow-wrap: anywhere;
       }
       .war-kanban-column-header {
-        margin: 0;
+        margin: 0.75rem 0.75rem 0;
         font-size: 1rem;
       }
       .war-kanban-cards {
         display: grid;
         gap: 0.5rem;
-        margin: 0.5rem 0 0;
+        margin: 0.5rem 0.75rem 0.75rem;
         padding-inline-start: 1.25rem;
       }
     `,
@@ -96,6 +98,9 @@ export class WarKanban extends WarElement {
   declare boardLabel: string;
   declare columnWidth: number;
   declare columnWidthMode: KanbanWidthMode;
+  declare columnMinWidth: number | undefined;
+  declare columnMaxWidth: number | undefined;
+  declare boardAlign: 'start' | 'center' | 'end';
   declare cardTemplate: ((card: KanbanCard) => TemplateResult) | undefined;
 
   constructor() {
@@ -106,6 +111,7 @@ export class WarKanban extends WarElement {
     this.boardLabel = 'Kanban board';
     this.columnWidth = defaultWidth;
     this.columnWidthMode = 'fixed';
+    this.boardAlign = 'start';
   }
 
   refresh(): void {
@@ -159,16 +165,14 @@ export class WarKanban extends WarElement {
     }
 
     const fluid = this.columnWidthMode === 'fluid';
-    const gridTemplateColumns = fluid
-      ? Array.from(
-          columns.values(),
-          ({ column }) => `minmax(0, ${positiveNumber(column.flex, 1)}fr)`,
-        ).join(' ')
-      : undefined;
+    const justifyContent =
+      fluid && this.boardAlign !== 'start'
+        ? `safe ${this.boardAlign}`
+        : undefined;
     return html`
       <div
-        class=${fluid ? 'war-kanban fluid' : 'war-kanban'}
-        style=${styleMap({ gridTemplateColumns })}
+        class="war-kanban"
+        style=${styleMap({ justifyContent })}
         part="board"
         role="region"
         aria-label=${this.boardLabel}
@@ -179,9 +183,25 @@ export class WarKanban extends WarElement {
           (group) => group.column.id,
           ({ column, cards }, index) => {
             const headingId = `column-heading-${index}`;
-            const flex = fluid
-              ? undefined
-              : `0 0 ${positiveNumber(this.columnWidth, defaultWidth)}px`;
+            const override = fluid ? positiveNumber(column.width, 0) : 0;
+            const min = positiveNumber(
+              column.minWidth,
+              positiveNumber(this.columnMinWidth, 0),
+            );
+            const max = positiveNumber(
+              column.maxWidth,
+              positiveNumber(this.columnMaxWidth, Infinity),
+            );
+            const constrained = fluid && !override;
+            if (constrained && min > max && WarKanban.development) {
+              console.warn(
+                'WarKanban: minimum width exceeds maximum width',
+                column.id,
+              );
+            }
+            const flex = constrained
+              ? `${positiveNumber(column.flex, 1)} 1 0px`
+              : `0 0 ${override || positiveNumber(this.columnWidth, defaultWidth)}px`;
             return html`
               <section
                 class="war-kanban-column"
@@ -189,7 +209,14 @@ export class WarKanban extends WarElement {
                 role="group"
                 aria-labelledby=${headingId}
                 tabindex=${index === 0 ? '0' : '-1'}
-                style=${styleMap({ flex })}
+                style=${styleMap({
+                  flex,
+                  minInlineSize: constrained && min ? `${min}px` : undefined,
+                  maxInlineSize:
+                    constrained && Number.isFinite(max)
+                      ? `${Math.max(min, max)}px`
+                      : undefined,
+                })}
               >
                 <h2
                   class="war-kanban-column-header"

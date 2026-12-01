@@ -71,3 +71,34 @@ test('distributes fluid width by column weight and switches to fixed width', asy
   await page.getByLabel('Width mode').selectOption('fixed');
   await expect.poll(async () => (await first.boundingBox())?.width).toBe(272);
 });
+
+test('applies fluid bounds as the viewport changes', async ({ page }) => {
+  await page.goto('/components/kanban/KANB-A01-F04/');
+  const column = page.getByRole('group', { name: 'To Do' });
+  const width = async () => (await column.boundingBox())?.width;
+  await page.getByLabel('Panel width (px)').fill('320');
+  await expect.poll(width).toBe(200);
+  await page.getByLabel('Maximum width').fill('210');
+  await page.getByLabel('Panel width (px)').fill('780');
+  await expect.poll(width).toBe(210);
+  await page.getByLabel('Minimum width').fill('225');
+  await expect.poll(width).toBe(225);
+  await page.getByLabel('Show computed widths').check();
+  await expect(
+    page.getByRole('status', { name: 'Computed widths' }),
+  ).toContainText('225 px');
+});
+
+test('preserves fixed overrides while resizing the fluid columns', async ({
+  page,
+}) => {
+  await page.goto('/components/kanban/KANB-A01-F05/');
+  const ideas = page.getByRole('group', { name: 'Ideas' });
+  const done = page.getByRole('group', { name: 'Done' });
+  await expect.poll(async () => (await ideas.boundingBox())?.width).toBe(180);
+  await page.getByLabel('Panel width (px)').fill('420');
+  await expect.poll(async () => (await ideas.boundingBox())?.width).toBe(180);
+  await expect.poll(async () => (await done.boundingBox())?.width).toBe(320);
+  await page.getByLabel('Ideas width or weight').fill('150');
+  await expect.poll(async () => (await ideas.boundingBox())?.width).toBe(150);
+});

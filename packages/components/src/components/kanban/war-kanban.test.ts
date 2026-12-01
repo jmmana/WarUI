@@ -68,3 +68,31 @@ it('falls back to 272 pixels for invalid fixed widths and reports width changes'
   expect(column?.style.flexBasis).toBe('272px');
   expect(changes).toEqual([{ reason: 'columnWidth', value: -100 }]);
 });
+
+it('resolves fluid width conflicts and honors per-column bounds and fixed overrides', async () => {
+  WarKanban.development = true;
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const board = new WarKanban();
+  board.columnWidthMode = 'fluid';
+  board.columnMinWidth = 120;
+  board.columnMaxWidth = 250;
+  board.columns = [
+    { id: 'todo', title: 'To Do', minWidth: 300 },
+    { id: 'review', title: 'Review', maxWidth: 180 },
+    { id: 'done', title: 'Done', width: 90 },
+  ];
+  document.body.append(board);
+  await board.updateComplete;
+  const columns =
+    board.shadowRoot?.querySelectorAll<HTMLElement>('[role=group]');
+  expect(columns?.[0]?.style.minInlineSize).toBe('300px');
+  expect(columns?.[0]?.style.maxInlineSize).toBe('300px');
+  expect(columns?.[1]?.style.minInlineSize).toBe('120px');
+  expect(columns?.[1]?.style.maxInlineSize).toBe('180px');
+  expect(columns?.[2]?.style.flexBasis).toBe('90px');
+  expect(columns?.[2]?.style.minInlineSize).toBe('');
+  expect(warn).toHaveBeenCalledWith(
+    'WarKanban: minimum width exceeds maximum width',
+    'todo',
+  );
+});
