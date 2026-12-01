@@ -1,6 +1,8 @@
+import { aggregateGroup, type GridAggregator } from './aggregation.js';
 import {
   createGroupReader,
   hasGroupPath,
+  findGroup,
   sameGroupPath,
   type GridGroupPath,
   type GridGroupExpansion,
@@ -133,6 +135,7 @@ export interface ColumnDef<TRow extends object> {
   readonly exportHeader?: string;
   readonly width?: number;
   readonly groupable?: boolean;
+  readonly aggregate?: GridAggregator;
   /** A top-level key or a dot path such as `address.city` rooted at a key. */
   readonly field?:
     Extract<keyof TRow, string> | `${Extract<keyof TRow, string>}.${string}`;
@@ -253,6 +256,7 @@ export interface GridApi<TRow extends object> {
   getGroupBy(): readonly string[];
   setGroupBy(columns: readonly string[]): void;
   getGroupedRows(): readonly GridRowGroup<TRow>[];
+  getGroupAggregate(path: GridGroupPath, columnId: string): number | undefined;
   expandGroup(path: GridGroupPath): void;
   collapseGroup(path: GridGroupPath): void;
   isGroupExpanded(path: GridGroupPath): boolean;
@@ -524,6 +528,8 @@ export function createGrid<TRow extends object>(
     showChildCount: options.grouping?.showChildCount ?? true,
     indentPerLevel: options.grouping?.indentPerLevel ?? 16,
     defaultExpanded: options.grouping?.defaultExpanded ?? false,
+    aggregateOnlyVisibleLevels:
+      options.grouping?.aggregateOnlyVisibleLevels ?? false,
     ...(options.grouping?.panel && {
       panel: Object.freeze({ ...options.grouping.panel }),
     }),
@@ -1228,6 +1234,22 @@ export function createGrid<TRow extends object>(
       });
     },
     getGroupedRows,
+    getGroupAggregate(path, columnId) {
+      const snapshot = active();
+      const aggregate = columnLookup.get(columnId)?.aggregate;
+      if (!aggregate) return undefined;
+      const group = findGroup(getGroupedRows(), path);
+      if (!group) return undefined;
+      if (grouping.aggregateOnlyVisibleLevels) {
+        const overrides = snapshot.query.groupExpansion ?? [];
+        for (let depth = 1; depth < path.length; depth++) {
+          if (!expandedAt(path.slice(0, depth), overrides)) return undefined;
+        }
+      }
+      return aggregateGroup(group.rows, aggregate, (row) =>
+        getCellValue(row, columnId),
+      );
+    },
     expandGroup: (path) => changeGroupExpansion(path, true),
     collapseGroup: (path) => changeGroupExpansion(path, false),
     isGroupExpanded: (path) =>

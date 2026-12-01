@@ -1051,6 +1051,14 @@ expanded levels. A group path contains its ordered grouping keys.
 `collapseGroup(path)` closes the specified group. Missing paths are ignored.
 Subscribe to `groupExpandedChanged` for committed expansion changes.
 
+Set a column's `aggregate` to `sum`, `avg`, `min`, `max` or `count`
+and read results with `getGroupAggregate(path, columnId)`. Numeric
+aggregators accept finite numbers only and return `undefined` when none
+exist. Count includes every leaf. Sums use compensated IEEE-754 arithmetic
+and a scaled fallback on overflow. Parent averages use their own numeric
+leaf count. With `aggregateOnlyVisibleLevels`, a group hidden under a
+collapsed ancestor returns `undefined` without changing ancestor totals.
+
 ## Validating imported rows (GRID-A20-F19)
 
 `validateImport` maps and coerces CSV values, checks required fields, numeric
@@ -1105,6 +1113,7 @@ recompute every value. A getter that throws is isolated: the value is
 `aria-invalid` and an accessible description on such cells. A Promise result is
 not supported and raises a development warning. A circular `getValue`
 reference is reported and resolves to `undefined`.
+
 ## Operator allowlist
 
 `createOperatorPolicy({ fields, typeOperatorDefaults, fieldOperators })` limits

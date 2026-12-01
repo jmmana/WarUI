@@ -444,3 +444,5 @@ export {
   type ValueGetterOptions,
   type ValueGetters,
 } from './grid/value-getters.js';
+
+export type { GridAggregator } from './grid/aggregation.js';
