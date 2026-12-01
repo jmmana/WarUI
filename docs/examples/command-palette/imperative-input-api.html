@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F25 — Imperative Input API</title>
+  </head>
+  <body>
+    <h1>Imperative Input API</h1>
+
+    <div role="toolbar" aria-label="Input API">
+      <button id="focus" type="button">focus()</button>
+      <button id="select" type="button">select()</button>
+      <button id="clear" type="button">clear()</button>
+      <button id="set-query" type="button">setQuery('hello')</button>
+      <button id="open-symbols" type="button">open({ mode: '@' })</button>
+      <label>
+        <input id="controlled" type="checkbox" />
+        Controlled mode
+      </label>
+    </div>
+
+    <h2>Shortcuts</h2>
+    <ul>
+      <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> opens the palette in '@' symbol mode</li>
+    </ul>
+
+    <div id="palette" role="dialog" aria-label="Command palette">
+      <output id="mode" aria-label="Mode">mode: none</output>
+      <input id="query" type="search" aria-label="Search commands" value="" />
+    </div>
+
+    <p>getQuery(): <output id="current"></output></p>
+
+    <h2>onQueryChange log</h2>
+    <ol id="log" aria-live="off"></ol>
+
+    <script type="module">
+      import { SearchInputApi } from '@warlockcode/warui-core';
+
+      const palette = document.getElementById('palette');
+      const query = document.getElementById('query');
+      const modeOutput = document.getElementById('mode');
+      const current = document.getElementById('current');
+      const log = document.getElementById('log');
+      const toggle = document.getElementById('controlled');
+      let api;
+
+      function refresh() {
+        current.textContent = JSON.stringify(api.getQuery());
+        modeOutput.textContent = `mode: ${api.mode ?? 'none'}`;
+      }
+
+      function build() {
+        api?.dispose();
+        const controlled = toggle.checked;
+        query.value = '';
+        api = new SearchInputApi({
+          getInput: () => query,
+          // Passing `value` and `mode` makes the API controlled: it never mutates them.
+          ...(controlled ? { value: '', mode: null } : {}),
+          onOpen: () => {
+            palette.hidden = false;
+          },
+          onQueryChange: (value, detail) => {
+            const item = document.createElement('li');
+            item.textContent =
+              `onQueryChange(${JSON.stringify(value)}) reason=${detail.reason} ` +
+              `mode=${detail.mode ?? 'none'}` +
+              (controlled ? ' — controlled: value not changed' : '');
+            log.prepend(item);
+            queueMicrotask(refresh);
+          },
+          onSearch: (value, mode) => {
+            // Apply the host's debounce and minimum-length rules here.
+            console.info('search', value, mode);
+          },
+        });
+        refresh();
+      }
+
+      toggle.addEventListener('change', build);
+      query.addEventListener('input', refresh);
+      document.getElementById('focus').addEventListener('click', () => api.focus());
+      document.getElementById('select').addEventListener('click', () => api.select());
+      document.getElementById('clear').addEventListener('click', () => api.clear());
+      document
+        .getElementById('set-query')
+        .addEventListener('click', () => api.setQuery('hello'));
+      document
+        .getElementById('open-symbols')
+        .addEventListener('click', () => api.open({ mode: '@' }));
+
+      document.addEventListener('keydown', (event) => {
+        if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'o') {
+          event.preventDefault();
+          api.open({ mode: '@' });
+        }
+      });
+
+      build();
+    </script>
+  </body>
+</html>
