@@ -854,6 +854,28 @@ nested path resolve to `undefined`. Numeric keys work. Escape a literal dot as
 `headers` carry the accessible `label`: the `header` text, else `ariaLabel`, else
 the id. An empty `header` without `ariaLabel` warns in development mode.
 
+## Column resizing
+
+`createColumnModel({ columns, defaultColumnDef, minWidth })` is the headless
+column model. Each column takes `id`, `width` (default 120) and `resizable`
+(default from `defaultColumnDef`, then false). `getColumnWidth(id)` reads the
+current width and `setColumnResizable(id, boolean)` toggles resizing.
+
+`startResize(id)` begins a pointer drag and returns a session, or `null` when
+the column is not resizable (render no handle in that case). Call
+`session.update(deltaX)` with the pointer movement since the drag started,
+then `session.end()` on release or `session.cancel()` to restore the old
+width. Widths never go below `minWidth` (default 20). Header and body cells
+should read the same `getColumnWidth` value so they stay identical.
+
+Events: `columnResizeStart` `{ columnId, width, source }`, `columnResizing`
+on each change and `columnResized` on release, both with `{ columnId,
+oldWidth, newWidth, source: 'pointer', finished }`. `columnResized` fires
+only when the width changed. Make the handle at least 6px wide (larger for
+`pointerType === 'touch'`), keep it out of the tab order, set
+`user-select: none` during the drag and announce the final width in a polite
+live region.
+
 ## Field allowlist
 
 `createQuerySchema({ fields, ignoreCase? })` declares the only fields a query

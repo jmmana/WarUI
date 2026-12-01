@@ -215,6 +215,17 @@ export {
   type RowVirtualizer,
   type RowVirtualizerOptions,
 } from './grid/row-virtualization.js';
+export {
+  createColumnModel,
+  type ColumnChangeSource,
+  type ColumnModel,
+  type ColumnModelColumn,
+  type ColumnModelDefaults,
+  type ColumnModelOptions,
+  type ColumnResizeEvent,
+  type ColumnResizeSession,
+  type ColumnResizeStartEvent,
+} from './grid/column-model.js';
 export { resolveFieldPath } from './grid/field-path.js';
 export {
   createImmutableData,
