@@ -1,4 +1,5 @@
 import { getPath } from './options.js';
+import type { TreeStateContext } from './tree-templates.js';
 
 export interface TreeNode<T> {
   /** Stable id built from the child indices, for example `0/2/1`. */
@@ -16,6 +17,15 @@ export interface TreeNode<T> {
 
 export type SelectableLevels = 'leaf' | 'all' | readonly number[];
 
+/** What a lazy node does when its load returns no children. */
+export type EmptyChildrenBehavior = 'become-leaf' | 'show-empty-row';
+
+/** `idle`: lazy and not loaded yet. `empty`: loaded with zero children. */
+export type NodeLoadState = 'idle' | 'loading' | 'loaded' | 'empty' | 'error';
+
+const GENERIC_LOAD_ERROR = "Couldn't load contents";
+const DEFAULT_EMPTY_TEXT = 'No items';
+
 export interface TreeConfig<T> {
   /** Field path or function giving the children of an item. */
   children: string | ((item: T) => readonly T[] | undefined);
@@ -24,7 +34,24 @@ export interface TreeConfig<T> {
   selectable?: SelectableLevels;
   /** Marks items whose children load on demand. */
   hasLazyChildren?: (item: T) => boolean;
-  loadChildren?: (item: T, signal: AbortSignal) => Promise<readonly T[]>;
+  /**
+   * Loads the children of a lazy node. Resolving with `null`, `undefined` or `[]` is an empty
+   * result, not an error.
+   */
+  loadChildren?: (
+    item: T,
+    signal: AbortSignal,
+  ) => Promise<readonly T[] | null | undefined>;
+  /** What happens after an empty load. Default `'become-leaf'`. */
+  emptyChildrenBehavior?: EmptyChildrenBehavior;
+  /** Text of the empty row. */
+  emptyText?: string;
+  /** Maps a load error to the message shown for the node. A throwing mapper falls back. */
+  errorMessage?: (error: unknown, node: TreeNode<T>) => string;
+  /** Fires after a load succeeds, with `count` 0 for an empty result. */
+  onChildrenLoaded?: (detail: { node: TreeNode<T>; count: number }) => void;
+  /** Fires after a load fails. */
+  onLoadError?: (detail: { node: TreeNode<T>; error: unknown }) => void;
   /** Normalizes labels the same way as the query (case/diacritics). */
   fold?: (text: string) => string;
 }
@@ -41,6 +68,14 @@ export interface TreeRow<T> {
   error: unknown;
   /** Breadcrumb for flattened results. */
   breadcrumb: string[];
+  loadState: NodeLoadState;
+  /** Message for the error state, after the `errorMessage` mapper. */
+  errorMessage: string | undefined;
+  /**
+   * Render a non-focusable empty row below this node when it is expanded. The empty row is not
+   * a tree item, so it is not part of `rows()` and does not count in `aria-setsize`.
+   */
+  showEmptyRow: boolean;
 }
 
 /**
@@ -53,6 +88,7 @@ export class TreeModel<T> {
   private readonly expandedIds = new Set<string>();
   private readonly loadingIds = new Map<string, AbortController>();
   private readonly errors = new Map<string, unknown>();
+  private readonly emptyIds = new Set<string>();
   private listener: (() => void) | undefined;
 
   constructor(items: readonly T[], config: TreeConfig<T>) {
@@ -65,11 +101,17 @@ export class TreeModel<T> {
   }
 
   setItems(items: readonly T[]): void {
+    this.emptyIds.clear();
     this.roots = items.map((item, i) => this.build(item, undefined, String(i)));
   }
 
   get nodes(): readonly TreeNode<T>[] {
     return this.roots;
+  }
+
+  /** The text of the empty row. */
+  get emptyText(): string {
+    return this.config.emptyText ?? DEFAULT_EMPTY_TEXT;
   }
 
   find(id: string): TreeNode<T> | undefined {
@@ -152,7 +194,7 @@ export class TreeModel<T> {
     return rows;
   }
 
-  /** Loads the children of a lazy node. A failed load can be retried by expanding again. */
+  /** Loads the children of a lazy node. A failed load can be retried with `retryNode`. */
   async load(node: TreeNode<T>): Promise<void> {
     const { loadChildren } = this.config;
     if (!loadChildren || !node.lazy || this.loadingIds.has(node.id)) return;
@@ -160,19 +202,97 @@ export class TreeModel<T> {
     this.loadingIds.set(node.id, controller);
     this.errors.delete(node.id);
     this.listener?.();
+    let notify: (() => void) | undefined;
     try {
-      const items = await loadChildren(node.item, controller.signal);
+      // A synchronous throw from the loader is handled like a rejection.
+      const result = await loadChildren(node.item, controller.signal);
       if (controller.signal.aborted) return;
+      // `null` and `undefined` mean the same as `[]`: an empty result without an error.
+      const items = result ?? [];
       node.children = items.map((item, i) =>
         this.build(item, node, `${node.id}/${i}`),
       );
       node.lazy = false;
+      if (items.length === 0) {
+        this.emptyIds.add(node.id);
+        if ((this.config.emptyChildrenBehavior ?? 'become-leaf') === 'become-leaf')
+          this.expandedIds.delete(node.id);
+      }
+      notify = () =>
+        this.config.onChildrenLoaded?.({ node, count: items.length });
     } catch (error) {
-      if (!controller.signal.aborted) this.errors.set(node.id, error);
+      if (!controller.signal.aborted) {
+        this.errors.set(node.id, error);
+        notify = () => this.config.onLoadError?.({ node, error });
+      }
     } finally {
       this.loadingIds.delete(node.id);
       this.listener?.();
     }
+    notify?.();
+  }
+
+  /** The load state of a node, or `undefined` for an unknown id. */
+  getNodeLoadState(id: string): NodeLoadState | undefined {
+    const node = this.find(id);
+    return node ? this.loadStateOf(node) : undefined;
+  }
+
+  /**
+   * Loads the children of a node whose load failed, and only that node. Does nothing when the
+   * node is not in the error state, including while a retry is already loading.
+   */
+  async retryNode(id: string): Promise<void> {
+    const node = this.find(id);
+    if (!node || !node.lazy || !this.errors.has(id) || this.loadingIds.has(id))
+      return;
+    this.expandedIds.add(id);
+    await this.load(node);
+  }
+
+  /** The message for a node in the error state, or `undefined` when it has no error. */
+  errorMessageOf(id: string): string | undefined {
+    const node = this.find(id);
+    return node && this.errors.has(id) ? this.messageFor(node) : undefined;
+  }
+
+  /** The context handed to loading, error and empty templates. */
+  stateContext(id: string): TreeStateContext<T> | undefined {
+    const node = this.find(id);
+    if (!node) return undefined;
+    return {
+      node,
+      depth: node.depth,
+      ...(this.errors.has(id) ? { error: this.errors.get(id) } : {}),
+      retry: () => {
+        void this.retryNode(id);
+      },
+      cancel: () => this.collapse(id),
+    };
+  }
+
+  private messageFor(node: TreeNode<T>): string {
+    const error = this.errors.get(node.id);
+    const mapper = this.config.errorMessage;
+    if (mapper) {
+      try {
+        const text = mapper(error, node);
+        if (typeof text === 'string' && text !== '') return text;
+      } catch {
+        // A throwing mapper falls back to the generic message.
+      }
+      return GENERIC_LOAD_ERROR;
+    }
+    return error instanceof Error && error.message !== ''
+      ? error.message
+      : GENERIC_LOAD_ERROR;
+  }
+
+  private loadStateOf(node: TreeNode<T>): NodeLoadState {
+    if (this.loadingIds.has(node.id)) return 'loading';
+    if (this.errors.has(node.id)) return 'error';
+    if (node.lazy) return 'idle';
+    return this.emptyIds.has(node.id) ? 'empty' : 'loaded';
   }
 
   private fold(text: string): string {
@@ -256,16 +376,25 @@ export class TreeModel<T> {
     expanded: boolean,
     matches?: Set<string>,
   ): TreeRow<T> {
+    const showEmptyRow =
+      this.emptyIds.has(node.id) &&
+      node.children.length === 0 &&
+      this.config.emptyChildrenBehavior === 'show-empty-row';
+    const hasChildren =
+      node.children.length > 0 || node.lazy || showEmptyRow;
     return {
       node,
       depth: node.depth,
-      expanded: node.children.length > 0 || node.lazy ? expanded : false,
-      hasChildren: node.children.length > 0 || node.lazy,
+      expanded: hasChildren ? expanded : false,
+      hasChildren,
       selectable: this.isSelectable(node),
       matched: matches ? matches.has(node.id) : false,
       loading: this.loadingIds.has(node.id),
       error: this.errors.get(node.id),
       breadcrumb: node.path.slice(0, -1),
+      loadState: this.loadStateOf(node),
+      errorMessage: this.errors.has(node.id) ? this.messageFor(node) : undefined,
+      showEmptyRow,
     };
   }
 }

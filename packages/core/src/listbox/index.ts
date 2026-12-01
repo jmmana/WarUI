@@ -160,11 +160,23 @@ export {
 } from './scope-model.js';
 export {
   TreeModel,
+  type EmptyChildrenBehavior,
+  type NodeLoadState,
   type SelectableLevels,
   type TreeConfig,
   type TreeNode,
   type TreeRow,
 } from './tree-model.js';
+export {
+  renderStateTemplate,
+  retryLabel,
+  skeletonRowCount,
+  skeletonRowsFor,
+  type SkeletonRow,
+  type TreeStateContext,
+  type TreeStateKind,
+  type TreeStateTemplate,
+} from './tree-templates.js';
 export {
   tokenize,
   type TokenizeOptions,
