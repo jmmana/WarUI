@@ -205,6 +205,13 @@ export {
   attachGridTooltip,
   renderGridOverlayText,
 } from './grid/text-surfaces.js';
+export {
+  createGridCellTemplate,
+  type GridCellTemplate,
+  type GridFieldBinding,
+  type GridTemplateValue,
+} from './grid/cell-template.js';
+
 export type { BatchInfo, GridBatching } from './grid/state.js';
 export type {
   PlaceholderContext,

@@ -207,6 +207,17 @@ function removes the tooltip and its relationship. Use
 `renderGridOverlayText` with overlay strings to expose a polite status.
 All helpers write through the same text-only DOM path.
 
+#### Declarative templates (GRID-A29-F04)
+
+`createGridCellTemplate(descriptor)` validates a static element hierarchy
+before compiling it into DOM operations. Bind a row field with
+`{ field: 'status' }` or supply a literal value. Text and allowed attributes
+are assigned through DOM APIs. The separate `styles` map accepts a small
+set of CSS properties. Event attributes, raw styles, unvalidated URL
+attributes and string templates are configuration errors. A framework
+component can provide equivalent output via its ordinary text and
+attribute bindings.
+
 ## Basic CSV export (GRID-A20-F01)
 
 Call `grid.exportData({ format: 'csv', fileName: 'orders' })` to download
