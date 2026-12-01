@@ -27,6 +27,48 @@ export function toggle(
   return wrapper;
 }
 
+export function choice(
+  doc: Document,
+  label: string,
+  options: readonly string[],
+  value: string,
+  change: (value: string) => void,
+): HTMLLabelElement {
+  const select = doc.createElement('select');
+  for (const option of options) {
+    const item = doc.createElement('option');
+    item.value = option;
+    item.textContent = option;
+    select.append(item);
+  }
+  select.value = value;
+  select.addEventListener('change', () => change(select.value));
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, select);
+  return wrapper;
+}
+
+export function field(
+  doc: Document,
+  label: string,
+  type: 'color' | 'range',
+  value: string,
+  change: (value: string) => void,
+  range: { min: number; max: number } = { min: 0, max: 100 },
+): HTMLLabelElement {
+  const input = doc.createElement('input');
+  input.type = type;
+  if (type === 'range') {
+    input.min = String(range.min);
+    input.max = String(range.max);
+  }
+  input.value = value;
+  input.addEventListener('input', () => change(input.value));
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, input);
+  return wrapper;
+}
+
 export function eventLog(doc: Document): {
   element: HTMLOListElement;
   write(message: string): void;
