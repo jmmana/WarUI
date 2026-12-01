@@ -594,3 +594,11 @@ export {
   type FormulaTokenResult,
   type FormulaValidation,
 } from './grid/formula-parser.js';
+export {
+  createFocusModel,
+  type FocusedCellChange,
+  type FocusModel,
+  type FocusModelKind,
+  type FocusModelOptions,
+  type InitialFocusTarget,
+} from './grid/focus-model.js';
