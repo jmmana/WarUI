@@ -159,11 +159,12 @@ export {
   type CapabilityProvider,
   type GridCapability,
 } from './grid/capabilities.js';
-export type {
-  Intent,
-  RenderCellValue,
-  RenderFrame,
-  RendererAdapter,
+export {
+  renderGridCellText,
+  type Intent,
+  type RenderCellValue,
+  type RenderFrame,
+  type RendererAdapter,
 } from './grid/renderer.js';
 export type { BatchInfo, GridBatching } from './grid/state.js';
 export type {
