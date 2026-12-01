@@ -198,6 +198,15 @@ replace or drop a command before it is stored. Row-replacement commands can
 contain application data. Logs and exports stay local. The logging code makes
 no network requests.
 
+### Literal text outside cells (GRID-A29-F02)
+
+Use `renderGridCellText` for column headers, group labels, menu entries,
+and filter labels. Use `attachGridTooltip` on headers or cells to expose
+plain-text descriptions on hover and keyboard focus. The returned cleanup
+function removes the tooltip and its relationship. Use
+`renderGridOverlayText` with overlay strings to expose a polite status.
+All helpers write through the same text-only DOM path.
+
 ## Basic CSV export (GRID-A20-F01)
 
 Call `grid.exportData({ format: 'csv', fileName: 'orders' })` to download
