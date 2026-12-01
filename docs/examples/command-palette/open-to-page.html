@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F17 — Open Directly to a Page</title>
+  </head>
+  <body>
+    <h1>Open Directly to a Page</h1>
+
+    <label>
+      Target page
+      <select id="target">
+        <option value="root">root</option>
+        <option value="themes">themes</option>
+        <option value="projects-recent">projects &gt; recent</option>
+        <option value="does-not-exist">unknown page (falls back to root)</option>
+      </select>
+    </label>
+    <label>
+      <input id="allow-back" type="checkbox" checked />
+      Allow Back to root
+    </label>
+
+    <button id="open-root" type="button">Open root</button>
+    <button id="open-themes" type="button">Open Themes</button>
+    <button id="open-recent" type="button">Open Projects &gt; Recent</button>
+    <button id="open-selected" type="button">Open selected page</button>
+
+    <div id="palette" hidden>
+      <nav aria-label="Breadcrumb"><ol id="crumbs"></ol></nav>
+      <input id="query" type="search" aria-label="Search commands" />
+      <p id="loading" hidden>Loading…</p>
+      <ul id="results" role="listbox" aria-label="Commands"></ul>
+      <p>Backspace on an empty query goes up a level (or closes if Back is disabled). Escape closes.</p>
+      <button id="close" type="button">Close</button>
+    </div>
+    <p>pageChange log:</p>
+    <ol id="log"></ol>
+
+    <script type="module">
+      import { PaletteSession } from '@warlockcode/warui';
+
+      const items = {
+        root: ['Change theme', 'Open project', 'Open settings'],
+        themes: ['Light', 'Dark', 'High contrast'],
+        projects: ['Recent', 'All projects'],
+        'projects-recent': ['warui', 'docs-site', 'demo-app'],
+      };
+      const palette = document.getElementById('palette');
+      const input = document.getElementById('query');
+      const opener = { current: document.getElementById('open-root') };
+
+      const options = {
+        title: 'Commands',
+        allowBackToRoot: true,
+        pages: {
+          themes: { title: 'Themes' },
+          projects: { title: 'Projects' },
+          'projects-recent': {
+            title: 'Recent',
+            parent: 'projects',
+            // Simulates asynchronous items so the loading state is visible.
+            load: () => new Promise((resolve) => setTimeout(resolve, 600)),
+          },
+        },
+        onPageChange: ({ page, path, source }) => {
+          const entry = document.createElement('li');
+          entry.textContent = `pageChange: ${page} [${path.join(' > ')}] (source: ${source})`;
+          document.getElementById('log').append(entry);
+          render();
+        },
+        onQueryChange: render,
+        onLoadingChange: render,
+        onOpenChange: (open) => {
+          if (open) render();
+          palette.hidden = !open;
+        },
+        onFocusInput: () => input.focus(),
+      };
+      const session = new PaletteSession(options);
+
+      function render() {
+        palette.setAttribute('role', 'dialog');
+        palette.setAttribute('aria-label', session.accessibleName);
+        document.getElementById('crumbs').replaceChildren(
+          ...session.breadcrumb.map((title) => {
+            const crumb = document.createElement('li');
+            crumb.textContent = title;
+            return crumb;
+          }),
+        );
+        document.getElementById('loading').hidden = !session.loading;
+        const needle = session.query.trim().toLowerCase();
+        document.getElementById('results').replaceChildren(
+          ...(session.loading ? [] : items[session.page] ?? [])
+            .filter((name) => name.toLowerCase().includes(needle))
+            .map((name) => {
+              const item = document.createElement('li');
+              item.setAttribute('role', 'option');
+              item.textContent = name;
+              return item;
+            }),
+        );
+        if (input.value !== session.query) input.value = session.query;
+      }
+
+      function openOn(button, page) {
+        opener.current = button;
+        session.open(page === 'root' ? {} : { page });
+      }
+      function closeAndRestore(reason) {
+        session.close(reason);
+        opener.current.focus();
+      }
+
+      document.getElementById('open-root').addEventListener('click', (event) => openOn(event.currentTarget, 'root'));
+      document.getElementById('open-themes').addEventListener('click', (event) => openOn(event.currentTarget, 'themes'));
+      document.getElementById('open-recent').addEventListener('click', (event) => openOn(event.currentTarget, 'projects-recent'));
+      document.getElementById('open-selected').addEventListener('click', (event) => openOn(event.currentTarget, document.getElementById('target').value));
+      document.getElementById('allow-back').addEventListener('change', (event) => {
+        options.allowBackToRoot = event.target.checked;
+      });
+      document.getElementById('close').addEventListener('click', () => closeAndRestore('api'));
+
+      input.addEventListener('input', () => session.setQuery(input.value));
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Backspace' && input.value === '') {
+          const result = session.back();
+          if (result === 'closed') opener.current.focus();
+          if (result !== 'none') event.preventDefault();
+        }
+      });
+      palette.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeAndRestore('escape');
+      });
+    </script>
+  </body>
+</html>

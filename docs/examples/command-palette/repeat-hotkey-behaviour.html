@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F18 — Repeat-Hotkey Behaviour While Open</title>
+  </head>
+  <body>
+    <h1>Repeat-Hotkey Behaviour While Open</h1>
+
+    <label>
+      hotkeyWhenOpen
+      <select id="behavior">
+        <option value="toggle">toggle</option>
+        <option value="refocus">refocus</option>
+        <option value="reset">reset</option>
+        <option value="ignore">ignore</option>
+      </select>
+    </label>
+    <p>
+      Ctrl+K / Cmd+K uses the selected behaviour. Ctrl+Shift+P / Cmd+Shift+P
+      is a second binding with a per-binding override of "reset".
+    </p>
+    <button id="open" type="button">Open palette on Projects &gt; Recent with query "rel"</button>
+
+    <div id="palette" role="dialog" aria-label="Command palette" hidden>
+      <nav aria-label="Breadcrumb"><ol id="crumbs"></ol></nav>
+      <input id="query" type="search" aria-label="Search commands" />
+      <ul id="results" role="listbox" aria-label="Commands"></ul>
+    </div>
+    <p id="live" role="status" aria-live="polite"></p>
+    <p>Log:</p>
+    <ol id="log"></ol>
+
+    <script type="module">
+      import { PaletteSession } from '@warlockcode/warui';
+
+      const items = {
+        root: ['Open project', 'Change theme'],
+        projects: ['Recent', 'All projects'],
+        'projects-recent': ['release-notes', 'relay-service', 'warui'],
+      };
+      const palette = document.getElementById('palette');
+      const input = document.getElementById('query');
+      const behavior = document.getElementById('behavior');
+      let lastFocus = document.getElementById('open');
+
+      function log(text) {
+        const entry = document.createElement('li');
+        entry.textContent = text;
+        document.getElementById('log').append(entry);
+      }
+
+      function visible() {
+        const needle = session.query.trim().toLowerCase();
+        return (items[session.page] ?? []).filter((name) =>
+          name.toLowerCase().includes(needle),
+        );
+      }
+
+      function render() {
+        document.getElementById('crumbs').replaceChildren(
+          ...session.breadcrumb.map((title) => {
+            const crumb = document.createElement('li');
+            crumb.textContent = title;
+            return crumb;
+          }),
+        );
+        document.getElementById('results').replaceChildren(
+          ...visible().map((name) => {
+            const item = document.createElement('li');
+            item.setAttribute('role', 'option');
+            item.textContent = name;
+            return item;
+          }),
+        );
+        if (input.value !== session.query) input.value = session.query;
+      }
+
+      const session = new PaletteSession({
+        title: 'Commands',
+        pages: {
+          projects: { title: 'Projects' },
+          'projects-recent': { title: 'Recent', parent: 'projects' },
+        },
+        hotkeyWhenOpen: 'toggle',
+        resultCount: () => visible().length,
+        onQueryChange: ({ query, source }) => {
+          log(`queryChange: "${query}" (source: ${source})`);
+          render();
+        },
+        onPageChange: ({ page, source }) => {
+          log(`pageChange: ${page} (source: ${source})`);
+          render();
+        },
+        onOpenChange: (open) => {
+          if (open) render();
+          palette.hidden = !open;
+        },
+        onClose: (reason) => {
+          log(`close: reason "${reason}"`);
+          lastFocus.focus();
+        },
+        onFocusInput: (select) => {
+          input.focus();
+          if (select) input.select();
+          else input.setSelectionRange(input.value.length, input.value.length);
+        },
+        onAnnounce: (message) => {
+          document.getElementById('live').textContent = message;
+        },
+      });
+
+      function openNested() {
+        lastFocus = document.getElementById('open');
+        session.open({ page: 'projects-recent', query: 'rel' });
+      }
+
+      document.getElementById('open').addEventListener('click', openNested);
+      behavior.addEventListener('change', () => {
+        // Read at call time by the session.
+        session.options = undefined;
+      });
+      input.addEventListener('input', () => session.setQuery(input.value));
+
+      document.addEventListener('keydown', (event) => {
+        if (!(event.metaKey || event.ctrlKey)) return;
+        const key = event.key.toLowerCase();
+        let override;
+        if (key === 'k' && !event.shiftKey) override = behavior.value;
+        else if (key === 'p' && event.shiftKey) override = 'reset';
+        else return;
+        if (!session.isOpen) lastFocus = document.activeElement ?? lastFocus;
+        const outcome = session.handleHotkey(event, override);
+        log(`hotkey: ${outcome}`);
+      });
+    </script>
+  </body>
+</html>

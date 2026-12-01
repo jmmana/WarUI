@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F16 — Open with Prefilled Query</title>
+  </head>
+  <body>
+    <h1>Open with Prefilled Query</h1>
+
+    <label>
+      Prefill text
+      <input id="prefill" type="text" value="deploy" />
+    </label>
+    <label>
+      <input id="use-selection" type="checkbox" />
+      Use current page text selection
+    </label>
+    <label>
+      <input id="select-prefill" type="checkbox" />
+      Select prefilled text
+    </label>
+
+    <p>Select a word in this paragraph (for example "deploy"), then press the button or Ctrl+K / Cmd+K.</p>
+    <button id="open" type="button">Open with query</button>
+
+    <div id="palette" role="dialog" aria-label="Command palette" hidden>
+      <input id="query" type="search" aria-label="Search commands" />
+      <ul id="results" role="listbox" aria-label="Commands"></ul>
+      <p id="empty" hidden>No commands found.</p>
+      <button id="close" type="button">Close</button>
+    </div>
+    <p id="live" role="status" aria-live="polite"></p>
+    <p>queryChange log:</p>
+    <ol id="log"></ol>
+
+    <script type="module">
+      import { PaletteSession } from '@warlockcode/warui';
+
+      const commands = [
+        'Deploy to production',
+        'Deploy to staging',
+        'Rollback deploy',
+        'Toggle theme',
+        'Open settings',
+      ];
+      const palette = document.getElementById('palette');
+      const input = document.getElementById('query');
+      const results = document.getElementById('results');
+      const empty = document.getElementById('empty');
+      const log = document.getElementById('log');
+
+      function matches() {
+        const needle = session.query.trim().toLowerCase();
+        return commands.filter((name) => name.toLowerCase().includes(needle));
+      }
+
+      // The first frame is rendered from session state, so there is no empty-state flash.
+      function render() {
+        const found = matches();
+        results.replaceChildren(
+          ...found.map((name) => {
+            const item = document.createElement('li');
+            item.setAttribute('role', 'option');
+            item.textContent = name;
+            return item;
+          }),
+        );
+        empty.hidden = found.length > 0;
+        if (input.value !== session.query) input.value = session.query;
+      }
+
+      const session = new PaletteSession({
+        maxQueryLength: 100,
+        resultCount: () => matches().length,
+        onQueryChange: ({ query, source }) => {
+          const entry = document.createElement('li');
+          entry.textContent = `queryChange: "${query}" (source: ${source})`;
+          log.append(entry);
+          render();
+        },
+        onOpenChange: (open) => {
+          if (open) render();
+          palette.hidden = !open;
+        },
+        onFocusInput: (select) => {
+          input.focus();
+          const { start, end } = session.selection;
+          input.setSelectionRange(start, end);
+        },
+        onAnnounce: (message) => {
+          document.getElementById('live').textContent = message;
+        },
+      });
+
+      const opener = document.getElementById('open');
+      // Keep the page text selection alive when the button is pressed.
+      opener.addEventListener('mousedown', (event) => event.preventDefault());
+
+      function openWithQuery() {
+        const selected = document.getElementById('use-selection').checked
+          ? String(window.getSelection() ?? '')
+          : '';
+        session.open({
+          query: selected || document.getElementById('prefill').value,
+          selectQuery: document.getElementById('select-prefill').checked,
+        });
+      }
+
+      opener.addEventListener('click', openWithQuery);
+      input.addEventListener('input', () => {
+        session.setQuery(input.value);
+        render();
+      });
+      document.getElementById('close').addEventListener('click', () => {
+        session.close();
+        opener.focus();
+      });
+      document.addEventListener('keydown', (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          openWithQuery();
+        } else if (event.key === 'Escape' && session.isOpen) {
+          session.close('escape');
+          opener.focus();
+        }
+      });
+    </script>
+  </body>
+</html>
