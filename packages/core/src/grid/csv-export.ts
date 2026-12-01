@@ -1,3 +1,7 @@
+import {
+  protectSpreadsheetValue,
+  type GridFormulaOptions,
+} from './spreadsheet-formulas.js';
 import type { ColumnDef, GridApi } from './create-grid.js';
 import { renderValue } from './renderer.js';
 
@@ -20,7 +24,7 @@ export interface CsvDialect {
   readonly decimalSeparator?: '.' | ',';
 }
 
-export interface GridExportOptions {
+export interface GridExportOptions extends GridFormulaOptions {
   readonly csv?: CsvDialect;
   readonly download?: boolean;
   readonly valueMode?: GridExportValueMode;
@@ -159,9 +163,12 @@ export function createCsvExport<TRow extends object>(
         try {
           const value = grid.getCellValue(row, column.id);
           return quoteCsv(
-            resolveExportValue(
-              { row, column, value, format: options.format },
-              options.valueMode ?? 'raw',
+            protectSpreadsheetValue(
+              resolveExportValue(
+                { row, column, value, format: options.format },
+                options.valueMode ?? 'raw',
+              ),
+              options,
             ),
           );
         } catch (error) {
@@ -176,7 +183,12 @@ export function createCsvExport<TRow extends object>(
     records.unshift(
       columns
         .map((column) =>
-          quoteCsv(column.exportHeader ?? column.header ?? column.id),
+          quoteCsv(
+            protectSpreadsheetValue(
+              column.exportHeader ?? column.header ?? column.id,
+              options,
+            ),
+          ),
         )
         .join(delimiter),
     );
