@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F14 — Footer Slot</title>
+    <style>
+      #palette {
+        display: flex;
+        flex-direction: column;
+        max-height: 280px;
+        width: 24rem;
+        border: 1px solid #888;
+      }
+      #list {
+        flex: 1;
+        overflow: auto;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      #footer {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        padding: 0.5rem;
+        border-top: 1px solid #888;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Footer Slot</h1>
+
+    <label><input id="footer-on" type="checkbox" checked /> footer</label>
+    <label>
+      showKeyboardHints
+      <select id="hints">
+        <option value="default">default (hidden on touch-only)</option>
+        <option value="true">true</option>
+        <option value="false">false</option>
+      </select>
+    </label>
+    <label>
+      <input id="count-on" type="checkbox" checked />
+      show result count
+    </label>
+    <label>
+      Simulated platform
+      <select id="platform">
+        <option value="auto">auto</option>
+        <option value="mac">mac</option>
+        <option value="windows">windows</option>
+        <option value="linux">linux</option>
+      </select>
+    </label>
+    <label>
+      <input id="touch" type="checkbox" />
+      Simulate touch-only device
+    </label>
+
+    <div id="palette" role="dialog" aria-label="Command palette">
+      <input id="query" type="search" aria-label="Search commands" />
+      <ul id="list" role="listbox" aria-label="Commands"></ul>
+      <div id="live" class="sr-only" aria-live="polite"></div>
+    </div>
+
+    <script type="module">
+      import {
+        createResultCountAnnouncer,
+        footerVisible,
+        formatResultCount,
+        isTouchOnly,
+        resolveFooterHints,
+        resolvePlatform,
+        resolveShowKeyboardHints,
+      } from '@warlockcode/warui';
+
+      const commands = [
+        'Open settings',
+        'Toggle theme',
+        'Open file',
+        'Open folder',
+        'Close tab',
+        'Reload window',
+        'Show shortcuts',
+        'Open terminal',
+      ];
+      const palette = document.getElementById('palette');
+      const query = document.getElementById('query');
+      const list = document.getElementById('list');
+      const live = document.getElementById('live');
+      const announcer = createResultCountAnnouncer((message) => {
+        live.textContent = message;
+      });
+      let footer;
+      let countOutput;
+
+      function matches() {
+        const text = query.value.trim().toLowerCase();
+        return commands.filter((command) => command.toLowerCase().includes(text));
+      }
+
+      function renderList() {
+        const results = matches();
+        list.replaceChildren(
+          ...results.map((command) => {
+            const item = document.createElement('li');
+            item.setAttribute('role', 'option');
+            item.textContent = command;
+            return item;
+          }),
+        );
+        if (countOutput) countOutput.textContent = formatResultCount(results.length);
+        if (document.getElementById('count-on').checked)
+          announcer.update(results.length);
+        return results.length;
+      }
+
+      function hintNodes(platform) {
+        return resolveFooterHints(platform).flatMap((hint) => {
+          const wrapper = document.createElement('span');
+          const glyphs = document.createElement('kbd');
+          glyphs.setAttribute('aria-hidden', 'true');
+          glyphs.textContent = hint.keys;
+          const action = document.createElement('span');
+          action.setAttribute('aria-hidden', 'true');
+          action.textContent = ` ${hint.action}`;
+          const hidden = document.createElement('span');
+          hidden.className = 'sr-only';
+          hidden.textContent = hint.label;
+          wrapper.append(glyphs, action, hidden);
+          return [wrapper];
+        });
+      }
+
+      function render() {
+        footer?.remove();
+        footer = undefined;
+        countOutput = undefined;
+
+        const platform = resolvePlatform(
+          document.getElementById('platform').value,
+          window,
+        );
+        const hintsValue = document.getElementById('hints').value;
+        const touchOnly =
+          document.getElementById('touch').checked || isTouchOnly(window);
+        const showHints = resolveShowKeyboardHints(
+          hintsValue === 'default' ? undefined : hintsValue === 'true',
+          touchOnly,
+        );
+        const showCount = document.getElementById('count-on').checked;
+        const enabled = document.getElementById('footer-on').checked;
+
+        if (
+          enabled &&
+          footerVisible({ slotContent: false, showHints, showResultCount: showCount })
+        ) {
+          footer = document.createElement('div');
+          footer.id = 'footer';
+          if (showHints) footer.append(...hintNodes(platform));
+          if (showCount) {
+            countOutput = document.createElement('span');
+            countOutput.setAttribute('aria-hidden', 'true');
+            footer.append(countOutput);
+          }
+          palette.insertBefore(footer, live);
+        }
+        renderList();
+      }
+
+      query.addEventListener('input', renderList);
+      for (const id of ['footer-on', 'hints', 'count-on', 'platform', 'touch'])
+        document.getElementById(id).addEventListener('change', render);
+      render();
+    </script>
+  </body>
+</html>

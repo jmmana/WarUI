@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F13 — Header Slot</title>
+    <style>
+      #palette {
+        display: flex;
+        flex-direction: column;
+        max-height: 320px;
+        width: 24rem;
+        border: 1px solid #888;
+      }
+      #header {
+        flex: none;
+        overflow: auto;
+        padding: 0.5rem;
+      }
+      #list {
+        flex: 1;
+        overflow: auto;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Header Slot</h1>
+
+    <label><input id="header-on" type="checkbox" checked /> header</label>
+    <label>
+      Header content preset
+      <select id="preset">
+        <option value="title">title</option>
+        <option value="breadcrumb">breadcrumb</option>
+        <option value="chips">title + scope chips</option>
+      </select>
+    </label>
+    <label>
+      <input id="labelled" type="checkbox" checked />
+      labelledByHeader
+    </label>
+
+    <p>
+      aria-labelledby: <output id="labelledby"></output> · header element:
+      <output id="has-header"></output>
+    </p>
+
+    <div id="palette" role="dialog"></div>
+
+    <script type="module">
+      import {
+        applyHeaderLabelling,
+        hasSlotContent,
+        headerMaxHeight,
+      } from '@warlockcode/warui';
+
+      const TITLE_ID = 'palette-title';
+      const palette = document.getElementById('palette');
+      const MAX_HEIGHT = 320;
+
+      function headerNodes(preset, enabled) {
+        if (!enabled) return [];
+        const title = document.createElement(
+          preset === 'breadcrumb' ? 'span' : 'h2',
+        );
+        title.id = TITLE_ID;
+        title.textContent =
+          preset === 'breadcrumb' ? 'Projects › Settings' : 'Commands';
+        if (preset !== 'chips') return [title];
+        const chips = ['All', 'Workspace', 'Recent'].map((name) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.textContent = name;
+          return chip;
+        });
+        return [title, ...chips];
+      }
+
+      function render() {
+        const nodes = headerNodes(
+          document.getElementById('preset').value,
+          document.getElementById('header-on').checked,
+        );
+        const hasHeader = hasSlotContent(nodes);
+
+        const input = document.createElement('input');
+        input.type = 'search';
+        input.setAttribute('aria-label', 'Search commands');
+
+        const list = document.createElement('ul');
+        list.id = 'list';
+        list.setAttribute('role', 'listbox');
+        list.setAttribute('aria-label', 'Commands');
+        for (let i = 1; i <= 30; i++) {
+          const item = document.createElement('li');
+          item.setAttribute('role', 'option');
+          item.textContent = `Command ${i}`;
+          list.append(item);
+        }
+
+        const parts = [input, list];
+        if (hasHeader) {
+          const header = document.createElement('div');
+          header.id = 'header';
+          header.style.maxHeight = `${headerMaxHeight(MAX_HEIGHT)}px`;
+          header.append(...nodes);
+          parts.unshift(header); // Header precedes the input in tab order.
+        }
+        palette.replaceChildren(...parts);
+
+        const labelledByHeader = document.getElementById('labelled').checked;
+        applyHeaderLabelling(palette, {
+          labelledByHeader,
+          hasHeader,
+          titleId: TITLE_ID,
+        });
+        if (palette.hasAttribute('aria-labelledby'))
+          palette.removeAttribute('aria-label');
+        else palette.setAttribute('aria-label', 'Command palette');
+
+        document.getElementById('labelledby').textContent =
+          palette.getAttribute('aria-labelledby') ?? '(none)';
+        document.getElementById('has-header').textContent = String(hasHeader);
+      }
+
+      for (const id of ['header-on', 'preset', 'labelled'])
+        document.getElementById(id).addEventListener('change', render);
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F15 — Split Layout with Preview Pane</title>
+    <style>
+      #palette {
+        display: grid;
+        max-height: 320px;
+        border: 1px solid #888;
+      }
+      #results {
+        overflow: auto;
+      }
+      #list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      #list [aria-selected='true'] {
+        background: #cde;
+      }
+      #preview {
+        overflow: auto;
+        padding: 0.5rem;
+        border-left: 1px solid #888;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Split Layout with Preview Pane</h1>
+
+    <label>
+      layout
+      <select id="layout">
+        <option value="split">split</option>
+        <option value="single">single</option>
+      </select>
+    </label>
+    <label>
+      previewWidth
+      <input id="width" type="range" min="20" max="80" value="50" />
+      <output id="width-out">50%</output>
+    </label>
+    <label>
+      Simulated preview delay
+      <input id="delay" type="range" min="0" max="1000" value="400" />
+      <output id="delay-out">400 ms</output>
+    </label>
+
+    <p>
+      Move through results with the arrow keys. Press Alt+ArrowRight to move
+      focus into the preview so it can be scrolled, and Escape to return to the
+      input. Select <code>broken.bin</code> to see the error fallback.
+    </p>
+
+    <div id="palette" role="dialog" aria-label="File search">
+      <div id="results">
+        <input
+          id="query"
+          type="search"
+          role="combobox"
+          aria-label="Search files"
+          aria-controls="list"
+          aria-expanded="true"
+        />
+        <ul id="list" role="listbox" aria-label="Files"></ul>
+      </div>
+      <div id="preview"></div>
+    </div>
+
+    <script type="module">
+      import {
+        createPreviewLoader,
+        previewRegionAttributes,
+        resolvePreviewWidth,
+      } from '@warlockcode/warui';
+
+      const files = [
+        { name: 'README.md', snippet: '# WarUI\n\nAccessible, framework-free UI.' },
+        { name: 'package.json', snippet: '{\n  "name": "warui",\n  "license": "Apache-2.0"\n}' },
+        { name: 'command-palette.ts', snippet: "export class WarCommandPalette {\n  // ...\n}" },
+        { name: 'styles.css', snippet: ':root {\n  --war-radius: 4px;\n}' },
+        { name: 'broken.bin', snippet: null },
+      ];
+
+      const palette = document.getElementById('palette');
+      const query = document.getElementById('query');
+      const list = document.getElementById('list');
+      const preview = document.getElementById('preview');
+      Object.entries(previewRegionAttributes('File preview', true)).forEach(
+        ([name, value]) => preview.setAttribute(name, value),
+      );
+
+      let results = files;
+      let active = 0;
+
+      const loader = createPreviewLoader({
+        debounceMs: 80,
+        load: (file, signal) =>
+          new Promise((resolve, reject) => {
+            const delay = Number(document.getElementById('delay').value);
+            const timer = setTimeout(() => {
+              if (file.snippet === null) reject(new Error('Binary file'));
+              else resolve(file.snippet);
+            }, delay);
+            signal.addEventListener(
+              'abort',
+              () => {
+                clearTimeout(timer);
+                reject(signal.reason);
+              },
+              { once: true },
+            );
+          }),
+        onState: (state) => {
+          if (state.status === 'empty') {
+            preview.textContent = 'Nothing to preview'; // previewEmpty slot
+          } else if (state.status === 'loading') {
+            preview.textContent = `Loading ${state.item.name}…`;
+          } else if (state.status === 'ready') {
+            const code = document.createElement('pre');
+            code.textContent = state.content;
+            preview.replaceChildren(code);
+          } else {
+            preview.textContent = `Preview unavailable for ${state.item.name}`;
+          }
+        },
+      });
+
+      // activeItemChange: the single place the active item drives the preview.
+      function activeItemChange() {
+        if (document.getElementById('layout').value !== 'split') {
+          loader.show(undefined);
+          return;
+        }
+        loader.show(results[active]);
+      }
+
+      function renderList() {
+        list.replaceChildren(
+          ...results.map((file, index) => {
+            const item = document.createElement('li');
+            item.id = `option-${index}`;
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', String(index === active));
+            item.textContent = file.name;
+            return item;
+          }),
+        );
+        if (results.length) query.setAttribute('aria-activedescendant', `option-${active}`);
+        else query.removeAttribute('aria-activedescendant');
+      }
+
+      function applyLayout() {
+        const split = document.getElementById('layout').value === 'split';
+        const width = resolvePreviewWidth(
+          `${document.getElementById('width').value}%`,
+        );
+        preview.hidden = !split;
+        palette.style.gridTemplateColumns = split ? `1fr ${width}` : '1fr';
+        document.getElementById('width-out').textContent = width;
+        activeItemChange();
+      }
+
+      query.addEventListener('input', () => {
+        const text = query.value.trim().toLowerCase();
+        results = files.filter((file) => file.name.toLowerCase().includes(text));
+        active = 0;
+        renderList();
+        activeItemChange();
+      });
+
+      query.addEventListener('keydown', (event) => {
+        if (event.altKey && event.key === 'ArrowRight') {
+          event.preventDefault();
+          preview.focus();
+        } else if (
+          (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+          results.length
+        ) {
+          event.preventDefault();
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          active = (active + step + results.length) % results.length;
+          renderList();
+          activeItemChange();
+        }
+      });
+
+      preview.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          query.focus();
+        }
+      });
+
+      document.getElementById('layout').addEventListener('change', applyLayout);
+      document.getElementById('width').addEventListener('input', applyLayout);
+      document.getElementById('delay').addEventListener('input', (event) => {
+        document.getElementById('delay-out').textContent = `${event.target.value} ms`;
+      });
+
+      renderList();
+      applyLayout();
+      query.focus(); // Focus stays in the input; the preview is never focused automatically.
+    </script>
+  </body>
+</html>
