@@ -318,6 +318,7 @@ empty array. A null element is skipped and development mode warns. A missing
 key yields an empty cell. `getCellText` returns `String(value)` for primitives
 and JSON for objects. `getDisplayedRowCount()` equals the row count when no
 filter is active, and `setRowData` rebinds a new array.
+
 ## Query AST
 
 `api.getQueryAst()` returns a deep-frozen `WarQueryAst`: `{ v: 1, sort, filter,
@@ -359,3 +360,18 @@ attaches a DOM renderer and resolves to a `GridDom` handle.
 - The renderer uses only the container's `ownerDocument`, so Shadow DOM and
   iframe containers work. If the consumer removes the root, the next render
   reinserts it. `dispose()` or disposing the grid removes the grid's nodes.
+## Vanilla mount and destroy
+
+`mountGrid(container, config)` renders a basic `role="grid"` (with
+`aria-rowcount` and `aria-colcount`) into a container and returns a
+`MountedGrid` synchronously. `config` is a `GridConfig`. Methods: `getGrid()`,
+`getRoot()`, `updateConfig(patch)`, `destroy()` and `isDestroyed()`.
+`getActiveGridCount()` reports live mounts.
+
+`destroy()` removes the DOM node, the window `resize` listener and the headless
+grid, even when the container is hidden or already detached. A second call does
+nothing. Every other method then throws `GridDestroyedError` with code
+`GRID_DESTROYED`. A container hosts one grid; a second mount throws
+`GridContainerInUseError` (`GRID_CONTAINER_IN_USE`). A failing `updateConfig`
+keeps the previous grid. Destroy never moves focus, so the control that
+triggered it stays focused.
