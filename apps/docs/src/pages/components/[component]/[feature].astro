@@ -80,11 +80,12 @@ const sources = Object.entries(frameworks) as [Framework, string][];
 </Docs>
 
 <script>
-  import { examples } from '../../../lib/examples.js';
+  import { loadExample } from '../../../lib/example-loader.js';
 
   const demo = document.querySelector<HTMLElement>('[data-demo]');
   const form = document.querySelector<HTMLFormElement>('[data-controls]');
-  const example = examples.find((entry) => entry.path === demo?.dataset.demo);
+  const parts = (demo?.dataset.demo ?? '').split('/').filter((part) => part !== '');
+  const example = demo ? await loadExample(parts.at(-2) ?? '', parts.at(-1) ?? '') : undefined;
   if (demo && form && example) {
     const update = async (reset = false) => {
       const data = new FormData(form);
