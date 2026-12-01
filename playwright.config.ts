@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // Firefox sometimes crashes the page during an axe scan ("Page crashed", e2e/docs.spec.ts). Retry in CI only;
+  // a test that passes on retry is reported as flaky, so it stays visible.
+  retries: process.env.CI ? 2 : 0,
   use: { baseURL: 'http://127.0.0.1:4173' },
   webServer: [
     {
