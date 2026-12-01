@@ -1,5 +1,8 @@
+import { fuzzyMatch } from './fuzzy-match.js';
+import { mapRanges, mergeRanges, type TextRange } from './highlight.js';
 import { Matcher, type MatcherConfig, type TextMatch } from './matcher.js';
 import type { OptionItem, OptionModel } from './options.js';
+import { mapRange } from './text-normalizer.js';
 
 export type SearchStrategy = 'substring' | 'tokens' | 'wordStart' | 'fuzzy';
 
@@ -11,8 +14,21 @@ export interface SearchEngineConfig<T> extends MatcherConfig {
   fieldWeights?: readonly number[];
   /** Fuzzy: maximum edit distance. Default `floor(queryLength / 4)`, at most 2. */
   maxDistance?: number;
-  /** Fuzzy: minimum score (0-100) to keep a match. Default 0. */
+  /** Fuzzy: minimum score to keep a match. Default 0. */
   fuzzyThreshold?: number;
+  /**
+   * Fuzzy: maximum typos of the in-order fuzzy matcher (default 1 when that matcher is active).
+   * Setting this, `fuzzyContiguityBonus` or `fuzzyWordStartBonus` switches `strategy: 'fuzzy'`
+   * from the legacy edit-distance matcher to the scored in-order matcher; `maxDistance` is then
+   * not used.
+   */
+  fuzzyMaxTypos?: number;
+  /** Fuzzy: bonus per matched character adjacent to the previous one. Default 8. */
+  fuzzyContiguityBonus?: number;
+  /** Fuzzy: bonus per matched character at the start of a word. Default 10. */
+  fuzzyWordStartBonus?: number;
+  /** Fuzzy: queries shorter than this get no typo tolerance. Default 3. */
+  fuzzyTypoMinQueryLength?: number;
   /** Order results by relevance (default `true`). Ties keep source order. */
   rank?: boolean;
   /** Replaces the relevance order. Receives matches; must be a consistent comparator. */
@@ -31,6 +47,11 @@ export interface SearchHit<T> {
   ranges: [number, number][];
   /** Index (in `searchTexts`) of the best matching field. */
   field: number;
+  /**
+   * Matched ranges per field index (every field that matched). Each list is sorted,
+   * non-overlapping, merged `[start, end)` pairs in the ORIGINAL text of that field.
+   */
+  matchRanges: Record<number, [number, number][]>;
   degradedRanges?: boolean;
 }
 
@@ -80,6 +101,14 @@ export function approximateDistance(needle: string, text: string): number {
 
 function words(text: string): string[] {
   return text.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== '');
+}
+
+/** Index of the first word that starts with `part`, or -1. */
+function wordStartIndex(text: string, part: string): number {
+  for (const word of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+    if (word[0].startsWith(part)) return word.index ?? -1;
+  }
+  return -1;
 }
 
 /**
@@ -167,16 +196,19 @@ export class SearchEngine<T> {
     option: OptionItem<T>,
   ): SearchHit<T> | null {
     const weights = this.config.fieldWeights;
+    const texts = this.model.searchTexts(option);
+    const matchRanges: Record<number, [number, number][]> = {};
     let best: SearchHit<T> | null = null;
-    this.model.searchTexts(option).forEach((text, field) => {
-      const match = this.matchField(needle, text);
-      if (!match) return;
+    for (let field = 0; field < texts.length; field++) {
+      const match = this.matchField(needle, texts[field] ?? '');
+      if (!match) continue;
+      matchRanges[field] = match.ranges;
       const score = match.score * (weights?.[field] ?? 1);
       if (!best || score > best.score) {
-        best = { option, score, ranges: match.ranges, field };
+        best = { option, score, ranges: match.ranges, field, matchRanges };
         if (match.degradedRanges) best.degradedRanges = true;
       }
-    });
+    }
     return best;
   }
 
@@ -195,7 +227,8 @@ export class SearchEngine<T> {
     wordStart: boolean,
   ): TextMatch | null {
     const parts = needle.split(' ').filter((t) => t !== '');
-    const normalized = this.matcher.normalizeItem(text).text;
+    const item = this.matcher.normalizeItem(text);
+    const normalized = item.text;
     const itemWords = wordStart ? words(normalized) : [];
     let matched = 0;
     let score = 0;
@@ -211,15 +244,58 @@ export class SearchEngine<T> {
     const needed = this.config.tokenMode === 'any' ? 1 : parts.length;
     if (matched < needed) return null;
     const whole = this.matcher.matchNormalized(needle, text);
+    let ranges: TextRange[] = whole?.ranges ?? [];
+    if (!whole) {
+      const found: TextRange[] = [];
+      for (const part of parts) {
+        const at = wordStart
+          ? wordStartIndex(normalized, part)
+          : normalized.indexOf(part);
+        const mapped =
+          at < 0 ? undefined : mapRange(item, at, at + part.length);
+        if (mapped) found.push(mapped);
+      }
+      ranges = mergeRanges(found);
+    }
+    const degraded = whole?.degradedRanges === true || !item.exact;
     return {
       score: Math.max(score / parts.length, whole?.score ?? 0),
       kind: whole?.kind ?? 'contains',
-      ranges: whole?.ranges ?? [],
-      ...(whole?.degradedRanges ? { degradedRanges: true } : {}),
+      ranges,
+      ...(degraded ? { degradedRanges: true } : {}),
     };
   }
 
+  private usesScoredFuzzy(): boolean {
+    const c = this.config;
+    return (
+      c.fuzzyMaxTypos !== undefined ||
+      c.fuzzyContiguityBonus !== undefined ||
+      c.fuzzyWordStartBonus !== undefined
+    );
+  }
+
+  private scoredFuzzy(needle: string, text: string): TextMatch | null {
+    const c = this.config;
+    const item = this.matcher.normalizeItem(text);
+    const found = fuzzyMatch(needle, item.text, {
+      maxTypos: c.fuzzyMaxTypos,
+      contiguityBonus: c.fuzzyContiguityBonus,
+      wordStartBonus: c.fuzzyWordStartBonus,
+      minTypoQueryLength: c.fuzzyTypoMinQueryLength,
+    });
+    if (!found || found.score < (c.fuzzyThreshold ?? 0)) return null;
+    const match: TextMatch = {
+      score: found.score,
+      kind: item.text === needle ? 'exact' : 'contains',
+      ranges: mapRanges(item, found.ranges),
+    };
+    if (!item.exact) match.degradedRanges = true;
+    return match;
+  }
+
   private fuzzy(needle: string, text: string): TextMatch | null {
+    if (this.usesScoredFuzzy()) return this.scoredFuzzy(needle, text);
     const exact = this.matcher.matchNormalized(needle, text);
     if (exact) return exact;
     const max =

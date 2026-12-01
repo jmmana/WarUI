@@ -6,8 +6,17 @@ export type Normalizer = (text: string) => string;
 export interface NormalizeOptions {
   /** Default `false`: matching ignores case using full Unicode case folding (`ß` folds to `ss`). */
   caseSensitive?: boolean;
-  /** Folds diacritics with Unicode NFD normalization. */
+  /** Folds diacritics with Unicode NFD normalization plus {@link DEFAULT_FOLD_MAP}. */
   ignoreDiacritics?: boolean;
+  /** Alias of `ignoreDiacritics`; when both are set, this one wins. */
+  foldDiacritics?: boolean;
+  /**
+   * Overrides and extends {@link DEFAULT_FOLD_MAP} while folding diacritics. Keys are single
+   * characters, values their replacement (may be longer, e.g. `'ß': 'ss'`). Map a character to
+   * itself to keep it. Ignored when diacritic folding is off. Treat the object as immutable:
+   * pass a new object to change it.
+   */
+  foldMap?: Readonly<Record<string, string>>;
   /** Folds full-width ASCII and half-width katakana (with voiced marks) to their standard forms. */
   ignoreWidth?: boolean;
   /** Remove leading and trailing whitespace. Default `true`. */
@@ -31,6 +40,45 @@ export interface NormalizedText {
    * text length makes this `false`: highlighting ranges are then unavailable (degraded).
    */
   exact: boolean;
+}
+
+/**
+ * Letters that Unicode canonical decomposition does not split into base letter plus mark, so
+ * they need an explicit entry. Applied after decomposition, before case folding. `ß` is not
+ * listed: full case folding already turns it into `ss` unless `caseSensitive` is set.
+ */
+export const DEFAULT_FOLD_MAP: Readonly<Record<string, string>> = Object.freeze({
+  ł: 'l',
+  Ł: 'L',
+  ø: 'o',
+  Ø: 'O',
+  đ: 'd',
+  Đ: 'D',
+  ð: 'd',
+  Ð: 'D',
+  ħ: 'h',
+  Ħ: 'H',
+  ŧ: 't',
+  Ŧ: 'T',
+  ı: 'i',
+  æ: 'ae',
+  Æ: 'AE',
+  œ: 'oe',
+  Œ: 'OE',
+});
+
+const mergedFoldMaps = new WeakMap<object, Readonly<Record<string, string>>>();
+
+function resolveFoldMap(
+  override?: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  if (!override) return DEFAULT_FOLD_MAP;
+  let merged = mergedFoldMaps.get(override);
+  if (!merged) {
+    merged = { ...DEFAULT_FOLD_MAP, ...override };
+    mergedFoldMaps.set(override, merged);
+  }
+  return merged;
 }
 
 const WHITESPACE = /^\p{White_Space}$/u;
@@ -88,6 +136,7 @@ function foldCluster(
   cluster: string,
   options: NormalizeOptions,
   locale: string,
+  foldMap: Readonly<Record<string, string>> | undefined,
 ): string {
   let result = cluster;
   if (options.ignoreWidth) {
@@ -98,9 +147,19 @@ function foldCluster(
       result = result.normalize('NFKC');
     }
   }
-  result = options.ignoreDiacritics
-    ? result.normalize('NFD').replace(/\p{M}+/gu, '')
-    : result.normalize('NFC');
+  if (foldMap) {
+    const composed = result.normalize('NFC');
+    const direct = foldMap[composed];
+    result =
+      direct !== undefined
+        ? direct
+        : Array.from(
+            composed.normalize('NFD').replace(/\p{M}+/gu, ''),
+            (c) => foldMap[c] ?? c,
+          ).join('');
+  } else {
+    result = result.normalize('NFC');
+  }
   if (!options.caseSensitive) {
     // Upper then lower is full case folding: 'ß' -> 'SS' -> 'ss'.
     result = result.toLocaleUpperCase(locale).toLocaleLowerCase(locale);
@@ -119,6 +178,9 @@ export function normalizeText(
 ): NormalizedText {
   const steps = pipeline(options.normalizer);
   const before = options.normalizerPosition === 'before';
+  const foldMap = (options.foldDiacritics ?? options.ignoreDiacritics)
+    ? resolveFoldMap(options.foldMap)
+    : undefined;
   let source = text;
   let exact = true;
   if (before && steps.length > 0) {
@@ -153,7 +215,7 @@ export function normalizeText(
       ends.push(cluster.end);
       continue;
     }
-    const folded = foldCluster(cluster.value, options, locale);
+    const folded = foldCluster(cluster.value, options, locale, foldMap);
     for (let i = 0; i < folded.length; i++) {
       starts.push(cluster.start);
       ends.push(cluster.end);

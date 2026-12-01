@@ -125,6 +125,7 @@ export {
   type TextMatch,
 } from './matcher.js';
 export {
+  DEFAULT_FOLD_MAP,
   graphemeLength,
   mapRange,
   normalizeText,
@@ -133,6 +134,27 @@ export {
   type NormalizeOptions,
   type Normalizer,
 } from './text-normalizer.js';
+export {
+  FUZZY_CHAR_SCORE,
+  FUZZY_DEFAULTS,
+  FUZZY_GAP_PENALTY,
+  FUZZY_TYPO_PENALTY,
+  fuzzyMatch,
+  type FuzzyMatch,
+  type FuzzyOptions,
+} from './fuzzy-match.js';
+export {
+  defaultRenderHighlight,
+  escapeHtml,
+  mapRanges,
+  mergeRanges,
+  renderHighlighted,
+  splitByRanges,
+  type HighlightRenderInput,
+  type RangeSegment,
+  type RenderHighlight,
+  type TextRange,
+} from './highlight.js';
 export {
   SearchEngine,
   approximateDistance,
