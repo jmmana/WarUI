@@ -1657,6 +1657,7 @@ exposed as the `onSeriesDetected` callback (one call per column or row lane) and
 such as "Filled 12 cells, monthly date series". `setSeriesDetection`,
 `setDetectors` and `setLocale` change the options at runtime. Ctrl-held
 incrementing of a single cell belongs to GRID-A12-F17.
+
 ## Built-in declarative rules (GRID-A15-F02)
 
 `createCellValidation` accepts `columns[].rules`, a list of plain objects built
@@ -1721,3 +1722,24 @@ is thrown. `beforeToggle` lets a host commit or cancel an open editor first.
 `getAnnouncement()` returns text such as "Pivot mode on, 6 summary rows" for a
 polite live region. Render the toggle as a `role="switch"` with `aria-checked`
 and keep focus on it.
+## Tree column with indentation and toggle icons (GRID-A17-F03)
+
+`createTreeColumn(treeData, { treeColumn, columns, treeIndent, treeIcons,
+showTreeLines, leafIndentPlaceholder, treeCellRenderer, direction })` designates
+one column of a `createTreeData` tree as the tree column. Indent is
+`(level - 1) * treeIndent` pixels (default 20), written as
+`padding-inline-start`, so RTL mirrors it. `treeIcons` is `'chevron'`,
+`'plus-minus'`, `'triangle'` or `{ expanded, collapsed, leaf? }`. Icons swap with
+the expanded state, flip in RTL and are `aria-hidden`. Leaf rows reserve the
+toggle width (`leafIndentPlaceholder`, default true) so text aligns with siblings.
+
+`showTreeLines` adds guides: a through line for ancestors with later siblings, a
+tee for a row with later siblings and an elbow for the last child.
+`getCellModel(rowId)` exposes `level`, `indent`, `guides` and `icon`.
+`treeCellRenderer(params, container)` receives `level`, `expanded`,
+`hasChildren`, `indent`, `data` and `text`. A throw falls back to the default.
+`setTreeColumn` moves the tree to another column, and a hidden tree column falls
+back to the first visible one (`setHiddenColumns`). The text truncates with an
+ellipsis next to the indent. Set `aria-expanded` from `getAriaExpanded(rowId)` on
+the row. The toggle is not a tab stop: operate it with `toggle(rowId)` from row
+keyboard commands.
