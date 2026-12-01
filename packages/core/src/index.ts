@@ -22,6 +22,19 @@ export {
   type AxisOptions,
   type IndexRange,
 } from './virtualizer/index.js';
+export {
+  autoScrollDelta,
+  autoScrollThreshold,
+  createRangeSelection,
+  normalizeRange,
+  type CellPosition,
+  type CellRange,
+  type RangeChange,
+  type RangeSelection,
+  type RangeSelectionConfig,
+  type RangeSelectionMode,
+  type RangeSelectionOptions,
+} from './grid/range-selection.js';
 export * from './i18n/index.js';
 export * from './listbox/index.js';
 export * from './datetime/index.js';
