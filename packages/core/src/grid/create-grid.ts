@@ -50,6 +50,14 @@ import {
 } from './renderer.js';
 
 import {
+  buildPlaceholder,
+  type PlaceholderRenderer,
+  type PlaceholderStyle,
+  type RemoteRowNode,
+  type RowPlaceholder,
+} from './placeholder.js';
+
+import {
   createCommandLog,
   type CommandLogOptions,
   type GridCommandBatch,
@@ -95,6 +103,10 @@ export interface GridOptions<TRow extends object> {
   readonly remoteSource?: RemoteSource<TRow>;
   /** How very large row counts map to scroll height. Defaults to 'scale'. */
   readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
+  /** How unloaded remote rows look. Defaults to 'skeleton'. */
+  readonly placeholderStyle?: PlaceholderStyle;
+  /** Supplies the text of a placeholder row from its index and load state. */
+  readonly placeholderRenderer?: PlaceholderRenderer;
   readonly getRowId?: (
     row: TRow,
     index: number,
@@ -200,6 +212,10 @@ export interface GridApi<TRow extends object> {
   setQuery(query: QueryDescriptor): void;
   /** Shallow merge: present keys replace, `null` clears. */
   patchQuery(patch: QueryPatch): void;
+  /** Load state of a remote row index, with its data once loaded. */
+  getRemoteRowNode(index: number): RemoteRowNode<TRow>;
+  /** Placeholder description for an index that is not loaded, otherwise undefined. */
+  getPlaceholder(index: number): RowPlaceholder | undefined;
   select<T>(selector: (snapshot: GridState<TRow>) => T): T;
   subscribe<T>(
     selector: (snapshot: GridState<TRow>) => T,
@@ -326,6 +342,21 @@ export function createGrid<TRow extends object>(
       'maxVirtualHeightStrategy',
       'expected "scale" or "clamp"',
     );
+  if (
+    options.placeholderStyle !== undefined &&
+    options.placeholderStyle !== 'skeleton' &&
+    options.placeholderStyle !== 'text' &&
+    options.placeholderStyle !== 'none'
+  )
+    throw new GridConfigError(
+      'placeholderStyle',
+      'expected "skeleton", "text" or "none"',
+    );
+  if (
+    options.placeholderRenderer !== undefined &&
+    typeof options.placeholderRenderer !== 'function'
+  )
+    throw new GridConfigError('placeholderRenderer', 'expected a function');
   const remote =
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
@@ -1055,6 +1086,26 @@ export function createGrid<TRow extends object>(
     patchQuery(patch) {
       active();
       applyQuery(mergeQuery(api.getQuery(), patch, queryFail));
+    },
+    getRemoteRowNode(index) {
+      active();
+      const source = needRemote();
+      const data = source.getRow(index);
+      const loadState = source.loadState(index);
+      return data === undefined
+        ? { index, loadState }
+        : { index, loadState, data };
+    },
+    getPlaceholder(index) {
+      active();
+      const state = needRemote().loadState(index);
+      if (state === 'loaded') return undefined;
+      return buildPlaceholder(
+        index,
+        state,
+        options.placeholderStyle ?? 'skeleton',
+        options.placeholderRenderer,
+      );
     },
     select: (selector) => selector(active()),
     subscribe: (selector, listener, config = {}) =>

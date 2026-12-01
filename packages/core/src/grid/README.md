@@ -246,3 +246,21 @@ announce the result count after `query:changed`.
 To persist a query in the URL, store `encodeURIComponent(JSON.stringify(query))`
 in a `q` parameter and pass the parsed value to `setQuery`. Catch
 `GridConfigError` for links that are stale or hand-edited.
+
+## Loading placeholder rows
+
+In a remote grid, `getRemoteRowNode(index)` returns `{ index, loadState, data? }`
+with `loadState` `'loading'`, `'loaded'` or `'error'`. A block whose request
+failed reports `'error'` until it is requested again. `getPlaceholder(index)`
+returns `undefined` for a loaded row, otherwise a description with `className`
+(`war-row--loading` or `war-row--error`), `style`, `text`, `label`,
+`selectable: false` and `editable: false`.
+
+`placeholderStyle` is `'skeleton'` (default, no text), `'text'` ("Loading…") or
+`'none'`. `placeholderRenderer({ index, loadState })` returns custom text and
+falls back to the default if it throws. Renderers should give a placeholder
+exactly one row height (the estimated height in variable-height mode), set
+`aria-busy="true"` on the row, expose the `label` to assistive technology, keep
+focus on the same row index after it loads, and disable shimmer animation under
+`prefers-reduced-motion`. Replacing a placeholder never changes the scroll
+position because rows are keyed by index.

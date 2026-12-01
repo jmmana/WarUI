@@ -59,6 +59,7 @@ import { VERSION } from '../version.js';
 import { type CountKind, type RemoteSource } from './remote.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
+import { type PlaceholderRenderer, type PlaceholderStyle, type RemoteRowNode, type RowPlaceholder } from './placeholder.js';
 import { type CommandLogOptions, type GridCommandBatch } from './command-log.js';
 import { type DataSource, type DataTransaction, type GridDataState } from './data-source.js';
 import { type QueryDescriptor, type QueryPatch } from './query.js';
@@ -82,6 +83,10 @@ export interface GridOptions<TRow extends object> {
     readonly remoteSource?: RemoteSource<TRow>;
     /** How very large row counts map to scroll height. Defaults to 'scale'. */
     readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
+    /** How unloaded remote rows look. Defaults to 'skeleton'. */
+    readonly placeholderStyle?: PlaceholderStyle;
+    /** Supplies the text of a placeholder row from its index and load state. */
+    readonly placeholderRenderer?: PlaceholderRenderer;
     readonly getRowId?: (row: TRow, index: number) => string | number | bigint | boolean;
     /** Receives configuration warnings outside strict mode. */
     readonly onWarning?: (message: string) => void;
@@ -165,6 +170,10 @@ export interface GridApi<TRow extends object> {
     setQuery(query: QueryDescriptor): void;
     /** Shallow merge: present keys replace, \`null\` clears. */
     patchQuery(patch: QueryPatch): void;
+    /** Load state of a remote row index, with its data once loaded. */
+    getRemoteRowNode(index: number): RemoteRowNode<TRow>;
+    /** Placeholder description for an index that is not loaded, otherwise undefined. */
+    getPlaceholder(index: number): RowPlaceholder | undefined;
     select<T>(selector: (snapshot: GridState<TRow>) => T): T;
     subscribe<T>(selector: (snapshot: GridState<TRow>) => T, listener: (current: T, previous: T) => void, options?: SubscribeOptions<T>): Unsubscribe;
     attachRenderer(renderer: RendererAdapter): Promise<void>;
@@ -328,6 +337,31 @@ export interface GridPipeline<TRow extends object> extends GridPipelineDescripto
     readonly groupBy?: (row: TRow) => string;
 }
 export type GridRowModel<TRow extends object> = Readonly<Record<RowModelStage, readonly TRow[]>>;",
+  "placeholder.d.ts": "export type PlaceholderStyle = 'skeleton' | 'text' | 'none';
+export type RowLoadState = 'loading' | 'loaded' | 'error';
+export interface PlaceholderContext {
+    readonly index: number;
+    readonly loadState: Exclude<RowLoadState, 'loaded'>;
+}
+/** Returns the text shown in a placeholder row. */
+export type PlaceholderRenderer = (context: PlaceholderContext) => string;
+export interface RemoteRowNode<TRow extends object> {
+    readonly index: number;
+    readonly loadState: RowLoadState;
+    readonly data?: TRow;
+}
+export interface RowPlaceholder {
+    readonly index: number;
+    readonly loadState: Exclude<RowLoadState, 'loaded'>;
+    readonly style: PlaceholderStyle;
+    /** Visible text. Empty for skeleton and none unless a renderer supplies it. */
+    readonly text: string;
+    /** Text for assistive technology. */
+    readonly label: string;
+    readonly className: 'war-row--loading' | 'war-row--error';
+    readonly selectable: false;
+    readonly editable: false;
+}",
   "query.d.ts": "import type { GridSort } from './state.js';
 export declare const QUERY_VERSION = 1;
 /** A plain, JSON-serialisable description of sort, filter, grouping and paging. */
