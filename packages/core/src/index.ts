@@ -1,5 +1,12 @@
 export { VERSION } from './version.js';
 export {
+  createTextColumn,
+  type TextCellDisplay,
+  type TextColumn,
+  type TextColumnOptions,
+  type TextOverflow,
+} from './grid/text-column.js';
+export {
   createColumnFilters,
   type ColumnFilterDef,
   type ColumnFilterOptions,
