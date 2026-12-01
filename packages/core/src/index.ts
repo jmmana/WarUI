@@ -258,3 +258,32 @@ export {
   type LayoutChangeReason,
   type LayoutWarning,
 } from './dock/layout.js';
+export type {
+  ChangeRejected,
+  CollisionConfig,
+  LayoutItem,
+} from './dashboard/collision-modes.js';
+export {
+  compareIds,
+  engineVersion,
+  layoutHash,
+  resolveLayout,
+} from './dashboard/layout-resolve.js';
+export {
+  reflowLayout,
+  reflowStrategies,
+  type ColumnsChange,
+  type ReflowStrategy,
+} from './dashboard/layout-reflow.js';
+export {
+  createLayoutEngine,
+  layoutErrorCodes,
+  validateLayout,
+  type LayoutApplyResult,
+  type LayoutEngine,
+  type LayoutEngineOptions,
+  type LayoutErrorCode,
+  type LayoutOperation,
+  type LayoutValidation,
+  type LayoutValidationError,
+} from './dashboard/layout-engine.js';
