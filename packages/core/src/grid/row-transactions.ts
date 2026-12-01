@@ -7,6 +7,15 @@ export interface RowDataTransaction<TRow extends object> {
   readonly add?: readonly TRow[];
   /** Source index to insert at. Omitted or beyond the length appends. */
   readonly addIndex?: number | undefined;
+  /** Replacement rows, matched strictly by id. The last of two rows with one id wins. */
+  readonly update?: readonly TRow[];
+}
+
+/** An updated row whose id is not in the grid. */
+export interface MissingRow {
+  readonly id: string;
+  readonly inputIndex: number;
+  readonly reason: 'missing-id';
 }
 
 /** An added row that was rejected, with its position in the input. */
@@ -20,6 +29,10 @@ export interface RowNodeTransaction<TRow extends object> {
   /** Created nodes in input order. */
   readonly add: readonly RowNode<TRow>[];
   readonly rejected: readonly RejectedRow[];
+  /** Updated nodes in source order. */
+  readonly update: readonly RowNode<TRow>[];
+  /** Update rows with an unknown id. Never thrown. */
+  readonly missing: readonly MissingRow[];
 }
 
 export interface RowTransactionsOptions<TRow extends object> {
@@ -27,6 +40,8 @@ export interface RowTransactionsOptions<TRow extends object> {
   readonly getRowId: (row: TRow, index: number) => string | number;
   /** Fires with the count when at least one row was added (for a polite 'N rows added' announcement). */
   readonly onRowsAdded?: (count: number) => void;
+  /** Receives warnings such as a repeated id in one update. Defaults to console.warn. */
+  readonly onWarning?: (message: string) => void;
 }
 
 export interface RowTransactions<TRow extends object> {
@@ -53,7 +68,37 @@ export function createRowTransactions<TRow extends object>(
       if (add !== undefined && !Array.isArray(add))
         throw new GridConfigError('add', 'expected an array');
       const input = (add ?? []) as readonly TRow[];
-      const rows = api.getState().rows;
+      const original = api.getState().rows;
+      const updates: unknown = transaction?.update;
+      if (updates !== undefined && !Array.isArray(updates))
+        throw new GridConfigError('update', 'expected an array');
+      const byId = new Map<string, number>();
+      original.forEach((row, i) => byId.set(String(getId(row, i)), i));
+      const latest = new Map<number, TRow>();
+      const missing: MissingRow[] = [];
+      ((updates ?? []) as readonly TRow[]).forEach((row, inputIndex) => {
+        const id = String(getId(row, inputIndex));
+        const found = byId.get(id);
+        if (found === undefined) {
+          missing.push({ id, inputIndex, reason: 'missing-id' });
+          return;
+        }
+        if (latest.has(found)) {
+          const message = `Row id "${id}" appears twice in one update. The last one wins.`;
+          if (options.onWarning) options.onWarning(message);
+          else console.warn(message);
+        }
+        latest.set(found, row);
+      });
+      const changed = latest.size > 0;
+      const rows: readonly TRow[] = changed
+        ? original.map((row, i) => latest.get(i) ?? row)
+        : original;
+      const updateNodes = [...latest.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([index, data]) =>
+          Object.freeze({ id: String(getId(data, index)), index, data }),
+        );
       const seen = new Set(rows.map((row, i) => String(getId(row, i))));
       const accepted: { id: string; row: TRow }[] = [];
       const rejected: RejectedRow[] = [];
@@ -66,7 +111,10 @@ export function createRowTransactions<TRow extends object>(
         seen.add(id);
         accepted.push({ id, row });
       });
-      if (!accepted.length) return { add: [], rejected };
+      if (!accepted.length) {
+        if (changed) api.setRows(rows);
+        return { add: [], update: updateNodes, missing, rejected };
+      }
       const requested = transaction.addIndex;
       const at =
         typeof requested === 'number' && Number.isFinite(requested)
@@ -81,7 +129,7 @@ export function createRowTransactions<TRow extends object>(
         Object.freeze({ id, index: at + i, data: row }),
       );
       options.onRowsAdded?.(nodes.length);
-      return { add: nodes, rejected };
+      return { add: nodes, update: updateNodes, missing, rejected };
     },
   };
 }

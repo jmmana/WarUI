@@ -72,7 +72,12 @@ it('rejects duplicate ids and reports them', () => {
 it('treats zero rows as a no-op', () => {
   const { api, tx, onRowsAdded } = make();
   const before = api.getState();
-  expect(tx.applyTransaction({ add: [] })).toEqual({ add: [], rejected: [] });
+  expect(tx.applyTransaction({ add: [] })).toEqual({
+    add: [],
+    update: [],
+    missing: [],
+    rejected: [],
+  });
   expect(api.getState()).toBe(before);
   expect(onRowsAdded).not.toHaveBeenCalled();
 });
