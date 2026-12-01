@@ -8,6 +8,11 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   ActiveTracker,
+  AsyncSource,
+  GroupModel,
+  type DataSourceFn,
+  type GroupHeaderRow,
+  type GroupRow,
   MultiValueModel,
   OptionModel,
   SearchEngine,
@@ -43,6 +48,11 @@ let nextId = 0;
  * @attr {string} serialize-mode - Form encoding: multiple, delimited or json.
  * @attr {string} delimiter - Separator for the delimited encoding.
  * @attr {string} no-results-text - Text shown when nothing matches.
+ * @attr {string} group-by - Option field that names each option's group.
+ * @attr {boolean} highlight - Mark the part of each option label that matches the typed text.
+ * @attr {number} debounce - Milliseconds to wait after typing before calling `dataSource`.
+ * @attr {string} loading-text - Text shown while `dataSource` is loading.
+ * @attr {string} error-text - Text shown when `dataSource` fails.
  * @fires {CustomEvent<{value: unknown[], added: unknown[], removed: unknown[], reason: string}>} war-change - The selection changed.
  * @fires {CustomEvent<{text: string}>} war-input - The search text changed.
  * @fires {CustomEvent<{kind: string, limit: number}>} war-limit - A limit blocked a change.
@@ -58,6 +68,9 @@ let nextId = 0;
  * @csspart option-active - The highlighted option.
  * @csspart description - Secondary text of an option.
  * @csspart empty - The no-results row.
+ * @csspart match - The highlighted part of an option label.
+ * @csspart group - Wrapper of one group of options.
+ * @csspart group-label - Heading of a group.
  * @csspart status - Visually hidden live region.
  * @cssprop --war-multi-select-max-height - Height of the popup before it scrolls.
  */
@@ -85,6 +98,12 @@ export class WarMultiSelect extends WarElement {
     serializeMode: { attribute: 'serialize-mode' },
     delimiter: {},
     noResultsText: { attribute: 'no-results-text' },
+    groupBy: { attribute: 'group-by' },
+    highlight: { type: Boolean },
+    dataSource: { attribute: false },
+    debounce: { type: Number },
+    loadingText: { attribute: 'loading-text' },
+    errorText: { attribute: 'error-text' },
     open: { state: true },
     query: { state: true },
     tick: { state: true },
@@ -176,6 +195,18 @@ export class WarMultiSelect extends WarElement {
         font-size: var(--war-font-size-sm);
         opacity: 0.8;
       }
+      [part='match'] {
+        background: transparent;
+        color: inherit;
+        font-weight: var(--war-font-weight-semibold);
+        text-decoration: underline;
+      }
+      [part='group-label'] {
+        padding: var(--war-space-xs) var(--war-control-padding-inline);
+        font-size: var(--war-font-size-sm);
+        font-weight: var(--war-font-weight-semibold);
+        opacity: 0.8;
+      }
       [part='empty'] {
         padding: var(--war-space-xs) var(--war-control-padding-inline);
         font-style: italic;
@@ -212,6 +243,14 @@ export class WarMultiSelect extends WarElement {
   declare serializeMode: MultiSerializeMode;
   declare delimiter: string;
   declare noResultsText: string;
+  declare groupBy:
+    string | ((item: unknown) => string | null | undefined) | undefined;
+  declare highlight: boolean;
+  /** Function that loads options for the typed text. When set, `options` is ignored. */
+  declare dataSource: DataSourceFn<unknown> | undefined;
+  declare debounce: number;
+  declare loadingText: string;
+  declare errorText: string;
   declare private open: boolean;
   declare private query: string;
   declare private tick: number;
@@ -228,6 +267,12 @@ export class WarMultiSelect extends WarElement {
     same: (a, b) => this.optionModel.sameOption(a, b),
   });
   private announcement = '';
+  private source: AsyncSource<unknown> | undefined;
+  private unsubscribeSource: (() => void) | undefined;
+  private sourceItems: readonly unknown[] | undefined;
+  private groupModel: GroupModel<unknown> | undefined;
+  private groupRows: readonly GroupRow<unknown>[] | undefined;
+  private readonly matchRanges = new Map<string, [number, number][]>();
   private model: MultiValueModel<unknown>;
   private syncing = false;
   private initial: readonly unknown[] = [];
@@ -252,6 +297,12 @@ export class WarMultiSelect extends WarElement {
     this.serializeMode = 'multiple';
     this.delimiter = ',';
     this.noResultsText = 'No results';
+    this.groupBy = undefined;
+    this.highlight = false;
+    this.dataSource = undefined;
+    this.debounce = 250;
+    this.loadingText = 'Loading…';
+    this.errorText = 'Could not load results';
     this.open = false;
     this.query = '';
     this.tick = 0;
@@ -339,31 +390,75 @@ export class WarMultiSelect extends WarElement {
     });
   }
 
+  private readonly labelCache = new Map<unknown, string>();
+
   private labelOf(value: unknown): string {
     return (
       this.optionModel.find(value)?.label ??
+      this.labelCache.get(value) ??
       (typeof value === 'string' || typeof value === 'number'
         ? String(value)
         : '')
     );
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.dataSource && !this.source) this.setupSource();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.teardownSource();
+  }
+
+  private setupSource(): void {
+    this.teardownSource();
+    if (!this.dataSource) return;
+    const source = new AsyncSource<unknown>({
+      dataSource: this.dataSource,
+      debounceMs: this.debounce,
+    });
+    this.source = source;
+    this.unsubscribeSource = source.subscribe(() => this.requestUpdate());
+  }
+
+  private teardownSource(): void {
+    this.unsubscribeSource?.();
+    this.unsubscribeSource = undefined;
+    this.source?.dispose();
+    this.source = undefined;
+    this.sourceItems = undefined;
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('dataSource') || changed.has('debounce')) {
+      if (this.dataSource) this.setupSource();
+      else this.teardownSource();
+    }
+    const asyncItems = this.source?.results;
+    const asyncChanged =
+      this.source !== undefined && asyncItems !== this.sourceItems;
+    if (asyncChanged) this.sourceItems = asyncItems;
     const rebuild =
+      asyncChanged ||
       changed.has('options') ||
       changed.has('textField') ||
       changed.has('valueField') ||
       changed.has('descriptionField') ||
       changed.has('disabledField');
     if (rebuild) {
-      this.optionModel = new OptionModel<unknown>(this.options, {
-        ...(this.textField ? { textField: this.textField } : {}),
-        ...(this.valueField ? { valueField: this.valueField } : {}),
-        ...(this.descriptionField
-          ? { descriptionField: this.descriptionField }
-          : {}),
-        ...(this.disabledField ? { disabledField: this.disabledField } : {}),
-      });
+      this.optionModel = new OptionModel<unknown>(
+        this.source ? (asyncItems ?? []) : this.options,
+        {
+          ...(this.textField ? { textField: this.textField } : {}),
+          ...(this.valueField ? { valueField: this.valueField } : {}),
+          ...(this.descriptionField
+            ? { descriptionField: this.descriptionField }
+            : {}),
+          ...(this.disabledField ? { disabledField: this.disabledField } : {}),
+        },
+      );
       this.engine = new SearchEngine<unknown>(this.optionModel);
     }
     if (rebuild || changed.has('match') || changed.has('ignoreDiacritics')) {
@@ -414,10 +509,28 @@ export class WarMultiSelect extends WarElement {
   }
 
   private computeResults(): readonly OptionItem<unknown>[] {
-    const hits = this.engine.search(this.query).hits.map((h) => h.option);
-    return this.hideSelected
-      ? hits.filter((o) => !this.model.has(this.optionModel.committedOf(o)))
-      : hits;
+    this.matchRanges.clear();
+    let found: readonly OptionItem<unknown>[];
+    if (this.source) found = this.optionModel.options;
+    else {
+      const hits = this.engine.search(this.query).hits;
+      for (const hit of hits)
+        if (hit.field === 0 && hit.ranges.length > 0)
+          this.matchRanges.set(hit.option.id, hit.ranges);
+      found = hits.map((h) => h.option);
+    }
+    const flat = this.hideSelected
+      ? found.filter((o) => !this.model.has(this.optionModel.committedOf(o)))
+      : found;
+    if (!this.groupBy) {
+      this.groupModel = undefined;
+      this.groupRows = undefined;
+      return flat;
+    }
+    this.groupModel ??= new GroupModel<unknown>({ groupBy: this.groupBy });
+    this.groupModel.update({ groupBy: this.groupBy, fallbackGroup: 'Other' });
+    this.groupRows = this.groupModel.setItems(flat, this.query);
+    return this.groupModel.options;
   }
 
   private syncForm(): void {
@@ -452,6 +565,7 @@ export class WarMultiSelect extends WarElement {
   private toggle(option: OptionItem<unknown>): void {
     if (option.disabled || this.locked) return;
     const committed = this.optionModel.committedOf(option);
+    this.labelCache.set(committed, option.label);
     this.model.toggle(committed);
     if (this.closeOnSelect) this.setOpen(false);
     this.input?.focus();
@@ -474,6 +588,7 @@ export class WarMultiSelect extends WarElement {
 
   private readonly onInput = (event: Event): void => {
     this.query = (event.target as HTMLInputElement).value;
+    this.source?.input(this.query);
     this.setOpen(true);
     this.results = this.computeResults();
     this.tracker.update(this.results);
@@ -543,6 +658,67 @@ export class WarMultiSelect extends WarElement {
     this.setOpen(false);
   };
 
+  private renderLabel(option: OptionItem<unknown>) {
+    const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
+    if (!ranges || ranges.length === 0) return option.label;
+    const parts: unknown[] = [];
+    let at = 0;
+    for (const [start, end] of [...ranges].sort((a, b) => a[0] - b[0])) {
+      if (start < at || end <= start) continue;
+      parts.push(option.label.slice(at, start));
+      parts.push(
+        html`<mark part="match">${option.label.slice(start, end)}</mark>`,
+      );
+      at = end;
+    }
+    parts.push(option.label.slice(at));
+    return parts;
+  }
+
+  private renderOption(option: OptionItem<unknown>) {
+    const active = this.tracker.active;
+    const isActive = active?.id === option.id;
+    const selected = this.model.has(this.optionModel.committedOf(option));
+    return html`<div
+      part=${isActive ? 'option option-active' : 'option'}
+      role="option"
+      id="${this.uid}-opt-${option.id}"
+      aria-selected=${String(selected)}
+      aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
+      @mousedown=${(e: Event) => e.preventDefault()}
+      @click=${() => this.toggle(option)}
+    >
+      ${this.renderLabel(option)}
+      ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
+    </div>`;
+  }
+
+  private renderGroups() {
+    const groups: { header: GroupHeaderRow; options: OptionItem<unknown>[] }[] =
+      [];
+    for (const row of this.groupRows ?? []) {
+      if (row.type === 'header') groups.push({ header: row, options: [] });
+      else if (row.type === 'option') groups.at(-1)?.options.push(row.option);
+    }
+    return groups.map(
+      ({ header, options }, index) =>
+        html`<div
+          part="group"
+          role="group"
+          aria-labelledby="${this.uid}-group-${index}"
+        >
+          <div
+            part="group-label"
+            role="presentation"
+            id="${this.uid}-group-${index}"
+          >
+            ${header.label}
+          </div>
+          ${options.map((option) => this.renderOption(option))}
+        </div>`,
+    );
+  }
+
   override render() {
     const listId = `${this.uid}-list`;
     const active = this.tracker.active;
@@ -598,27 +774,22 @@ export class WarMultiSelect extends WarElement {
         >
           ${
             this.results.length === 0
-              ? html`<div part="empty" role="presentation">
-                  ${this.noResultsText}
-                </div>`
-              : this.results.map((option) => {
-                  const isActive = active?.id === option.id;
-                  const selected = this.model.has(
-                    this.optionModel.committedOf(option),
-                  );
-                  return html`<div
-                    part=${isActive ? 'option option-active' : 'option'}
-                    role="option"
-                    id="${this.uid}-opt-${option.id}"
-                    aria-selected=${String(selected)}
-                    aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() => this.toggle(option)}
-                  >
-                    ${option.label}
-                    ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
-                  </div>`;
-                })
+              ? this.source?.state === 'loading'
+                ? html`<div part="empty loading" role="presentation">
+                    ${this.loadingText}
+                  </div>`
+                : this.source?.state === 'error'
+                  ? html`<div part="empty error" role="presentation">
+                      ${this.errorText}
+                    </div>`
+                  : this.source && this.source.state !== 'empty'
+                    ? nothing
+                    : html`<div part="empty" role="presentation">
+                        ${this.noResultsText}
+                      </div>`
+              : this.groupRows
+                ? this.renderGroups()
+                : this.results.map((option) => this.renderOption(option))
           }
         </div>
         <span part="status" role="status" aria-live="polite"
