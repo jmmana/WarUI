@@ -1,3 +1,8 @@
+import {
+  createGroupReader,
+  type GridGroupingOptions,
+  type GridRowGroup,
+} from './grouping.js';
 import { isDevelopment } from '../listbox/dev.js';
 import {
   createGridState,
@@ -112,6 +117,7 @@ import {
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
   readonly width?: number;
+  readonly groupable?: boolean;
   /** A top-level key or a dot path such as `address.city` rooted at a key. */
   readonly field?:
     Extract<keyof TRow, string> | `${Extract<keyof TRow, string>}.${string}`;
@@ -137,6 +143,7 @@ export interface GridOptions<TRow extends object> {
    */
   readonly focusRestoreOnRefresh?: boolean;
   readonly pipeline?: GridPipeline<TRow>;
+  readonly grouping?: GridGroupingOptions;
   /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
   readonly rowModel?: 'local' | 'remote';
   readonly remoteSource?: RemoteSource<TRow>;
@@ -212,6 +219,9 @@ export interface GridApi<TRow extends object> {
   getCellValue(row: TRow, columnId: string): unknown;
   getState(): GridState<TRow>;
   getRowModel(): GridRowModel<TRow>;
+  getGroupBy(): readonly string[];
+  getGroupedRows(): readonly GridRowGroup<TRow>[];
+  getGroupingOptions(): Readonly<GridGroupingOptions>;
   getStageRows(stage: RowModelStage): readonly TRow[];
   getRowById(id: string): RowNode<TRow> | undefined;
   /** Looks up a row node by its id in constant time. */
@@ -411,6 +421,23 @@ export function createGrid<TRow extends object>(
       return definition;
     }),
   );
+
+  const groupBy = Object.freeze(
+    (options.grouping?.groupBy ?? [])
+      .filter((id) => {
+        const column = columnLookup.get(id);
+        if (column && column.groupable !== false) return true;
+        warn(
+          `WarGrid: cannot group by column "${id}" because it is unknown or not groupable`,
+        );
+        return false;
+      })
+      .slice(0, 1),
+  );
+  const grouping = Object.freeze({
+    groupBy,
+    showChildCount: options.grouping?.showChildCount ?? true,
+  });
 
   const report =
     options.onSubscriptionError ?? ((error: unknown) => console.error(error));
@@ -750,6 +777,12 @@ export function createGrid<TRow extends object>(
     return pipeline.read(rows, query.sort, query.pipeline);
   };
 
+  const readGroups = createGroupReader(getCellValue, groupBy);
+  const getGroupedRows = () => {
+    active();
+    return readGroups(groupBy.length ? getRowModel().sort : []);
+  };
+
   function frame(): RenderFrame {
     const snapshot = active();
     const model = getRowModel();
@@ -970,6 +1003,15 @@ export function createGrid<TRow extends object>(
     getVisibleRows: () => getRowModel().visible,
     getRowCount: () => getRowModel().filter.length,
     getRowModel,
+    getGroupBy: () => {
+      active();
+      return groupBy;
+    },
+    getGroupedRows,
+    getGroupingOptions: () => {
+      active();
+      return grouping;
+    },
     getStageRows: (stage) => getRowModel()[stage],
     getRowById: (id) => identities.get(active().rows)?.get(id),
     getRowNode: (id) => identities.get(active().rows)?.get(id),

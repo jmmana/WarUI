@@ -872,6 +872,7 @@ Names are compared exactly: no case folding (unless `ignoreCase` is set, which
 uses `toLowerCase` only), no Unicode normalization, so lookalike names are
 unknown. A name with dots is one key, not a path. Disabled filter controls
 should use `aria-disabled` and a tooltip reachable by keyboard focus.
+
 ## Built-in text column type
 
 `createTextColumn({ type: 'text', textOverflow, wrapText, autoRowHeight,
@@ -893,3 +894,15 @@ has effect with `wrapText`; `getRowHeightMode()` returns `'auto'` or `'fixed'`.
 configured `collator` locale (or a ready collator), so `ä` sorts after `z` in
 `sv` and next to `a` in `de`. Empty values sort last in both directions.
 `setLocale` changes the collation. An invalid locale throws `GridConfigError`.
+
+## Grouping by a column
+
+Set `grouping.groupBy: ['region']` to create one group per distinct
+column value. `getGroupBy()` reports the effective column selection.
+Unknown and non-groupable columns are ignored with a warning naming the
+column. An empty selection leaves the original flat model intact.
+
+`getGroupedRows()` provides each group's key, leaf rows and child count
+in first-encounter order after filtering and sorting. Flat row reads keep
+their existing contract. Renderers use `getGroupingOptions().showChildCount`
+to decide whether to show counts alongside group labels.
