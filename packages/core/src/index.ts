@@ -634,3 +634,13 @@ export {
   type TreeDataOptions,
   type TreeDataRow,
 } from './grid/tree-data.js';
+export {
+  createRecalcEngine,
+  type RecalcEngine,
+  type RecalcEngineOptions,
+  type RecalcError,
+  type RecalcErrorCode,
+  type RecalcInput,
+  type RecalcValue,
+  type RecalculatedEvent,
+} from './grid/formula-graph.js';

@@ -1598,3 +1598,27 @@ runtime and `setTreeData(false)` lists only root records, flat, with role
 all levels: a repeated id is skipped (first wins) and a circular reference is
 skipped, both reported by `getIssues()` and a development warning. Traversal is
 iterative, so very deep trees do not overflow the stack.
+## Dependency graph and incremental recalculation (GRID-A13-F05)
+
+`createRecalcEngine({ formulas: { debugFlashRecalc, maxRangeCells },
+onRecalculated })` keeps a directed graph of formula dependencies over A1
+addresses. `setCell(address, input)` and `setCells(entries)` (one pass for a
+paste) store a constant or a formula (a string starting with `=`) and
+recalculate only the transitive dependents of the changed cells. Each cell is
+evaluated at most once per pass, in topological order, so no formula reads a
+stale value. Editing a cell without dependents evaluates nothing.
+
+Ranges such as `SUM(A1:A3)` are expanded into one edge per cell, up to
+`maxRangeCells` (default 10000, larger gives `#REF!`), so filling an empty cell
+of a range recalculates its dependents. Replacing a formula by a constant
+removes its edges. Cycles give `#CYCLE!` for every cell involved.
+
+`getDependents(address, { direct })` and `getPrecedents(address, { direct })`
+return row-major address lists (transitive by default).
+`recalculate({ full: true })` evaluates every formula. The `recalculated` event
+(`on('recalculated', fn)`) carries `{ changedCells, evaluations, full }` where
+`changedCells` lists exactly the formula cells recalculated, in topological
+order. It is not emitted when nothing was recalculated.
+`debugFlashRecalc` (`isFlashEnabled`) is a hint for renderers: flash the
+changed cells, and skip animation under `prefers-reduced-motion`. List
+precedents and dependents in an accessible panel.
