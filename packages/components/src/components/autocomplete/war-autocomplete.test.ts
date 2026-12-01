@@ -387,3 +387,90 @@ describe('war-autocomplete highlight', () => {
     expect(el.shadowRoot?.querySelector('mark')).toBeNull();
   });
 });
+
+describe('war-autocomplete virtual scroll', () => {
+  const big = Array.from(
+    { length: 100_000 },
+    (_, i) => `Item ${String(i).padStart(6, '0')}`,
+  );
+  const setup = (e: WarAutocomplete): void => {
+    e.options = big;
+    e.virtualScroll = true;
+    e.itemHeight = 32;
+    e.listHeight = 320;
+    e.overscan = 5;
+  };
+  const list = (el: WarAutocomplete): HTMLElement => {
+    const node = el.shadowRoot?.querySelector<HTMLElement>('[role=listbox]');
+    if (!node) throw new Error('no listbox');
+    return node;
+  };
+  const scrollTo = async (el: WarAutocomplete, top: number): Promise<void> => {
+    const node = list(el);
+    node.scrollTop = top;
+    node.dispatchEvent(new Event('scroll'));
+    await el.updateComplete;
+  };
+
+  it('renders a bounded window for 100,000 options', async () => {
+    const el = await create(setup);
+    input(el).click();
+    await el.updateComplete;
+    const rendered =
+      el.shadowRoot?.querySelectorAll('[role=option]').length ?? 0;
+    expect(rendered).toBeGreaterThan(0);
+    expect(rendered).toBeLessThanOrEqual(Math.ceil(320 / 32) + 2 * 5);
+  });
+
+  it('sets the spacer to the full list height', async () => {
+    const el = await create(setup);
+    input(el).click();
+    await el.updateComplete;
+    const spacer = el.shadowRoot?.querySelector<HTMLElement>('[part=spacer]');
+    expect(spacer?.style.blockSize).toBe(`${100_000 * 32}px`);
+  });
+
+  it('exposes set size and position on options', async () => {
+    const el = await create(setup);
+    input(el).click();
+    await el.updateComplete;
+    const first = el.shadowRoot?.querySelector('[role=option]');
+    expect(first?.getAttribute('aria-setsize')).toBe('100000');
+    expect(first?.getAttribute('aria-posinset')).toBe('1');
+  });
+
+  it('renders the right labels after scrolling', async () => {
+    const el = await create(setup);
+    input(el).click();
+    await el.updateComplete;
+    await scrollTo(el, 50_000 * 32);
+    const texts = [
+      ...(el.shadowRoot?.querySelectorAll('[role=option]') ?? []),
+    ].map((o) => o.textContent.trim());
+    expect(texts).toContain('Item 050000');
+    expect(texts.length).toBeLessThanOrEqual(Math.ceil(320 / 32) + 2 * 5);
+  });
+
+  it('emits war-virtual-range when the window changes', async () => {
+    const ranges: { startIndex: number; endIndex: number }[] = [];
+    const el = await create(setup);
+    el.addEventListener('war-virtual-range', (e) =>
+      ranges.push(
+        (e as CustomEvent<{ startIndex: number; endIndex: number }>).detail,
+      ),
+    );
+    input(el).click();
+    await el.updateComplete;
+    await scrollTo(el, 1000 * 32);
+    expect(ranges.length).toBeGreaterThanOrEqual(2);
+    expect(ranges.at(-1)?.startIndex).toBeGreaterThan(900);
+  });
+
+  it('keeps keyboard selection working at the end of the list', async () => {
+    const el = await create(setup);
+    await press(el, 'ArrowDown');
+    await press(el, 'End');
+    await press(el, 'Enter');
+    expect(input(el).value).toBe('Item 099999');
+  });
+});
