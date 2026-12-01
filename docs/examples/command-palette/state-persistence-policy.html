@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F19 — State Persistence Policy Across Open/Close</title>
+  </head>
+  <body>
+    <h1>State Persistence Policy Across Open/Close</h1>
+
+    <label><input id="keep-query" type="checkbox" checked /> Preserve query</label>
+    <label><input id="keep-page" type="checkbox" checked /> Preserve page</label>
+    <label>
+      <input id="keep-highlight" type="checkbox" checked /> Preserve highlight
+    </label>
+    <label>
+      Preserve timeout (ms, 0 = never)
+      <input id="timeout" type="number" min="0" value="0" />
+    </label>
+
+    <p>
+      <button id="open" type="button">Open palette</button>
+      <button id="shrink" type="button">Remove 3 items (while closed)</button>
+      <button id="reset" type="button">reset()</button>
+    </p>
+
+    <div id="palette" role="dialog" aria-label="Command palette" hidden>
+      <input
+        id="query"
+        type="search"
+        role="combobox"
+        aria-label="Search commands"
+        aria-controls="list"
+        aria-expanded="true"
+        aria-autocomplete="list"
+      />
+      <button id="page" type="button">Open Settings page</button>
+      <button id="close" type="button">Close</button>
+      <p>Page: <output id="page-name">root</output></p>
+      <ul
+        id="list"
+        role="listbox"
+        aria-label="Commands"
+        style="max-height: 7em; overflow: auto"
+      ></ul>
+    </div>
+    <p>State on last open: <output id="result">(not opened yet)</output></p>
+
+    <script type="module">
+      import { PaletteStateStore } from '@warlockcode/warui';
+
+      const $ = (id) => document.getElementById(id);
+      const palette = $('palette');
+      const query = $('query');
+      const list = $('list');
+      let rootItems = Array.from({ length: 10 }, (_, i) => `Command ${i + 1}`);
+      const settingsItems = ['Theme', 'Language', 'Keyboard', 'Privacy'];
+      const store = new PaletteStateStore();
+      let state = { query: '', page: [], highlight: 0, scrollTop: 0 };
+
+      function configure() {
+        store.preserveState = {
+          query: $('keep-query').checked,
+          page: $('keep-page').checked,
+          highlight: $('keep-highlight').checked,
+          timeout: Number($('timeout').value) || undefined,
+        };
+      }
+      for (const id of ['keep-query', 'keep-page', 'keep-highlight', 'timeout'])
+        $(id).addEventListener('change', configure);
+      configure();
+
+      function results(s) {
+        const source = s.page.length ? settingsItems : rootItems;
+        return source.filter((item) =>
+          item.toLowerCase().includes(s.query.toLowerCase()),
+        );
+      }
+
+      function render() {
+        const items = results(state);
+        query.value = state.query;
+        $('page-name').textContent = state.page.at(-1) ?? 'root';
+        $('page').textContent = state.page.length
+          ? 'Back to root'
+          : 'Open Settings page';
+        list.replaceChildren(
+          ...items.map((item, index) => {
+            const li = document.createElement('li');
+            li.id = `option-${index}`;
+            li.setAttribute('role', 'option');
+            li.setAttribute('aria-selected', String(index === state.highlight));
+            li.textContent = index === state.highlight ? `▶ ${item}` : item;
+            return li;
+          }),
+        );
+        if (state.highlight >= 0)
+          query.setAttribute('aria-activedescendant', `option-${state.highlight}`);
+        else query.removeAttribute('aria-activedescendant');
+      }
+
+      function open() {
+        if (!palette.hidden) return;
+        state = store.restore((s) => results(s).length);
+        palette.hidden = false;
+        render();
+        list.scrollTop = state.scrollTop;
+        query.focus();
+        $('result').textContent =
+          `query="${state.query}", page=${state.page.at(-1) ?? 'root'}, ` +
+          `highlight=${state.highlight}, scroll=${state.scrollTop}`;
+      }
+
+      function close() {
+        if (palette.hidden) return;
+        state.scrollTop = list.scrollTop;
+        store.capture(state);
+        palette.hidden = true;
+        $('open').focus();
+      }
+
+      query.addEventListener('input', () => {
+        state.query = query.value;
+        state.highlight = 0;
+        render();
+      });
+      query.addEventListener('keydown', (event) => {
+        const count = results(state).length;
+        if (event.key === 'ArrowDown')
+          state.highlight = Math.min(state.highlight + 1, count - 1);
+        else if (event.key === 'ArrowUp')
+          state.highlight = Math.max(state.highlight - 1, 0);
+        else if (event.key === 'Escape') return close();
+        else return;
+        event.preventDefault();
+        render();
+        list.children[state.highlight]?.scrollIntoView({ block: 'nearest' });
+      });
+      $('page').addEventListener('click', () => {
+        state.page = state.page.length ? [] : ['Settings'];
+        state.highlight = 0;
+        render();
+      });
+      $('open').addEventListener('click', open);
+      $('close').addEventListener('click', close);
+      $('shrink').addEventListener('click', () => {
+        rootItems = rootItems.slice(0, Math.max(1, rootItems.length - 3));
+      });
+      $('reset').addEventListener('click', () => {
+        store.reset();
+        if (!palette.hidden) {
+          state = { query: '', page: [], highlight: 0, scrollTop: 0 };
+          render();
+        }
+      });
+    </script>
+  </body>
+</html>

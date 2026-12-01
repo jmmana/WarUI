@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F21 — Singleton Mode and Instance Coordination</title>
+  </head>
+  <body>
+    <h1>Singleton Mode and Instance Coordination</h1>
+
+    <label><input id="singleton" type="checkbox" checked /> singleton</label>
+    <label>
+      Policy
+      <select id="policy">
+        <option value="replace">replace</option>
+        <option value="stack">stack</option>
+        <option value="block">block</option>
+      </select>
+    </label>
+
+    <p>
+      <button id="open-a" type="button">Open Commands (Mod+K)</button>
+      <button id="open-b" type="button">Open Files (Mod+P)</button>
+    </p>
+    <p>Current: <output id="current">none</output></p>
+    <p>Log: <output id="log"></output></p>
+
+    <div id="panel-a" role="dialog" aria-label="Commands palette" hidden>
+      <input type="search" aria-label="Search commands" />
+    </div>
+    <div id="panel-b" role="dialog" aria-label="Files palette" hidden>
+      <input type="search" aria-label="Search files" />
+    </div>
+
+    <script type="module">
+      import { coordinatorFor, registryFor } from '@warlockcode/warui';
+
+      const $ = (id) => document.getElementById(id);
+      const coordinator = coordinatorFor(document);
+      let handoff;
+
+      function log(message) {
+        $('log').textContent = message;
+        $('current').textContent = coordinator.current?.name ?? 'none';
+      }
+
+      function makePalette(name, panel) {
+        const input = panel.querySelector('input');
+        return {
+          name,
+          panel,
+          opener: undefined,
+          get singleton() {
+            return $('singleton').checked;
+          },
+          get singletonPolicy() {
+            return $('policy').value;
+          },
+          close(reason) {
+            hide(this, reason);
+          },
+          setInert(inert) {
+            panel.inert = inert;
+          },
+          focusInput() {
+            input.focus();
+          },
+        };
+      }
+
+      function hide(palette, reason) {
+        palette.panel.hidden = true;
+        palette.panel.inert = false;
+        if (reason === 'replaced') {
+          handoff = palette.opener;
+          log(`${palette.name} closed: replaced`);
+          return;
+        }
+        // Stacked: focus goes to the lower layer's input, not the page opener.
+        if (!coordinator.release(palette)) palette.opener?.focus();
+        log(`${palette.name} closed: ${reason}`);
+      }
+
+      function open(palette) {
+        if (!palette.panel.hidden) return;
+        const opener = handoff ?? document.activeElement;
+        handoff = undefined;
+        if (!coordinator.requestOpen(palette)) {
+          log(`${palette.name} open refused (block)`);
+          return;
+        }
+        palette.opener = opener;
+        palette.panel.hidden = false;
+        palette.panel.querySelector('input').focus();
+        log(`${palette.name} opened`);
+      }
+
+      const a = makePalette('Commands', $('panel-a'));
+      const b = makePalette('Files', $('panel-b'));
+      registryFor(window).register(a, {
+        id: 'commands',
+        hotkeys: ['Mod+K'],
+        onHotkey: () => open(a),
+      });
+      registryFor(window).register(b, {
+        id: 'files',
+        hotkeys: ['Mod+P'],
+        onHotkey: () => open(b),
+      });
+      $('open-a').addEventListener('click', () => open(a));
+      $('open-b').addEventListener('click', () => open(b));
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const top = coordinator.current;
+        if (top) hide(top, 'escape');
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F20 — Multiple Independent Instances</title>
+  </head>
+  <body>
+    <h1>Multiple Independent Instances</h1>
+
+    <label>
+      Commands hotkey
+      <input id="hotkey-a" type="text" value="Mod+K" />
+    </label>
+    <label>
+      Files hotkey
+      <input id="hotkey-b" type="text" value="Mod+P" />
+    </label>
+    <button id="destroy-b" type="button">Destroy instance B (Files)</button>
+    <p>Status: <output id="status">Both instances mounted</output></p>
+    <p>Registered instances: <output id="count"></output></p>
+
+    <div id="panel-a" role="dialog" hidden>
+      <input type="search" aria-label="Search commands" />
+    </div>
+    <div id="panel-b" role="dialog" hidden>
+      <input type="search" aria-label="Search files" />
+    </div>
+
+    <script type="module">
+      import { paletteIds, registryFor } from '@warlockcode/warui';
+
+      const $ = (id) => document.getElementById(id);
+      const registry = registryFor(window);
+      const palettes = {
+        a: { id: 'commands', name: 'Commands', panel: $('panel-a') },
+        b: { id: 'files', name: 'Files', panel: $('panel-b') },
+      };
+
+      function toggle(palette) {
+        const show = palette.panel.hidden;
+        for (const other of Object.values(palettes)) other.panel.hidden = true;
+        palette.panel.hidden = !show;
+        if (show) palette.panel.querySelector('input').focus();
+      }
+
+      function mount(key) {
+        const palette = palettes[key];
+        palette.registration?.unregister();
+        const ids = paletteIds(palette.id);
+        palette.panel.id = ids.dialog;
+        palette.panel.setAttribute('aria-label', `${palette.name} palette`);
+        palette.panel.querySelector('input').id = ids.input;
+        try {
+          palette.registration = registry.register(palette, {
+            id: palette.id,
+            hotkeys: [$(`hotkey-${key}`).value],
+            onHotkey: () => toggle(palette),
+          });
+          $('status').textContent =
+            `${palette.name} on ${$(`hotkey-${key}`).value}`;
+        } catch (error) {
+          $('status').textContent = String(error.message);
+        }
+        $('count').textContent = String(registry.size);
+      }
+
+      mount('a');
+      mount('b');
+      for (const key of ['a', 'b'])
+        $(`hotkey-${key}`).addEventListener('change', () => mount(key));
+
+      $('destroy-b').addEventListener('click', () => {
+        palettes.b.registration?.unregister();
+        palettes.b.panel.hidden = true;
+        $('hotkey-b').disabled = true;
+        $('destroy-b').disabled = true;
+        $('status').textContent =
+          'Files destroyed: its hotkey now falls through to the browser';
+        $('count').textContent = String(registry.size);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape')
+          for (const palette of Object.values(palettes))
+            palette.panel.hidden = true;
+      });
+    </script>
+  </body>
+</html>
