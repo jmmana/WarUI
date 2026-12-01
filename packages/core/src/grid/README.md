@@ -802,3 +802,21 @@ tick: zero beyond 24px from both viewport edges, then growing linearly up to
 `--war-grid-range-border`. Use `role="grid"` with `aria-multiselectable="true"`,
 set `aria-selected="true"` on selected cells and keep the active cell as the
 roving `tabindex` stop.
+## Typed column definitions
+
+`resolveColumnDefs<TRow>(defs, { development, onWarning })` takes
+`TypedColumnDef<TRow>` objects and returns `{ columns, headers }` for
+`createGrid` and a renderer. `field` is typed as `FieldPath<TRow>`: a key or a
+dot path of nested objects up to depth 4, so `field: 'totl'` fails to compile.
+`valueGetter` receives `{ row }` with `row` typed as `TRow`. A getter takes
+precedence over `field`.
+
+When `id` is omitted it is the field. A duplicate id is suffixed `-2`, `-3` in
+order and development mode warns. A column with neither `field` nor
+`valueGetter` renders empty cells and warns once. Null or undefined parents of a
+nested path resolve to `undefined`. Numeric keys work. Escape a literal dot as
+`\.` and a backslash as `\\`. Empty and prototype segments throw
+`GridConfigError`. `width` is clamped to `minWidth` and `maxWidth`.
+
+`headers` carry the accessible `label`: the `header` text, else `ariaLabel`, else
+the id. An empty `header` without `ariaLabel` warns in development mode.
