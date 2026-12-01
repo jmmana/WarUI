@@ -785,6 +785,25 @@ hiding a column keeps its filter applied. Empty data or no match is reported by
 `createOverlay`, never as an error. Renderers put inputs in a `role="row"` of
 the header and announce the count in a `role="status"` region.
 
+### Text filter operators
+
+`columnDefs[].filterType: 'text'` with `filterParams: { operators,
+defaultOperator, trimInput, valueFormatter }` gives a column a text filter with
+`contains`, `notContains`, `equals`, `notEquals`, `startsWith` and `endsWith`.
+Matching is case-insensitive. `notContains` and `notEquals` keep blank (null or
+empty) cells, while the other operators exclude null cells. An empty value
+deactivates the filter whatever the operator. Whitespace is preserved unless
+`trimInput` is true. Non-string cell values go through `valueFormatter` or a
+`toString`-style conversion.
+
+`setFilterOperator(columnId, op)` re-evaluates the current value, and throws for
+an operator outside `filterParams.operators`. `getFilterModel(columnId)` returns
+`{ type: 'text', operator, value }`. An empty operator list calls `onWarning`
+(default `console.warn`) and offers all six. Each `getFilterRow()` cell carries
+`operators` and `operatorLabel` (`Filter operator for Email: contains`) for a
+menu button with `aria-haspopup="listbox"`; the docs example opens it with
+Alt+Down from the input.
+
 ## Immutable data replacement
 
 `createImmutableData(api, { immutableData, getRowId, onRowDataUpdated })`
