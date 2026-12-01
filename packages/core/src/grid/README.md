@@ -1280,3 +1280,19 @@ structure is sound, `FIELD_UNKNOWN`, `FIELD_NOT_SORTABLE`,
 rejected. To answer an HTTP request, return status 400 with the `issues` array
 as the body when `ok` is false. Render issues in a table with column headers
 and announce the selected message in a `role="status"` region.
+## Multi-row selection with Ctrl/Cmd toggle (GRID-A11-F02)
+
+`createMultiRowSelection({ selectionMode, multiSelectTrigger, selectedRowKeys,
+isRowSelectable, platform, onSelectionChange })` selects several rows.
+`selectionMode: 'multiple'` is the default. With `multiSelectTrigger:
+'modifier'` (default) `click(key, event)` toggles the row when the platform
+modifier is held (Ctrl, or Meta on macOS) and otherwise resets the selection to
+the clicked row. With `'click'` every plain click toggles. On macOS a Ctrl+click
+is the context menu and is ignored. Non-selectable rows are never changed.
+
+`getSelectedRowKeys()`, `getSelectedCount()`, `clear()`, `isSelected(key)`,
+`getModifierLabel()` (`Ctrl` or `Cmd`) and `isModifierClick(event)` support
+renderers. Set `aria-multiselectable` from `getAriaMultiselectable()` and
+`aria-selected` from `getAriaSelected(key)`. Renderers should suppress text
+selection on a modifier mousedown and expose the count in a polite status
+region.
