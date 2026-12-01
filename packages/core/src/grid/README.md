@@ -1377,6 +1377,27 @@ and its cell shows the formatted text with `data-error`; other cells are not
 affected. `getRenderCount()` counts renderer calls and refreshes.
 Custom content must not trap focus: Enter enters interactive children and
 Escape leaves them.
+## Opt-in formulas (GRID-A13-F01)
+
+`createFormulaModule(api, { formulas: { enabled, prefix }, columns,
+onFormulaCommitted })` adds formula support. It lives in its own module that
+nothing in the core imports, so grids that never import it carry no parser
+code (a unit test checks that no grid source imports it). It is off by default:
+with `formulas.enabled` false the raw string is the display value.
+
+A cell is a formula when the module is enabled, the column allows it
+(`columns[].allowFormulas`, default true, and `editable` is not false) and the
+value starts with the prefix (default `=`) followed by at least one character.
+A lone prefix and values with leading whitespace are plain text. Formulas use
+numbers, `+ - * /`, parentheses and references such as `B2` (column letter by
+column order, 1-based source row). Errors, cycles and division by zero show
+`#ERROR`.
+
+`isFormulaCell(rowId, columnId)`, `getDisplayValue`, `getCellDescription`
+(`formula`, for `aria-description`), `commit(rowId, columnId, value)` and
+`setEnabled`, `setPrefix`, `setAllowFormulas` (which notify `onChange` so
+renderers re-render without reload). `onFormulaCommitted` fires once per
+committed formula with `{ rowId, columnId, value, result, error }`.
 
 ## Value getters and formatters (GRID-A07-F14)
 
