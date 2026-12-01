@@ -187,6 +187,18 @@ export {
   type WarQueryAst,
 } from './grid/query-ast.js';
 export {
+  assertQueryAst,
+  createQuerySchema,
+  QueryValidationError,
+  validateQueryAst,
+  type QueryIssue,
+  type QueryIssueCode,
+  type QuerySchema,
+  type QuerySchemaDefinition,
+  type QuerySchemaField,
+  type QueryValidation,
+} from './grid/query-schema.js';
+export {
   computeRenderedRowRange,
   createRowVirtualizer,
   type RowRange,

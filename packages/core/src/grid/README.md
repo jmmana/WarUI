@@ -820,3 +820,22 @@ nested path resolve to `undefined`. Numeric keys work. Escape a literal dot as
 
 `headers` carry the accessible `label`: the `header` text, else `ariaLabel`, else
 the id. An empty `header` without `ariaLabel` warns in development mode.
+
+## Field allowlist
+
+`createQuerySchema({ fields, ignoreCase? })` declares the only fields a query
+may reference. Each field has independent flags `sortable`, `filterable`,
+`groupable` and `aggregatable`, all false by default. The schema is copied and
+frozen, so later changes to the definition do not affect it.
+
+`validateQueryAst(ast, schema)` returns `{ valid, errors }`. Each error has a
+`code`, a node `path` (`ast.sort[0].columnId`, `ast.filter.columnId`,
+`ast.group`) and a message. Codes are `FIELD_UNKNOWN`, `FIELD_NOT_SORTABLE`,
+`FIELD_NOT_FILTERABLE`, `FIELD_NOT_GROUPABLE` and `AST_INVALID`. Validation
+fails closed, and the message for an undeclared field never contains its name.
+`assertQueryAst` throws `QueryValidationError` with the `issues` list.
+
+Names are compared exactly: no case folding (unless `ignoreCase` is set, which
+uses `toLowerCase` only), no Unicode normalization, so lookalike names are
+unknown. A name with dots is one key, not a path. Disabled filter controls
+should use `aria-disabled` and a tooltip reachable by keyboard focus.
