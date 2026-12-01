@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F24 — RTL Layout Mirroring</title>
+    <style>
+      bidi-palette {
+        display: block;
+      }
+      bidi-palette::part(divider) {
+        inline-size: 4px;
+      }
+      bidi-palette[data-mode='drawer'] {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-end: 0;
+        inline-size: 28rem;
+        max-inline-size: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>RTL Layout Mirroring</h1>
+
+    <fieldset>
+      <legend>Controls</legend>
+      <label>
+        dir
+        <select id="dir">
+          <option value="ltr">ltr</option>
+          <option value="rtl">rtl</option>
+          <option value="auto">auto</option>
+        </select>
+      </label>
+      <label>
+        Mode
+        <select id="mode">
+          <option value="inline">inline</option>
+          <option value="drawer">drawer (drawerSide=end)</option>
+        </select>
+      </label>
+      <label>
+        Sample language
+        <select id="sample">
+          <option value="english">English</option>
+          <option value="arabic">Arabic</option>
+          <option value="mixed">Mixed</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <p>
+      The sample language sets the direction of the surrounding app. dir="auto"
+      follows it; ltr and rtl override it.
+    </p>
+    <ul id="readout"></ul>
+    <p>Focus the divider and use ArrowLeft or ArrowRight to resize the preview.</p>
+
+    <div id="app">
+      <bidi-palette></bidi-palette>
+    </div>
+
+    <script type="module">
+      import { LitElement, html } from 'lit';
+      import {
+        applyDirection,
+        layoutStyles,
+        resolvePlacement,
+        resolveDirection,
+        resolveSide,
+        splitterDelta,
+      } from '@warlockcode/warui';
+
+      const samples = {
+        english: {
+          lang: 'en',
+          dir: 'ltr',
+          title: 'Commands',
+          items: ['Open project', 'Delete project', 'Toggle theme'],
+          preview: 'Preview of the selected command.',
+        },
+        arabic: {
+          lang: 'ar',
+          dir: 'rtl',
+          title: 'الأوامر',
+          items: ['فتح المشروع', 'حذف المشروع', 'تبديل السمة'],
+          preview: 'معاينة الأمر المحدد.',
+        },
+        mixed: {
+          lang: 'ar',
+          dir: 'rtl',
+          title: 'Commands · الأوامر',
+          items: ['Open «ملف.txt»', 'حذف project-1', 'Rename → تسمية'],
+          preview: 'Preview · معاينة',
+        },
+      };
+
+      class BidiPalette extends LitElement {
+        static styles = layoutStyles;
+        static properties = {
+          sample: { type: String },
+          previewPosition: { type: String, attribute: 'preview-position' },
+          size: { state: true },
+        };
+        constructor() {
+          super();
+          this.sample = 'english';
+          this.previewPosition = 'end';
+          this.size = 40;
+        }
+        onKey(event) {
+          const delta = splitterDelta(
+            event.key,
+            resolveDirection('auto', this),
+            this.previewPosition,
+          );
+          if (!delta) return;
+          event.preventDefault();
+          this.size = Math.min(80, Math.max(20, this.size + delta * 5));
+        }
+        render() {
+          const sample = samples[this.sample];
+          return html`
+            <div class="panel" part="panel">
+              <div class="header" part="header">
+                <span class="label">${sample.title}</span>
+              </div>
+              <div class="body" part="body" data-preview-position=${this.previewPosition}>
+                <ul class="list" part="list">
+                  ${sample.items.map(
+                    (item) => html`<li><span class="label">${item}</span></li>`,
+                  )}
+                </ul>
+                <div
+                  class="divider"
+                  part="divider"
+                  role="separator"
+                  tabindex="0"
+                  aria-orientation="vertical"
+                  aria-label="Resize preview"
+                  aria-valuemin="20"
+                  aria-valuemax="80"
+                  aria-valuenow=${this.size}
+                  @keydown=${this.onKey}
+                ></div>
+                <div class="preview" part="preview" style=${`flex: 0 0 ${this.size}%`}>
+                  <span class="label">${sample.preview}</span>
+                </div>
+              </div>
+              <div class="footer" part="footer">
+                <span>↑↓ navigate</span><span>Enter select</span><span>Esc close</span>
+              </div>
+            </div>
+          `;
+        }
+      }
+      customElements.define('bidi-palette', BidiPalette);
+
+      const app = document.getElementById('app');
+      const palette = document.querySelector('bidi-palette');
+      const dirSelect = document.getElementById('dir');
+      const modeSelect = document.getElementById('mode');
+      const sampleSelect = document.getElementById('sample');
+      const readout = document.getElementById('readout');
+
+      function update() {
+        const sample = samples[sampleSelect.value];
+        app.lang = sample.lang;
+        app.dir = sample.dir;
+        palette.sample = sampleSelect.value;
+        palette.dataset.mode = modeSelect.value;
+        const direction = applyDirection(palette, app, dirSelect.value);
+        const lines = [
+          `Resolved direction: ${direction}`,
+          `drawerSide='end' → ${resolveSide('end', direction)} edge`,
+          `previewPosition='${palette.previewPosition}' → ${resolveSide(palette.previewPosition, direction)} side`,
+          `placement '${resolvePlacement('bottom-start', direction)}' → anchored to the ${resolveSide('start', direction)} edge`,
+        ];
+        readout.replaceChildren(
+          ...lines.map((text) => {
+            const item = document.createElement('li');
+            item.textContent = text;
+            return item;
+          }),
+        );
+      }
+      for (const control of [dirSelect, modeSelect, sampleSelect])
+        control.addEventListener('change', update);
+      update();
+    </script>
+  </body>
+</html>

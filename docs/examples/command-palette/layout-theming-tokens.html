@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F23 — Layout Theming Tokens</title>
+    <style>
+      token-palette {
+        display: block;
+        max-inline-size: 36rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Layout Theming Tokens</h1>
+
+    <fieldset>
+      <legend>Controls</legend>
+      <label>
+        Radius
+        <input id="radius" type="range" min="0" max="32" value="12" />
+      </label>
+      <label>
+        Shadow preset
+        <select id="shadow">
+          <option value="">default</option>
+          <option value="none">none</option>
+          <option value="0 1px 3px rgb(0 0 0 / 0.2)">subtle</option>
+          <option value="0 8px 24px rgb(0 0 0 / 0.35)">strong</option>
+        </select>
+      </label>
+      <label>
+        Gap
+        <input id="gap" type="range" min="0" max="32" value="12" />
+      </label>
+      <label>
+        Divider color
+        <input id="divider" type="color" value="#888888" />
+      </label>
+      <label>
+        <input id="show-css" type="checkbox" />
+        Show generated CSS
+      </label>
+    </fieldset>
+
+    <style id="applied"></style>
+    <div class="demo">
+      <token-palette></token-palette>
+    </div>
+    <pre id="css" hidden></pre>
+
+    <script type="module">
+      import { LitElement, html } from 'lit';
+      import { layoutStyles, generateTokenCss } from '@warlockcode/warui';
+
+      class TokenPalette extends LitElement {
+        static styles = layoutStyles;
+        render() {
+          return html`
+            <div class="panel" part="panel">
+              <div class="header" part="header">Commands</div>
+              <div class="body" part="body">
+                <ul class="list" part="list">
+                  <li><button type="button">Open project</button></li>
+                  <li><button type="button">Delete project</button></li>
+                  <li><button type="button">Toggle theme</button></li>
+                </ul>
+                <div class="divider" part="divider"></div>
+                <div class="preview" part="preview">
+                  Preview of the selected command.
+                </div>
+              </div>
+              <div class="footer" part="footer">
+                <span>↑↓ navigate</span><span>Enter select</span>
+              </div>
+            </div>
+          `;
+        }
+      }
+      customElements.define('token-palette', TokenPalette);
+
+      // Tokens stay unset until a control changes, so the palette starts with defaults.
+      const values = {};
+      const applied = document.getElementById('applied');
+      const output = document.getElementById('css');
+
+      function render() {
+        // The same string is applied and displayed, so the snippet reproduces the demo.
+        const text = generateTokenCss(values, '.demo');
+        applied.textContent = text;
+        output.textContent = text;
+      }
+
+      function bind(id, token, format = (value) => value) {
+        document.getElementById(id).addEventListener('input', (event) => {
+          const value = format(event.target.value);
+          if (value) values[token] = value;
+          else delete values[token];
+          render();
+        });
+      }
+      bind('radius', '--war-cp-radius', (value) => `${value}px`);
+      bind('shadow', '--war-cp-shadow');
+      bind('gap', '--war-cp-gap', (value) => `${value}px`);
+      bind('divider', '--war-cp-preview-divider');
+
+      document.getElementById('show-css').addEventListener('change', (event) => {
+        output.hidden = !event.target.checked;
+      });
+      render();
+    </script>
+  </body>
+</html>
