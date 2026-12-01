@@ -314,6 +314,15 @@ export {
   type RowSelectionOptions,
 } from './grid/single-selection.js';
 export {
+  createMultiRowSelection,
+  type ClickModifiers,
+  type MultiRowSelection,
+  type MultiRowSelectionOptions,
+  type MultiSelectionMode,
+  type MultiSelectTrigger,
+  type SelectionPlatform,
+} from './grid/multi-selection.js';
+export {
   createCursorPager,
   CursorError,
   defaultMaxPageSize,
