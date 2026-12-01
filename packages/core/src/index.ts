@@ -770,3 +770,11 @@ export {
   type GridMessageCatalog,
   type LocaleChanged,
 } from './grid/locale.js';
+export {
+  createAccessibleGrid,
+  type A11yNode,
+  type A11yValidation,
+  type AccessibilityPattern,
+  type AccessibleGrid,
+  type AccessibleGridOptions,
+} from './grid/a11y-structure.js';

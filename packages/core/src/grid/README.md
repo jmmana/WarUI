@@ -1939,3 +1939,16 @@ the state. `onPageChange({ pageIndex, pageSize, pageCount })` fires on changes.
 pager as a `nav` named "Pagination" with buttons labelled "First page",
 "Previous page", "Next page" and "Last page", and use `aria-disabled` for
 unavailable buttons.
+## ARIA grid role structure (GRID-A23-F01)
+
+`createAccessibleGrid(api, { label, accessibilityPattern, rowHeaderField,
+headerVisible, a11yStructureValidated })` renders `role=grid` (or `treegrid`)
+owning `rowgroup` > `row` > `columnheader`, `rowheader` and `gridcell`, with no
+wrapper in the ownership chain. Cells of the `rowHeaderField` column (default
+none) get `role=rowheader`; an unknown column throws `GridConfigError`.
+
+`getAccessibilityTree()` returns the role tree as plain data. `render(container)`
+builds the DOM and validates it, and `validate(root)` returns `{ valid, errors }`
+through `a11yStructureValidated`. The header row is always rendered, also with
+zero rows. With `headerVisible: false` it is visually hidden but stays
+accessible.
