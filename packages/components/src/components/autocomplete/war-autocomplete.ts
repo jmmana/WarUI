@@ -6,12 +6,14 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import {
   ActiveTracker,
   OptionModel,
   SearchEngine,
   AsyncSource,
   GroupModel,
+  VirtualAxis,
   type GroupHeaderRow,
   type GroupRow,
   type DataSourceFn,
@@ -48,6 +50,11 @@ let nextId = 0;
  * @attr {string} no-results-text - Text shown when nothing matches.
 
  * @attr {string} group-by - Option field that names each option's group; options are shown under group headings.
+ * @attr {boolean} virtual-scroll - Render only the visible options (fixed height rows) so very long lists stay fast.
+ * @attr {number} item-height - Height in pixels of each option when `virtual-scroll` is set. Default 32.
+ * @attr {number} list-height - Height in pixels of the list when `virtual-scroll` is set. Default 320.
+ * @attr {number} overscan - Extra options rendered above and below the visible ones. Default 5.
+ * @fires {CustomEvent<{startIndex: number, endIndex: number}>} war-virtual-range - The rendered window changed (end is exclusive).
  * @attr {boolean} highlight - Mark the part of each option label that matches the typed text.
  * @attr {number} debounce - Milliseconds to wait after typing before calling `dataSource`.
  * @attr {string} loading-text - Text shown while `dataSource` is loading.
@@ -95,6 +102,11 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    virtualScroll: { type: Boolean, attribute: 'virtual-scroll' },
+    itemHeight: { type: Number, attribute: 'item-height' },
+    listHeight: { type: Number, attribute: 'list-height' },
+    overscan: { type: Number },
+    listScroll: { state: true },
     groupBy: { attribute: 'group-by' },
     loadingText: { attribute: 'loading-text' },
     errorText: { attribute: 'error-text' },
@@ -154,6 +166,9 @@ export class WarAutocomplete extends WarElement {
       }
       [part='listbox'][hidden] {
         display: none;
+      }
+      [part='spacer'] {
+        inline-size: 100%;
       }
       [part~='option'] {
         padding: var(--war-space-xs) var(--war-control-padding-inline);
@@ -226,6 +241,11 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  declare virtualScroll: boolean;
+  declare itemHeight: number;
+  declare listHeight: number;
+  declare overscan: number;
+  declare private listScroll: number;
   /** Option field (or function) that names each option's group. Headers are not focusable. */
   declare groupBy:
     string | ((item: unknown) => string | null | undefined) | undefined;
@@ -247,6 +267,7 @@ export class WarAutocomplete extends WarElement {
   });
   private typed = false;
   private announcement = '';
+  private lastRange = '';
   private readonly matchRanges = new Map<string, [number, number][]>();
   private groupModel: GroupModel<unknown> | undefined;
   private groupRows: readonly GroupRow<unknown>[] | undefined;
@@ -276,6 +297,11 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.virtualScroll = false;
+    this.itemHeight = 32;
+    this.listHeight = 320;
+    this.overscan = 5;
+    this.listScroll = 0;
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.errorText = 'Could not load results';
@@ -507,6 +533,20 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.virtualActive && this.open) {
+      const { visible } = this.axis().visibleRange(
+        this.listScroll,
+        this.listHeight,
+      );
+      const key = `${visible.start}:${visible.end}`;
+      if (key !== this.lastRange) {
+        this.lastRange = key;
+        this.emit('virtual-range', {
+          startIndex: visible.start,
+          endIndex: visible.end,
+        });
+      }
+    }
     if (
       changed.has('name') ||
       changed.has('required') ||
@@ -603,6 +643,7 @@ export class WarAutocomplete extends WarElement {
       next += direction;
     }
     this.tracker.setActiveIndex(next);
+    this.revealActive();
     this.requestUpdate();
   }
 
@@ -636,6 +677,7 @@ export class WarAutocomplete extends WarElement {
           this.tracker.setActiveIndex(
             event.key === 'Home' ? 0 : this.results.length - 1,
           );
+          this.revealActive();
           this.requestUpdate();
         }
         break;
@@ -670,6 +712,75 @@ export class WarAutocomplete extends WarElement {
     this.setOpen(false);
   };
 
+  private get virtualActive(): boolean {
+    return this.virtualScroll && !this.groupRows;
+  }
+
+  private axis(): VirtualAxis {
+    const height = Math.max(1, Math.floor(this.itemHeight) || 32);
+    const overscan = Math.max(0, Math.floor(this.overscan) || 0);
+    return new VirtualAxis({
+      count: this.results.length,
+      estimate: height,
+      overscan: overscan * height,
+    });
+  }
+
+  private readonly onScroll = (event: Event): void => {
+    if (!this.virtualActive) return;
+    this.listScroll = (event.target as HTMLElement).scrollTop;
+  };
+
+  private revealActive(): void {
+    if (!this.virtualActive || this.tracker.index < 0) return;
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (!list) return;
+    const top = this.axis().scrollToIndex(
+      this.tracker.index,
+      'nearest',
+      list.scrollTop,
+      this.listHeight,
+    );
+    if (top !== list.scrollTop) list.scrollTop = top;
+    this.listScroll = top;
+  }
+
+  private renderVirtual(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const axis = this.axis();
+    const { visible } = axis.visibleRange(this.listScroll, this.listHeight);
+    const height = Math.max(1, Math.floor(this.itemHeight) || 32);
+    const slice = results.slice(visible.start, visible.end);
+    return html`<div
+      part="spacer"
+      role="presentation"
+      style=${styleMap({
+        position: 'relative',
+        blockSize: `${axis.totalSize}px`,
+      })}
+    >
+      <div
+        part="window"
+        role="presentation"
+        style=${styleMap({
+          position: 'absolute',
+          insetInline: '0',
+          insetBlockStart: `${axis.offset(visible.start)}px`,
+        })}
+      >
+        ${slice.map((option, i) =>
+          this.renderOption(option, results, active, {
+            index: visible.start + i,
+            total: results.length,
+            height,
+          }),
+        )}
+      </div>
+    </div>`;
+  }
+
   private renderLabel(option: OptionItem<unknown>) {
     const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
     if (!ranges || ranges.length === 0) return option.label;
@@ -691,9 +802,17 @@ export class WarAutocomplete extends WarElement {
     option: OptionItem<unknown>,
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
+    position?: { index: number; total: number; height: number },
   ) {
     const isActive = active?.id === option.id;
     return html`<div
+      style=${ifDefined(
+        position
+          ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
+          : undefined,
+      )}
+      aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
+      aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
       part=${isActive ? 'option option-active' : 'option'}
       role="option"
       id="${this.uid}-opt-${option.id}"
@@ -792,6 +911,12 @@ export class WarAutocomplete extends WarElement {
           role="listbox"
           id=${listId}
           ?hidden=${!this.open}
+          style=${styleMap(
+            this.virtualScroll && !this.groupRows
+              ? { blockSize: `${this.listHeight}px`, maxBlockSize: 'none' }
+              : {},
+          )}
+          @scroll=${this.onScroll}
           aria-label=${ifDefined(this.label || undefined)}
         >
           ${
@@ -809,11 +934,13 @@ export class WarAutocomplete extends WarElement {
                     : html`<div part="empty" role="presentation">
                         ${this.noResultsText}
                       </div>`
-              : this.groupRows
-                ? this.renderGroups(results, active)
-                : results.map((option) =>
-                    this.renderOption(option, results, active),
-                  )
+              : this.virtualActive
+                ? this.renderVirtual(results, active)
+                : this.groupRows
+                  ? this.renderGroups(results, active)
+                  : results.map((option) =>
+                      this.renderOption(option, results, active),
+                    )
           }
         </div>
         <span part="status" role="status" aria-live="polite"
