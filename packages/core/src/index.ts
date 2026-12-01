@@ -31,8 +31,13 @@ export {
 } from './grid/pipeline.js';
 export { DuplicateRowIdError, type RowNode } from './grid/identity.js';
 export {
+  ariaRowCount,
   computeWindow,
+  rowIndexAtScroll,
+  virtualHeight,
+  type CountKind,
   type RemoteSource,
+  type TotalCountChanged,
   type RemoteWindowFailed,
   type RemoteWindowLoaded,
   type WindowRequest,

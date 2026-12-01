@@ -13,6 +13,16 @@ export interface WindowResult<TRow extends object> {
   /** Rows for startIndex, startIndex + 1, and so on. */
   readonly rows: readonly TRow[];
   readonly totalCount?: number;
+  /** How to read totalCount. Defaults to 'exact'. 'unknown' ignores totalCount. */
+  readonly countKind?: CountKind;
+}
+
+export type CountKind = 'exact' | 'estimate' | 'unknown';
+
+export interface TotalCountChanged {
+  readonly previous: number | undefined;
+  readonly next: number;
+  readonly kind: CountKind;
 }
 
 export interface RemoteSource<TRow extends object> {
@@ -35,6 +45,59 @@ export interface RemoteWindowFailed {
   readonly startIndex: number;
   readonly endIndex: number;
   readonly error: unknown;
+}
+
+/** Returns the scroll height for a row count. The 'scale' strategy compresses it below maxHeight, 'clamp' cuts it. */
+export function virtualHeight(
+  count: number,
+  rowHeight: number,
+  maxHeight: number,
+  strategy: 'scale' | 'clamp' = 'scale',
+): { height: number; scale: number } {
+  if (
+    !Number.isFinite(count) ||
+    count < 0 ||
+    !Number.isFinite(rowHeight) ||
+    rowHeight <= 0 ||
+    !Number.isFinite(maxHeight) ||
+    maxHeight <= 0
+  )
+    throw new RangeError('Invalid virtual height input');
+  const logical = count * rowHeight;
+  const height = Math.min(logical, maxHeight);
+  return {
+    height,
+    scale: strategy === 'scale' && height > 0 ? logical / height : 1,
+  };
+}
+
+/** Maps a physical scroll offset to the index of the first row in view. */
+export function rowIndexAtScroll(
+  scrollTop: number,
+  viewportHeight: number,
+  count: number,
+  rowHeight: number,
+  maxHeight: number,
+  strategy: 'scale' | 'clamp' = 'scale',
+): number {
+  if (count <= 0) return 0;
+  const { height } = virtualHeight(count, rowHeight, maxHeight, strategy);
+  const physicalMax = Math.max(0, height - viewportHeight);
+  const top = Math.max(0, Math.min(scrollTop, physicalMax));
+  const logicalTop =
+    strategy === 'scale' && physicalMax > 0
+      ? (top / physicalMax) * Math.max(0, count * rowHeight - viewportHeight)
+      : top;
+  return Math.min(count - 1, Math.floor(logicalTop / rowHeight));
+}
+
+/** aria-rowcount value: total plus header rows when exact, otherwise -1. */
+export function ariaRowCount(
+  total: number | undefined,
+  kind: CountKind,
+  headerRows = 1,
+): number {
+  return kind === 'exact' && total !== undefined ? total + headerRows : -1;
 }
 
 /** Computes the window for a visible index range plus a buffer on both sides. */
@@ -66,12 +129,15 @@ export function createRemote<TRow extends object>(
     loaded: (payload: RemoteWindowLoaded) => void;
     failed: (payload: RemoteWindowFailed) => void;
     warn: (message: string) => void;
+    countChanged: (payload: TotalCountChanged) => void;
   },
 ) {
   const cache = new Map<number, TRow>();
   const inflight = new Set<number>();
   const controllers = new Set<AbortController>();
   let total: number | undefined;
+  let countKind: CountKind = 'unknown';
+  let countRequest = 0;
   let generation = 0;
   let nextId = 0;
   let pending = 0;
@@ -110,13 +176,36 @@ export function createRemote<TRow extends object>(
           rows = rows.slice(0, requested);
         }
         const count = result.totalCount;
-        if (
+        const reported = result.countKind ?? 'exact';
+        const valid =
+          reported !== 'unknown' &&
           typeof count === 'number' &&
           Number.isSafeInteger(count) &&
-          count >= 0
+          count >= 0;
+        let now = total;
+        let nowKind = countKind;
+        if (valid && requestId > countRequest) {
+          now = count;
+          nowKind = reported;
+          countRequest = requestId;
+        }
+        if (rows.length < requested && (!valid || reported !== 'exact')) {
+          now = start + rows.length;
+          nowKind = 'exact';
+        } else if (
+          nowKind === 'estimate' &&
+          now !== undefined &&
+          start + rows.length > now
         )
-          total = count;
-        else if (rows.length < requested) total = start + rows.length;
+          now = start + rows.length;
+        const before = total;
+        total = now;
+        countKind = nowKind;
+        if (before !== undefined && now !== undefined && now < before)
+          for (const key of [...cache.keys()])
+            if (key >= now) cache.delete(key);
+        if (now !== undefined && now !== before)
+          hooks.countChanged({ previous: before, next: now, kind: nowKind });
         let stored = 0;
         rows.forEach((row, i) => {
           if (total !== undefined && start + i >= total) return;
@@ -160,7 +249,10 @@ export function createRemote<TRow extends object>(
 
   return {
     request(start: number, end: number): void {
-      const limit = total === undefined ? end : Math.min(end, total);
+      const limit =
+        total === undefined || countKind === 'estimate'
+          ? end
+          : Math.min(end, total);
       const runs: [number, number][] = [];
       let run: number | undefined;
       for (let i = start; i < limit; i++) {
@@ -176,6 +268,7 @@ export function createRemote<TRow extends object>(
     },
     getRow: (index: number): TRow | undefined => cache.get(index),
     total: (): number | undefined => total,
+    kind: (): CountKind => countKind,
     loading: (): boolean => pending > 0,
     reset(): void {
       generation++;
@@ -184,6 +277,8 @@ export function createRemote<TRow extends object>(
       cache.clear();
       inflight.clear();
       total = undefined;
+      countKind = 'unknown';
+      countRequest = 0;
       pending = 0;
     },
   };

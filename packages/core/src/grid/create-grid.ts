@@ -29,7 +29,12 @@ import {
 } from './lifecycle.js';
 
 import { VERSION } from '../version.js';
-import { createRemote, type RemoteSource } from './remote.js';
+import {
+  createRemote,
+  virtualHeight,
+  type CountKind,
+  type RemoteSource,
+} from './remote.js';
 import {
   createGridCapabilities,
   type CapabilityProvider,
@@ -79,6 +84,8 @@ export interface GridOptions<TRow extends object> {
   /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
   readonly rowModel?: 'local' | 'remote';
   readonly remoteSource?: RemoteSource<TRow>;
+  /** How very large row counts map to scroll height. Defaults to 'scale'. */
+  readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
   readonly getRowId?: (
     row: TRow,
     index: number,
@@ -168,6 +175,14 @@ export interface GridApi<TRow extends object> {
   /** Known total of the remote dataset, or undefined until the source reports it. */
   getRemoteRowCount(): number | undefined;
   isRemoteLoading(): boolean;
+  /** Server-reported total, or undefined while unknown. */
+  getTotalCount(): number | undefined;
+  getCountKind(): CountKind;
+  /** Scroll height for the known total under maxVirtualHeightStrategy. */
+  getVirtualHeight(
+    rowHeight: number,
+    maxHeight?: number,
+  ): { height: number; scale: number };
   /** Discards cached remote rows and ignores in-flight responses. */
   resetRemote(): void;
   select<T>(selector: (snapshot: GridState<TRow>) => T): T;
@@ -287,11 +302,21 @@ export function createGrid<TRow extends object>(
       'remoteSource',
       'expected an object with a fetchWindow function',
     );
+  if (
+    options.maxVirtualHeightStrategy !== undefined &&
+    options.maxVirtualHeightStrategy !== 'scale' &&
+    options.maxVirtualHeightStrategy !== 'clamp'
+  )
+    throw new GridConfigError(
+      'maxVirtualHeightStrategy',
+      'expected "scale" or "clamp"',
+    );
   const remote =
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
           loaded: (payload) => events.emit('remoteWindowLoaded', payload),
           failed: (payload) => events.emit('remoteWindowFailed', payload),
+          countChanged: (payload) => events.emit('totalCountChanged', payload),
           warn: (message) => {
             if (development) warn(message);
           },
@@ -970,6 +995,23 @@ export function createGrid<TRow extends object>(
     isRemoteLoading() {
       active();
       return needRemote().loading();
+    },
+    getTotalCount() {
+      active();
+      return needRemote().total();
+    },
+    getCountKind() {
+      active();
+      return needRemote().kind();
+    },
+    getVirtualHeight(rowHeight, maxHeight = 16_000_000) {
+      active();
+      return virtualHeight(
+        needRemote().total() ?? 0,
+        rowHeight,
+        maxHeight,
+        options.maxVirtualHeightStrategy,
+      );
     },
     resetRemote() {
       active();
