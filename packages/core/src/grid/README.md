@@ -1048,6 +1048,24 @@ skip the animation when `prefers-reduced-motion` is set. A drag that starts on
 a resize handle must resize, so the handle should stop pointer events from
 reaching the header.
 
+## Column pinning
+
+`columnDef.pinned` (`'left'`, `'right'` or `null`) pins a column, and
+`setColumnPinned(id, side)` changes it through the API with the same result.
+`getColumnRegions()` returns the column ids for the `left`, `center` and
+`right` regions, each in display order. `getDisplayOrder()` lists left, then
+centre, then right, and `getAriaColIndex(id)` gives the matching 1-based
+`aria-colindex`, so DOM order, `aria-colindex` and keyboard navigation follow
+the visual order across regions.
+
+`columnPinned` fires with `{ columnId, side, previousSide, source }` and is
+skipped when the side does not change. Unpinning returns a column to its
+place in the logical order. Pinning a column that sits inside a header group
+splits that group. Renderers that keep one shared row per record (sticky
+cells) get synchronized vertical scrolling and row heights for free. Show a
+shadow divider on the inner edge of a pinned region only while centre
+content is scrolled beneath it.
+
 ## Field allowlist
 
 `createQuerySchema({ fields, ignoreCase? })` declares the only fields a query
