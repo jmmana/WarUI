@@ -227,6 +227,15 @@ export {
   type GridTemplateValue,
 } from './grid/cell-template.js';
 
+export {
+  inspectGridUrl,
+  renderGridLink,
+  type GridLinkColumnOptions,
+  type GridUrlBlockReason,
+  type GridUrlDecision,
+  type GridUrlPolicy,
+} from './grid/link-column.js';
+
 export type { BatchInfo, GridBatching } from './grid/state.js';
 export type {
   PlaceholderContext,

@@ -229,6 +229,17 @@ attributes and string templates are configuration errors. A framework
 component can provide equivalent output via its ordinary text and
 attribute bindings.
 
+#### Validated links (GRID-A29-F07)
+
+`renderGridLink` and descriptor `href`/`src` bindings use
+`inspectGridUrl` to check the parsed URL before writing an attribute.
+Allowed protocols default to HTTP, HTTPS, mail and telephone. Image
+sources use HTTP or HTTPS. Relative URLs are opt-in and must resolve
+to the current origin. Credentials and control characters are rejected.
+Host rules compare canonical hostnames. An explicit `*.example.org`
+accepts subdomains and excludes the apex. Invalid destinations are
+reported through `onUrlBlocked`, and link cells show a text indicator.
+
 ## Basic CSV export (GRID-A20-F01)
 
 Call `grid.exportData({ format: 'csv', fileName: 'orders' })` to download
