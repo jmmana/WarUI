@@ -186,6 +186,19 @@ export {
   type DockModelEventMap,
   type DockModelOptions,
   type LayoutChangeEvent,
-  type LayoutChangeReason,
   type LayoutWarning,
 } from './dock/layout.js';
+export {
+  buildTreeData,
+  TreeData,
+  type TreeDataAccessor,
+  type TreeDataDiagnostic,
+  type TreeDataDiagnosticCode,
+  type TreeDataError,
+  type TreeDataKey,
+  type TreeDataNode,
+  type TreeDataResult,
+  type TreeDataSeverity,
+  type TreeDataShape,
+  type TreeDataSourceOptions,
+} from './tree/data-source.js';
