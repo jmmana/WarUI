@@ -275,6 +275,15 @@ export {
 } from './grid/column-model.js';
 export { resolveFieldPath } from './grid/field-path.js';
 export {
+  createFormulaModule,
+  evaluateExpression,
+  type FormulaColumnDef,
+  type FormulaCommitted,
+  type FormulaModule,
+  type FormulaModuleOptions,
+  type FormulaOptions,
+} from './grid/formulas.js';
+export {
   createRowTransactions,
   type MissingRow,
   type RejectedRow,
