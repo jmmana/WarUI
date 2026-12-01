@@ -1,3 +1,4 @@
+import type { GridExportValueContext } from './csv-export.js';
 import { isDevelopment } from '../listbox/dev.js';
 import { GridConfigError, type ColumnDef } from './create-grid.js';
 import { checkFieldPath, resolveFieldPath } from './field-path.js';
@@ -40,6 +41,10 @@ export interface TypedColumnDef<TRow extends object, TValue = unknown> {
   readonly exportable?: boolean;
   readonly exportHeader?: string;
   readonly valueFormatter?: (value: unknown, row: TRow) => string;
+  readonly exportValueGetter?: (
+    context: GridExportValueContext<TRow>,
+  ) => unknown;
+  readonly exportFormatter?: (value: unknown) => string;
   /** Required when `header` is an empty string. */
   readonly ariaLabel?: string;
   readonly width?: number;
@@ -162,6 +167,12 @@ export function resolveColumnDefs<TRow extends object>(
       ...(def.exportable !== undefined && { exportable: def.exportable }),
       ...(def.exportHeader !== undefined && { exportHeader: def.exportHeader }),
       ...(def.valueFormatter && { valueFormatter: def.valueFormatter }),
+      ...(def.exportValueGetter !== undefined && {
+        exportValueGetter: def.exportValueGetter,
+      }),
+      ...(def.exportFormatter !== undefined && {
+        exportFormatter: def.exportFormatter,
+      }),
       ...(read && { valueGetter: read }),
       ...(width !== undefined && { width }),
     });

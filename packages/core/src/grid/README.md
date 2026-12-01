@@ -235,6 +235,15 @@ the configured decimal separator before quoting. For a locale that uses
 decimal commas, use a semicolon delimiter and enable the BOM when the
 spreadsheet expects it.
 
+### Raw and formatted CSV values
+
+CSV uses raw values by default. Set `valueMode: 'formatted'` to apply each
+column's optional `exportFormatter(value)`. Markup tags in formatter output
+are removed before CSV quoting. `exportValueGetter({ row, column, value,
+format })` overrides either mode. CSV serializes dates as ISO strings and
+objects as JSON. If conversion throws, the cell is empty and the grid emits
+`exportError` with the column ID and error.
+
 ## Data source boundary
 
 `api.setDataSource(source)` supplies rows through a `DataSource`. The core

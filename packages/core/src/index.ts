@@ -93,6 +93,8 @@ export type {
   CsvExport,
   GridExportOptions,
   GridExportScope,
+  GridExportValueContext,
+  GridExportValueMode,
 } from './grid/csv-export.js';
 export {
   configSchemaVersion,

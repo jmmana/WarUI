@@ -53,7 +53,7 @@ export interface CommandLogOptions {
 }",
   "create-grid.d.ts": "import { type GridAggregator } from './aggregation.js';
 import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
-import { type CsvExport, type GridExportOptions, type GridExportScope } from './csv-export.js';
+import { type CsvExport, type GridExportOptions, type GridExportScope, type GridExportValueContext } from './csv-export.js';
 import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
 import { type GridEventMap, type GridListener, type ListenerOptions } from './events.js';
 import { type DuplicateRowIdInfo, type RowNode } from './identity.js';
@@ -75,6 +75,8 @@ export interface ColumnDef<TRow extends object> {
     readonly header?: string;
     readonly exportable?: boolean;
     readonly exportHeader?: string;
+    readonly exportValueGetter?: (context: GridExportValueContext<TRow>) => unknown;
+    readonly exportFormatter?: (value: unknown) => string;
     readonly width?: number;
     readonly groupable?: boolean;
     readonly aggregate?: GridAggregator;
@@ -310,8 +312,15 @@ export interface GridApi<TRow extends object> {
 }
 /** Creates an isolated instance without a renderer or access to the DOM. */
 export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
-  "csv-export.d.ts": "import type { GridApi } from './create-grid.js';
+  "csv-export.d.ts": "import type { ColumnDef, GridApi } from './create-grid.js';
 export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
+export type GridExportValueMode = 'raw' | 'formatted';
+export interface GridExportValueContext<TRow extends object> {
+    readonly row: TRow;
+    readonly column: ColumnDef<TRow>;
+    readonly value: unknown;
+    readonly format: 'csv' | 'json';
+}
 export interface CsvDialect {
     readonly delimiter?: string;
     readonly quoteChar?: string;
@@ -323,6 +332,7 @@ export interface CsvDialect {
 export interface GridExportOptions {
     readonly csv?: CsvDialect;
     readonly download?: boolean;
+    readonly valueMode?: GridExportValueMode;
     readonly format: 'csv';
     readonly fileName?: string;
     readonly includeHeader?: boolean;
@@ -332,7 +342,8 @@ export interface CsvExport {
     readonly fileName: string;
     readonly text: string;
 }
-export declare function createCsvExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, rows: readonly TRow[], options: GridExportOptions): CsvExport;
+export declare function resolveExportValue<TRow extends object>(context: GridExportValueContext<TRow>, mode: GridExportValueMode): unknown;
+export declare function createCsvExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, rows: readonly TRow[], options: GridExportOptions, onError?: (columnId: string, error: unknown) => void): CsvExport;
 export declare function downloadCsv(file: CsvExport): void;",
   "data-source.d.ts": "import type { GridSort } from './state.js';
 /** The query descriptor the core sends to a data source. It carries no transport detail. */
@@ -413,6 +424,10 @@ export interface GridEventMap extends LifecycleEvents {
     };
     'export:warning': {
         readonly code: 'empty-selection';
+    };
+    exportError: {
+        readonly columnId: string;
+        readonly error: unknown;
     };
     'batch:committed': BatchInfo;
     sortChanged: {
