@@ -193,10 +193,15 @@ export function createCsvExport<TRow extends object>(
   };
 }
 
-export function downloadCsv(file: CsvExport): void {
+export function downloadCsv(
+  file: CsvExport,
+  format: 'csv' | 'json' = 'csv',
+): void {
   if (typeof document === 'undefined') return;
   const url = URL.createObjectURL(
-    new Blob([file.text], { type: 'text/csv;charset=utf-8' }),
+    new Blob([file.text], {
+      type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8',
+    }),
   );
   const link = document.createElement('a');
   link.href = url;

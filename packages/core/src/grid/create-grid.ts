@@ -1,4 +1,5 @@
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
+import { createJsonExport, type JsonExportOptions } from './json-export.js';
 import {
   createGroupReader,
   hasGroupPath,
@@ -255,7 +256,7 @@ export interface GridApi<TRow extends object> {
   provideCapability(provider: CapabilityProvider): Unsubscribe;
   undo(this: void): void;
   getVisibleRows(): readonly TRow[];
-  exportData(options: GridExportOptions): CsvExport;
+  exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
   getExportRowCount(scope?: GridExportScope): number;
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
@@ -1214,18 +1215,27 @@ export function createGrid<TRow extends object>(
     getVisibleRows: () => getRowModel().visible,
     getExportRowCount: (scope) => getExportRows(scope).length,
     exportData(options) {
-      const rows = getExportRows(options.scope);
-      const file = createCsvExport(
-        api,
-        rows,
-        options,
-        (columnId, error) => events.emit('exportError', { columnId, error }),
-        (columnIds) => events.emit('export:duplicate-columns', { columnIds }),
+      const rows = getExportRows(
+        options.format === 'csv' ? options.scope : undefined,
       );
-      if (options.scope === 'selected' && rows.length === 0) {
+      const onError = (columnId: string, error: unknown) =>
+        events.emit('exportError', { columnId, error });
+      const file =
+        options.format === 'json'
+          ? createJsonExport(api, options, onError, (columnId) =>
+              events.emit('export:non-finite', { columnId }),
+            )
+          : createCsvExport(api, rows, options, onError, (columnIds) =>
+              events.emit('export:duplicate-columns', { columnIds }),
+            );
+      if (
+        options.format === 'csv' &&
+        options.scope === 'selected' &&
+        rows.length === 0
+      ) {
         events.emit('export:warning', { code: 'empty-selection' });
       }
-      if (options.download !== false) downloadCsv(file);
+      if (options.download !== false) downloadCsv(file, options.format);
       return file;
     },
     getRowCount: () => getRowModel().filter.length,
