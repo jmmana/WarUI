@@ -759,3 +759,21 @@ result is treated as empty with a development warning. Pass an `overlay` from
 Disposing the grid aborts the request and fires no callbacks. `getState()` and
 `isBusy()` expose the state. Renderers should set `aria-busy` from it and may
 announce "Loaded N rows" in a polite live region.
+
+## Single row selection by click
+
+`createRowSelection({ selectionMode, allowDeselectOnClick, selectedRowKeys,
+onSelectionChange })` is the state machine for selecting one row. `click(key)`
+replaces the selected key, so `getSelectedRowKeys()` never holds more than one.
+With `allowDeselectOnClick` a click on the selected row clears it. With
+`selectionMode: 'none'` clicks change nothing. Ctrl and Shift are ignored, so
+they behave like a plain click. An empty data source simply has no keys.
+
+`resolveRowKey(row, index, rowKey)` reads the key from a field name or function.
+Without `rowKey` the row position is the key, which is stable only for one array.
+`isInteractiveTarget(target, row)` is true for links, buttons, inputs and
+elements with `data-war-interactive` inside a row. Renderers skip `click` for them.
+
+Renderers set `role="grid"` with `aria-multiselectable="false"` and use
+`getAriaSelected(key)` for `aria-selected` on every row. Space on a focused row
+should call the same `click`.

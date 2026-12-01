@@ -194,6 +194,14 @@ export {
   type RowDataResult,
 } from './grid/async-row-data.js';
 export {
+  createRowSelection,
+  isInteractiveTarget,
+  resolveRowKey,
+  type RowSelection,
+  type RowSelectionMode,
+  type RowSelectionOptions,
+} from './grid/single-selection.js';
+export {
   createCursorPager,
   CursorError,
   defaultMaxPageSize,
