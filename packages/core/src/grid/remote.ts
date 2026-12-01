@@ -35,6 +35,32 @@ export interface EndOfDataReached {
   readonly totalCount: number;
 }
 
+export type EvictionPolicy = 'lru' | 'distance';
+
+export interface BlockInfo {
+  readonly index: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+}
+
+export interface BlockEvicted extends BlockInfo {
+  readonly policy: EvictionPolicy;
+}
+
+export interface CacheBlockInfo extends BlockInfo {
+  readonly state: 'loaded' | 'loading';
+  /** Logical access counter. Larger means more recent. */
+  readonly lastAccess: number;
+  readonly protected: boolean;
+}
+
+export interface CacheState {
+  readonly blockSize: number | undefined;
+  readonly maxCachedBlocks: number | undefined;
+  readonly evictionPolicy: EvictionPolicy;
+  readonly blocks: readonly CacheBlockInfo[];
+}
+
 export interface RemoteSource<TRow extends object> {
   fetchWindow(
     request: WindowRequest,
@@ -142,6 +168,10 @@ export function createRemote<TRow extends object>(
     countChanged: (payload: TotalCountChanged) => void;
     ended: (payload: EndOfDataReached) => void;
     blockSize?: number;
+    maxCachedBlocks?: number;
+    evictionPolicy?: EvictionPolicy;
+    protectBlock?: (info: BlockInfo) => boolean;
+    evicted?: (payload: BlockEvicted) => void;
   },
 ) {
   const cache = new Map<number, TRow>();
@@ -164,6 +194,57 @@ export function createRemote<TRow extends object>(
   let ended = false;
   let highest = 0;
   let deferred: [number, number] | undefined;
+  const access = new Map<number, number>();
+  let tick = 0;
+  let modeKnown = false;
+  let viewStart = -1;
+  let viewEnd = -1;
+  let warnedLimit = false;
+  const policy: EvictionPolicy = hooks.evictionPolicy ?? 'lru';
+  const blockInfo = (b: number): BlockInfo => {
+    const size = blockSize as number;
+    return { index: b, startIndex: b * size, endIndex: (b + 1) * size };
+  };
+  const isProtected = (b: number): boolean => {
+    const info = blockInfo(b);
+    if (info.startIndex < viewEnd && info.endIndex > viewStart) return true;
+    if (hooks.protectBlock) {
+      try {
+        return !!hooks.protectBlock(info);
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  };
+  function enforce(): void {
+    const max = hooks.maxCachedBlocks;
+    const size = blockSize;
+    if (max === undefined || size === undefined || cursorMode) return;
+    for (;;) {
+      const candidates = [...blocksDone].filter((b) => !isProtected(b));
+      if (candidates.length <= max) return;
+      const center = (viewStart + viewEnd) / 2 / size;
+      let victim = candidates[0] as number;
+      for (const b of candidates) {
+        const better =
+          policy === 'lru'
+            ? (access.get(b) ?? 0) < (access.get(victim) ?? 0)
+            : Math.abs(b + 0.5 - center) > Math.abs(victim + 0.5 - center) ||
+              (Math.abs(b + 0.5 - center) === Math.abs(victim + 0.5 - center) &&
+                (access.get(b) ?? 0) < (access.get(victim) ?? 0));
+        if (better) victim = b;
+      }
+      const info = blockInfo(victim);
+      for (let i = info.startIndex; i < info.endIndex; i++) {
+        cache.delete(i);
+        failedIdx.delete(i);
+      }
+      blocksDone.delete(victim);
+      access.delete(victim);
+      hooks.evicted?.({ ...info, policy });
+    }
+  }
 
   function load(start: number, end: number, cursor?: unknown): void {
     const block = blockSize === undefined ? undefined : start / blockSize;
@@ -248,6 +329,12 @@ export function createRemote<TRow extends object>(
           highest = Math.max(highest, start + i + 1);
           stored++;
         });
+        if (block !== undefined) {
+          // Mark the block as cached before listeners read getCacheState().
+          blocksDone.add(block);
+          modeKnown = true;
+          access.set(block, ++tick);
+        }
         hooks.loaded({
           requestId,
           startIndex: start,
@@ -261,11 +348,14 @@ export function createRemote<TRow extends object>(
         }
         if (block !== undefined) {
           blocksDone.add(block);
+          modeKnown = true;
+          access.set(block, ++tick);
           cursors.set(block, result.nextCursor);
           if (result.nextCursor !== undefined) cursorMode = true;
           while (blocksDone.has(nextBlock)) nextBlock++;
+          enforce();
           const queued = deferred;
-          if (queued && blocksDone.has(0)) {
+          if (queued && modeKnown) {
             deferred = undefined;
             requestBlocks(queued[0], queued[1]);
           } else pump();
@@ -323,7 +413,7 @@ export function createRemote<TRow extends object>(
     if (limit <= start) return;
     const first = Math.floor(start / size);
     const last = Math.ceil(limit / size) - 1;
-    if (!cursorMode && !blocksDone.has(0) && last > 0) {
+    if (!cursorMode && !modeKnown && last > 0) {
       deferred = [start, limit];
       if (!blockInflight.has(0)) load(0, size);
       return;
@@ -342,7 +432,21 @@ export function createRemote<TRow extends object>(
   return {
     request(start: number, end: number): void {
       if (blockSize !== undefined) {
+        viewStart = start;
+        viewEnd = end;
+        const first = Math.floor(start / blockSize);
+        const last = Math.ceil(end / blockSize) - 1;
+        const max = hooks.maxCachedBlocks;
+        if (max !== undefined && last - first + 1 > max && !warnedLimit) {
+          warnedLimit = true;
+          hooks.warn(
+            `maxCachedBlocks (${max}) is smaller than the ${last - first + 1} blocks in view. Viewport blocks are never evicted, so the limit is exceeded.`,
+          );
+        }
+        for (let b = first; b <= last && b - first < 10_000; b++)
+          if (blocksDone.has(b)) access.set(b, ++tick);
         requestBlocks(start, end);
+        enforce();
         return;
       }
       const limit =
@@ -362,7 +466,13 @@ export function createRemote<TRow extends object>(
       if (run !== undefined) runs.push([run, limit]);
       for (const [s, e] of runs) load(s, e);
     },
-    getRow: (index: number): TRow | undefined => cache.get(index),
+    getRow: (index: number): TRow | undefined => {
+      if (blockSize !== undefined) {
+        const b = Math.floor(index / blockSize);
+        if (blocksDone.has(b)) access.set(b, ++tick);
+      }
+      return cache.get(index);
+    },
     total: (): number | undefined => total,
     kind: (): CountKind => countKind,
     loading: (): boolean => pending > 0,
@@ -389,6 +499,29 @@ export function createRemote<TRow extends object>(
       ended = false;
       highest = 0;
       deferred = undefined;
+      access.clear();
+      modeKnown = false;
+      viewStart = -1;
+      viewEnd = -1;
+    },
+    cacheState(): CacheState {
+      const blocks: CacheBlockInfo[] = [];
+      if (blockSize !== undefined) {
+        const all = new Set([...blocksDone, ...blockInflight]);
+        for (const b of [...all].sort((x, y) => x - y))
+          blocks.push({
+            ...blockInfo(b),
+            state: blocksDone.has(b) ? 'loaded' : 'loading',
+            lastAccess: access.get(b) ?? 0,
+            protected: isProtected(b),
+          });
+      }
+      return {
+        blockSize,
+        maxCachedBlocks: hooks.maxCachedBlocks,
+        evictionPolicy: policy,
+        blocks,
+      };
     },
   };
 }

@@ -436,6 +436,7 @@ nothing. Every other method then throws `GridDestroyedError` with code
 `GridContainerInUseError` (`GRID_CONTAINER_IN_USE`). A failing `updateConfig`
 keeps the previous grid. Destroy never moves focus, so the control that
 triggered it stays focused.
+
 ## Infinite scroll blocks
 
 Set `blockSize` on a remote grid to request fixed-size blocks. Every request
@@ -487,3 +488,26 @@ and nothing throws. With virtualization off every row is rendered.
 For accessibility set `role="grid"` and `aria-rowcount` (see `ariaRowCount`) on
 the root, and `role="row"` with a 1-based logical `aria-rowindex` on each
 rendered row so assistive technology reports the true position.
+
+## Block cache with eviction
+
+With `blockSize` set, `maxCachedBlocks` bounds the loaded blocks that are not
+protected. Past the limit the grid evicts one block at a time and emits
+`blockEvicted` with `{ index, startIndex, endIndex, policy }`. `evictionPolicy`
+is `'lru'` (default, least recently requested or read) or `'distance'` (farthest
+from the last requested window). Omit `maxCachedBlocks` for an unbounded cache.
+
+Blocks that intersect the last `requestWindow` range are never evicted, and
+`protectBlock({ index, startIndex, endIndex })` returns true to keep a block, for
+example one holding the focused, edited or optimistic rows. If protected blocks
+alone exceed the limit, the limit is exceeded temporarily. A viewport wider than
+the limit logs a development warning. In-flight blocks are not evicted. Cursor
+mode keeps every block, because blocks must load in order.
+
+An evicted block reports `loading` placeholders and a new request fetches it
+again on demand. `api.getCacheState()` returns `{ blockSize, maxCachedBlocks,
+evictionPolicy, blocks }`, where each block has `index`, `startIndex`,
+`endIndex`, `state` (`loaded` or `loading`), `lastAccess` (a logical counter)
+and `protected`. Choose a limit of the visible blocks plus the prefetch buffer
+plus a few for back-scrolling. Focus is tracked by row ID, so eviction never
+moves it.

@@ -77,6 +77,11 @@ export {
   type EndOfDataReached,
   type WindowRequest,
   type WindowResult,
+  type BlockEvicted,
+  type BlockInfo,
+  type CacheBlockInfo,
+  type CacheState,
+  type EvictionPolicy,
 } from './grid/remote.js';
 export type {
   GridEventMap,
