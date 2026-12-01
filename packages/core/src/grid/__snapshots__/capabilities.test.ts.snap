@@ -64,6 +64,7 @@ import { type CommandLogOptions, type GridCommandBatch } from './command-log.js'
 import { type DataSource, type DataTransaction, type GridDataState } from './data-source.js';
 import { type QueryDescriptor, type QueryPatch } from './query.js';
 import { type GridPlugin, type PluginInfo } from './plugin.js';
+import { type WarQueryAst } from './query-ast.js';
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
     readonly id: string;
@@ -183,6 +184,10 @@ export interface GridApi<TRow extends object> {
     getRemoteRowNode(index: number): RemoteRowNode<TRow>;
     /** Placeholder description for an index that is not loaded, otherwise undefined. */
     getPlaceholder(index: number): RowPlaceholder | undefined;
+    /** Returns a deep-frozen copy of the current query AST. */
+    getQueryAst(): WarQueryAst;
+    /** Validates and applies a query AST. Nothing changes on failure. */
+    setQueryAst(ast: WarQueryAst): void;
     select<T>(selector: (snapshot: GridState<TRow>) => T): T;
     subscribe<T>(selector: (snapshot: GridState<TRow>) => T, listener: (current: T, previous: T) => void, options?: SubscribeOptions<T>): Unsubscribe;
     attachRenderer(renderer: RendererAdapter): Promise<void>;
@@ -261,6 +266,7 @@ import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged } from './remote.js';
 import type { QueryDescriptor } from './query.js';
+import type { WarQueryAst } from './query-ast.js';
 type LifecycleEvents = {
     [Phase in Exclude<GridLifecyclePhase, 'created'> as \`lifecycle:\${Phase}\`]: {
         readonly phase: Phase;
@@ -286,6 +292,9 @@ export interface GridEventMap extends LifecycleEvents {
     };
     'query:changed': {
         readonly query: QueryDescriptor;
+    };
+    queryChange: {
+        readonly ast: WarQueryAst;
     };
     'data:loading': {
         readonly requestId: number;
@@ -434,6 +443,26 @@ export declare class PluginConflictError extends PluginError {
 }
 /** Validates and freezes a plugin definition. */
 export declare function definePlugin<TRow extends object = object>(plugin: GridPlugin<TRow>): GridPlugin<TRow>;",
+  "query-ast.d.ts": "/** Version written to the \`v\` field of every query AST. */
+export declare const astVersion = 1;
+/** A typed, versioned, JSON-serialisable tree of sort, filter, group and page state. */
+export interface WarQueryAst {
+    readonly v: 1;
+    readonly sort: readonly {
+        readonly columnId: string;
+        readonly direction: 'asc' | 'desc';
+    }[];
+    readonly filter: {
+        readonly columnId: string;
+        readonly text: string;
+    } | null;
+    readonly group?: string;
+    readonly page: {
+        readonly mode: 'offset';
+        readonly offset: number;
+        readonly limit: number;
+    };
+}",
   "query.d.ts": "import type { GridSort } from './state.js';
 export declare const QUERY_VERSION = 1;
 /** A plain, JSON-serialisable description of sort, filter, grouping and paging. */

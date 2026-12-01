@@ -7,6 +7,7 @@ import type {
   TotalCountChanged,
 } from './remote.js';
 import type { QueryDescriptor } from './query.js';
+import type { WarQueryAst } from './query-ast.js';
 
 type LifecycleEvents = {
   [Phase in Exclude<GridLifecyclePhase, 'created'> as `lifecycle:${Phase}`]: {
@@ -22,6 +23,7 @@ export interface GridEventMap extends LifecycleEvents {
   cellFocused: { readonly rowId: string; readonly columnId: string };
   'rowModel:recomputed': { readonly stages: readonly RowModelStage[] };
   'query:changed': { readonly query: QueryDescriptor };
+  queryChange: { readonly ast: WarQueryAst };
   'data:loading': { readonly requestId: number };
   'data:loaded': {
     readonly requestId: number;
