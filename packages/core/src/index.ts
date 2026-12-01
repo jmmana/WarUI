@@ -8,6 +8,9 @@ export {
 } from './grid/text-column.js';
 export {
   createColumnFilters,
+  type FilterInputError,
+  type FilterModel,
+  type FilterOperator,
   textFilterOperators,
   type TextFilterModel,
   type TextFilterOperator,
@@ -18,6 +21,15 @@ export {
   type FilterChanged,
   type FilterRowCell,
 } from './grid/column-filters.js';
+export {
+  createNumberParser,
+  matchNumber,
+  numberFilterOperators,
+  type InRangeInclusive,
+  type NumberFilterModel,
+  type NumberFilterOperator,
+  type NumberFilterParams,
+} from './grid/number-filter.js';
 export {
   createOverlay,
   type GridOverlay,

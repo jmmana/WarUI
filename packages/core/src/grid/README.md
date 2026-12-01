@@ -839,6 +839,29 @@ an operator outside `filterParams.operators`. `getFilterModel(columnId)` returns
 menu button with `aria-haspopup="listbox"`; the docs example opens it with
 Alt+Down from the input.
 
+### Number filter with comparisons and ranges
+
+`filterType: 'number'` gives a column `equals`, `notEquals`, `lessThan`,
+`lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual` and `inRange`. Comparison
+is numeric, so 9 is less than 10. `inRange` uses a second input: set the upper
+bound with `setFilterTo(columnId, text)` and the boundary rule with
+`filterParams.inRangeInclusive` (`both` by default, `from`, `to`, `neither`).
+The model is `{ type: 'number', operator, value, valueTo? }`.
+
+Typed text is parsed with `filterParams.locale` (default `en-US`): `10.000,5`
+is 10000.5 in `de-DE` and `10 000,5` (space or narrow no-break space) is
+10000.5 in `fr-FR`. `numberParser` replaces locale parsing for typed text and
+for string cell values, and `allowedCharPattern` limits typed characters.
+Unparseable text, or `From` greater than `To`, sets `getFilterError(columnId)`
+to `'unparseable'` or `'range'` and leaves the previously valid filter applied.
+`getFilterRow()` cells carry `error`, `errorMessage`, `range`, `labelTo` and
+`valueTo` so renderers can set `aria-invalid`, link the message with
+`aria-describedby` and use `inputmode="decimal"`. NaN never matches, infinities
+compare mathematically and -0 equals 0. Equality is exact unless
+`filterParams.epsilon` is set. Null cells match only `notEquals`. Number
+comparison is implemented in `number-filter.ts` because
+`evaluateFilterLeaf` rejects non-finite values.
+
 ## Immutable data replacement
 
 `createImmutableData(api, { immutableData, getRowId, onRowDataUpdated })`
