@@ -49,6 +49,8 @@ let nextId = 0;
  * @attr {string} serialize-mode - Form encoding: multiple, delimited or json.
  * @attr {string} delimiter - Separator for the delimited encoding.
  * @attr {string} no-results-text - Text shown when nothing matches.
+ * @attr {boolean} allow-create - Enter or comma turns the typed text into a new value.
+ * @fires {CustomEvent<{value: string}>} war-create - A value was created from typed text.
  * @attr {boolean} select-all - Show a button that selects or clears every visible option.
  * @attr {string} select-all-text - Label of the select-all button.
  * @attr {string} clear-all-text - Label of the button when everything visible is selected.
@@ -105,6 +107,7 @@ export class WarMultiSelect extends WarElement {
     noResultsText: { attribute: 'no-results-text' },
     groupBy: { attribute: 'group-by' },
     selectAll: { type: Boolean, attribute: 'select-all' },
+    allowCreate: { type: Boolean, attribute: 'allow-create' },
     selectAllText: { attribute: 'select-all-text' },
     clearAllText: { attribute: 'clear-all-text' },
     highlight: { type: Boolean },
@@ -255,6 +258,7 @@ export class WarMultiSelect extends WarElement {
     string | ((item: unknown) => string | null | undefined) | undefined;
   declare highlight: boolean;
   declare selectAll: boolean;
+  declare allowCreate: boolean;
   declare selectAllText: string;
   declare clearAllText: string;
   /** Function that loads options for the typed text. When set, `options` is ignored. */
@@ -312,6 +316,7 @@ export class WarMultiSelect extends WarElement {
     this.groupBy = undefined;
     this.highlight = false;
     this.selectAll = false;
+    this.allowCreate = false;
     this.selectAllText = 'Select all';
     this.clearAllText = 'Clear all';
     this.dataSource = undefined;
@@ -579,6 +584,27 @@ export class WarMultiSelect extends WarElement {
     this.emit(open ? 'open' : 'close', undefined);
   }
 
+  /** Turns typed text into a value: an existing option with the same label, or the text itself. */
+  private create(text: string): boolean {
+    const label = text.trim();
+    if (label === '' || this.locked) return false;
+    const match = this.optionModel.options.find(
+      (o) => o.label.toLowerCase() === label.toLowerCase(),
+    );
+    const value = match ? this.optionModel.committedOf(match) : label;
+    this.labelCache.set(value, match?.label ?? label);
+    const added = this.model.has(value)
+      ? false
+      : this.model.select(value, 'api');
+    this.query = '';
+    this.results = this.computeResults();
+    this.tracker.update(this.results);
+    this.tracker.setActiveIndex(-1);
+    if (added && !match) this.emit('create', { value: label });
+    this.requestUpdate();
+    return added;
+  }
+
   private bulk(): BulkSelection<unknown> {
     const toBulk = (list: readonly OptionItem<unknown>[]) =>
       list.map((o) => ({
@@ -663,8 +689,24 @@ export class WarMultiSelect extends WarElement {
           this.requestUpdate();
         }
         break;
+      case ',':
+        if (this.allowCreate && this.query.trim() !== '') {
+          event.preventDefault();
+          this.create(this.query);
+        }
+        break;
       case 'Enter':
       case ' ': {
+        if (
+          event.key === 'Enter' &&
+          this.allowCreate &&
+          this.query.trim() !== '' &&
+          !this.tracker.active
+        ) {
+          event.preventDefault();
+          this.create(this.query);
+          break;
+        }
         const active = this.tracker.active;
         if (
           this.open &&
