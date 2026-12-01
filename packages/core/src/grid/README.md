@@ -405,6 +405,21 @@ keys of the first row.
 
 Events bubble and are composed: `war-cell-click` with `{ rowIndex, columnId, value }`,
 `war-selection-change` with `{ rowIndices }` and `war-error` with `{ message }`.
+## Nested field paths
+
+`ColumnDef.field` accepts a dot path such as `address.city` or
+`account.limits.credit`. The first segment must be a key of the row. `a.b.c`
+resolves to `data.a.b.c`. A null, undefined or primitive intermediate resolves
+to `undefined` (an empty cell) and never throws. Numeric segments index arrays,
+so `items.0.name` reads the first item. Getter properties of class instances
+are read normally. Resolution only reads and never mutates the row.
+
+Set `suppressFieldDotNotation: true` to treat the whole string as one key, so a
+key literally named `address.city` is read. Empty segments and the segments
+`__proto__`, `constructor` and `prototype` are rejected with a
+`GridConfigError` at creation, in both modes. `getCellValue` returns the
+resolved value, and `resolveFieldPath(source, field, suppress)` is exported for
+direct use. Header text should be a human-readable label, not the raw path.
 
 ## Vanilla mount and destroy
 

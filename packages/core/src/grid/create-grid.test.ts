@@ -51,9 +51,10 @@ describe('headless grid', () => {
 
 describe('grid columns', () => {
   it('constrains top-level fields and infers the getter row type', () => {
-    expectTypeOf<ColumnDef<Row>['field']>().toEqualTypeOf<
-      'name' | 'details' | 'hidden' | undefined
+    expectTypeOf<'details.price'>().toExtend<
+      NonNullable<ColumnDef<Row>['field']>
     >();
+    expectTypeOf<'name'>().toExtend<NonNullable<ColumnDef<Row>['field']>>();
     const grid = createGrid({
       rows: [row],
       columns: [

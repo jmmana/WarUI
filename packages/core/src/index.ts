@@ -143,6 +143,7 @@ export {
   type RowVirtualizer,
   type RowVirtualizerOptions,
 } from './grid/row-virtualization.js';
+export { resolveFieldPath } from './grid/field-path.js';
 export type {
   CommandLogOptions,
   GridCommand,
