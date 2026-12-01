@@ -577,8 +577,16 @@ export {
   type FillHandle,
   type FillHandleOptions,
   type FillSkipped,
+  type FillSeries,
   type FillStart,
 } from './grid/fill-handle.js';
+export {
+  detectSeries,
+  seriesTypes,
+  type Series,
+  type SeriesDetectionOptions,
+  type SeriesType,
+} from './grid/series-detection.js';
 export {
   columnLettersToIndex,
   createReferenceResolver,
