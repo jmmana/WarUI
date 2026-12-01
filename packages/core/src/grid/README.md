@@ -1261,6 +1261,28 @@ rows keep their object reference, so renderers can re-render only rows whose
 reference changed. `update` and `add` may be combined; updates apply first.
 The transaction helper requires `getRowId`, so reference matching is not used.
 
+## Complexity budgets and resource limits (GRID-A05-F11)
+
+`checkQueryLimits(filter, { limits, groupKeys })` checks a filter tree before
+translation and returns `{ ok, issues, stats }`. Each issue has the code
+`LIMIT_EXCEEDED`, the `limit` name, the `actual` value, the `max`, a node
+`path` and a message. Limits: `maxDepth` (root is 1), `maxNodes` (groups and
+leaves), `maxInListSize` (any array value), `maxStringLength` (field names and
+string values, including list items) and `maxGroupKeys`. Defaults in
+`defaultQueryLimits` are 8, 100, 100, 1000 and 5. A limit of 0 is valid and
+rejects everything it measures. An invalid limit throws `GridConfigError`.
+
+The walk is iterative and stops at the first exceeded limit, so deep `not`
+chains cannot overflow the stack and work is bounded by the limits. Wide
+groups are rejected before their children are visited, and list size is
+checked before list items. With early exit `actual` is the first value seen
+over the limit and `stats` is partial. The function always enforces: turning
+off client-side enforcement in a builder only stops the UI from blocking
+additions, while the server must still call it. Threat model: it bounds CPU
+and memory used by hostile queries but does not validate field names or types.
+Meters should use `role="meter"` with `aria-valuenow`, `aria-valuemin` and
+`aria-valuemax`.
+
 ## Schema validation with a structured report (GRID-A05-F10)
 
 `validateQuery(ast, { validationMode, schema })` takes an AST object or JSON
