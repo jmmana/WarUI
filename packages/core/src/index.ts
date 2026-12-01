@@ -89,6 +89,7 @@ export {
   type CacheBlockInfo,
   type CacheState,
   type EvictionPolicy,
+  type RemoteFocusRestore,
 } from './grid/remote.js';
 export type {
   GridEventMap,
