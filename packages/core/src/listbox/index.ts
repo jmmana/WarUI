@@ -162,8 +162,12 @@ export {
   TreeModel,
   type SelectableLevels,
   type TreeConfig,
+  type TreeLoadContext,
+  type TreeLoadState,
+  type TreeMessages,
   type TreeNode,
   type TreeRow,
+  type UnknownChildrenMode,
 } from './tree-model.js';
 export {
   tokenize,
