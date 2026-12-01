@@ -307,7 +307,17 @@ export interface GridApi<TRow extends object> {
 export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
   "csv-export.d.ts": "import type { GridApi } from './create-grid.js';
 export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
+export interface CsvDialect {
+    readonly delimiter?: string;
+    readonly quoteChar?: string;
+    readonly quoteMode?: 'minimal' | 'all' | 'nonNumeric';
+    readonly lineEnding?: '\\n' | '\\r\\n';
+    readonly includeBom?: boolean;
+    readonly decimalSeparator?: '.' | ',';
+}
 export interface GridExportOptions {
+    readonly csv?: CsvDialect;
+    readonly download?: boolean;
     readonly format: 'csv';
     readonly fileName?: string;
     readonly includeHeader?: boolean;

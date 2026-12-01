@@ -2,8 +2,18 @@ import type { GridApi } from './create-grid.js';
 import { renderValue } from './renderer.js';
 
 export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
+export interface CsvDialect {
+  readonly delimiter?: string;
+  readonly quoteChar?: string;
+  readonly quoteMode?: 'minimal' | 'all' | 'nonNumeric';
+  readonly lineEnding?: '\n' | '\r\n';
+  readonly includeBom?: boolean;
+  readonly decimalSeparator?: '.' | ',';
+}
 
 export interface GridExportOptions {
+  readonly csv?: CsvDialect;
+  readonly download?: boolean;
   readonly format: 'csv';
   readonly fileName?: string;
   readonly includeHeader?: boolean;
@@ -15,9 +25,39 @@ export interface CsvExport {
   readonly text: string;
 }
 
-function quoteCsv(value: unknown): string {
-  const text = String(renderValue(value) ?? '');
-  return /[",\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+function csvQuoter(dialect: CsvDialect) {
+  const delimiter = dialect.delimiter ?? ',';
+  const quote = dialect.quoteChar ?? '"';
+  if (
+    [...delimiter].length !== 1 ||
+    [...quote].length !== 1 ||
+    /[\r\n]/u.test(delimiter + quote)
+  ) {
+    throw new RangeError(
+      'CSV delimiter and quote must each be one character other than a line break.',
+    );
+  }
+  if (delimiter === quote)
+    throw new RangeError('CSV delimiter and quote must differ.');
+
+  return (value: unknown): string => {
+    const numeric = typeof value === 'number' && Number.isFinite(value);
+    const string = String(renderValue(value) ?? '');
+    const text =
+      numeric && dialect.decimalSeparator === ','
+        ? string.replace('.', ',')
+        : string;
+    if (
+      dialect.quoteMode === 'all' ||
+      (dialect.quoteMode === 'nonNumeric' && !numeric) ||
+      text.includes(delimiter) ||
+      text.includes(quote) ||
+      /[\r\n]/u.test(text)
+    ) {
+      return `${quote}${text.replaceAll(quote, quote + quote)}${quote}`;
+    }
+    return text;
+  };
 }
 
 export function createCsvExport<TRow extends object>(
@@ -25,13 +65,16 @@ export function createCsvExport<TRow extends object>(
   rows: readonly TRow[],
   options: GridExportOptions,
 ): CsvExport {
+  const dialect = options.csv ?? {};
+  const quoteCsv = csvQuoter(dialect);
+  const delimiter = dialect.delimiter ?? ',';
   const columns = grid
     .getColumns()
     .filter((column) => column.exportable !== false);
   const records = rows.map((row) =>
     columns
       .map((column) => quoteCsv(grid.getCellValue(row, column.id)))
-      .join(','),
+      .join(delimiter),
   );
   if (options.includeHeader !== false) {
     records.unshift(
@@ -39,13 +82,18 @@ export function createCsvExport<TRow extends object>(
         .map((column) =>
           quoteCsv(column.exportHeader ?? column.header ?? column.id),
         )
-        .join(','),
+        .join(delimiter),
     );
   }
   const baseName = options.fileName?.trim() || 'export';
+  const lineEnding = dialect.lineEnding ?? '\r\n';
+  const body = records.join(lineEnding);
   return {
     fileName: /\.csv$/iu.test(baseName) ? baseName : `${baseName}.csv`,
-    text: records.join('\r\n'),
+    text:
+      (dialect.includeBom ? '\uFEFF' : '') +
+      body +
+      (dialect.lineEnding && records.length ? lineEnding : ''),
   };
 }
 
