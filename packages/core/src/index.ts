@@ -327,3 +327,12 @@ export {
   type LayoutValidation,
   type LayoutValidationError,
 } from './dashboard/layout-engine.js';
+export {
+  parseFieldPath,
+  resolveColumnDefs,
+  type FieldPath,
+  type ResolveColumnsOptions,
+  type ResolvedColumnHeader,
+  type TypedColumnDef,
+  type ValueGetterParams,
+} from './grid/column-defs.js';
