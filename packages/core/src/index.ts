@@ -627,6 +627,15 @@ export {
   type ValidatorFn,
 } from './grid/cell-validation.js';
 export {
+  compileRule,
+  defaultValidationMessages,
+  resolveRuleMessage,
+  validationRuleKeys,
+  WarValidators,
+  type RuleMessageSources,
+  type ValidationRule,
+} from './grid/validation-rules.js';
+export {
   createFocusModel,
   type FocusedCellChange,
   type FocusModel,
