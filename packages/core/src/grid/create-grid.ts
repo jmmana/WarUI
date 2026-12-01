@@ -1,5 +1,6 @@
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
 import { createJsonExport, type JsonExportOptions } from './json-export.js';
+import type { GridCellRenderMode } from './trusted-cell-html.js';
 import {
   createGroupReader,
   hasGroupPath,
@@ -153,6 +154,7 @@ export interface ColumnDef<TRow extends object> {
   readonly sortable?: boolean;
   /** Header-click cycle for this column. Overrides the grid-level `sortingOrder`. */
   readonly sortingOrder?: readonly SortCycleStep[];
+  readonly renderMode?: GridCellRenderMode;
   readonly valueFormatter?: (value: unknown, row: TRow) => string;
 }
 
@@ -1017,8 +1019,12 @@ export function createGrid<TRow extends object>(
     return freeze({
       version: snapshot.version,
       columns: freeze(
-        snapshot.columns.map(({ id, width }) =>
-          freeze({ id, ...(width === undefined ? {} : { width }) }),
+        snapshot.columns.map(({ id, width, renderMode }) =>
+          freeze({
+            id,
+            ...(width === undefined ? {} : { width }),
+            ...(renderMode && { renderMode }),
+          }),
         ),
       ),
       rows: freeze(rows),
