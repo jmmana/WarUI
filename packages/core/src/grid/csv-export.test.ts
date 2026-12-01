@@ -102,3 +102,36 @@ it('exports each scope in grid order and previews the exact row count', () => {
   expect(grid.exportData({ format: 'csv', scope: 'selected' }).text).toBe('id');
   expect(warnings).toEqual(['empty-selection']);
 });
+
+it('applies regional delimiters, quotes, line endings and UTF-8 BOM', () => {
+  const grid = createGrid({
+    rows: [{ name: "Éva;'A'\nB", amount: 12.5, other: null }],
+    columns: [
+      { id: 'name', field: 'name' },
+      { id: 'amount', field: 'amount' },
+      { id: 'other', field: 'other' },
+    ],
+  });
+  const exportCsv = (csv: import('./csv-export.js').CsvDialect) =>
+    grid.exportData({ format: 'csv', csv, download: false }).text;
+  const regional = exportCsv({
+    delimiter: ';',
+    quoteChar: "'",
+    lineEnding: '\n',
+    includeBom: true,
+    decimalSeparator: ',',
+  });
+  expect(regional).toBe("\uFEFFname;amount;other\n'Éva;''A''\nB';12,5;\n");
+  expect([...new TextEncoder().encode(regional).slice(0, 3)]).toEqual([
+    239, 187, 191,
+  ]);
+  expect(exportCsv({ delimiter: '\t', quoteMode: 'all' })).toContain(
+    '"12.5"\t""',
+  );
+  expect(
+    exportCsv({ quoteMode: 'nonNumeric', decimalSeparator: ',' }),
+  ).toContain(',"12,5",""');
+  expect(() => exportCsv({ delimiter: '|', quoteChar: '|' })).toThrow(
+    'must differ',
+  );
+});

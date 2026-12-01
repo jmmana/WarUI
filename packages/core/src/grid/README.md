@@ -210,6 +210,22 @@ selected rows hidden by filters and follows the current sort. An empty
 selection emits `export:warning` with code `empty-selection` and exports
 only the header when headers are enabled.
 
+### CSV dialect (GRID-A20-F03)
+
+Pass `csv: { delimiter, quoteChar, quoteMode, lineEnding, includeBom,
+decimalSeparator }` to customize regional exports. Defaults are comma,
+double quote, minimal quoting, CRLF separators, no BOM, and a decimal
+point. A supplied line ending also terminates the final record. Setting
+`download: false` returns the same CSV text without triggering a download.
+
+The delimiter and quote character must be distinct single characters.
+Minimal quoting protects delimiters, embedded quotes and line breaks.
+`all` quotes every field and `nonNumeric` quotes every nonnumeric field.
+Every embedded quote doubles inside a quoted field. Numeric values use
+the configured decimal separator before quoting. For a locale that uses
+decimal commas, use a semicolon delimiter and enable the BOM when the
+spreadsheet expects it.
+
 ## Data source boundary
 
 `api.setDataSource(source)` supplies rows through a `DataSource`. The core
