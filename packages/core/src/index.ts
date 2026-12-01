@@ -7,6 +7,15 @@ export {
   type TextOverflow,
 } from './grid/text-column.js';
 export {
+  createDateColumn,
+  type DateCellDisplay,
+  type DateColumn,
+  type DateColumnOptions,
+  type DateColumnType,
+  type DateInputFormat,
+  type DateStyle,
+} from './grid/date-column.js';
+export {
   createNumberColumn,
   type NegativeStyle,
   type NumberAlign,
