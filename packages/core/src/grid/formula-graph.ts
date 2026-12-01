@@ -10,7 +10,15 @@ import {
 } from './formula-parser.js';
 
 export type RecalcErrorCode =
-  '#ERROR!' | '#NAME?' | '#DIV/0!' | '#VALUE!' | '#REF!' | '#CYCLE!' | '#NUM!';
+  | '#ERROR!'
+  | '#NAME?'
+  | '#DIV/0!'
+  | '#VALUE!'
+  | '#REF!'
+  | '#CYCLE!'
+  | '#NUM!'
+  | '#N/A'
+  | '#NULL!';
 
 /** Value of a formula cell that failed. */
 export interface RecalcError {
@@ -316,6 +324,35 @@ export function createRecalcEngine(
         if (isErr(digits)) return digits;
         const scale = 10 ** Math.trunc(digits);
         return Math.round(n * scale) / scale;
+      }
+      case 'IFERROR': {
+        const [x, fallback] = args;
+        if (!x || !fallback || args.length !== 2) return err('#VALUE!');
+        const v = evaluate(x);
+        return isErr(v) ? evaluate(fallback) : v;
+      }
+      case 'ISERROR': {
+        const v = one();
+        if (v === undefined) return err('#VALUE!');
+        return isErr(v);
+      }
+      case 'NA':
+        return args.length ? err('#VALUE!') : err('#N/A');
+      case 'INTERSECT': {
+        const [a, b] = args;
+        if (args.length !== 2 || a?.type !== 'range' || b?.type !== 'range')
+          return err('#VALUE!');
+        const a0 = split(a.from);
+        const a1 = split(a.to);
+        const b0 = split(b.from);
+        const b1 = split(b.to);
+        const c0 = Math.max(Math.min(a0.col, a1.col), Math.min(b0.col, b1.col));
+        const c1 = Math.min(Math.max(a0.col, a1.col), Math.max(b0.col, b1.col));
+        const r0 = Math.max(Math.min(a0.row, a1.row), Math.min(b0.row, b1.row));
+        const r1 = Math.min(Math.max(a0.row, a1.row), Math.max(b0.row, b1.row));
+        if (c0 > c1 || r0 > r1) return err('#NULL!');
+        if (c0 !== c1 || r0 !== r1) return err('#VALUE!');
+        return read(`${indexToColumnLetters(c0)}${r0}`);
       }
       case 'SUM':
       case 'AVERAGE':

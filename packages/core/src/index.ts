@@ -670,3 +670,13 @@ export {
   type CycleEngine,
   type CycleEngineOptions,
 } from './grid/formula-cycles.js';
+export {
+  createFormulaErrors,
+  formulaErrorTypes,
+  isFormulaError,
+  type FormulaError,
+  type FormulaErrorInfo,
+  type FormulaErrors,
+  type FormulaErrorsOptions,
+  type FormulaErrorType,
+} from './grid/formula-errors.js';

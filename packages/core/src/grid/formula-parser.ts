@@ -20,6 +20,10 @@ export const formulaFunctionNames: readonly string[] = [
   'NOT',
   'CONCAT',
   'LEN',
+  'IFERROR',
+  'ISERROR',
+  'NA',
+  'INTERSECT',
 ];
 
 export type FormulaBinaryOp =

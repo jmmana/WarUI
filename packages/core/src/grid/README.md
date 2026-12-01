@@ -1637,6 +1637,7 @@ order. It is not emitted when nothing was recalculated.
 `debugFlashRecalc` (`isFlashEnabled`) is a hint for renderers: flash the
 changed cells, and skip animation under `prefers-reduced-motion`. List
 precedents and dependents in an accessible panel.
+
 ## Series detection (GRID-A12-F16)
 
 The fill handle continues patterns in the source cells instead of copying them.
@@ -1656,6 +1657,7 @@ exposed as the `onSeriesDetected` callback (one call per column or row lane) and
 such as "Filled 12 cells, monthly date series". `setSeriesDetection`,
 `setDetectors` and `setLocale` change the options at runtime. Ctrl-held
 incrementing of a single cell belongs to GRID-A12-F17.
+
 ## Built-in declarative rules (GRID-A15-F02)
 
 `createCellValidation` accepts `columns[].rules`, a list of plain objects built
@@ -1680,6 +1682,38 @@ grid `validationMessages` by rule key, then the default for the `locale`
 stored messages without re-running validators, and `getDirection()` returns
 `rtl` or `ltr` for rendering. Messages are plain text. Invalid rule
 configuration throws `GridConfigError`.
+
+## Documented error values (GRID-A13-F07)
+
+`createFormulaErrors({ locale, formulas: { errorRenderer, errorMessages } })`
+wraps the recalculation engine with a fixed set of error codes, listed in
+`formulaErrorTypes`: `#DIV/0!`, `#VALUE!`, `#REF!`, `#NAME?`, `#N/A`, `#NUM!`,
+`#NULL!`, `#CYCLE!` and `#ERROR!`. Codes never change with the locale.
+
+| Code      | Trigger                                   | Fix                        |
+| --------- | ----------------------------------------- | -------------------------- |
+| `#DIV/0!` | Division by zero or an empty cell         | Check the divisor          |
+| `#VALUE!` | Text used as a number, bad argument       | Use numbers                |
+| `#REF!`   | Reference outside the grid, huge range    | Use a valid, smaller range |
+| `#NAME?`  | Unknown function or name                  | Fix the spelling           |
+| `#N/A`    | `NA()` or a missing value                 | Supply the value           |
+| `#NUM!`   | Non-finite result such as `10^400`        | Use smaller numbers        |
+| `#NULL!`  | `INTERSECT` of ranges that do not overlap | Use overlapping ranges     |
+| `#CYCLE!` | Circular reference                        | Remove the cycle           |
+| `#ERROR!` | Syntax error                              | Fix the formula            |
+
+Errors propagate through arithmetic, comparisons (the left error wins) and
+aggregates such as `SUM` over a range that contains an error. `IFERROR(x, y)`
+returns `y` when `x` is an error and `ISERROR(x)` tests for one.
+
+`getCellValue(address)` returns a frozen `FormulaError` (`type`, `message`,
+`address`) for an error cell, and `isFormulaError(value)` narrows it. Messages
+come from the locale (`en`, `es`) and `errorMessages` overrides them.
+`getErrorInfo(type)` adds the cause and the fix. `on('formulaError', fn)` fires
+for each cell that recalculates to an error. `getExportText(address)` writes
+the code for exports. `renderCell(element, address)` writes the code (or
+`errorRenderer` text), a `title` and an `aria-describedby` tooltip, so errors
+never depend on colour. A custom function that throws is not supported yet.
 
 ## Cycle detection with error display (GRID-A13-F06)
 
