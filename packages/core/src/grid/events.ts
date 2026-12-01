@@ -20,6 +20,10 @@ type LifecycleEvents = {
 };
 
 export interface GridEventMap extends LifecycleEvents {
+  groupingChanged: {
+    readonly previous: readonly string[];
+    readonly groupBy: readonly string[];
+  };
   'batch:committed': BatchInfo;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };

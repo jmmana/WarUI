@@ -2,6 +2,10 @@ export interface GridGroupingOptions {
   readonly groupBy: readonly string[];
   readonly showChildCount?: boolean;
   readonly indentPerLevel?: number;
+  readonly panel?: {
+    readonly visible?: boolean;
+    readonly placeholderText?: string;
+  };
 }
 
 export interface GridRowGroup<TRow> {

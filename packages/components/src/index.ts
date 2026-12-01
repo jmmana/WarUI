@@ -58,3 +58,4 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';

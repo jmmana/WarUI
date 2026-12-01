@@ -356,6 +356,10 @@ type LifecycleEvents = {
     };
 };
 export interface GridEventMap extends LifecycleEvents {
+    groupingChanged: {
+        readonly previous: readonly string[];
+        readonly groupBy: readonly string[];
+    };
     'batch:committed': BatchInfo;
     sortChanged: {
         readonly sort: readonly GridSort[];
@@ -430,6 +434,10 @@ export declare function resolveFieldPath(source: unknown, field: string, suppres
     readonly groupBy: readonly string[];
     readonly showChildCount?: boolean;
     readonly indentPerLevel?: number;
+    readonly panel?: {
+        readonly visible?: boolean;
+        readonly placeholderText?: string;
+    };
 }
 export interface GridRowGroup<TRow> {
     readonly key: unknown;

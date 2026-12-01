@@ -84,3 +84,17 @@ it('nests groups in configuration order and preserves leaves on reorder', () => 
   });
   expect(api.getGroupedRows()).toEqual([]);
 });
+
+it('emits one committed grouping change and ignores ineffective selections', () => {
+  const api = createGrid({ ...options, onWarning: vi.fn() });
+  const changed = vi.fn();
+  api.on('groupingChanged', changed);
+  api.setGroupBy(['id']);
+  expect(changed).not.toHaveBeenCalled();
+  api.setGroupBy(['region']);
+  api.setGroupBy(['region', 'region']);
+  expect(changed).toHaveBeenCalledExactlyOnceWith({
+    previous: [],
+    groupBy: ['region'],
+  });
+});
