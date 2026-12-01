@@ -24,6 +24,7 @@ export interface GridState<TRow extends object> {
   readonly query: {
     readonly sort: readonly GridSort[];
     readonly pipeline: GridPipeline<TRow>;
+    readonly groupBy?: readonly string[];
   };
   readonly selection: { readonly rowIds: readonly string[] };
 }
