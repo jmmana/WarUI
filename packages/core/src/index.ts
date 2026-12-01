@@ -60,6 +60,7 @@ export {
   type GridOptions,
 } from './grid/create-grid.js';
 export type {
+  CsvDialect,
   CsvExport,
   GridExportOptions,
   GridExportScope,

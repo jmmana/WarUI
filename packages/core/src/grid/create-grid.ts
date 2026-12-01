@@ -1201,7 +1201,7 @@ export function createGrid<TRow extends object>(
       if (options.scope === 'selected' && rows.length === 0) {
         events.emit('export:warning', { code: 'empty-selection' });
       }
-      downloadCsv(file);
+      if (options.download !== false) downloadCsv(file);
       return file;
     },
     getRowCount: () => getRowModel().filter.length,
