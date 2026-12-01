@@ -144,6 +144,17 @@ export {
   type SearchStrategy,
 } from './search-engine.js';
 export {
+  filterCommands,
+  formatResultsAnnouncement,
+  resolveMatchStrategy,
+  type CommandFilterOptions,
+  type CommandFilterResult,
+  type CommandItem,
+  type CommandMatchStrategy,
+  type CommandResultsChange,
+  type EmptyQueryResults,
+} from './command-filter.js';
+export {
   GroupModel,
   type CollapseStorage,
   type GroupHeaderRow,
