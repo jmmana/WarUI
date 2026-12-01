@@ -45,3 +45,48 @@ export function select(
   wrapper.append(`${label} `, el);
   return wrapper;
 }
+
+export function slider(
+  doc: Document,
+  label: string,
+  min: number,
+  max: number,
+  value: number,
+  onChange: (value: number) => void,
+  step = 1,
+): HTMLLabelElement {
+  const wrapper = doc.createElement('label');
+  const input = doc.createElement('input');
+  input.type = 'range';
+  input.min = String(min);
+  input.max = String(max);
+  input.step = String(step);
+  input.value = String(value);
+  const output = doc.createElement('output');
+  output.textContent = String(value);
+  input.addEventListener('input', () => {
+    const next = Number(input.value);
+    output.textContent = String(next);
+    onChange(next);
+  });
+  wrapper.append(`${label} `, input, ' ', output);
+  return wrapper;
+}
+
+export function numberInput(
+  doc: Document,
+  label: string,
+  value: number,
+  onChange: (value: number) => void,
+): HTMLLabelElement {
+  const wrapper = doc.createElement('label');
+  const input = doc.createElement('input');
+  input.type = 'number';
+  input.value = String(value);
+  input.addEventListener('input', () => {
+    const next = Number(input.value);
+    if (input.value !== '' && Number.isFinite(next)) onChange(next);
+  });
+  wrapper.append(`${label} `, input);
+  return wrapper;
+}
