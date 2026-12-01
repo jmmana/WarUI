@@ -602,3 +602,12 @@ export {
   type FocusModelOptions,
   type InitialFocusTarget,
 } from './grid/focus-model.js';
+export {
+  createCellEditing,
+  type CellEditState,
+  type CellEditing,
+  type CellEditingColumn,
+  type CellEditingOptions,
+  type CellValueChanged,
+  type EditingCell,
+} from './grid/cell-editing.js';
