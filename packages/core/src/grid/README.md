@@ -621,6 +621,21 @@ Render a sortable header as a `columnheader` containing a button; render a
 non-sortable header as plain text so it has no hover affordance. Ignore clicks
 that start on a resize handle or end a column drag.
 
+### Sort cycle
+
+A header click walks a cycle of `'asc'`, `'desc'` and `null` (unsorted). The
+default is `['asc', 'desc', null]`. Set `sortingOrder` on the grid, or on one
+column to override the grid value. A cycle without `null` never produces the
+unsorted state from clicks, `['asc']` stays ascending, and duplicate steps are
+followed by position. The unsorted step clears the sort, which restores the
+original row order. An invalid value (empty, not an array, unknown tokens)
+calls `onWarning` in development and falls back to the default cycle. A click
+on a column that is not currently the only sorted column starts at the first
+step of its cycle, and a state that is not in the cycle also restarts there.
+`api.getNextSort(columnId)` returns the state the next click produces so UIs
+can preview it. Announce each change in a `role="status"` region such as
+"Revenue, sorted descending" or "Revenue, not sorted".
+
 ## Angular standalone component
 
 `WarGridComponent` (`@warlockcode/warui-angular`) wraps `<war-grid>` with no

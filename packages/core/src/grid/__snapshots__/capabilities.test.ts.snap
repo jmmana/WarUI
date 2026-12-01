@@ -80,7 +80,11 @@ export interface ColumnDef<TRow extends object> {
     readonly valueGetter?: (row: TRow) => unknown;
     /** Whether a header click sorts this column. Falls back to \`defaultColDef.sortable\`, then false. */
     readonly sortable?: boolean;
+    /** Header-click cycle for this column. Overrides the grid-level \`sortingOrder\`. */
+    readonly sortingOrder?: readonly SortCycleStep[];
 }
+/** One step of a sort cycle: a direction, or \`null\` for unsorted. */
+export type SortCycleStep = 'asc' | 'desc' | null;
 /** Aria sort state of a column header. */
 export type AriaSortValue = 'ascending' | 'descending' | 'none';
 export interface GridOptions<TRow extends object> {
@@ -95,6 +99,8 @@ export interface GridOptions<TRow extends object> {
     readonly defaultColDef?: {
         readonly sortable?: boolean;
     };
+    /** Header-click cycle. Defaults to \`['asc', 'desc', null]\`. */
+    readonly sortingOrder?: readonly SortCycleStep[];
     /** Maximum number of sort keys. Defaults to 3. */
     readonly maxSortKeys?: number;
     /** Null placement for sort keys that do not set \`nulls\`. Defaults to 'backend-default'. */
@@ -203,6 +209,8 @@ export interface GridApi<TRow extends object> {
      * for a non-sortable column.
      */
     toggleSort(columnId: string): boolean;
+    /** The state the next header click will produce (\`null\` is unsorted). */
+    getNextSort(columnId: string): SortCycleStep;
     /** The \`aria-sort\` value for a column header. */
     getAriaSort(columnId: string): AriaSortValue;
     setSelection(rowIds: readonly string[]): void;

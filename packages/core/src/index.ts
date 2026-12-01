@@ -56,6 +56,7 @@ export {
   type AriaSortValue,
   type ColumnDef,
   type GridApi,
+  type SortCycleStep,
   type GridOptions,
 } from './grid/create-grid.js';
 export type {
