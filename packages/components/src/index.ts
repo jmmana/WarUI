@@ -57,3 +57,9 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export {
+  WarKanban,
+  type KanbanCard,
+  type KanbanColumn,
+  type KanbanWidthMode,
+} from './components/kanban/war-kanban.js';
