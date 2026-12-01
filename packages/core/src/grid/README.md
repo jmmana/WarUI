@@ -311,6 +311,22 @@ references become `[Circular]`. BigInts become strings.
 `includeSchema: true` wraps rows in `{ schema, rows }` and lists each
 column ID, header, emitted key, and inferred type in output order.
 
+### Native XLSX export (GRID-A20-F08)
+
+Call `exportData({ format: 'xlsx', xlsx: { sheetName, dateSystem } })` to
+create a dependency-free workbook and download it in the browser. The
+returned binary can also be saved by a headless caller. Columns infer
+native number, boolean, and date cells from source values. Use
+`column.exportType` to request a specific cell type.
+
+The 1900 date system is the default. Dates before the selected epoch
+become ISO strings. Text exceeding the spreadsheet cell limit is
+truncated and invalid sheet names are sanitized. Subscribe to
+`export:xlsx-warning` for these conversions. Workbooks above the XLSX
+row or column limits are rejected. Formula protection applies to
+strings, while `allowFormula: true` explicitly permits formula cells
+in that column.
+
 ## Data source boundary
 
 `api.setDataSource(source)` supplies rows through a `DataSource`. The core

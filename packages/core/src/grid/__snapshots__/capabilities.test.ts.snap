@@ -54,6 +54,7 @@ export interface CommandLogOptions {
   "create-grid.d.ts": "import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
+import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
 import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
 import { type CsvExport, type GridExportOptions, type GridExportScope, type GridExportValueContext } from './csv-export.js';
 import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
@@ -77,6 +78,8 @@ export interface ColumnDef<TRow extends object> {
     readonly header?: string;
     readonly exportable?: boolean;
     readonly exportHeader?: string;
+    readonly exportType?: XlsxCellType;
+    readonly allowFormula?: boolean;
     readonly exportValueGetter?: (context: GridExportValueContext<TRow>) => unknown;
     readonly exportFormatter?: (value: unknown) => string;
     readonly hidden?: boolean;
@@ -183,6 +186,7 @@ export interface GridApi<TRow extends object> {
     getVisibleRows(): readonly TRow[];
     exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
     getExportRowCount(scope?: GridExportScope): number;
+    exportData(options: XlsxExportOptions): XlsxExport;
     getRowCount(): number;
     getColumns(): readonly ColumnDef<TRow>[];
     getCellValue(row: TRow, columnId: string): unknown;
@@ -326,7 +330,7 @@ export interface GridExportValueContext<TRow extends object> {
     readonly row: TRow;
     readonly column: ColumnDef<TRow>;
     readonly value: unknown;
-    readonly format: 'csv' | 'json';
+    readonly format: 'csv' | 'json' | 'xlsx';
 }
 export interface CsvDialect {
     readonly delimiter?: string;
@@ -414,6 +418,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
     getRows(request: DataRequest): DataResponse<TRow> | PromiseLike<DataResponse<TRow>>;
 }",
   "events.d.ts": "import type { GridGroupExpansion } from './grouping.js';
+import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
@@ -436,6 +441,10 @@ export interface GridEventMap extends LifecycleEvents {
     };
     'export:non-finite': {
         readonly columnId: string;
+    };
+    'export:xlsx-warning': {
+        readonly code: XlsxWarning;
+        readonly columnId?: string;
     };
     exportError: {
         readonly columnId: string;
@@ -1009,5 +1018,24 @@ export interface GridHtmlRendererOptions {
 export declare function createGridHtmlSanitizer(config?: GridSanitizerConfig): GridHtmlSanitizer;
 /** Creates one renderer per grid; missing or failing sanitizers fall back to text. */
 export declare function createGridHtmlRenderer(options?: GridHtmlRendererOptions): (cell: HTMLElement, text: string, mode?: GridCellRenderMode) => void;",
+  "xlsx-export.d.ts": "import type { GridApi } from './create-grid.js';
+import { type GridExportOptions } from './csv-export.js';
+export type XlsxCellType = 'string' | 'number' | 'boolean' | 'date';
+export type XlsxWarning = 'sheet-name' | 'early-date' | 'truncated-string' | 'invalid-type';
+export interface XlsxExportOptions extends Omit<GridExportOptions, 'format'> {
+    readonly format: 'xlsx';
+    readonly xlsx?: {
+        readonly sheetName?: string;
+        readonly dateSystem?: '1900' | '1904';
+    };
+}
+export interface XlsxExport {
+    readonly fileName: string;
+    readonly bytes: Uint8Array<ArrayBuffer>;
+}
+export declare function createXlsxExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: XlsxExportOptions, onError: (columnId: string, error: unknown) => void, onWarning: (code: XlsxWarning, columnId?: string) => void): XlsxExport;
+export declare function downloadXlsx(file: XlsxExport): void;",
+  "zip-store.d.ts": "/** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
+export declare function zipStore(files: Readonly<Record<string, string>>): Uint8Array<ArrayBuffer>;",
 }
 `;

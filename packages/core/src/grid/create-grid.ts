@@ -2,6 +2,13 @@ import { aggregateGroup, type GridAggregator } from './aggregation.js';
 import { createJsonExport, type JsonExportOptions } from './json-export.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import {
+  createXlsxExport,
+  downloadXlsx,
+  type XlsxCellType,
+  type XlsxExport,
+  type XlsxExportOptions,
+} from './xlsx-export.js';
+import {
   createGroupReader,
   hasGroupPath,
   findGroup,
@@ -136,6 +143,8 @@ export interface ColumnDef<TRow extends object> {
   readonly header?: string;
   readonly exportable?: boolean;
   readonly exportHeader?: string;
+  readonly exportType?: XlsxCellType;
+  readonly allowFormula?: boolean;
   readonly exportValueGetter?: (
     context: GridExportValueContext<TRow>,
   ) => unknown;
@@ -260,6 +269,7 @@ export interface GridApi<TRow extends object> {
   getVisibleRows(): readonly TRow[];
   exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
   getExportRowCount(scope?: GridExportScope): number;
+  exportData(options: XlsxExportOptions): XlsxExport;
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
@@ -1221,18 +1231,35 @@ export function createGrid<TRow extends object>(
     },
     getVisibleRows: () => getRowModel().visible,
     getExportRowCount: (scope) => getExportRows(scope).length,
-    exportData(options) {
-      const rows = getExportRows(
-        options.format === 'csv' ? options.scope : undefined,
-      );
+    exportData: ((
+      options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
+    ) => {
+      active();
       if (
-        options.format === 'csv' &&
+        options.format !== 'json' &&
         options.sanitizeFormulas === false &&
         !warnedAboutUnsafeExport
       ) {
         warnedAboutUnsafeExport = true;
         console.warn('WarGrid spreadsheet formula sanitization is disabled.');
       }
+      if (options.format === 'xlsx') {
+        const file = createXlsxExport(
+          api,
+          options,
+          (columnId, error) => events.emit('exportError', { columnId, error }),
+          (code, columnId) =>
+            events.emit('export:xlsx-warning', {
+              code,
+              ...(columnId !== undefined && { columnId }),
+            }),
+        );
+        downloadXlsx(file);
+        return file;
+      }
+      const rows = getExportRows(
+        options.format === 'csv' ? options.scope : undefined,
+      );
       const onError = (columnId: string, error: unknown) =>
         events.emit('exportError', { columnId, error });
       const file =
@@ -1252,7 +1279,7 @@ export function createGrid<TRow extends object>(
       }
       if (options.download !== false) downloadCsv(file, options.format);
       return file;
-    },
+    }) as GridApi<TRow>['exportData'],
     getRowCount: () => getRowModel().filter.length,
     getRowModel,
     getGroupBy,

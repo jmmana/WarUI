@@ -103,6 +103,13 @@ export type {
 
 
 export type { JsonDialect, JsonExportOptions } from './grid/json-export.js';
+export type {
+  XlsxCellType,
+  XlsxExport,
+  XlsxExportOptions,
+  XlsxWarning,
+} from './grid/xlsx-export.js';
+
 export {
   configSchemaVersion,
   createGridFromConfig,
