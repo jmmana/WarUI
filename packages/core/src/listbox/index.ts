@@ -160,8 +160,15 @@ export {
 } from './scope-model.js';
 export {
   TreeModel,
+  TreeLoadTimeoutError,
   type SelectableLevels,
+  type TreeCancelReason,
+  type TreeChildrenChunk,
   type TreeConfig,
+  type TreeLoadCancelled,
+  type TreeLoadErrorReason,
+  type TreeLoadFailure,
+  type TreeLoadState,
   type TreeNode,
   type TreeRow,
 } from './tree-model.js';
