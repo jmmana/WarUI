@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F11 — Z-Index Strategy</title>
+    <style>
+      :root {
+        --war-z-command-palette: 1200;
+      }
+      header {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1000;
+        padding: 0.5rem;
+        background: lightsteelblue;
+      }
+      #palette,
+      .toast {
+        position: fixed;
+        padding: 1rem;
+        background: white;
+        border: 2px solid black;
+      }
+      #palette {
+        inset-block-start: 2rem;
+        inset-inline-start: 2rem;
+      }
+      .toast {
+        inset-block-start: 3rem;
+        inset-inline-start: 6rem;
+        border-color: crimson;
+      }
+    </style>
+  </head>
+  <body>
+    <header>Sticky header (z-index 1000)</header>
+    <h1>Z-Index Strategy</h1>
+
+    <label>
+      zIndexStrategy
+      <select id="strategy">
+        <option value="auto">auto</option>
+        <option value="fixed">fixed</option>
+        <option value="css-var">css-var</option>
+      </select>
+    </label>
+    <label>
+      zIndex (fixed mode)
+      <input id="z" type="number" value="1050" />
+    </label>
+    <button id="open" type="button">Open palette</button>
+    <button id="toast" type="button">Trigger toast</button>
+
+    <div id="palette" role="dialog" aria-label="Command palette" hidden>
+      <input type="search" aria-label="Search commands" />
+      <button id="close" type="button">Close</button>
+    </div>
+
+    <p>Palette z-index: <output id="palette-z"></output></p>
+    <p>Last toast z-index: <output id="toast-z"></output></p>
+
+    <script type="module">
+      import { layersFor, resolveZIndex } from '@warlockcode/warui';
+
+      const manager = layersFor(document);
+      const palette = document.getElementById('palette');
+      const strategy = document.getElementById('strategy');
+      const zInput = document.getElementById('z');
+      const paletteOwner = {};
+
+      function applyPaletteLayer() {
+        manager.release(paletteOwner);
+        const value = resolveZIndex(
+          {
+            zIndexStrategy: strategy.value,
+            zIndex: zInput.valueAsNumber,
+            layerGroup: 'demo',
+          },
+          manager,
+          paletteOwner,
+        );
+        palette.style.setProperty('z-index', value);
+        document.getElementById('palette-z').textContent = value;
+      }
+
+      document.getElementById('open').addEventListener('click', () => {
+        applyPaletteLayer();
+        palette.hidden = false;
+      });
+      document.getElementById('close').addEventListener('click', () => {
+        palette.hidden = true;
+        manager.release(paletteOwner);
+      });
+      for (const control of [strategy, zInput])
+        control.addEventListener('change', () => {
+          if (!palette.hidden) applyPaletteLayer();
+        });
+
+      // Toasts are managed too, so the most recently opened overlay is on top.
+      document.getElementById('toast').addEventListener('click', () => {
+        const owner = {};
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.setAttribute('role', 'status');
+        const value = String(manager.acquire(owner, 'demo'));
+        toast.style.setProperty('z-index', value);
+        document.getElementById('toast-z').textContent = value;
+        const dismiss = document.createElement('button');
+        dismiss.type = 'button';
+        dismiss.textContent = 'Dismiss toast';
+        dismiss.addEventListener('click', () => {
+          manager.release(owner);
+          toast.remove();
+        });
+        toast.append('Saved. ', dismiss);
+        document.body.append(toast);
+      });
+    </script>
+  </body>
+</html>

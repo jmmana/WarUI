@@ -13,6 +13,32 @@ import { FocusTrapController } from '../focus-trap.js';
 import { type ControllerHost } from '../focus-utils.js';
 import { stackFor } from './stack.js';
 import { lockScroll } from './scroll-lock.js';
+import { portalPanel, type PortalTarget } from './portal.js';
+import { claimLayer, type ZIndexStrategy } from './layer-manager.js';
+
+export {
+  portalPanel,
+  resolvePortalTarget,
+  type PortalContainer,
+  type PortalTarget,
+} from './portal.js';
+export {
+  LayerManager,
+  claimLayer,
+  clampZIndex,
+  layersFor,
+  resolveZIndex,
+  type LayerOptions,
+  type ZIndexStrategy,
+} from './layer-manager.js';
+export {
+  applyDensity,
+  densityTokens,
+  paletteDensities,
+  visibleRows,
+  type DensityTokens,
+  type PaletteDensity,
+} from './density.js';
 
 export type OverlayMode = 'popover' | 'modal' | 'hint';
 export type OverlayCloseReason =
@@ -28,6 +54,14 @@ export interface OverlayOptions {
   dismissPointer?: boolean;
   dismissFocus?: boolean;
   focusItems?: () => readonly HTMLElement[];
+  /** Moves the panel into this target while open. Without it the panel stays in place. */
+  portalTarget?: PortalTarget;
+  /** Keeps the panel in place even when `portalTarget` is set. */
+  disablePortal?: boolean;
+  /** Stacking strategy; without it the controller does not touch z-index. */
+  zIndexStrategy?: ZIndexStrategy;
+  zIndex?: number;
+  layerGroup?: string;
 }
 
 interface OpenLayer {
@@ -37,6 +71,9 @@ interface OpenLayer {
   inert: boolean;
   cleanup?: () => void;
   unlock?: () => void;
+  unportal?: () => void;
+  releaseLayer?: () => void;
+  observer?: MutationObserver;
 }
 
 /** Controls a positioned floating layer. CSS rules supply the panel's visual design. */
@@ -84,7 +121,7 @@ export class OverlayController implements ReactiveController {
       throw new TypeError('Modal overlays require a native dialog element');
     }
 
-    const layer = {
+    const layer: OpenLayer = {
       panel,
       anchor,
       popover: panel.getAttribute('popover'),
@@ -95,9 +132,17 @@ export class OverlayController implements ReactiveController {
     panel.hidden = false;
     if (this.options.mode === 'hint') panel.inert = true;
     try {
+      if (this.options.portalTarget !== undefined && !this.options.disablePortal)
+        layer.unportal = portalPanel(
+          panel,
+          this.options.portalTarget,
+          anchor.getRootNode(),
+        );
+      if (this.options.zIndexStrategy)
+        layer.releaseLayer = claimLayer(panel, this, this.options);
       if (this.options.mode === 'modal' && panel instanceof HTMLDialogElement) {
         panel.showModal();
-        this.active.unlock = lockScroll(panel.ownerDocument);
+        layer.unlock = lockScroll(panel.ownerDocument);
         panel.addEventListener('cancel', this.onNativeCancel);
         panel.addEventListener('close', this.onNativeClose);
       } else if (typeof panel.showPopover === 'function') {
@@ -106,10 +151,15 @@ export class OverlayController implements ReactiveController {
       }
     } catch (error) {
       this.active = undefined;
+      layer.unlock?.();
+      panel.removeEventListener('cancel', this.onNativeCancel);
+      panel.removeEventListener('close', this.onNativeClose);
       panel.hidden = wasHidden;
       panel.inert = layer.inert;
       if (layer.popover === null) panel.removeAttribute('popover');
       else panel.setAttribute('popover', layer.popover);
+      layer.releaseLayer?.();
+      layer.unportal?.();
       throw error;
     }
 
@@ -118,7 +168,15 @@ export class OverlayController implements ReactiveController {
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('pointerdown', this.onPointer, true);
     document.addEventListener('focusin', this.onFocus, true);
-    this.active.cleanup = autoUpdate(anchor, panel, this.updatePosition);
+    if (layer.unportal) {
+      // Close cleanly if the portal target is removed while the panel is open.
+      layer.observer = new MutationObserver(() => {
+        if (this.active === layer && !panel.isConnected)
+          this.finish('api', false);
+      });
+      layer.observer.observe(document, { childList: true, subtree: true });
+    }
+    layer.cleanup = autoUpdate(anchor, panel, this.updatePosition);
     this.host.requestUpdate();
     this.emit('open', { anchor });
     return true;
@@ -168,6 +226,7 @@ export class OverlayController implements ReactiveController {
     const { panel, anchor } = layer;
     const document = panel.ownerDocument;
     layer.cleanup?.();
+    layer.observer?.disconnect();
     layer.unlock?.();
     document.removeEventListener('keydown', this.onKey, true);
     document.removeEventListener('pointerdown', this.onPointer, true);
@@ -187,6 +246,9 @@ export class OverlayController implements ReactiveController {
     panel.inert = layer.inert;
     if (layer.popover === null) panel.removeAttribute('popover');
     else panel.setAttribute('popover', layer.popover);
+    layer.releaseLayer?.();
+    // Moving the node back only after it left the top layer.
+    layer.unportal?.();
 
     stackFor(document).remove(this);
     if (restoreFocus && this.options.mode !== 'hint' && anchor.isConnected)

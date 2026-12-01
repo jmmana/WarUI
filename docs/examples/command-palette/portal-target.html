@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F10 — Portal Target</title>
+    <style>
+      #clip {
+        position: relative;
+        overflow: hidden;
+        /* A transform makes position:fixed children resolve against this box. */
+        transform: translateZ(0);
+        block-size: 6rem;
+        border: 1px solid gray;
+      }
+      #palette {
+        position: fixed;
+        inset-block-start: 3rem;
+        inset-inline-start: 1rem;
+        min-inline-size: 16rem;
+        min-block-size: 8rem;
+        padding: 0.75rem;
+        background: white;
+        border: 2px dashed crimson;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Portal Target</h1>
+
+    <label>
+      portalTarget
+      <select id="target">
+        <option value="body">body</option>
+        <option value="container">custom container</option>
+        <option value="shadow">shadow root</option>
+      </select>
+    </label>
+    <label>
+      <input id="disable" type="checkbox" />
+      disablePortal
+    </label>
+
+    <div id="custom-container"></div>
+    <div id="shadow-host"></div>
+
+    <div id="clip">
+      <button id="open" type="button" aria-controls="palette">
+        Open palette
+      </button>
+      <div id="palette" role="dialog" aria-label="Command palette" hidden>
+        <input type="search" aria-label="Search commands" />
+        <button id="close" type="button">Close</button>
+      </div>
+    </div>
+
+    <p>Palette parent: <output id="parent"></output></p>
+    <p>aria-controls resolves: <output id="aria"></output></p>
+
+    <script type="module">
+      import { portalPanel } from '@warlockcode/warui';
+
+      const palette = document.getElementById('palette');
+      const opener = document.getElementById('open');
+      const select = document.getElementById('target');
+      const disable = document.getElementById('disable');
+      const container = document.getElementById('custom-container');
+      const shadow = document
+        .getElementById('shadow-host')
+        .attachShadow({ mode: 'open' });
+      // Page styles do not reach into the shadow root; this one stays scoped.
+      shadow.innerHTML =
+        '<style>[role="dialog"] { border: 3px solid rebeccapurple !important; }</style>';
+
+      let restore;
+      let isOpen = false;
+
+      function targetFor(kind) {
+        if (kind === 'container') return container;
+        if (kind === 'shadow') return shadow;
+        return 'body';
+      }
+
+      function show() {
+        restore?.();
+        restore = disable.checked
+          ? undefined
+          : portalPanel(palette, targetFor(select.value), document);
+        palette.hidden = false;
+        isOpen = true;
+        report();
+      }
+
+      function hide() {
+        palette.hidden = true;
+        restore?.();
+        restore = undefined;
+        isOpen = false;
+        report();
+      }
+
+      function report() {
+        const parent = palette.parentNode;
+        document.getElementById('parent').textContent =
+          parent instanceof ShadowRoot
+            ? 'shadow root'
+            : (parent.id ? `#${parent.id}` : parent.tagName.toLowerCase());
+        document.getElementById('aria').textContent = String(
+          opener.getRootNode() === palette.getRootNode(),
+        );
+      }
+
+      opener.addEventListener('click', show);
+      document.getElementById('close').addEventListener('click', hide);
+      for (const control of [select, disable])
+        control.addEventListener('change', () => {
+          if (isOpen) show();
+        });
+      report();
+    </script>
+  </body>
+</html>
