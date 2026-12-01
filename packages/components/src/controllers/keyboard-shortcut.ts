@@ -51,9 +51,9 @@ export class KeyboardShortcutController implements ReactiveController {
       ...(event.metaKey ? ['meta'] : []),
       ...(event.shiftKey ? ['shift'] : []),
     ];
-    const action = this.bindings.get(
-      [...modifiers, event.key.toLowerCase()].join('+'),
-    );
+    // The space bar reports " ", which a "Space" shortcut normalises to "space".
+    const key = event.key === ' ' ? 'space' : event.key.toLowerCase();
+    const action = this.bindings.get([...modifiers, key].join('+'));
     if (action) {
       event.preventDefault();
       action(event);

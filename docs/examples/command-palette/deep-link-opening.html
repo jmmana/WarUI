@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F26 — Deep-Link Opening via URL</title>
+  </head>
+  <body>
+    <h1>Deep-Link Opening via URL</h1>
+
+    <label>
+      urlSync
+      <select id="mode">
+        <option value="off" selected>off</option>
+        <option value="read">read</option>
+        <option value="read-write">read-write</option>
+      </select>
+    </label>
+    <label>
+      Param name
+      <input id="param" type="text" value="palette" />
+    </label>
+
+    <form id="address-form">
+      <label>
+        Simulated address bar
+        <input id="address" type="text" size="50" value="https://app.example/?palette=themes&q=dark" />
+      </label>
+      <button type="submit">Go</button>
+    </form>
+
+    <dialog id="palette" aria-label="Command palette">
+      <p>Page: <output id="page"></output></p>
+      <p>Query: <output id="query"></output></p>
+      <button id="close" type="button">Close</button>
+    </dialog>
+
+    <script type="module">
+      import { readPaletteUrl, writePaletteUrl } from '@warlockcode/warui';
+
+      const pages = ['themes', 'settings'];
+      const mode = document.getElementById('mode');
+      const param = document.getElementById('param');
+      const address = document.getElementById('address');
+      const dialog = document.getElementById('palette');
+
+      // The query is untrusted text: it is only ever assigned through textContent.
+      function openFrom(href) {
+        const state = readPaletteUrl(href, param.value || 'palette');
+        if (!state) {
+          if (dialog.open) dialog.close();
+          return;
+        }
+        const page = state.page && pages.includes(state.page) ? state.page : 'root';
+        document.getElementById('page').textContent = page;
+        document.getElementById('query').textContent = state.query ?? '';
+        if (!dialog.open) dialog.showModal();
+      }
+
+      document.getElementById('address-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (mode.value === 'off') return;
+        openFrom(address.value);
+      });
+
+      dialog.addEventListener('close', () => {
+        if (mode.value !== 'read-write') return;
+        // history.replaceState equivalent: the simulated URL is rewritten in place.
+        const relative = writePaletteUrl(address.value, param.value || 'palette', null);
+        address.value = new URL(relative, address.value).href;
+      });
+      document.getElementById('close').addEventListener('click', () => dialog.close());
+    </script>
+  </body>
+</html>

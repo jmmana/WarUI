@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F27 — User-Rebindable Hotkeys at Runtime</title>
+  </head>
+  <body>
+    <h1>User-Rebindable Hotkeys at Runtime</h1>
+
+    <label>
+      <input id="persist" type="checkbox" />
+      Persist to localStorage
+    </label>
+    <button id="reset" type="button">Reset to default</button>
+
+    <hotkey-demo-host>
+      <p>
+        Open palette: <kbd id="binding"></kbd>
+        <button id="record" type="button">Record</button>
+      </p>
+      <p id="feedback" role="alert"></p>
+      <p id="status" role="status" aria-live="polite"></p>
+      <dialog id="palette" aria-label="Command palette">
+        <p>Palette opened.</p>
+        <button id="close" type="button">Close</button>
+      </dialog>
+    </hotkey-demo-host>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import {
+        HotkeyController,
+        HotkeyRecordingCancelled,
+        chordFromEvent,
+        formatShortcut,
+        resolvePlatform,
+      } from '@warlockcode/warui';
+
+      class HotkeyDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('hotkey-demo-host', HotkeyDemoHost);
+
+      const host = document.querySelector('hotkey-demo-host');
+      const dialog = document.getElementById('palette');
+      const persist = document.getElementById('persist');
+      const feedback = document.getElementById('feedback');
+      const status = document.getElementById('status');
+      const platform = resolvePlatform();
+
+      const hotkeys = new HotkeyController(host, {
+        defaults: { open: 'Mod+K' },
+        storageKey: () => (persist.checked ? 'war-demo-hotkeys' : undefined),
+      });
+
+      function renderBinding() {
+        document.getElementById('binding').textContent = formatShortcut(
+          hotkeys.hotkeys.open,
+          platform,
+        );
+      }
+      host.addEventListener('war-hotkeys-change', renderBinding);
+      renderBinding();
+
+      document.getElementById('record').addEventListener('click', async () => {
+        feedback.textContent = '';
+        try {
+          const chord = await hotkeys.recordHotkey({
+            name: 'open',
+            announce: (message) => {
+              status.textContent = message;
+            },
+            onInvalid: (message) => {
+              feedback.textContent = message;
+            },
+            // Stand-in for the F22 reserved-chord rules.
+            validate: (value) =>
+              value === 'Mod+W' || value === 'Mod+T'
+                ? 'Reserved by the browser'
+                : undefined,
+          });
+          hotkeys.setHotkeys({ open: chord });
+        } catch (error) {
+          if (!(error instanceof HotkeyRecordingCancelled)) throw error;
+        }
+      });
+
+      document.getElementById('reset').addEventListener('click', () => {
+        feedback.textContent = '';
+        hotkeys.resetHotkeys();
+      });
+
+      // Global hotkey: suspended automatically while recording.
+      document.addEventListener('keydown', (event) => {
+        if (hotkeys.isRecording) return;
+        if (chordFromEvent(event, platform === 'mac') === hotkeys.hotkeys.open) {
+          event.preventDefault();
+          if (!dialog.open) dialog.showModal();
+        }
+      });
+      document.getElementById('close').addEventListener('click', () => dialog.close());
+    </script>
+  </body>
+</html>

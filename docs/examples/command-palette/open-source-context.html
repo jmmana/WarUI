@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A01-F25 — Open Source Context Metadata</title>
+  </head>
+  <body>
+    <h1>Open Source Context Metadata</h1>
+
+    <label>
+      <input id="inspector-toggle" type="checkbox" checked />
+      Show context inspector
+    </label>
+
+    <context-demo-host>
+      <p>Press Mod+K, or use a row's "…" button.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Id</th>
+            <th>Name</th>
+            <th><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Ada</td>
+            <td><button type="button" data-row="1" aria-label="Actions for row 1">…</button></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Grace</td>
+            <td><button type="button" data-row="2" aria-label="Actions for row 2">…</button></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Linus</td>
+            <td><button type="button" data-row="3" aria-label="Actions for row 3">…</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <dialog id="palette" aria-label="Command palette">
+        <ul id="results"></ul>
+        <button id="close" type="button">Close</button>
+      </dialog>
+    </context-demo-host>
+
+    <p id="inspector">Context: <output id="context-output">none</output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { OpenContextController, OpenSource } from '@warlockcode/warui';
+
+      class ContextDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('context-demo-host', ContextDemoHost);
+
+      const host = document.querySelector('context-demo-host');
+      const dialog = document.getElementById('palette');
+      const results = document.getElementById('results');
+      const output = document.getElementById('context-output');
+      const context = new OpenContextController(host);
+
+      const baseCommands = ['New row', 'Search table', 'Toggle theme'];
+
+      // A command provider: reads the open context and ranks relevant commands first.
+      function provide() {
+        const rowId = context.getOpenContext()?.context?.rowId;
+        const rowCommands =
+          rowId === undefined
+            ? []
+            : [`Edit row ${rowId}`, `Duplicate row ${rowId}`, `Delete row ${rowId}`];
+        return [...rowCommands, ...baseCommands];
+      }
+
+      function render() {
+        results.replaceChildren(
+          ...provide().map((title) => {
+            const item = document.createElement('li');
+            item.textContent = title;
+            return item;
+          }),
+        );
+        const info = context.getOpenContext();
+        output.textContent = info ? JSON.stringify(info) : 'none';
+      }
+
+      function open(request) {
+        if (!context.beginOpen(request)) return;
+        if (!dialog.open) dialog.showModal();
+        render();
+      }
+
+      host.addEventListener('war-before-open', (event) => {
+        console.log('beforeOpen context', event.detail);
+      });
+
+      for (const button of host.querySelectorAll('[data-row]'))
+        button.addEventListener('click', () =>
+          open({
+            source: OpenSource.Trigger,
+            context: { rowId: Number(button.dataset.row) },
+          }),
+        );
+
+      document.addEventListener('keydown', (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          open({ source: OpenSource.Hotkey, keys: 'Mod+K' });
+        }
+      });
+
+      dialog.addEventListener('close', () => {
+        context.endOpen();
+        render();
+      });
+      document.getElementById('close').addEventListener('click', () => dialog.close());
+      document
+        .getElementById('inspector-toggle')
+        .addEventListener('change', (event) => {
+          document.getElementById('inspector').hidden = !event.target.checked;
+        });
+    </script>
+  </body>
+</html>
