@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F18 Query normalization</title>
+  </head>
+  <body>
+    <main>
+      <h1>Query normalization</h1>
+      <p>
+        Expected: the normalized panel updates live while the input text stays
+        exactly as typed. Typing "  Café  " matches "cafe settings" when
+        ignoreDiacritics is on. Whitespace-only queries are empty. Screen
+        readers keep reading the text as typed; only the search value is
+        normalized.
+      </p>
+      <fieldset>
+        <legend>Controls</legend>
+        <label><input id="ignoreCase" type="checkbox" checked /> ignoreCase</label>
+        <label><input id="ignoreDiacritics" type="checkbox" /> ignoreDiacritics</label>
+        <label><input id="collapseWhitespace" type="checkbox" checked /> collapseWhitespace</label>
+        <label><input id="custom" type="checkbox" /> custom normalizer (strip punctuation)</label>
+      </fieldset>
+      <label>Query <input id="q" type="text" autocomplete="off" value="  Café  " /></label>
+      <h2>Raw</h2>
+      <pre id="raw"></pre>
+      <h2>Normalized</h2>
+      <pre id="normalized"></pre>
+      <h2>Matches</h2>
+      <ul id="results"></ul>
+      <h2>Source</h2>
+      <pre>
+const search = normalizeQuery(input.value, {
+  ignoreCase, ignoreDiacritics, collapseWhitespace,
+  normalizeQuery: (raw, mode) =>
+    defaultQueryNormalizer(raw.replace(/[^\p{L}\p{N}\s]/gu, ''), mode),
+});
+// input.value is never changed.</pre>
+      <h2>API</h2>
+      <p>
+        <code>normalizeQuery</code> (custom <code>(raw, mode)</code> function),
+        <code>ignoreDiacritics</code>, <code>ignoreCase</code>,
+        <code>collapseWhitespace</code>. Pipeline: trim, collapse whitespace,
+        locale-aware case fold, then NFKD with mark removal (or NFC).
+      </p>
+    </main>
+    <script type="module">
+      import { normalizeQuery, defaultQueryNormalizer } from '@warlockcode/warui-core';
+
+      const items = ['cafe settings', 'Café Menu', 'Open file', 'Ångström tools', 'ﬁle search'];
+      const input = document.getElementById('q');
+      const raw = document.getElementById('raw');
+      const normalized = document.getElementById('normalized');
+      const results = document.getElementById('results');
+      const flag = (id) => document.getElementById(id).checked;
+
+      function update() {
+        const options = {
+          ignoreCase: flag('ignoreCase'),
+          ignoreDiacritics: flag('ignoreDiacritics'),
+          collapseWhitespace: flag('collapseWhitespace'),
+          ...(flag('custom')
+            ? {
+                normalizeQuery: (text, mode) =>
+                  defaultQueryNormalizer(text.replace(/[^\p{L}\p{N}\s]/gu, ''), mode),
+              }
+            : {}),
+        };
+        const query = normalizeQuery(input.value, options);
+        raw.textContent = JSON.stringify(input.value);
+        normalized.textContent = JSON.stringify(query);
+        results.replaceChildren();
+        for (const item of items) {
+          if (query === '' || normalizeQuery(item, options).includes(query)) {
+            const li = document.createElement('li');
+            li.textContent = item;
+            results.append(li);
+          }
+        }
+      }
+
+      input.addEventListener('input', (event) => {
+        if (!event.isComposing) update();
+      });
+      input.addEventListener('compositionend', update);
+      for (const id of ['ignoreCase', 'ignoreDiacritics', 'collapseWhitespace', 'custom']) {
+        document.getElementById(id).addEventListener('change', update);
+      }
+      update();
+    </script>
+  </body>
+</html>

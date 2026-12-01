@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F16 Token and chip filters</title>
+  </head>
+  <body>
+    <main>
+      <h1>Token and chip filters</h1>
+      <p>
+        Expected: typing <code>type:doc</code> followed by a space creates a
+        "type: doc" chip. The search source receives
+        <code>{ term, tokens[] }</code> separately. Quoted values such as
+        <code>owner:"Ana Li"</code> are one value. <code>http://</code> never
+        forms a token.
+      </p>
+      <fieldset>
+        <legend>Controls</legend>
+        <label><input id="enter" type="checkbox" /> Commit on Enter instead of space</label>
+        <label><input id="suggest" type="checkbox" /> Suggest token values</label>
+        <label><input id="unknown" type="checkbox" /> Allow unknown keys</label>
+      </fieldset>
+      <label>Query <input id="q" type="text" autocomplete="off" /></label>
+      <div id="suggestions"></div>
+      <ul id="chips" aria-label="Active filters"></ul>
+      <div id="status" role="status" aria-live="polite"></div>
+      <h2>Search source payload</h2>
+      <pre id="payload"></pre>
+      <h2>Source</h2>
+      <pre>
+const model = new QueryTokenModel({
+  tokenDefinitions: [{ key: 'type', values: ['doc', 'file'] },
+                     { key: 'owner', values: ['me', 'Ana Li'] }],
+  onTokensChange: render,
+});
+input.addEventListener('input', (e) => {
+  if (e.isComposing) return;               // IME safety
+  input.value = model.commitFromQuery(input.value);
+});
+// Enter: model.commitFromQuery(input.value, true)</pre>
+      <h2>API</h2>
+      <p>
+        <code>tokens</code>, <code>defaultTokens</code>,
+        <code>tokenDefinitions[].key</code>, <code>tokenDefinitions[].values</code>,
+        <code>onTokensChange</code>, <code>tokenTrigger</code>. Duplicate keys
+        replace the earlier chip unless the definition sets
+        <code>multiple: true</code> (same-key chips are then OR).
+      </p>
+    </main>
+    <script type="module">
+      import {
+        QueryTokenModel,
+        suggestTokenValues,
+        tokenLabel,
+        removeTokenLabel,
+      } from '@warlockcode/warui-core';
+
+      const definitions = [
+        { key: 'type', values: ['doc', 'file', 'folder'] },
+        { key: 'owner', values: ['me', 'Ana Li'] },
+      ];
+      const input = document.getElementById('q');
+      const chips = document.getElementById('chips');
+      const status = document.getElementById('status');
+      const payload = document.getElementById('payload');
+      const suggestions = document.getElementById('suggestions');
+      const enter = document.getElementById('enter');
+      const suggest = document.getElementById('suggest');
+      const unknown = document.getElementById('unknown');
+
+      const model = new QueryTokenModel({
+        tokenDefinitions: definitions,
+        onTokensChange: (next) => {
+          const added = next.find(
+            (t) => !model.tokens.some((o) => o.key === t.key && o.value === t.value),
+          );
+          if (added) status.textContent = tokenLabel(added) + ' added';
+          queueMicrotask(render);
+        },
+      });
+
+      function render() {
+        chips.replaceChildren();
+        model.tokens.forEach((token, index) => {
+          const item = document.createElement('li');
+          const text = document.createElement('span');
+          text.textContent = token.key + ': ' + token.value;
+          text.setAttribute('aria-label', tokenLabel(token));
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.textContent = '×';
+          remove.setAttribute('aria-label', removeTokenLabel(token));
+          remove.addEventListener('click', () => {
+            model.remove(index);
+            render();
+            input.focus();
+          });
+          item.append(text, remove);
+          chips.append(item);
+        });
+        payload.textContent = JSON.stringify(
+          { term: input.value.trim(), tokens: model.tokens },
+          null,
+          2,
+        );
+      }
+
+      function showSuggestions() {
+        suggestions.replaceChildren();
+        if (!suggest.checked) return;
+        const match = /(?:^|\s)([\p{L}][\p{L}\p{N}_-]*):([^\s"]*)$/u.exec(input.value);
+        const definition = match && definitions.find((d) => d.key === match[1].toLowerCase());
+        if (!match || !definition) return;
+        for (const value of suggestTokenValues(definition, match[2])) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = value;
+          button.addEventListener('click', () => {
+            const quoted = /\s/.test(value) ? '"' + value + '"' : value;
+            const before = input.value.slice(0, input.value.length - match[2].length);
+            input.value = model.commitFromQuery(before + quoted + ' ');
+            render();
+            showSuggestions();
+            input.focus();
+          });
+          suggestions.append(button);
+        }
+      }
+
+      input.addEventListener('input', (event) => {
+        if (event.isComposing) return;
+        const next = model.commitFromQuery(input.value);
+        if (next !== input.value) input.value = next;
+        render();
+        showSuggestions();
+      });
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        input.value = model.commitFromQuery(input.value, true);
+        render();
+        showSuggestions();
+      });
+      enter.addEventListener('change', () =>
+        model.update({ tokenTrigger: enter.checked ? 'enter' : 'space' }),
+      );
+      unknown.addEventListener('change', () =>
+        model.update({ allowUnknownKeys: unknown.checked }),
+      );
+      suggest.addEventListener('change', showSuggestions);
+      render();
+    </script>
+  </body>
+</html>

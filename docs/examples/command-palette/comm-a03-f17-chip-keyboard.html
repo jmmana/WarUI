@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F17 Chip keyboard navigation and removal</title>
+    <style>
+      #chips button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+      #chips { display: flex; gap: 0.5rem; list-style: none; padding: 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Chip keyboard navigation and removal</h1>
+      <p>
+        Expected: ArrowLeft with the caret at position 0 focuses the last chip.
+        Arrow keys move a visible focus ring across the chips (mirrored in RTL).
+        Backspace or Delete removes the focused chip and focus moves to the
+        previous chip, or to the input when none remain. Each removal re-runs
+        the search once (see the counter).
+      </p>
+      <fieldset>
+        <legend>Controls</legend>
+        <label><input id="backspace" type="checkbox" /> Backspace on empty term removes last chip</label>
+        <label><input id="rtl" type="checkbox" /> RTL</label>
+      </fieldset>
+      <div id="field">
+        <div id="chips" role="group" aria-label="Active filters"></div>
+        <label>Query <input id="q" type="text" autocomplete="off" value="budget" /></label>
+      </div>
+      <p>Search runs after removals: <output id="runs">0</output></p>
+      <h2>Source</h2>
+      <pre>
+const result = chipNavigate(
+  { focus: 'input', count, caretAtStart: input.selectionStart === 0 &amp;&amp; input.selectionEnd === 0,
+    termEmpty: input.value === '' },
+  event.key, { rtl, backspaceRemovesLast });
+// result: { type: 'focus', focus } | { type: 'remove', index, focus } | null</pre>
+      <h2>API</h2>
+      <p>
+        <code>tokens</code>, <code>onTokenRemove</code>,
+        <code>removeTokenLabel</code>. The chips form a roving-tabindex group
+        (<code>role="group"</code>, <code>aria-label="Active filters"</code>);
+        remove buttons are labelled "Remove filter &lt;key&gt; &lt;value&gt;".
+      </p>
+    </main>
+    <script type="module">
+      import {
+        QueryTokenModel,
+        chipNavigate,
+        removeTokenLabel,
+        tokenLabel,
+      } from '@warlockcode/warui-core';
+
+      const input = document.getElementById('q');
+      const chips = document.getElementById('chips');
+      const field = document.getElementById('field');
+      const runs = document.getElementById('runs');
+      const backspace = document.getElementById('backspace');
+      const rtl = document.getElementById('rtl');
+      let active = 0;
+      let searchRuns = 0;
+
+      const model = new QueryTokenModel({
+        defaultTokens: [
+          { key: 'type', value: 'doc' },
+          { key: 'owner', value: 'me' },
+        ],
+        onTokensChange: () => {
+          searchRuns++; // one search per removal
+          runs.textContent = String(searchRuns);
+        },
+      });
+
+      function render() {
+        active = Math.min(active, Math.max(model.tokens.length - 1, 0));
+        chips.replaceChildren();
+        model.tokens.forEach((token, index) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.textContent = token.key + ': ' + token.value;
+          chip.setAttribute('aria-label', tokenLabel(token));
+          chip.tabIndex = index === active ? 0 : -1;
+          chip.addEventListener('focus', () => {
+            active = index;
+            [...chips.children].forEach((c, i) => (c.tabIndex = i === index ? 0 : -1));
+          });
+          chip.addEventListener('keydown', (event) => handle(event, index));
+          chips.append(chip);
+        });
+      }
+
+      function apply(result) {
+        if (result.type === 'remove') model.remove(result.index);
+        render();
+        if (result.focus === 'input') input.focus();
+        else chips.children[result.focus]?.focus();
+      }
+
+      function handle(event, focus) {
+        const state =
+          focus === 'input'
+            ? {
+                focus,
+                count: model.tokens.length,
+                caretAtStart: input.selectionStart === 0 && input.selectionEnd === 0,
+                termEmpty: input.value === '',
+              }
+            : { focus, count: model.tokens.length };
+        const result = chipNavigate(state, event.key, {
+          rtl: rtl.checked,
+          backspaceRemovesLast: backspace.checked,
+        });
+        if (!result) return;
+        event.preventDefault();
+        apply(result);
+      }
+
+      input.addEventListener('keydown', (event) => {
+        if (event.isComposing) return;
+        handle(event, 'input');
+      });
+      rtl.addEventListener('change', () => {
+        field.dir = rtl.checked ? 'rtl' : 'ltr';
+      });
+      render();
+    </script>
+  </body>
+</html>

@@ -273,3 +273,35 @@ export {
   type TransitionEntry,
   type UrlSyncOptions,
 } from './selection-store.js';
+export {
+  QueryTokenModel,
+  TOKEN_GROUP_LABEL,
+  applyToken,
+  parseQueryTokens,
+  removeTokenLabel,
+  suggestTokenValues,
+  tokenLabel,
+  type ParsedQuery,
+  type QueryToken,
+  type QueryTokenModelOptions,
+  type QueryTokenModelProps,
+  type TokenDefinition,
+  type TokenParseOptions,
+  type TokenTrigger,
+} from './query-tokens.js';
+export {
+  chipNavigate,
+  focusAfterRemoval,
+  type ChipFocus,
+  type ChipNavOptions,
+  type ChipNavResult,
+  type ChipNavState,
+} from './chip-navigation.js';
+export {
+  defaultQueryNormalizer,
+  normalizeQuery,
+  resolveQueryMode,
+  type QueryNormalizeMode,
+  type QueryNormalizeOptions,
+  type QueryNormalizer,
+} from './query-normalizer.js';
