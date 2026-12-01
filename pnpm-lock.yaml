@@ -168,6 +168,9 @@ importers:
 
   packages/react:
     dependencies:
+      '@warlockcode/warui-core':
+        specifier: workspace:*
+        version: link:../core
       react:
         specifier: '>=19'
         version: 19.3.1
