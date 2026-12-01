@@ -37,6 +37,8 @@ export interface TypedColumnDef<TRow extends object, TValue = unknown> {
   /** A key or dot path of TRow. Escape a literal dot as `\\.`. */
   readonly field?: FieldPath<TRow> | `${string}\\${string}`;
   readonly header?: string;
+  readonly exportable?: boolean;
+  readonly exportHeader?: string;
   /** Required when `header` is an empty string. */
   readonly ariaLabel?: string;
   readonly width?: number;
@@ -155,6 +157,9 @@ export function resolveColumnDefs<TRow extends object>(
       warn(`${path}: column "${id}" has an empty header and no ariaLabel`);
     columns.push({
       id,
+      header,
+      ...(def.exportable !== undefined && { exportable: def.exportable }),
+      ...(def.exportHeader !== undefined && { exportHeader: def.exportHeader }),
       ...(read && { valueGetter: read }),
       ...(width !== undefined && { width }),
     });

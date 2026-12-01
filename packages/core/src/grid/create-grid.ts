@@ -3,6 +3,12 @@ import {
   type GridGroupingOptions,
   type GridRowGroup,
 } from './grouping.js';
+import {
+  createCsvExport,
+  downloadCsv,
+  type CsvExport,
+  type GridExportOptions,
+} from './csv-export.js';
 import { isDevelopment } from '../listbox/dev.js';
 import {
   createGridState,
@@ -116,6 +122,9 @@ import {
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
+  readonly header?: string;
+  readonly exportable?: boolean;
+  readonly exportHeader?: string;
   readonly width?: number;
   readonly groupable?: boolean;
   /** A top-level key or a dot path such as `address.city` rooted at a key. */
@@ -214,6 +223,7 @@ export interface GridApi<TRow extends object> {
   provideCapability(provider: CapabilityProvider): Unsubscribe;
   undo(this: void): void;
   getVisibleRows(): readonly TRow[];
+  exportData(options: GridExportOptions): CsvExport;
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
@@ -1010,6 +1020,11 @@ export function createGrid<TRow extends object>(
       capabilities.undo();
     },
     getVisibleRows: () => getRowModel().visible,
+    exportData(options) {
+      const file = createCsvExport(api, options);
+      downloadCsv(file);
+      return file;
+    },
     getRowCount: () => getRowModel().filter.length,
     getRowModel,
     getGroupBy,
