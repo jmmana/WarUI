@@ -48,6 +48,7 @@ let nextId = 0;
  * @attr {string} no-results-text - Text shown when nothing matches.
 
  * @attr {string} group-by - Option field that names each option's group; options are shown under group headings.
+ * @attr {boolean} highlight - Mark the part of each option label that matches the typed text.
  * @attr {number} debounce - Milliseconds to wait after typing before calling `dataSource`.
  * @attr {string} loading-text - Text shown while `dataSource` is loading.
  * @attr {string} error-text - Text shown when `dataSource` fails.
@@ -63,6 +64,7 @@ let nextId = 0;
  * @csspart option-active - The highlighted option.
  * @csspart description - Secondary text of an option.
  * @csspart empty - The no-results row.
+ * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
  * @csspart status - Visually hidden live region.
@@ -92,6 +94,7 @@ export class WarAutocomplete extends WarElement {
     noResultsText: { attribute: 'no-results-text' },
     dataSource: { attribute: false },
     debounce: { type: Number },
+    highlight: { type: Boolean },
     groupBy: { attribute: 'group-by' },
     loadingText: { attribute: 'loading-text' },
     errorText: { attribute: 'error-text' },
@@ -172,6 +175,12 @@ export class WarAutocomplete extends WarElement {
         font-size: var(--war-font-size-sm);
         opacity: 0.8;
       }
+      [part='match'] {
+        background: transparent;
+        color: inherit;
+        font-weight: var(--war-font-weight-semibold);
+        text-decoration: underline;
+      }
       [part='group-label'] {
         padding: var(--war-space-xs) var(--war-control-padding-inline);
         font-size: var(--war-font-size-sm);
@@ -215,6 +224,8 @@ export class WarAutocomplete extends WarElement {
   /** Function that loads options for the typed text. When set, `options` is ignored. */
   declare dataSource: DataSourceFn<unknown> | undefined;
   declare debounce: number;
+  /** Wrap the matched part of each label in a `mark` element. */
+  declare highlight: boolean;
   /** Option field (or function) that names each option's group. Headers are not focusable. */
   declare groupBy:
     string | ((item: unknown) => string | null | undefined) | undefined;
@@ -236,6 +247,7 @@ export class WarAutocomplete extends WarElement {
   });
   private typed = false;
   private announcement = '';
+  private readonly matchRanges = new Map<string, [number, number][]>();
   private groupModel: GroupModel<unknown> | undefined;
   private groupRows: readonly GroupRow<unknown>[] | undefined;
   private source: AsyncSource<unknown> | undefined;
@@ -263,6 +275,7 @@ export class WarAutocomplete extends WarElement {
     this.noResultsText = 'No results';
     this.dataSource = undefined;
     this.debounce = 250;
+    this.highlight = false;
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.errorText = 'Could not load results';
@@ -504,9 +517,16 @@ export class WarAutocomplete extends WarElement {
 
   private computeResults(): readonly OptionItem<unknown>[] {
     const query = this.typed ? this.model.inputValue : '';
-    const flat = this.source
-      ? this.optionModel.options
-      : this.engine.search(query).hits.map((h) => h.option);
+    this.matchRanges.clear();
+    let flat: readonly OptionItem<unknown>[];
+    if (this.source) flat = this.optionModel.options;
+    else {
+      const hits = this.engine.search(query).hits;
+      for (const hit of hits)
+        if (hit.field === 0 && hit.ranges.length > 0)
+          this.matchRanges.set(hit.option.id, hit.ranges);
+      flat = hits.map((h) => h.option);
+    }
     if (!this.groupBy) {
       this.groupModel = undefined;
       this.groupRows = undefined;
@@ -650,6 +670,23 @@ export class WarAutocomplete extends WarElement {
     this.setOpen(false);
   };
 
+  private renderLabel(option: OptionItem<unknown>) {
+    const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
+    if (!ranges || ranges.length === 0) return option.label;
+    const parts: unknown[] = [];
+    let at = 0;
+    for (const [start, end] of [...ranges].sort((a, b) => a[0] - b[0])) {
+      if (start < at || end <= start) continue;
+      parts.push(option.label.slice(at, start));
+      parts.push(
+        html`<mark part="match">${option.label.slice(start, end)}</mark>`,
+      );
+      at = end;
+    }
+    parts.push(option.label.slice(at));
+    return parts;
+  }
+
   private renderOption(
     option: OptionItem<unknown>,
     results: readonly OptionItem<unknown>[],
@@ -671,7 +708,7 @@ export class WarAutocomplete extends WarElement {
         }
       }}
     >
-      ${option.label}
+      ${this.renderLabel(option)}
       ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
     </div>`;
   }
