@@ -1296,3 +1296,14 @@ renderers. Set `aria-multiselectable` from `getAriaMultiselectable()` and
 `aria-selected` from `getAriaSelected(key)`. Renderers should suppress text
 selection on a modifier mousedown and expose the count in a polite status
 region.
+## Transaction: remove rows (GRID-A03-F18)
+
+`applyTransaction({ remove })` on `createRowTransactions` deletes rows matched
+by id. Entries may be partial objects that carry only the id fields. The result
+adds `remove` (removed nodes in source order). An id that does not exist is
+reported in `missing` and never thrown. Removal runs before update and add.
+Selection drops removed ids. Focus is cleared, or with `focusRestoreOnRefresh`
+moves to the next surviving row (the previous one at the end). Removing every
+row gives the `noRows` overlay (`noMatch` when a filter hid the rest).
+`onRowsRemoved(count)` supports a polite announcement. The core has no edit
+model, so a renderer cancels an edit in a removed row when it re-renders.

@@ -9,6 +9,8 @@ export interface RowDataTransaction<TRow extends object> {
   readonly addIndex?: number | undefined;
   /** Replacement rows, matched strictly by id. The last of two rows with one id wins. */
   readonly update?: readonly TRow[];
+  /** Rows to delete, matched by id. Partial objects carrying only the id fields are enough. */
+  readonly remove?: readonly Partial<TRow>[];
 }
 
 /** An updated row whose id is not in the grid. */
@@ -31,6 +33,8 @@ export interface RowNodeTransaction<TRow extends object> {
   readonly rejected: readonly RejectedRow[];
   /** Updated nodes in source order. */
   readonly update: readonly RowNode<TRow>[];
+  /** Removed nodes in source order. Unknown ids are reported in `missing`. */
+  readonly remove: readonly RowNode<TRow>[];
   /** Update rows with an unknown id. Never thrown. */
   readonly missing: readonly MissingRow[];
 }
@@ -40,6 +44,8 @@ export interface RowTransactionsOptions<TRow extends object> {
   readonly getRowId: (row: TRow, index: number) => string | number;
   /** Fires with the count when at least one row was added (for a polite 'N rows added' announcement). */
   readonly onRowsAdded?: (count: number) => void;
+  /** Fires with the count when at least one row was removed. */
+  readonly onRowsRemoved?: (count: number) => void;
   /** Receives warnings such as a repeated id in one update. Defaults to console.warn. */
   readonly onWarning?: (message: string) => void;
 }
@@ -68,14 +74,36 @@ export function createRowTransactions<TRow extends object>(
       if (add !== undefined && !Array.isArray(add))
         throw new GridConfigError('add', 'expected an array');
       const input = (add ?? []) as readonly TRow[];
-      const original = api.getState().rows;
+      const source = api.getState().rows;
+      const removeInput: unknown = transaction?.remove;
+      if (removeInput !== undefined && !Array.isArray(removeInput))
+        throw new GridConfigError('remove', 'expected an array');
+      const removeMissing: MissingRow[] = [];
+      const removeIds = new Set<string>();
+      const sourceIds = new Set(source.map((row, i) => String(getId(row, i))));
+      ((removeInput ?? []) as readonly Partial<TRow>[]).forEach(
+        (partial, inputIndex) => {
+          const id = String(getId(partial as TRow, inputIndex));
+          if (sourceIds.has(id)) removeIds.add(id);
+          else removeMissing.push({ id, inputIndex, reason: 'missing-id' });
+        },
+      );
+      const removedNodes: RowNode<TRow>[] = [];
+      source.forEach((row, i) => {
+        const id = String(getId(row, i));
+        if (removeIds.has(id))
+          removedNodes.push(Object.freeze({ id, index: i, data: row }));
+      });
+      const original: readonly TRow[] = removedNodes.length
+        ? source.filter((row, i) => !removeIds.has(String(getId(row, i))))
+        : source;
       const updates: unknown = transaction?.update;
       if (updates !== undefined && !Array.isArray(updates))
         throw new GridConfigError('update', 'expected an array');
       const byId = new Map<string, number>();
       original.forEach((row, i) => byId.set(String(getId(row, i)), i));
       const latest = new Map<number, TRow>();
-      const missing: MissingRow[] = [];
+      const missing: MissingRow[] = [...removeMissing];
       ((updates ?? []) as readonly TRow[]).forEach((row, inputIndex) => {
         const id = String(getId(row, inputIndex));
         const found = byId.get(id);
@@ -112,8 +140,15 @@ export function createRowTransactions<TRow extends object>(
         accepted.push({ id, row });
       });
       if (!accepted.length) {
-        if (changed) api.setRows(rows);
-        return { add: [], update: updateNodes, missing, rejected };
+        if (changed || removedNodes.length) api.setRows(rows);
+        if (removedNodes.length) options.onRowsRemoved?.(removedNodes.length);
+        return {
+          add: [],
+          update: updateNodes,
+          remove: removedNodes,
+          missing,
+          rejected,
+        };
       }
       const requested = transaction.addIndex;
       const at =
@@ -129,7 +164,14 @@ export function createRowTransactions<TRow extends object>(
         Object.freeze({ id, index: at + i, data: row }),
       );
       options.onRowsAdded?.(nodes.length);
-      return { add: nodes, update: updateNodes, missing, rejected };
+      if (removedNodes.length) options.onRowsRemoved?.(removedNodes.length);
+      return {
+        add: nodes,
+        update: updateNodes,
+        remove: removedNodes,
+        missing,
+        rejected,
+      };
     },
   };
 }
