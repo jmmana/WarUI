@@ -367,3 +367,23 @@ describe('war-autocomplete grouping', () => {
     expect(optionTexts(el)).toEqual(['Milan']);
   });
 });
+
+describe('war-autocomplete highlight', () => {
+  it('marks the matching part of the label when enabled', async () => {
+    const el = await create((e) => {
+      e.highlight = true;
+    });
+    await type(el, 'ra');
+    const marks = [
+      ...(el.shadowRoot?.querySelectorAll('mark[part=match]') ?? []),
+    ];
+    expect(marks.map((m) => m.textContent)).toEqual(['ra']);
+    expect(optionTexts(el)).toEqual(['Brazil']);
+  });
+
+  it('does not mark anything by default', async () => {
+    const el = await create();
+    await type(el, 'ra');
+    expect(el.shadowRoot?.querySelector('mark')).toBeNull();
+  });
+});
