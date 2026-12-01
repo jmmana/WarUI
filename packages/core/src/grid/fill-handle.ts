@@ -1,5 +1,11 @@
 import { GridConfigError, type GridApi } from './create-grid.js';
 import type { CellPosition, CellRange } from './range-selection.js';
+import {
+  detectSeries,
+  seriesTypes,
+  type Series,
+  type SeriesType,
+} from './series-detection.js';
 
 export type FillAxis = 'x' | 'y' | 'xy';
 
@@ -27,6 +33,17 @@ export interface FillEnd {
   readonly target: CellRange;
   readonly changes: readonly FillChange[];
   readonly skipped: readonly FillSkipped[];
+  /** Series detected per lane (column for vertical fills, row for horizontal). */
+  readonly series: readonly FillSeries[];
+  /** Polite live-region text such as "Filled 12 cells, monthly date series". */
+  readonly announcement: string;
+}
+
+/** A series continued by a fill. */
+export interface FillSeries {
+  readonly type: SeriesType;
+  readonly description: string;
+  readonly lane: number;
 }
 
 export interface FillHandleOptions {
@@ -35,6 +52,12 @@ export interface FillHandleOptions {
     readonly enabled?: boolean;
     /** Allowed drag axis. Defaults to 'xy' (dominant direction wins). */
     readonly axis?: FillAxis;
+    /** Continue detected patterns instead of copying. Defaults to true. */
+    readonly seriesDetection?: boolean;
+    /** Enabled detectors. Defaults to all. */
+    readonly detectors?: readonly SeriesType[];
+    /** Locale for weekday and month names. */
+    readonly locale?: string;
   };
   /** Current selected ranges, for example from createRangeSelection. */
   readonly getRanges: () => readonly CellRange[];
@@ -50,12 +73,18 @@ export interface FillHandleOptions {
   readonly isCellEditable?: (rowIndex: number, columnIndex: number) => boolean;
   readonly onFillStart?: (event: FillStart) => void;
   readonly onFillEnd?: (event: FillEnd) => void;
+  /** Fires once per detected series, before `onFillEnd`. */
+  readonly onSeriesDetected?: (event: FillSeries) => void;
 }
 
 export interface FillHandle {
   isEnabled(): boolean;
   setEnabled(enabled: boolean): void;
   getAxis(): FillAxis;
+  isSeriesDetectionEnabled(): boolean;
+  setSeriesDetection(enabled: boolean): void;
+  setDetectors(detectors: readonly SeriesType[] | undefined): void;
+  setLocale(locale: string | undefined): void;
   setAxis(axis: FillAxis): void;
   /** True when enabled and exactly one range is selected. */
   isHandleVisible(): boolean;
@@ -89,6 +118,23 @@ export function createFillHandle<TRow extends object>(
       throw new GridConfigError('fillHandle.axis', 'expected "x", "y" or "xy"');
   };
   checkAxis(axis);
+  let seriesOn = options.fillHandle?.seriesDetection !== false;
+  let detectors = options.fillHandle?.detectors;
+  let locale = options.fillHandle?.locale;
+  const checkDetectors = (value: readonly string[] | undefined) => {
+    if (
+      value !== undefined &&
+      (!Array.isArray(value) ||
+        (value as readonly unknown[]).some(
+          (d) => !(seriesTypes as readonly unknown[]).includes(d),
+        ))
+    )
+      throw new GridConfigError(
+        'fillHandle.detectors',
+        `expected an array of ${seriesTypes.join(', ')}`,
+      );
+  };
+  checkDetectors(detectors);
   let source: CellRange | undefined;
   let preview: CellRange | undefined;
   let last: readonly FillChange[] = [];
@@ -115,6 +161,17 @@ export function createFillHandle<TRow extends object>(
       if (!value) controller.cancel();
     },
     getAxis: () => axis,
+    isSeriesDetectionEnabled: () => seriesOn,
+    setSeriesDetection(value) {
+      seriesOn = value;
+    },
+    setDetectors(value) {
+      checkDetectors(value);
+      detectors = value;
+    },
+    setLocale(value) {
+      locale = value;
+    },
     setAxis(value) {
       checkAxis(value);
       axis = value;
@@ -182,6 +239,48 @@ export function createFillHandle<TRow extends object>(
       const changes: FillChange[] = [];
       const skipped: FillSkipped[] = [];
       const writes: [number, number, unknown][] = [];
+      const down = target.endRow > from.endRow;
+      const up = target.startRow < from.startRow;
+      const right = target.endColumn > from.endColumn;
+      const left = target.startColumn < from.startColumn;
+      const lanes = new Map<number, Series | undefined>();
+      const found: FillSeries[] = [];
+      const copyAt = (r: number, c: number): unknown =>
+        read(
+          from.startRow + mod(r - from.startRow, height),
+          from.startColumn + mod(c - from.startColumn, width),
+        );
+      const pick = (r: number, c: number): unknown => {
+        if (!seriesOn || !(down || up || left || right)) return copyAt(r, c);
+        const vertical = down || up;
+        const lane = vertical ? c : r;
+        if (!lanes.has(lane)) {
+          const src: unknown[] = [];
+          if (vertical)
+            for (let i = from.startRow; i <= from.endRow; i++)
+              src.push(read(i, lane));
+          else
+            for (let i = from.startColumn; i <= from.endColumn; i++)
+              src.push(read(lane, i));
+          if (up || left) src.reverse();
+          const s = detectSeries(src, {
+            ...(locale !== undefined && { locale }),
+            ...(detectors !== undefined && { detectors }),
+          });
+          lanes.set(lane, s);
+          if (s) found.push({ type: s.type, description: s.description, lane });
+        }
+        const s = lanes.get(lane);
+        if (!s) return copyAt(r, c);
+        const k = vertical
+          ? down
+            ? r - from.endRow
+            : from.startRow - r
+          : right
+            ? c - from.endColumn
+            : from.startColumn - c;
+        return s.at(k);
+      };
       for (let r = target.startRow; r <= target.endRow; r++)
         for (let c = target.startColumn; c <= target.endColumn; c++) {
           if (
@@ -195,10 +294,7 @@ export function createFillHandle<TRow extends object>(
             skipped.push({ rowIndex: r, columnIndex: c, reason: 'read-only' });
             continue;
           }
-          const next = read(
-            from.startRow + mod(r - from.startRow, height),
-            from.startColumn + mod(c - from.startColumn, width),
-          );
+          const next = pick(r, c);
           changes.push({
             rowIndex: r,
             columnIndex: c,
@@ -217,7 +313,14 @@ export function createFillHandle<TRow extends object>(
         target: { ...target },
         changes,
         skipped,
+        series: found,
+        announcement: `Filled ${changes.length} cells${
+          new Set(found.map((f) => f.description)).size === 1
+            ? `, ${found[0]?.description ?? ''}`
+            : ''
+        }`,
       };
+      for (const s of found) options.onSeriesDetected?.(s);
       options.onFillEnd?.(event);
       return event;
     },

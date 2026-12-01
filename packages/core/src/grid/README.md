@@ -1622,3 +1622,22 @@ order. It is not emitted when nothing was recalculated.
 `debugFlashRecalc` (`isFlashEnabled`) is a hint for renderers: flash the
 changed cells, and skip animation under `prefers-reduced-motion`. List
 precedents and dependents in an accessible panel.
+## Series detection (GRID-A12-F16)
+
+The fill handle continues patterns in the source cells instead of copying them.
+Set `fillHandle: { seriesDetection, detectors, locale }`. Detection is on by
+default. Detectors are tried in the order `number`, `date`, `weekday`, `month`,
+`text`, and `detectors` limits them. Detection reads typed values, not display
+text. Linear numbers keep decimal precision (`[0.1, 0.2]` continues `0.3`).
+Dates (ISO strings or `Date`) continue by day, week or month; monthly series
+that start on the 31st clamp to the last day of shorter months without drift.
+Weekday and month names follow `locale` and keep the casing of the last source
+cell. Text with a numeric suffix (`Item 9`) increments it.
+
+Mixed types or no pattern fall back to copying, and so does a single numeric
+cell. Filling up or left runs the series in reverse. `fill:seriesDetected` is
+exposed as the `onSeriesDetected` callback (one call per column or row lane) and
+`FillEnd.series` lists them. `FillEnd.announcement` is polite live-region text
+such as "Filled 12 cells, monthly date series". `setSeriesDetection`,
+`setDetectors` and `setLocale` change the options at runtime. Ctrl-held
+incrementing of a single cell belongs to GRID-A12-F17.
