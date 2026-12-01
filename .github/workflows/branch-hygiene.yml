@@ -3,7 +3,9 @@ name: Branch hygiene
 # Cleanup so finished, redundant or abandoned work does not pile up as branches.
 # A branch without an open PR is deleted when:
 #   - a closed or merged PR already used it, or
-#   - everything it changes is already on develop (same file contents; works after squash merges), or
+#   - its name carries a feature ID whose live example is already on develop (e.g. a20-f02, a20f02), or
+#   - its name carries the number of a PR that is already merged or closed (e.g. *-1598-rebase-tree-v3), or
+#   - everything it changes is already on develop (same file contents), or
 #   - it has had no commits for STALE_HOURS.
 # main, develop and protected branches are never touched.
 
@@ -34,7 +36,7 @@ jobs:
           STALE_HOURS: '48'
         shell: python
         run: |
-          import datetime, json, os, subprocess
+          import datetime, json, os, re, subprocess
 
           repo, stale = os.environ["REPO"], int(os.environ["STALE_HOURS"])
           owner = repo.split("/")[0]
@@ -62,6 +64,15 @@ jobs:
                       return False
               return True
 
+          shipped = {line.rsplit("/", 1)[-1].removesuffix(".ts").upper()
+                     for line in sh("git", "ls-tree", "--name-only", "origin/develop", "apps/docs/src/examples/grid/").split()}
+          pr_state = {}
+
+          def finished_pr(number):
+              if number not in pr_state:
+                  pr_state[number] = api(f"repos/{repo}/pulls/{number}", "--jq", ".state").strip()
+              return pr_state[number] == "closed"
+
           deleted = kept = 0
           for b in branches:
               name = b["name"]
@@ -71,7 +82,12 @@ jobs:
               committed = datetime.datetime.fromisoformat(sh("git", "log", "-1", "--format=%cI", f"origin/{name}").strip() or now.isoformat())
               age_hours = (now - committed).total_seconds() / 3600
               had_pr = api(f"repos/{repo}/pulls?state=closed&head={owner}:{name}&per_page=1", "--jq", "length").strip() not in ("", "0")
+              fid = re.search(r"a(\d{2})-?f(\d{2})", name, re.I)
+              fid = f"GRID-A{fid.group(1)}-F{fid.group(2)}" if fid else None
+              prn = re.search(r"(?<![0-9])([0-9]{3,5})(?![0-9])", name)
               reason = ("closed PR" if had_pr and age_hours > 1 else
+                        f"{fid} already on develop" if fid in shipped and age_hours > 1 else
+                        f"PR #{prn.group(1)} already closed" if prn and age_hours > 1 and finished_pr(prn.group(1)) else
                         "already on develop" if age_hours > 1 and redundant(name) else
                         f"{age_hours:.0f}h without commits" if age_hours > stale else None)
               if reason:
