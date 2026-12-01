@@ -405,6 +405,7 @@ keys of the first row.
 
 Events bubble and are composed: `war-cell-click` with `{ rowIndex, columnId, value }`,
 `war-selection-change` with `{ rowIndices }` and `war-error` with `{ message }`.
+
 ## Nested field paths
 
 `ColumnDef.field` accepts a dot path such as `address.city` or
@@ -490,6 +491,29 @@ For accessibility set `role="grid"` and `aria-rowcount` (see `ariaRowCount`) on
 the root, and `role="row"` with a 1-based logical `aria-rowindex` on each
 rendered row so assistive technology reports the true position.
 
+## Stable row identity for remote rows
+
+In a remote grid, `getRowId(row, index)` supplies the identity of loaded rows.
+Selection is already stored as row IDs, so it survives eviction, refetches and
+server reordering: an ID is simply unloaded for a while. Why IDs matter: without
+them the grid uses `String(index)` as the ID, so after the server reorders data
+the same selected index points at a different row. Ids are coerced to strings,
+so `1` and `'1'` collide.
+
+`api.getRowNodeById(id)` returns `{ id, index, data }` for a loaded row and
+`undefined` otherwise. When two loaded rows share an ID, a development warning
+(`duplicateRowId`) is issued and the first occurrence keeps the ID. If
+`getRowId` throws or returns `undefined` or `null`, a development warning
+(`invalidRowId`) is issued and the row falls back to its index as ID. An ID that
+changes for the same logical row is a new row.
+
+`api.setRemoteFocus(index, columnId)` remembers a focus position together with
+the ID of the row if loaded. After a reload, `api.resolveRemoteFocus()` returns
+`{ index, columnId, id, by }`: the new index of the same ID (`by: 'id'`) when
+that row is loaded, otherwise the same index (`by: 'index'`). Restoring focus
+should not announce anything, and reloaded rows should expose `aria-selected`
+from the ID-keyed selection.
+
 ## Block cache with eviction
 
 With `blockSize` set, `maxCachedBlocks` bounds the loaded blocks that are not
@@ -512,6 +536,7 @@ evictionPolicy, blocks }`, where each block has `index`, `startIndex`,
 and `protected`. Choose a limit of the visible blocks plus the prefetch buffer
 plus a few for back-scrolling. Focus is tracked by row ID, so eviction never
 moves it.
+
 ## Sort nodes with multi-key and null ordering
 
 A sort is an ordered list of nodes `{ columnId, direction, nulls }`. Earlier
@@ -533,6 +558,7 @@ keys, create a new grid and drop the oldest keys first. `sortChange` carries
 
 Renderers should set `aria-sort` on the primary key only. Describe the other
 keys through `aria-describedby` text such as "sorted second, descending".
+
 ## Angular standalone component
 
 `WarGridComponent` (`@warlockcode/warui-angular`) wraps `<war-grid>` with no
@@ -550,3 +576,63 @@ through `DestroyRef`, so destroying the host disposes the grid. The component
 works in lazy routes and `@defer` blocks because it only needs the element
 registered. Supported Angular: the peer range `^22.0.0`, tested against 22.3.0
 in CI.
+
+## Empty state overlay
+
+`createOverlay(api, { overlayNoRowsText, overlayNoMatchText,
+suppressNoRowsOverlay, onOverlayChanged })` derives an overlay type from a grid
+without changing it. Precedence is `error`, `loading`, `noMatch`, `noRows`,
+then `none`. `noRows` means the source has no rows, `noMatch` means the source
+has rows but the filter removes all of them. `suppressNoRowsOverlay` hides both
+empty variants but never loading or error.
+
+`getOverlay()`, `getOverlayText()`, `showNoRowsOverlay()`, `hideOverlay()` and
+`dispose()` are methods of the controller. A forced show or hide lasts until the
+next state or data change. `onOverlayChanged` receives `{ type, previous }`
+only when the type changes, so same-frame add and remove commits coalesce.
+Renderers should put the text in a `role="status"` `aria-live="polite"`
+container outside the grid role, keep headers focusable and let long text wrap.
+Pinned rows are not modelled by the core.
+
+## Typed comparison filter nodes
+
+A leaf is `{ field, op, value }` and its value is a native literal of the
+field's declared type (`FilterFieldSpec`: `string`, `number`, `date`, `enum`,
+`boolean`). Dates are ISO strings (`YYYY-MM-DD` or a full instant). Operators
+per type come from `filterOperators`, and `operatorArity` gives the value count:
+
+| Operator                               | Value                        |
+| -------------------------------------- | ---------------------------- |
+| `eq`, `neq`, `lt`, `lte`, `gt`, `gte`  | one scalar                   |
+| `in`                                   | non-empty array              |
+| `between`                              | `[lower, upper]` tuple       |
+| `contains`, `startsWith` (string only) | one string, case-insensitive |
+| `isNull`                               | none                         |
+
+`validateFilterLeaf(input, fields)` coerces values (for example `"19.99"` to
+`19.99`) and returns `{ valid, errors, leaf }` with a path for each error.
+`between` needs exactly two values and lower must not exceed upper (equal bounds
+are valid). `in` lists are de-duplicated. An empty string is a real text value,
+while null and undefined match only `isNull`. `evaluateFilterLeaf(leaf, value,
+type)` tests one cell. UIs should offer only the operators of the field type and
+label editors with the column name, using `aria-invalid` and `aria-errormessage`
+for errors.
+## Paging nodes: offset and cursor
+
+A `PageNode` is `{ mode: 'offset', limit, offset }` or `{ mode: 'cursor', limit,
+after?, before? }`. `validatePageNode(input, { maxPageSize, tiebreakerField },
+sort)` returns the normalised `page` and `sort`, and throws `GridConfigError`
+with a path otherwise. A limit above `maxPageSize` (default 1000) is an error,
+never clamped, and a limit of 0 is invalid. Offset and cursor fields are
+mutually exclusive, and `after` and `before` cannot both be set.
+
+Cursor mode needs `tiebreakerField`, a unique field. The validator appends it
+to the sort as an ascending key when it is missing. Tokens are opaque strings
+issued by the server and are never parsed on the client.
+
+`createCursorPager({ limit, sort, tiebreakerField, fetchPage })` offers `first`,
+`next`, `previous`, `setSort` and `getState`. Changing the sort resets the
+cursor. `fetchPage` may throw `CursorError` (`code` `invalid` or `expired`),
+which the pager rethrows after dropping its cursors, so the next call starts
+from the first page. Announce page loads politely, for example "Page loaded,
+rows 26 to 50" or "Next 25 rows loaded".

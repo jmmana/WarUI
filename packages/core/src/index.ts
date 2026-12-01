@@ -1,5 +1,12 @@
 export { VERSION } from './version.js';
 export {
+  createOverlay,
+  type GridOverlay,
+  type OverlayChanged,
+  type OverlayOptions,
+  type OverlayType,
+} from './grid/overlay.js';
+export {
   createVirtualizer,
   VirtualAxis,
   type Alignment,
@@ -83,6 +90,7 @@ export {
   type CacheBlockInfo,
   type CacheState,
   type EvictionPolicy,
+  type RemoteFocusRestore,
 } from './grid/remote.js';
 export type {
   GridEventMap,
@@ -155,6 +163,21 @@ export {
   type RowVirtualizerOptions,
 } from './grid/row-virtualization.js';
 export { resolveFieldPath } from './grid/field-path.js';
+export {
+  createCursorPager,
+  CursorError,
+  defaultMaxPageSize,
+  validatePageNode,
+  type CursorPageNode,
+  type CursorPageResult,
+  type CursorPageState,
+  type CursorPager,
+  type CursorPagerOptions,
+  type CursorRequest,
+  type OffsetPageNode,
+  type PageNode,
+  type PageNodeOptions,
+} from './grid/page-node.js';
 export type {
   CommandLogOptions,
   GridCommand,
@@ -169,6 +192,20 @@ export {
   type LocalGridOptions,
   type LocalRowData,
 } from './grid/local-data.js';
+export {
+  coerceFilterValue,
+  evaluateFilterLeaf,
+  filterOperators,
+  operatorArity,
+  validateFilterLeaf,
+  type FilterFieldSpec,
+  type FilterFieldType,
+  type FilterIssue,
+  type FilterLeaf,
+  type FilterOp,
+  type FilterScalar,
+  type FilterValidation,
+} from './grid/filter-nodes.js';
 export {
   closeDocument,
   DockLayoutError,

@@ -37,6 +37,15 @@ export interface EndOfDataReached {
 
 export type EvictionPolicy = 'lru' | 'distance';
 
+/** Where a remembered focus position resolves to after a reload. */
+export interface RemoteFocusRestore {
+  readonly index: number;
+  readonly columnId: string;
+  readonly id: string | undefined;
+  /** `id` when the row is loaded again, otherwise `index`. */
+  readonly by: 'id' | 'index';
+}
+
 export interface BlockInfo {
   readonly index: number;
   readonly startIndex: number;
@@ -172,9 +181,46 @@ export function createRemote<TRow extends object>(
     evictionPolicy?: EvictionPolicy;
     protectBlock?: (info: BlockInfo) => boolean;
     evicted?: (payload: BlockEvicted) => void;
+    getId?: (row: TRow, index: number) => string | undefined;
   },
 ) {
   const cache = new Map<number, TRow>();
+  const ids = new Map<string, number>();
+  const idAt = new Map<number, string>();
+  function dropId(i: number): void {
+    const id = idAt.get(i);
+    if (id === undefined) return;
+    idAt.delete(i);
+    if (ids.get(id) === i) ids.delete(id);
+  }
+  function dropRow(i: number): void {
+    cache.delete(i);
+    dropId(i);
+  }
+  function store(i: number, row: TRow): void {
+    dropId(i);
+    cache.set(i, row);
+    let id: string | undefined;
+    try {
+      id = hooks.getId?.(row, i);
+    } catch {
+      id = undefined;
+    }
+    if (hooks.getId && id === undefined)
+      hooks.warn(
+        `invalidRowId: getRowId returned no id for the row at index ${i}. Index identity is used for it.`,
+      );
+    id ??= String(i);
+    const first = ids.get(id);
+    if (first !== undefined && first !== i) {
+      hooks.warn(
+        `duplicateRowId: id "${id}" at index ${i} duplicates index ${first}. The first occurrence is kept.`,
+      );
+      return;
+    }
+    ids.set(id, i);
+    idAt.set(i, id);
+  }
   const inflight = new Set<number>();
   const failedIdx = new Set<number>();
   const controllers = new Set<AbortController>();
@@ -237,7 +283,7 @@ export function createRemote<TRow extends object>(
       }
       const info = blockInfo(victim);
       for (let i = info.startIndex; i < info.endIndex; i++) {
-        cache.delete(i);
+        dropRow(i);
         failedIdx.delete(i);
       }
       blocksDone.delete(victim);
@@ -318,14 +364,13 @@ export function createRemote<TRow extends object>(
         total = now;
         countKind = nowKind;
         if (before !== undefined && now !== undefined && now < before)
-          for (const key of [...cache.keys()])
-            if (key >= now) cache.delete(key);
+          for (const key of [...cache.keys()]) if (key >= now) dropRow(key);
         if (now !== undefined && now !== before)
           hooks.countChanged({ previous: before, next: now, kind: nowKind });
         let stored = 0;
         rows.forEach((row, i) => {
           if (total !== undefined && start + i >= total) return;
-          cache.set(start + i, row);
+          store(start + i, row);
           highest = Math.max(highest, start + i + 1);
           stored++;
         });
@@ -473,6 +518,15 @@ export function createRemote<TRow extends object>(
       }
       return cache.get(index);
     },
+    nodeById(
+      id: string,
+    ): { id: string; index: number; data: TRow } | undefined {
+      const index = ids.get(id);
+      if (index === undefined) return undefined;
+      const data = cache.get(index);
+      return data === undefined ? undefined : { id, index, data };
+    },
+    idAt: (index: number): string | undefined => idAt.get(index),
     total: (): number | undefined => total,
     kind: (): CountKind => countKind,
     loading: (): boolean => pending > 0,
@@ -484,6 +538,8 @@ export function createRemote<TRow extends object>(
       for (const controller of controllers) controller.abort();
       controllers.clear();
       cache.clear();
+      ids.clear();
+      idAt.clear();
       inflight.clear();
       failedIdx.clear();
       total = undefined;
