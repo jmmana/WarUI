@@ -266,3 +266,13 @@ export {
   type LayoutChangeReason,
   type LayoutWarning,
 } from './dock/layout.js';
+export {
+  computePaneSizes,
+  computeRects,
+  dragDivider,
+  setSplitOrientation,
+  splitterAttributes,
+  type Rect,
+  type SplitOrientation,
+  type SplitterAttributes,
+} from './dock/split.js';
