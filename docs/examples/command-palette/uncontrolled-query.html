@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F04 — Uncontrolled Query with defaultQuery</title>
+  </head>
+  <body>
+    <h1>Uncontrolled Query with defaultQuery</h1>
+
+    <label>
+      defaultQuery
+      <input id="default-query" type="text" value="install" />
+    </label>
+    <label>
+      <input id="reset" type="checkbox" />
+      resetQueryOnClose
+    </label>
+
+    <button id="open" type="button">Open palette</button>
+    <p>Last onQueryChange: <output id="changed">(none)</output></p>
+
+    <div id="palette" role="dialog" aria-label="Command palette" hidden>
+      <input id="query" type="search" aria-label="Search commands" />
+      <ul id="results" aria-label="Commands"></ul>
+      <button id="close" type="button">Close</button>
+    </div>
+
+    <script type="module">
+      import { QueryInput } from '@warlockcode/warui';
+
+      const commands = [
+        'Install dependencies',
+        'Install extension',
+        'Open settings',
+        'Toggle theme',
+      ];
+      const palette = document.getElementById('palette');
+      const input = document.getElementById('query');
+      const results = document.getElementById('results');
+      const changed = document.getElementById('changed');
+      const defaultQuery = document.getElementById('default-query');
+      const reset = document.getElementById('reset');
+
+      const query = new QueryInput({
+        defaultQuery: defaultQuery.value,
+        resetQueryOnClose: reset.checked,
+        maxLength: 40,
+        prefixes: ['>', '@', '#', ':'],
+        onQueryChange: (value, { reason }) => {
+          changed.textContent = `"${value}" (${reason})`;
+        },
+      });
+
+      function render() {
+        const needle = (query.mode ? query.mode.text : query.value)
+          .trim()
+          .toLowerCase();
+        results.replaceChildren(
+          ...commands
+            .filter((c) => c.toLowerCase().includes(needle))
+            .map((c) => Object.assign(document.createElement('li'), { textContent: c })),
+        );
+      }
+
+      query.subscribe(() => {
+        if (input.value !== query.value) input.value = query.value;
+        render();
+      });
+
+      // Changing the options never overwrites what the user typed while open.
+      defaultQuery.addEventListener('input', () =>
+        query.update({ defaultQuery: defaultQuery.value }),
+      );
+      reset.addEventListener('change', () =>
+        query.update({ resetQueryOnClose: reset.checked }),
+      );
+
+      input.addEventListener('input', () =>
+        query.change(input.value, 'input', input.selectionStart ?? undefined),
+      );
+
+      document.getElementById('open').addEventListener('click', () => {
+        palette.hidden = false;
+        query.open();
+        input.value = query.value;
+        render();
+        input.focus();
+        input.setSelectionRange(query.caret, query.caret);
+      });
+      document.getElementById('close').addEventListener('click', () => {
+        palette.hidden = true;
+        query.close();
+        document.getElementById('open').focus();
+      });
+    </script>
+  </body>
+</html>

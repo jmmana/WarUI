@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F06 — Debounced Search</title>
+  </head>
+  <body>
+    <h1>Debounced Search</h1>
+
+    <label>
+      debounceMs
+      <input id="delay" type="range" min="0" max="1000" step="50" value="250" />
+      <output id="delay-value">250</output>
+    </label>
+    <label>
+      <input id="leading" type="checkbox" />
+      Leading-edge call
+    </label>
+    <button id="flush" type="button">flushSearch()</button>
+
+    <div role="dialog" aria-label="Command palette">
+      <input id="query" type="search" aria-label="Search commands" />
+      <p id="status" role="status"></p>
+    </div>
+
+    <p>Requests: <output id="count">0</output></p>
+    <ol id="timeline" aria-label="Request timeline"></ol>
+
+    <script type="module">
+      import { SearchScheduler } from '@warlockcode/warui';
+
+      const input = document.getElementById('query');
+      const count = document.getElementById('count');
+      const timeline = document.getElementById('timeline');
+      const status = document.getElementById('status');
+      const started = performance.now();
+      let requests = 0;
+
+      // Mock remote source: the result count is announced once, after the search runs.
+      const scheduler = new SearchScheduler({
+        debounceMs: Number(document.getElementById('delay').value),
+        leading: false,
+        onSearch: (text) => {
+          requests++;
+          count.textContent = String(requests);
+          const item = document.createElement('li');
+          item.textContent = `+${Math.round(performance.now() - started)} ms: "${text}"`;
+          timeline.append(item);
+          status.textContent = text === '' ? '' : `${text.length} mock results`;
+        },
+      });
+
+      // The input updates on every keystroke; only the search is delayed.
+      input.addEventListener('input', () => scheduler.schedule(input.value));
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') scheduler.flushSearch(); // before executing the command
+      });
+      document
+        .getElementById('flush')
+        .addEventListener('click', () => scheduler.flushSearch());
+      document.getElementById('delay').addEventListener('input', (event) => {
+        document.getElementById('delay-value').textContent = event.target.value;
+        scheduler.update({ debounceMs: Number(event.target.value) });
+      });
+      document
+        .getElementById('leading')
+        .addEventListener('change', (event) =>
+          scheduler.update({ leading: event.target.checked }),
+        );
+    </script>
+  </body>
+</html>

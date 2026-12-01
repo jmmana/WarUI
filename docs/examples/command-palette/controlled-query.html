@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F05 — Controlled Query Value</title>
+  </head>
+  <body>
+    <h1>Controlled Query Value</h1>
+
+    <label>
+      <input id="upper" type="checkbox" />
+      Uppercase transform in handler
+    </label>
+    <label>
+      <input id="reject" type="checkbox" />
+      Reject changes (read-only)
+    </label>
+    <label>
+      External text input
+      <input id="external" type="text" />
+    </label>
+    <p>State value: <output id="state"></output></p>
+
+    <div role="dialog" aria-label="Command palette">
+      <input id="query" type="search" aria-label="Search commands" />
+    </div>
+
+    <script type="module">
+      import { QueryInput } from '@warlockcode/warui';
+
+      const input = document.getElementById('query');
+      const external = document.getElementById('external');
+      const display = document.getElementById('state');
+      let state = '';
+
+      const query = new QueryInput({
+        query: state,
+        onQueryChange: (proposed) => {
+          if (document.getElementById('reject').checked) return;
+          state = document.getElementById('upper').checked
+            ? proposed.toUpperCase()
+            : proposed;
+          query.update({ query: state });
+        },
+      });
+
+      // The input always shows the state. Focus is never moved here.
+      function render() {
+        if (input.value !== query.value) input.value = query.value;
+        if (document.activeElement === input) {
+          input.setSelectionRange(query.caret, query.caret);
+        }
+        if (external.value !== state) external.value = state;
+        display.textContent = JSON.stringify(state);
+      }
+
+      input.addEventListener('input', () => {
+        query.change(input.value, 'input', input.selectionStart ?? undefined);
+        render(); // puts the state back when the change was rejected
+      });
+      input.addEventListener('compositionstart', () => query.compositionStart());
+      input.addEventListener('compositionend', () => {
+        query.compositionEnd();
+        render();
+      });
+      external.addEventListener('input', () => {
+        state = external.value;
+        query.update({ query: state });
+        render();
+      });
+      query.subscribe(render);
+      render();
+    </script>
+  </body>
+</html>
