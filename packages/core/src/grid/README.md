@@ -536,6 +536,7 @@ evictionPolicy, blocks }`, where each block has `index`, `startIndex`,
 and `protected`. Choose a limit of the visible blocks plus the prefetch buffer
 plus a few for back-scrolling. Focus is tracked by row ID, so eviction never
 moves it.
+
 ## Sort nodes with multi-key and null ordering
 
 A sort is an ordered list of nodes `{ columnId, direction, nulls }`. Earlier
@@ -590,3 +591,27 @@ only when the type changes, so same-frame add and remove commits coalesce.
 Renderers should put the text in a `role="status"` `aria-live="polite"`
 container outside the grid role, keep headers focusable and let long text wrap.
 Pinned rows are not modelled by the core.
+
+## Typed comparison filter nodes
+
+A leaf is `{ field, op, value }` and its value is a native literal of the
+field's declared type (`FilterFieldSpec`: `string`, `number`, `date`, `enum`,
+`boolean`). Dates are ISO strings (`YYYY-MM-DD` or a full instant). Operators
+per type come from `filterOperators`, and `operatorArity` gives the value count:
+
+| Operator                               | Value                        |
+| -------------------------------------- | ---------------------------- |
+| `eq`, `neq`, `lt`, `lte`, `gt`, `gte`  | one scalar                   |
+| `in`                                   | non-empty array              |
+| `between`                              | `[lower, upper]` tuple       |
+| `contains`, `startsWith` (string only) | one string, case-insensitive |
+| `isNull`                               | none                         |
+
+`validateFilterLeaf(input, fields)` coerces values (for example `"19.99"` to
+`19.99`) and returns `{ valid, errors, leaf }` with a path for each error.
+`between` needs exactly two values and lower must not exceed upper (equal bounds
+are valid). `in` lists are de-duplicated. An empty string is a real text value,
+while null and undefined match only `isNull`. `evaluateFilterLeaf(leaf, value,
+type)` tests one cell. UIs should offer only the operators of the field type and
+label editors with the column name, using `aria-invalid` and `aria-errormessage`
+for errors.

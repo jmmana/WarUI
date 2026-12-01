@@ -177,6 +177,20 @@ export {
   type LocalRowData,
 } from './grid/local-data.js';
 export {
+  coerceFilterValue,
+  evaluateFilterLeaf,
+  filterOperators,
+  operatorArity,
+  validateFilterLeaf,
+  type FilterFieldSpec,
+  type FilterFieldType,
+  type FilterIssue,
+  type FilterLeaf,
+  type FilterOp,
+  type FilterScalar,
+  type FilterValidation,
+} from './grid/filter-nodes.js';
+export {
   closeDocument,
   DockLayoutError,
   getDocuments,
