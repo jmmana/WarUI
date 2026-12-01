@@ -307,6 +307,7 @@ context can no longer reach the grid at that point.
 `subscribe`, `provideCapability` and `onCleanup`. Listeners, subscriptions and
 capability providers created through it are removed on unregistration. Plugins
 are plain modules, so unused ones stay out of a bundle that never imports them.
+
 ## Binding a local array
 
 `createLocalGrid({ rowData, columnDefs, onGridReady })` binds a plain array of
@@ -334,3 +335,27 @@ The `queryChange` event carries `{ ast }` and fires once for each commit that
 changes the sort, filter, group or page, whether the change came from a UI
 intent, `setSort`, `setPipeline` or `setQueryAst`. Renderers should announce
 "Query updated" in a polite live region, at most once per second.
+
+## DOM ownership contract
+
+`mountGridDom(api, { container, label | labelledBy, classPrefix, role })`
+attaches a DOM renderer and resolves to a `GridDom` handle.
+
+- **Host attribute list.** The grid sets exactly one attribute on the
+  container, `data-wargrid-owned="host"`, and removes it on disposal. It sets
+  no class or style on the container, on any ancestor or on `document.body`.
+- **Owned regions.** The grid creates the root element (`role="grid"` or
+  `treegrid`, named by `label` or `aria-labelledby`) and fills it with header,
+  row and cell nodes. All of them carry `data-wargrid-owned`. The handle's
+  `getRootElement()` returns the root. A node in the root without that attribute
+  is foreign: it is removed on the next render, with a development warning.
+- **Slots.** The grid creates three consumer-owned containers next to the
+  root, `toolbar`, `empty` and `footer` (`data-wargrid-slot`). Fill them with
+  `setSlot(name, node)`. Slot nodes sit outside the grid role, keep their
+  identity across renders, and are never touched by the grid. The `empty` slot
+  is shown only when no rows are visible.
+- **CSS.** Every class starts with `classPrefix` (default `war-grid`).
+  `scopedGridCss(prefix)` returns prefixed CSS. Nothing is injected globally.
+- The renderer uses only the container's `ownerDocument`, so Shadow DOM and
+  iframe containers work. If the consumer removes the root, the next render
+  reinserts it. `dispose()` or disposing the grid removes the grid's nodes.

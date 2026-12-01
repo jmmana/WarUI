@@ -42,6 +42,14 @@ export {
 } from './grid/pipeline.js';
 export { DuplicateRowIdError, type RowNode } from './grid/identity.js';
 export {
+  gridSlotNames,
+  mountGridDom,
+  scopedGridCss,
+  type GridDom,
+  type GridDomOptions,
+  type GridSlotName,
+} from './grid/dom-root.js';
+export {
   ariaRowCount,
   computeWindow,
   rowIndexAtScroll,
