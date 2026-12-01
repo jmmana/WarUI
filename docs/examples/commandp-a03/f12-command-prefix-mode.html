@@ -1,0 +1,53 @@
+<!-- COMM-A03-F12 Command Prefix Mode: '>' shows only commands. -->
+<div id="demo">
+  <label><input id="enabled" type="checkbox" checked /> enable prefix mode</label>
+  <label>Prefix character <input id="prefix" value="&gt;" maxlength="1" size="2" /></label>
+
+  <input id="query" role="combobox" aria-expanded="true" aria-controls="results" aria-label="Search" />
+  <ul id="results" role="listbox"></ul>
+  <div id="live" role="status" aria-live="polite"></div>
+</div>
+<script type="module">
+  import { PrefixModeModel } from '@warlockcode/warui-core';
+
+  const $ = (id) => document.getElementById(id);
+  const data = [
+    { kind: 'file', label: 'README.md' },
+    { kind: 'file', label: 'toggle-sidebar.ts' },
+    { kind: 'command', label: 'Toggle sidebar' },
+    { kind: 'command', label: 'Open settings' },
+  ];
+
+  let model;
+  function createModel() {
+    const prefix = $('prefix').value || '>';
+    model = new PrefixModeModel({
+      modes: $('enabled').checked
+        ? [
+            { id: 'all', label: 'All results', placeholder: 'Search files and commands', announcement: 'All results' },
+            { id: 'commands', prefix, label: 'Commands', placeholder: 'Type a command', announcement: 'Command mode' },
+          ]
+        : [{ id: 'all', label: 'All results', placeholder: 'Search files and commands' }],
+      onAnnounce: (text) => ($('live').textContent = text),
+    });
+    render();
+  }
+
+  function render() {
+    const { mode, term } = model.update($('query').value);
+    const needle = term.toLowerCase();
+    $('query').placeholder = model.placeholder;
+    $('results').setAttribute('aria-label', model.listboxLabel);
+    $('results').replaceChildren(
+      ...data
+        .filter((d) => (mode === 'commands' ? d.kind === 'command' : true))
+        .filter((d) => d.label.toLowerCase().includes(needle))
+        .map((d) => Object.assign(document.createElement('li'), { role: 'option', textContent: `${d.label} (${d.kind})` })),
+    );
+  }
+
+  $('query').addEventListener('input', render);
+  $('enabled').addEventListener('change', createModel);
+  $('prefix').addEventListener('input', createModel);
+  createModel();
+</script>

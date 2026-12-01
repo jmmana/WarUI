@@ -1,0 +1,68 @@
+<!-- COMM-A03-F10 Loading Spinner: mock remote source with adjustable latency. -->
+<div id="demo">
+  <label>Latency (ms) <input id="latency" type="range" min="0" max="3000" step="50" value="800" /></label>
+  <label>spinnerDelayMs <input id="delay" type="range" min="0" max="1000" step="50" value="150" /></label>
+  <label>spinnerMinDurationMs <input id="min" type="range" min="0" max="2000" step="50" value="400" /></label>
+  <label><input id="force" type="checkbox" /> force loading</label>
+
+  <div style="position: relative; display: inline-block">
+    <input id="query" role="combobox" aria-expanded="true" aria-controls="results" aria-label="Search" />
+    <span id="spinner" aria-hidden="true" hidden style="position: absolute; inset-inline-end: 8px"></span>
+  </div>
+  <ul id="results" role="listbox" aria-label="Results" aria-busy="false"></ul>
+  <div id="live" role="status" aria-live="polite"></div>
+</div>
+<style>
+  @keyframes war-spin { to { transform: rotate(360deg); } }
+  #spinner[data-kind='animated']::before { content: '◌'; display: inline-block; animation: war-spin 0.8s linear infinite; }
+  #spinner[data-kind='static']::before { content: '…'; }
+</style>
+<script type="module">
+  import { AsyncSource, LoadingIndicator } from '@warlockcode/warui-core';
+
+  const $ = (id) => document.getElementById(id);
+  const items = ['Alpha', 'Alphabet', 'Beta', 'Gamma', 'Gamut', 'Delta'];
+
+  const source = new AsyncSource({
+    debounceMs: 100,
+    dataSource: ({ query }) =>
+      new Promise((resolve) =>
+        setTimeout(
+          () => resolve(items.filter((i) => i.toLowerCase().includes(query.toLowerCase()))),
+          Number($('latency').value),
+        ),
+      ),
+  });
+
+  const indicator = new LoadingIndicator({
+    spinnerDelayMs: Number($('delay').value),
+    spinnerMinDurationMs: Number($('min').value),
+    onAnnounce: (text) => ($('live').textContent = text),
+  });
+  indicator.connect(source);
+
+  const render = () => {
+    $('spinner').hidden = !indicator.spinnerVisible;
+    $('spinner').dataset.kind = indicator.spinnerKind;
+    $('results').setAttribute('aria-busy', indicator.ariaBusy);
+    if (!indicator.spinnerVisible && !indicator.busy) $('live').textContent = '';
+  };
+  const renderResults = () => {
+    $('results').replaceChildren(
+      ...source.results.map((text) => Object.assign(document.createElement('li'), { role: 'option', textContent: text })),
+    );
+  };
+  indicator.subscribe(render);
+  source.subscribe(renderResults);
+
+  $('query').addEventListener('input', (e) => source.input(e.target.value));
+  const configure = () =>
+    indicator.configure({
+      spinnerDelayMs: Number($('delay').value),
+      spinnerMinDurationMs: Number($('min').value),
+    });
+  $('delay').addEventListener('input', configure);
+  $('min').addEventListener('input', configure);
+  $('force').addEventListener('change', (e) => indicator.setLoading(e.target.checked ? true : undefined));
+  render();
+</script>

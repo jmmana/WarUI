@@ -273,3 +273,31 @@ export {
   type TransitionEntry,
   type UrlSyncOptions,
 } from './selection-store.js';
+export {
+  LoadingIndicator,
+  type LoadingIndicatorOptions,
+  type LoadingSourceLike,
+} from './loading-indicator.js';
+export {
+  INTERACTIVE_ADORNMENT_SELECTOR,
+  adornmentAttributes,
+  computeInlinePadding,
+  isInteractiveAdornmentTarget,
+  physicalPadding,
+  shouldFocusInputOnClick,
+  trailingOrder,
+  type AdornmentDirection,
+  type AdornmentLayoutOptions,
+  type AdornmentMeasure,
+  type ClosestLike,
+  type InlinePadding,
+  type TrailingItem,
+} from './input-adornments.js';
+export {
+  DEFAULT_PREFIX_MODES,
+  PrefixModeModel,
+  type PrefixModeChange,
+  type PrefixModeConfig,
+  type PrefixModeDefinition,
+  type PrefixParseResult,
+} from './prefix-mode.js';

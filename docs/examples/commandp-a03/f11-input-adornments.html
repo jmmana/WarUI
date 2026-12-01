@@ -1,0 +1,81 @@
+<!-- COMM-A03-F11 Input Adornments: leading and trailing slots with measured padding. -->
+<div id="demo">
+  <label>Start
+    <select id="start"><option>none</option><option selected>icon</option><option>avatar</option></select>
+  </label>
+  <label>End
+    <select id="end"><option>none</option><option selected>keycap</option><option>button</option><option>select</option></select>
+  </label>
+  <label><input id="rtl" type="checkbox" /> RTL</label>
+
+  <div id="frame" style="position: relative; display: flex; align-items: center; width: 320px">
+    <span id="start-slot" style="position: absolute; inset-inline-start: 12px; display: flex"></span>
+    <input id="query" aria-label="Search" style="width: 100%; box-sizing: border-box" />
+    <span id="end-slot" style="position: absolute; inset-inline-end: 12px; display: flex; gap: 4px"></span>
+  </div>
+  <p id="log" role="status" aria-live="polite"></p>
+</div>
+<script type="module">
+  import {
+    adornmentAttributes,
+    computeInlinePadding,
+    shouldFocusInputOnClick,
+    trailingOrder,
+  } from '@warlockcode/warui-core';
+
+  const $ = (id) => document.getElementById(id);
+
+  const make = (tag, text, interactive, label) => {
+    const el = Object.assign(document.createElement(tag), { textContent: text });
+    for (const [k, v] of Object.entries(adornmentAttributes(interactive, label))) el.setAttribute(k, v);
+    return el;
+  };
+
+  const startKinds = {
+    none: () => [],
+    icon: () => [make('span', '🔍', false)],
+    avatar: () => [make('span', '🙂', false)],
+  };
+  const endKinds = {
+    none: () => [],
+    keycap: () => [make('kbd', 'Esc', false)],
+    button: () => [make('button', 'Filters', true, 'Open filters')],
+    select: () => {
+      const select = make('select', '', true, 'Scope');
+      select.append(new Option('All'), new Option('Files, folders and more'));
+      select.addEventListener('change', layout);
+      return [select];
+    },
+  };
+
+  function layout() {
+    const padding = computeInlinePadding(
+      { start: $('start-slot').offsetWidth, end: $('end-slot').offsetWidth, container: $('frame').offsetWidth },
+      { basePaddingPx: 12, gapPx: 8 },
+    );
+    $('query').style.paddingInlineStart = `${padding.start}px`;
+    $('query').style.paddingInlineEnd = `${padding.end}px`;
+  }
+
+  function rebuild() {
+    $('start-slot').replaceChildren(...startKinds[$('start').value]());
+    const end = endKinds[$('end').value]();
+    const order = trailingOrder({ hasEnd: end.length > 0 });
+    $('end-slot').replaceChildren(...(order.includes('end') ? end : []));
+    layout();
+  }
+
+  $('start').addEventListener('change', rebuild);
+  $('end').addEventListener('change', rebuild);
+  $('rtl').addEventListener('change', (e) => {
+    $('demo').dir = e.target.checked ? 'rtl' : 'ltr';
+    layout();
+  });
+  $('frame').addEventListener('click', (e) => {
+    if (shouldFocusInputOnClick(e.target)) $('query').focus();
+    else $('log').textContent = 'Adornment handled its own click; the palette stays open.';
+  });
+  new ResizeObserver(layout).observe($('start-slot'));
+  new ResizeObserver(layout).observe($('end-slot'));
+  rebuild();
+</script>

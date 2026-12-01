@@ -1,0 +1,127 @@
+=== FILE: packages/core/src/listbox/input-adornments.ts ===
+export type AdornmentDirection = 'ltr' | 'rtl';
+
+/** Trailing elements, listed from the input text toward the inline-end edge. */
+export type TrailingItem = 'spinner' | 'clear' | 'end';
+
+export interface AdornmentLayoutOptions {
+  /** Inline padding of the input without adornments, in px. Default 12. */
+  basePaddingPx?: number;
+  /** Space between an adornment and the text, in px. Default 8. */
+  gapPx?: number;
+  /** Largest share of the container one side may take. Default 0.4. Needs `container`. */
+  maxFraction?: number;
+  /** Width kept free at the end for the spinner and clear slots, so the text never shifts. Default 0. */
+  reservedEndPx?: number;
+}
+
+export interface AdornmentMeasure {
+  /** Measured width of the start adornment group. */
+  start: number;
+  /** Measured width of the end adornment group (without the reserved slots). */
+  end: number;
+  /** Width of the input frame, used to cap very wide adornments. */
+  container?: number;
+}
+
+/** Logical inline padding (`padding-inline-start` / `-end`). */
+export interface InlinePadding {
+  start: number;
+  end: number;
+}
+
+function nonNegative(value: number | undefined, fallback: number): number {
+  return value !== undefined && Number.isFinite(value) && value >= 0
+    ? value
+    : fallback;
+}
+
+/** Inline padding that keeps the text clear of the measured adornments. */
+export function computeInlinePadding(
+  measure: AdornmentMeasure,
+  options: AdornmentLayoutOptions = {},
+): InlinePadding {
+  const base = nonNegative(options.basePaddingPx, 12);
+  const gap = nonNegative(options.gapPx, 8);
+  const fraction = nonNegative(options.maxFraction, 0.4);
+  const container = nonNegative(measure.container, 0);
+  const cap = container > 0 ? container * fraction : Number.POSITIVE_INFINITY;
+  const side = (width: number): number => {
+    const used = Math.min(nonNegative(width, 0), cap);
+    return used > 0 ? base + used + gap : base;
+  };
+  return {
+    start: side(measure.start),
+    end: side(measure.end + nonNegative(options.reservedEndPx, 0)),
+  };
+}
+
+/** Maps logical padding to physical sides: in RTL the start and end sides swap. */
+export function physicalPadding(
+  padding: InlinePadding,
+  direction: AdornmentDirection,
+): { left: number; right: number } {
+  return direction === 'rtl'
+    ? { left: padding.end, right: padding.start }
+    : { left: padding.start, right: padding.end };
+}
+
+/**
+ * The deterministic order of the trailing elements, from the input text toward the inline-end
+ * edge: spinner, clear button, end adornment. The clear button needs `clearable` and a value.
+ */
+export function trailingOrder(state: {
+  loading?: boolean;
+  clearable?: boolean;
+  hasValue?: boolean;
+  hasEnd?: boolean;
+}): TrailingItem[] {
+  const order: TrailingItem[] = [];
+  if (state.loading) order.push('spinner');
+  if (state.clearable && state.hasValue) order.push('clear');
+  if (state.hasEnd) order.push('end');
+  return order;
+}
+
+/** Anything with `closest`, such as a DOM `Element`. */
+export interface ClosestLike {
+  closest(selector: string): unknown;
+}
+
+export const INTERACTIVE_ADORNMENT_SELECTOR = [
+  'button',
+  'a[href]',
+  'input',
+  'select',
+  'textarea',
+  '[role="button"]',
+  '[contenteditable="true"]',
+  '[data-war-adornment-interactive]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+/**
+ * Whether an event target is inside an interactive adornment. Such targets keep their own click
+ * and keyboard handling and must not close the palette or steal focus.
+ */
+export function isInteractiveAdornmentTarget(
+  target: ClosestLike | null | undefined,
+): boolean {
+  return Boolean(target?.closest(INTERACTIVE_ADORNMENT_SELECTOR));
+}
+
+/** A click on the frame focuses the input unless it landed on an interactive adornment. */
+export function shouldFocusInputOnClick(
+  target: ClosestLike | null | undefined,
+): boolean {
+  return !isInteractiveAdornmentTarget(target);
+}
+
+/** Attributes for an adornment wrapper: decorative ones are hidden from assistive technology. */
+export function adornmentAttributes(
+  interactive: boolean,
+  label?: string,
+): Record<string, string> {
+  if (!interactive) return { 'aria-hidden': 'true' };
+  return label ? { 'aria-label': label } : {};
+}
