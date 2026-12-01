@@ -9,6 +9,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   ActiveTracker,
   AsyncSource,
+  BulkSelection,
   GroupModel,
   type DataSourceFn,
   type GroupHeaderRow,
@@ -48,6 +49,9 @@ let nextId = 0;
  * @attr {string} serialize-mode - Form encoding: multiple, delimited or json.
  * @attr {string} delimiter - Separator for the delimited encoding.
  * @attr {string} no-results-text - Text shown when nothing matches.
+ * @attr {boolean} select-all - Show a button that selects or clears every visible option.
+ * @attr {string} select-all-text - Label of the select-all button.
+ * @attr {string} clear-all-text - Label of the button when everything visible is selected.
  * @attr {string} group-by - Option field that names each option's group.
  * @attr {boolean} highlight - Mark the part of each option label that matches the typed text.
  * @attr {number} debounce - Milliseconds to wait after typing before calling `dataSource`.
@@ -68,6 +72,7 @@ let nextId = 0;
  * @csspart option-active - The highlighted option.
  * @csspart description - Secondary text of an option.
  * @csspart empty - The no-results row.
+ * @csspart bulk - The select-all / clear-all button.
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
@@ -99,6 +104,9 @@ export class WarMultiSelect extends WarElement {
     delimiter: {},
     noResultsText: { attribute: 'no-results-text' },
     groupBy: { attribute: 'group-by' },
+    selectAll: { type: Boolean, attribute: 'select-all' },
+    selectAllText: { attribute: 'select-all-text' },
+    clearAllText: { attribute: 'clear-all-text' },
     highlight: { type: Boolean },
     dataSource: { attribute: false },
     debounce: { type: Number },
@@ -246,6 +254,9 @@ export class WarMultiSelect extends WarElement {
   declare groupBy:
     string | ((item: unknown) => string | null | undefined) | undefined;
   declare highlight: boolean;
+  declare selectAll: boolean;
+  declare selectAllText: string;
+  declare clearAllText: string;
   /** Function that loads options for the typed text. When set, `options` is ignored. */
   declare dataSource: DataSourceFn<unknown> | undefined;
   declare debounce: number;
@@ -267,6 +278,7 @@ export class WarMultiSelect extends WarElement {
     same: (a, b) => this.optionModel.sameOption(a, b),
   });
   private announcement = '';
+  private bulkMessage = '';
   private source: AsyncSource<unknown> | undefined;
   private unsubscribeSource: (() => void) | undefined;
   private sourceItems: readonly unknown[] | undefined;
@@ -299,6 +311,9 @@ export class WarMultiSelect extends WarElement {
     this.noResultsText = 'No results';
     this.groupBy = undefined;
     this.highlight = false;
+    this.selectAll = false;
+    this.selectAllText = 'Select all';
+    this.clearAllText = 'Clear all';
     this.dataSource = undefined;
     this.debounce = 250;
     this.loadingText = 'Loading…';
@@ -490,11 +505,13 @@ export class WarMultiSelect extends WarElement {
     }
     this.results = this.computeResults();
     this.tracker.update(this.results);
-    this.announcement = this.open
-      ? this.results.length === 0
-        ? this.noResultsText
-        : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
-      : '';
+    this.announcement = this.bulkMessage
+      ? this.bulkMessage
+      : this.open
+        ? this.results.length === 0
+          ? this.noResultsText
+          : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
+        : '';
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -562,6 +579,32 @@ export class WarMultiSelect extends WarElement {
     this.emit(open ? 'open' : 'close', undefined);
   }
 
+  private bulk(): BulkSelection<unknown> {
+    const toBulk = (list: readonly OptionItem<unknown>[]) =>
+      list.map((o) => ({
+        value: this.optionModel.committedOf(o),
+        disabled: o.disabled,
+      }));
+    return new BulkSelection<unknown>({
+      model: this.model,
+      options: () => toBulk(this.optionModel.options),
+      visible: () => toBulk(this.results),
+      onAnnounce: (message) => {
+        this.bulkMessage = message;
+      },
+    });
+  }
+
+  private readonly onBulk = (): void => {
+    if (this.locked) return;
+    const bulk = this.bulk();
+    for (const o of this.results)
+      this.labelCache.set(this.optionModel.committedOf(o), o.label);
+    if (bulk.state('visible') === 'all') bulk.clearAll('visible');
+    else bulk.selectAll('visible');
+    this.requestUpdate();
+  };
+
   private toggle(option: OptionItem<unknown>): void {
     if (option.disabled || this.locked) return;
     const committed = this.optionModel.committedOf(option);
@@ -589,6 +632,7 @@ export class WarMultiSelect extends WarElement {
   private readonly onInput = (event: Event): void => {
     this.query = (event.target as HTMLInputElement).value;
     this.source?.input(this.query);
+    this.bulkMessage = '';
     this.setOpen(true);
     this.results = this.computeResults();
     this.tracker.update(this.results);
@@ -764,6 +808,17 @@ export class WarMultiSelect extends WarElement {
           @keydown=${this.onKeydown}
           @click=${() => this.setOpen(true)}
         />
+        ${
+          this.selectAll && !this.locked && this.results.length > 0
+            ? html`<button part="bulk" type="button" @click=${this.onBulk}>
+                ${
+                  this.bulk().state('visible') === 'all'
+                    ? this.clearAllText
+                    : this.selectAllText
+                }
+              </button>`
+            : nothing
+        }
         <div
           part="listbox"
           role="listbox"

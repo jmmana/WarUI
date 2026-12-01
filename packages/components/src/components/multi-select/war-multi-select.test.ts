@@ -276,3 +276,37 @@ describe('war-multi-select async, groups and highlight', () => {
     );
   });
 });
+
+describe('war-multi-select select all', () => {
+  const bulkButton = (el: WarMultiSelect): HTMLElement | null =>
+    el.shadowRoot?.querySelector<HTMLElement>('[part=bulk]') ?? null;
+
+  it('has no button unless select-all is set', async () => {
+    const el = await create();
+    expect(bulkButton(el)).toBeNull();
+  });
+
+  it('selects every visible option, then clears them', async () => {
+    const el = await create((e) => {
+      e.selectAll = true;
+    });
+    await type(el, 'b');
+    bulkButton(el)?.click();
+    await el.updateComplete;
+    expect(el.selectedValues).toEqual(['Belgium', 'Brazil']);
+    expect(bulkButton(el)?.textContent).toContain('Clear all');
+    bulkButton(el)?.click();
+    await el.updateComplete;
+    expect(el.selectedValues).toEqual([]);
+  });
+
+  it('respects max-selected', async () => {
+    const el = await create((e) => {
+      e.selectAll = true;
+      e.maxSelected = 2;
+    });
+    bulkButton(el)?.click();
+    await el.updateComplete;
+    expect(el.selectedValues).toHaveLength(2);
+  });
+});
