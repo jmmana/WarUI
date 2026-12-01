@@ -637,6 +637,7 @@ cursor. `fetchPage` may throw `CursorError` (`code` `invalid` or `expired`),
 which the pager rethrows after dropping its cursors, so the next call starts
 from the first page. Announce page loads politely, for example "Page loaded,
 rows 26 to 50" or "Next 25 rows loaded".
+
 ## Cache invalidation and refresh
 
 `api.refreshRemote({ mode, display })` reloads a remote grid. `mode` is
@@ -667,6 +668,23 @@ is invalidated. `getCacheState()` reports `stale` for each block.
 Renderers should show the refreshing state in a `role="status"` element with
 text, flash changed cells only when `prefers-reduced-motion` allows it, and
 update rows in place so focus is never moved.
+
+## Request cancellation
+
+Every remote request carries its own `request.signal`. The grid aborts a
+request and emits `requestCancelled` with `{ requestId, startIndex, endIndex,
+reason }`. Reasons: `outOfRange` (the requested range left the viewport, unless
+`cancelOutOfRangeRequests: false`; not applied in cursor mode or to the first
+block while the pagination mode is unknown), `modelChanged` (sort or text
+filter changed), `evicted` (reserved for evicted blocks), `destroyed` (grid
+disposal), `manual` (`api.cancelPendingRequests()` or `resetRemote()`) and
+`superseded` (a refresh or invalidation replaced the request).
+
+A response from a cancelled request is always ignored, even when the source
+ignores the signal. A rejection named `AbortError` is not a failure: no
+`remoteWindowFailed` is emitted and the range can be requested again. A block
+cancelled while out of range is fetched again when it returns into view.
+Cancellation is silent for assistive technology and placeholders remain.
 
 ## Logical filter composition
 

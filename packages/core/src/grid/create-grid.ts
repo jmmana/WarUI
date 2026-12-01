@@ -146,6 +146,8 @@ export interface GridOptions<TRow extends object> {
   readonly maxCachedBlocks?: number;
   /** Which unprotected block is evicted first. Defaults to 'lru'. */
   readonly evictionPolicy?: EvictionPolicy;
+  /** Abort in-flight requests whose range left the viewport. Defaults to true. */
+  readonly cancelOutOfRangeRequests?: boolean;
   /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
   readonly refreshDisplay?: RefreshDisplay;
   /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -267,6 +269,8 @@ export interface GridApi<TRow extends object> {
   ): { height: number; scale: number };
   /** Discards cached remote rows and ignores in-flight responses. */
   resetRemote(): void;
+  /** Aborts every pending remote request with reason 'manual'. */
+  cancelPendingRequests(): void;
   /** Rows the scroll area covers: the known total, or loaded rows plus the growth zone. */
   getScrollableRowCount(): number;
   /** Cached blocks with index, state and lastAccess. */
@@ -489,6 +493,11 @@ export function createGrid<TRow extends object>(
   )
     throw new GridConfigError('evictionPolicy', 'expected "lru" or "distance"');
   if (
+    options.cancelOutOfRangeRequests !== undefined &&
+    typeof options.cancelOutOfRangeRequests !== 'boolean'
+  )
+    throw new GridConfigError('cancelOutOfRangeRequests', 'expected a boolean');
+  if (
     options.protectBlock !== undefined &&
     typeof options.protectBlock !== 'function'
   )
@@ -533,6 +542,8 @@ export function createGrid<TRow extends object>(
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
           evicted: (payload) => events.emit('blockEvicted', payload),
+          cancelled: (payload) => events.emit('requestCancelled', payload),
+          cancelOutOfRange: options.cancelOutOfRangeRequests ?? true,
           ...(options.getRowId !== undefined && {
             getId: (row: TRow, position: number) => {
               const id = options.getRowId?.(row, position) as unknown;
@@ -1401,6 +1412,10 @@ export function createGrid<TRow extends object>(
       active();
       needRemote().reset();
     },
+    cancelPendingRequests() {
+      active();
+      needRemote().cancelAll('manual');
+    },
     getScrollableRowCount() {
       active();
       const source = needRemote();
@@ -1613,6 +1628,7 @@ export function createGrid<TRow extends object>(
       lifecycle.dispose(() => {
         dataAbort?.abort();
         dataSource = undefined;
+        remote?.reset('destroyed');
         store.clear();
         capabilities.clear();
         commandLog.clear();
@@ -1660,6 +1676,19 @@ export function createGrid<TRow extends object>(
     {},
     active(),
   );
+  if (remote) {
+    const source = remote;
+    store.subscribe<string>(
+      (snapshot) =>
+        JSON.stringify([
+          snapshot.query.sort,
+          snapshot.query.pipeline.filterText ?? null,
+        ]),
+      () => source.cancelAll('modelChanged'),
+      {},
+      active(),
+    );
+  }
   return api;
 }
 

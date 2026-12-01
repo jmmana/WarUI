@@ -37,6 +37,22 @@ export interface EndOfDataReached {
 
 export type EvictionPolicy = 'lru' | 'distance';
 
+/** Why a request was aborted. */
+export type CancelReason =
+  | 'outOfRange'
+  | 'modelChanged'
+  | 'evicted'
+  | 'destroyed'
+  | 'manual'
+  | 'superseded';
+
+export interface RequestCancelled {
+  readonly requestId: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+  readonly reason: CancelReason;
+}
+
 /** `visible` refetches the viewport and marks the rest stale, `all` refetches every loaded block, `purge` clears the cache. */
 export type RefreshMode = 'visible' | 'all' | 'purge';
 
@@ -212,6 +228,8 @@ export function createRemote<TRow extends object>(
     protectBlock?: (info: BlockInfo) => boolean;
     evicted?: (payload: BlockEvicted) => void;
     getId?: (row: TRow, index: number) => string | undefined;
+    cancelled?: (payload: RequestCancelled) => void;
+    cancelOutOfRange?: boolean;
   },
 ) {
   const cache = new Map<number, TRow>();
@@ -253,7 +271,18 @@ export function createRemote<TRow extends object>(
   }
   const inflight = new Set<number>();
   const failedIdx = new Set<number>();
-  const controllers = new Set<AbortController>();
+  interface Pending {
+    readonly requestId: number;
+    readonly start: number;
+    readonly end: number;
+    readonly block: number | undefined;
+    cancel(reason: CancelReason): void;
+  }
+  const active = new Set<Pending>();
+  let suppressCancel = false;
+  function cancelActive(reason: CancelReason): void {
+    for (const p of [...active]) p.cancel(reason);
+  }
   let total: number | undefined;
   let countKind: CountKind = 'unknown';
   let countRequest = 0;
@@ -295,9 +324,8 @@ export function createRemote<TRow extends object>(
     staleRanges = next;
   }
   function supersede(): void {
+    cancelActive('superseded');
     generation++;
-    for (const controller of controllers) controller.abort();
-    controllers.clear();
     inflight.clear();
     blockInflight.clear();
     pending = 0;
@@ -371,7 +399,29 @@ export function createRemote<TRow extends object>(
     const gen = generation;
     const requestId = ++nextId;
     const controller = new AbortController();
-    controllers.add(controller);
+    let done = false;
+    const entry: Pending = {
+      requestId,
+      start,
+      end,
+      block,
+      cancel(reason) {
+        if (done) return;
+        done = true;
+        active.delete(entry);
+        controller.abort();
+        for (let i = start; i < end; i++) inflight.delete(i);
+        if (block !== undefined) blockInflight.delete(block);
+        pending = Math.max(0, pending - 1);
+        hooks.cancelled?.({
+          requestId,
+          startIndex: start,
+          endIndex: end,
+          reason,
+        });
+      },
+    };
+    active.add(entry);
     for (let i = start; i < end; i++) {
       inflight.add(i);
       failedIdx.delete(i);
@@ -379,7 +429,9 @@ export function createRemote<TRow extends object>(
     pending++;
     if (block !== undefined) blockInflight.add(block);
     const release = (): boolean => {
-      controllers.delete(controller);
+      if (done) return false;
+      done = true;
+      active.delete(entry);
       if (gen !== generation) return false;
       if (block !== undefined) blockInflight.delete(block);
       for (let i = start; i < end; i++) inflight.delete(i);
@@ -387,6 +439,11 @@ export function createRemote<TRow extends object>(
       return true;
     };
     const fail = (error: unknown) => {
+      if (done) return;
+      if ((error as { name?: unknown } | null)?.name === 'AbortError') {
+        release();
+        return;
+      }
       if (!release()) return;
       for (let i = start; i < end; i++) failedIdx.add(i);
       wanted = -1;
@@ -394,6 +451,7 @@ export function createRemote<TRow extends object>(
       hooks.failed({ requestId, startIndex: start, endIndex: end, error });
     };
     const succeed = (result: WindowResult<TRow>) => {
+      if (done) return;
       try {
         if (!result || !Array.isArray(result.rows))
           throw new TypeError(
@@ -554,7 +612,20 @@ export function createRemote<TRow extends object>(
   }
 
   return {
+    cancelAll(reason: CancelReason): void {
+      cancelActive(reason);
+      deferred = undefined;
+      wanted = -1;
+    },
     request(start: number, end: number): void {
+      if (hooks.cancelOutOfRange !== false && !suppressCancel && !cursorMode) {
+        for (const p of [...active])
+          if (
+            (p.end <= start || p.start >= end) &&
+            !(p.block === 0 && !modeKnown)
+          )
+            p.cancel('outOfRange');
+      }
       viewStart = start;
       viewEnd = end;
       if (blockSize !== undefined) {
@@ -613,7 +684,7 @@ export function createRemote<TRow extends object>(
       const keptKind = countKind;
       const vs = viewStart;
       const ve = viewEnd;
-      this.reset();
+      this.reset('superseded');
       total = keptTotal;
       countKind = keptKind;
       if (vs >= 0) this.request(vs, ve);
@@ -648,6 +719,7 @@ export function createRemote<TRow extends object>(
         }
       }
       supersede();
+      suppressCancel = true;
       markStale(0, Infinity);
       if (display === 'placeholders') drop(0, Infinity);
       for (const [s, e] of loaded) {
@@ -657,6 +729,7 @@ export function createRemote<TRow extends object>(
       viewStart = vs;
       viewEnd = ve;
       if (vs >= 0) this.request(vs, ve);
+      suppressCancel = false;
     },
     invalidate(start: number, end: number, display: RefreshDisplay): void {
       if (end <= start) return;
@@ -678,10 +751,10 @@ export function createRemote<TRow extends object>(
     loadedEnd: (): number => highest,
     loadState: (index: number): 'loading' | 'loaded' | 'error' =>
       cache.has(index) ? 'loaded' : failedIdx.has(index) ? 'error' : 'loading',
-    reset(): void {
+    reset(reason: CancelReason = 'manual'): void {
+      cancelActive(reason);
+      suppressCancel = false;
       generation++;
-      for (const controller of controllers) controller.abort();
-      controllers.clear();
       cache.clear();
       ids.clear();
       idAt.clear();

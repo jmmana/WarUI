@@ -8,6 +8,7 @@ import type {
   EndOfDataReached,
   BlockEvicted,
   RemoteRefreshed,
+  RequestCancelled,
 } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
@@ -48,6 +49,7 @@ export interface GridEventMap extends LifecycleEvents {
   endOfDataReached: EndOfDataReached;
   blockEvicted: BlockEvicted;
   remoteRefreshed: RemoteRefreshed;
+  requestCancelled: RequestCancelled;
 }
 
 export interface ListenerOptions {
