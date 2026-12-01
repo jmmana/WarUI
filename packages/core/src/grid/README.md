@@ -1020,6 +1020,18 @@ and bind its `grid` property to the grid API. The panel supports native
 column dragging as well as keyboard grouping and reordering. Subscribe
 to `groupingChanged` for the committed previous and current column lists.
 
+## Validating imported rows (GRID-A20-F19)
+
+`validateImport` maps and coerces CSV values, checks required fields, numeric
+ranges and uniqueness, then awaits custom validators with bounded concurrency.
+It returns a preview, the rows accepted by `onInvalid`, and
+`getImportReport()`. Pass `existingRows` to include them in uniqueness
+checks. `reject` is the default, `skip` accepts only valid rows, and
+`importWithErrors` accepts all rows. The caller commits the accepted rows.
+The report uses physical source lines even when a field contains line breaks.
+`importReportCsv` prefixes diagnostic text with an apostrophe to keep it
+inert in spreadsheet software.
+
 ## CSV import and column mapping (GRID-A20-F18)
 
 Call `importData(columns, { format: 'csv', file, mapping })` for headless
