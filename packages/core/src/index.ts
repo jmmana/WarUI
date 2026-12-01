@@ -766,6 +766,7 @@ export {
 export {
   createPagination,
   type PageChanged,
+  type PageSizeChanged,
   type PagerState,
   type Pagination,
   type PaginationOptions,

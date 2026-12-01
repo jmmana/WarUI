@@ -18,6 +18,20 @@ export interface PaginationOptions {
   /** Initial zero-based page index. Defaults to 0. */
   readonly pageIndex?: number;
   readonly onPageChange?: (event: PageChanged) => void;
+  /** Sizes offered by the selector. Defaults to 10, 25, 50, 100. Invalid entries are dropped with a warning. */
+  readonly paginationPageSizeOptions?: readonly number[];
+  /** Show the page size selector. Defaults to true. */
+  readonly paginationPageSizeSelector?: boolean;
+  /** Keep the first visible row in view when the size changes. Defaults to true. */
+  readonly preserveAnchorRow?: boolean;
+  readonly onPageSizeChange?: (event: PageSizeChanged) => void;
+  readonly onWarning?: (message: string) => void;
+}
+
+export interface PageSizeChanged {
+  readonly previousSize: number;
+  readonly pageSize: number;
+  readonly pageIndex: number;
 }
 
 export interface PagerState {
@@ -31,13 +45,26 @@ export interface PagerState {
   readonly canPrevious: boolean;
   readonly canNext: boolean;
   readonly canLast: boolean;
+  /** Sizes for the 'Rows per page' selector. */
+  readonly pageSizeOptions: readonly number[];
+  /** True when the selector should render (enabled, selector on, more than one option). */
+  readonly pageSizeSelectorVisible: boolean;
+  readonly pageSizeLabel: string;
 }
 
 export interface Pagination {
   isPaginationEnabled(): boolean;
   setPagination(enabled: boolean): void;
   getPageSize(): number;
+  /** Changes the size. With anchor preservation the page containing the first visible row is shown. */
   setPageSize(size: number): void;
+  getPageSizeOptions(): readonly number[];
+  setPageSizeOptions(options: readonly number[]): void;
+  isPageSizeSelectorVisible(): boolean;
+  setPageSizeSelector(show: boolean): void;
+  setPreserveAnchorRow(preserve: boolean): void;
+  /** Polite live-region text of the last size change. */
+  getPageSizeAnnouncement(): string;
   getPaginationPosition(): PaginationPosition;
   setPaginationPosition(position: PaginationPosition): void;
   /** Zero-based, clamped to the existing pages. */
@@ -89,6 +116,37 @@ export function createPagination<TRow extends object>(
   checkPosition(position);
   let disposed = false;
   let last: string | undefined;
+  let selector = options.paginationPageSizeSelector !== false;
+  let preserve = options.preserveAnchorRow !== false;
+  let announcement = '';
+  const warn = (message: string) => {
+    if (options.onWarning) options.onWarning(message);
+    else console.warn(message);
+  };
+  const normalizeOptions = (given: readonly number[] | undefined) => {
+    let list: number[] = [];
+    if (given !== undefined) {
+      if (!Array.isArray(given)) {
+        warn('paginationPageSizeOptions: expected an array, using defaults');
+      } else {
+        for (const v of given as readonly unknown[]) {
+          if (typeof v === 'number' && Number.isSafeInteger(v) && v > 0) {
+            if (!list.includes(v)) list.push(v);
+          } else
+            warn(
+              `paginationPageSizeOptions: ignored invalid option ${String(v)}`,
+            );
+        }
+      }
+    }
+    if (!list.length) list = [10, 25, 50, 100];
+    if (!list.includes(size)) {
+      list.push(size);
+      list.sort((a, b) => a - b);
+    }
+    return list;
+  };
+  let sizeOptions = normalizeOptions(options.paginationPageSizeOptions);
 
   const count = () => {
     const rows = api.getRowCount();
@@ -141,9 +199,36 @@ export function createPagination<TRow extends object>(
     getPageSize: () => size,
     setPageSize(v) {
       checkSize(v);
+      if (v === size) return;
+      const previousSize = size;
+      const anchor = clamp(index) * previousSize;
       size = v;
+      index = preserve ? Math.floor(anchor / v) : 0;
+      announcement = `Rows per page set to ${v}`;
       sync();
+      try {
+        options.onPageSizeChange?.({
+          previousSize,
+          pageSize: v,
+          pageIndex: clamp(index),
+        });
+      } catch (error) {
+        console.error(error);
+      }
     },
+    getPageSizeOptions: () => sizeOptions,
+    setPageSizeOptions(list) {
+      sizeOptions = normalizeOptions(list);
+    },
+    isPageSizeSelectorVisible: () =>
+      enabled && selector && sizeOptions.length > 1,
+    setPageSizeSelector(show) {
+      selector = show;
+    },
+    setPreserveAnchorRow(value) {
+      preserve = value;
+    },
+    getPageSizeAnnouncement: () => announcement,
     getPaginationPosition: () => position,
     setPaginationPosition(v) {
       checkPosition(v);
@@ -176,6 +261,9 @@ export function createPagination<TRow extends object>(
         canPrevious: pages > 0 && at > 0,
         canNext: pages > 0 && at < pages - 1,
         canLast: pages > 0 && at < pages - 1,
+        pageSizeOptions: sizeOptions,
+        pageSizeSelectorVisible: enabled && selector && sizeOptions.length > 1,
+        pageSizeLabel: 'Rows per page',
       };
     },
     dispose() {
