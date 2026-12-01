@@ -1612,6 +1612,7 @@ runtime and `setTreeData(false)` lists only root records, flat, with role
 all levels: a repeated id is skipped (first wins) and a circular reference is
 skipped, both reported by `getIssues()` and a development warning. Traversal is
 iterative, so very deep trees do not overflow the stack.
+
 ## Dependency graph and incremental recalculation (GRID-A13-F05)
 
 `createRecalcEngine({ formulas: { debugFlashRecalc, maxRangeCells },
@@ -1679,3 +1680,19 @@ grid `validationMessages` by rule key, then the default for the `locale`
 stored messages without re-running validators, and `getDirection()` returns
 `rtl` or `ltr` for rendering. Messages are plain text. Invalid rule
 configuration throws `GridConfigError`.
+
+## Cycle detection with error display (GRID-A13-F06)
+
+`createCycleEngine({ formulas: { cycleErrorValue } })` wraps the recalculation
+engine. Cycles are static: they come from the dependency graph, so a cycle that
+only appears in an `IF` branch or through range membership (`A5` is
+`=SUM(A1:A10)`) is found. Detection is an iterative Tarjan algorithm, so 100,000
+nodes cannot overflow the stack. Every cell in a cycle and every downstream
+dependent shows `#CYCLE!`.
+
+`findCycles()` returns one path per cyclic component, following precedents and
+ending at its start (`A1, C1, B1, A1`). `on('cycleDetected', fn)` receives
+`{ path, cells }` once per new cycle after each edit. `getDisplay` uses
+`cycleErrorValue` (default `#CYCLE!`), `getCellClass` gives
+`war-cell-error-cycle` and `getCellAria` gives `aria-invalid` and a description
+with the path. Cycles across sheets are out of scope (the engine has one sheet).

@@ -662,3 +662,11 @@ export {
   type RecalcValue,
   type RecalculatedEvent,
 } from './grid/formula-graph.js';
+export {
+  createCycleEngine,
+  findCyclesInGraph,
+  formatCyclePath,
+  type CycleDetected,
+  type CycleEngine,
+  type CycleEngineOptions,
+} from './grid/formula-cycles.js';
