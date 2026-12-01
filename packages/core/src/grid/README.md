@@ -1583,6 +1583,20 @@ focus target. `onFocusedCellChange({ previous, next })` fires once per change,
 including clicks routed through `focusCell`. Renderers expose `role="grid"`,
 `aria-rowindex` and `aria-colindex`, and draw a 3px outline on the focused cell.
 
+## Tree data from a flat parent-id source (GRID-A17-F02)
+
+`createTreeData({ treeDataMode: 'parentId', idField, parentIdField,
+rootParentValue, orphanHandling, onOrphanRows })` builds the hierarchy from a
+flat list. Defaults: `id`, `parentId`, root value `null` (null and undefined).
+Ids compare as strings, so `'5'` and `5` match. Input order does not matter,
+and children keep input order. Records whose parent equals `rootParentValue`
+are roots. Orphans are records that cannot reach a root: missing parent, own
+parent, or cycle members (the first one in input order is the orphan). With
+`asRoot` (default) an orphan becomes a root, `hide` omits it and its
+descendants, `error` omits them and keeps the issues. `onOrphanRows(ids)` and
+`getOrphanIds()` report them. The build is linear in the row count. Announce
+the orphan count in a polite live region.
+
 ## Tree data from nested children (GRID-A17-F01)
 
 `createTreeData({ rowData, treeData, treeDataMode: 'nested', childrenField,
