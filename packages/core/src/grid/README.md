@@ -190,6 +190,16 @@ filters and the current page. Columns with `exportable: false` are omitted.
 Headers use `exportHeader`, then the displayed `header`, then the column ID.
 Set `includeHeader: false` to skip the header row.
 
+### CSV export scope
+
+Set `scope` on `exportData` and call `getExportRowCount(scope)` to preview
+the number of data rows. `visible` is the default and covers the current
+page after grouping and flattening. `filtered` covers matching rows across
+pages and `all` covers every row in the local source. `selected` includes
+selected rows hidden by filters and follows the current sort. An empty
+selection emits `export:warning` with code `empty-selection` and exports
+only the header when headers are enabled.
+
 ## Data source boundary
 
 `api.setDataSource(source)` supplies rows through a `DataSource`. The core

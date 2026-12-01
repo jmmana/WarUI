@@ -58,7 +58,11 @@ export {
   type GridApi,
   type GridOptions,
 } from './grid/create-grid.js';
-export type { CsvExport, GridExportOptions } from './grid/csv-export.js';
+export type {
+  CsvExport,
+  GridExportOptions,
+  GridExportScope,
+} from './grid/csv-export.js';
 export {
   configSchemaVersion,
   createGridFromConfig,

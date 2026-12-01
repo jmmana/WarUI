@@ -8,6 +8,7 @@ import {
   downloadCsv,
   type CsvExport,
   type GridExportOptions,
+  type GridExportScope,
 } from './csv-export.js';
 import { isDevelopment } from '../listbox/dev.js';
 import {
@@ -33,6 +34,7 @@ import {
 } from './identity.js';
 import {
   createPipeline,
+  sortRows,
   type GridPipeline,
   type GridRowModel,
   type RowModelStage,
@@ -231,6 +233,7 @@ export interface GridApi<TRow extends object> {
   undo(this: void): void;
   getVisibleRows(): readonly TRow[];
   exportData(options: GridExportOptions): CsvExport;
+  getExportRowCount(scope?: GridExportScope): number;
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
@@ -831,6 +834,26 @@ export function createGrid<TRow extends object>(
     return groupReader.read(groupBy.length ? getRowModel().sort : [], groupBy);
   };
 
+  function getExportRows(scope: GridExportScope = 'visible'): readonly TRow[] {
+    const snapshot = active();
+    if (scope === 'visible') return getRowModel().visible;
+    if (scope === 'filtered') return getRowModel().sort;
+    const rows = snapshot.rows;
+    if (scope === 'all') {
+      return sortRows(rows, snapshot.query.sort, getCellValue, defaultNulls);
+    }
+    const selectedIds = new Set(snapshot.selection.rowIds);
+    const selectedRows = [...(identities.get(rows)?.values() ?? [])]
+      .filter(({ id }) => selectedIds.has(id))
+      .map(({ data }) => data);
+    return sortRows(
+      selectedRows,
+      snapshot.query.sort,
+      getCellValue,
+      defaultNulls,
+    );
+  }
+
   function frame(): RenderFrame {
     const snapshot = active();
     const model = getRowModel();
@@ -1049,8 +1072,13 @@ export function createGrid<TRow extends object>(
       capabilities.undo();
     },
     getVisibleRows: () => getRowModel().visible,
+    getExportRowCount: (scope) => getExportRows(scope).length,
     exportData(options) {
-      const file = createCsvExport(api, options);
+      const rows = getExportRows(options.scope);
+      const file = createCsvExport(api, rows, options);
+      if (options.scope === 'selected' && rows.length === 0) {
+        events.emit('export:warning', { code: 'empty-selection' });
+      }
       downloadCsv(file);
       return file;
     },

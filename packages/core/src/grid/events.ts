@@ -24,6 +24,7 @@ export interface GridEventMap extends LifecycleEvents {
     readonly previous: readonly string[];
     readonly groupBy: readonly string[];
   };
+  'export:warning': { readonly code: 'empty-selection' };
   'batch:committed': BatchInfo;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
