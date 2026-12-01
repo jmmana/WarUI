@@ -75,6 +75,7 @@ it('treats zero rows as a no-op', () => {
   expect(tx.applyTransaction({ add: [] })).toEqual({
     add: [],
     update: [],
+    remove: [],
     missing: [],
     rejected: [],
   });
