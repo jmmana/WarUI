@@ -179,6 +179,17 @@ replace or drop a command before it is stored. Row-replacement commands can
 contain application data. Logs and exports stay local. The logging code makes
 no network requests.
 
+## Basic CSV export (GRID-A20-F01)
+
+Call `grid.exportData({ format: 'csv', fileName: 'orders' })` to download
+`orders.csv` in the browser. The method also returns the file name and CSV
+text, including in Node or Web Workers. The default filename is `export.csv`.
+
+CSV uses the current grid column order and visible row order, including sorting,
+filters and the current page. Columns with `exportable: false` are omitted.
+Headers use `exportHeader`, then the displayed `header`, then the column ID.
+Set `includeHeader: false` to skip the header row.
+
 ## Data source boundary
 
 `api.setDataSource(source)` supplies rows through a `DataSource`. The core
