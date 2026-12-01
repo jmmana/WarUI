@@ -676,6 +676,7 @@ export function createGrid<TRow extends object>(
       ? createRemote<TRow>(options.remoteSource, {
           evicted: (payload) => events.emit('blockEvicted', payload),
           cancelled: (payload) => events.emit('requestCancelled', payload),
+          discarded: (payload) => events.emit('responseDiscarded', payload),
           cancelOutOfRange: options.cancelOutOfRangeRequests ?? true,
           ...(options.getRowId !== undefined && {
             getId: (row: TRow, position: number) => {

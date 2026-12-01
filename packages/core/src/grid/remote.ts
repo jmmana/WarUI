@@ -7,6 +7,10 @@ export interface WindowRequest {
   readonly endIndex: number;
   /** Aborted when the grid is reset or disposed. */
   readonly signal: AbortSignal;
+  /** Counter of the grid model (sort or filter). A response from an older model is never applied. */
+  readonly modelVersion: number;
+  /** Increases with every request. A lower sequence never overwrites a newer applied response. */
+  readonly sequence: number;
   /** Cursor returned as nextCursor by the previous block. Absent for the first block. */
   readonly cursor?: unknown;
 }
@@ -21,6 +25,8 @@ export interface WindowResult<TRow extends object> {
   readonly isLastBlock?: boolean;
   /** Cursor to pass in the request of the following block. */
   readonly nextCursor?: unknown;
+  /** Monotonic server data version. A response older than the cached data is discarded. */
+  readonly dataVersion?: number;
 }
 
 export type CountKind = 'exact' | 'estimate' | 'unknown';
@@ -51,6 +57,15 @@ export interface RequestCancelled {
   readonly startIndex: number;
   readonly endIndex: number;
   readonly reason: CancelReason;
+}
+
+export type DiscardReason = 'staleModel' | 'staleSequence' | 'staleData';
+
+export interface ResponseDiscarded {
+  readonly requestId: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+  readonly reason: DiscardReason;
 }
 
 /** `visible` refetches the viewport and marks the rest stale, `all` refetches every loaded block, `purge` clears the cache. */
@@ -230,6 +245,7 @@ export function createRemote<TRow extends object>(
     getId?: (row: TRow, index: number) => string | undefined;
     cancelled?: (payload: RequestCancelled) => void;
     cancelOutOfRange?: boolean;
+    discarded?: (payload: ResponseDiscarded) => void;
   },
 ) {
   const cache = new Map<number, TRow>();
@@ -288,6 +304,9 @@ export function createRemote<TRow extends object>(
   let countRequest = 0;
   let generation = 0;
   let nextId = 0;
+  let modelVersion = 0;
+  const appliedSeq = new Map<string, number>();
+  let appliedData: number | undefined;
   let pending = 0;
   const blockSize = hooks.blockSize;
   const blocksDone = new Set<number>();
@@ -397,9 +416,11 @@ export function createRemote<TRow extends object>(
   function load(start: number, end: number, cursor?: unknown): void {
     const block = blockSize === undefined ? undefined : start / blockSize;
     const gen = generation;
+    const model = modelVersion;
     const requestId = ++nextId;
     const controller = new AbortController();
     let done = false;
+    let cancelReason: CancelReason | undefined;
     const entry: Pending = {
       requestId,
       start,
@@ -408,6 +429,7 @@ export function createRemote<TRow extends object>(
       cancel(reason) {
         if (done) return;
         done = true;
+        cancelReason = reason;
         active.delete(entry);
         controller.abort();
         for (let i = start; i < end; i++) inflight.delete(i);
@@ -451,13 +473,49 @@ export function createRemote<TRow extends object>(
       hooks.failed({ requestId, startIndex: start, endIndex: end, error });
     };
     const succeed = (result: WindowResult<TRow>) => {
-      if (done) return;
+      if (done) {
+        if (cancelReason === 'modelChanged')
+          hooks.discarded?.({
+            requestId,
+            startIndex: start,
+            endIndex: end,
+            reason: 'staleModel',
+          });
+        return;
+      }
       try {
         if (!result || !Array.isArray(result.rows))
           throw new TypeError(
             'fetchWindow must resolve to an object with rows.',
           );
         if (!release()) return;
+        const discard = (reason: DiscardReason) =>
+          hooks.discarded?.({
+            requestId,
+            startIndex: start,
+            endIndex: end,
+            reason,
+          });
+        const key = `${model}:${start}`;
+        if (model !== modelVersion) {
+          discard('staleModel');
+          return;
+        }
+        if (requestId < (appliedSeq.get(key) ?? 0)) {
+          discard('staleSequence');
+          return;
+        }
+        const dataVersion = result.dataVersion;
+        if (
+          typeof dataVersion === 'number' &&
+          appliedData !== undefined &&
+          dataVersion < appliedData
+        ) {
+          discard('staleData');
+          return;
+        }
+        appliedSeq.set(key, requestId);
+        if (typeof dataVersion === 'number') appliedData = dataVersion;
         const requested = end - start;
         let rows = result.rows as readonly TRow[];
         if (rows.length > requested) {
@@ -558,6 +616,8 @@ export function createRemote<TRow extends object>(
           startIndex: start,
           endIndex: end,
           signal: controller.signal,
+          modelVersion: model,
+          sequence: requestId,
           ...(cursor !== undefined && { cursor }),
         }),
       );
@@ -613,6 +673,10 @@ export function createRemote<TRow extends object>(
 
   return {
     cancelAll(reason: CancelReason): void {
+      if (reason === 'modelChanged') {
+        modelVersion++;
+        appliedSeq.clear();
+      }
       cancelActive(reason);
       deferred = undefined;
       wanted = -1;
@@ -774,6 +838,8 @@ export function createRemote<TRow extends object>(
       highest = 0;
       deferred = undefined;
       access.clear();
+      appliedSeq.clear();
+      appliedData = undefined;
       staleRanges = [];
       modeKnown = false;
       viewStart = -1;

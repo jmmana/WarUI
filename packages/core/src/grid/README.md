@@ -1105,6 +1105,7 @@ recompute every value. A getter that throws is isolated: the value is
 `aria-invalid` and an accessible description on such cells. A Promise result is
 not supported and raises a development warning. A circular `getValue`
 reference is reported and resolves to `undefined`.
+
 ## Operator allowlist
 
 `createOperatorPolicy({ fields, typeOperatorDefaults, fieldOperators })` limits
@@ -1119,3 +1120,21 @@ uses the same rule. A disallowed leaf yields `OPERATOR_NOT_ALLOWED` at the node
 path (`filter.children[1].child.op`). `not` nodes are checked through their inner
 leaf. An empty set makes `isFilterable(field)` false. Operator menus should be
 listboxes that list only allowed operators and never show disabled ones.
+
+## Out-of-order response handling
+
+Each remote request carries `modelVersion` (it changes whenever the sort or
+text filter changes) and `sequence` (it grows with every request). A response
+is applied only if its model version is still current. A response from an older
+model is discarded even if the source ignores the abort signal, and a response
+with a lower sequence than one already applied for the same block and model is
+discarded as well. When the source sets `WindowResult.dataVersion`, a response
+older than the newest applied data version is discarded. Use monotonic
+versions: if a server version resets after a deploy, reset the grid with
+`resetRemote()`.
+
+`responseDiscarded` fires with `{ requestId, startIndex, endIndex, reason }`
+where `reason` is `staleModel`, `staleSequence` or `staleData`. Discarded
+responses should not be announced to assistive technology. Each grid keeps its
+own counters, so grids sharing a source are independent. The unprotected mode
+in the docs example is a teaching harness and is not a public option.

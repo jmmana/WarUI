@@ -143,6 +143,8 @@ export {
   type RemoteRefreshed,
   type CancelReason,
   type RequestCancelled,
+  type DiscardReason,
+  type ResponseDiscarded,
 } from './grid/remote.js';
 export type {
   GridEventMap,

@@ -382,7 +382,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
 import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
-import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed, RequestCancelled } from './remote.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed, RequestCancelled, ResponseDiscarded } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
 type LifecycleEvents = {
@@ -456,6 +456,7 @@ export interface GridEventMap extends LifecycleEvents {
     blockEvicted: BlockEvicted;
     remoteRefreshed: RemoteRefreshed;
     requestCancelled: RequestCancelled;
+    responseDiscarded: ResponseDiscarded;
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -702,6 +703,10 @@ export interface WindowRequest {
     readonly endIndex: number;
     /** Aborted when the grid is reset or disposed. */
     readonly signal: AbortSignal;
+    /** Counter of the grid model (sort or filter). A response from an older model is never applied. */
+    readonly modelVersion: number;
+    /** Increases with every request. A lower sequence never overwrites a newer applied response. */
+    readonly sequence: number;
     /** Cursor returned as nextCursor by the previous block. Absent for the first block. */
     readonly cursor?: unknown;
 }
@@ -715,6 +720,8 @@ export interface WindowResult<TRow extends object> {
     readonly isLastBlock?: boolean;
     /** Cursor to pass in the request of the following block. */
     readonly nextCursor?: unknown;
+    /** Monotonic server data version. A response older than the cached data is discarded. */
+    readonly dataVersion?: number;
 }
 export type CountKind = 'exact' | 'estimate' | 'unknown';
 export interface TotalCountChanged {
@@ -733,6 +740,13 @@ export interface RequestCancelled {
     readonly startIndex: number;
     readonly endIndex: number;
     readonly reason: CancelReason;
+}
+export type DiscardReason = 'staleModel' | 'staleSequence' | 'staleData';
+export interface ResponseDiscarded {
+    readonly requestId: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    readonly reason: DiscardReason;
 }
 /** \`visible\` refetches the viewport and marks the rest stale, \`all\` refetches every loaded block, \`purge\` clears the cache. */
 export type RefreshMode = 'visible' | 'all' | 'purge';
