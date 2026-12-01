@@ -33,7 +33,9 @@ test('finds an example and opens its deep link, live controls and sources', asyn
   await expect(
     page.getByRole('table', { name: 'war-fixture manifest' }),
   ).toContainText('war-change');
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations,
+  ).toEqual([]);
 });
 
 test('persists theme, density and direction through navigation', async ({

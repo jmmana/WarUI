@@ -25,6 +25,17 @@ export interface KanbanCard {
   readonly [field: string]: unknown;
 }
 
+export interface KanbanBoardContext {
+  readonly totals: {
+    readonly totalCards: number;
+    readonly perColumn: ReadonlyMap<string, number>;
+  };
+}
+
+type BoardTemplate = (
+  context: KanbanBoardContext,
+) => TemplateResult | HTMLElement | null;
+
 export type KanbanWidthMode = 'fixed' | 'fluid';
 
 const defaultWidth = 272;
@@ -59,6 +70,13 @@ export class WarKanban extends WarElement {
     columnMinWidth: { type: Number, attribute: 'column-min-width' },
     columnMaxWidth: { type: Number, attribute: 'column-max-width' },
     boardAlign: { attribute: 'board-align' },
+    headerTemplate: { attribute: false },
+    footerTemplate: { attribute: false },
+    showHeader: { type: Boolean, attribute: 'show-header' },
+    showFooter: { type: Boolean, attribute: 'show-footer' },
+    headerSticky: { type: Boolean, attribute: 'header-sticky' },
+    footerSticky: { type: Boolean, attribute: 'footer-sticky' },
+    announceFooter: { type: Boolean, attribute: 'announce-footer' },
   };
 
   static override styles: CSSResultGroup = [
@@ -66,6 +84,21 @@ export class WarKanban extends WarElement {
     css`
       :host {
         display: block;
+      }
+      .war-kanban-header.sticky,
+      .war-kanban-footer.sticky {
+        position: sticky;
+        z-index: 1;
+        background: var(
+          --war-kanban-sticky-background,
+          var(--war-color-surface, Canvas)
+        );
+      }
+      .war-kanban-header.sticky {
+        inset-block-start: 0;
+      }
+      .war-kanban-footer.sticky {
+        inset-block-end: 0;
       }
       .war-kanban {
         display: flex;
@@ -101,6 +134,13 @@ export class WarKanban extends WarElement {
   declare columnMinWidth: number | undefined;
   declare columnMaxWidth: number | undefined;
   declare boardAlign: 'start' | 'center' | 'end';
+  declare headerTemplate: BoardTemplate | undefined;
+  declare footerTemplate: BoardTemplate | undefined;
+  declare showHeader: boolean;
+  declare showFooter: boolean;
+  declare headerSticky: boolean;
+  declare footerSticky: boolean;
+  declare announceFooter: boolean;
   declare cardTemplate: ((card: KanbanCard) => TemplateResult) | undefined;
 
   constructor() {
@@ -112,6 +152,11 @@ export class WarKanban extends WarElement {
     this.columnWidth = defaultWidth;
     this.columnWidthMode = 'fixed';
     this.boardAlign = 'start';
+    this.showHeader = false;
+    this.showFooter = false;
+    this.headerSticky = false;
+    this.footerSticky = false;
+    this.announceFooter = false;
   }
 
   refresh(): void {
@@ -164,12 +209,22 @@ export class WarKanban extends WarElement {
         console.warn('WarKanban: card has no matching column', card.id);
     }
 
+    const perColumn = new Map<string, number>();
+    let totalCards = 0;
+    for (const [id, group] of columns) {
+      perColumn.set(id, group.cards.length);
+      totalCards += group.cards.length;
+    }
+    const context: KanbanBoardContext = { totals: { perColumn, totalCards } };
+    const header = this.showHeader ? this.headerTemplate?.(context) : null;
+    const footer = this.showFooter ? this.footerTemplate?.(context) : null;
     const fluid = this.columnWidthMode === 'fluid';
     const justifyContent =
       fluid && this.boardAlign !== 'start'
         ? `safe ${this.boardAlign}`
         : undefined;
     return html`
+      ${header == null ? null : html`<header class=${this.headerSticky ? 'war-kanban-header sticky' : 'war-kanban-header'} part="header">${header}</header>`}
       <div
         class="war-kanban"
         style=${styleMap({ justifyContent })}
@@ -233,6 +288,7 @@ export class WarKanban extends WarElement {
           },
         )}
       </div>
+      ${footer == null ? null : html`<footer class=${this.footerSticky ? 'war-kanban-footer sticky' : 'war-kanban-footer'} part="footer" aria-live=${this.announceFooter ? 'polite' : 'off'}>${footer}</footer>`}
     `;
   }
 }

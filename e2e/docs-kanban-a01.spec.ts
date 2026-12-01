@@ -29,7 +29,12 @@ test('renders grouped cards and supports live structure changes and column focus
   await page.getByRole('button', { name: 'Reset demo data' }).click();
   await expect(columns).toHaveCount(3);
   expect(
-    (await new AxeBuilder({ page }).include('war-kanban').analyze()).violations,
+    (
+      await new AxeBuilder({ page })
+        .setLegacyMode()
+        .include('war-kanban')
+        .analyze()
+    ).violations,
   ).toEqual([]);
 });
 
@@ -101,4 +106,57 @@ test('preserves fixed overrides while resizing the fluid columns', async ({
   await expect.poll(async () => (await done.boundingBox())?.width).toBe(320);
   await page.getByLabel('Ideas width or weight').fill('150');
   await expect.poll(async () => (await ideas.boundingBox())?.width).toBe(150);
+});
+
+test('shows the toolbar above the scroller and keeps it aligned horizontally', async ({
+  page,
+}) => {
+  await page.goto('/components/kanban/KANB-A01-F06/');
+  const board = page.getByRole('region', { name: 'Kanban board' });
+  const search = page.getByRole('searchbox', { name: 'Filter cards' });
+  const add = page.getByRole('button', { name: 'Add column' });
+  await search.focus();
+  await page.keyboard.press('Tab');
+  await expect(add).toBeFocused();
+  const before = await search.boundingBox();
+  await board.evaluate((element) => {
+    element.scrollLeft = 400;
+  });
+  expect((await search.boundingBox())?.x).toBe(before?.x);
+  await add.click();
+  await expect(board.getByRole('group', { name: 'Column 7' })).toBeVisible();
+  await page.getByLabel('Sticky header').check();
+  const header = page.locator('war-kanban').locator('header');
+  const stickyOffset = await header.evaluate((element) => {
+    const panel = element.getRootNode();
+    if (!(panel instanceof ShadowRoot) || !panel.host.parentElement)
+      return Infinity;
+    const viewport = panel.host.parentElement;
+    viewport.scrollTop = 30;
+    if (viewport.scrollTop === 0) return Infinity;
+    return (
+      element.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+    );
+  });
+  expect(Math.abs(stickyOffset)).toBeLessThan(1);
+  await page.getByLabel('Show board header').uncheck();
+  await expect(search).toHaveCount(0);
+});
+
+test('updates footer totals and opts in to announcements', async ({ page }) => {
+  await page.goto('/components/kanban/KANB-A01-F07/');
+  const footer = page.locator('war-kanban').locator('footer');
+  await expect(footer).toContainText('Total: 9 cards');
+  await page.getByRole('button', { name: 'Add a card' }).click();
+  await expect(footer).toContainText('Total: 10 cards');
+  await expect(footer).toHaveCSS('position', 'sticky');
+  const initial = await footer.boundingBox();
+  await page.locator('war-kanban').evaluate((element) => {
+    element.parentElement?.scrollTo(0, 30);
+  });
+  expect((await footer.boundingBox())?.y).toBe(initial?.y);
+  await page.getByLabel('Announce footer updates').check();
+  await expect(footer).toHaveAttribute('aria-live', 'polite');
+  await page.getByLabel('Show board footer').uncheck();
+  await expect(footer).toHaveCount(0);
 });

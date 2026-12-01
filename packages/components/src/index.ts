@@ -59,6 +59,7 @@ export {
 } from './calendar/war-calendar.js';
 export {
   WarKanban,
+  type KanbanBoardContext,
   type KanbanCard,
   type KanbanColumn,
   type KanbanWidthMode,

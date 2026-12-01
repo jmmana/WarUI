@@ -40,3 +40,10 @@ ${options}`;
     blazor: `// Run in a JavaScript module called through Blazor interop.\n${script}`,
   };
 }
+
+export function scrollPanel(target: HTMLElement): HTMLElement {
+  const panel = target.ownerDocument.createElement('div');
+  panel.style.cssText = 'max-block-size:12rem; overflow:auto;';
+  target.append(panel);
+  return panel;
+}
