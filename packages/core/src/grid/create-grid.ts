@@ -139,7 +139,12 @@ export interface ColumnDef<TRow extends object> {
   readonly valueGetter?: (row: TRow) => unknown;
   /** Whether a header click sorts this column. Falls back to `defaultColDef.sortable`, then false. */
   readonly sortable?: boolean;
+  /** Header-click cycle for this column. Overrides the grid-level `sortingOrder`. */
+  readonly sortingOrder?: readonly SortCycleStep[];
 }
+
+/** One step of a sort cycle: a direction, or `null` for unsorted. */
+export type SortCycleStep = 'asc' | 'desc' | null;
 
 /** Aria sort state of a column header. */
 export type AriaSortValue = 'ascending' | 'descending' | 'none';
@@ -154,6 +159,8 @@ export interface GridOptions<TRow extends object> {
   readonly batching?: GridBatching;
   /** Defaults merged into every column definition. */
   readonly defaultColDef?: { readonly sortable?: boolean };
+  /** Header-click cycle. Defaults to `['asc', 'desc', null]`. */
+  readonly sortingOrder?: readonly SortCycleStep[];
   /** Maximum number of sort keys. Defaults to 3. */
   readonly maxSortKeys?: number;
   /** Null placement for sort keys that do not set `nulls`. Defaults to 'backend-default'. */
@@ -287,6 +294,8 @@ export interface GridApi<TRow extends object> {
    * for a non-sortable column.
    */
   toggleSort(columnId: string): boolean;
+  /** The state the next header click will produce (`null` is unsorted). */
+  getNextSort(columnId: string): SortCycleStep;
   /** The `aria-sort` value for a column header. */
   getAriaSort(columnId: string): AriaSortValue;
   setSelection(rowIds: readonly string[]): void;
@@ -418,6 +427,27 @@ export function createGrid<TRow extends object>(
   )
     throw new GridConfigError('suppressFieldDotNotation', 'expected a boolean');
   const suppressDots = options.suppressFieldDotNotation === true;
+  const defaultCycle: readonly SortCycleStep[] = ['asc', 'desc', null];
+  const validCycle = (value: unknown, path: string): boolean => {
+    const ok =
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every((step) => step === 'asc' || step === 'desc' || step === null);
+    if (!ok && development)
+      warn(
+        `${path}: expected a non-empty array of "asc", "desc" or null; using the default cycle`,
+      );
+    return ok;
+  };
+  const globalCycle: readonly SortCycleStep[] =
+    options.sortingOrder !== undefined &&
+    validCycle(options.sortingOrder, 'sortingOrder')
+      ? options.sortingOrder
+      : defaultCycle;
+  const columnCycles = new Map<string, readonly SortCycleStep[]>();
+  const cyclePosition = new Map<string, number>();
+  const cycleFor = (columnId: string): readonly SortCycleStep[] =>
+    columnCycles.get(columnId) ?? globalCycle;
   const columns = freeze(
     options.columns.map((column, index) => {
       const path = `columns[${index}]`;
@@ -458,6 +488,14 @@ export function createGrid<TRow extends object>(
       }
       if (column.sortable !== undefined && typeof column.sortable !== 'boolean')
         throw new GridConfigError(`${path}.sortable`, 'expected a boolean');
+      if (column.sortingOrder !== undefined) {
+        columnCycles.set(
+          column.id,
+          validCycle(column.sortingOrder, `${path}.sortingOrder`)
+            ? column.sortingOrder
+            : globalCycle,
+        );
+      }
       const definition = freeze({ ...column });
       columnLookup.set(definition.id, definition);
       return definition;
@@ -1121,6 +1159,22 @@ export function createGrid<TRow extends object>(
   let managesLifecycle = false;
   let remoteFocus:
     { index: number; columnId: string; id: string | undefined } | undefined;
+  const nextStep = (
+    columnId: string,
+  ): { step: SortCycleStep; position: number } => {
+    const cycle = cycleFor(columnId);
+    const current = active().query.sort;
+    const only = current.length === 1 ? current[0] : undefined;
+    const state: SortCycleStep =
+      only?.columnId === columnId ? only.direction : null;
+    const known = cyclePosition.get(columnId);
+    const at =
+      known !== undefined && cycle[known] === state
+        ? known
+        : cycle.indexOf(state);
+    const position = (at + 1) % cycle.length;
+    return { step: cycle[position] ?? null, position };
+  };
   const api: GridApi<TRow> = {
     version: VERSION,
     getCapabilities() {
@@ -1429,19 +1483,15 @@ export function createGrid<TRow extends object>(
         throw new GridConfigError('sort', `unknown column "${columnId}"`);
       return column.sortable ?? options.defaultColDef?.sortable ?? false;
     },
+    getNextSort(columnId) {
+      api.isSortable(columnId);
+      return nextStep(columnId).step;
+    },
     toggleSort(columnId) {
       if (!api.isSortable(columnId)) return false;
-      const current = active().query.sort;
-      const only = current.length === 1 ? current[0] : undefined;
-      api.setSort([
-        {
-          columnId,
-          direction:
-            only?.columnId === columnId && only.direction === 'asc'
-              ? 'desc'
-              : 'asc',
-        },
-      ]);
+      const { step, position } = nextStep(columnId);
+      cyclePosition.set(columnId, position);
+      api.setSort(step === null ? [] : [{ columnId, direction: step }]);
       return true;
     },
     getAriaSort(columnId) {
