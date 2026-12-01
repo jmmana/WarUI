@@ -1469,3 +1469,25 @@ build markup yourself. A test renders a corpus of more than 100 payloads through
 the text, number and date column types, the default cell renderer and the
 generic cell writer. Do not use raw HTML bindings in framework templates for
 cell data.
+## Fill handle: copy fill (GRID-A12-F15)
+
+`createFillHandle(api, { fillHandle: { enabled, axis }, getRanges, setValue,
+getValue, isCellEditable, onFillStart, onFillEnd })` copies the selected values
+to neighbouring cells. It is off by default. The handle sits on the bottom-right
+cell of the selection (`getHandleCell()`) and is hidden (`isHandleVisible()`
+false) unless exactly one range is selected. Render it with `aria-hidden="true"`
+and size it with `--war-grid-fill-handle-size`. Keyboard users get fill commands
+instead.
+
+A renderer calls `start()` on pointer down, `move(cell)` while dragging and
+`end()` on release. `move` returns the preview outline. With axis `xy` the
+dominant direction (the larger distance in cells, ties go to rows) wins, and
+`x` or `y` allow only that direction. Dragging back into the source range gives
+no preview. A multi-cell source repeats as a pattern, and the preview is clamped
+to the last row and column.
+
+`end()` writes through `setValue` in one grid batch and returns `{ source,
+target, changes, skipped }`. Cells for which `isCellEditable` is false are
+skipped and listed in `skipped`. `undo()` reverts the last fill in one batch.
+Release the pointer from the document so a release outside the grid ends the
+drag, and call `cancel()` on Escape.
