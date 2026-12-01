@@ -101,7 +101,6 @@ export type {
   GridFormulaOptions,
 } from './grid/spreadsheet-formulas.js';
 
-
 export type { JsonDialect, JsonExportOptions } from './grid/json-export.js';
 export {
   configSchemaVersion,
@@ -214,7 +213,6 @@ export {
   type GridSanitizationResult,
   type GridSanitizerConfig,
 } from './grid/trusted-cell-html.js';
-
 
 export {
   attachGridTooltip,
@@ -722,3 +720,11 @@ export {
   type ShowErrorOn,
   type ValidationIndicatorStyle,
 } from './grid/error-indicators.js';
+export {
+  createRowDetail,
+  type DetailToggle,
+  type RowDetail,
+  type RowDetailOptions,
+  type RowDetailProps,
+  type RowDetailRenderer,
+} from './grid/row-detail.js';

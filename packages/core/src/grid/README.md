@@ -1835,3 +1835,26 @@ until focus moves or the cell is validated again. Several errors give a
 `--war-grid-invalid-color` (default `#b00020`, over 3:1 on white) and use
 system colors under `forced-colors: active`. Renderers should place the popover
 with flip and shift so it never covers the focused cell, and cap its width.
+
+## Expandable row detail template (GRID-A17-F11)
+
+`createRowDetail(api, { detailRowRenderer, detailRowTemplate,
+isRowDetailExpandable, expandDetailOnRowClick, singleDetailExpanded,
+keepDetailAlive, rowLabel, onDetailToggle })` adds a full-width detail per row.
+The renderer receives `{ row, rowId, api, container }` and may return
+`{ destroy }`. `detailRowTemplate(row)` returns literal text, written with
+`textContent`. The renderer wins when both are set.
+
+`expandDetail`, `collapseDetail` and `toggleDetail` take a row ID and return
+true when the state changed. An unknown row throws `GridConfigError`. With
+`singleDetailExpanded` an expansion closes the others. A row for which
+`isRowDetailExpandable` returns false never opens. `onDetailToggle` receives
+`{ rowId, expanded }`. `getDetailElement(rowId)` creates the `role="region"`
+element lazily, labelled "<row label> details". It is destroyed on collapse
+unless `keepDetailAlive` is true. Removing a row closes its detail.
+
+`handleRowClick(rowId, target, rowElement)` toggles when
+`expandDetailOnRowClick` is on and ignores links, buttons, inputs and clicks
+inside the detail. Renderers draw the detail as one cell spanning every column,
+pinned regions included, so horizontal scrolling keeps it aligned. Toggle
+buttons use `getToggleAria` for `aria-expanded` and `aria-controls`.
