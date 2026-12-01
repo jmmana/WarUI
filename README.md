@@ -12,7 +12,7 @@
 **137 components · 12 families · React · Angular · Blazor · JavaScript · TypeScript**<br>
 **One live, interactive example for every single feature.**
 
-[Why WarUI](#-why-warui) · [WarGrid](#-wargrid--the-flagship) · [Components](#-137-components-12-families) · [Live demos](https://jmmana.github.io/warui/) · [Roadmap](#-roadmap) · [Contribute](#-shape-it-with-us)
+[Why WarUI](#-why-warui) · [WarGrid](#-wargrid--the-flagship) · [Components](#-137-components-12-families) · [Website](https://warui.warlockcode.com/) · [Live demos](https://jmmana.github.io/warui/) · [Roadmap](#-roadmap) · [Contribute](#-shape-it-with-us)
 
 </div>
 
@@ -20,7 +20,7 @@
 
 > [!IMPORTANT]
 > **WarUI is being built in public.** The foundations are done (monorepo, Lit 3 core, themes, CI, docs portal) and components are landing every day, **but nothing is published to npm or NuGet yet.**
-> 👉 **[See the live examples](https://jmmana.github.io/warui/)** — they are the real components, built from `main`.
+> 🌐 **[warui.warlockcode.com](https://warui.warlockcode.com/)** · 👉 **[See the live examples](https://jmmana.github.io/warui/)** — they are the real components, built from `main`.
 > Everything not listed in the live portal is still a plan. **Best moment to join:** the API and the feature list are still open to your input.
 
 ---
