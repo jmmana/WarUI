@@ -1319,6 +1319,7 @@ renderers. Set `aria-multiselectable` from `getAriaMultiselectable()` and
 `aria-selected` from `getAriaSelected(key)`. Renderers should suppress text
 selection on a modifier mousedown and expose the count in a polite status
 region.
+
 ## Transaction: remove rows (GRID-A03-F18)
 
 `applyTransaction({ remove })` on `createRowTransactions` deletes rows matched
@@ -1362,3 +1363,26 @@ Non-selectable rows inside a range stay unselected. Switching to mode `none`
 clears the anchor. Renderers pass `shiftKey` in the click modifiers, announce
 the resulting count in a polite status region, and prevent text selection on
 Shift mousedown.
+## Keyboard range selection (GRID-A12-F02)
+
+`createKeyboardRangeSelection(api, { rangeSelection: { keyboard }, keymap:
+{ extendSelection }, platform, pageSize, isColumnHidden, isCellEmpty,
+isEditing, onRangeChange, onAnnounce })` extends a range from an anchor cell.
+Call `setActiveCell(cell)` to set the anchor, then forward `keydown` events to
+`handleKey(event)`. It returns true when the key was used, so call
+`preventDefault`. `getActiveCell()` is the fixed anchor and
+`getSelectedRanges()` the normalized range.
+
+Defaults: Shift+Arrow moves the moving edge one cell (and shrinks back past the
+anchor). Shift+Ctrl/Cmd+Arrow jumps to the last non-empty cell before a gap, or
+if the next cell is empty to the next non-empty cell, or the boundary.
+Shift+Home/End go to the first/last visible column, Shift+PageUp/PageDown move
+one page. Ctrl/Cmd+A (or Shift+Ctrl/Cmd+A) selects all and Escape collapses to
+the active cell. `Mod` is Cmd on macOS, where Ctrl+arrows are not handled.
+Hidden columns are skipped, and nothing is handled while `isEditing()` is true
+or at a boundary (the range just stays).
+
+Remap an action with `keymap.extendSelection`, for example `{ jumpDown:
+['Shift+Mod+J'] }`, which replaces that action's defaults. `getShortcuts()`
+lists actions for a help dialog. `onAnnounce` receives a debounced polite
+message such as "B2 to B40, 39 rows selected".

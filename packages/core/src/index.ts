@@ -496,6 +496,17 @@ export {
 export type { GridAggregator } from './grid/aggregation.js';
 
 export {
+  createKeyboardRangeSelection,
+  rangeKeyActions,
+  type KeyboardRangeOptions,
+  type KeyboardRangeSelection,
+  type RangeKeyAction,
+  type RangeKeyEvent,
+  type RangeKeymap,
+  type RangeShortcut,
+} from './grid/keyboard-range.js';
+
+export {
   coerceValue,
   datetimeTz,
   decimal,
