@@ -1153,6 +1153,22 @@ recompute every value. A getter that throws is isolated: the value is
 not supported and raises a development warning. A circular `getValue`
 reference is reported and resolves to `undefined`.
 
+## Transaction: add rows (GRID-A03-F16)
+
+`createRowTransactions(api, { getRowId, onRowsAdded })` returns an
+`applyTransaction({ add, addIndex })` that inserts rows without rebinding the
+dataset by hand. `addIndex` is a source position. An omitted or oversized
+value appends and a negative value clamps to 0. With an active sort or filter
+the model still orders the new rows. Existing rows keep their ids, so
+selection, focus and scroll are unchanged.
+
+The result is `{ add, rejected }`. `add` lists the created `RowNode`s in input
+order. A row whose id exists already, or repeats in the add list, is rejected
+and reported in `rejected` (`id`, `inputIndex`, `reason`) while the other rows
+are still added. Adding zero rows does nothing. Renderers should key rows by
+id, update `aria-rowcount` and may announce "N rows added" politely
+(`onRowsAdded`).
+
 ## Operator allowlist
 
 `createOperatorPolicy({ fields, typeOperatorDefaults, fieldOperators })` limits
