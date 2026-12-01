@@ -363,3 +363,5 @@ export {
   type TypedColumnDef,
   type ValueGetterParams,
 } from './grid/column-defs.js';
+
+export type { GridGroupingOptions, GridRowGroup } from './grid/grouping.js';
