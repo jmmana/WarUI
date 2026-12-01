@@ -1675,6 +1675,7 @@ exposed as the `onSeriesDetected` callback (one call per column or row lane) and
 such as "Filled 12 cells, monthly date series". `setSeriesDetection`,
 `setDetectors` and `setLocale` change the options at runtime. Ctrl-held
 incrementing of a single cell belongs to GRID-A12-F17.
+
 ## Built-in declarative rules (GRID-A15-F02)
 
 `createCellValidation` accepts `columns[].rules`, a list of plain objects built
@@ -1739,3 +1740,25 @@ is thrown. `beforeToggle` lets a host commit or cancel an open editor first.
 `getAnnouncement()` returns text such as "Pivot mode on, 6 summary rows" for a
 polite live region. Render the toggle as a `role="switch"` with `aria-checked`
 and keep focus on it.
+## Accessible error indicators (GRID-A15-F03)
+
+`createErrorIndicators(validation, { validationIndicator, errorTemplate,
+showErrorOn, onChange })` derives the visual state of invalid cells from a
+`createCellValidation` controller. `getIndicator(rowId, field)` returns
+`invalid`, `className` (`war-cell--invalid`), `border`, `icon`, `corner`,
+`describedBy`, `tooltipId`, `message`, `messages`, `visible` and
+`announcement` ("Invalid: Price must be greater than 0"). The style is
+`border`, `icon`, `corner` or `all` (default), so the cue never relies on color.
+Render the icon with `aria-hidden="true"`. `cellClassRules.invalid` mirrors
+`isInvalid`.
+
+The popover is a `role="tooltip"` element. `showErrorOn` is `focus` (default),
+`hover` or `always`. Link it with `aria-describedby` only while
+`describedBy` is set, and do not use a live region. Forward focus and pointer
+changes to `setFocusedCell` and `setHoveredCell`. Escape calls `dismiss()`,
+which hides the popover and leaves focus alone. The popover stays hidden
+until focus moves or the cell is validated again. Several errors give a
+`messages` list, and `errorTemplate` replaces the text. Style with
+`--war-grid-invalid-color` (default `#b00020`, over 3:1 on white) and use
+system colors under `forced-colors: active`. Renderers should place the popover
+with flip and shift so it never covers the focused cell, and cap its width.
