@@ -236,3 +236,43 @@ export {
   type LayoutChangeReason,
   type LayoutWarning,
 } from './dock/layout.js';
+export {
+  createMissingContentHandler,
+  defaultPlaceholder,
+  type DockPlaceholderAction,
+  type DockPlaceholderRenderer,
+  type DockPlaceholderView,
+  type MissingContentEvent,
+  type MissingContentHandler,
+  type MissingContentLoad,
+  type MissingContentOptions,
+  type MissingContentPolicy,
+  type MissingOutcome,
+  type MissingPane,
+} from './dock/missing-content.js';
+export {
+  createPaneStateStore,
+  DEFAULT_MAX_PANE_STATE_BYTES,
+  isSerializableState,
+  type PaneStateDiagnostic,
+  type PaneStateDiagnosticCode,
+  type PaneStateOptions,
+  type PaneStateSaveOptions,
+  type PaneStateSaveResult,
+  type PaneStateStore,
+} from './dock/pane-state.js';
+export {
+  captureViewport,
+  CASCADE_OFFSET,
+  DEFAULT_MIN_VISIBLE_PX,
+  getSavedViewport,
+  isTitleBarVisible,
+  reconcileFloatingBounds,
+  type BoundsAdjustment,
+  type BoundsReconcileOptions,
+  type BoundsReconcileResult,
+  type BoundsStrategy,
+  type DockViewport,
+  type FloatingBounds,
+  type FloatingWindowBounds,
+} from './dock/floating-bounds.js';
