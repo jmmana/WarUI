@@ -1,5 +1,13 @@
 export { VERSION } from './version.js';
 export {
+  createColumnFilters,
+  type ColumnFilterDef,
+  type ColumnFilterOptions,
+  type ColumnFilters,
+  type FilterChanged,
+  type FilterRowCell,
+} from './grid/column-filters.js';
+export {
   createOverlay,
   type GridOverlay,
   type LoadingOverlayMode,

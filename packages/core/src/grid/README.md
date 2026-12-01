@@ -718,3 +718,23 @@ and/or group has two or more children. Double negation is preserved unless
 tests one row. Deleting the last child of a group leaves an empty group, which
 normalizes away. A visual builder should use `role="tree"` with nested
 `role="group"`, arrow-key navigation, Enter to edit and Delete with an undo.
+## Column filtering with a filter row
+
+`createColumnFilters(api, { enableFiltering, showFilterRow, columnDefs,
+onFilterChanged })` adds opt-in per-column text filtering. Filtering is off by
+default. `columnDefs[].filterable` (default true) leaves a column out, and
+`columnDefs[].headerName` names its input `<header> filter`. Each filter is a
+typed `contains` leaf (see typed comparison filter nodes) and columns combine
+with AND. The controller replaces any `filter` or `filterText` on the pipeline
+and keeps grouping and paging.
+
+`getFilterRow()` returns one cell per column (empty and inert when not
+filterable, and an empty list while filtering is off or the row is hidden).
+`setFilter(columnId, text)` commits text and an empty string clears it.
+`onFilterChanged({ filters, displayedRowCount })` fires once per committed
+change. `getDisplayedRowCount()` equals `api.getRowCount()` and
+`getResultAnnouncement()` gives polite live-region text such as "3 of 200
+rows". Turning filtering off restores all rows but keeps the typed text, and
+hiding a column keeps its filter applied. Empty data or no match is reported by
+`createOverlay`, never as an error. Renderers put inputs in a `role="row"` of
+the header and announce the count in a `role="status"` region.
