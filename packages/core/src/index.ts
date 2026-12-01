@@ -388,6 +388,18 @@ export {
   type CsvParseOptions,
   type ParsedCsv,
 } from './grid/csv-import.js';
+export {
+  importReportCsv,
+  validateImport,
+  type ImportIssue,
+  type ImportReport,
+  type ImportRow,
+  type ImportValidationOptions,
+  type ImportValue,
+  type InvalidImportPolicy,
+  type ValidatedImportColumn,
+} from './grid/import-validation.js';
+
 export { openImportDialog } from './grid/import-dialog.js';
 
 export {

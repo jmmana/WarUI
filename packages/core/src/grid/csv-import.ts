@@ -13,9 +13,13 @@ export interface ParsedCsv {
   readonly rows: readonly (readonly string[])[];
   readonly delimiter: CsvDelimiter;
   readonly raggedRows: readonly number[];
+  readonly sourceLines: readonly number[];
 }
 
-function parseRecords(source: string, delimiter: CsvDelimiter): string[][] {
+function parseRecords(source: string, delimiter: CsvDelimiter) {
+  const lines: number[] = [];
+  let line = 1;
+  let recordLine = 1;
   const records: string[][] = [];
   let record: string[] = [];
   let field = '';
@@ -29,6 +33,11 @@ function parseRecords(source: string, delimiter: CsvDelimiter): string[][] {
 
   for (let index = 0; index < source.length; index++) {
     const character = source.charAt(index);
+    if (
+      character === '\n' ||
+      (character === '\r' && source.charAt(index + 1) !== '\n')
+    )
+      line++;
     if (state === 'quoted') {
       if (character !== '"') field += character;
       else if (source.charAt(index + 1) === '"') {
@@ -41,9 +50,14 @@ function parseRecords(source: string, delimiter: CsvDelimiter): string[][] {
     if (character === delimiter) {
       finishField();
     } else if (character === '\r' || character === '\n') {
-      if (character === '\r' && source.charAt(index + 1) === '\n') index++;
+      if (character === '\r' && source.charAt(index + 1) === '\n') {
+        line++;
+        index++;
+      }
       finishField();
       records.push(record);
+      lines.push(recordLine);
+      recordLine = line;
       record = [];
     } else if (character === '"' && state === 'start') {
       state = 'quoted';
@@ -62,27 +76,36 @@ function parseRecords(source: string, delimiter: CsvDelimiter): string[][] {
   if (state !== 'start' || record.length > 0) {
     finishField();
     records.push(record);
+    lines.push(recordLine);
   }
-  return records;
+  return { records, lines };
 }
 
 function detectRecords(source: string): {
   delimiter: CsvDelimiter;
   records: string[][];
+  lines: number[];
 } {
   let best:
-    { delimiter: CsvDelimiter; records: string[][]; score: number } | undefined;
+    | {
+        delimiter: CsvDelimiter;
+        records: string[][];
+        lines: number[];
+        score: number;
+      }
+    | undefined;
   let lastError: unknown;
   for (const delimiter of delimiters) {
     try {
-      const records = parseRecords(source, delimiter);
+      const { records, lines } = parseRecords(source, delimiter);
       const width = records[0]?.length ?? 0;
       const sample = records.slice(0, 20);
       const consistent = sample.filter(
         (record) => record.length === width,
       ).length;
       const score = width > 1 ? consistent / sample.length : 0;
-      if (!best || score > best.score) best = { delimiter, records, score };
+      if (!best || score > best.score)
+        best = { delimiter, records, lines, score };
     } catch (error) {
       lastError = error;
     }
@@ -101,9 +124,9 @@ export function parseCsv(
       : new TextDecoder(options.encoding).decode(file)
   ).replace(/^\uFEFF/u, '');
   const explicit = options.delimiter;
-  const { delimiter, records } =
+  const { delimiter, records, lines } =
     explicit && explicit !== 'auto'
-      ? { delimiter: explicit, records: parseRecords(source, explicit) }
+      ? { delimiter: explicit, ...parseRecords(source, explicit) }
       : detectRecords(source);
   const hasHeader = options.hasHeader !== false;
   const first = records[0] ?? [];
@@ -114,7 +137,13 @@ export function parseCsv(
   const raggedRows = rows.flatMap((row, index) =>
     row.length === headers.length ? [] : [index + (hasHeader ? 2 : 1)],
   );
-  return { headers, rows, delimiter, raggedRows };
+  return {
+    headers,
+    rows,
+    delimiter,
+    raggedRows,
+    sourceLines: hasHeader ? lines.slice(1) : lines,
+  };
 }
 
 export interface CsvImportColumn {

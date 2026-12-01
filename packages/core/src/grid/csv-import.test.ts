@@ -10,6 +10,7 @@ it.each([',', ';', '\t', '|'] as const)(
       headers: ['Name', 'Notes'],
       rows: [['Ada', 'Japan,\r\n"Tokyo"'], ['Lin']],
       raggedRows: [3],
+      sourceLines: [2, 4],
     });
   },
 );
@@ -26,6 +27,7 @@ it('decodes bytes in the requested encoding and assigns names to headerless colu
     headers: ['Column 1', 'Column 2'],
     rows: [['é', '1']],
     raggedRows: [],
+    sourceLines: [1],
   });
 });
 
