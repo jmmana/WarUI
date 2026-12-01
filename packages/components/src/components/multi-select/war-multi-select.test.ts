@@ -310,3 +310,49 @@ describe('war-multi-select select all', () => {
     expect(el.selectedValues).toHaveLength(2);
   });
 });
+
+describe('war-multi-select allow-create', () => {
+  it('creates a value from typed text with Enter', async () => {
+    const created = vi.fn();
+    const el = await create((e) => {
+      e.allowCreate = true;
+    });
+    el.addEventListener('war-create', created);
+    await type(el, 'Norway');
+    await press(el, 'Enter');
+    expect(el.selectedValues).toEqual(['Norway']);
+    expect(chips(el)).toEqual(['Norway']);
+    expect(input(el).value).toBe('');
+    expect(created).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates with a comma and ignores duplicates', async () => {
+    const el = await create((e) => {
+      e.allowCreate = true;
+    });
+    await type(el, 'Norway');
+    await press(el, ',');
+    await type(el, 'Norway');
+    await press(el, ',');
+    expect(el.selectedValues).toEqual(['Norway']);
+  });
+
+  it('reuses an existing option with the same label', async () => {
+    const created = vi.fn();
+    const el = await create((e) => {
+      e.allowCreate = true;
+    });
+    el.addEventListener('war-create', created);
+    await type(el, 'chile');
+    await press(el, 'Enter');
+    expect(el.selectedValues).toEqual(['Chile']);
+    expect(created).not.toHaveBeenCalled();
+  });
+
+  it('does nothing without allow-create', async () => {
+    const el = await create();
+    await type(el, 'Norway');
+    await press(el, 'Enter');
+    expect(el.selectedValues).toEqual([]);
+  });
+});
