@@ -1,5 +1,6 @@
 feature_id,vendor,status,edition,source_url,checked_on,note
 GRID-A10-F01,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/floating-filters/,2026-12-01,floatingFilter adds an editable filter row under the column headers
+GRID-A10-F01,Angular UI-Grid,yes,free,http://ui-grid.info/docs/#!/tutorial/103_filtering,2026-12-01,enableFiltering adds filter boxes to each column header; per-column opt-out
 GRID-A10-F01,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Grid/feature/FilterBar,2026-12-01,FilterBar feature puts filter fields in column headers; Community tier
 GRID-A10-F01,DHTMLX Grid,yes,free,https://docs.dhtmlx.com/suite/grid/configuration/#headerfooter-filters,2026-12-01,"inputFilter, selectFilter, comboFilter in header rows; dateFilter is PRO"
 GRID-A10-F01,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/Guide/UI_Components/DataGrid/Filtering_and_Searching/#Filter_Row,2026-12-01,filterRow.visible shows editors under headers with a per-cell operation chooser
@@ -19,6 +20,7 @@ GRID-A10-F01,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com
 GRID-A10-F01,Vaadin Grid,yes,free,https://vaadin.com/docs/latest/components/grid#filtering,2026-12-01,Filter components in a header row; vaadin-grid-filter-column adds a text filter per column
 GRID-A10-F01,react-data-grid (Adazzle),partial,free,https://comcast.github.io/react-data-grid/HeaderFilters,2026-12-01,Demo puts custom inputs in header cells via renderHeaderCell; app filters rows itself
 GRID-A10-F02,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-text/#text-filter-options,2026-12-01,"contains, notContains, equals, notEqual, startsWith, endsWith built in"
+GRID-A10-F02,Angular UI-Grid,yes,free,http://ui-grid.info/docs/#!/api/ui.grid.service:uiGridConstants,2026-12-01,"STARTS_WITH, ENDS_WITH, EXACT, CONTAINS, NOT_EQUAL conditions; no notContains"
 GRID-A10-F02,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/util/CollectionFilter#typedef-CollectionCompareOperator,2026-12-01,"includes, doesNotInclude, =, !=, startsWith, endsWith operators"
 GRID-A10-F02,DHTMLX Grid,partial,free,https://docs.dhtmlx.com/suite/grid/configuration/#headerfooter-filters,2026-12-01,inputFilter text match and selectFilter equality; no operator choice; others via customFilter
 GRID-A10-F02,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#filterOperations,2026-12-01,"String operations: contains, notcontains, startswith, endswith, =, <>"
@@ -38,6 +40,7 @@ GRID-A10-F02,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com
 GRID-A10-F02,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/components/grid#filtering,2026-12-01,Built-in column filter is case-insensitive contains only; other operators need custom predicates
 GRID-A10-F02,react-data-grid (Adazzle),partial,free,https://comcast.github.io/react-data-grid/HeaderFilters,2026-12-01,Demo app code uses includes and startsWith only; no built-in text operators
 GRID-A10-F03,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-number/,2026-12-01,"equals, notEqual, lt, lte, gt, gte, inRange (Between) with inRangeInclusive"
+GRID-A10-F03,Angular UI-Grid,yes,free,http://ui-grid.info/docs/#!/tutorial/103_filtering,2026-12-01,"GREATER_THAN(_OR_EQUAL), LESS_THAN(_OR_EQUAL), EXACT, NOT_EQUAL; ranges via two filters"
 GRID-A10-F03,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/util/CollectionFilter#typedef-CollectionCompareOperator,2026-12-01,"=, !=, >, >=, <, <=, between, notBetween operators"
 GRID-A10-F03,DHTMLX Grid,partial,free,https://docs.dhtmlx.com/suite/grid/usage/#filtering-data,2026-12-01,No numeric operators in header filters; comparisons only via data.filter function or customFilter
 GRID-A10-F03,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#filterOperations,2026-12-01,"Number operations: =, <>, <, >, <=, >=, between (inclusive)"
@@ -57,6 +60,7 @@ GRID-A10-F03,Telerik KendoReact / Kendo UI Grid,partial,free,https://www.telerik
 GRID-A10-F03,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-in-memory-data,2026-12-01,"No number filter UI; comparisons only via custom predicates, e.g. setFilter(p -> p.getAge() < 20)"
 GRID-A10-F03,react-data-grid (Adazzle),partial,free,https://comcast.github.io/react-data-grid/HeaderFilters,2026-12-01,Demo app code applies a single >= number check; no built-in number filter
 GRID-A10-F04,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-date/,2026-12-01,"equals, notEqual, before, after, inRange; min/max valid dates"
+GRID-A10-F04,Angular UI-Grid,partial,free,http://ui-grid.info/docs/#!/tutorial/103_filtering,2026-12-01,Date columns accept comparison conditions as text; no date picker built in
 GRID-A10-F04,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/util/CollectionFilter#typedef-CollectionCompareOperator,2026-12-01,"Date =, <, >, between plus relative-date operators"
 GRID-A10-F04,DHTMLX Grid,partial,paid,https://docs.dhtmlx.com/suite/grid/configuration/#the-list-of-configuration-properties-for-datefilter,2026-12-01,PRO dateFilter: single date or inclusive range; no before/after operators
 GRID-A10-F04,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#filterOperations,2026-12-01,"Date operations: =, <>, <, >, <=, >=, between"
@@ -76,6 +80,7 @@ GRID-A10-F04,Telerik KendoReact / Kendo UI Grid,partial,free,https://www.telerik
 GRID-A10-F04,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs; no date filter UI or operators
 GRID-A10-F04,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no date filter
 GRID-A10-F05,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-number/,2026-12-01,blank/notBlank in text/number/date filters; Set Filter handles missing values (Enterprise)
+GRID-A10-F05,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F05,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/util/CollectionFilter#typedef-CollectionCompareOperator,2026-12-01,empty and notEmpty operators; in Filter menus for all column types
 GRID-A10-F05,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/configuration/#headerfooter-filters,2026-12-01,No blank/not-blank operators; absent from filtering docs
 GRID-A10-F05,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#filterOperations,2026-12-01,Filter builder offers isblank/isnotblank; header filter lists (Blanks) for null or empty
@@ -95,6 +100,7 @@ GRID-A10-F05,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com
 GRID-A10-F05,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F05,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no blank/notBlank operators
 GRID-A10-F06,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/floating-filters/,2026-12-01,Provided floating filters for text/number/date (editable) and set (read-only)
+GRID-A10-F06,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F06,Bryntum Grid,no,n/a,https://bryntum.com/products/grid/docs/api/Grid/feature/Filter,2026-12-01,No floating filter summaries; absent from filtering docs
 GRID-A10-F06,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/configuration/#headerfooter-filters,2026-12-01,No floating filter summaries; absent from filtering docs
 GRID-A10-F06,DevExpress DevExtreme DataGrid,partial,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/#filterSyncEnabled,2026-12-01,"Filter row, header filter and filter builder stay synchronized; no dedicated floating-filter summaries"
@@ -114,6 +120,7 @@ GRID-A10-F06,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,"Absent from 
 GRID-A10-F06,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs; header filter is the editor itself
 GRID-A10-F06,react-data-grid (Adazzle),partial,free,https://comcast.github.io/react-data-grid/HeaderFilters,2026-12-01,Toggleable filter inputs inside header cells built in demo code; no floating filter component
 GRID-A10-F07,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-text/,2026-12-01,debounceMs param; defaults 500ms text/number and 0ms date/set
+GRID-A10-F07,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs; no filter debounce option
 GRID-A10-F07,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Grid/feature/FilterBar#config-keyStrokeFilterDelay,2026-12-01,keyStrokeFilterDelay; 0 means filter only on Enter
 GRID-A10-F07,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/configuration/#headerfooter-filters,2026-12-01,No filter debounce option; absent from filtering docs
 GRID-A10-F07,DevExpress DevExtreme DataGrid,partial,conditional,https://js.devexpress.com/jQuery/Documentation/Guide/UI_Components/DataGrid/Filtering_and_Searching/#Filter_Row,2026-12-01,Filter row applies after a built-in delay or onClick; only header filter search timeout configurable
@@ -133,6 +140,7 @@ GRID-A10-F07,Telerik KendoReact / Kendo UI Grid,partial,paid,https://www.telerik
 GRID-A10-F07,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-with-lazy-data-binding,2026-12-01,Via TextField ValueChangeMode.LAZY on app-built filter fields; not a grid setting
 GRID-A10-F07,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no debounce option
 GRID-A10-F08,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-conditions/,2026-12-01,"maxNumConditions (default 2), AND/OR join; one shared join operator"
+GRID-A10-F08,Angular UI-Grid,partial,free,http://ui-grid.info/docs/#!/api/ui.grid.class:GridOptions.columnDef,2026-12-01,filters array gives several inputs per column combined with AND only
 GRID-A10-F08,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/util/CollectionFilter,2026-12-01,API nests and/or children; header popup (Core tier) lists multiple ANDed conditions
 GRID-A10-F08,DHTMLX Grid,partial,free,https://docs.dhtmlx.com/suite/grid/usage/#filtering-data,2026-12-01,No multi-condition column UI; combine via data.filter function or add:true chaining
 GRID-A10-F08,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/Guide/UI_Components/DataGrid/Filtering_and_Searching/#Filter_Panel_with_Filter_Builder,2026-12-01,Filter builder combines several conditions per column in AND/OR groups
@@ -152,6 +160,7 @@ GRID-A10-F08,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com
 GRID-A10-F08,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F08,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no multi-condition filters
 GRID-A10-F09,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/filter-set/,2026-12-01,Excel-like checkbox list with Select All (Enterprise); no per-value row counts documented
+GRID-A10-F09,Angular UI-Grid,partial,free,http://ui-grid.info/docs/#!/tutorial/306_custom_filters,2026-12-01,Built-in SELECT is single-value; tutorial builds a multi-select modal in custom code
 GRID-A10-F09,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Grid/widget/ChecklistFilterCombo,2026-12-01,"Checkbox list with search, Select All, Remove All; counts only via listItemPillTpl"
 GRID-A10-F09,DHTMLX Grid,partial,free,https://docs.dhtmlx.com/suite/grid/configuration/#the-list-of-configuration-properties-for-combofilter,2026-12-01,comboFilter multiselection over distinct column values; no Select All or counts documented
 GRID-A10-F09,DevExpress DevExtreme DataGrid,partial,conditional,https://js.devexpress.com/jQuery/Documentation/Guide/UI_Components/DataGrid/Filtering_and_Searching/#Header_Filter,2026-12-01,Header filter lists unique values with Select All; per-value counts not documented
@@ -171,6 +180,7 @@ GRID-A10-F09,Telerik KendoReact / Kendo UI Grid,partial,paid,https://www.telerik
 GRID-A10-F09,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs; only a single-value Select shown as external filter
 GRID-A10-F09,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; demo uses single-value select only
 GRID-A10-F10,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/filter-set-mini-filter/,2026-12-01,Mini Filter searches the Set Filter list; case and textFormatter options
+GRID-A10-F10,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F10,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Grid/widget/ChecklistFilterCombo,2026-12-01,Built-in searchField narrows the checklist
 GRID-A10-F10,DHTMLX Grid,yes,free,https://docs.dhtmlx.com/suite/grid/configuration/#the-list-of-configuration-properties-for-combofilter,2026-12-01,Typing in comboFilter narrows options; custom option filter function
 GRID-A10-F10,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/headerFilter/search/,2026-12-01,headerFilter.search enables a search box with comparison mode and timeout
@@ -190,6 +200,7 @@ GRID-A10-F10,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com
 GRID-A10-F10,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F10,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no set filter list
 GRID-A10-F11,AG Grid,partial,paid,https://www.ag-grid.com/javascript-data-grid/filter-set-filter-list/,2026-12-01,Async values callback with loading message; list virtualisation and error state not documented
+GRID-A10-F11,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F11,Bryntum Grid,partial,free,https://bryntum.com/products/grid/docs/api/Core/widget/Combo#config-filterParamName,2026-12-01,Checklist extends Combo whose list can load remotely; no filter-specific async docs
 GRID-A10-F11,DHTMLX Grid,partial,free,https://docs.dhtmlx.com/suite/grid/configuration/#custom-options-of-headerfooter-filters,2026-12-01,comboFilter virtual option rendering; options array/function; no async loading
 GRID-A10-F11,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/headerFilter/#dataSource,2026-12-01,Custom or remote header filter dataSource; remote groupPaging paginates values; error states undocumented
@@ -209,6 +220,7 @@ GRID-A10-F11,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from f
 GRID-A10-F11,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F11,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no set filter value loading
 GRID-A10-F12,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-text/,2026-12-01,caseSensitive option; accent stripping only via custom textFormatter; no locale collation
+GRID-A10-F12,Angular UI-Grid,partial,free,http://ui-grid.info/docs/#!/api/ui.grid.class:GridOptions.columnDef,2026-12-01,flags.caseSensitive only; no diacritic or collation options
 GRID-A10-F12,Bryntum Grid,partial,free,https://bryntum.com/products/grid/docs/api/Core/util/CollectionFilter#config-caseSensitive,2026-12-01,caseSensitive config only; no diacritic or collation rules for filters
 GRID-A10-F12,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/data_collection/api/datacollection_filter_method/,2026-12-01,Case/diacritic/collation rules absent from filtering docs
 GRID-A10-F12,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/Data_Layer/DataSource/Configuration/#langParams,2026-12-01,"DataSource langParams applies locale and collator options, e.g. ignoring diacritics, in client filtering"
@@ -228,6 +240,7 @@ GRID-A10-F12,Telerik KendoReact / Kendo UI Grid,partial,free,https://www.telerik
 GRID-A10-F12,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs; examples only lowercase strings in app code
 GRID-A10-F12,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no text comparison settings
 GRID-A10-F13,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-number/,2026-12-01,"Blank = null, undefined, empty/whitespace string; includeBlanksIn* params; NaN not covered"
+GRID-A10-F13,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F13,Bryntum Grid,no,n/a,https://bryntum.com/products/grid/docs/api/Core/util/CollectionFilter,2026-12-01,Null/NaN semantics absent from filtering docs beyond empty/notEmpty
 GRID-A10-F13,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/data_collection/api/datacollection_filter_method/,2026-12-01,Null/empty semantics absent from filtering docs
 GRID-A10-F13,DevExpress DevExtreme DataGrid,partial,conditional,https://js.devexpress.com/jQuery/Documentation/Guide/UI_Components/DataGrid/Filtering_and_Searching/#Header_Filter,2026-12-01,Header filter treats null and '' as (Blanks); other operators' null handling undocumented
@@ -247,6 +260,7 @@ GRID-A10-F13,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from f
 GRID-A10-F13,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F13,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no null semantics defined
 GRID-A10-F14,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-date/,2026-12-01,Date ranges evaluated in browser local time; includeTime option; no timezone/DST settings
+GRID-A10-F14,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F14,Bryntum Grid,partial,free,https://bryntum.com/products/grid/docs/api/Core/data/AjaxStore,2026-12-01,Remote filter dates serialized as local time; no timezone rules for local filters
 GRID-A10-F14,DHTMLX Grid,partial,paid,https://docs.dhtmlx.com/suite/grid/configuration/#the-list-of-configuration-properties-for-datefilter,2026-12-01,dateFilter asDateObject comparisons and inclusive ranges; no timezone semantics
 GRID-A10-F14,DevExpress DevExtreme DataGrid,partial,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/#dateSerializationFormat,2026-12-01,"dateSerializationFormat sets local, UTC or offset date serialization; no DST filter semantics"
@@ -266,6 +280,7 @@ GRID-A10-F14,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from f
 GRID-A10-F14,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F14,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no date-time filter semantics
 GRID-A10-F15,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-quick/,2026-12-01,Regex only via custom quickFilterMatcher/textMatcher shown in docs; no built-in operator
+GRID-A10-F15,Angular UI-Grid,partial,free,http://ui-grid.info/docs/#!/tutorial/306_custom_filters,2026-12-01,Custom code can set filter.condition to a RegExp; no bounded regex operator
 GRID-A10-F15,Bryntum Grid,no,n/a,https://bryntum.com/products/grid/docs/api/Core/util/CollectionFilter,2026-12-01,No regex operator; absent from filtering docs
 GRID-A10-F15,DHTMLX Grid,partial,free,https://snippet.dhtmlx.com/12suognm,2026-12-01,Official External filter sample uses custom RegExp compare; unbounded custom code
 GRID-A10-F15,DevExpress DevExtreme DataGrid,no,n/a,,2026-12-01,Absent from filtering docs; no regex operation
@@ -285,6 +300,7 @@ GRID-A10-F15,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from f
 GRID-A10-F15,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F15,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no regex filter
 GRID-A10-F16,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-quick/,2026-12-01,Quick Filter matches all words across columns; client-side row model only
+GRID-A10-F16,Angular UI-Grid,partial,free,http://ui-grid.info/docs/#!/tutorial/321_singleFilter,2026-12-01,Single search box across columns via custom rowsProcessor code
 GRID-A10-F16,Bryntum Grid,partial,free,https://bryntum.com/products/grid/docs/api/Grid/feature/Search,2026-12-01,Search scans whole grid but only highlights; FilterField filters by one field or function
 GRID-A10-F16,DHTMLX Grid,partial,free,https://snippet.dhtmlx.com/py9vvdqi,2026-12-01,Official sample filters all columns via custom data.filter predicate
 GRID-A10-F16,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/Guide/UI_Components/DataGrid/Filtering_and_Searching/#Search_Panel,2026-12-01,"Search panel searches several columns, case-insensitive; searchByText API"
@@ -304,6 +320,7 @@ GRID-A10-F16,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com
 GRID-A10-F16,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/components/grid#filtering,2026-12-01,External search field matched against all columns via app-written addFilter predicate
 GRID-A10-F16,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no quick search
 GRID-A10-F17,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/find/,2026-12-01,Find highlights matches with findNext/findPrevious navigation (Enterprise)
+GRID-A10-F17,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F17,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Grid/feature/Search,2026-12-01,"Highlights hits, shows hit index; F3/Ctrl+G next, Shift for previous"
 GRID-A10-F17,DHTMLX Grid,partial,free,https://snippet.dhtmlx.com/p74701lu,2026-12-01,Sample highlights matching rows via findAll and addRowCss; no substring or navigator
 GRID-A10-F17,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/searchPanel/#highlightSearchText,2026-12-01,Found substrings highlighted (highlightSearchText); no next/previous match navigator
@@ -323,6 +340,7 @@ GRID-A10-F17,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,No substring 
 GRID-A10-F17,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F17,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no match highlighting
 GRID-A10-F18,AG Grid,no,n/a,,2026-12-01,Absent from filtering docs; fuzzy needs custom textMatcher/doesFilterPass code
+GRID-A10-F18,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs; asterisk wildcards only
 GRID-A10-F18,Bryntum Grid,no,n/a,https://bryntum.com/products/grid/docs/api/Grid/feature/Search,2026-12-01,No fuzzy matching; absent from search and filtering docs
 GRID-A10-F18,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/usage/#filtering-data,2026-12-01,No fuzzy search; absent from filtering docs
 GRID-A10-F18,DevExpress DevExtreme DataGrid,no,n/a,,2026-12-01,Absent from filtering and search docs
@@ -342,6 +360,7 @@ GRID-A10-F18,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,No typo-toler
 GRID-A10-F18,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F18,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no fuzzy search
 GRID-A10-F19,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-external/,2026-12-01,isExternalFilterPresent/doesExternalFilterPass; client-side row model only
+GRID-A10-F19,Angular UI-Grid,yes,free,http://ui-grid.info/docs/#!/api/ui.grid.class:Grid,2026-12-01,registerRowsProcessor lets app predicates filter rows from external UI
 GRID-A10-F19,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/data/mixin/StoreFilter#function-filterBy,2026-12-01,filterBy functions on store; FilterField with filterFunction for external UI
 GRID-A10-F19,DHTMLX Grid,yes,free,https://docs.dhtmlx.com/suite/grid/usage/#filtering-data,2026-12-01,data.filter accepts a predicate function; External filter sample drives it
 GRID-A10-F19,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/Guide/UI_Components/DataGrid/Filtering_and_Searching/#API/Initial_and_Runtime_Filtering,2026-12-01,filter(filterExpr) pre-filters the data source independently of UI filters
@@ -361,6 +380,7 @@ GRID-A10-F19,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com
 GRID-A10-F19,Vaadin Grid,yes,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-in-memory-data,2026-12-01,DataView setFilter/addFilter predicates driven by external UI fields
 GRID-A10-F19,react-data-grid (Adazzle),no,n/a,,2026-12-01,Grid has no filter engine or predicate hook; app must pre-filter rows prop
 GRID-A10-F20,AG Grid,partial,paid,https://www.ag-grid.com/javascript-data-grid/tool-panel-filters-new/,2026-12-01,New Filters Tool Panel lists active filters as removable cards; no chip bar
+GRID-A10-F20,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F20,Bryntum Grid,partial,paid,https://bryntum.com/products/grid/docs/api/Grid/widget/GridFieldFilterPickerGroup,2026-12-01,Picker group lists active filters with toggle and remove; not chips; Core tier
 GRID-A10-F20,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/usage/#filtering-data,2026-12-01,No active-filter chip bar; absent from filtering docs
 GRID-A10-F20,DevExpress DevExtreme DataGrid,partial,conditional,https://js.devexpress.com/jQuery/Documentation/Guide/UI_Components/DataGrid/Filtering_and_Searching/#Filter_Panel_with_Filter_Builder,2026-12-01,Filter panel shows the applied expression as text; no per-filter removable chips
@@ -380,6 +400,7 @@ GRID-A10-F20,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from f
 GRID-A10-F20,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F20,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no filter chips
 GRID-A10-F21,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-api/,2026-12-01,"get/setFilterModel, per-column model API, filterChanged/filterModified events; no versioning"
+GRID-A10-F21,Angular UI-Grid,partial,free,http://ui-grid.info/docs/#!/tutorial/308_external_filtering,2026-12-01,"filterChanged event, column filters editable in code, saveState; no versioned model"
 GRID-A10-F21,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/data/mixin/StoreFilter,2026-12-01,"filters collection, filter/removeFilter/clearFilters, beforeFilter/filter events; no versioning"
 GRID-A10-F21,DHTMLX Grid,partial,free,https://docs.dhtmlx.com/suite/grid/api/grid_beforefilter_event/,2026-12-01,"getHeaderFilter setValue/clear, beforeFilter/filterChange events; no serializable filter model"
 GRID-A10-F21,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/#filterValue,2026-12-01,"filterValue expression, getCombinedFilter, clearFilter, onOptionChanged; not versioned or validated"
@@ -399,6 +420,7 @@ GRID-A10-F21,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com
 GRID-A10-F21,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-in-memory-data,2026-12-01,setFilter/addFilter/removeFilters with predicates; no serializable filter model or filter-change events
 GRID-A10-F21,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from API reference; no filter model or filter events
 GRID-A10-F22,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-api/,2026-12-01,Docs example saves/restores filter model; no named presets UI
+GRID-A10-F22,Angular UI-Grid,partial,free,http://ui-grid.info/docs/#!/tutorial/208_save_state,2026-12-01,saveState saves and restores filters; no named one-click preset UI
 GRID-A10-F22,Bryntum Grid,partial,free,https://bryntum.com/products/grid/docs/api/Grid/view/mixin/GridState,2026-12-01,Grid state serializes store filters; named presets need custom code
 GRID-A10-F22,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/usage/#filtering-data,2026-12-01,No filter presets or saved views; absent from filtering docs
 GRID-A10-F22,DevExpress DevExtreme DataGrid,partial,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/#stateStoring,2026-12-01,stateStoring saves and restores filters and search text; no named filter presets
@@ -418,6 +440,7 @@ GRID-A10-F22,Telerik KendoReact / Kendo UI Grid,partial,free,https://www.telerik
 GRID-A10-F22,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F22,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no filter presets
 GRID-A10-F23,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/filter-advanced/,2026-12-01,Advanced Filter Builder with nested AND/OR groups; no NOT or depth limit documented
+GRID-A10-F23,Angular UI-Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F23,Bryntum Grid,partial,paid,https://bryntum.com/products/grid/docs/api/Core/widget/FieldFilterPickerGroup,2026-12-01,Multi-field condition list UI (flat); nested and/or only via CollectionFilter API
 GRID-A10-F23,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/usage/#filtering-data,2026-12-01,No visual query builder; absent from filtering docs
 GRID-A10-F23,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxFilterBuilder/Configuration/#groupOperations,2026-12-01,Integrated filter builder with and/or/notAnd/notOr groups and maxGroupLevel limit
@@ -437,6 +460,7 @@ GRID-A10-F23,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com
 GRID-A10-F23,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F23,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no query builder
 GRID-A10-F24,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/component-filter/,2026-12-01,Custom filter components and filterHandlers registered by key
+GRID-A10-F24,Angular UI-Grid,yes,free,http://ui-grid.info/docs/#!/tutorial/306_custom_filters,2026-12-01,Custom condition functions and custom filter header templates/directives
 GRID-A10-F24,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Grid/column/Column#config-filterable,2026-12-01,Per-column custom filter function and custom filterField widget
 GRID-A10-F24,DHTMLX Grid,partial,free,https://docs.dhtmlx.com/suite/grid/configuration/#customizing-headerfooter-filters,2026-12-01,customFilter overrides matching of built-in filter types; no new type registration
 GRID-A10-F24,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#calculateFilterExpression,2026-12-01,calculateFilterExpression and filter builder customOperations define custom filter logic
@@ -456,6 +480,7 @@ GRID-A10-F24,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com
 GRID-A10-F24,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/components/grid#filtering,2026-12-01,Any component can go in header cells with custom predicates; no filter-type registry
 GRID-A10-F24,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from API reference; no filter type registration
 GRID-A10-F25,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/tree-data-filtering/,2026-12-01,Tree Data filtering keeps parents/children; excludeChildrenWhenTreeDataFiltering
+GRID-A10-F25,Angular UI-Grid,yes,free,http://ui-grid.info/docs/#!/tutorial/215_treeView,2026-12-01,Tree view filters all nodes and keeps parents of visible rows visible
 GRID-A10-F25,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/data/mixin/StoreFilter#config-filterIncludesChildren,2026-12-01,"Ancestors kept by default; filterIncludesChildren, filterExcludesChildren, filterExcludesParents"
 GRID-A10-F25,DHTMLX Grid,partial,paid,https://docs.dhtmlx.com/suite/tree_collection/api/treecollection_filter_method/,2026-12-01,TreeGrid (PRO) filter scope all/level/leafs; parent handling undocumented
 GRID-A10-F25,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxTreeList/Configuration/#filterMode,2026-12-01,"TreeList filterMode: matchOnly, withAncestors (default), fullBranch"
@@ -475,6 +500,7 @@ GRID-A10-F25,Telerik KendoReact / Kendo UI Grid,partial,paid,https://www.telerik
 GRID-A10-F25,Vaadin Grid,yes,free,https://vaadin.com/docs/latest/components/tree-grid/data-binding#filtering-items,2026-12-01,TreeDataProvider.setFilter keeps ancestors of matching items (Flow)
 GRID-A10-F25,react-data-grid (Adazzle),no,n/a,,2026-12-01,TreeDataGrid docs define no filtering behaviour
 GRID-A10-F26,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/aggregation-filtering/,2026-12-01,groupAggFiltering filters on aggregates; suppressAggFilteredOnly controls aggregation
+GRID-A10-F26,Angular UI-Grid,yes,free,http://ui-grid.info/docs/#!/tutorial/209_grouping,2026-12-01,Grouping groups and aggregates only the filtered rows
 GRID-A10-F26,Bryntum Grid,partial,paid,https://bryntum.com/products/grid/docs/api/Grid/feature/TreeGroup,2026-12-01,Grouping shows filtered records; TreeGroup filters source store; Core tier
 GRID-A10-F26,DHTMLX Grid,yes,paid,https://docs.dhtmlx.com/suite/grid/usage/#filtering-grouped-data,2026-12-01,PRO: groups stay while rows match; $count/$totalCount recalculated; showEmptyGroups
 GRID-A10-F26,DevExpress DevExtreme DataGrid,no,n/a,,2026-12-01,Absent from filtering and grouping docs
@@ -494,6 +520,7 @@ GRID-A10-F26,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from f
 GRID-A10-F26,Vaadin Grid,no,n/a,,2026-12-01,Grid has no row grouping; absent from filtering docs
 GRID-A10-F26,react-data-grid (Adazzle),no,n/a,,2026-12-01,Row grouping docs define no filtering behaviour
 GRID-A10-F27,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/infinite-scrolling/,2026-12-01,Infinite Row Model passes filter model to server; SSRM filtering is Enterprise
+GRID-A10-F27,Angular UI-Grid,yes,free,http://ui-grid.info/docs/#!/tutorial/308_external_filtering,2026-12-01,useExternalFiltering disables native filtering; filterChanged triggers server queries
 GRID-A10-F27,Bryntum Grid,yes,free,https://bryntum.com/products/grid/docs/api/Core/data/mixin/StoreFilter#config-remoteFilter,2026-12-01,remoteFilter or AjaxStore filterParamName; FilterBar works remotely
 GRID-A10-F27,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/data_loading/,2026-12-01,No server-side filtering mode; absent from filtering and loading docs
 GRID-A10-F27,DevExpress DevExtreme DataGrid,yes,conditional,https://js.devexpress.com/jQuery/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/remoteOperations/#filtering,2026-12-01,remoteOperations.filtering sends filter expressions to the server
@@ -513,6 +540,7 @@ GRID-A10-F27,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com
 GRID-A10-F27,Vaadin Grid,yes,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-with-lazy-data-binding,2026-12-01,Lazy data providers pass the filter to the backend via callbacks or Query#getFilter
 GRID-A10-F27,react-data-grid (Adazzle),no,n/a,,2026-12-01,Absent from docs and demos; no server filtering mode
 GRID-A10-F28,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-quick/,2026-12-01,cacheQuickFilter guidance for >10k rows; no published filtering performance budgets
+GRID-A10-F28,Angular UI-Grid,no,n/a,,2026-12-01,Performance tutorial mentions filtering cost but sets no budgets
 GRID-A10-F28,Bryntum Grid,no,n/a,https://bryntum.com/products/grid/docs/api/Grid/feature/Filter,2026-12-01,No filtering performance budgets; absent from filtering docs
 GRID-A10-F28,DHTMLX Grid,no,n/a,https://docs.dhtmlx.com/suite/grid/usage/#filtering-data,2026-12-01,No filtering performance budgets; absent from filtering docs
 GRID-A10-F28,DevExpress DevExtreme DataGrid,no,n/a,,2026-12-01,"Absent; performance guide recommends remote operations, no client filtering budgets"
