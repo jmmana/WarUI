@@ -22,6 +22,19 @@ export {
   type AxisOptions,
   type IndexRange,
 } from './virtualizer/index.js';
+export {
+  autoScrollDelta,
+  autoScrollThreshold,
+  createRangeSelection,
+  normalizeRange,
+  type CellPosition,
+  type CellRange,
+  type RangeChange,
+  type RangeSelection,
+  type RangeSelectionConfig,
+  type RangeSelectionMode,
+  type RangeSelectionOptions,
+} from './grid/range-selection.js';
 export * from './i18n/index.js';
 export * from './listbox/index.js';
 export * from './datetime/index.js';
@@ -199,6 +212,14 @@ export {
   type RowDataLoadState,
   type RowDataResult,
 } from './grid/async-row-data.js';
+export {
+  createRowSelection,
+  isInteractiveTarget,
+  resolveRowKey,
+  type RowSelection,
+  type RowSelectionMode,
+  type RowSelectionOptions,
+} from './grid/single-selection.js';
 export {
   createCursorPager,
   CursorError,

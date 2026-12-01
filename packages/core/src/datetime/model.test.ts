@@ -639,3 +639,24 @@ describe('temporal adapter', () => {
     );
   });
 });
+
+describe('period range values', () => {
+  it('emits { start, end } and accepts it back', () => {
+    const { model, changes } = make({
+      valueType: 'iso',
+      periodRange: (ms) => ({ start: ms, end: ms + 86_399_999 }),
+    });
+    model.input(T);
+    expect(changes[0]?.value).toEqual({
+      start: '2024-03-15T10:30:00.000Z',
+      end: '2024-03-16T10:29:59.999Z',
+    });
+    model.update({
+      value: {
+        start: '2024-05-01T00:00:00.000Z',
+        end: '2024-05-02T00:00:00.000Z',
+      },
+    });
+    expect(model.ms).toBe(Date.UTC(2024, 4, 1));
+  });
+});

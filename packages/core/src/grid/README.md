@@ -774,3 +774,45 @@ result is treated as empty with a development warning. Pass an `overlay` from
 Disposing the grid aborts the request and fires no callbacks. `getState()` and
 `isBusy()` expose the state. Renderers should set `aria-busy` from it and may
 announce "Loaded N rows" in a polite live region.
+
+## Single row selection by click
+
+`createRowSelection({ selectionMode, allowDeselectOnClick, selectedRowKeys,
+onSelectionChange })` is the state machine for selecting one row. `click(key)`
+replaces the selected key, so `getSelectedRowKeys()` never holds more than one.
+With `allowDeselectOnClick` a click on the selected row clears it. With
+`selectionMode: 'none'` clicks change nothing. Ctrl and Shift are ignored, so
+they behave like a plain click. An empty data source simply has no keys.
+
+`resolveRowKey(row, index, rowKey)` reads the key from a field name or function.
+Without `rowKey` the row position is the key, which is stable only for one array.
+`isInteractiveTarget(target, row)` is true for links, buttons, inputs and
+elements with `data-war-interactive` inside a row. Renderers skip `click` for them.
+
+Renderers set `role="grid"` with `aria-multiselectable="false"` and use
+`getAriaSelected(key)` for `aria-selected` on every row. Space on a focused row
+should call the same `click`.
+## Pointer range selection
+
+`createRangeSelection(api, { rangeSelection: { enabled, mode }, onRangeChange,
+onRangeChangeEnd })` tracks a rectangular range of cells by zero-based row and
+column index. It is off by default. A renderer forwards `pointerDown(cell)`,
+`pointerMove(cell)` and `pointerUp()`. A press selects a 1x1 range and marks it
+as the active (anchor) cell. In `range` mode a drag produces one range with
+normalized inclusive bounds `{ startRow, endRow, startColumn, endColumn }`. In
+`cell` mode drags do not extend it. While disabled, input selects nothing.
+
+`onRangeChange` (the `selection:rangeChange` payload `{ ranges, activeCell }`)
+fires during a drag at most once per animation frame, and `onRangeChangeEnd`
+fires exactly once on release. Forward pointer release from the document, and
+also `pointercancel` and window blur, so a release outside the grid or window
+still ends the drag. Out-of-range cells are clamped. `getSelectedRanges()`,
+`getActiveCell()`, `isCellSelected(r, c)` and `clearRangeSelection()` read and
+reset the state.
+
+`autoScrollDelta(position, start, end, maxSpeed)` returns the scroll step per
+tick: zero beyond 24px from both viewport edges, then growing linearly up to
+`maxSpeed`. Style ranges with `--war-grid-range-bg` and
+`--war-grid-range-border`. Use `role="grid"` with `aria-multiselectable="true"`,
+set `aria-selected="true"` on selected cells and keep the active cell as the
+roving `tabindex` stop.
