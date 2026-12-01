@@ -128,6 +128,14 @@ export {
   type QueryPatch,
 } from './grid/query.js';
 export { astVersion, type WarQueryAst } from './grid/query-ast.js';
+export {
+  computeRenderedRowRange,
+  createRowVirtualizer,
+  type RowRange,
+  type RowRangeInput,
+  type RowVirtualizer,
+  type RowVirtualizerOptions,
+} from './grid/row-virtualization.js';
 export type {
   CommandLogOptions,
   GridCommand,

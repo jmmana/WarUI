@@ -423,3 +423,29 @@ Change `blockSize` by creating a new grid or calling `resetRemote()`.
 
 Renderers should expose `aria-rowcount` as `-1` until the end is known and then
 the real count, and announce "All rows loaded" politely.
+## Row virtualization with fixed row height
+
+`createRowVirtualizer({ rowCount, rowHeight, rowVirtualization, overscanRows,
+viewportHeight, scrollTop, onRenderedRangeChange })` computes which rows a
+renderer should create. Defaults: `rowHeight` 32, `rowVirtualization` true,
+`overscanRows` 3.
+
+The rendered range is half-open. With a clamped `scrollTop`, the first visible
+row is `floor(scrollTop / rowHeight)` and the last exclusive row is
+`ceil((scrollTop + viewportHeight) / rowHeight)`. Overscan is added on both
+sides and the result is clamped to `[0, rowCount]`. At most
+`ceil(viewportHeight / rowHeight) + 2 * overscanRows + 1` rows are rendered.
+Row offsets are `index * rowHeight` and the spacer height is
+`getTotalHeight()`, `rowCount * rowHeight`. Browsers cap scroll height, which
+is a separate concern.
+
+`getRenderedRowRange()` returns the current range. `onRenderedRangeChange`
+fires only when the range changes. `setScrollTop`, `setViewportHeight`,
+`setRowHeight`, `setRowCount` and `setRowVirtualization` update the layout at
+runtime. With zero rows or a zero-height (hidden) viewport the range is empty
+and nothing throws. With virtualization off every row is rendered.
+`computeRenderedRowRange(input)` is the pure function behind it.
+
+For accessibility set `role="grid"` and `aria-rowcount` (see `ariaRowCount`) on
+the root, and `role="row"` with a 1-based logical `aria-rowindex` on each
+rendered row so assistive technology reports the true position.
