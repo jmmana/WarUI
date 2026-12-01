@@ -9,7 +9,7 @@
 
 **One vision. Every framework. No premium paywalls.**
 
-[Roadmap](docs/planning/backlog-index.md) · [Architecture](docs/planning/foundation-policy.md) · [Contribute](https://github.com/jmmana/warui/issues) · [WarGrid](docs/product/wargrid-baseline.md)
+[Docs](https://ui.warlockcode.com) · [Roadmap](docs/planning/backlog-index.md) · [Architecture](docs/planning/foundation-policy.md) · [Contribute](https://github.com/jmmana/warui/issues) · [WarGrid](docs/product/wargrid-baseline.md)
 
 </div>
 
@@ -86,7 +86,7 @@ A shared framework-independent architecture is a design goal. Technology choices
 
 ## Learn by doing
 
-Our planned website, **ui.warlockcode.com**, will offer a searchable component gallery, interactive demos, framework-specific source examples, configuration controls, API references and reproducible benchmarks. Every supported capability should have a tested example. [Portal specification](docs/product/demo-portal.md).
+The documentation portal at **[ui.warlockcode.com](https://ui.warlockcode.com)** is live and grows with every shipped feature: each one gets a live example, framework-specific source, configuration controls and its API reference. The searchable component gallery and reproducible benchmarks are still in progress. Every supported capability should have a tested example. [Portal specification](docs/product/demo-portal.md).
 
 ## Roadmap
 
