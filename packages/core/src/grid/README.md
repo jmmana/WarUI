@@ -533,3 +533,20 @@ keys, create a new grid and drop the oldest keys first. `sortChange` carries
 
 Renderers should set `aria-sort` on the primary key only. Describe the other
 keys through `aria-describedby` text such as "sorted second, descending".
+## Angular standalone component
+
+`WarGridComponent` (`@warlockcode/warui-angular`) wraps `<war-grid>` with no
+NgModule. Import it in a standalone component and call `defineWarGrid()` once.
+Inputs are signal inputs: `rowData`, `columns`, `config`, `rowHeight`, `theme`
+and `selectionMode`. Outputs are `cellClick` and `selectionChange`, which carry
+the `war-cell-click` and `war-selection-change` events. Input changes are
+applied to the element incrementally. The host is `display:block` with no role.
+
+`provideWarGrid(options)` supplies defaults (`rowHeight`, `theme`,
+`selectionMode`, `config`). A defined input wins, an undefined input falls back
+to the default, and `config` merges shallowly. Use it in application, route or
+component `providers`, so child injectors can differ. Disposal is registered
+through `DestroyRef`, so destroying the host disposes the grid. The component
+works in lazy routes and `@defer` blocks because it only needs the element
+registered. Supported Angular: the peer range `^22.0.0`, tested against 22.3.0
+in CI.
