@@ -941,6 +941,35 @@ only when the width changed. Make the handle at least 6px wide (larger for
 `pointerType === 'touch'`), keep it out of the tab order, set
 `user-select: none` during the drag and announce the final width in a polite
 live region.
+## Capability negotiation
+
+`createCapabilityPlan({ capabilities, unsupportedOperationPolicy, columnOverrides,
+discover, discoveryTimeoutMs, onPlanResolved, onNotice })` resolves which
+operations run where. `capabilities` declares what the source does on the
+server: `sort`, `quickSearch`, `filter.{text|number|date|enum|boolean}.operators`,
+`group`, `aggregate.functions`, `pivot` and `distinct`. Operations are named
+`sort`, `group`, `filter.text.contains`, `aggregate.sum` and so on
+(`listOperations()`). `getPlan()` resolves every one to exactly one of
+`server`, `client` or `disabled`.
+
+A declared operation is `server`. An undeclared one follows
+`unsupportedOperationPolicy`: `disable` (default) and `error` resolve it to
+`disabled`, `clientOnLoaded` to `client`. Under `error`, `assertOperation(op)`
+throws `CapabilityUnsupportedError`. A column override can only make an
+operation more restrictive (server < client < disabled).
+`getTooltip(op)` names the missing capability and `getIndicator()` returns
+"Results cover loaded rows only" while an operation runs client side.
+
+`setCapabilities` (a feature flag) and `setPolicy` re-resolve the plan, clear
+active filters recorded with `setFilter` that became disabled, report an
+`onNotice` message and call `onPlanResolved({ plan, reason })`. With `discover`,
+await `ready()` before the first data request. It resolves `discovered`, or
+`fallback` (declared capabilities) after a failure or `discoveryTimeoutMs`
+(default 2000). Disabled header actions should use `aria-disabled` with an
+`aria-describedby` reason, and the indicator must be text.
+
+This controller is standalone: it is not yet wired into `remoteSource` or a
+`GridApi.getCapabilityPlan()` method.
 
 ## Column reordering
 

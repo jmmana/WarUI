@@ -19,6 +19,21 @@ export {
   type FilterRowCell,
 } from './grid/column-filters.js';
 export {
+  aggregateFunctions,
+  CapabilityUnsupportedError,
+  createCapabilityPlan,
+  listOperations,
+  type CapabilityFilterType,
+  type CapabilityPlan,
+  type CapabilityPlanOptions,
+  type CapabilityPlanResolved,
+  type CapabilityPlanSnapshot,
+  type OperationResolution,
+  type PlanEntry,
+  type SourceCapabilities,
+  type UnsupportedOperationPolicy,
+} from './grid/capability-plan.js';
+export {
   createOverlay,
   type GridOverlay,
   type LoadingOverlayMode,
