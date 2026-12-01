@@ -1637,6 +1637,7 @@ order. It is not emitted when nothing was recalculated.
 `debugFlashRecalc` (`isFlashEnabled`) is a hint for renderers: flash the
 changed cells, and skip animation under `prefers-reduced-motion`. List
 precedents and dependents in an accessible panel.
+
 ## Series detection (GRID-A12-F16)
 
 The fill handle continues patterns in the source cells instead of copying them.
@@ -1696,3 +1697,27 @@ ending at its start (`A1, C1, B1, A1`). `on('cycleDetected', fn)` receives
 `cycleErrorValue` (default `#CYCLE!`), `getCellClass` gives
 `war-cell-error-cycle` and `getCellAria` gives `aria-invalid` and a description
 with the path. Cycles across sheets are out of scope (the engine has one sheet).
+
+## Pivot mode toggle (GRID-A18-F01)
+
+`createPivotMode(api, { pivot: { enabled, rowFields, valueFields, pivotFields,
+emptyZones }, columns, onPivotModeChange, beforeToggle })` adds an opt-in pivot
+mode. It only reads the grid, so source rows, sort, scroll and column
+definitions are untouched and `setPivotEnabled(false)` returns to the exact flat
+view. `isPivotEnabled()` reads the state.
+
+`getPivotRows()` returns one summary row per distinct row-field combination
+(`key`, `label`, `count`, `values`) while the mode is on, and an empty list
+otherwise. Value fields aggregate with `sum` unless `aggregate` is set. With all
+zones empty the result is one grand-total row, or no rows with
+`emptyZones: 'empty'`. An empty dataset gives no rows, which a renderer reports
+through the no-data overlay.
+
+`onPivotModeChange({ previous, enabled })` fires once per change and never for a
+no-op call. Zone configuration survives toggles. Columns are assigned to zones
+only when `enableRowGroup`, `enableValue` or `enablePivot` is true on the
+column entry in `columns` (all default to false), otherwise `GridConfigError`
+is thrown. `beforeToggle` lets a host commit or cancel an open editor first.
+`getAnnouncement()` returns text such as "Pivot mode on, 6 summary rows" for a
+polite live region. Render the toggle as a `role="switch"` with `aria-checked`
+and keep focus on it.
