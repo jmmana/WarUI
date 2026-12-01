@@ -28,6 +28,13 @@ export {
   type GridConfigColumn,
 } from './grid/config.js';
 export {
+  defineWarGrid,
+  type DefineWarGridOptions,
+  type WarCellClickDetail,
+  type WarGridSelectionMode,
+  type WarSelectionChangeDetail,
+} from './grid/element.js';
+export {
   getActiveGridCount,
   GridContainerInUseError,
   GridDestroyedError,

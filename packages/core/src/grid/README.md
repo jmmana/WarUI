@@ -360,6 +360,29 @@ attaches a DOM renderer and resolves to a `GridDom` handle.
 - The renderer uses only the container's `ownerDocument`, so Shadow DOM and
   iframe containers work. If the consumer removes the root, the next render
   reinserts it. `dispose()` or disposing the grid removes the grid's nodes.
+
+## Custom element
+
+`defineWarGrid({ tagName?, registry? })` registers `<war-grid>` and returns the
+tag. A second call does nothing and never throws. It needs no registry in Node.
+
+| Attribute        | Property                   | Notes                                               |
+| ---------------- | -------------------------- | --------------------------------------------------- |
+| `row-height`     | `rowHeight`                | Positive pixels, exposed as `--war-grid-row-height` |
+| `theme`          | `theme`                    | Sets `data-theme` on the grid wrapper               |
+| `selection-mode` | `selectionMode`            | `none`, `single`, `multiple`. Empty means `single`  |
+| none             | `config`, `rowData`, `api` | Complex data. `api` is the headless grid            |
+
+Setting a property reflects it to the attribute, so the property wins. Values
+set before the element upgrades are captured on connect and win over attributes.
+The grid renders in an open shadow root with `delegatesFocus`. `disconnectedCallback`
+destroys the mounted grid and keeps the property state; reconnecting or adoption
+into another document mounts it again. Without `config.columns`, columns come from the
+keys of the first row.
+
+Events bubble and are composed: `war-cell-click` with `{ rowIndex, columnId, value }`,
+`war-selection-change` with `{ rowIndices }` and `war-error` with `{ message }`.
+
 ## Vanilla mount and destroy
 
 `mountGrid(container, config)` renders a basic `role="grid"` (with
