@@ -10,9 +10,11 @@ GRID-A10-F01,MESCIUS Wijmo FlexGrid,no,n/a,https://developer.mescius.com/wijmo/d
 GRID-A10-F01,MUI X Data Grid,yes,paid,https://mui.com/x/react-data-grid/filtering/header-filters/,2026-12-01,Header filters row under column headers (Pro plan)
 GRID-A10-F01,Perspective,partial,free,https://perspective-dev.github.io/guide/how_to/javascript/viewer.html#ui-features,2026-12-01,Per-column filters configured in viewer side panel; no in-grid header filter row
 GRID-A10-F01,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/datagrid-simple-filter,2026-12-01,FilterMode.Simple renders an inline filter box in each column header
+GRID-A10-F01,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-header/,2026-12-01,Pro FilterHeaderPlugin adds always-visible header inputs; Core has header filter button with popup
 GRID-A10-F01,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro,2026-12-01,Slickgrid-Universal: enableFiltering plus column filterable renders a filter header row
 GRID-A10-F01,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filter-bar,2026-12-01,Filter bar row under headers via allowFiltering; FilterBar is the default filter type
 GRID-A10-F01,Tabulator,yes,free,https://tabulator.info/docs/6.3/filter#header,2026-12-01,headerFilter column option renders a filter editor inside each column header
+GRID-A10-F01,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/examples/filters,2026-12-01,Headless: example renders filter inputs under each header; UI built by app
 GRID-A10-F01,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com/kendo-react-ui/components/grid/filtering/basic-filtering#enabling-basic-filtering,2026-12-01,filterable renders a filter row under headers; row filtering is in KendoReact Free
 GRID-A10-F01,Vaadin Grid,yes,free,https://vaadin.com/docs/latest/components/grid#filtering,2026-12-01,Filter components in a header row; vaadin-grid-filter-column adds a text filter per column
 GRID-A10-F02,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-text/#text-filter-options,2026-12-01,"contains, notContains, equals, notEqual, startsWith, endsWith built in"
@@ -26,9 +28,11 @@ GRID-A10-F02,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F02,MUI X Data Grid,yes,free,https://mui.com/x/api/data-grid/grid-filter-item/,2026-12-01,"contains, doesNotContain, equals, doesNotEqual, startsWith, endsWith for string columns"
 GRID-A10-F02,Perspective,yes,free,https://perspective-dev.github.io/guide/explanation/view/config/selection_and_ordering.html#filter,2026-12-01,"==, !=, contains, not contains, begins with, ends with, plus negated variants"
 GRID-A10-F02,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/docs/api/Radzen.FilterOperator.html,2026-12-01,"Contains, DoesNotContain, Equals, NotEquals, StartsWith, EndsWith operators"
+GRID-A10-F02,RevoGrid,partial,free,https://rv-grid.com/guide/filters#Built-in-filter-operations,2026-12-01,"contains, notContains, begins, eq, notEq; endsWith only via custom operator example"
 GRID-A10-F02,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/input-filter#ui-usage,2026-12-01,"Slickgrid-Universal: contains, <> not contains, =, !=, a* startsWith, *z endsWith"
 GRID-A10-F02,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filtering#filter-operators,2026-12-01,"contains, doesnotcontain, equal, notequal, startswith, endswith, plus doesnotstartwith/doesnotendwith"
 GRID-A10-F02,Tabulator,partial,free,https://tabulator.info/docs/6.3/filter#func-builtin,2026-12-01,"=, !=, like (contains), starts, ends built in; no notContains operator"
+GRID-A10-F02,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#filterfns,2026-12-01,"includesString, equalsString, startsWith, endsWith built in; no notContains/notEquals"
 GRID-A10-F02,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com/kendo-react-ui/components/grid/api/gridfilteroperators,2026-12-01,"Default text operators: contains, doesnotcontain, eq, neq, startswith, endswith"
 GRID-A10-F02,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/components/grid#filtering,2026-12-01,Built-in column filter is case-insensitive contains only; other operators need custom predicates
 GRID-A10-F03,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-number/,2026-12-01,"equals, notEqual, lt, lte, gt, gte, inRange (Between) with inRangeInclusive"
@@ -42,9 +46,11 @@ GRID-A10-F03,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F03,MUI X Data Grid,partial,free,https://mui.com/x/react-data-grid/filtering/customization/#multiple-values-operator,2026-12-01,"=, !=, >, >=, <, <= built in; range only via custom Between operator demo"
 GRID-A10-F03,Perspective,yes,free,https://perspective-dev.github.io/guide/explanation/view/config/selection_and_ordering.html#filter,2026-12-01,"==, !=, <, <=, >, >= on numeric columns; ranges via two filters"
 GRID-A10-F03,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/docs/api/Radzen.FilterOperator.html,2026-12-01,Equals to GreaterThanOrEquals; ranges via two conditions in Advanced mode
+GRID-A10-F03,RevoGrid,yes,free,https://rv-grid.com/guide/filters#Built-in-filter-operations,2026-12-01,"eqN, neqN, gt, gte, lt, lte; ranges via and-related conditions; Pro adds slider"
 GRID-A10-F03,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/range-filters,2026-12-01,"Slickgrid-Universal: =, <>, <, <=, >, >= and inclusive/exclusive ranges via compound, slider, 5..90"
 GRID-A10-F03,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filtering#filter-operators,2026-12-01,"equal, notequal, greater/less than (or equal) and between for number columns"
 GRID-A10-F03,Tabulator,yes,free,https://tabulator.info/docs/6.3/filter#func-builtin,2026-12-01,"=, !=, <, <=, >, >= built in; ranges via combined filters or official min/max header example"
+GRID-A10-F03,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#filterfns,2026-12-01,"equals, inNumberRange, between/betweenInclusive with open ends; no notEquals or separate lt/gt"
 GRID-A10-F03,Telerik KendoReact / Kendo UI Grid,partial,free,https://www.telerik.com/kendo-react-ui/components/grid/api/gridfilteroperators,2026-12-01,"Numeric eq, neq, gt, gte, lt, lte; no single range operator in filter row"
 GRID-A10-F03,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-in-memory-data,2026-12-01,"No number filter UI; comparisons only via custom predicates, e.g. setFilter(p -> p.getAge() < 20)"
 GRID-A10-F04,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-date/,2026-12-01,"equals, notEqual, before, after, inRange; min/max valid dates"
@@ -58,9 +64,11 @@ GRID-A10-F04,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F04,MUI X Data Grid,partial,free,https://mui.com/x/api/data-grid/grid-filter-item/,2026-12-01,"is, not, after, onOrAfter, before, onOrBefore; no built-in date range operator"
 GRID-A10-F04,Perspective,yes,free,https://perspective-dev.github.io/guide/FAQ.html#does-date-filtering-support-ranges,2026-12-01,Date/datetime comparison operators; ranges via two filters on one column
 GRID-A10-F04,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/datagrid-advanced-filter,2026-12-01,Date columns get date-picker filters with comparison operators; ranges via two conditions
+GRID-A10-F04,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/date-filter/#operators,2026-12-01,"Pro date filter: equals, before, after, on or before/after, between, not equal"
 GRID-A10-F04,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/compound-filters#how-to-use-compounddate-filter,2026-12-01,Slickgrid-Universal: compoundDate picker with operators plus dateRange filter
 GRID-A10-F04,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filtering#filter-operators,2026-12-01,"Date columns support equal, notequal, greater/less than and between"
 GRID-A10-F04,Tabulator,partial,free,https://tabulator.info/docs/6.3/edit#editor-date,2026-12-01,"Date editor usable as header filter; comparisons on raw values, no date-aware operators"
+GRID-A10-F04,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#filterfns,2026-12-01,inDateRange with open-ended endpoints acts as before/after; no date equals operator
 GRID-A10-F04,Telerik KendoReact / Kendo UI Grid,partial,free,https://www.telerik.com/kendo-react-ui/components/grid/api/gridfilteroperators,2026-12-01,"Date eq, neq, before/after (or equal); no single date-range operator"
 GRID-A10-F04,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs; no date filter UI or operators
 GRID-A10-F05,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-number/,2026-12-01,blank/notBlank in text/number/date filters; Set Filter handles missing values (Enterprise)
@@ -74,9 +82,11 @@ GRID-A10-F05,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F05,MUI X Data Grid,yes,free,https://mui.com/x/api/data-grid/grid-filter-item/,2026-12-01,isEmpty/isNotEmpty for string/number/date; not on singleSelect
 GRID-A10-F05,Perspective,yes,free,https://perspective-dev.github.io/guide/explanation/view/config/selection_and_ordering.html#filter,2026-12-01,"is null / is not null on string, numeric, boolean and date columns"
 GRID-A10-F05,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/docs/api/Radzen.FilterOperator.html,2026-12-01,"IsNull, IsNotNull, IsEmpty and IsNotEmpty operators"
+GRID-A10-F05,RevoGrid,yes,free,https://rv-grid.com/guide/filters#Built-in-filter-operations,2026-12-01,"empty/notEmpty (Is blank / Is not blank) for string, number, boolean and array columns"
 GRID-A10-F05,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/input-filter#filtering-empty-values,2026-12-01,Slickgrid-Universal: = matches empty and != non-empty values; select filters configurable
 GRID-A10-F05,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filtering#filter-operators,2026-12-01,"isnull/isnotnull for string, number, date; isempty/isnotempty for strings; set-filter blanks undocumented"
 GRID-A10-F05,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs; no blank/notBlank operator
+GRID-A10-F05,TanStack Table,yes,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#filterfns,2026-12-01,Built-in empty and notEmpty filter functions
 GRID-A10-F05,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com/kendo-react-ui/components/grid/api/gridfilteroperators,2026-12-01,"isnull/isnotnull for text, numeric, date; isempty/isnotempty for text"
 GRID-A10-F05,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F06,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/floating-filters/,2026-12-01,Provided floating filters for text/number/date (editable) and set (read-only)
@@ -90,9 +100,11 @@ GRID-A10-F06,MESCIUS Wijmo FlexGrid,no,n/a,https://developer.mescius.com/wijmo/a
 GRID-A10-F06,MUI X Data Grid,yes,paid,https://mui.com/x/react-data-grid/filtering/header-filters/,2026-12-01,Editable header filters synced with filter panel; operator menu (Pro plan)
 GRID-A10-F06,Perspective,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F06,Radzen Blazor DataGrid,no,n/a,,2026-12-01,Absent from filtering docs; inline Simple and popup Advanced modes have no header summary
+GRID-A10-F06,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-header/#popup-trigger-headers,2026-12-01,"Pro header shows per-column filter summaries, e.g. selection 8/9 badge, opening the full editor"
 GRID-A10-F06,SlickGrid / Slickgrid-Universal,no,n/a,,2026-12-01,Absent from filtering docs; header-row filters are the editors themselves
 GRID-A10-F06,Syncfusion EJ2 Grid,no,n/a,,2026-12-01,"Absent from filtering docs; filter bar is a separate filter type, not a summary of menu filters"
 GRID-A10-F06,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs; header filters are the only inline filter UI
+GRID-A10-F06,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/examples/filters,2026-12-01,Headless: no floating filter component; example shows header inputs built by app
 GRID-A10-F06,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,"Absent from filtering docs; filter row is the filter UI, not a summary of menu filters"
 GRID-A10-F06,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs; header filter is the editor itself
 GRID-A10-F07,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-text/,2026-12-01,debounceMs param; defaults 500ms text/number and 0ms date/set
@@ -106,9 +118,11 @@ GRID-A10-F07,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F07,MUI X Data Grid,yes,free,https://mui.com/x/api/data-grid/data-grid/,2026-12-01,filterDebounceMs prop (default 150); quick filter debounceMs
 GRID-A10-F07,Perspective,no,n/a,,2026-12-01,Absent from filtering docs; no configurable filter debounce
 GRID-A10-F07,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/docs/api/Radzen.Blazor.RadzenDataGrid-1.html#properties-FilterDelay,2026-12-01,FilterDelay (default 500 ms) and FilterAsYouType options
+GRID-A10-F07,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/quick-filter/#string-and-object-forms,2026-12-01,"Pro header text inputs debounced; quickFilter debounceMs configurable, default 150 ms"
 GRID-A10-F07,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/input-filter#debounce-throttle-text-search-wait-for-user-to-stop-typing-before-filtering,2026-12-01,Slickgrid-Universal: filterTypingDebounce grid option in milliseconds
-GRID-A10-F07,Syncfusion EJ2 Grid,yes,conditional,https://ej2.syncfusion.com/documentation/api/grid/filterSettings#immediatemodedelay,2026-12-01,Immediate filter mode with configurable immediateModeDelay (default 1500 ms)
+GRID-A10-F07,Syncfusion EJ2 Grid,yes,conditional,https://ej2.syncfusion.com/documentation/api/grid/filtersettings#immediatemodedelay,2026-12-01,Immediate filter mode with configurable immediateModeDelay (default 1500 ms)
 GRID-A10-F07,Tabulator,yes,free,https://tabulator.info/docs/6.3/filter#header,2026-12-01,"headerFilterLiveFilterDelay waits after last keystroke, default 300 ms"
+GRID-A10-F07,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/examples/filters,2026-12-01,Examples debounce inputs via react-pacer DebouncedInput; not a table option
 GRID-A10-F07,Telerik KendoReact / Kendo UI Grid,partial,paid,https://www.telerik.com/kendo-react-ui/components/grid/api/gridsmartboxsearchprops#delay,2026-12-01,Smart Box search has configurable delay; filter row debounce not documented
 GRID-A10-F07,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-with-lazy-data-binding,2026-12-01,Via TextField ValueChangeMode.LAZY on app-built filter fields; not a grid setting
 GRID-A10-F08,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-conditions/,2026-12-01,"maxNumConditions (default 2), AND/OR join; one shared join operator"
@@ -122,9 +136,11 @@ GRID-A10-F08,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F08,MUI X Data Grid,yes,paid,https://mui.com/x/react-data-grid/filtering/multi-filters/,2026-12-01,Pro multi-filters allow several items per column; one global AND/OR logic operator
 GRID-A10-F08,Perspective,partial,free,https://perspective-dev.github.io/guide/explanation/view/config/selection_and_ordering.html#filter,2026-12-01,Several filters per column; filter_op sets AND/OR for all filters; mixed logic via expressions
 GRID-A10-F08,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/datagrid-advanced-filter,2026-12-01,Advanced mode: two conditions per column joined by AND/OR; maximum fixed at two
+GRID-A10-F08,RevoGrid,yes,free,https://rv-grid.com/guide/filters#Restore-saved-filters,2026-12-01,multiFilterItems holds several conditions per column with and/or relation; no maximum setting
 GRID-A10-F08,SlickGrid / Slickgrid-Universal,no,n/a,,2026-12-01,"Absent from filtering docs; one operator per column, only ranges and IN lists"
 GRID-A10-F08,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filtering#initial-filter-with-multiple-values-for-same-column,2026-12-01,Multiple predicates per column joined with and/or; no configurable maximum documented
 GRID-A10-F08,Tabulator,partial,free,https://tabulator.info/docs/6.3/filter#func-complex,2026-12-01,API filter arrays give AND plus nested OR on any field; header filter holds one value
+GRID-A10-F08,TanStack Table,no,n/a,,2026-12-01,Absent from filtering docs; one filter value per column unless custom filterFn
 GRID-A10-F08,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com/kendo-react-ui/components/grid/api/gridcolumnmenufilterprops#hidesecondfilter,2026-12-01,Column menu filter offers two conditions; CompositeFilterDescriptor supports and/or logic
 GRID-A10-F08,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F09,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/filter-set/,2026-12-01,Excel-like checkbox list with Select All (Enterprise); no per-value row counts documented
@@ -138,9 +154,11 @@ GRID-A10-F09,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F09,MUI X Data Grid,partial,free,https://mui.com/x/react-data-grid/filtering-recipes/#pasting-values-into-is-any-of,2026-12-01,isAnyOf multi-value picker over valueOptions; no checkbox list or counts
 GRID-A10-F09,Perspective,partial,free,https://perspective-dev.github.io/guide/explanation/view/config/selection_and_ordering.html#filter,2026-12-01,"in / not in operators with value suggestions; no checkbox list, Select All or counts"
 GRID-A10-F09,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/datagrid-checkboxlist-filter,2026-12-01,Excel-like checkbox list of distinct column values; no per-value row counts
+GRID-A10-F09,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/filter-selection/,2026-12-01,"Pro virtualized checkbox list of distinct values, Select All, per-value row counts in header summary"
 GRID-A10-F09,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/select-filter,2026-12-01,"Slickgrid-Universal: multipleSelect checkbox list; developer supplies values, no per-value counts"
 GRID-A10-F09,Syncfusion EJ2 Grid,partial,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/excel-like-filter#checkbox-filtering,2026-12-01,Checkbox/Excel filter lists distinct values; per-value row counts not documented
 GRID-A10-F09,Tabulator,partial,free,https://tabulator.info/docs/6.3/edit#editor-list,2026-12-01,"list header filter with valuesLookup unique values, multiselect option; no Select All or counts"
+GRID-A10-F09,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-faceting#unique-values-and-counts,2026-12-01,getFacetedUniqueValues gives values and counts; checkbox UI built by app
 GRID-A10-F09,Telerik KendoReact / Kendo UI Grid,partial,paid,https://www.telerik.com/kendo-react-ui/components/grid/filtering/advanced-filtering#filtering-through-a-column-menu,2026-12-01,GridColumnMenuCheckboxFilter lists distinct values; select-all and per-value counts not documented
 GRID-A10-F09,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs; only a single-value Select shown as external filter
 GRID-A10-F10,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/filter-set-mini-filter/,2026-12-01,Mini Filter searches the Set Filter list; case and textFormatter options
@@ -154,9 +172,11 @@ GRID-A10-F10,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F10,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; no set-filter value list to search
 GRID-A10-F10,Perspective,partial,free,https://github.com/perspective-dev/perspective/blob/master/rust/perspective-viewer/src/rust/components/settings_panel/column_selector/config_selector/filter_dropdown.rs,2026-12-01,Typed text narrows distinct-value suggestions (top 10); no checkbox list
 GRID-A10-F10,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/docs/api/Radzen.Blazor.RadzenDataGridColumn-1.html#properties-FilterLookupAllowFiltering,2026-12-01,CheckBoxList filter popup includes a search box over the values
+GRID-A10-F10,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/filter-selection/#quick-search-filtering,2026-12-01,"Pro search row narrows option list, optionally also filtering grid rows live"
 GRID-A10-F10,SlickGrid / Slickgrid-Universal,yes,free,https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example10.ts,2026-12-01,Slickgrid-Universal: multiple-select-vanilla option filter: true adds a search box to the list
 GRID-A10-F10,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/excel-like-filter,2026-12-01,Excel/checkbox filter dialog includes a search box that narrows the value list
 GRID-A10-F10,Tabulator,partial,free,https://tabulator.info/docs/6.3/edit#editor-list,2026-12-01,list editor autocomplete narrows options by typing; not combinable with multiselect
+GRID-A10-F10,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/examples/filters-faceted,2026-12-01,Faceted example uses datalist autocomplete; guide advises searching long value lists
 GRID-A10-F10,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com/kendo-react-ui/components/grid/api/gridcolumnmenucheckboxfilterprops#searchbox,2026-12-01,Checkbox filter search box with configurable searchBoxFilterOperator
 GRID-A10-F10,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F11,AG Grid,partial,paid,https://www.ag-grid.com/javascript-data-grid/filter-set-filter-list/,2026-12-01,Async values callback with loading message; list virtualisation and error state not documented
@@ -170,9 +190,11 @@ GRID-A10-F11,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F11,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; no async/virtualized value lists for filters
 GRID-A10-F11,Perspective,partial,free,https://github.com/perspective-dev/perspective/blob/master/rust/perspective-viewer/src/rust/components/settings_panel/column_selector/config_selector/filter_dropdown.rs,2026-12-01,"Distinct values fetched asynchronously from engine; only 10 suggestions shown, no virtualized list"
 GRID-A10-F11,Radzen Blazor DataGrid,partial,free,https://blazor.radzen.com/datagrid-checkboxlist-filter-odata,2026-12-01,Virtualized list and LoadColumnFilterData server loading; no documented loading or error states
+GRID-A10-F11,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/filter-selection/#custom-option-sources,2026-12-01,Pro option list is a virtualized nested grid; getItems loader may be async
 GRID-A10-F11,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/select-filter#collection-lazy-load,2026-12-01,Slickgrid-Universal: collectionAsync/collectionLazy load values; no documented loading or error states
 GRID-A10-F11,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/excel-like-filter#render-checkbox-list-data-in-on-demand-for-excelcheckbox-filtering,2026-12-01,On-demand infinite scrolling of values with loading indicator; custom remote value source
 GRID-A10-F11,Tabulator,partial,free,https://tabulator.info/docs/6.3/edit#editor-list,2026-12-01,valuesURL and filterRemote load values from server with loading placeholder; no virtualization documented
+GRID-A10-F11,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-faceting#custom-server-side-faceting,2026-12-01,Custom server-side facet factories and high-cardinality guidance; no loading/error states
 GRID-A10-F11,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from filtering docs; checkbox filter needs the full dataset passed as data
 GRID-A10-F11,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F12,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-text/,2026-12-01,caseSensitive option; accent stripping only via custom textFormatter; no locale collation
@@ -186,9 +208,11 @@ GRID-A10-F12,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F12,MUI X Data Grid,partial,free,https://mui.com/x/react-data-grid/filtering/#ignore-diacritics-accents,2026-12-01,ignoreDiacritics prop for all filters; no case or locale collation options documented
 GRID-A10-F12,Perspective,partial,free,https://perspective-dev.github.io/guide/explanation/view/config/selection_and_ordering.html#filter,2026-12-01,"String match operators case-insensitive, regex case-sensitive; no locale or diacritic options"
 GRID-A10-F12,Radzen Blazor DataGrid,partial,free,https://blazor.radzen.com/docs/api/Radzen.FilterCaseSensitivity.html,2026-12-01,FilterCaseSensitivity Default/CaseInsensitive only; no diacritic or collation options
+GRID-A10-F12,RevoGrid,partial,free,https://pro.rv-grid.com/guides/data-filter/filter-types/text-filter/#quick-start,2026-12-01,"Core text matching case-insensitive; no diacritic, normalization or locale collation options"
 GRID-A10-F12,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/input-filter#ignore-locale-accent-in-text-filter-sorting,2026-12-01,Slickgrid-Universal: ignoreAccentOnStringFilterAndSort; no documented case or collation options
 GRID-A10-F12,Syncfusion EJ2 Grid,partial,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filtering#filtering-with-case-sensitivity,2026-12-01,enableCaseSensitivity and ignoreAccent; no locale collation or Unicode normalization documented
 GRID-A10-F12,Tabulator,partial,free,https://tabulator.info/docs/6.3/filter#func-builtin,2026-12-01,like/starts/ends/keywords documented case-insensitive; no diacritic or locale options
+GRID-A10-F12,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#customize-filter-function-behavior,2026-12-01,Case-sensitive/insensitive variants; diacritics via documented constructFilterFn example
 GRID-A10-F12,Telerik KendoReact / Kendo UI Grid,partial,free,https://www.telerik.com/kendo-react-ui/components/dataquery/api/filterdescriptor,2026-12-01,FilterDescriptor ignoreCase only; no diacritic or locale-collation options documented
 GRID-A10-F12,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs; examples only lowercase strings in app code
 GRID-A10-F13,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-number/,2026-12-01,"Blank = null, undefined, empty/whitespace string; includeBlanksIn* params; NaN not covered"
@@ -202,9 +226,11 @@ GRID-A10-F13,MESCIUS Wijmo FlexGrid,no,n/a,https://developer.mescius.com/wijmo/a
 GRID-A10-F13,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; null/undefined handling per operator not documented
 GRID-A10-F13,Perspective,partial,free,https://perspective-dev.github.io/guide/explanation/view/config/selection_and_ordering.html#filter,2026-12-01,"Nulls match no string operator, even negations; use is null; NaN/empty-string rules absent"
 GRID-A10-F13,Radzen Blazor DataGrid,partial,free,https://blazor.radzen.com/docs/api/Radzen.FilterOperator.html,2026-12-01,IsNull vs IsEmpty distinguished; null handling of other operators undocumented
+GRID-A10-F13,RevoGrid,yes,free,https://rv-grid.com/guide/filters#Configure-blank-values,2026-12-01,"blankSemantics table defines null, undefined, empty, missing, whitespace, NaN; isBlank override"
 GRID-A10-F13,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/input-filter#filtering-empty-values,2026-12-01,Slickgrid-Universal: empty/null handling documented for some operators and emptySearchTermReturnAllValues only
 GRID-A10-F13,Syncfusion EJ2 Grid,no,n/a,,2026-12-01,Absent from filtering docs beyond isnull/isempty operators
 GRID-A10-F13,Tabulator,no,n/a,,2026-12-01,"Absent from filtering docs; only empty header-filter values (undefined, null, empty string) defined"
+GRID-A10-F13,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#filterfns,2026-12-01,empty = nullish or whitespace; open-ended blank range endpoints; no full null semantics
 GRID-A10-F13,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from filtering docs beyond isnull/isempty operators
 GRID-A10-F13,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F14,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-date/,2026-12-01,Date ranges evaluated in browser local time; includeTime option; no timezone/DST settings
@@ -218,9 +244,11 @@ GRID-A10-F14,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F14,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; date columns only require Date objects
 GRID-A10-F14,Perspective,partial,free,https://perspective-dev.github.io/guide/how_to/python/table.html#time-zone-handling,2026-12-01,"Datetimes parsed and stored as UTC, dates timezone-agnostic; no filter-specific DST rules"
 GRID-A10-F14,Radzen Blazor DataGrid,no,n/a,,2026-12-01,Absent from filtering docs; only FilterDateFormat for display
+GRID-A10-F14,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/date-filter/#configure-timezone-and-calendar-policy,2026-12-01,Pro user/organization/explicit IANA timezone policies; DST gap and ambiguous times rejected
 GRID-A10-F14,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/compound-filters#how-to-use-compounddate-filter,2026-12-01,Slickgrid-Universal: dateUtc type and outputType govern comparisons; no timezone/DST semantics
 GRID-A10-F14,Syncfusion EJ2 Grid,partial,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/data-binding/data-binding#prevent-to-convert-local-time-zone-format-for-date-column,2026-12-01,Dates converted to client timezone; serverTimezoneOffset disables it; no DST filter semantics
 GRID-A10-F14,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs
+GRID-A10-F14,TanStack Table,no,n/a,,2026-12-01,Absent from filtering docs; no timezone or DST semantics
 GRID-A10-F14,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F14,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F15,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-quick/,2026-12-01,Regex only via custom quickFilterMatcher/textMatcher shown in docs; no built-in operator
@@ -234,9 +262,11 @@ GRID-A10-F15,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F15,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; no regex operator
 GRID-A10-F15,Perspective,yes,free,https://perspective-dev.github.io/guide/explanation/view/config/selection_and_ordering.html#filter,2026-12-01,matches / not matches operators use RE2 regular expressions
 GRID-A10-F15,Radzen Blazor DataGrid,no,n/a,,2026-12-01,Absent from filtering docs
+GRID-A10-F15,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/regular-expression/,2026-12-01,"Pro regexMatches/regexNotMatches; rejects catastrophic-backtracking patterns, preview bounded"
 GRID-A10-F15,SlickGrid / Slickgrid-Universal,no,n/a,,2026-12-01,Absent from filtering docs; GraphQL docs suggest server-side custom operators only
 GRID-A10-F15,Syncfusion EJ2 Grid,partial,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filtering#wildcard-and-like-operator-filter,2026-12-01,Wildcard (*) and LIKE (%) pattern operators only; no regular-expression operator
 GRID-A10-F15,Tabulator,yes,free,https://tabulator.info/docs/6.3/filter#func-builtin,2026-12-01,Built-in regex filter operator; no pattern bounds
+GRID-A10-F15,TanStack Table,no,n/a,,2026-12-01,Absent from filtering docs; no regex filter function
 GRID-A10-F15,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from filtering docs; no regex operator in FilterDescriptor
 GRID-A10-F15,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F16,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-quick/,2026-12-01,Quick Filter matches all words across columns; client-side row model only
@@ -250,9 +280,11 @@ GRID-A10-F16,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F16,MUI X Data Grid,yes,free,https://mui.com/x/react-data-grid/filtering/quick-filter/,2026-12-01,Quick filter across columns with AND/OR word logic
 GRID-A10-F16,Perspective,no,n/a,,2026-12-01,Absent from docs; no global row search
 GRID-A10-F16,Radzen Blazor DataGrid,no,n/a,,2026-12-01,Absent from filtering docs; only AI semantic search demo (see NEW rows)
+GRID-A10-F16,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/quick-filter/,2026-12-01,Pro grid.quickFilter: case-insensitive multi-token search across chosen columns
 GRID-A10-F16,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/single-search-filter,2026-12-01,Slickgrid-Universal: single search box targets one chosen column via custom code
 GRID-A10-F16,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/searching,2026-12-01,Toolbar search box across all or selected fields with configurable operator
 GRID-A10-F16,Tabulator,partial,free,https://tabulator.info/docs/6.3/filter#func-complex,2026-12-01,No built-in search box; OR filter array or custom function across columns
+GRID-A10-F16,TanStack Table,yes,free,https://tanstack.com/table/latest/docs/framework/react/guide/global-filtering,2026-12-01,globalFilter state and globalFilterFn across columns; app renders the input
 GRID-A10-F16,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com/kendo-react-ui/components/grid/api/gridprops#searchfields,2026-12-01,GridSearchBox filters across searchFields; global quick filter listed as free
 GRID-A10-F16,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/components/grid#filtering,2026-12-01,External search field matched against all columns via app-written addFilter predicate
 GRID-A10-F17,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/find/,2026-12-01,Find highlights matches with findNext/findPrevious navigation (Enterprise)
@@ -266,9 +298,11 @@ GRID-A10-F17,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F17,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; no match highlighting
 GRID-A10-F17,Perspective,no,n/a,,2026-12-01,Absent from docs
 GRID-A10-F17,Radzen Blazor DataGrid,no,n/a,,2026-12-01,Absent from filtering docs; AI Highlight colours whole rows (see NEW rows)
+GRID-A10-F17,RevoGrid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F17,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/styling/dynamic-styling-with-metadata#id-4.-search-result-highlighting,2026-12-01,"Slickgrid-Universal: custom code highlights whole matching cells; no substring highlight, no navigator"
 GRID-A10-F17,Syncfusion EJ2 Grid,partial,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/searching#highlight-the-search-text,2026-12-01,Highlighting via custom queryCellInfo code shown in docs; no match navigator
 GRID-A10-F17,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs
+GRID-A10-F17,TanStack Table,no,n/a,,2026-12-01,Absent from filtering docs; no match highlighting API
 GRID-A10-F17,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,No substring match highlighting; AI highlight marks whole rows or cells
 GRID-A10-F17,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F18,AG Grid,no,n/a,,2026-12-01,Absent from filtering docs; fuzzy needs custom textMatcher/doesFilterPass code
@@ -282,9 +316,11 @@ GRID-A10-F18,MESCIUS Wijmo FlexGrid,no,n/a,https://developer.mescius.com/wijmo/a
 GRID-A10-F18,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; no fuzzy matching
 GRID-A10-F18,Perspective,no,n/a,,2026-12-01,Absent from docs
 GRID-A10-F18,Radzen Blazor DataGrid,no,n/a,,2026-12-01,Absent from filtering docs
+GRID-A10-F18,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-types/fuzzy-search/,2026-12-01,"Pro Damerau-Levenshtein fuzzy operator with 0..1 similarity threshold, default 0.55"
 GRID-A10-F18,SlickGrid / Slickgrid-Universal,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F18,Syncfusion EJ2 Grid,no,n/a,,2026-12-01,Absent from filtering and search docs
 GRID-A10-F18,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs
+GRID-A10-F18,TanStack Table,yes,free,https://tanstack.com/table/latest/docs/framework/react/guide/fuzzy-filtering,2026-12-01,Fuzzy filter via match-sorter-utils rankItem; rank metadata enables sorting
 GRID-A10-F18,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,No typo-tolerant fuzzy matching; AI semantic search is separate (see NEW row)
 GRID-A10-F18,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F19,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-external/,2026-12-01,isExternalFilterPresent/doesExternalFilterPass; client-side row model only
@@ -298,9 +334,11 @@ GRID-A10-F19,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F19,MUI X Data Grid,partial,free,https://mui.com/x/react-data-grid/filtering-recipes/#quick-filter-outside-of-the-grid,2026-12-01,Controlled filterModel/quick filter from outside UI; no arbitrary row predicate hook
 GRID-A10-F19,Perspective,yes,free,https://perspective-dev.github.io/guide/how_to/javascript/layout.html#masterdetail-cross-filtering,2026-12-01,"App sets global_filters overlay via restoreWorkspace, kept out of panel configs; restore() sets filters"
 GRID-A10-F19,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/datafilter,2026-12-01,External RadzenDataFilter or app LINQ on Data/LoadData filters rows from outside UI
+GRID-A10-F19,RevoGrid,yes,free,https://pro.rv-grid.com/guides/data-filter/filter-events/#modify-the-calculated-trim,2026-12-01,Core beforefiltertrimmed lets app adjust hidden rows; external UI can push conditions programmatically
 GRID-A10-F19,SlickGrid / Slickgrid-Universal,yes,free,https://github.com/6pac/SlickGrid/blob/master/examples/example4-model.html,2026-12-01,SlickGrid (6pac): DataView.setFilter predicate driven by external search box and slider
 GRID-A10-F19,Syncfusion EJ2 Grid,yes,conditional,https://ej2.syncfusion.com/documentation/api/grid/index-default#query,2026-12-01,Grid query property applies an app-supplied Query along with data processing
 GRID-A10-F19,Tabulator,yes,free,https://tabulator.info/docs/6.3/filter#func-custom,2026-12-01,Custom filter function via setFilter; refreshFilter reruns it when external inputs change
+GRID-A10-F19,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/framework/react/guide/global-filtering#custom-global-filter-function,2026-12-01,Custom globalFilterFn with any value shape; shares the global filter slot
 GRID-A10-F19,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com/kendo-react-ui/components/grid/filtering/advanced-filtering#filtering-with-an-external-textbox,2026-12-01,External filter UI builds descriptors passed to Grid filter prop; premium feature
 GRID-A10-F19,Vaadin Grid,yes,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-in-memory-data,2026-12-01,DataView setFilter/addFilter predicates driven by external UI fields
 GRID-A10-F20,AG Grid,partial,paid,https://www.ag-grid.com/javascript-data-grid/tool-panel-filters-new/,2026-12-01,New Filters Tool Panel lists active filters as removable cards; no chip bar
@@ -314,9 +352,11 @@ GRID-A10-F20,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/k
 GRID-A10-F20,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; no active-filter chip bar
 GRID-A10-F20,Perspective,partial,free,https://github.com/perspective-dev/perspective/blob/master/rust/perspective-viewer/src/rust/components/main_panel/status_bar/global_filter_bar.rs,2026-12-01,Status bar shows global cross-filters as removable chips; panel filters listed in side panel
 GRID-A10-F20,Radzen Blazor DataGrid,no,n/a,,2026-12-01,Absent from filtering docs
+GRID-A10-F20,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-badges/,2026-12-01,Pro badge list of active conditions with remove buttons; clear via API
 GRID-A10-F20,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.github.io/slickgrid-universal/#/example42,2026-12-01,Slickgrid-Universal: Custom Filter Bar demo builds removable active-filter badges in app code
 GRID-A10-F20,Syncfusion EJ2 Grid,partial,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filter-bar#display-filter-text-in-pager,2026-12-01,Active filter text shown in pager (showFilterBarStatus); no removable chips
 GRID-A10-F20,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs
+GRID-A10-F20,TanStack Table,no,n/a,,2026-12-01,Absent from filtering docs; no filter chip component
 GRID-A10-F20,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from filtering and toolbar docs
 GRID-A10-F20,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F21,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/filter-api/,2026-12-01,"get/setFilterModel, per-column model API, filterChanged/filterModified events; no versioning"
@@ -330,9 +370,11 @@ GRID-A10-F21,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F21,MUI X Data Grid,yes,free,https://mui.com/x/react-data-grid/filtering/#pass-filters-to-the-data-grid,2026-12-01,"filterModel prop, onFilterModelChange, apiRef upsert/delete items, selectors; no versioning"
 GRID-A10-F21,Perspective,yes,free,https://perspective-dev.github.io/guide/how_to/javascript/save_restore.html#serializing-and-deserializing-the-viewer-state,2026-12-01,"JSON config via save/restore, validated and version-stamped; perspective-config-update event"
 GRID-A10-F21,Radzen Blazor DataGrid,partial,free,https://blazor.radzen.com/datagrid-filter-api,2026-12-01,"SetFilterValue/SetFilterOperator, Filter/FilterCleared events, JSON settings; no versioning, merge or validation"
+GRID-A10-F21,RevoGrid,yes,free,https://rv-grid.com/guide/filters#Event-hooks,2026-12-01,Core multiFilterItems model and filter events; Pro adds validated JSON FilterAst get/set
 GRID-A10-F21,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/column-functionalities/filter-intro/input-filter#update-filters-dynamically,2026-12-01,"Slickgrid-Universal: CurrentFilter JSON via updateFilters/getColumnFilters, filter events; no versioning, merge or validation"
 GRID-A10-F21,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filtering#filter-grid-programmatically-with-single-and-multiple-values-using-method,2026-12-01,"filterSettings.columns predicates, filterByColumn/clearFiltering, actionBegin/actionComplete events; not versioned"
 GRID-A10-F21,Tabulator,yes,free,https://tabulator.info/docs/6.3/filter#manage,2026-12-01,"set/add/remove/get/clearFilter on {field,type,value} array; dataFiltering/dataFiltered events; no versioning"
+GRID-A10-F21,TanStack Table,yes,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#column-filter-state,2026-12-01,"ColumnFiltersState [{id,value}], setColumnFilters, onColumnFiltersChange, atoms; no versioning"
 GRID-A10-F21,Telerik KendoReact / Kendo UI Grid,yes,free,https://www.telerik.com/kendo-react-ui/components/grid/filtering#using-the-filtering-in-controlled-mode,2026-12-01,filter/defaultFilter CompositeFilterDescriptor with onFilterChange; not versioned or validated
 GRID-A10-F21,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-in-memory-data,2026-12-01,setFilter/addFilter/removeFilters with predicates; no serializable filter model or filter-change events
 GRID-A10-F22,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-api/,2026-12-01,Docs example saves/restores filter model; no named presets UI
@@ -346,9 +388,11 @@ GRID-A10-F22,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F22,MUI X Data Grid,partial,paid,https://mui.com/x/react-data-grid/filtering-recipes/#save-and-manage-filters-from-the-panel,2026-12-01,Recipe builds saved filter presets in custom panel (DataGridPro demo)
 GRID-A10-F22,Perspective,partial,free,https://perspective-dev.github.io/guide/use_cases/embedded_analytics.html,2026-12-01,save()/restore() JSON tokens enable saved views; no built-in preset UI
 GRID-A10-F22,Radzen Blazor DataGrid,partial,free,https://blazor.radzen.com/datagrid-save-settings,2026-12-01,Save/restore settings including filters; no named one-click preset UI
+GRID-A10-F22,RevoGrid,partial,free,https://pro.rv-grid.com/guides/data-filter/filter-state/#create-reusable-presets,2026-12-01,Presets are app-defined filter objects applied via onFilterChange; no built-in preset picker
 GRID-A10-F22,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/grid-functionalities/grid-state-preset,2026-12-01,Slickgrid-Universal: filter presets on load and per-column shortcuts; no named multi-filter preset UI
 GRID-A10-F22,Syncfusion EJ2 Grid,partial,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/state-management#restore-to-specific-state-version,2026-12-01,Versioned state persistence restores saved filters; no named filter-preset UI
 GRID-A10-F22,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs; persistence only restores last filters
+GRID-A10-F22,TanStack Table,no,n/a,,2026-12-01,Absent from filtering docs; no saved filter presets
 GRID-A10-F22,Telerik KendoReact / Kendo UI Grid,partial,free,https://www.telerik.com/kendo-react-ui/components/grid/optimization/persist-state,2026-12-01,Docs show saving/restoring Grid state to localStorage with custom code; no named presets
 GRID-A10-F22,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F23,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/filter-advanced/,2026-12-01,Advanced Filter Builder with nested AND/OR groups; no NOT or depth limit documented
@@ -362,9 +406,11 @@ GRID-A10-F23,MESCIUS Wijmo FlexGrid,no,n/a,https://developer.mescius.com/wijmo/a
 GRID-A10-F23,MUI X Data Grid,no,n/a,,2026-12-01,Filter panel is flat with one logic operator; no nested query builder
 GRID-A10-F23,Perspective,no,n/a,,2026-12-01,Absent from filtering docs; flat filter list only
 GRID-A10-F23,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/datafilter,2026-12-01,Separate RadzenDataFilter: nested filter groups with AND/OR; no NOT or depth limits
+GRID-A10-F23,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-filter/filter-ast/#enable-the-visual-grouped-editor,2026-12-01,"Pro grouped editor: nested groups, NOT, reordering, validation, max-depth checks"
 GRID-A10-F23,SlickGrid / Slickgrid-Universal,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F23,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/advanced-filter,2026-12-01,Advanced filtering opens a Query Builder dialog for cross-column rules
 GRID-A10-F23,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs
+GRID-A10-F23,TanStack Table,no,n/a,,2026-12-01,Absent from filtering docs; no nested query builder
 GRID-A10-F23,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com/kendo-react-ui/components/grid/filtering/advanced-filtering#filtering-with-an-external-filter-component,2026-12-01,Premium Filter component builds composite AND/OR expressions applied to the Grid
 GRID-A10-F23,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A10-F24,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/component-filter/,2026-12-01,Custom filter components and filterHandlers registered by key
@@ -378,9 +424,11 @@ GRID-A10-F24,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F24,MUI X Data Grid,yes,free,https://mui.com/x/react-data-grid/filtering/customization/#create-a-custom-operator,2026-12-01,Custom filter operators with getApplyFilterFn and custom input components
 GRID-A10-F24,Perspective,partial,free,https://perspective-dev.github.io/guide/FAQ.html#can-i-compose-filters-with-or-logic,2026-12-01,No operator registry; custom predicates via boolean expression columns
 GRID-A10-F24,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/datagrid-filter-template,2026-12-01,FilterTemplate with FilterOperator.Custom and CustomFilterExpression per column; no global registry
+GRID-A10-F24,RevoGrid,yes,free,https://rv-grid.com/guide/filters#Create-a-custom-filter,2026-12-01,customFilters registers custom operations per filter family; Pro adds structured filter types
 GRID-A10-F24,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/angular-slickgrid/column-functionalities/filter-intro/custom-filter,2026-12-01,Slickgrid-Universal (Angular-Slickgrid docs): class implementing Filter interface set as filter.model
 GRID-A10-F24,Syncfusion EJ2 Grid,partial,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/filtering/filter-menu#custom-control-in-filter-menu,2026-12-01,Custom filter UI via filter.ui and filterBarTemplate; operators limited to built-ins
 GRID-A10-F24,Tabulator,yes,free,https://tabulator.info/docs/6.3/modules#module-filter,2026-12-01,"extendModule('filter','filters') registers named custom filter types"
+GRID-A10-F24,TanStack Table,yes,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#custom-filter-functions,2026-12-01,Custom filterFns registered by name in tableFeatures registry
 GRID-A10-F24,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com/kendo-react-ui/components/grid/filtering/advanced-filtering#filtering-with-custom-filter-cells,2026-12-01,Custom filter cells plus function operators in FilterDescriptor
 GRID-A10-F24,Vaadin Grid,partial,free,https://vaadin.com/docs/latest/components/grid#filtering,2026-12-01,Any component can go in header cells with custom predicates; no filter-type registry
 GRID-A10-F25,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/tree-data-filtering/,2026-12-01,Tree Data filtering keeps parents/children; excludeChildrenWhenTreeDataFiltering
@@ -394,9 +442,11 @@ GRID-A10-F25,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F25,MUI X Data Grid,yes,paid,https://mui.com/x/react-data-grid/tree-data/,2026-12-01,Parent kept if any descendant passes; disableChildrenFiltering (Pro)
 GRID-A10-F25,Perspective,no,n/a,,2026-12-01,"Absent from docs; no tree-data model, hierarchy only via group_by"
 GRID-A10-F25,Radzen Blazor DataGrid,partial,free,https://blazor.radzen.com/datagrid-selfref-hierarchy,2026-12-01,Self-reference hierarchy demo allows filtering; ancestor/descendant semantics undocumented
+GRID-A10-F25,RevoGrid,yes,paid,https://pro.rv-grid.com/guides/data-manage/tree/#additional-configuration-options,2026-12-01,Pro TreeDataPlugin filters hierarchy; selectionFilterMode exclude-subtree or match-path keeps ancestors
 GRID-A10-F25,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/slickgrid-universal/grid-functionalities/tree-data-grid#filtering-options,2026-12-01,"Slickgrid-Universal: parents kept for matching children, excludeChildrenWhenFilteringTree, autoApproveParentItem options"
 GRID-A10-F25,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/tree-grid/filtering/filtering#filter-hierarchy-modes,2026-12-01,"TreeGrid hierarchy modes Parent, Child, Both, None control ancestors/descendants shown"
 GRID-A10-F25,Tabulator,yes,free,https://tabulator.info/docs/6.3/tree#manage,2026-12-01,Filters apply to child rows by default; dataTreeFilter:false filters top level only
+GRID-A10-F25,TanStack Table,yes,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#filtering-sub-rows-expanding,2026-12-01,filterFromLeafRows and maxLeafRowFilterDepth for sub-rows
 GRID-A10-F25,Telerik KendoReact / Kendo UI Grid,partial,paid,https://www.telerik.com/kendo-react-ui/components/treelist/filtering,2026-12-01,TreeList filter row and filterBy over sub-items; ancestor/descendant semantics undocumented
 GRID-A10-F25,Vaadin Grid,yes,free,https://vaadin.com/docs/latest/components/tree-grid/data-binding#filtering-items,2026-12-01,TreeDataProvider.setFilter keeps ancestors of matching items (Flow)
 GRID-A10-F26,AG Grid,yes,paid,https://www.ag-grid.com/javascript-data-grid/aggregation-filtering/,2026-12-01,groupAggFiltering filters on aggregates; suppressAggFilteredOnly controls aggregation
@@ -410,9 +460,11 @@ GRID-A10-F26,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F26,MUI X Data Grid,yes,paid,https://mui.com/x/react-data-grid/row-grouping/,2026-12-01,Grouping column filters via mainGroupingCriteria; aggregationRowsScope (Premium)
 GRID-A10-F26,Perspective,yes,free,https://perspective-dev.github.io/guide/explanation/derived_table.html#filtering-on-an-aggregate,2026-12-01,Filters act like WHERE before group_by aggregation; HAVING-style aggregate filters via derived tables
 GRID-A10-F26,Radzen Blazor DataGrid,partial,free,https://blazor.radzen.com/datagrid-grouping-api,2026-12-01,Grouping demo combines grouping and Advanced filtering; interaction rules undocumented
+GRID-A10-F26,RevoGrid,partial,free,https://rv-grid.com/guide/filters#Performance-by-design,2026-12-01,Filtering composes with grouping before rows show; aggregate interaction not defined
 GRID-A10-F26,SlickGrid / Slickgrid-Universal,partial,free,https://ghiscoding.gitbook.io/slickgrid-universal/grid-functionalities/grouping-aggregators,2026-12-01,Slickgrid-Universal: grouping with filtering and aggregates supported; interaction rules not specified
 GRID-A10-F26,Syncfusion EJ2 Grid,no,n/a,,2026-12-01,Absent from filtering and grouping docs
 GRID-A10-F26,Tabulator,no,n/a,,2026-12-01,Filter/grouping interaction absent from filtering and grouping docs
+GRID-A10-F26,TanStack Table,yes,free,https://tanstack.com/table/latest/docs/guide/row-models#the-order-of-row-model-execution,2026-12-01,Filtering runs before grouping; aggregation uses filtered rows by default
 GRID-A10-F26,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from filtering and grouping docs
 GRID-A10-F26,Vaadin Grid,no,n/a,,2026-12-01,Grid has no row grouping; absent from filtering docs
 GRID-A10-F27,AG Grid,yes,free,https://www.ag-grid.com/javascript-data-grid/infinite-scrolling/,2026-12-01,Infinite Row Model passes filter model to server; SSRM filtering is Enterprise
@@ -426,9 +478,11 @@ GRID-A10-F27,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo
 GRID-A10-F27,MUI X Data Grid,yes,free,https://mui.com/x/react-data-grid/filtering/server-side/,2026-12-01,"filterMode=""server"" with onFilterModelChange"
 GRID-A10-F27,Perspective,yes,free,https://perspective-dev.github.io/guide/explanation/virtual_servers.html,2026-12-01,"Virtual servers push filters to DuckDB, ClickHouse, PostgreSQL or custom backends"
 GRID-A10-F27,Radzen Blazor DataGrid,yes,free,https://blazor.radzen.com/datagrid-loaddata,2026-12-01,"LoadData event, IQueryable/EF and OData push filtering to the server"
+GRID-A10-F27,RevoGrid,yes,free,https://rv-grid.com/guide/server-side-data#Remote-filtering,2026-12-01,Prevent beforefilterapply and send filter collection to backend; Pro adds filter.external
 GRID-A10-F27,SlickGrid / Slickgrid-Universal,yes,free,https://ghiscoding.gitbook.io/slickgrid-universal/backend-services/custom-backend-service,2026-12-01,"Slickgrid-Universal: OData, GraphQL, SQL and custom backend services build server filter queries"
 GRID-A10-F27,Syncfusion EJ2 Grid,yes,conditional,https://help.syncfusion.com/grid-sdk/typescript/data-grid/data-binding/remote-data#handling-filtering-operation,2026-12-01,Remote adaptors or dataStateChange custom binding send filter and search to server
 GRID-A10-F27,Tabulator,yes,free,https://tabulator.info/docs/6.3/filter#ajax-filter,2026-12-01,filterMode:'remote' sends filters array to the server instead of filtering locally
+GRID-A10-F27,TanStack Table,yes,free,https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering#manual-server-side-filtering,2026-12-01,manualFiltering skips local filtering; data passed already filtered
 GRID-A10-F27,Telerik KendoReact / Kendo UI Grid,yes,paid,https://www.telerik.com/kendo-react-ui/components/grid/data-operations/odata-server-operations,2026-12-01,OData server operations send filter state to the server; server-side filtering is premium
 GRID-A10-F27,Vaadin Grid,yes,free,https://vaadin.com/docs/latest/flow/binding-data/data-provider#filtering-with-lazy-data-binding,2026-12-01,Lazy data providers pass the filter to the backend via callbacks or Query#getFilter
 GRID-A10-F28,AG Grid,partial,free,https://www.ag-grid.com/javascript-data-grid/filter-quick/,2026-12-01,cacheQuickFilter guidance for >10k rows; no published filtering performance budgets
@@ -442,9 +496,11 @@ GRID-A10-F28,MESCIUS Wijmo FlexGrid,partial,paid,https://developer.mescius.com/w
 GRID-A10-F28,MUI X Data Grid,no,n/a,,2026-12-01,Absent from filtering docs; no filtering performance budgets
 GRID-A10-F28,Perspective,partial,free,https://perspective-dev.github.io/guide/benchmarks.html#what-is-measured,2026-12-01,Release benchmark suite covers queries; no filter-specific cases or budgets
 GRID-A10-F28,Radzen Blazor DataGrid,no,n/a,,2026-12-01,Performance demo covers virtualization/paging only; no filtering budgets
+GRID-A10-F28,RevoGrid,partial,free,https://rv-grid.com/guide/filters#Performance-by-design,2026-12-01,"Batched, cancellable filtering of data model for large datasets; no published time budgets"
 GRID-A10-F28,SlickGrid / Slickgrid-Universal,partial,free,https://github.com/6pac/SlickGrid/blob/master/examples/example-optimizing-dataview.html,2026-12-01,SlickGrid (6pac): 500K-row real-time filtering demo with inline filters; no stated budgets
 GRID-A10-F28,Syncfusion EJ2 Grid,no,n/a,,2026-12-01,Absent from filtering docs; performance guide covers paging and virtualization only
 GRID-A10-F28,Tabulator,no,n/a,,2026-12-01,Absent from filtering docs; no published filter performance budgets
+GRID-A10-F28,TanStack Table,partial,free,https://tanstack.com/table/latest/docs/guide/client-side-vs-server-side,2026-12-01,Stress-tested at 1M rows; worker offload guidance; no filtering-specific budgets
 GRID-A10-F28,Telerik KendoReact / Kendo UI Grid,no,n/a,,2026-12-01,Absent from filtering docs; performance page gives general guidance only
 GRID-A10-F28,Vaadin Grid,no,n/a,,2026-12-01,Absent from filtering docs
 GRID-A18-F13,MESCIUS Wijmo FlexGrid,yes,paid,https://developer.mescius.com/wijmo/docs/Topics/Grid/CustomCells/Sparklines,2026-12-01,Sparklines via CellMaker; carried over from #1880
