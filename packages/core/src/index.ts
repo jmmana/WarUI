@@ -226,6 +226,16 @@ export {
   type RowVirtualizerOptions,
 } from './grid/row-virtualization.js';
 export {
+  buildOffsets,
+  computeRenderedColRange,
+  createColVirtualizer,
+  MIN_COLUMN_WIDTH,
+  type ColRange,
+  type ColRangeInput,
+  type ColVirtualizer,
+  type ColVirtualizerOptions,
+} from './grid/column-virtualization.js';
+export {
   columnAutoScrollDelta,
   createColumnModel,
   type ColumnChangeSource,

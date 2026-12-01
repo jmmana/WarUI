@@ -1073,3 +1073,45 @@ recompute every value. A getter that throws is isolated: the value is
 `aria-invalid` and an accessible description on such cells. A Promise result is
 not supported and raises a development warning. A circular `getValue`
 reference is reported and resolves to `undefined`.
+
+## Column virtualization (GRID-A06-F02)
+
+`createColVirtualizer({ columns, viewportWidth, scrollLeft })` maintains a
+prefix-sum offset index and returns the half-open range of rendered columns.
+Column offset lookups are O(1); first/last-visible-column lookups on scroll
+are O(log n) binary search over the prefix sums.
+
+```ts
+import { createColVirtualizer } from '@warlockcode/warui-core';
+
+const colV = createColVirtualizer({
+  columns: [{ width: 100 }, { width: 200 }, { width: 150 }],
+  viewportWidth: 200,
+  scrollLeft: 0,
+  overscanColumns: 1,
+  onRenderedRangeChange: ({ start, end }) => renderCols(start, end),
+});
+
+scroller.addEventListener('scroll', () =>
+  colV.setScrollLeft(scroller.scrollLeft),
+);
+```
+
+| Method | Description |
+|---|---|
+| `getRenderedColumnRange()` | Half-open `{start, end}` of rendered column indices |
+| `getColumnOffset(i)` | Left edge of column i in px — O(1) |
+| `getColumnWidth(i)` | Width of column i — O(1) |
+| `getTotalWidth()` | Sum of all column widths |
+| `setColumns(cols)` | Replace all columns and rebuild the offset index |
+| `setScrollLeft(px)` | Update horizontal scroll position |
+| `setViewportWidth(px)` | Update viewport width |
+| `setColumnVirtualization(bool)` | Enable or disable virtualization at runtime |
+| `onRenderedRangeChange(fn)` | Subscribe; returns unsubscribe |
+| `dispose()` | Release listeners; further calls throw `GridDisposedError` |
+
+The `computeRenderedColRange(input)` pure function and `buildOffsets(widths)`
+are also exported for callers that maintain their own state.
+Columns narrower than `MIN_COLUMN_WIDTH` (1 px) are clamped; zero-width and
+negative-width declarations are clamped to 1 px. When total column width is
+at or below the viewport width no virtualization overhead is applied.
