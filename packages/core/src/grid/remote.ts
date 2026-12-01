@@ -7,6 +7,8 @@ export interface WindowRequest {
   readonly endIndex: number;
   /** Aborted when the grid is reset or disposed. */
   readonly signal: AbortSignal;
+  /** Cursor returned as nextCursor by the previous block. Absent for the first block. */
+  readonly cursor?: unknown;
 }
 
 export interface WindowResult<TRow extends object> {
@@ -15,6 +17,10 @@ export interface WindowResult<TRow extends object> {
   readonly totalCount?: number;
   /** How to read totalCount. Defaults to 'exact'. 'unknown' ignores totalCount. */
   readonly countKind?: CountKind;
+  /** Marks this block as the last one, which fixes the total count. */
+  readonly isLastBlock?: boolean;
+  /** Cursor to pass in the request of the following block. */
+  readonly nextCursor?: unknown;
 }
 
 export type CountKind = 'exact' | 'estimate' | 'unknown';
@@ -23,6 +29,10 @@ export interface TotalCountChanged {
   readonly previous: number | undefined;
   readonly next: number;
   readonly kind: CountKind;
+}
+
+export interface EndOfDataReached {
+  readonly totalCount: number;
 }
 
 export interface RemoteSource<TRow extends object> {
@@ -130,6 +140,8 @@ export function createRemote<TRow extends object>(
     failed: (payload: RemoteWindowFailed) => void;
     warn: (message: string) => void;
     countChanged: (payload: TotalCountChanged) => void;
+    ended: (payload: EndOfDataReached) => void;
+    blockSize?: number;
   },
 ) {
   const cache = new Map<number, TRow>();
@@ -142,8 +154,19 @@ export function createRemote<TRow extends object>(
   let generation = 0;
   let nextId = 0;
   let pending = 0;
+  const blockSize = hooks.blockSize;
+  const blocksDone = new Set<number>();
+  const blockInflight = new Set<number>();
+  const cursors = new Map<number, unknown>();
+  let cursorMode = false;
+  let nextBlock = 0;
+  let wanted = -1;
+  let ended = false;
+  let highest = 0;
+  let deferred: [number, number] | undefined;
 
-  function load(start: number, end: number): void {
+  function load(start: number, end: number, cursor?: unknown): void {
+    const block = blockSize === undefined ? undefined : start / blockSize;
     const gen = generation;
     const requestId = ++nextId;
     const controller = new AbortController();
@@ -153,9 +176,11 @@ export function createRemote<TRow extends object>(
       failedIdx.delete(i);
     }
     pending++;
+    if (block !== undefined) blockInflight.add(block);
     const release = (): boolean => {
       controllers.delete(controller);
       if (gen !== generation) return false;
+      if (block !== undefined) blockInflight.delete(block);
       for (let i = start; i < end; i++) inflight.delete(i);
       pending--;
       return true;
@@ -163,6 +188,8 @@ export function createRemote<TRow extends object>(
     const fail = (error: unknown) => {
       if (!release()) return;
       for (let i = start; i < end; i++) failedIdx.add(i);
+      wanted = -1;
+      deferred = undefined;
       hooks.failed({ requestId, startIndex: start, endIndex: end, error });
     };
     const succeed = (result: WindowResult<TRow>) => {
@@ -194,7 +221,10 @@ export function createRemote<TRow extends object>(
           nowKind = reported;
           countRequest = requestId;
         }
-        if (rows.length < requested && (!valid || reported !== 'exact')) {
+        const endHit =
+          (rows.length < requested && (!valid || reported !== 'exact')) ||
+          result.isLastBlock === true;
+        if (endHit) {
           now = start + rows.length;
           nowKind = 'exact';
         } else if (
@@ -215,6 +245,7 @@ export function createRemote<TRow extends object>(
         rows.forEach((row, i) => {
           if (total !== undefined && start + i >= total) return;
           cache.set(start + i, row);
+          highest = Math.max(highest, start + i + 1);
           stored++;
         });
         hooks.loaded({
@@ -224,6 +255,21 @@ export function createRemote<TRow extends object>(
           rowCount: stored,
           ...(total !== undefined && { totalCount: total }),
         });
+        if (endHit && !ended) {
+          ended = true;
+          hooks.ended({ totalCount: total ?? 0 });
+        }
+        if (block !== undefined) {
+          blocksDone.add(block);
+          cursors.set(block, result.nextCursor);
+          if (result.nextCursor !== undefined) cursorMode = true;
+          while (blocksDone.has(nextBlock)) nextBlock++;
+          const queued = deferred;
+          if (queued && blocksDone.has(0)) {
+            deferred = undefined;
+            requestBlocks(queued[0], queued[1]);
+          } else pump();
+        }
       } catch (error) {
         if (gen === generation && inflight.has(start)) fail(error);
         else if (gen === generation)
@@ -243,6 +289,7 @@ export function createRemote<TRow extends object>(
           startIndex: start,
           endIndex: end,
           signal: controller.signal,
+          ...(cursor !== undefined && { cursor }),
         }),
       );
     } catch (error) {
@@ -252,8 +299,52 @@ export function createRemote<TRow extends object>(
     void outcome.then(succeed, fail);
   }
 
+  function exactTotal(): number | undefined {
+    return countKind === 'exact' ? total : undefined;
+  }
+
+  function pump(): void {
+    const size = blockSize;
+    if (size === undefined) return;
+    if (nextBlock > wanted || blockInflight.has(nextBlock)) return;
+    const stop = exactTotal();
+    if (stop !== undefined && nextBlock * size >= stop) return;
+    load(
+      nextBlock * size,
+      (nextBlock + 1) * size,
+      nextBlock > 0 ? cursors.get(nextBlock - 1) : undefined,
+    );
+  }
+
+  function requestBlocks(start: number, end: number): void {
+    const size = blockSize as number;
+    const stop = exactTotal();
+    const limit = stop === undefined ? end : Math.min(end, stop);
+    if (limit <= start) return;
+    const first = Math.floor(start / size);
+    const last = Math.ceil(limit / size) - 1;
+    if (!cursorMode && !blocksDone.has(0) && last > 0) {
+      deferred = [start, limit];
+      if (!blockInflight.has(0)) load(0, size);
+      return;
+    }
+    if (cursorMode) {
+      wanted = Math.max(wanted, last);
+      pump();
+      return;
+    }
+    for (let b = first; b <= last; b++) {
+      if (!blocksDone.has(b) && !blockInflight.has(b))
+        load(b * size, (b + 1) * size);
+    }
+  }
+
   return {
     request(start: number, end: number): void {
+      if (blockSize !== undefined) {
+        requestBlocks(start, end);
+        return;
+      }
       const limit =
         total === undefined || countKind === 'estimate'
           ? end
@@ -275,6 +366,7 @@ export function createRemote<TRow extends object>(
     total: (): number | undefined => total,
     kind: (): CountKind => countKind,
     loading: (): boolean => pending > 0,
+    loadedEnd: (): number => highest,
     loadState: (index: number): 'loading' | 'loaded' | 'error' =>
       cache.has(index) ? 'loaded' : failedIdx.has(index) ? 'error' : 'loading',
     reset(): void {
@@ -288,6 +380,15 @@ export function createRemote<TRow extends object>(
       countKind = 'unknown';
       countRequest = 0;
       pending = 0;
+      blocksDone.clear();
+      blockInflight.clear();
+      cursors.clear();
+      cursorMode = false;
+      nextBlock = 0;
+      wanted = -1;
+      ended = false;
+      highest = 0;
+      deferred = undefined;
     },
   };
 }

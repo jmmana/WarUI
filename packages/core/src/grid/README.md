@@ -398,3 +398,28 @@ nothing. Every other method then throws `GridDestroyedError` with code
 `GridContainerInUseError` (`GRID_CONTAINER_IN_USE`). A failing `updateConfig`
 keeps the previous grid. Destroy never moves focus, so the control that
 triggered it stays focused.
+## Infinite scroll blocks
+
+Set `blockSize` on a remote grid to request fixed-size blocks. Every request
+range is aligned to multiples of `blockSize`, so `requestWindow(5, 25)` with a
+block size of 10 fetches `[0, 10)`, `[10, 20)` and `[20, 30)`. While the total
+is unknown, `getScrollableRowCount()` returns the loaded rows plus
+`infiniteGrowthRows` (default `blockSize`), which is the growth zone a renderer
+should size its scroll area to.
+
+The end is found when a block is shorter than requested (including an empty
+block after an exact multiple) or when the result sets `isLastBlock: true`. The
+count then becomes exact, the growth zone disappears and `endOfDataReached`
+fires with `{ totalCount }` once per dataset version. `resetRemote()` starts a
+new version.
+
+If a result carries `nextCursor`, the grid switches to cursor mode. Blocks are
+then requested strictly in order and each request has `cursor` equal to the
+previous block's `nextCursor`. A far jump loads every intermediate block. Before
+the first block returns, a request beyond block 0 loads block 0 first to learn
+the mode. A failed block is reported through `remoteWindowFailed`, and the next
+request restarts from the last valid cursor. Cursor mode cannot random-access.
+Change `blockSize` by creating a new grid or calling `resetRemote()`.
+
+Renderers should expose `aria-rowcount` as `-1` until the end is known and then
+the real count, and announce "All rows loaded" politely.

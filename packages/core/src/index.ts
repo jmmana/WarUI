@@ -67,6 +67,7 @@ export {
   type TotalCountChanged,
   type RemoteWindowFailed,
   type RemoteWindowLoaded,
+  type EndOfDataReached,
   type WindowRequest,
   type WindowResult,
 } from './grid/remote.js';
