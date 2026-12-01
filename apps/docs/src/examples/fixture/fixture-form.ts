@@ -1,4 +1,4 @@
-import { type Example } from '../../lib/examples.js';
+import type { Example } from '../../lib/examples.js';
 
 type FixtureInput = HTMLElement & {
   label: string;

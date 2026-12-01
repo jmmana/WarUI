@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
-test('finds an example and opens its deep link, live controls and sources', async ({
+test('finds an example from the sidebar search and opens its deep link', async ({
   page,
 }) => {
   await page.goto('/');
@@ -16,7 +16,14 @@ test('finds an example and opens its deep link, live controls and sources', asyn
   await expect(
     page.getByRole('heading', { name: 'Form-associated fixture' }),
   ).toBeVisible();
+});
 
+// Kept in its own page session: running axe in the same tab right after the sidebar search
+// intermittently crashes Firefox's content process (SIGSEGV, "frame.evaluate: Page crashed").
+test('runs an example with live controls, sources, API and no axe violations', async ({
+  page,
+}) => {
+  await page.goto('/components/fixture/fixture-form/');
   await page.getByRole('textbox', { name: 'Input label' }).fill('Custom label');
   await expect(page.getByRole('textbox', { name: 'Custom label' })).toHaveValue(
     'WarUI',
