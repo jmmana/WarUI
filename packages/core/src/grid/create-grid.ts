@@ -87,6 +87,12 @@ import {
   type GridPlugin,
   type PluginInfo,
 } from './plugin.js';
+import {
+  astFromDescriptor,
+  deepFreeze,
+  descriptorFromAst,
+  type WarQueryAst,
+} from './query-ast.js';
 
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
@@ -230,6 +236,10 @@ export interface GridApi<TRow extends object> {
   getRemoteRowNode(index: number): RemoteRowNode<TRow>;
   /** Placeholder description for an index that is not loaded, otherwise undefined. */
   getPlaceholder(index: number): RowPlaceholder | undefined;
+  /** Returns a deep-frozen copy of the current query AST. */
+  getQueryAst(): WarQueryAst;
+  /** Validates and applies a query AST. Nothing changes on failure. */
+  setQueryAst(ast: WarQueryAst): void;
   select<T>(selector: (snapshot: GridState<TRow>) => T): T;
   subscribe<T>(
     selector: (snapshot: GridState<TRow>) => T,
@@ -1138,6 +1148,13 @@ export function createGrid<TRow extends object>(
         options.placeholderRenderer,
       );
     },
+    getQueryAst() {
+      return deepFreeze(astFromDescriptor(api.getQuery()));
+    },
+    setQueryAst(ast) {
+      active();
+      applyQuery(descriptorFromAst(ast, queryFail));
+    },
     select: (selector) => selector(active()),
     subscribe: (selector, listener, config = {}) =>
       store.subscribe(selector, listener, config, active()),
@@ -1200,6 +1217,17 @@ export function createGrid<TRow extends object>(
   store.subscribe(
     (snapshot) => snapshot.version,
     () => renderers.update(),
+    {},
+    active(),
+  );
+  store.subscribe<string>(
+    (snapshot) =>
+      JSON.stringify(
+        astFromDescriptor(
+          descriptorFromState(snapshot.query.sort, snapshot.query.pipeline),
+        ),
+      ),
+    () => events.emit('queryChange', { ast: api.getQueryAst() }),
     {},
     active(),
   );

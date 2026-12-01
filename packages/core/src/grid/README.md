@@ -317,3 +317,20 @@ empty array. A null element is skipped and development mode warns. A missing
 key yields an empty cell. `getCellText` returns `String(value)` for primitives
 and JSON for objects. `getDisplayedRowCount()` equals the row count when no
 filter is active, and `setRowData` rebinds a new array.
+## Query AST
+
+`api.getQueryAst()` returns a deep-frozen `WarQueryAst`: `{ v: 1, sort, filter,
+group?, page }`, where `page` is `{ mode: 'offset', offset, limit }`. The top-level
+numeric `v` equals `astVersion`. With no paging configured the page node reads
+offset 0 and limit 25. Each call returns a fresh copy, so mutating it cannot
+affect the grid.
+
+`api.setQueryAst(ast)` validates the tree and applies it in one commit, using
+the rules of `setQuery`. It throws `GridConfigError` for a wrong `v`, an unknown
+column, or an offset that is not a multiple of the limit, and then changes
+nothing. Applying a page node turns on paging with that limit.
+
+The `queryChange` event carries `{ ast }` and fires once for each commit that
+changes the sort, filter, group or page, whether the change came from a UI
+intent, `setSort`, `setPipeline` or `setQueryAst`. Renderers should announce
+"Query updated" in a polite live region, at most once per second.

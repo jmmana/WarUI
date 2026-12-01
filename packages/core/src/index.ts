@@ -110,6 +110,7 @@ export {
   type QueryDescriptor,
   type QueryPatch,
 } from './grid/query.js';
+export { astVersion, type WarQueryAst } from './grid/query-ast.js';
 export type {
   CommandLogOptions,
   GridCommand,
