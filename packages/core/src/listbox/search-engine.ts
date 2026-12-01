@@ -1,7 +1,24 @@
-import { Matcher, type MatcherConfig, type TextMatch } from './matcher.js';
+import { MATCH_SCORES, Matcher, type MatcherConfig, type TextMatch } from './matcher.js';
 import type { OptionItem, OptionModel } from './options.js';
+import { mapRange, type NormalizedText } from './text-normalizer.js';
 
-export type SearchStrategy = 'substring' | 'tokens' | 'wordStart' | 'fuzzy';
+export type SearchStrategy =
+  | 'substring'
+  | 'tokens'
+  | 'wordStart'
+  | 'fuzzy'
+  | 'exact'
+  | 'wordBoundary'
+  | 'acronym';
+
+/** Default word separators of the `wordBoundary` and `acronym` strategies. */
+export const DEFAULT_WORD_SEPARATORS = ' -_./:';
+
+/** Score of a `wordBoundary` match that is not a prefix (between prefix and contains). */
+export const WORD_BOUNDARY_SCORE = 60;
+
+/** Score of an `acronym` match. */
+export const ACRONYM_SCORE = 50;
 
 export interface SearchEngineConfig<T> extends MatcherConfig {
   strategy?: SearchStrategy;
@@ -13,6 +30,24 @@ export interface SearchEngineConfig<T> extends MatcherConfig {
   maxDistance?: number;
   /** Fuzzy: minimum score (0-100) to keep a match. Default 0. */
   fuzzyThreshold?: number;
+  /**
+   * `wordBoundary` and `acronym`: characters that separate words. A custom value replaces the
+   * default set (`' -_./:'`); it does not extend it.
+   */
+  wordSeparators?: string;
+  /**
+   * `wordBoundary` and `acronym`: start a new word at lower-to-upper case changes (`saveFile`),
+   * before the last capital of a capital run (`HTTPServer`), after a letter before a digit
+   * (`v2`) and from a digit to a capital (`2Config`). Default `true`. Camel case is read from the
+   * original text, so it works with case folding; a custom normalizer that changes the text
+   * length forces the folded text to be used.
+   */
+  splitCamelCase?: boolean;
+  /**
+   * `acronym`: `false` (default) requires the query to equal a prefix of the initials; `true`
+   * accepts any contiguous run of initials.
+   */
+  acronymAllowPartial?: boolean;
   /** Order results by relevance (default `true`). Ties keep source order. */
   rank?: boolean;
   /** Replaces the relevance order. Receives matches; must be a consistent comparator. */
@@ -82,9 +117,65 @@ function words(text: string): string[] {
   return text.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== '');
 }
 
+function isUpper(c: string | undefined): boolean {
+  return c !== undefined && c !== c.toLowerCase() && c === c.toUpperCase();
+}
+
+function isLower(c: string | undefined): boolean {
+  return c !== undefined && c !== c.toUpperCase() && c === c.toLowerCase();
+}
+
+function isDigit(c: string | undefined): boolean {
+  return c !== undefined && /^\p{Nd}$/u.test(c);
+}
+
 /**
- * Filters and ranks options for a query. Strategies: plain substring, multi-token, word-start
- * and fuzzy; all share the same normalization, field weights and ranking.
+ * For every UTF-16 unit of `source`, whether a word starts there. A word starts at the first
+ * non-separator unit of the text and after every separator; with `camel`, also at the camelCase,
+ * capital-run and letter/digit transitions described on `splitCamelCase`.
+ */
+export function computeWordStarts(
+  source: string,
+  separators: string,
+  camel: boolean,
+): boolean[] {
+  const flags: boolean[] = [];
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i] ?? '';
+    if (separators.includes(ch)) {
+      flags.push(false);
+      continue;
+    }
+    const prev = i > 0 ? source[i - 1] : undefined;
+    const next = source[i + 1];
+    let start = prev === undefined || separators.includes(prev);
+    if (!start && camel) {
+      start =
+        (isUpper(ch) && isLower(prev)) ||
+        (isUpper(ch) && isUpper(prev) && isLower(next)) ||
+        (isDigit(ch) && (isUpper(prev) || isLower(prev))) ||
+        (isUpper(ch) && isDigit(prev));
+    }
+    flags.push(start);
+  }
+  return flags;
+}
+
+function textMatch(
+  item: NormalizedText,
+  ranges: [number, number][],
+  kind: TextMatch['kind'],
+  score: number,
+): TextMatch {
+  const match: TextMatch = { score, kind, ranges };
+  if (!item.exact) match.degradedRanges = true;
+  return match;
+}
+
+/**
+ * Filters and ranks options for a query. Strategies: plain substring, multi-token, word-start,
+ * fuzzy, exact, word-boundary and acronym; all share the same normalization, field weights and
+ * ranking.
  */
 export class SearchEngine<T> {
   readonly matcher: Matcher;
@@ -186,7 +277,89 @@ export class SearchEngine<T> {
       return this.matcher.matchNormalized(needle, text);
     }
     if (strategy === 'fuzzy') return this.fuzzy(needle, text);
+    if (strategy === 'exact') return this.exact(needle, text);
+    if (strategy === 'wordBoundary') return this.wordBoundary(needle, text);
+    if (strategy === 'acronym') return this.acronym(needle, text);
     return this.tokens(needle, text, strategy === 'wordStart');
+  }
+
+  /** The folded query must equal the whole folded text. */
+  private exact(needle: string, text: string): TextMatch | null {
+    if (this.matcher.normalizeItem(text).text !== needle) return null;
+    return this.matcher.matchNormalized(needle, text);
+  }
+
+  /**
+   * Word starts of the normalized text. Camel case is detected on the original text and mapped
+   * through the normalization, because case folding would erase it.
+   */
+  private wordStartFlags(text: string, item: NormalizedText): boolean[] {
+    const separators = this.config.wordSeparators ?? DEFAULT_WORD_SEPARATORS;
+    const camel = this.config.splitCamelCase !== false;
+    if (!item.exact) return computeWordStarts(item.text, separators, camel);
+    const original = computeWordStarts(text, separators, camel);
+    const flags: boolean[] = [];
+    for (let i = 0; i < item.text.length; i++) {
+      const start = item.starts[i];
+      flags.push(
+        start !== undefined &&
+          original[start] === true &&
+          (i === 0 || item.starts[i - 1] !== start),
+      );
+    }
+    return flags;
+  }
+
+  /** The query must start at a word start of the text. */
+  private wordBoundary(needle: string, text: string): TextMatch | null {
+    const item = this.matcher.normalizeItem(text);
+    const haystack = item.text;
+    const flags = this.wordStartFlags(text, item);
+    let index = haystack.indexOf(needle);
+    while (index >= 0 && !flags[index]) {
+      index = haystack.indexOf(needle, index + 1);
+    }
+    if (index < 0) return null;
+    const kind: TextMatch['kind'] =
+      haystack === needle ? 'exact' : index === 0 ? 'prefix' : 'contains';
+    const score = kind === 'contains' ? WORD_BOUNDARY_SCORE : MATCH_SCORES[kind];
+    const mapped = mapRange(item, index, index + needle.length);
+    return textMatch(item, mapped ? [mapped] : [], kind, score);
+  }
+
+  /** The query must equal a prefix (or, when allowed, a contiguous run) of the word initials. */
+  private acronym(needle: string, text: string): TextMatch | null {
+    const item = this.matcher.normalizeItem(text);
+    const haystack = item.text;
+    const flags = this.wordStartFlags(text, item);
+    const initials: { char: string; pos: number }[] = [];
+    for (let i = 0; i < haystack.length; ) {
+      const char = String.fromCodePoint(haystack.codePointAt(i) ?? 0);
+      if (flags[i]) initials.push({ char, pos: i });
+      i += char.length;
+    }
+    const query = Array.from(needle);
+    if (query.length > initials.length) return null;
+    const last =
+      this.config.acronymAllowPartial === true
+        ? initials.length - query.length
+        : 0;
+    for (let start = 0; start <= last; start++) {
+      if (!query.every((c, k) => initials[start + k]?.char === c)) continue;
+      const ranges: [number, number][] = [];
+      query.forEach((c, k) => {
+        const pos = initials[start + k]?.pos ?? 0;
+        const mapped = mapRange(item, pos, pos + c.length);
+        if (mapped) ranges.push(mapped);
+      });
+      return textMatch(
+        item,
+        ranges,
+        start === 0 ? 'prefix' : 'contains',
+        ACRONYM_SCORE,
+      );
+    }
+    return null;
   }
 
   private tokens(
