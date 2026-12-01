@@ -489,6 +489,29 @@ For accessibility set `role="grid"` and `aria-rowcount` (see `ariaRowCount`) on
 the root, and `role="row"` with a 1-based logical `aria-rowindex` on each
 rendered row so assistive technology reports the true position.
 
+## Stable row identity for remote rows
+
+In a remote grid, `getRowId(row, index)` supplies the identity of loaded rows.
+Selection is already stored as row IDs, so it survives eviction, refetches and
+server reordering: an ID is simply unloaded for a while. Why IDs matter: without
+them the grid uses `String(index)` as the ID, so after the server reorders data
+the same selected index points at a different row. Ids are coerced to strings,
+so `1` and `'1'` collide.
+
+`api.getRowNodeById(id)` returns `{ id, index, data }` for a loaded row and
+`undefined` otherwise. When two loaded rows share an ID, a development warning
+(`duplicateRowId`) is issued and the first occurrence keeps the ID. If
+`getRowId` throws or returns `undefined` or `null`, a development warning
+(`invalidRowId`) is issued and the row falls back to its index as ID. An ID that
+changes for the same logical row is a new row.
+
+`api.setRemoteFocus(index, columnId)` remembers a focus position together with
+the ID of the row if loaded. After a reload, `api.resolveRemoteFocus()` returns
+`{ index, columnId, id, by }`: the new index of the same ID (`by: 'id'`) when
+that row is loaded, otherwise the same index (`by: 'index'`). Restoring focus
+should not announce anything, and reloaded rows should expose `aria-selected`
+from the ID-keyed selection.
+
 ## Block cache with eviction
 
 With `blockSize` set, `maxCachedBlocks` bounds the loaded blocks that are not

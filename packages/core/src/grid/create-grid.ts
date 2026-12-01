@@ -39,6 +39,7 @@ import {
   type BlockInfo,
   type CacheState,
   type EvictionPolicy,
+  type RemoteFocusRestore,
 } from './remote.js';
 import {
   createGridCapabilities,
@@ -260,6 +261,12 @@ export interface GridApi<TRow extends object> {
   getScrollableRowCount(): number;
   /** Cached blocks with index, state and lastAccess. */
   getCacheState(): CacheState;
+  /** Loaded remote row by id, or undefined when it is not loaded. Needs the remote row model. */
+  getRowNodeById(id: string): RowNode<TRow> | undefined;
+  /** Remembers a logical focus position of a remote row by index, with its id when loaded. */
+  setRemoteFocus(index: number, columnId: string): void;
+  /** Resolves the remembered focus: the same id if loaded, otherwise the same index. */
+  resolveRemoteFocus(): RemoteFocusRestore | undefined;
   /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
   getQuery(): QueryDescriptor;
   /** Validates and applies a descriptor. Function filters and groupers are replaced. */
@@ -465,6 +472,17 @@ export function createGrid<TRow extends object>(
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
           evicted: (payload) => events.emit('blockEvicted', payload),
+          ...(options.getRowId !== undefined && {
+            getId: (row: TRow, position: number) => {
+              const id = options.getRowId?.(row, position) as unknown;
+              return typeof id === 'string' ||
+                typeof id === 'number' ||
+                typeof id === 'bigint' ||
+                typeof id === 'boolean'
+                ? String(id)
+                : undefined;
+            },
+          }),
           ...(options.maxCachedBlocks !== undefined && {
             maxCachedBlocks: options.maxCachedBlocks,
           }),
@@ -792,6 +810,8 @@ export function createGrid<TRow extends object>(
     report,
   });
   let managesLifecycle = false;
+  let remoteFocus:
+    { index: number; columnId: string; id: string | undefined } | undefined;
   const api: GridApi<TRow> = {
     version: VERSION,
     getCapabilities() {
@@ -1290,6 +1310,44 @@ export function createGrid<TRow extends object>(
     getCacheState() {
       active();
       return needRemote().cacheState();
+    },
+    getRowNodeById(id) {
+      active();
+      return needRemote().nodeById(String(id));
+    },
+    setRemoteFocus(index, columnId) {
+      active();
+      const source = needRemote();
+      if (!Number.isSafeInteger(index) || index < 0)
+        throw new GridConfigError(
+          'remoteFocus',
+          'expected a non-negative integer index',
+        );
+      if (!columnLookup.has(columnId))
+        throw new GridConfigError('remoteFocus', 'expected an existing column');
+      remoteFocus = { index, columnId, id: source.idAt(index) };
+    },
+    resolveRemoteFocus() {
+      active();
+      const source = needRemote();
+      const focus = remoteFocus;
+      if (!focus) return undefined;
+      if (focus.id !== undefined) {
+        const node = source.nodeById(focus.id);
+        if (node)
+          return {
+            index: node.index,
+            columnId: focus.columnId,
+            id: focus.id,
+            by: 'id',
+          };
+      }
+      return {
+        index: focus.index,
+        columnId: focus.columnId,
+        id: focus.id,
+        by: 'index',
+      };
     },
     getQuery() {
       const { query } = active();
