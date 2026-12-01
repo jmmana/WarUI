@@ -247,6 +247,14 @@ export {
   type RowDataUpdated,
 } from './grid/immutable-data.js';
 export {
+  createOperatorPolicy,
+  type OperatorIssue,
+  type OperatorIssueCode,
+  type OperatorPolicy,
+  type OperatorPolicyOptions,
+  type OperatorValidation,
+} from './grid/operator-allowlist.js';
+export {
   createRowDataLoader,
   type RowDataLoadCancelled,
   type RowDataLoadError,

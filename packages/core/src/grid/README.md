@@ -1083,3 +1083,17 @@ recompute every value. A getter that throws is isolated: the value is
 `aria-invalid` and an accessible description on such cells. A Promise result is
 not supported and raises a development warning. A circular `getValue`
 reference is reported and resolves to `undefined`.
+## Operator allowlist
+
+`createOperatorPolicy({ fields, typeOperatorDefaults, fieldOperators })` limits
+the operators of each field. Resolution order: `fieldOperators[field]`, then
+`typeOperatorDefaults[type]`, then the catalog in `filterOperators`. Sets can only
+narrow the catalog. An unknown operator, an operator outside the type's catalog
+or an override for an undeclared field throws `GridConfigError` when the policy
+is created.
+
+`getAllowedOperators(field)` feeds operator menus and `validateOperators(tree)`
+uses the same rule. A disallowed leaf yields `OPERATOR_NOT_ALLOWED` at the node
+path (`filter.children[1].child.op`). `not` nodes are checked through their inner
+leaf. An empty set makes `isFilterable(field)` false. Operator menus should be
+listboxes that list only allowed operators and never show disabled ones.
