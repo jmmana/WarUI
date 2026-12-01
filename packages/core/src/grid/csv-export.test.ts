@@ -135,3 +135,46 @@ it('applies regional delimiters, quotes, line endings and UTF-8 BOM', () => {
     'must differ',
   );
 });
+
+it('exports raw and formatted values, honoring overrides and reporting failures', () => {
+  const grid = createGrid({
+    rows: [
+      {
+        amount: 1234.5,
+        date: new Date('2026-01-01T00:00:00Z'),
+        status: 'P',
+        bad: 1,
+      },
+    ],
+    columns: [
+      {
+        id: 'amount',
+        field: 'amount',
+        exportFormatter: (value) => `<strong>$${String(value)}</strong>`,
+      },
+      { id: 'date', field: 'date' },
+      {
+        id: 'status',
+        field: 'status',
+        exportValueGetter: ({ value, format }) => ({ value, format }),
+      },
+      {
+        id: 'bad',
+        field: 'bad',
+        exportValueGetter: () => {
+          throw new Error('bad value');
+        },
+      },
+    ],
+  });
+  const failures: string[] = [];
+  grid.on('exportError', ({ columnId }) => failures.push(columnId));
+  const raw = grid.exportData({ format: 'csv', valueMode: 'raw' }).text;
+  expect(raw).toBe(
+    'amount,date,status,bad\r\n1234.5,2026-01-01T00:00:00.000Z,"{""value"":""P"",""format"":""csv""}",',
+  );
+  expect(grid.exportData({ format: 'csv', valueMode: 'formatted' }).text).toBe(
+    raw.replace('1234.5', '$1234.5'),
+  );
+  expect(failures).toEqual(['bad', 'bad']);
+});

@@ -1,7 +1,16 @@
-import type { GridApi } from './create-grid.js';
+import type { ColumnDef, GridApi } from './create-grid.js';
 import { renderValue } from './renderer.js';
 
 export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
+export type GridExportValueMode = 'raw' | 'formatted';
+
+export interface GridExportValueContext<TRow extends object> {
+  readonly row: TRow;
+  readonly column: ColumnDef<TRow>;
+  readonly value: unknown;
+  readonly format: 'csv' | 'json';
+}
+
 export interface CsvDialect {
   readonly delimiter?: string;
   readonly quoteChar?: string;
@@ -14,6 +23,7 @@ export interface CsvDialect {
 export interface GridExportOptions {
   readonly csv?: CsvDialect;
   readonly download?: boolean;
+  readonly valueMode?: GridExportValueMode;
   readonly format: 'csv';
   readonly fileName?: string;
   readonly includeHeader?: boolean;
@@ -23,6 +33,20 @@ export interface GridExportOptions {
 export interface CsvExport {
   readonly fileName: string;
   readonly text: string;
+}
+
+export function resolveExportValue<TRow extends object>(
+  context: GridExportValueContext<TRow>,
+  mode: GridExportValueMode,
+): unknown {
+  const { column, row, value } = context;
+  if (column.exportValueGetter) return column.exportValueGetter(context);
+  if (mode === 'formatted') {
+    const formatted =
+      column.exportFormatter?.(value) ?? column.valueFormatter?.(value, row);
+    if (formatted !== undefined) return formatted.replace(/<[^<>]*>/gu, '');
+  }
+  return value;
 }
 
 function csvQuoter(dialect: CsvDialect) {
@@ -42,7 +66,14 @@ function csvQuoter(dialect: CsvDialect) {
 
   return (value: unknown): string => {
     const numeric = typeof value === 'number' && Number.isFinite(value);
-    const string = String(renderValue(value) ?? '');
+    const string =
+      value instanceof Date
+        ? Number.isNaN(value.getTime())
+          ? ''
+          : value.toISOString()
+        : typeof value === 'object' && value !== null
+          ? (JSON.stringify(value) ?? '')
+          : String(renderValue(value) ?? '');
     const text =
       numeric && dialect.decimalSeparator === ','
         ? string.replace('.', ',')
@@ -64,6 +95,7 @@ export function createCsvExport<TRow extends object>(
   grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>,
   rows: readonly TRow[],
   options: GridExportOptions,
+  onError?: (columnId: string, error: unknown) => void,
 ): CsvExport {
   const dialect = options.csv ?? {};
   const quoteCsv = csvQuoter(dialect);
@@ -73,7 +105,21 @@ export function createCsvExport<TRow extends object>(
     .filter((column) => column.exportable !== false);
   const records = rows.map((row) =>
     columns
-      .map((column) => quoteCsv(grid.getCellValue(row, column.id)))
+      .map((column) => {
+        try {
+          const value = grid.getCellValue(row, column.id);
+          return quoteCsv(
+            resolveExportValue(
+              { row, column, value, format: options.format },
+              options.valueMode ?? 'raw',
+            ),
+          );
+        } catch (error) {
+          if (!onError) throw error;
+          onError(column.id, error);
+          return '';
+        }
+      })
       .join(delimiter),
   );
   if (options.includeHeader !== false) {

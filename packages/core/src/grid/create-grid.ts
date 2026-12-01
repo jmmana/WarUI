@@ -15,6 +15,7 @@ import {
   type CsvExport,
   type GridExportOptions,
   type GridExportScope,
+  type GridExportValueContext,
 } from './csv-export.js';
 import { isDevelopment } from '../listbox/dev.js';
 import {
@@ -133,6 +134,10 @@ export interface ColumnDef<TRow extends object> {
   readonly header?: string;
   readonly exportable?: boolean;
   readonly exportHeader?: string;
+  readonly exportValueGetter?: (
+    context: GridExportValueContext<TRow>,
+  ) => unknown;
+  readonly exportFormatter?: (value: unknown) => string;
   readonly width?: number;
   readonly groupable?: boolean;
   readonly aggregate?: GridAggregator;
@@ -1207,7 +1212,9 @@ export function createGrid<TRow extends object>(
     getExportRowCount: (scope) => getExportRows(scope).length,
     exportData(options) {
       const rows = getExportRows(options.scope);
-      const file = createCsvExport(api, rows, options);
+      const file = createCsvExport(api, rows, options, (columnId, error) =>
+        events.emit('exportError', { columnId, error }),
+      );
       if (options.scope === 'selected' && rows.length === 0) {
         events.emit('export:warning', { code: 'empty-selection' });
       }
