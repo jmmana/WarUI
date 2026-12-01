@@ -574,6 +574,22 @@ keys, create a new grid and drop the oldest keys first. `sortChange` carries
 Renderers should set `aria-sort` on the primary key only. Describe the other
 keys through `aria-describedby` text such as "sorted second, descending".
 
+## Header-click sorting
+
+Set `sortable: true` on a column, or `defaultColDef: { sortable: true }` for
+all columns (a column's own value wins; the default is false). `setSort` still
+works on non-sortable columns, so programmatic sorting is unaffected.
+
+`api.toggleSort(columnId)` applies a header click: the first click sorts
+ascending, a second click on the only sorted column flips it to descending, and
+a click on any other column replaces the sort. It returns `false` and changes
+nothing for a non-sortable column, and throws `GridConfigError` for an unknown
+one. `getSortModel()` returns the ordered sort keys and `getAriaSort(columnId)`
+returns `'ascending'`, `'descending'` or `'none'` for the header's `aria-sort`.
+Render a sortable header as a `columnheader` containing a button; render a
+non-sortable header as plain text so it has no hover affordance. Ignore clicks
+that start on a resize handle or end a column drag.
+
 ## Angular standalone component
 
 `WarGridComponent` (`@warlockcode/warui-angular`) wraps `<war-grid>` with no
