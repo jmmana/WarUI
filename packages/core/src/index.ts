@@ -314,3 +314,21 @@ export {
   type LayoutValidation,
   type LayoutValidationError,
 } from './dashboard/layout-engine.js';
+export {
+  createPanelModel,
+  duplicateIdStrategies,
+  panelIdSelector,
+  panelReadingOrder,
+  resolvePanelSource,
+  type DuplicateIdStrategy,
+  type NormalizedPanel,
+  type PanelDefinition,
+  type PanelIdConflict,
+  type PanelModel,
+  type PanelModelEvents,
+  type PanelModelOptions,
+  type PanelOutcome,
+  type PanelsChange,
+  type PanelWarn,
+} from './dashboard/panel-model.js';
+export { readDeclarativePanels } from './dashboard/panel-markup.js';
