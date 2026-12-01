@@ -94,6 +94,18 @@ export {
   type GridDataState,
 } from './grid/data-source.js';
 export {
+  definePlugin,
+  PluginConflictError,
+  PluginCycleError,
+  PluginDependencyError,
+  PluginError,
+  type GridPlugin,
+  type PluginContext,
+  type PluginInfo,
+  type PluginKeybinding,
+  type PluginManifest,
+} from './grid/plugin.js';
+export {
   QueryEngine,
   type QueryDescriptor,
   type QueryPatch,

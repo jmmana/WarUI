@@ -82,6 +82,12 @@ import {
   type QueryPatch,
 } from './query.js';
 
+import {
+  createPluginEngine,
+  type GridPlugin,
+  type PluginInfo,
+} from './plugin.js';
+
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
@@ -119,6 +125,8 @@ export interface GridOptions<TRow extends object> {
   readonly onSubscriptionError?: (error: unknown) => void;
   readonly onEventError?: (error: unknown) => void;
   readonly onRendererError?: (error: unknown) => void;
+  /** Plugins registered at creation, initialised in dependency order. */
+  readonly plugins?: readonly GridPlugin<TRow>[];
 }
 
 export class GridDisposedError extends Error {
@@ -190,6 +198,12 @@ export interface GridApi<TRow extends object> {
   /** Applies add, update and remove changes. Requires a client data source. */
   applyTransaction(transaction: DataTransaction<TRow>): void;
   getDataState(): GridDataState;
+  /** Registers a plugin at runtime and resolves after its setup hook completes. */
+  registerPlugin(plugin: GridPlugin<TRow>): Promise<void>;
+  /** Runs the teardown hook. Rejected while another plugin depends on it. */
+  unregisterPlugin(id: string): Promise<void>;
+  /** Registered plugins in resolved (dependency) order. */
+  getPlugins(): readonly PluginInfo[];
   /** Loads the missing rows of [startIndex, endIndex) from the remote source. */
   requestWindow(startIndex: number, endIndex: number): void;
   getRemoteRow(index: number): TRow | undefined;
@@ -666,6 +680,11 @@ export function createGrid<TRow extends object>(
       store.afterBatch(() => events.emit('query:changed', { query: next }));
     });
   };
+  const plugins = createPluginEngine<TRow>(() => api, {
+    registered: (info) => events.emit('plugin:registered', info),
+    unregistered: (info) => events.emit('plugin:unregistered', info),
+    report,
+  });
   let managesLifecycle = false;
   const api: GridApi<TRow> = {
     version: VERSION,
@@ -1027,6 +1046,18 @@ export function createGrid<TRow extends object>(
       active();
       return { ...dataState };
     },
+    async registerPlugin(plugin) {
+      active();
+      await plugins.add(plugin);
+    },
+    async unregisterPlugin(id) {
+      active();
+      await plugins.remove(id);
+    },
+    getPlugins() {
+      active();
+      return plugins.list();
+    },
     requestWindow(startIndex, endIndex) {
       active();
       const source = needRemote();
@@ -1160,6 +1191,12 @@ export function createGrid<TRow extends object>(
       });
     },
   };
+  lifecycle.onDispose(() => plugins.disposeAll());
+  if (options.plugins !== undefined) {
+    if (!isArray(options.plugins))
+      throw new GridConfigError('plugins', 'expected an array');
+    plugins.addAll(options.plugins);
+  }
   store.subscribe(
     (snapshot) => snapshot.version,
     () => renderers.update(),
