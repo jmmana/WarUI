@@ -322,9 +322,9 @@ describe('war-autocomplete async dataSource', () => {
 
 describe('war-autocomplete grouping', () => {
   const cities = [
-    { name: 'Lima', country: 'Peru' },
+    { name: 'Lima', country: 'Cuba' },
     { name: 'Rome', country: 'Italy' },
-    { name: 'Cusco', country: 'Peru' },
+    { name: 'Cusco', country: 'Cuba' },
     { name: 'Milan', country: 'Italy' },
   ];
   const grouped = (e: WarAutocomplete): void => {
@@ -343,11 +343,11 @@ describe('war-autocomplete grouping', () => {
     const labels = [
       ...(el.shadowRoot?.querySelectorAll('[part=group-label]') ?? []),
     ].map((l) => l.textContent.trim());
-    expect(labels).toEqual(['Peru', 'Italy']);
+    expect(labels).toEqual(['Cuba', 'Italy']);
     const first = groups[0] as HTMLElement;
     const labelId = first.getAttribute('aria-labelledby') ?? '';
     expect(el.shadowRoot?.getElementById(labelId)?.textContent).toContain(
-      'Peru',
+      'Cuba',
     );
     expect(first.querySelectorAll('[role=option]')).toHaveLength(2);
   });
