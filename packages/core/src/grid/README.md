@@ -194,3 +194,25 @@ startIndex, endIndex, error }`. Success emits `remoteWindowLoaded` with
 `{ requestId, startIndex, endIndex, rowCount, totalCount? }`. Renderers should
 set `aria-busy` while the first window loads and announce an empty dataset
 (`totalCount` 0) through a polite live region.
+
+## Server-driven total count
+
+`WindowResult.countKind` is `'exact'` (default), `'estimate'` or `'unknown'`.
+Read the result with `getTotalCount()` (a number or `undefined`) and
+`getCountKind()`. An exact count is authoritative. An estimate is provisional:
+windows may be requested beyond it, rows arriving past it raise it, and a short
+result fixes the real end as exact. `'unknown'` ignores `totalCount` until a
+short result reveals the end. When responses disagree, the response with the
+largest `requestId` supplies the count; a short result always marks the end.
+A change emits `totalCountChanged` with `{ previous, next, kind }`. When the
+count shrinks, cached rows at or beyond it are dropped and renderers should
+clamp the viewport to the new last row.
+
+`virtualHeight(count, rowHeight, maxHeight, strategy)` returns the scroll height
+and scale. With `'scale'` (the `maxVirtualHeightStrategy` default) heights above
+`maxHeight` are compressed so the last row stays reachable. With `'clamp'` the
+height is cut. `rowIndexAtScroll(...)` maps a physical offset to the first row,
+and `getVirtualHeight(rowHeight, maxHeight?)` applies the configured strategy.
+`ariaRowCount(total, kind, headerRows?)` returns total plus header rows for exact
+counts and `-1` otherwise. Announce count changes politely, at most once every
+two seconds, and word estimates as "about 1.2 million rows".

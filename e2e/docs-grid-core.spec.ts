@@ -296,3 +296,23 @@ test('loads only unloaded windows from a remote source', async ({ page }) => {
   await expect(log.getByRole('listitem')).toHaveCount(1);
   await expect(log).toContainText('startIndex 0, endIndex 20');
 });
+
+test('sizes the scrollbar from a server total and lands near the midpoint', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A04-F02/');
+  const status = page.getByRole('status', { name: 'Row count' });
+  const grid = page.getByRole('grid', { name: 'Audit log' });
+  const log = page.getByRole('log', { name: 'Request log' });
+  await expect(status).toHaveText('Rows: 1,200,000');
+  await expect(grid).toHaveAttribute('aria-rowcount', '1200001');
+  await page.getByLabel('Scroll position (%)').fill('50');
+  await expect(log).toContainText('startIndex 599985, endIndex 600015');
+  await page.getByRole('button', { name: 'Server adds 500 rows' }).click();
+  await expect(status).toHaveText('Rows: 1,200,500');
+  await page.getByLabel('Count kind').selectOption('estimate');
+  await expect(status).toContainText('Rows: ~1.1M');
+  await page.getByLabel('Count kind').selectOption('unknown');
+  await expect(status).toHaveText('Rows: unknown');
+  await expect(grid).toHaveAttribute('aria-rowcount', '-1');
+});

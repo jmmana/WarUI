@@ -56,7 +56,7 @@ import { type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
-import { type RemoteSource } from './remote.js';
+import { type CountKind, type RemoteSource } from './remote.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
 import { type CommandLogOptions, type GridCommandBatch } from './command-log.js';
@@ -79,6 +79,8 @@ export interface GridOptions<TRow extends object> {
     /** \`remote\` loads rows by index window from \`remoteSource\`. Defaults to \`local\`. */
     readonly rowModel?: 'local' | 'remote';
     readonly remoteSource?: RemoteSource<TRow>;
+    /** How very large row counts map to scroll height. Defaults to 'scale'. */
+    readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
     readonly getRowId?: (row: TRow, index: number) => string | number | bigint | boolean;
     /** Receives configuration warnings outside strict mode. */
     readonly onWarning?: (message: string) => void;
@@ -146,6 +148,14 @@ export interface GridApi<TRow extends object> {
     /** Known total of the remote dataset, or undefined until the source reports it. */
     getRemoteRowCount(): number | undefined;
     isRemoteLoading(): boolean;
+    /** Server-reported total, or undefined while unknown. */
+    getTotalCount(): number | undefined;
+    getCountKind(): CountKind;
+    /** Scroll height for the known total under maxVirtualHeightStrategy. */
+    getVirtualHeight(rowHeight: number, maxHeight?: number): {
+        height: number;
+        scale: number;
+    };
     /** Discards cached remote rows and ignores in-flight responses. */
     resetRemote(): void;
     select<T>(selector: (snapshot: GridState<TRow>) => T): T;
@@ -224,7 +234,7 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
   "events.d.ts": "import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
-import type { RemoteWindowFailed, RemoteWindowLoaded } from './remote.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged } from './remote.js';
 type LifecycleEvents = {
     [Phase in Exclude<GridLifecyclePhase, 'created'> as \`lifecycle:\${Phase}\`]: {
         readonly phase: Phase;
@@ -263,6 +273,7 @@ export interface GridEventMap extends LifecycleEvents {
     };
     remoteWindowLoaded: RemoteWindowLoaded;
     remoteWindowFailed: RemoteWindowFailed;
+    totalCountChanged: TotalCountChanged;
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -320,6 +331,14 @@ export interface WindowResult<TRow extends object> {
     /** Rows for startIndex, startIndex + 1, and so on. */
     readonly rows: readonly TRow[];
     readonly totalCount?: number;
+    /** How to read totalCount. Defaults to 'exact'. 'unknown' ignores totalCount. */
+    readonly countKind?: CountKind;
+}
+export type CountKind = 'exact' | 'estimate' | 'unknown';
+export interface TotalCountChanged {
+    readonly previous: number | undefined;
+    readonly next: number;
+    readonly kind: CountKind;
 }
 export interface RemoteSource<TRow extends object> {
     fetchWindow(request: WindowRequest): WindowResult<TRow> | PromiseLike<WindowResult<TRow>>;
@@ -338,6 +357,15 @@ export interface RemoteWindowFailed {
     readonly endIndex: number;
     readonly error: unknown;
 }
+/** Returns the scroll height for a row count. The 'scale' strategy compresses it below maxHeight, 'clamp' cuts it. */
+export declare function virtualHeight(count: number, rowHeight: number, maxHeight: number, strategy?: 'scale' | 'clamp'): {
+    height: number;
+    scale: number;
+};
+/** Maps a physical scroll offset to the index of the first row in view. */
+export declare function rowIndexAtScroll(scrollTop: number, viewportHeight: number, count: number, rowHeight: number, maxHeight: number, strategy?: 'scale' | 'clamp'): number;
+/** aria-rowcount value: total plus header rows when exact, otherwise -1. */
+export declare function ariaRowCount(total: number | undefined, kind: CountKind, headerRows?: number): number;
 /** Computes the window for a visible index range plus a buffer on both sides. */
 export declare function computeWindow(firstVisible: number, lastVisible: number, buffer: number, totalCount?: number): {
     startIndex: number;
