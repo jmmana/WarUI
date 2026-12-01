@@ -617,6 +617,7 @@ while null and undefined match only `isNull`. `evaluateFilterLeaf(leaf, value,
 type)` tests one cell. UIs should offer only the operators of the field type and
 label editors with the column name, using `aria-invalid` and `aria-errormessage`
 for errors.
+
 ## Paging nodes: offset and cursor
 
 A `PageNode` is `{ mode: 'offset', limit, offset }` or `{ mode: 'cursor', limit,
@@ -666,3 +667,22 @@ is invalidated. `getCacheState()` reports `stale` for each block.
 Renderers should show the refreshing state in a `role="status"` element with
 text, flash changed cells only when `prefers-reduced-motion` allows it, and
 update rows in place so focus is never moved.
+
+## Logical filter composition
+
+A filter tree combines leaves with `and(...children)`, `or(...children)` and
+`not(child)`. Groups are `{ type: 'and' | 'or', children }` and
+`{ type: 'not', child }`. A leaf has no `type`. `validateFilterNode(input,
+fields, { maxFilterDepth })` validates the whole tree, coerces leaf values and
+reports a path for each error. A `not` node needs exactly one child, and group
+nesting beyond `maxFilterDepth` (default 8, `defaultMaxFilterDepth`) is an
+error.
+
+`normalizeFilter(node, { collapseDoubleNegation })` canonicalizes a tree. Empty
+groups vanish, a group left with one child is replaced by that child, and an
+empty root returns `undefined`, which means no filter. After normalization every
+and/or group has two or more children. Double negation is preserved unless
+`collapseDoubleNegation` is true. `evaluateFilterNode(node, getValue, fields)`
+tests one row. Deleting the last child of a group leaves an empty group, which
+normalizes away. A visual builder should use `role="tree"` with nested
+`role="group"`, arrow-key navigation, Enter to edit and Delete with an undo.

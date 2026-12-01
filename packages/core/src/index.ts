@@ -212,6 +212,21 @@ export {
   type FilterValidation,
 } from './grid/filter-nodes.js';
 export {
+  and,
+  defaultMaxFilterDepth,
+  evaluateFilterNode,
+  normalizeFilter,
+  not,
+  or,
+  validateFilterNode,
+  type FilterAndOr,
+  type FilterGroup,
+  type FilterGroupOptions,
+  type FilterNode,
+  type FilterNot,
+  type FilterTreeValidation,
+} from './grid/filter-groups.js';
+export {
   closeDocument,
   DockLayoutError,
   getDocuments,
