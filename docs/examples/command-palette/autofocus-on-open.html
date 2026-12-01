@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F02 — Autofocus on Open</title>
+  </head>
+  <body>
+    <h1>Autofocus on Open</h1>
+
+    <label><input id="autofocus" type="checkbox" checked /> autoFocus</label>
+    <label><input id="restore" type="checkbox" checked /> restoreFocus</label>
+    <label><input id="inline" type="checkbox" /> inline mode</label>
+
+    <autofocus-demo-host>
+      <button id="open" type="button">Open palette</button>
+      <div id="palette" role="dialog" aria-label="Command palette" hidden>
+        <input id="query" type="search" aria-label="Search commands" />
+        <button id="close" type="button">Close</button>
+      </div>
+    </autofocus-demo-host>
+    <p>Focused element: <output id="focused">(palette closed)</output></p>
+
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { FocusRestoreController, applyAutoFocus } from '@warlockcode/warui';
+
+      class AutofocusDemoHost extends LitElement {
+        createRenderRoot() {
+          return this;
+        }
+      }
+      customElements.define('autofocus-demo-host', AutofocusDemoHost);
+
+      const host = document.querySelector('autofocus-demo-host');
+      const palette = document.getElementById('palette');
+      const query = document.getElementById('query');
+      const opener = document.getElementById('open');
+      const output = document.getElementById('focused');
+      const restore = new FocusRestoreController(host);
+
+      function describe(element) {
+        if (!element || element === document.body) return 'document body';
+        return element === palette
+          ? 'dialog container'
+          : element.id || element.tagName;
+      }
+
+      // Runs synchronously inside the click handler so focus stays in the
+      // user-gesture stack and mobile keyboards can open.
+      opener.addEventListener('click', () => {
+        restore.capture(); // before the palette takes focus
+        palette.hidden = false;
+        applyAutoFocus({
+          autoFocus: document.getElementById('autofocus').checked,
+          modal: !document.getElementById('inline').checked,
+          dialog: palette,
+          input: query,
+        });
+        output.textContent = describe(document.activeElement);
+      });
+
+      function close() {
+        if (palette.hidden) return;
+        palette.hidden = true;
+        restore.restore(undefined, {
+          restoreFocus: document.getElementById('restore').checked,
+        });
+        output.textContent = `closed; focus on ${describe(document.activeElement)}`;
+      }
+      document.getElementById('close').addEventListener('click', close);
+      palette.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+      });
+    </script>
+  </body>
+</html>

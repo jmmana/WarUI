@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F01 — Placeholder Text</title>
+    <style>
+      #query {
+        inline-size: 20rem;
+        text-overflow: ellipsis; /* long placeholders truncate, never wrap */
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Placeholder Text</h1>
+
+    <label>
+      placeholder
+      <input
+        id="placeholder"
+        type="text"
+        value="Search or type > for commands…"
+      />
+    </label>
+    <label>
+      <input id="empty" type="checkbox" />
+      Empty placeholder
+    </label>
+
+    <div id="palette" role="dialog" aria-label="Command palette">
+      <!-- The placeholder is a hint, not the accessible name. -->
+      <input id="query" type="search" aria-label="Search commands" />
+    </div>
+    <p>placeholder attribute: <output id="attribute"></output></p>
+    <p>Typing hides the placeholder; clearing the query shows it again.</p>
+
+    <script type="module">
+      import { applyPlaceholder } from '@warlockcode/warui';
+
+      const query = document.getElementById('query');
+      const text = document.getElementById('placeholder');
+      const empty = document.getElementById('empty');
+      const attribute = document.getElementById('attribute');
+
+      function update() {
+        applyPlaceholder(query, empty.checked ? '' : text.value);
+        attribute.textContent = query.hasAttribute('placeholder')
+          ? JSON.stringify(query.getAttribute('placeholder'))
+          : '(none)';
+      }
+      text.addEventListener('input', update);
+      empty.addEventListener('change', update);
+      update();
+    </script>
+  </body>
+</html>

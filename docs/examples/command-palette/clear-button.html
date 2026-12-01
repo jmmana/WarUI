@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F03 — Clear Button</title>
+  </head>
+  <body>
+    <h1>Clear Button</h1>
+
+    <label><input id="clearable" type="checkbox" checked /> clearable</label>
+    <label>
+      clearButtonLabel
+      <input id="label" type="text" value="Clear search" />
+    </label>
+    <label>
+      <input id="reject" type="checkbox" />
+      Controlled parent rejects the change
+    </label>
+
+    <div id="palette" role="dialog" aria-label="Command palette">
+      <span id="field">
+        <input id="query" type="search" aria-label="Search commands" value="theme" />
+      </span>
+      <ul id="results" aria-label="Results"></ul>
+    </div>
+    <p>Pending request: <output id="pending">(none)</output></p>
+    <p>onClear fired: <output id="count">0</output> time(s)</p>
+    <p>
+      Keyboard users clear the query with Escape, so the button has
+      tabindex="-1".
+    </p>
+
+    <script type="module">
+      import {
+        clearQuery,
+        createClearButton,
+        isClearVisible,
+      } from '@warlockcode/warui';
+
+      const query = document.getElementById('query');
+      const field = document.getElementById('field');
+      const results = document.getElementById('results');
+      const pending = document.getElementById('pending');
+      const count = document.getElementById('count');
+      const commands = ['Toggle theme', 'Open settings', 'Go to file'];
+      let clears = 0;
+      let timer;
+      let button;
+
+      function renderResults() {
+        const text = query.value.toLowerCase();
+        results.replaceChildren(
+          ...commands
+            .filter((c) => c.toLowerCase().includes(text))
+            .map((c) => Object.assign(document.createElement('li'), { textContent: c })),
+        );
+      }
+
+      function search() {
+        clearTimeout(timer);
+        pending.textContent = 'searching…';
+        timer = setTimeout(() => {
+          pending.textContent = '(none)';
+        }, 1500);
+        renderResults();
+      }
+
+      function sync() {
+        const visible = isClearVisible({
+          clearable: document.getElementById('clearable').checked,
+          query: query.value,
+        });
+        if (!visible) {
+          button?.remove();
+          button = undefined;
+          return;
+        }
+        const label = document.getElementById('label').value;
+        if (!button) {
+          button = createClearButton(document, label);
+          button.addEventListener('click', () => {
+            clearQuery({
+              input: query,
+              setQuery: () => !document.getElementById('reject').checked,
+              cancelPending: () => {
+                clearTimeout(timer);
+                pending.textContent = '(cancelled)';
+              },
+              onClear: () => {
+                count.textContent = String(++clears);
+              },
+            });
+            renderResults();
+            sync();
+          });
+          field.append(button);
+        } else button.setAttribute('aria-label', label.trim() || 'Clear search');
+      }
+
+      query.addEventListener('input', () => {
+        search();
+        sync();
+      });
+      query.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && query.value) {
+          event.preventDefault();
+          query.value = '';
+          renderResults();
+          sync();
+        }
+      });
+      for (const id of ['clearable', 'label'])
+        document.getElementById(id).addEventListener('input', sync);
+      renderResults();
+      sync();
+    </script>
+  </body>
+</html>
