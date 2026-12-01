@@ -959,3 +959,15 @@ compares normalized field names, headers and `importAliases` and accepts
 only unique matches. Duplicate mappings and missing `importRequired`
 columns produce errors before rows are imported. `openImportDialog`
 previews up to 20 records and calls the supplied callback after confirmation.
+
+## Strict Content Security Policy (GRID-A29-F05)
+
+Use `createGridCspStyles(root, options)` on a document or shadow root.
+The constructable strategy installs a stylesheet without inline attributes.
+When unavailable, it falls back to nonce mode if the server supplied
+`cspNonce`, or external mode otherwise. External mode leaves style ownership
+to the application, which can load its theme CSS through a same-origin link.
+Pass the server nonce through the framework adapter without generating a
+client-side replacement. Recreate the style manager if the policy changes.
+`onCspViolation` observes browser reports and `dispose()` removes the manager's
+listener and stylesheet. Only pass trusted, generated CSS to `replace`.
