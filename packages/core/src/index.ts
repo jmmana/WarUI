@@ -683,6 +683,16 @@ export {
   type ValidationRule,
 } from './grid/validation-rules.js';
 export {
+  createRowValidation,
+  type RowAria,
+  type RowValidation,
+  type RowValidationChange,
+  type RowValidationError,
+  type RowValidationOptions,
+  type RowValidatorContext,
+  type RowValidatorFn,
+} from './grid/row-validation.js';
+export {
   createFocusModel,
   type FocusedCellChange,
   type FocusModel,
