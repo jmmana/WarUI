@@ -405,6 +405,7 @@ keys of the first row.
 
 Events bubble and are composed: `war-cell-click` with `{ rowIndex, columnId, value }`,
 `war-selection-change` with `{ rowIndices }` and `war-error` with `{ message }`.
+
 ## Nested field paths
 
 `ColumnDef.field` accepts a dot path such as `address.city` or
@@ -550,3 +551,19 @@ through `DestroyRef`, so destroying the host disposes the grid. The component
 works in lazy routes and `@defer` blocks because it only needs the element
 registered. Supported Angular: the peer range `^22.0.0`, tested against 22.3.0
 in CI.
+## Empty state overlay
+
+`createOverlay(api, { overlayNoRowsText, overlayNoMatchText,
+suppressNoRowsOverlay, onOverlayChanged })` derives an overlay type from a grid
+without changing it. Precedence is `error`, `loading`, `noMatch`, `noRows`,
+then `none`. `noRows` means the source has no rows, `noMatch` means the source
+has rows but the filter removes all of them. `suppressNoRowsOverlay` hides both
+empty variants but never loading or error.
+
+`getOverlay()`, `getOverlayText()`, `showNoRowsOverlay()`, `hideOverlay()` and
+`dispose()` are methods of the controller. A forced show or hide lasts until the
+next state or data change. `onOverlayChanged` receives `{ type, previous }`
+only when the type changes, so same-frame add and remove commits coalesce.
+Renderers should put the text in a `role="status"` `aria-live="polite"`
+container outside the grid role, keep headers focusable and let long text wrap.
+Pinned rows are not modelled by the core.

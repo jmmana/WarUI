@@ -1,5 +1,12 @@
 export { VERSION } from './version.js';
 export {
+  createOverlay,
+  type GridOverlay,
+  type OverlayChanged,
+  type OverlayOptions,
+  type OverlayType,
+} from './grid/overlay.js';
+export {
   createVirtualizer,
   VirtualAxis,
   type Alignment,
