@@ -10,3 +10,9 @@ export {
   type WarGridOptions,
   type WarGridSelectionChangeDetail,
 } from './war-grid-options.js';
+export {
+  createSelectionBridge,
+  createWarGridState,
+  injectWarGrid,
+  WarGridState,
+} from './war-grid-state.js';

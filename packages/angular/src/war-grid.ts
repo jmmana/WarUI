@@ -17,6 +17,7 @@ import {
   type WarGridOptions,
   type WarGridSelectionChangeDetail,
 } from './war-grid-options.js';
+import { WAR_GRID_API, type GridApiLike } from './war-grid-state.js';
 
 type NativeGrid = HTMLElement & {
   rowData?: readonly Record<string, unknown>[];
@@ -30,12 +31,16 @@ type NativeGrid = HTMLElement & {
 /**
  * Standalone wrapper for `<war-grid>`. Call `defineWarGrid()` from
  * `@warlockcode/warui-core` once before the component renders.
+ *
+ * Provides `WAR_GRID_API` so descendant components can call `injectWarGrid()`
+ * to access the headless `GridApi`.
  */
 @Component({
   selector: 'war-grid-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   host: { style: 'display:block' },
+  providers: [{ provide: WAR_GRID_API, useExisting: WarGridComponent }],
   template: `
     <war-grid
       #grid
@@ -59,6 +64,18 @@ export class WarGridComponent {
   private readonly defaults = inject<WarGridOptions | null>(WAR_GRID_OPTIONS, {
     optional: true,
   });
+
+  /** The underlying native grid element, if rendered. */
+  get gridElement(): NativeGrid | undefined {
+    return this.grid()?.nativeElement;
+  }
+
+  /** Implements the WAR_GRID_API token — exposes the headless grid API. */
+  get gridApi(): GridApiLike<Record<string, unknown>> | undefined {
+    return this.grid()?.nativeElement.api as
+      | GridApiLike<Record<string, unknown>>
+      | undefined;
+  }
 
   constructor() {
     effect(() => {
