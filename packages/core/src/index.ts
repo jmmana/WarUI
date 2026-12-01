@@ -198,6 +198,11 @@ export {
   type RenderFrame,
   type RendererAdapter,
 } from './grid/renderer.js';
+
+export {
+  attachGridTooltip,
+  renderGridOverlayText,
+} from './grid/text-surfaces.js';
 export type { BatchInfo, GridBatching } from './grid/state.js';
 export type {
   PlaceholderContext,
