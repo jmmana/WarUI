@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F09 — Backdrop Options</title>
+  </head>
+  <body>
+    <h1>Backdrop Options</h1>
+
+    <label>
+      backdrop
+      <select id="variant">
+        <option value="none">none</option>
+        <option value="dim" selected>dim</option>
+        <option value="blur">blur</option>
+        <option value="custom">custom</option>
+      </select>
+    </label>
+    <label>
+      backdropOpacity
+      <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.5" />
+    </label>
+    <label>
+      backdropBlur (px)
+      <input id="blur" type="range" min="0" max="24" step="1" value="8" />
+    </label>
+    <label>
+      <input id="close-on-click" type="checkbox" checked />
+      closeOnBackdropClick
+    </label>
+    <label>
+      <input id="cancel" type="checkbox" />
+      Cancel backdropClick (preventDefault)
+    </label>
+
+    <p>Effective backdrop: <output id="effective"></output></p>
+    <p>backdropClick: <output id="log">not fired</output></p>
+
+    <div
+      id="stage"
+      style="
+        position: relative;
+        overflow: hidden;
+        block-size: 22rem;
+        border: 1px solid currentColor;
+      "
+    >
+      <div id="content" style="padding: 1rem">
+        <p>Page content behind the palette.</p>
+        <button id="open" type="button">Open palette</button>
+      </div>
+      <div
+        id="layer"
+        hidden
+        style="position: absolute; inset: 0; --war-command-palette-backdrop-color: #4f46e5"
+      >
+        <div
+          id="palette"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
+          style="
+            position: absolute;
+            inset-block-start: 2rem;
+            inset-inline: 0;
+            margin-inline: auto;
+            inline-size: 20rem;
+            max-inline-size: 90%;
+            box-sizing: border-box;
+            padding: 0.5rem;
+            border: 1px solid currentColor;
+            background: Canvas;
+            color: CanvasText;
+            z-index: 1;
+          "
+        >
+          <input
+            id="input"
+            type="search"
+            aria-label="Search commands"
+            style="inline-size: 100%; box-sizing: border-box"
+          />
+          <p>Press Escape or click the backdrop to close.</p>
+          <button id="close" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <p>
+      Clicking the backdrop fires backdropClick first; the palette closes only
+      when closeOnBackdropClick is on and the event is not canceled. Pressing
+      the mouse inside the palette and releasing on the backdrop does not
+      close it. With backdrop none no overlay element exists, yet the page
+      content stays inert. Escape always closes from the keyboard.
+    </p>
+
+    <script type="module">
+      import {
+        bindBackdropClick,
+        detectBackdropEnv,
+        dispatchBackdropClick,
+        resolveBackdrop,
+      } from '../../../packages/components/src/command-palette/backdrop.ts';
+
+      const $ = (id) => document.getElementById(id);
+      const layer = $('layer');
+      const palette = $('palette');
+      let backdrop;
+      let unbind;
+      let isOpen = false;
+      let clicks = 0;
+
+      function renderBackdrop() {
+        unbind?.();
+        backdrop?.remove();
+        backdrop = unbind = undefined;
+        const resolved = resolveBackdrop(
+          {
+            backdrop: $('variant').value,
+            backdropOpacity: Number($('opacity').value),
+            backdropBlur: Number($('blur').value),
+          },
+          detectBackdropEnv(window),
+        );
+        $('effective').textContent = resolved.render
+          ? resolved.variant
+          : 'none (no overlay element rendered)';
+        if (!resolved.render) return;
+        backdrop = document.createElement('div');
+        Object.assign(
+          backdrop.style,
+          { position: 'absolute', inset: '0' },
+          resolved.style,
+        );
+        layer.insertBefore(backdrop, palette);
+        unbind = bindBackdropClick(backdrop, {
+          closeOnBackdropClick: () => $('close-on-click').checked,
+          notify: (event) => dispatchBackdropClick(layer, event),
+          close,
+        });
+      }
+
+      layer.addEventListener('war-backdrop-click', (event) => {
+        clicks += 1;
+        if ($('cancel').checked) event.preventDefault();
+        $('log').textContent = `fired ${clicks}× — ${
+          $('cancel').checked
+            ? 'canceled, stays open'
+            : $('close-on-click').checked
+              ? 'closing'
+              : 'stays open (closeOnBackdropClick is off)'
+        }`;
+      });
+
+      function open() {
+        isOpen = true;
+        layer.hidden = false;
+        $('content').inert = true;
+        renderBackdrop();
+        $('input').focus();
+      }
+
+      function close() {
+        isOpen = false;
+        unbind?.();
+        layer.hidden = true;
+        $('content').inert = false;
+        $('open').focus();
+      }
+
+      $('open').addEventListener('click', open);
+      $('close').addEventListener('click', close);
+      palette.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+      });
+      for (const id of ['variant', 'opacity', 'blur'])
+        $(id).addEventListener('input', () => {
+          if (isOpen) renderBackdrop();
+        });
+    </script>
+  </body>
+</html>

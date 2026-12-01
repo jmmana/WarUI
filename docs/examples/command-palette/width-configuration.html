@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F07 — Width Configuration</title>
+  </head>
+  <body>
+    <h1>Width Configuration</h1>
+
+    <label>
+      Mode
+      <select id="mode">
+        <option value="modal" selected>modal</option>
+        <option value="drawer">drawer</option>
+        <option value="inline">inline</option>
+        <option value="popover">popover</option>
+        <option value="sheet">sheet</option>
+      </select>
+    </label>
+    <label>
+      width
+      <select id="width">
+        <option value="">unset</option>
+        <option value="sm">sm</option>
+        <option value="md" selected>md</option>
+        <option value="lg">lg</option>
+        <option value="xl">xl</option>
+        <option value="custom">custom</option>
+      </select>
+    </label>
+    <label>
+      Custom width
+      <input id="custom" type="text" value="45rem" />
+    </label>
+    <label>
+      minWidth
+      <input id="min" type="text" placeholder="e.g. 20rem" />
+    </label>
+    <label>
+      maxWidth
+      <input id="max" type="text" value="90vw" />
+    </label>
+    <label>
+      <input id="match" type="checkbox" />
+      matchAnchorWidth (popover, applies only while width is unset)
+    </label>
+
+    <p>
+      <input
+        id="anchor"
+        type="search"
+        aria-label="Popover anchor"
+        style="inline-size: 20rem"
+      />
+    </p>
+
+    <div
+      id="palette"
+      role="dialog"
+      aria-label="Command palette"
+      style="
+        box-sizing: border-box;
+        border: 2px solid currentColor;
+        padding: 0.5rem;
+        margin-inline: auto;
+      "
+    >
+      <input type="search" aria-label="Search commands" style="inline-size: 100%" />
+      <p>A command with a very long name that would otherwise be clipped</p>
+    </div>
+
+    <p>CSS width: <output id="css"></output></p>
+    <p>Computed width: <output id="measured"></output></p>
+    <p id="note"></p>
+    <p>
+      Invalid CSS falls back to the md preset. If minWidth is greater than
+      maxWidth, maxWidth wins and a development warning is logged. In modal
+      mode the width never exceeds the viewport minus 16px. Sheet mode ignores
+      width.
+    </p>
+
+    <script type="module">
+      import {
+        resolveWidth,
+        resolveWidthPx,
+      } from '../../../packages/components/src/command-palette/width.ts';
+      import { readViewport } from '../../../packages/components/src/command-palette/length.ts';
+
+      const $ = (id) => document.getElementById(id);
+      const palette = $('palette');
+
+      function update() {
+        const choice = $('width').value;
+        const options = {
+          mode: $('mode').value,
+          width: choice === 'custom' ? $('custom').value : choice || undefined,
+          minWidth: $('min').value || undefined,
+          maxWidth: $('max').value || undefined,
+          matchAnchorWidth: $('match').checked,
+          anchorWidth: $('anchor').getBoundingClientRect().width,
+        };
+        const resolved = resolveWidth(options);
+        palette.style.width = resolved.css ?? '';
+        $('css').textContent = resolved.css ?? '(ignored)';
+        $('measured').textContent = `${Math.round(
+          palette.getBoundingClientRect().width,
+        )}px`;
+        const px = resolveWidthPx(options, readViewport(window));
+        $('note').textContent = resolved.ignored
+          ? 'Sheet mode ignores width and spans the full viewport width.'
+          : px === undefined
+            ? 'Width depends on layout, so no pixel estimate is shown.'
+            : `Expected width: ${Math.round(px)}px`;
+      }
+
+      for (const id of ['mode', 'width', 'custom', 'min', 'max', 'match'])
+        $(id).addEventListener('input', update);
+      window.addEventListener('resize', update);
+      update();
+    </script>
+  </body>
+</html>

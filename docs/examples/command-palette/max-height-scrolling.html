@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A02-F08 — Max Height and Internal Scrolling</title>
+  </head>
+  <body>
+    <h1>Max Height and Internal Scrolling</h1>
+
+    <label>
+      maxHeight
+      <input id="max-height" type="text" value="60vh" />
+    </label>
+    <label>
+      Item count
+      <input id="count" type="range" min="5" max="1000" value="300" />
+      <output id="count-out">300</output>
+    </label>
+    <label>
+      <input id="header-toggle" type="checkbox" checked />
+      Header
+    </label>
+    <label>
+      <input id="footer-toggle" type="checkbox" checked />
+      Footer
+    </label>
+    <label>
+      <input id="scroll-toggle" type="checkbox" checked />
+      scrollActiveIntoView
+    </label>
+
+    <div
+      id="palette"
+      role="dialog"
+      aria-label="Command palette"
+      style="
+        box-sizing: border-box;
+        border: 1px solid currentColor;
+        inline-size: 32rem;
+        max-inline-size: 100%;
+      "
+    >
+      <div id="header" style="flex: none; padding: 0.5rem">
+        <strong>Commands</strong>
+      </div>
+      <div id="input-row" style="flex: none; padding: 0.5rem">
+        <input
+          id="input"
+          type="text"
+          role="combobox"
+          aria-label="Search commands"
+          aria-expanded="true"
+          aria-controls="list"
+          aria-autocomplete="list"
+          style="inline-size: 100%; box-sizing: border-box"
+        />
+      </div>
+      <div id="list" role="listbox" aria-label="Results" tabindex="-1"></div>
+      <div id="footer" style="flex: none; padding: 0.5rem">
+        <small>↑↓ navigate · Home/End jump</small>
+      </div>
+    </div>
+
+    <p>Palette height: <output id="measured"></output></p>
+    <p>
+      The palette grows with its content until maxHeight, then only the list
+      scrolls. The header, input and footer stay fixed. The list is not a tab
+      stop and scrolling jumps instantly, so reduced-motion preferences are
+      respected.
+    </p>
+
+    <script type="module">
+      import {
+        heightStyles,
+        resolveHeight,
+        scrollItemIntoView,
+      } from '../../../packages/components/src/command-palette/height.ts';
+      import { readViewport } from '../../../packages/components/src/command-palette/length.ts';
+
+      const $ = (id) => document.getElementById(id);
+      const palette = $('palette');
+      const list = $('list');
+      const input = $('input');
+      let active = 0;
+
+      function build() {
+        const count = Number($('count').value);
+        $('count-out').textContent = String(count);
+        list.replaceChildren(
+          ...Array.from({ length: count }, (_, i) => {
+            const item = document.createElement('div');
+            item.id = `option-${i}`;
+            item.setAttribute('role', 'option');
+            item.style.cssText = 'padding: 0.5rem; box-sizing: border-box';
+            item.textContent = `Command ${i + 1}`;
+            return item;
+          }),
+        );
+        active = Math.min(active, count - 1);
+        select(active, false);
+        layout();
+      }
+
+      function select(index, reveal = true) {
+        const items = list.children;
+        if (!items.length) return;
+        active = Math.max(0, Math.min(items.length - 1, index));
+        for (const [i, item] of Array.from(items).entries()) {
+          item.setAttribute('aria-selected', String(i === active));
+          item.style.fontWeight = i === active ? 'bold' : 'normal';
+        }
+        const current = items[active];
+        input.setAttribute('aria-activedescendant', current.id);
+        if (reveal) {
+          scrollItemIntoView(list, current, $('scroll-toggle').checked);
+        }
+      }
+
+      function layout() {
+        $('header').hidden = !$('header-toggle').checked;
+        $('footer').hidden = !$('footer-toggle').checked;
+        const row = list.firstElementChild?.offsetHeight || 32;
+        const chrome =
+          [$('header'), $('input-row'), $('footer')].reduce(
+            (sum, el) => sum + (el.hidden ? 0 : el.offsetHeight),
+            0,
+          ) +
+          (palette.offsetHeight - palette.clientHeight);
+        const resolved = resolveHeight(
+          { maxHeight: $('max-height').value, rowHeight: row, chromeHeight: chrome },
+          readViewport(window),
+        );
+        const styles = heightStyles(resolved, row);
+        Object.assign(palette.style, styles.palette);
+        Object.assign(list.style, styles.list);
+        $('measured').textContent = `${palette.offsetHeight}px (max ${Math.round(
+          resolved.paletteMaxHeight,
+        )}px)`;
+      }
+
+      input.addEventListener('keydown', (event) => {
+        const keys = {
+          ArrowDown: () => select(active + 1),
+          ArrowUp: () => select(active - 1),
+          Home: () => select(0),
+          End: () => select(list.children.length - 1),
+        };
+        const action = keys[event.key];
+        if (!action) return;
+        event.preventDefault();
+        action();
+      });
+
+      $('count').addEventListener('input', build);
+      for (const id of ['max-height', 'header-toggle', 'footer-toggle'])
+        $(id).addEventListener('input', layout);
+      window.addEventListener('resize', layout);
+      window.visualViewport?.addEventListener('resize', layout);
+      build();
+    </script>
+  </body>
+</html>
