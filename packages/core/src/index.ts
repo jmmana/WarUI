@@ -298,6 +298,19 @@ export {
   type LayoutChangeReason,
   type LayoutWarning,
 } from './dock/layout.js';
+export {
+  createSplitResizer,
+  type PanePosition,
+  type ResizeMode,
+  type SplitCollapseEvent,
+  type SplitPane,
+  type SplitResizeEndEvent,
+  type SplitResizeEvent,
+  type SplitResizer,
+  type SplitResizerEventMap,
+  type SplitResizerOptions,
+  type SplitSizes,
+} from './dock/split-resize.js';
 export type {
   ChangeRejected,
   CollisionConfig,
