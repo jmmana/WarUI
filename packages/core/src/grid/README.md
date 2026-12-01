@@ -912,3 +912,17 @@ Use multiple IDs in `grouping.groupBy` to nest groups in order, or call
 warning and are ignored. Each parent reports its total leaf count and
 exposes its next level through `children`. Renderers can use
 `grouping.indentPerLevel` (default 16 pixels) for logical indentation.
+
+## CSV import and column mapping (GRID-A20-F18)
+
+Call `importData(columns, { format: 'csv', file, mapping })` for headless
+import. It returns `importedRows`, the parsed rows, detected delimiter,
+resolved mapping, and one-based ragged record numbers. The input can be
+text or bytes. Specify `encoding` for legacy character sets.
+
+Mapping keys are zero-based CSV column positions and values are grid
+column IDs. A null value explicitly ignores the position. Auto-mapping
+compares normalized field names, headers and `importAliases` and accepts
+only unique matches. Duplicate mappings and missing `importRequired`
+columns produce errors before rows are imported. `openImportDialog`
+previews up to 20 records and calls the supplied callback after confirmation.

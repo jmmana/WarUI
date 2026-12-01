@@ -365,3 +365,14 @@ export {
 } from './grid/column-defs.js';
 
 export type { GridGroupingOptions, GridRowGroup } from './grid/grouping.js';
+
+export {
+  importCsv as importData,
+  parseCsv,
+  type CsvDelimiter,
+  type CsvImportColumn,
+  type CsvImportOptions,
+  type CsvParseOptions,
+  type ParsedCsv,
+} from './grid/csv-import.js';
+export { openImportDialog } from './grid/import-dialog.js';
