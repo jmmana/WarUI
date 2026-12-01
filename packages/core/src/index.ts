@@ -236,6 +236,12 @@ export {
   type ColVirtualizerOptions,
 } from './grid/column-virtualization.js';
 export {
+  clampOverscan,
+  resolveOverscan,
+  type OverscanMode,
+  type ResolvedOverscan,
+} from './grid/overscan.js';
+export {
   columnAutoScrollDelta,
   createColumnModel,
   type ColumnChangeSource,

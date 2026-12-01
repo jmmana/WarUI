@@ -1,4 +1,10 @@
 import { GridConfigError, GridDisposedError } from './create-grid.js';
+import {
+  clampOverscan,
+  resolveOverscan,
+  type OverscanMode,
+  type ResolvedOverscan,
+} from './overscan.js';
 
 /** A half-open range [start, end) of column indices. */
 export interface ColRange {
@@ -17,6 +23,8 @@ export interface ColRangeInput {
   readonly viewportWidth: number;
   readonly scrollLeft: number;
   readonly overscanColumns?: number;
+  /** Pre-resolved directional overscan. Takes precedence over overscanColumns. */
+  readonly resolvedOverscan?: ResolvedOverscan;
 }
 
 export interface ColVirtualizerOptions {
@@ -27,6 +35,13 @@ export interface ColVirtualizerOptions {
   readonly columnVirtualization?: boolean;
   /** Columns rendered beyond each viewport edge. Defaults to 1. */
   readonly overscanColumns?: number;
+  /**
+   * Symmetric: equal buffer on both sides.
+   * Directional: larger buffer in the scroll direction (same total). Defaults to 'symmetric'.
+   */
+  readonly overscanMode?: OverscanMode;
+  /** Set to true to emit dev-mode warnings for invalid overscan values. */
+  readonly development?: boolean;
   readonly viewportWidth?: number;
   readonly scrollLeft?: number;
   readonly onRenderedRangeChange?: (range: ColRange) => void;
@@ -46,6 +61,15 @@ export interface ColVirtualizer {
   setScrollLeft(scrollLeft: number): void;
   setViewportWidth(viewportWidth: number): void;
   setColumnVirtualization(enabled: boolean): void;
+  /**
+   * Update the symmetric overscan column count. Negative and non-integer
+   * values are clamped with a dev-mode warning.
+   */
+  setOverscanColumns(overscan: number): void;
+  /** Switch between 'symmetric' and 'directional' overscan. */
+  setOverscanMode(mode: OverscanMode): void;
+  /** Current overscan mode. */
+  getOverscanMode(): OverscanMode;
   onRenderedRangeChange(listener: (range: ColRange) => void): () => void;
   dispose(): void;
 }
@@ -57,7 +81,6 @@ function check(path: string, ok: boolean, message: string): void {
 }
 
 const nonNeg = (v: number) => Number.isFinite(v) && v >= 0;
-const posInt = (v: number) => Number.isSafeInteger(v) && v >= 0;
 
 /** Builds prefix-sum offsets from widths array. offsets[i] = sum of widths[0..i-1]. */
 export function buildOffsets(widths: readonly number[]): number[] {
@@ -136,20 +159,25 @@ export function lastVisibleColumn(
  * returned without virtualization overhead.
  */
 export function computeRenderedColRange(input: ColRangeInput): ColRange {
-  const { offsets, widths, viewportWidth, overscanColumns: overscan = 0 } =
-    input;
+  const { offsets, widths, viewportWidth } = input;
   const count = offsets.length;
   if (count === 0 || viewportWidth === 0) return { start: 0, end: 0 };
   const totalWidth = offsets[count - 1]! + widths[count - 1]!;
   if (totalWidth <= viewportWidth) return { start: 0, end: count };
+
+  const symmetric = input.overscanColumns ?? 0;
+  const { before, after } = input.resolvedOverscan ?? {
+    before: symmetric,
+    after: symmetric,
+  };
 
   const maxLeft = Math.max(0, totalWidth - viewportWidth);
   const scrollLeft = Math.min(input.scrollLeft, maxLeft);
 
   const first = firstVisibleColumn(offsets, widths, scrollLeft);
   const last = lastVisibleColumn(offsets, scrollLeft, viewportWidth);
-  const start = Math.max(0, first - overscan);
-  const end = Math.min(count, last + overscan);
+  const start = Math.max(0, first - before);
+  const end = Math.min(count, last + after);
   return end > start ? { start, end } : { start: 0, end: 0 };
 }
 
@@ -159,11 +187,14 @@ export function computeRenderedColRange(input: ColRangeInput): ColRange {
 export function createColVirtualizer(
   options: ColVirtualizerOptions,
 ): ColVirtualizer {
+  const dev = options.development ?? false;
   const defaultWidth = options.defaultColumnWidth ?? 100;
   let enabled = options.columnVirtualization ?? true;
   let scrollLeft = options.scrollLeft ?? 0;
   let viewportWidth = options.viewportWidth ?? 0;
-  const overscan = options.overscanColumns ?? 1;
+  let overscan = clampOverscan(options.overscanColumns ?? 1, 'overscanColumns', dev);
+  let overscanMode: OverscanMode = options.overscanMode ?? 'symmetric';
+  let scrollDir: -1 | 0 | 1 = 0;
   const listeners = new Set<(range: ColRange) => void>();
   let disposed = false;
 
@@ -175,7 +206,6 @@ export function createColVirtualizer(
 
   check('viewportWidth', nonNeg(viewportWidth), 'expected a non-negative number');
   check('scrollLeft', nonNeg(scrollLeft), 'expected a non-negative number');
-  check('overscanColumns', posInt(overscan), 'expected a non-negative integer');
 
   const compute = (): ColRange => {
     if (!enabled) return { start: 0, end: widths.length };
@@ -184,7 +214,7 @@ export function createColVirtualizer(
       widths,
       viewportWidth,
       scrollLeft,
-      overscanColumns: overscan,
+      resolvedOverscan: resolveOverscan(overscan, overscanMode, scrollDir),
     });
   };
 
@@ -235,6 +265,7 @@ export function createColVirtualizer(
     setScrollLeft(value) {
       live();
       check('scrollLeft', nonNeg(value), 'expected a non-negative number');
+      scrollDir = value > scrollLeft ? 1 : value < scrollLeft ? -1 : 0;
       scrollLeft = value;
       update();
     },
@@ -248,6 +279,20 @@ export function createColVirtualizer(
       live();
       enabled = value;
       update();
+    },
+    setOverscanColumns(value) {
+      live();
+      overscan = clampOverscan(value, 'overscanColumns', dev);
+      update();
+    },
+    setOverscanMode(mode) {
+      live();
+      overscanMode = mode;
+      update();
+    },
+    getOverscanMode() {
+      live();
+      return overscanMode;
     },
     onRenderedRangeChange(listener) {
       live();
