@@ -12,7 +12,7 @@ export interface GridExportValueContext<TRow extends object> {
   readonly row: TRow;
   readonly column: ColumnDef<TRow>;
   readonly value: unknown;
-  readonly format: 'csv' | 'json';
+  readonly format: 'csv' | 'json' | 'xlsx';
 }
 
 export interface CsvDialect {
