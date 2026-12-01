@@ -491,6 +491,15 @@ export {
 } from './grid/value-types.js';
 
 export {
+  checkQueryLimits,
+  defaultQueryLimits,
+  type LimitCheck,
+  type LimitCheckOptions,
+  type LimitIssue,
+  type QueryLimits,
+} from './grid/query-limits.js';
+
+export {
   validateQuery,
   validationIssueCodes,
   type ValidateQueryOptions,
