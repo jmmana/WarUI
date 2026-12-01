@@ -263,6 +263,14 @@ export {
 } from './grid/column-model.js';
 export { resolveFieldPath } from './grid/field-path.js';
 export {
+  createRowTransactions,
+  type RejectedRow,
+  type RowDataTransaction,
+  type RowNodeTransaction,
+  type RowTransactions,
+  type RowTransactionsOptions,
+} from './grid/row-transactions.js';
+export {
   createImmutableData,
   type ImmutableData,
   type ImmutableDataOptions,
