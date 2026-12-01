@@ -8,6 +8,10 @@ export {
 } from './grid/text-column.js';
 export {
   createColumnFilters,
+  textFilterOperators,
+  type TextFilterModel,
+  type TextFilterOperator,
+  type TextFilterParams,
   type ColumnFilterDef,
   type ColumnFilterOptions,
   type ColumnFilters,
