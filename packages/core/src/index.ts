@@ -266,3 +266,20 @@ export {
   type LayoutChangeReason,
   type LayoutWarning,
 } from './dock/layout.js';
+export {
+  createSplitSizing,
+  parseSplitSize,
+  resolveSplitSizes,
+  type ParsedSplitSize,
+  type ResolvedSplitPane,
+  type ResolveSplitOptions,
+  type SplitPane,
+  type SplitSizes,
+  type SplitSizeUnit,
+  type SplitSizeValue,
+  type SplitSizeWarning,
+  type SplitSizing,
+  type SplitSizingEventMap,
+  type SplitSizingOptions,
+  type SplitterState,
+} from './dock/split-sizing.js';
