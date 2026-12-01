@@ -1307,3 +1307,19 @@ moves to the next surviving row (the previous one at the end). Removing every
 row gives the `noRows` overlay (`noMatch` when a filter hid the rest).
 `onRowsRemoved(count)` supports a polite announcement. The core has no edit
 model, so a renderer cancels an edit in a removed row when it re-renders.
+
+## Value getters and formatters (GRID-A07-F14)
+
+`createFormattedColumns(api, { columns, locale, exportUsesFormatted, onError })`
+adds a display formatter to columns. The pipeline is getter, then formatter,
+then renderer. A formatter is a pure function that receives
+`{ value, row, column, locale }` and returns display text. Sort and filter
+use the raw getter value. Set `filterUsesFormatted` on a column and call
+`setFilter(columnId, text)` to filter on the formatted text instead.
+
+`getCellValue(rowId, columnId, { formatted })` returns the raw value or the
+formatted text. Non-string results are converted to text and null becomes an
+empty string. A formatter that throws or returns a Promise (unsupported) shows
+the raw value and reports one error per column through `onError`. `exportCsv`
+writes raw values by default and formatted text when `exportUsesFormatted` is
+true. The formatted text is the accessible name of the cell.

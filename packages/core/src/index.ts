@@ -517,3 +517,12 @@ export {
   type ValidationMode,
   type ValidationResult,
 } from './grid/query-validation.js';
+
+export {
+  createFormattedColumns,
+  type FormattedCell,
+  type FormattedColumnDef,
+  type FormattedColumns,
+  type FormattedColumnsOptions,
+  type FormatterParams,
+} from './grid/formatters.js';
