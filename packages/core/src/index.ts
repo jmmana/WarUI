@@ -556,3 +556,13 @@ export {
   type FormattedColumnsOptions,
   type FormatterParams,
 } from './grid/formatters.js';
+
+export {
+  createCheckboxSelection,
+  type CheckboxCell,
+  type CheckboxColumn,
+  type CheckboxSelection,
+  type CheckboxSelectionOptions,
+  type SelectionCellContext,
+  type SelectionCellRenderer,
+} from './grid/checkbox-selection.js';
