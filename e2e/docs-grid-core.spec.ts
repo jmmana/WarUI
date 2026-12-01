@@ -377,3 +377,36 @@ test('shows busy placeholder rows that fill in place and honour reduced motion',
     grid.getByRole('gridcell', { name: /Loading/ }).first(),
   ).toBeVisible();
 });
+
+test('resolves plugin order and rejects missing or required dependencies', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A01-F19/');
+  const order = page.getByRole('list', { name: 'Resolved plugin order' });
+  await expect(order.getByRole('listitem')).toHaveCount(2);
+  const selection = page.getByRole('checkbox', {
+    name: 'selection',
+    exact: true,
+  });
+  const history = page.getByRole('checkbox', { name: 'history', exact: true });
+  await selection.uncheck();
+  await expect(order.getByRole('listitem')).toHaveCount(1);
+  await history.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'requires missing plugin',
+  );
+  await expect(history).not.toBeChecked();
+  await selection.check();
+  await history.check();
+  await expect(order.getByRole('listitem')).toHaveCount(3);
+  await selection.click();
+  await expect(page.getByRole('alert')).toContainText('required by history');
+  await expect(selection).toBeChecked();
+  await page
+    .getByRole('button', { name: "Register custom 'row-counter' plugin" })
+    .click();
+  await expect(page.getByRole('status', { name: 'Plugin footer' })).toHaveText(
+    'Rows: 3',
+  );
+  await expect(order.getByRole('listitem')).toHaveCount(4);
+});

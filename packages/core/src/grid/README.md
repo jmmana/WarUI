@@ -264,3 +264,29 @@ exactly one row height (the estimated height in variable-height mode), set
 focus on the same row index after it loads, and disable shimmer animation under
 `prefers-reduced-motion`. Replacing a placeholder never changes the scroll
 position because rows are keyed by index.
+
+## Plugin engine
+
+`definePlugin({ id, version, dependsOn, provides, keybindings, setup,
+teardown })` validates and freezes a plugin. Pass plugins in
+`GridOptions.plugins` or call `api.registerPlugin(plugin)` later. The engine
+orders a batch topologically and starts `setup` in that order. A dependency
+cycle throws `PluginCycleError` with the path (`a -> b -> a`). A missing
+dependency throws `PluginDependencyError`. A second registration of an ID, with
+the same or another version, and two plugins that declare the same shortcut
+throw `PluginConflictError`. Plugins that add UI declare `keybindings` in the
+manifest so conflicts are found at registration.
+
+`registerPlugin` and `unregisterPlugin` return promises, so hooks can be async.
+A failing setup rolls the registration back. `unregisterPlugin(id)` is rejected
+while another plugin depends on it. Otherwise it runs `teardown`, then releases
+everything the plugin registered through its context. `getPlugins()` lists the
+resolved order. Events `plugin:registered` and `plugin:unregistered` report
+changes. Plugins in `GridOptions.plugins` start without waiting for earlier
+async setups. Disposal runs the teardown hooks in reverse order, and the
+context can no longer reach the grid at that point.
+
+`PluginContext` exposes `pluginId`, `signal`, `getState`, `hasCapability`, `on`,
+`subscribe`, `provideCapability` and `onCleanup`. Listeners, subscriptions and
+capability providers created through it are removed on unregistration. Plugins
+are plain modules, so unused ones stay out of a bundle that never imports them.

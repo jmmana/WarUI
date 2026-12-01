@@ -63,6 +63,7 @@ import { type PlaceholderRenderer, type PlaceholderStyle, type RemoteRowNode, ty
 import { type CommandLogOptions, type GridCommandBatch } from './command-log.js';
 import { type DataSource, type DataTransaction, type GridDataState } from './data-source.js';
 import { type QueryDescriptor, type QueryPatch } from './query.js';
+import { type GridPlugin, type PluginInfo } from './plugin.js';
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
     readonly id: string;
@@ -96,6 +97,8 @@ export interface GridOptions<TRow extends object> {
     readonly onSubscriptionError?: (error: unknown) => void;
     readonly onEventError?: (error: unknown) => void;
     readonly onRendererError?: (error: unknown) => void;
+    /** Plugins registered at creation, initialised in dependency order. */
+    readonly plugins?: readonly GridPlugin<TRow>[];
 }
 export declare class GridDisposedError extends Error {
     name: string;
@@ -148,6 +151,12 @@ export interface GridApi<TRow extends object> {
     /** Applies add, update and remove changes. Requires a client data source. */
     applyTransaction(transaction: DataTransaction<TRow>): void;
     getDataState(): GridDataState;
+    /** Registers a plugin at runtime and resolves after its setup hook completes. */
+    registerPlugin(plugin: GridPlugin<TRow>): Promise<void>;
+    /** Runs the teardown hook. Rejected while another plugin depends on it. */
+    unregisterPlugin(id: string): Promise<void>;
+    /** Registered plugins in resolved (dependency) order. */
+    getPlugins(): readonly PluginInfo[];
     /** Loads the missing rows of [startIndex, endIndex) from the remote source. */
     requestWindow(startIndex: number, endIndex: number): void;
     getRemoteRow(index: number): TRow | undefined;
@@ -294,6 +303,13 @@ export interface GridEventMap extends LifecycleEvents {
     remoteWindowLoaded: RemoteWindowLoaded;
     remoteWindowFailed: RemoteWindowFailed;
     totalCountChanged: TotalCountChanged;
+    'plugin:registered': {
+        readonly id: string;
+        readonly version: string;
+    };
+    'plugin:unregistered': {
+        readonly id: string;
+    };
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -362,6 +378,62 @@ export interface RowPlaceholder {
     readonly selectable: false;
     readonly editable: false;
 }",
+  "plugin.d.ts": "import type { CapabilityProvider, GridCapability } from './capabilities.js';
+import type { GridEventMap, GridListener, ListenerOptions } from './events.js';
+import type { GridState, SubscribeOptions, Unsubscribe } from './state.js';
+export interface PluginKeybinding {
+    readonly key: string;
+    readonly description: string;
+}
+/** Static description of a plugin. */
+export interface PluginManifest {
+    readonly id: string;
+    readonly version: string;
+    /** IDs of plugins that must be registered first. */
+    readonly dependsOn?: readonly string[];
+    /** Capabilities the plugin declares it provides. */
+    readonly provides?: readonly GridCapability[];
+    /** Shortcuts of plugins that add UI. Conflicts are rejected. */
+    readonly keybindings?: readonly PluginKeybinding[];
+}
+/** The only grid surface a plugin can reach. Everything it registers is released on unregistration. */
+export interface PluginContext<TRow extends object = object> {
+    readonly pluginId: string;
+    /** Aborted when the plugin is unregistered or the grid is disposed. */
+    readonly signal: AbortSignal;
+    getState(): GridState<TRow>;
+    hasCapability(capability: GridCapability): boolean;
+    on<K extends keyof GridEventMap>(event: K, listener: GridListener<K>, options?: ListenerOptions): Unsubscribe;
+    subscribe<T>(selector: (snapshot: GridState<TRow>) => T, listener: (current: T, previous: T) => void, options?: SubscribeOptions<T>): Unsubscribe;
+    provideCapability(provider: CapabilityProvider): Unsubscribe;
+    onCleanup(release: () => void): Unsubscribe;
+}
+export interface GridPlugin<TRow extends object = object> extends PluginManifest {
+    setup?(context: PluginContext<TRow>): void | PromiseLike<void>;
+    teardown?(context: PluginContext<TRow>): void | PromiseLike<void>;
+}
+export interface PluginInfo {
+    readonly id: string;
+    readonly version: string;
+    readonly dependsOn: readonly string[];
+    readonly provides: readonly GridCapability[];
+}
+export declare class PluginError extends Error {
+    name: string;
+}
+export declare class PluginCycleError extends PluginError {
+    readonly path: readonly string[];
+    name: string;
+    constructor(path: readonly string[]);
+}
+export declare class PluginDependencyError extends PluginError {
+    name: string;
+}
+export declare class PluginConflictError extends PluginError {
+    name: string;
+}
+/** Validates and freezes a plugin definition. */
+export declare function definePlugin<TRow extends object = object>(plugin: GridPlugin<TRow>): GridPlugin<TRow>;",
   "query.d.ts": "import type { GridSort } from './state.js';
 export declare const QUERY_VERSION = 1;
 /** A plain, JSON-serialisable description of sort, filter, grouping and paging. */

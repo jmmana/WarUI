@@ -33,6 +33,8 @@ export interface GridEventMap extends LifecycleEvents {
   remoteWindowLoaded: RemoteWindowLoaded;
   remoteWindowFailed: RemoteWindowFailed;
   totalCountChanged: TotalCountChanged;
+  'plugin:registered': { readonly id: string; readonly version: string };
+  'plugin:unregistered': { readonly id: string };
 }
 
 export interface ListenerOptions {
