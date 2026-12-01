@@ -159,6 +159,16 @@ message, independent of the calling adapter. Codes include
 `column.width`. Unknown keys produce `*.unknown-key` warnings, never errors.
 Blazor receives the config through System.Text.Json with camelCase names.
 
+## No telemetry (GRID-A29-F20)
+
+WarGrid core has no analytics, license checks, update calls, remote fonts,
+or CDN assets. Local grids can operate offline with their dependencies and
+theme files installed locally. Network calls may be made by application
+code such as a configured remote data adapter or a linked image. Those
+destinations and their privacy policy are owned by the application.
+The network audit example exercises local operations with network APIs
+blocked and reports observed request attempts.
+
 ## Deterministic batching and local replay
 
 Updates default to a microtask commit. Select `batching: 'sync'` for immediate
