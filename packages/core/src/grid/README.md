@@ -1882,6 +1882,21 @@ until focus moves or the cell is validated again. Several errors give a
 system colors under `forced-colors: active`. Renderers should place the popover
 with flip and shift so it never covers the focused cell, and cap its width.
 
+## Locale selection and built-in catalog (GRID-A24-F01)
+
+`createGridLocale({ locale, rawKeys, onLocaleChanged, onWarning })` resolves
+every built-in string through `t(key, params)`. `gridEnglishCatalog` is
+bundled, so English always resolves. `registerLocale(tag, catalog)` adds a
+catalog before or after the locale is set. Lookup order is the exact tag, the
+language, English, then the key itself. Keys are dotted, such as `pager.next`,
+and placeholders look like `{page}`.
+
+`setLocale(tag)` normalizes casing (`DE-de` becomes `de-DE`) and fires
+`localeChanged` once with `{ previous, next }`. An invalid tag falls back to
+`en` with one warning. `bindRoot(element)` keeps the `lang` attribute of the
+grid root in sync so screen readers use the right pronunciation. ARIA labels
+use the same catalog. `setRawKeys(true)` shows keys for translators.
+
 ## Expandable row detail template (GRID-A17-F11)
 
 `createRowDetail(api, { detailRowRenderer, detailRowTemplate,

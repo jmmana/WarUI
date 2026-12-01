@@ -762,3 +762,11 @@ export {
   type PaginationOptions,
   type PaginationPosition,
 } from './grid/pagination.js';
+export {
+  createGridLocale,
+  gridEnglishCatalog,
+  type GridLocale,
+  type GridLocaleOptions,
+  type GridMessageCatalog,
+  type LocaleChanged,
+} from './grid/locale.js';
