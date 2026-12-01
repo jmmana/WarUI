@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F14 — Go-to-Line Mode</title>
+  </head>
+  <body>
+    <h1>Go-to-Line Mode</h1>
+
+    <label>
+      Line count
+      <input id="line-count" type="number" min="1" value="500" />
+    </label>
+    <label>
+      <input id="allow-column" type="checkbox" checked />
+      Allow column
+    </label>
+    <label>
+      <input id="allow-relative" type="checkbox" />
+      Allow relative (+/-)
+    </label>
+
+    <input
+      id="query"
+      type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="list"
+      aria-describedby="message"
+      aria-label="Command palette query"
+      autocomplete="off"
+      placeholder="Type : to go to a line"
+    />
+    <ul id="list" role="listbox" aria-label="Results"></ul>
+    <p id="message" role="status"></p>
+
+    <p>Cursor: <output id="cursor">line 1</output></p>
+    <pre id="document" aria-label="Mock document"></pre>
+
+    <script type="module">
+      import {
+        PrefixInputModel,
+        PrefixModeRegistry,
+        createGoToLineMode,
+        executeGoToLine,
+        goToLineResults,
+        isGoToLineInvalid,
+      } from '@warlockcode/warui-core';
+
+      const state = { lineCount: 500, allowColumn: true, allowRelative: false, line: 1 };
+      const registry = new PrefixModeRegistry({
+        placeholder: 'Type : to go to a line',
+        modes: [
+          createGoToLineMode(() => ({
+            lineCount: state.lineCount,
+            allowColumn: state.allowColumn,
+            allowRelative: state.allowRelative,
+            currentLine: state.line,
+          })),
+        ],
+      });
+      const model = new PrefixInputModel(registry);
+
+      const input = document.getElementById('query');
+      const list = document.getElementById('list');
+      const message = document.getElementById('message');
+      const cursor = document.getElementById('cursor');
+      const doc = document.getElementById('document');
+
+      function current() {
+        const mode = model.activeMode;
+        if (!mode) return undefined;
+        return registry.evaluate(mode, model.term).parsed;
+      }
+
+      function renderDocument(line) {
+        const rows = [];
+        for (let n = Math.max(1, line - 2); n <= Math.min(state.lineCount, line + 2); n++) {
+          rows.push(`${n === line ? '>' : ' '} ${String(n).padStart(3)}  line ${n} of the mock document`);
+        }
+        doc.textContent = rows.join('\n');
+      }
+
+      function render() {
+        const parse = current();
+        list.replaceChildren();
+        message.textContent = '';
+        input.removeAttribute('aria-invalid');
+        if (!parse) return;
+        message.textContent = parse.message;
+        if (isGoToLineInvalid(parse)) input.setAttribute('aria-invalid', 'true');
+        for (const result of goToLineResults(parse)) {
+          const li = document.createElement('li');
+          li.setAttribute('role', 'option');
+          li.setAttribute('aria-selected', 'true');
+          li.textContent = result.label;
+          list.append(li);
+        }
+      }
+
+      function run() {
+        const parse = current();
+        if (!parse) return;
+        executeGoToLine(parse, ({ line, column }) => {
+          state.line = line;
+          cursor.textContent = column ? `line ${line}, column ${column}` : `line ${line}`;
+          renderDocument(line);
+        });
+        render();
+      }
+
+      input.addEventListener('input', () => {
+        model.setInput(input.value);
+        render();
+      });
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          run();
+        }
+      });
+      document.getElementById('line-count').addEventListener('input', (event) => {
+        state.lineCount = Math.max(1, Number(event.target.value) || 1);
+        render();
+      });
+      document.getElementById('allow-column').addEventListener('change', (event) => {
+        state.allowColumn = event.target.checked;
+        render();
+      });
+      document.getElementById('allow-relative').addEventListener('change', (event) => {
+        state.allowRelative = event.target.checked;
+        render();
+      });
+
+      renderDocument(1);
+      render();
+    </script>
+  </body>
+</html>

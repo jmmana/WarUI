@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F15 — Mode Badge and Backspace-to-Exit</title>
+  </head>
+  <body>
+    <h1>Mode Badge and Backspace-to-Exit</h1>
+
+    <fieldset>
+      <legend>prefixDisplay</legend>
+      <label><input type="radio" name="display" value="inline" /> inline</label>
+      <label><input type="radio" name="display" value="badge" checked /> badge</label>
+    </fieldset>
+    <label>
+      <input id="clear-exits" type="checkbox" checked />
+      clearExitsMode
+    </label>
+
+    <div>
+      <span id="badge" hidden></span>
+      <input
+        id="query"
+        type="text"
+        aria-label="Search"
+        aria-describedby="mode-description"
+        autocomplete="off"
+      />
+      <button id="clear" type="button" aria-label="Clear">✕</button>
+    </div>
+    <span id="mode-description" hidden></span>
+    <p id="announce" role="status" aria-live="polite"></p>
+
+    <p>Input value: <output id="input-value"></output></p>
+    <p>Full query (onQueryChange): <output id="full-query"></output></p>
+    <p>Mode: <output id="mode">default</output></p>
+
+    <script type="module">
+      import { PrefixInputModel, PrefixModeRegistry } from '@warlockcode/warui-core';
+
+      const registry = new PrefixModeRegistry({
+        placeholder: 'Type > @ or #',
+        modes: [
+          { id: 'commands', prefix: '>', label: 'Commands' },
+          { id: 'symbols', prefix: '@', label: 'Symbols' },
+          { id: 'tags', prefix: '#', label: 'Tags' },
+        ],
+      });
+      const fullQuery = document.getElementById('full-query');
+      const model = new PrefixInputModel(registry, {
+        prefixDisplay: 'badge',
+        onQueryChange: (query) => {
+          fullQuery.textContent = JSON.stringify(query);
+        },
+        onModeChange: ({ mode }) => {
+          document.getElementById('mode').textContent = mode ?? 'default';
+        },
+      });
+
+      const input = document.getElementById('query');
+      const badge = document.getElementById('badge');
+      const description = document.getElementById('mode-description');
+      const announce = document.getElementById('announce');
+
+      function render() {
+        if (input.value !== model.inputValue) input.value = model.inputValue;
+        input.placeholder = model.placeholder;
+        const current = model.badge;
+        badge.hidden = !current;
+        badge.textContent = current ? current.label : '';
+        description.textContent = model.description;
+        announce.textContent = model.announcement;
+        document.getElementById('input-value').textContent = JSON.stringify(model.inputValue);
+      }
+
+      input.addEventListener('input', () => {
+        model.setInput(input.value);
+        render();
+      });
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Backspace') return;
+        const start = input.selectionStart ?? 0;
+        const end = input.selectionEnd ?? 0;
+        if (model.backspace({ start, end })) {
+          event.preventDefault();
+          render();
+        }
+      });
+      document.getElementById('clear').addEventListener('click', () => {
+        model.clear();
+        render();
+        input.focus();
+      });
+      document.getElementById('clear-exits').addEventListener('change', (event) => {
+        model.clearExitsMode = event.target.checked;
+      });
+      for (const radio of document.querySelectorAll('input[name=display]')) {
+        radio.addEventListener('change', () => {
+          model.setDisplay(radio.value);
+          render();
+        });
+      }
+
+      fullQuery.textContent = JSON.stringify(model.query);
+      render();
+    </script>
+  </body>
+</html>

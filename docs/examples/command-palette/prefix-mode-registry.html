@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>COMM-A03-F13 — Prefix Mode Registry</title>
+  </head>
+  <body>
+    <h1>Prefix Mode Registry</h1>
+
+    <fieldset>
+      <legend>Enabled modes</legend>
+      <div id="modes"></div>
+    </fieldset>
+    <button id="add" type="button">Add custom mode (! issues)</button>
+    <label>
+      <input id="help-toggle" type="checkbox" checked />
+      Help prefix (?)
+    </label>
+
+    <input
+      id="query"
+      type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="list"
+      aria-label="Command palette query"
+      autocomplete="off"
+    />
+    <ul id="list" role="listbox" aria-label="Results"></ul>
+    <p id="empty" role="status"></p>
+    <p>Active mode: <output id="mode">default</output></p>
+    <p>Registry message: <output id="message"></output></p>
+
+    <script type="module">
+      import { PrefixInputModel, PrefixModeRegistry } from '@warlockcode/warui-core';
+
+      const pick = (items) => (term) =>
+        items.filter((i) => i.toLowerCase().includes(term.toLowerCase()));
+      const catalog = [
+        {
+          id: 'commands',
+          prefix: '>',
+          label: 'Commands',
+          description: 'Run a command',
+          placeholder: 'Type a command',
+          emptyText: 'No matching commands',
+          source: pick(['Open settings', 'Toggle theme', 'Reload window']),
+        },
+        {
+          id: 'symbols',
+          prefix: '@',
+          label: 'Symbols',
+          description: 'Jump to a symbol',
+          placeholder: 'Type a symbol name',
+          emptyText: 'No matching symbols',
+          source: pick(['renderList', 'renderRow', 'parseQuery']),
+        },
+        {
+          id: 'tags',
+          prefix: '#',
+          label: 'Tags',
+          description: 'Filter by tag',
+          placeholder: 'Type a tag',
+          emptyText: 'No matching tags',
+          source: pick(['bug', 'feature', 'docs']),
+        },
+      ];
+      const issues = {
+        id: 'issues',
+        prefix: '!',
+        label: 'Issues',
+        description: 'Search issues',
+        placeholder: 'Type an issue title',
+        emptyText: 'No matching issues',
+        source: pick(['Crash on save', 'Slow render']),
+      };
+
+      const registry = new PrefixModeRegistry({
+        placeholder: 'Search… (? for help)',
+        emptyText: 'Type a prefix, or ? for help',
+        modes: catalog,
+      });
+      const model = new PrefixInputModel(registry, {
+        onModeChange: ({ mode }) => {
+          document.getElementById('mode').textContent = mode ?? 'default';
+        },
+      });
+
+      const input = document.getElementById('query');
+      const list = document.getElementById('list');
+      const empty = document.getElementById('empty');
+      const message = document.getElementById('message');
+
+      function option(id, text, onPick) {
+        const li = document.createElement('li');
+        li.id = id;
+        li.setAttribute('role', 'option');
+        li.append(text);
+        if (onPick) li.addEventListener('click', onPick);
+        return li;
+      }
+
+      function render() {
+        input.placeholder = model.placeholder;
+        list.replaceChildren();
+        empty.textContent = '';
+        if (model.helpVisible) {
+          registry.helpEntries().forEach((entry, i) => {
+            const li = option(`help-${i}`, `${entry.prefix} ${entry.label}`, () => {
+              model.selectHelp(entry.prefix);
+              input.value = model.inputValue;
+              input.focus();
+              render();
+            });
+            const desc = document.createElement('small');
+            desc.id = `help-${i}-desc`;
+            desc.textContent = ` — ${entry.description}`;
+            li.setAttribute('aria-describedby', desc.id);
+            li.append(desc);
+            list.append(li);
+          });
+          return;
+        }
+        const mode = model.activeMode;
+        if (!mode?.source) {
+          empty.textContent = model.emptyText;
+          return;
+        }
+        const rows = mode.source(model.term);
+        rows.forEach((row, i) => list.append(option(`row-${i}`, row)));
+        if (rows.length === 0) empty.textContent = model.emptyText;
+      }
+
+      function renderChecks() {
+        const box = document.getElementById('modes');
+        box.replaceChildren();
+        for (const mode of catalog) {
+          const label = document.createElement('label');
+          const check = document.createElement('input');
+          check.type = 'checkbox';
+          check.checked = registry.get(mode.id) !== undefined;
+          check.addEventListener('change', () => {
+            if (check.checked) registry.register(mode);
+            else registry.unregister(mode.id);
+            render();
+          });
+          label.append(check, ` ${mode.prefix} ${mode.label} `);
+          box.append(label);
+        }
+      }
+
+      input.addEventListener('input', () => {
+        model.setInput(input.value);
+        render();
+      });
+      document.getElementById('add').addEventListener('click', () => {
+        try {
+          registry.register(issues);
+          catalog.push(issues);
+          renderChecks();
+          message.textContent = 'Added mode "issues" with prefix "!".';
+        } catch (error) {
+          message.textContent = error.message;
+        }
+      });
+      document.getElementById('help-toggle').addEventListener('change', (event) => {
+        registry.helpPrefix = event.target.checked ? '?' : false;
+        render();
+      });
+
+      renderChecks();
+      render();
+    </script>
+  </body>
+</html>

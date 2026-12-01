@@ -273,3 +273,31 @@ export {
   type TransitionEntry,
   type UrlSyncOptions,
 } from './selection-store.js';
+export {
+  PrefixModeRegistry,
+  type PrefixHelpEntry,
+  type PrefixMode,
+  type PrefixModeRegistryConfig,
+  type PrefixResolution,
+} from './prefix-modes.js';
+export {
+  PrefixInputModel,
+  type ModeBadge,
+  type ModeChangeDetail,
+  type ModeChangeSource,
+  type PrefixDisplay,
+  type PrefixInputConfig,
+} from './prefix-input-model.js';
+export {
+  createGoToLineMode,
+  executeGoToLine,
+  goToLineResults,
+  isGoToLineInvalid,
+  normalizeDigits,
+  parseGoToLine,
+  type GoToLineError,
+  type GoToLineOptions,
+  type GoToLineParse,
+  type GoToLineResult,
+  type GoToLineTarget,
+} from './go-to-line.js';
