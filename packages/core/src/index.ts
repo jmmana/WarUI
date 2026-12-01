@@ -183,6 +183,12 @@ export {
 } from './grid/row-virtualization.js';
 export { resolveFieldPath } from './grid/field-path.js';
 export {
+  createImmutableData,
+  type ImmutableData,
+  type ImmutableDataOptions,
+  type RowDataUpdated,
+} from './grid/immutable-data.js';
+export {
   createRowDataLoader,
   type RowDataLoadCancelled,
   type RowDataLoadError,

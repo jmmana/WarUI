@@ -719,6 +719,7 @@ and/or group has two or more children. Double negation is preserved unless
 tests one row. Deleting the last child of a group leaves an empty group, which
 normalizes away. A visual builder should use `role="tree"` with nested
 `role="group"`, arrow-key navigation, Enter to edit and Delete with an undo.
+
 ## Column filtering with a filter row
 
 `createColumnFilters(api, { enableFiltering, showFilterRow, columnDefs,
@@ -739,6 +740,20 @@ rows". Turning filtering off restores all rows but keeps the typed text, and
 hiding a column keeps its filter applied. Empty data or no match is reported by
 `createOverlay`, never as an error. Renderers put inputs in a `role="row"` of
 the header and announce the count in a `role="status"` region.
+
+## Immutable data replacement
+
+`createImmutableData(api, { immutableData, getRowId, onRowDataUpdated })`
+reconciles a new `rowData` array by reference. `setRowData(rows)` with the
+same array does nothing. A new array whose elements are the same objects in
+the same order does not rebind the grid. Otherwise rows are matched by
+`getRowId` (or by position without it) and `onRowDataUpdated` receives
+`{ added, updated, removed, unchanged, applied, scrollPreserved, focusMoved? }`.
+Only rows whose reference changed count as updated. Frozen arrays and empty
+arrays are accepted. With `getRowId`, scroll, selection and focus follow row
+IDs. Without it, identity is positional and renderers should reset scroll.
+If the focused row is removed, focus moves to the nearest surviving row and
+`focusMoved` is set so a renderer can announce it in a polite live region.
 
 ## Async row data
 
