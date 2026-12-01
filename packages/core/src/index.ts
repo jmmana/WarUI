@@ -300,9 +300,22 @@ export {
   validateLayout,
   type LayoutApplyResult,
   type LayoutEngine,
+  type LayoutEngineChange,
+  type LayoutEngineEvents,
   type LayoutEngineOptions,
   type LayoutErrorCode,
   type LayoutOperation,
   type LayoutValidation,
   type LayoutValidationError,
 } from './dashboard/layout-engine.js';
+export {
+  createGridGeometry,
+  type CellHit,
+  type GridGeometry,
+  type GridGeometryOptions,
+  type GridGutter,
+  type GridPadding,
+  type GridSnap,
+  type PixelRect,
+  type TrackSize,
+} from './dashboard/layout-geometry.js';

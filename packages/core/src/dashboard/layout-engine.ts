@@ -1,5 +1,6 @@
 /**
- * Headless layout engine (DASH-A01-F24).
+ * Headless layout engine (DASH-A01-F24) with batched transactions
+ * (DASH-A01-F25).
  *
  * Module boundary. This module and the modules it imports
  * (`collision-modes`, `layout-resolve`, `layout-reflow`) use no DOM or
@@ -17,6 +18,33 @@
  * Move and resize use the configured collision mode and may be rejected
  * (`result.rejected`); a rejected operation leaves the layout unchanged.
  * Unknown ids throw a `RangeError`.
+ *
+ * Events.
+ *   'layoutChange'   { layout, operations }. Fired after every applied
+ *                    operation, or once per committed transaction. Rejected
+ *                    operations and no-op `setColumns` calls are not applied
+ *                    and fire nothing.
+ *   'columnsChange'  { from, to, strategy }. Fired before `layoutChange`.
+ *
+ * Transactions (F25). `batch(fn)` or `beginTransaction()` ... `commit()`
+ * groups operations. Inside a transaction operations are applied in order to
+ * a working layout (so `apply` still reports rejections and throws for bad
+ * ids), but no event is published. `commit()` publishes one `layoutChange`
+ * (and the deferred `columnsChange` events). A transaction with no applied
+ * operation publishes nothing.
+ *   - Nesting flattens: only the outermost commit publishes.
+ *   - `rollback()` restores the exact pre-transaction layout and column
+ *     count, discards deferred events, and ends the whole transaction, even
+ *     when called from a nested level.
+ *   - An exception thrown inside `batch(fn)` rolls back the whole
+ *     transaction and is rethrown.
+ *   - Because operations are applied in order, the batched final layout is
+ *     identical to the unbatched one in every collision mode, including
+ *     block mode. Resolution runs per operation on the working layout; what
+ *     is coalesced is the publication of the result.
+ *   - A transaction does not span an async boundary. If `fn` returns a
+ *     promise, the transaction is committed when `fn` returns, and a warning
+ *     is sent to `onWarning` (default: `console.warn`).
  *
  * Validation error codes (`validateLayout`):
  *   'invalid-columns'   options.columns is not a positive safe integer.
@@ -129,6 +157,8 @@ export interface LayoutEngineOptions<T extends LayoutItem = LayoutItem>
   layout?: readonly T[];
   /** Default 'scale'. */
   reflowStrategy?: ReflowStrategy;
+  /** Receives transaction warnings. Default: `console.warn`. */
+  onWarning?: (message: string) => void;
 }
 
 export interface LayoutApplyResult<T extends LayoutItem = LayoutItem> {
@@ -136,29 +166,113 @@ export interface LayoutApplyResult<T extends LayoutItem = LayoutItem> {
   rejected?: ChangeRejected;
 }
 
+/** Payload of 'layoutChange'. */
+export interface LayoutEngineChange<T extends LayoutItem = LayoutItem> {
+  layout: T[];
+  /** Number of applied operations this event covers. */
+  operations: number;
+}
+
+export interface LayoutEngineEvents<T extends LayoutItem = LayoutItem> {
+  columnsChange: ColumnsChange;
+  layoutChange: LayoutEngineChange<T>;
+}
+
 export interface LayoutEngine<T extends LayoutItem = LayoutItem> {
   apply(operation: LayoutOperation<T>): LayoutApplyResult<T>;
   getLayout(): T[];
   getColumns(): number;
   validate(layout: readonly LayoutItem[]): LayoutValidation;
-  on(event: 'columnsChange', listener: (change: ColumnsChange) => void): () => void;
+  on<E extends keyof LayoutEngineEvents<T>>(
+    event: E,
+    listener: (payload: LayoutEngineEvents<T>[E]) => void,
+  ): () => void;
+  /** Runs `fn` as one transaction. Rolls back and rethrows on exception. */
+  batch<R>(fn: () => R): R;
+  beginTransaction(): void;
+  /** Publishes one 'layoutChange' when the outermost transaction commits. */
+  commit(): void;
+  /** Restores the pre-transaction state and ends the whole transaction. */
+  rollback(): void;
 }
+
+const isThenable = (value: unknown): boolean =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as { then?: unknown }).then === 'function';
 
 export function createLayoutEngine<T extends LayoutItem = LayoutItem>(
   options: LayoutEngineOptions<T>,
 ): LayoutEngine<T> {
-  const { layout: initial = [], reflowStrategy = 'scale', ...config } = options;
+  const {
+    layout: initial = [],
+    reflowStrategy = 'scale',
+    onWarning,
+    ...config
+  } = options;
   let cfg: CollisionConfig = config;
   let layout = resolveLayout(initial, cfg);
-  const listeners = new Set<(change: ColumnsChange) => void>();
+  const columnListeners = new Set<(change: ColumnsChange) => void>();
+  const changeListeners = new Set<(change: LayoutEngineChange<T>) => void>();
+  let depth = 0;
+  let transactionId = 0;
+  let transactionOps = 0;
+  let saved: { layout: T[]; cfg: CollisionConfig } | undefined;
+  let pending: ColumnsChange[] = [];
+
   const snapshot = (): T[] => layout.map((item) => ({ ...item }));
   const requireId = (id: string) => {
     if (!layout.some((item) => item.id === id))
       throw new RangeError(`Unknown item: ${id}`);
   };
+  const warn = (message: string) => {
+    if (onWarning) onWarning(message);
+    else
+      (
+        globalThis as unknown as { console?: { warn?: (m: string) => void } }
+      ).console?.warn?.(message);
+  };
+  const flush = (operations: number) => {
+    const columnChanges = pending;
+    pending = [];
+    for (const change of columnChanges)
+      for (const listener of [...columnListeners]) listener(change);
+    const change: LayoutEngineChange<T> = { layout: snapshot(), operations };
+    for (const listener of [...changeListeners]) listener(change);
+  };
+
+  const begin = () => {
+    if (depth === 0) {
+      saved = { layout, cfg };
+      transactionOps = 0;
+      pending = [];
+      transactionId += 1;
+    }
+    depth += 1;
+  };
+  const commit = () => {
+    if (depth === 0) throw new Error('No open transaction');
+    depth -= 1;
+    if (depth > 0) return;
+    saved = undefined;
+    const operations = transactionOps;
+    transactionOps = 0;
+    if (operations > 0) flush(operations);
+    else pending = [];
+  };
+  const rollback = () => {
+    if (depth === 0 || !saved) throw new Error('No open transaction');
+    layout = saved.layout;
+    cfg = saved.cfg;
+    saved = undefined;
+    depth = 0;
+    transactionOps = 0;
+    pending = [];
+  };
 
   return {
     apply(operation) {
+      let applied = true;
       switch (operation.type) {
         case 'move':
         case 'resize': {
@@ -182,7 +296,10 @@ export function createLayoutEngine<T extends LayoutItem = LayoutItem>(
           );
           break;
         case 'setColumns': {
-          if (operation.columns === cfg.columns) break;
+          if (operation.columns === cfg.columns) {
+            applied = false;
+            break;
+          }
           const change: ColumnsChange = {
             from: cfg.columns,
             to: operation.columns,
@@ -190,20 +307,48 @@ export function createLayoutEngine<T extends LayoutItem = LayoutItem>(
           };
           layout = reflowLayout(layout, change, cfg);
           cfg = { ...cfg, columns: operation.columns };
-          for (const listener of [...listeners]) listener(change);
+          pending.push(change);
           break;
         }
+      }
+      if (applied) {
+        if (depth > 0) transactionOps += 1;
+        else flush(1);
       }
       return { layout: snapshot() };
     },
     getLayout: snapshot,
     getColumns: () => cfg.columns,
     validate: (candidate) => validateLayout(candidate, cfg),
-    on(_event, listener) {
-      listeners.add(listener);
+    on(event, listener) {
+      const set = (
+        event === 'columnsChange' ? columnListeners : changeListeners
+      ) as unknown as Set<typeof listener>;
+      set.add(listener);
       return () => {
-        listeners.delete(listener);
+        set.delete(listener);
       };
     },
+    batch<R>(fn: () => R): R {
+      begin();
+      const id = transactionId;
+      const open = () => depth > 0 && transactionId === id;
+      let result: R;
+      try {
+        result = fn();
+      } catch (error) {
+        if (open()) rollback();
+        throw error;
+      }
+      if (isThenable(result))
+        warn(
+          'batch() callback returned a promise. Transactions do not span async boundaries: the transaction was committed when the callback returned.',
+        );
+      if (open()) commit();
+      return result;
+    },
+    beginTransaction: begin,
+    commit,
+    rollback,
   };
 }
