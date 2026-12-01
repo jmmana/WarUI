@@ -650,6 +650,7 @@ export {
   type TreeDataMode,
   type TreeDataOptions,
   type TreeDataRow,
+  type OrphanHandling,
 } from './grid/tree-data.js';
 export {
   createRecalcEngine,
