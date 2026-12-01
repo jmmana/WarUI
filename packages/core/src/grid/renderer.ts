@@ -159,3 +159,10 @@ export function renderValue(value: unknown): RenderCellValue {
     return null;
   }
 }
+
+/** Writes the default grid cell as literal, direction-isolated text. */
+export function renderGridCellText(element: HTMLElement, value: unknown): void {
+  element.dir = 'auto';
+  element.style.unicodeBidi = 'isolate';
+  element.textContent = String(renderValue(value) ?? '');
+}

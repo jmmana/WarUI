@@ -142,6 +142,15 @@ accessible names, row and cell roles, keyboard navigation, focus management
 and live announcements. The dual-renderer example includes a keyboard-
 navigable DOM adapter and a textual view of the same data.
 
+## Safe by default (GRID-A29-F01)
+
+`valueFormatter(value, row)` produces literal text for the render frame.
+DOM adapters can use `renderGridCellText(cell, value)` to write with
+`textContent` and isolate bidirectional text at the cell boundary. The
+writer preserves HTML-like text and existing entity strings as entered.
+Nullish values appear blank. Objects use JSON conversion without invoking
+their `toString`; a cyclic or otherwise unserializable object appears blank.
+
 ## Shared configuration contract
 
 `GridConfig` is one framework-neutral object accepted by every adapter:

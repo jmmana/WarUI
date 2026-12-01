@@ -144,6 +144,7 @@ export interface ColumnDef<TRow extends object> {
   readonly sortable?: boolean;
   /** Header-click cycle for this column. Overrides the grid-level `sortingOrder`. */
   readonly sortingOrder?: readonly SortCycleStep[];
+  readonly valueFormatter?: (value: unknown, row: TRow) => string;
 }
 
 /** One step of a sort cycle: a direction, or `null` for unsorted. */
@@ -994,9 +995,12 @@ export function createGrid<TRow extends object>(
         id,
         selected: selected.has(id),
         cells: freeze(
-          snapshot.columns.map((column) =>
-            renderValue(getCellValue(row, column.id)),
-          ),
+          snapshot.columns.map((column) => {
+            const value = getCellValue(row, column.id);
+            return renderValue(
+              column.valueFormatter ? column.valueFormatter(value, row) : value,
+            );
+          }),
         ),
       });
     });

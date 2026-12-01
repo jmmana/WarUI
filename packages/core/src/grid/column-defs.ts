@@ -39,6 +39,7 @@ export interface TypedColumnDef<TRow extends object, TValue = unknown> {
   readonly header?: string;
   readonly exportable?: boolean;
   readonly exportHeader?: string;
+  readonly valueFormatter?: (value: unknown, row: TRow) => string;
   /** Required when `header` is an empty string. */
   readonly ariaLabel?: string;
   readonly width?: number;
@@ -160,6 +161,7 @@ export function resolveColumnDefs<TRow extends object>(
       header,
       ...(def.exportable !== undefined && { exportable: def.exportable }),
       ...(def.exportHeader !== undefined && { exportHeader: def.exportHeader }),
+      ...(def.valueFormatter && { valueFormatter: def.valueFormatter }),
       ...(read && { valueGetter: read }),
       ...(width !== undefined && { width }),
     });
