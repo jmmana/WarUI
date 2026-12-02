@@ -183,3 +183,10 @@ export {
   type WarEmptyStateActionDetail,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
+export {
+  WarToggleButton,
+  WAR_TOGGLE_HISTORY_LIMIT,
+  type WarToggleChangeDetail,
+  type WarToggleHistoryEntry,
+  type WarToggleSource,
+} from './components/toggle-button/war-toggle-button.js';
