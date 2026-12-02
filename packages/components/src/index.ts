@@ -45,6 +45,19 @@ export {
   type WarButtonType,
   type WarButtonVariant,
 } from './components/button/war-button.js';
+export {
+  WarDivider,
+  type WarDividerAlign,
+  type WarDividerCap,
+  type WarDividerColor,
+  type WarDividerGradient,
+  type WarDividerInset,
+  type WarDividerInsetSize,
+  type WarDividerLineStyle,
+  type WarDividerOrientation,
+  type WarDividerPattern,
+  type WarDividerSpacing,
+} from './components/divider/war-divider.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
