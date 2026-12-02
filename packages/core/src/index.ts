@@ -836,3 +836,13 @@ export {
   type AriaCountsOptions,
   type RowCountChange,
 } from './grid/aria-counts.js';
+export {
+  anchorScrollTop,
+  createGridDensity,
+  gridDensityTokens,
+  type DensityChange,
+  type GridDensity,
+  type GridDensityController,
+  type GridDensityOptions,
+  type GridDensityTokens,
+} from './grid/density.js';

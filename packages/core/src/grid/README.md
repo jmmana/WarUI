@@ -2115,3 +2115,21 @@ visible leaf columns. A filter that removes every row leaves the header rows.
 grid commit, and `refresh()` covers changes the grid cannot see, such as a
 column toggle. `onRowCountChange({ previous, next, colCount })` fires once per
 change. Announce the position as "row 5 of 10,000" using the data row count.
+
+## Density modes (GRID-A25-F05)
+
+`createGridDensity(host, { density, onDensityChange })` applies `compact`,
+`normal` (default) or `comfortable` by setting `data-war-density` and the
+tokens `--war-grid-row-height`, `--war-grid-header-height`,
+`--war-grid-cell-padding-inline` and `--war-grid-control-size` on the host.
+`gridDensityTokens` lists the values: row heights 28, 36 and 48px, header
+heights 32, 40 and 52px, and control sizes 24, 32 and 44px (WCAG 2.5.8 minimum
+in compact, 44px in comfortable). Density never touches `data-war-theme`.
+
+`setDensity` fires `onDensityChange({ previous, next })` and a bubbling-free
+`densitychange` DOM event once per change. `anchorScrollTop(scrollTop, oldH,
+newH)` maps the scroll offset so the first visible row and its fractional
+offset stay put. Renderers should recompute the virtual spacer height from the
+new row height, then apply the anchored offset. Rows with custom heights keep
+their own height and auto-height rows re-measure. Focus is keyed by cell, so a
+density change never moves it.
