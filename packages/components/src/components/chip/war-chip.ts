@@ -132,7 +132,15 @@ export function safeUrl(
  * @attr {boolean} selected - Selected state.
  * @attr {boolean} required - A selected choice chip cannot be deselected by the user.
  * @attr {string} name - Group name; selecting a choice chip deselects the others with the same name (or its siblings when empty).
- * @attr {string} value - Value exposed in events; defaults to the label.
+ * @attr {string} value - String key exposed in events and submitted by forms; defaults to the label. A number is converted to text; an object set through the property moves to `data` and the label is used as the key.
+ * @prop {unknown} data - Any value (for example an object) carried by the chip and returned in event details as `data`. Not an attribute.
+ * @attr {boolean} disable-empty - Disable the chip while its `count` is 0.
+ * @attr {boolean} pinnable - Show a pin button; it emits `war-pin` and toggles `pinned`.
+ * @attr {boolean} pinned - Pinned state of a pinnable chip.
+ * @attr {string} pin-label - Accessible name prefix of the pin button (default `Pin`).
+ * @attr {string} unpin-label - Accessible name prefix of the pin button while pinned (default `Unpin`).
+ * @attr {boolean} menu - Show an actions button that opens the content of the `menu` slot. Without slotted content no button is shown.
+ * @attr {string} menu-label - Accessible name prefix of the actions button (default `Actions`).
  * @attr {WarChipStatus} status - `active | success | pending | warning | failed | error | info | inactive`; shows a glyph and text besides the colour. Unknown values are ignored.
  * @attr {boolean} invalid - Marks an input chip as invalid.
  * @attr {string} pattern - Regular expression the value must match, else the chip is invalid. A malformed pattern is ignored.
@@ -155,10 +163,15 @@ export function safeUrl(
  * @slot avatar - Leading avatar, replaces the `avatar` attribute.
  * @slot secondary - Secondary line of text.
  * @slot trailing - Trailing icon or content, shown before the count.
- * @fires {CustomEvent<{variant:string,value:string}>} war-click - Cancelable event before a chip is activated.
- * @fires {CustomEvent<{selected:boolean,value:string}>} war-change - Cancelable event before the selected state changes.
- * @fires {CustomEvent<{value:string,label:string}>} war-remove - Cancelable event when an input chip asks to be removed.
- * @fires {CustomEvent<{value:string}>} war-suggest - A suggestion chip was activated.
+ * @slot menu - Menu items (for example buttons with `role="menuitem"` and a `data-action`) shown in a popup opened by the actions button.
+ * @fires {CustomEvent<{variant:string,value:string,data:unknown}>} war-click - Cancelable event before a chip is activated.
+ * @fires {CustomEvent<{selected:boolean,value:string,data:unknown}>} war-change - Cancelable event before the selected state changes.
+ * @fires {CustomEvent<{value:string,label:string,data:unknown}>} war-remove - Cancelable event when an input chip asks to be removed.
+ * @fires {CustomEvent<{value:string,data:unknown}>} war-suggest - A suggestion chip was activated.
+ * @fires {CustomEvent<{value:string,label:string,data:unknown,pinned:boolean}>} war-pin - Cancelable event before the pin button toggles `pinned`; `pinned` is the next state.
+ * @fires {CustomEvent<{open:boolean}>} war-menu-toggle - The actions menu opened or closed.
+ * @fires {CustomEvent<{action:string,value:string,data:unknown}>} war-menu-select - A menu item was chosen; `action` is its `data-action`, `value` attribute or text.
+ * @fires {CustomEvent<{component:string,action:string,variant:string}>} war-interaction - Plain, content-free report of a user interaction (`click`, `select`, `deselect`, `remove`, `pin`, `unpin`, `menu-open`, `menu-select`) so the host can measure itself. The library sends nothing anywhere; disabled chips report nothing.
  * @fires {CustomEvent<{locale:string,direction:string}>} war-localechange - The effective locale or direction changed; fired once per change after the chip re-rendered.
  * @csspart base - Chip container.
  * @csspart control - Native button, link or span.
@@ -172,6 +185,9 @@ export function safeUrl(
  * @csspart trailing - Trailing content wrapper.
  * @csspart count - Count.
  * @csspart remove - Remove button.
+ * @csspart pin - Pin button.
+ * @csspart menu-button - Actions button.
+ * @csspart menu - Popup holding the `menu` slot.
  * @cssprop --war-chip-background - Custom background.
  * @cssprop --war-chip-foreground - Custom foreground.
  * @cssprop --war-chip-border - Custom border color.
@@ -237,12 +253,24 @@ export class WarChip extends WarElement {
     readonly: { type: Boolean, reflect: true },
     reason: { reflect: true },
     shape: { reflect: true },
+    data: { attribute: false },
+    disableEmpty: { type: Boolean, attribute: 'disable-empty', reflect: true },
+    pinnable: { type: Boolean, reflect: true },
+    pinned: { type: Boolean, reflect: true },
+    pinLabel: { attribute: 'pin-label' },
+    unpinLabel: { attribute: 'unpin-label' },
+    menu: { type: Boolean, reflect: true },
+    menuLabel: { attribute: 'menu-label' },
     theme: { reflect: true },
     density: { reflect: true },
     groupDisabled: { attribute: false },
     groupReadonly: { attribute: false },
     groupSelectable: { attribute: false },
+    groupDisableEmpty: { attribute: false },
+    rovingTabStop: { attribute: false },
     avatarFailed: { state: true },
+    menuOpen: { state: true },
+    hasMenuContent: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -398,11 +426,57 @@ export class WarChip extends WarElement {
         font: inherit;
         cursor: pointer;
       }
-      [part='remove']:hover {
+      [part='pin'],
+      [part='menu-button'] {
+        flex: none;
+        align-self: stretch;
+        padding-inline: var(--war-space-xs);
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='pin'][aria-pressed='true'] {
+        font-weight: var(--war-font-weight-semibold);
+      }
+      [part='remove']:hover,
+      [part='pin']:hover,
+      [part='menu-button']:hover {
         background: color-mix(in srgb, currentColor 12%, transparent);
       }
-      [part='remove']:disabled {
+      [part='remove']:disabled,
+      [part='pin']:disabled,
+      [part='menu-button']:disabled {
         cursor: default;
+      }
+      [part='base'] {
+        position: relative;
+      }
+      [part='menu'] {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        min-inline-size: max-content;
+        padding: var(--war-space-xs);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-lg);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+      [part='menu'][hidden] {
+        display: none;
+      }
+      [part='menu'][data-placement='top'] {
+        inset-block-start: auto;
+        inset-block-end: 100%;
+      }
+      [part='menu'][data-align='end'] {
+        inset-inline-start: auto;
+        inset-inline-end: 0;
       }
       .sr-only {
         position: absolute;
@@ -529,6 +603,20 @@ export class WarChip extends WarElement {
   declare readonly: boolean;
   declare reason: string | undefined;
   declare shape: WarChipShape;
+  declare data: unknown;
+  declare disableEmpty: boolean;
+  declare pinnable: boolean;
+  declare pinned: boolean;
+  declare pinLabel: string;
+  declare unpinLabel: string;
+  declare menu: boolean;
+  declare menuLabel: string;
+  /** Set by `war-chip-group`: disable chips whose count is 0. */
+  declare groupDisableEmpty: boolean;
+  /** Set by `war-chip-group` when roving: false removes the chip from the tab order. */
+  declare rovingTabStop: boolean;
+  declare private menuOpen: boolean;
+  declare private hasMenuContent: boolean;
   declare theme: WarChipTheme | undefined;
   declare density: WarChipDensity | undefined;
   /** Scope attributes this chip wrote itself, so it never removes the page's own. */
@@ -628,6 +716,12 @@ export class WarChip extends WarElement {
     super.connectedCallback();
     WarChip.instances.add(this);
     this.disposables.add(() => WarChip.instances.delete(this));
+    this.addEventListener('click', this.handleMenuClick);
+    this.addEventListener('keydown', this.handleMenuKeydown);
+    this.disposables.add(() => {
+      this.removeEventListener('click', this.handleMenuClick);
+      this.removeEventListener('keydown', this.handleMenuKeydown);
+    });
   }
 
   constructor() {
@@ -651,11 +745,51 @@ export class WarChip extends WarElement {
     this.groupReadonly = false;
     this.groupSelectable = false;
     this.avatarFailed = false;
+    this.disableEmpty = false;
+    this.pinnable = false;
+    this.pinned = false;
+    this.pinLabel = 'Pin';
+    this.unpinLabel = 'Unpin';
+    this.menu = false;
+    this.menuLabel = 'Actions';
+    this.groupDisableEmpty = false;
+    this.rovingTabStop = true;
+    this.menuOpen = false;
+    this.hasMenuContent = false;
     try {
       this.internals = this.attachInternals();
     } catch {
       /* custom states are optional; `data-state` always works */
     }
+  }
+
+  /** True when the chip has a focusable control (disabled chips and plain labels have none). */
+  get focusable(): boolean {
+    return this.focusTarget !== null;
+  }
+
+  private get focusTarget(): HTMLElement | null {
+    const candidates =
+      this.shadowRoot?.querySelectorAll<HTMLElement>(
+        '[part="control"], [part="remove"]',
+      ) ?? [];
+    for (const element of candidates) {
+      const usable =
+        (element.localName === 'button' &&
+          !(element as HTMLButtonElement).disabled) ||
+        (element.localName === 'a' &&
+          element.hasAttribute('href') &&
+          element.getAttribute('aria-disabled') !== 'true');
+      if (usable) return element;
+    }
+    return null;
+  }
+
+  /** Focuses the chip's main control, or its remove button when it has no other control. */
+  override focus(options?: FocusOptions): void {
+    const target = this.focusTarget;
+    if (target) target.focus(options);
+    else super.focus(options);
   }
 
   /** The styling states that currently apply, in a stable order. */
@@ -708,7 +842,11 @@ export class WarChip extends WarElement {
 
   /** True when the chip or its group is disabled. */
   get isDisabled(): boolean {
-    return this.disabled || this.groupDisabled;
+    return (
+      this.disabled ||
+      this.groupDisabled ||
+      ((this.disableEmpty || this.groupDisableEmpty) && this.count === 0)
+    );
   }
 
   /** True when the chip or its group is read-only. */
@@ -806,10 +944,48 @@ export class WarChip extends WarElement {
       this.countMax = Number.isFinite(max) && max >= 0 ? Math.floor(max) : 99;
     }
     if (changed.has('avatar')) this.avatarFailed = false;
+    if (!this.hasUpdated) this.hasMenuContent = this.hasSlottedMenu();
+    if (changed.has('value')) {
+      const raw: unknown = this.value;
+      if (typeof raw === 'number' || typeof raw === 'bigint')
+        this.value = Number.isFinite(Number(raw)) ? String(raw) : '';
+      else if (raw !== null && typeof raw === 'object') {
+        this.data ??= raw;
+        this.value = '';
+      } else if (typeof raw !== 'string') this.value = '';
+    }
+    if (changed.has('menu') && !this.menu) this.setMenuOpen(false);
+  }
+
+  private hasSlottedMenu(): boolean {
+    return [...this.children].some((child) => child.slot === 'menu');
+  }
+
+  override disconnectedCallback(): void {
+    this.ownerDocument.removeEventListener('click', this.handleOutsideClick);
+    this.menuOpen = false;
+    super.disconnectedCallback();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-invalid', this.isInvalid);
+    if ((changed as PropertyValues).has('menuOpen')) {
+      this.ownerDocument.removeEventListener('click', this.handleOutsideClick);
+      if (this.menuOpen)
+        this.ownerDocument.addEventListener('click', this.handleOutsideClick);
+    }
+    if (
+      changed.has('menu') &&
+      this.menu &&
+      !this.hasMenuContent &&
+      !this.hasSlottedMenu()
+    ) {
+      devWarn(
+        'war-chip',
+        'the menu attribute needs content in the menu slot; no actions button is shown.',
+        WarChip.development || isDevMode(),
+      );
+    }
     this.syncStates();
     this.syncLocale();
     if (
@@ -877,6 +1053,7 @@ export class WarChip extends WarElement {
   }
 
   private readonly handleClick = (event: MouseEvent): void => {
+    if (this.fromMenu(event)) return;
     if (this.isDisabled) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -892,23 +1069,45 @@ export class WarChip extends WarElement {
     if (
       !this.emit(
         'click',
-        { variant: this.variant, value },
+        { variant: this.variant, value, data: this.data },
         { cancelable: true },
       )
     ) {
       event.preventDefault();
       return;
     }
+    this.interact('click');
     if (this.isSelectable) {
       const next = !this.selected;
       if (!next && this.required && this.variant === 'choice') return;
-      if (!this.emit('change', { selected: next, value }, { cancelable: true }))
+      if (
+        !this.emit(
+          'change',
+          { selected: next, value, data: this.data },
+          { cancelable: true },
+        )
+      )
         return;
       this.selected = next;
+      this.interact(next ? 'select' : 'deselect');
       if (next && this.variant === 'choice') this.deselectPeers();
     }
-    if (this.variant === 'suggestion') this.emit('suggest', { value });
+    if (this.variant === 'suggestion')
+      this.emit('suggest', { value, data: this.data });
   };
+
+  /** Reports a content-free interaction to the host; a throwing host listener never breaks the chip. */
+  private interact(action: string): void {
+    try {
+      this.emit('interaction', {
+        component: 'war-chip',
+        action,
+        variant: this.variant,
+      });
+    } catch {
+      /* host listener failed; the chip keeps working */
+    }
+  }
 
   private readonly handleRemove = (event: MouseEvent): void => {
     event.stopPropagation();
@@ -917,14 +1116,155 @@ export class WarChip extends WarElement {
 
   private requestRemove(): void {
     if (this.isDisabled || this.isReadonly) return;
-    this.emit(
+    const proceed = this.emit(
       'remove',
-      { value: this.resolvedValue, label: this.label },
+      { value: this.resolvedValue, label: this.label, data: this.data },
       { cancelable: true },
+    );
+    if (proceed) this.interact('remove');
+  }
+
+  private readonly handlePin = (event: MouseEvent): void => {
+    event.stopPropagation();
+    if (this.isDisabled || this.isReadonly) return;
+    const next = !this.pinned;
+    const proceed = this.emit(
+      'pin',
+      {
+        value: this.resolvedValue,
+        label: this.label,
+        data: this.data,
+        pinned: next,
+      },
+      { cancelable: true },
+    );
+    if (!proceed) return;
+    this.pinned = next;
+    this.interact(next ? 'pin' : 'unpin');
+  };
+
+  private get menuButton(): HTMLElement | null {
+    return this.shadowRoot?.querySelector<HTMLElement>('[part="menu-button"]') ?? null;
+  }
+
+  private get menuItems(): HTMLElement[] {
+    return [...this.children].filter(
+      (item): item is HTMLElement =>
+        item instanceof HTMLElement &&
+        item.slot === 'menu' &&
+        !item.hasAttribute('disabled') &&
+        item.getAttribute('aria-disabled') !== 'true',
     );
   }
 
+  private setMenuOpen(open: boolean, focus: 'first' | 'last' | false = false): void {
+    if (this.menuOpen === open) return;
+    this.menuOpen = open;
+    this.emit('menu-toggle', { open });
+    if (open) {
+      this.interact('menu-open');
+      void this.updateComplete.then(() => {
+        this.positionMenu();
+        const items = this.menuItems;
+        if (focus !== false)
+          (focus === 'last' ? items.at(-1) : items[0])?.focus();
+      });
+    }
+  }
+
+  /** Flips the popup above the chip, or aligns it to the other edge, when it would leave the viewport. */
+  private positionMenu(): void {
+    const menu = this.shadowRoot?.querySelector<HTMLElement>('[part="menu"]');
+    const base = this.shadowRoot?.querySelector<HTMLElement>('[part="base"]');
+    const view = this.ownerDocument.defaultView;
+    if (!menu || !base || !view) return;
+    const popup = menu.getBoundingClientRect();
+    const anchor = base.getBoundingClientRect();
+    const below = view.innerHeight - anchor.bottom;
+    const flipUp = popup.height > below && anchor.top > below;
+    const overflowEnd =
+      this.direction === 'rtl'
+        ? popup.left < 0
+        : popup.right > view.innerWidth;
+    if (flipUp) menu.setAttribute('data-placement', 'top');
+    else menu.removeAttribute('data-placement');
+    if (overflowEnd) menu.setAttribute('data-align', 'end');
+    else menu.removeAttribute('data-align');
+  }
+
+  private readonly handleOutsideClick = (event: Event): void => {
+    if (!event.composedPath().includes(this)) this.setMenuOpen(false);
+  };
+
+  private readonly handleMenuButtonClick = (): void => {
+    if (this.isDisabled || this.isReadonly) return;
+    this.setMenuOpen(!this.menuOpen, 'first');
+  };
+
+  private readonly handleMenuButtonKeydown = (event: KeyboardEvent): void => {
+    if (this.isDisabled || this.isReadonly) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.setMenuOpen(true, event.key === 'ArrowUp' ? 'last' : 'first');
+    }
+  };
+
+  /** Listens on the host: slotted items are light DOM children, so the events reach it in every engine. */
+  private readonly handleMenuKeydown = (event: KeyboardEvent): void => {
+    const items = this.menuItems;
+    const path = event.composedPath();
+    const current = items.findIndex((item) => path.includes(item));
+    if (!this.menuOpen || current < 0) return;
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      this.setMenuOpen(false);
+      if (event.key === 'Escape') this.menuButton?.focus();
+      return;
+    }
+    let next: number;
+    if (event.key === 'ArrowDown') next = (current + 1) % items.length;
+    else if (event.key === 'ArrowUp')
+      next = (current <= 0 ? items.length : current) - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = items.length - 1;
+    else return;
+    event.preventDefault();
+    items[next]?.focus();
+  };
+
+  /** True for events that come from the actions button or its popup. */
+  private fromMenu(event: Event): boolean {
+    return event
+      .composedPath()
+      .some(
+        (node) =>
+          node instanceof HTMLElement &&
+          (node.getAttribute('part') === 'menu' ||
+            node.getAttribute('part') === 'menu-button'),
+      );
+  }
+
+  private readonly handleMenuClick = (event: MouseEvent): void => {
+    const item = this.menuItems.find((candidate) =>
+      event.composedPath().includes(candidate),
+    );
+    if (!item) return;
+    const action =
+      item.dataset.action ??
+      item.getAttribute('value') ??
+      (item.textContent?.trim() || '');
+    this.emit('menu-select', {
+      action,
+      value: this.resolvedValue,
+      data: this.data,
+    });
+    this.interact('menu-select');
+    this.setMenuOpen(false);
+    this.menuButton?.focus();
+  };
+
   private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if (this.fromMenu(event)) return;
     if (
       this.variant === 'input' &&
       (event.key === 'Backspace' || event.key === 'Delete')
@@ -1043,7 +1383,7 @@ export class WarChip extends WarElement {
             (this.target === '_blank' ? 'noopener noreferrer' : undefined),
         )}
         role=${ifDefined(this.isDisabled ? 'link' : undefined)}
-        tabindex=${ifDefined(this.isDisabled ? -1 : undefined)}
+        tabindex=${ifDefined(this.isDisabled || !this.rovingTabStop ? -1 : undefined)}
         aria-disabled=${ifDefined(this.isDisabled ? 'true' : undefined)}
         data-external=${ifDefined(external ? '' : undefined)}
         >${contents}${
@@ -1060,6 +1400,7 @@ export class WarChip extends WarElement {
         part="control"
         type="button"
         role=${ifDefined(choice ? 'radio' : undefined)}
+        tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
         ?disabled=${this.isDisabled}
         aria-pressed=${ifDefined(this.isSelectable && !choice ? String(this.selected) : undefined)}
         aria-checked=${ifDefined(choice ? String(this.selected) : undefined)}
@@ -1095,6 +1436,7 @@ export class WarChip extends WarElement {
               part="remove"
               type="button"
               ?disabled=${this.isDisabled}
+              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
               aria-label=${`${this.removeLabel ?? this.t('remove')} ${this.label}`.trim()}
               @click=${this.handleRemove}
             >
@@ -1102,6 +1444,51 @@ export class WarChip extends WarElement {
             </button>`
           : nothing
       }
+      ${
+        this.pinnable && !this.isReadonly
+          ? html`<button
+              part="pin"
+              type="button"
+              ?disabled=${this.isDisabled}
+              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
+              aria-pressed=${String(this.pinned)}
+              aria-label=${`${this.pinned ? this.unpinLabel : this.pinLabel} ${this.label}`.trim()}
+              @click=${this.handlePin}
+            >
+              <span aria-hidden="true">${this.pinned ? '★' : '☆'}</span>
+            </button>`
+          : nothing
+      }
+      ${
+        this.menu && this.hasMenuContent && !this.isReadonly
+          ? html`<button
+              part="menu-button"
+              type="button"
+              ?disabled=${this.isDisabled}
+              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
+              aria-haspopup="menu"
+              aria-expanded=${this.menuOpen ? 'true' : 'false'}
+              aria-label=${`${this.menuLabel} ${this.label}`.trim()}
+              @click=${this.handleMenuButtonClick}
+              @keydown=${this.handleMenuButtonKeydown}
+            >
+              <span aria-hidden="true">⋯</span>
+            </button>`
+          : nothing
+      }
+      <div
+        part="menu"
+        role="menu"
+        aria-label=${`${this.menuLabel} ${this.label}`.trim()}
+        ?hidden=${!(this.menu && this.menuOpen)}
+      >
+        <slot
+          name="menu"
+          @slotchange=${() => {
+            this.hasMenuContent = this.hasSlottedMenu();
+          }}
+        ></slot>
+      </div>
     </span>`;
   }
 }
