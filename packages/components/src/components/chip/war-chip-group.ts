@@ -511,7 +511,7 @@ export class WarChipGroup extends WarElement {
       ['war-remove', this.handleChipRemove],
       ['war-pin', this.handleChipPin],
       ['war-click', this.handleChipClick],
-      ['keydown', this.handleKeydown as EventListener],
+      ['keydown', this.handleRovingKeydown as EventListener],
       ['focusin', this.handleFocusin],
     ];
     for (const [type, listener] of listeners) {
@@ -639,10 +639,12 @@ export class WarChipGroup extends WarElement {
   /**
    * Arrow keys move focus between chips along the reading direction of the
    * focused chip: in right-to-left text ArrowLeft goes to the next chip.
+   * With `roving` set, `handleRovingKeydown` takes over instead.
    */
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     const { key } = event;
     if (
+      this.roving ||
       event.defaultPrevented ||
       event.altKey ||
       event.ctrlKey ||
@@ -1112,7 +1114,7 @@ export class WarChipGroup extends WarElement {
     this.applyRoving();
   };
 
-  private readonly handleKeydown = (event: KeyboardEvent): void => {
+  private readonly handleRovingKeydown = (event: KeyboardEvent): void => {
     if (
       !this.roving ||
       event.defaultPrevented ||

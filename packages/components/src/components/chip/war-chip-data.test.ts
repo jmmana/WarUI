@@ -131,7 +131,7 @@ test('A04-F05 a zero count stays enabled without disable-empty and a large count
   chip.count = 12345;
   await chip.updateComplete;
   expect(part(chip, 'count')?.textContent).toBe('99+');
-  expect(part(chip, 'count')?.title).toBe('12345');
+  expect(part(chip, 'count')?.title).toBe('12,345 items');
   chip.count = -4;
   await chip.updateComplete;
   expect(part(chip, 'count')).toBeNull();
