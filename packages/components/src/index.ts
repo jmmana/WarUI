@@ -108,8 +108,13 @@ export {
   type WarBadgeVariant,
 } from './components/badge/war-badge.js';
 export {
+  CHIP_KEYMAP,
   WarChip,
   safeUrl,
+  type WarChipAnnounceLevel,
+  type WarChipKeyBinding,
+  type WarChipMotion,
+  type WarChipTextAlternative,
   type WarChipShape,
   type WarChipSize,
   type WarChipStatus,
