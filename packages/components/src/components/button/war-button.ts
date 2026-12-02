@@ -20,6 +20,7 @@ import {
 } from '../../base/variants.js';
 
 const BUTTON_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
+const LOADING_LABELS = ['keep', 'hide', 'replace'] as const;
 
 export type WarButtonVariant = WarButton['variant'];
 export type WarButtonSize = (typeof BUTTON_SIZES)[number];
@@ -36,6 +37,9 @@ export type WarButtonType = WarButton['type'];
  * @attr {boolean} icon-only - Display the default slot as an icon.
  * @attr {string} label - Explicit accessible name.
  * @attr {boolean} loading - Pending state blocks activation.
+ * @attr {string} label-while-loading - What happens to the label while `loading`: `keep` (default), `hide` (visually hidden, still the accessible name) or `replace` (shows `loading-text`).
+ * @attr {string} loading-text - Replacement label used by `label-while-loading="replace"`.
+ * @attr {boolean} preserve-width - Keeps the button's width while `loading` (default true); `preserve-width="false"` lets it resize. A long label is clipped with an ellipsis instead of growing the button.
  * @attr {boolean} disabled - Remove from the tab order and block activation.
  * @attr {boolean} soft-disabled - Remain focusable but block activation.
  * @attr {string} href - Render a link instead of a button.
@@ -70,6 +74,16 @@ export class WarButton extends WarElement {
     fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
     iconOnly: { type: Boolean, attribute: 'icon-only', reflect: true },
     loading: { type: Boolean, reflect: true },
+    labelWhileLoading: { attribute: 'label-while-loading' },
+    loadingText: { attribute: 'loading-text' },
+    preserveWidth: {
+      attribute: 'preserve-width',
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? '' : 'false'),
+      },
+    },
+    lockedWidth: { state: true },
     disabled: { type: Boolean, reflect: true },
     softDisabled: { type: Boolean, attribute: 'soft-disabled', reflect: true },
     label: { reflect: true },
@@ -172,6 +186,23 @@ export class WarButton extends WarElement {
         border-radius: var(--war-radius-lg);
         animation: spin var(--war-duration-slow) linear infinite;
       }
+      [part='base'][data-locked] {
+        box-sizing: border-box;
+      }
+      [part='base'][data-locked] [part='label'] {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      [part='label'][data-hidden] {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
       @keyframes spin {
         to {
           transform: rotate(1turn);
@@ -188,6 +219,10 @@ export class WarButton extends WarElement {
   declare iconOnly: boolean;
   declare label: string;
   declare loading: boolean;
+  declare labelWhileLoading: string | undefined;
+  declare loadingText: string | undefined;
+  declare preserveWidth: boolean;
+  declare private lockedWidth: number | undefined;
   declare disabled: boolean;
   declare softDisabled: boolean;
   declare href: string | undefined;
@@ -211,6 +246,7 @@ export class WarButton extends WarElement {
     this.iconOnly = false;
     this.label = '';
     this.loading = false;
+    this.preserveWidth = true;
     this.disabled = false;
     this.softDisabled = false;
     this.type = 'button';
@@ -236,7 +272,25 @@ export class WarButton extends WarElement {
     this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
   }
 
+  private get loadingMode(): 'keep' | 'hide' | 'replace' {
+    return this.loading
+      ? enumOr(this.labelWhileLoading, LOADING_LABELS, 'keep')
+      : 'keep';
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (
+      changed.has('loading') ||
+      changed.has('preserveWidth')
+    ) {
+      if (!this.loading || !this.preserveWidth) this.lockedWidth = undefined;
+      else if (this.lockedWidth === undefined && this.hasUpdated) {
+        const width = this.renderRoot
+          .querySelector('[part=base]')
+          ?.getBoundingClientRect().width;
+        if (width) this.lockedWidth = width;
+      }
+    }
     if (changed.has('size')) this.size = enumOr(this.size, BUTTON_SIZES, 'md');
     if (changed.has('tone') && this.tone !== undefined) {
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
@@ -298,11 +352,20 @@ export class WarButton extends WarElement {
   };
 
   override render() {
-    const label = this.label.trim() || undefined;
+    const mode = this.loadingMode;
+    const replaced = mode === 'replace' && (this.loadingText ?? '') !== '';
+    const label =
+      this.label.trim() ||
+      (mode === 'hide' ? this.textContent?.trim() : '') ||
+      undefined;
+    const locked = this.lockedWidth;
+    const lockStyle = locked ? `inline-size: ${locked}px` : undefined;
     const contents = html`
       ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
       <span part="start"><slot name="start"></slot></span>
-      <span part="label"><slot></slot></span>
+      <span part="label" ?data-hidden=${mode === 'hide'}
+        >${replaced ? this.loadingText : html`<slot></slot>`}</span
+      >
       <span part="end"><slot name="end"></slot></span>
     `;
     if (this.href !== undefined) {
@@ -317,6 +380,8 @@ export class WarButton extends WarElement {
         aria-busy=${String(this.loading)}
         aria-disabled=${String(this.blocked)}
         aria-label=${ifDefined(label)}
+        style=${ifDefined(lockStyle)}
+        ?data-locked=${locked !== undefined}
         @click=${this.handleClick}
         >${contents}</a
       >`;
@@ -328,6 +393,8 @@ export class WarButton extends WarElement {
       aria-busy=${String(this.loading)}
       aria-disabled=${String(this.blocked)}
       aria-label=${ifDefined(label)}
+      style=${ifDefined(lockStyle)}
+      ?data-locked=${locked !== undefined}
       @click=${this.handleClick}
     >
       ${contents}

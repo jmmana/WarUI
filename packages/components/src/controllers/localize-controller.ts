@@ -39,7 +39,11 @@ export class LocalizeController implements ReactiveController {
   hostConnected(): void {
     const view = this.host.ownerDocument.defaultView;
     if (view) {
-      this.observer = new view.MutationObserver(this.refresh);
+      this.observer = new view.MutationObserver(() => {
+        this.refresh();
+        // The host may read the raw `lang`/`dir` attributes, so always re-render.
+        this.host.requestUpdate();
+      });
       const options = { attributes: true, attributeFilter: ['lang', 'dir'] };
       this.observer.observe(this.host, options);
       this.observer.observe(this.host.ownerDocument.documentElement, options);
