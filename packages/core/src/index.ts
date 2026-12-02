@@ -846,3 +846,13 @@ export {
   type GridDensityOptions,
   type GridDensityTokens,
 } from './grid/density.js';
+export {
+  contrastRatio,
+  createTokenOverrides,
+  gridAccentCss,
+  gridTokenClassification,
+  isValidTokenValue,
+  meetsContrast,
+  type TokenOverrides,
+  type TokenOverridesOptions,
+} from './grid/token-overrides.js';

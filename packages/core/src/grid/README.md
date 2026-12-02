@@ -2099,6 +2099,7 @@ borders `CanvasText`, errors `LinkText`, and icons render in `currentColor`.
 Pass `{ emulate: true }` to get the same rules without the media query for
 demos. Custom renderers should not set inline background colors or hard-coded
 SVG fills, since forced colors override them and can hide the state.
+
 ## Full-dataset aria-rowcount and aria-colcount (GRID-A23-F05)
 
 `createAriaCounts(api, { totalRowCount, rowCountUnknown,
@@ -2133,3 +2134,22 @@ offset stay put. Renderers should recompute the virtual spacer height from the
 new row height, then apply the anchored offset. Rows with custom heights keep
 their own height and auto-height rows re-measure. Focus is keyed by cell, so a
 density change never moves it.
+
+## Overriding tokens with plain CSS (GRID-A25-F06)
+
+Any `--war-*` token can be overridden at `:root`, a container or one grid with
+plain custom properties. Base tokens (`--war-color-accent`, `--war-color-surface`,
+`--war-grid-header-bg`, `--war-grid-border-color`) are set by authors. Derived
+tokens (`--war-grid-accent`, `--war-grid-selection-bg`, `--war-grid-hover-bg`,
+`--war-grid-focus-ring`) come from `gridAccentCss()`: the accent is
+`--war-color-accent` or else `--war-color-primary`, and selection and hover
+tints are `color-mix` of 15% and 8% accent into the surface, with solid
+fallbacks in an `@supports` block. The stylesheet never redefines base tokens,
+so an outer override reaches the grid, and the closest scope wins.
+
+`createTokenOverrides(element)` sets tokens through `style.setProperty` and
+`toCss(selector)` returns the declarations to copy. An invalid value removes
+the override, so the default applies, and warns in development. Names must
+match `--war-*`. `contrastRatio` and `meetsContrast` check hex pairs against
+WCAG AA. Shadow DOM: custom properties inherit through shadow roots, so
+override on the host.
