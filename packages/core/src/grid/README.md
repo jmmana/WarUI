@@ -2099,6 +2099,34 @@ borders `CanvasText`, errors `LinkText`, and icons render in `currentColor`.
 Pass `{ emulate: true }` to get the same rules without the media query for
 demos. Custom renderers should not set inline background colors or hard-coded
 SVG fills, since forced colors override them and can hide the state.
+
+## Configurable live region announcer (GRID-A23-F12)
+
+`createGridAnnouncer({ container, locale, messages, announcerDisabled,
+beforeAnnounce, debounceMs })` creates one polite (`role=status`) and one
+assertive (`role=alert`) live region inside `container` immediately, so they
+exist before the first announcement. They are visually hidden with clipping,
+never `display:none`. Share one announcer between grids or create one per grid
+to isolate regions.
+
+`announceKey(key, params, politeness)` formats a catalogue message and
+`announce(text, politeness)` writes literal text. Built-in keys (`sort.ascending`,
+`sort.descending`, `sort.none`, `filter.result`, `selection.count`,
+`page.loaded`, `error.load`) exist in `en`, `de`, `ja` and `ar` in
+`announcerCatalogs`. Lookup order is `messages` overrides, the exact tag, the
+language, English, then the key. Placeholders such as `{count}` and `{column}`
+are interpolated. Keys starting with `error.` are assertive. `setLocale` also sets
+`lang` and `dir` on the regions.
+
+Every message clears the region and inserts a new node, so identical consecutive
+messages are announced again. `beforeAnnounce(event)` may return `false` to
+cancel, a string to replace the text or an object with `text` or `politeness`.
+`announcerDisabled` suppresses everything. `getLog()` records each message as
+`announced`, `cancelled` or `disabled`, and `onAnnounce` fires after a message
+is written. With `debounceMs` only the last message per politeness is written.
+Localize by calling `setLocale('de')` and override single messages with
+`setMessages`.
+
 ## Full-dataset aria-rowcount and aria-colcount (GRID-A23-F05)
 
 `createAriaCounts(api, { totalRowCount, rowCountUnknown,

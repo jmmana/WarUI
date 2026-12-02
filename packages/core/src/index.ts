@@ -836,3 +836,14 @@ export {
   type AriaCountsOptions,
   type RowCountChange,
 } from './grid/aria-counts.js';
+export {
+  announcerCatalogs,
+  createGridAnnouncer,
+  type AnnouncePoliteness,
+  type AnnouncementEvent,
+  type AnnouncementLogEntry,
+  type AnnouncerParams,
+  type BeforeAnnounceResult,
+  type GridAnnouncer,
+  type GridAnnouncerOptions,
+} from './grid/announcer.js';
