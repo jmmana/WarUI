@@ -29,6 +29,31 @@ export function row(doc: Document, ...children: HTMLElement[]): HTMLElement {
   return box;
 }
 
+/** A token-styled status line that shows what a demo's events reported. */
+export function output(doc: Document, text = 'No event yet'): HTMLOutputElement {
+  const line = doc.createElement('output');
+  line.style.display = 'block';
+  line.style.marginBlockStart = 'var(--war-space-sm)';
+  line.style.fontSize = 'var(--war-font-size-sm)';
+  line.style.color = 'var(--war-color-on-surface)';
+  line.textContent = text;
+  return line;
+}
+
+/** A themed button that runs a demo action. */
+export function action(
+  doc: Document,
+  text: string,
+  run: () => void,
+): HTMLElement {
+  const control = doc.createElement('war-button');
+  control.setAttribute('size', 'sm');
+  control.setAttribute('variant', 'secondary');
+  control.textContent = text;
+  control.addEventListener('click', run);
+  return control;
+}
+
 /** Number control (rendered as an input with min and max). */
 export function number(
   name: string,
