@@ -18,10 +18,17 @@ type NativeElement = HTMLElement & {
   readOnly?: boolean;
   trackHistory?: boolean;
   label?: string;
-  tone?: WarTone | undefined;
-  appearance?: WarAppearance | undefined;
-  size?: WarSize;
-  shape?: WarShape | undefined;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
   pressed?: boolean;
   value?: string;
 };
@@ -55,14 +62,35 @@ export interface WarToggleButtonProps extends Omit<
   readOnly?: boolean;
   trackHistory?: boolean;
   label?: string;
-  tone?: WarTone | undefined;
-  appearance?: WarAppearance | undefined;
-  size?: WarSize;
-  shape?: WarShape | undefined;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
   pressed?: boolean;
   value?: string;
-  onInput?: (event: CustomEvent<WarToggleChangeDetail>) => void;
-  onChange?: (event: CustomEvent<WarToggleChangeDetail>) => void;
+  onInput?: (
+    event: CustomEvent<{
+      pressed: boolean;
+      previousPressed: boolean;
+      value: string;
+      source: 'pointer' | 'keyboard' | 'programmatic';
+    }>,
+  ) => void;
+  onChange?: (
+    event: CustomEvent<{
+      pressed: boolean;
+      previousPressed: boolean;
+      value: string;
+      source: 'pointer' | 'keyboard' | 'programmatic';
+    }>,
+  ) => void;
 }
 
 export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
@@ -112,11 +140,25 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       if (pressed !== undefined) node.pressed = pressed;
       if (value !== undefined) node.value = value;
       const handleonInput = (event: Event) => {
-        onInput?.(event as CustomEvent<WarToggleChangeDetail>);
+        onInput?.(
+          event as CustomEvent<{
+            pressed: boolean;
+            previousPressed: boolean;
+            value: string;
+            source: 'pointer' | 'keyboard' | 'programmatic';
+          }>,
+        );
       };
       node.addEventListener('war-input', handleonInput);
       const handleonChange = (event: Event) => {
-        onChange?.(event as CustomEvent<WarToggleChangeDetail>);
+        onChange?.(
+          event as CustomEvent<{
+            pressed: boolean;
+            previousPressed: boolean;
+            value: string;
+            source: 'pointer' | 'keyboard' | 'programmatic';
+          }>,
+        );
         if (value !== undefined) node.value = value;
       };
       node.addEventListener('war-change', handleonChange);

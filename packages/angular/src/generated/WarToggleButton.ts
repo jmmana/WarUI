@@ -22,10 +22,17 @@ type NativeElement = HTMLElement & {
   readOnly?: boolean;
   trackHistory?: boolean;
   label?: string;
-  tone?: WarTone | undefined;
-  appearance?: WarAppearance | undefined;
-  size?: WarSize;
-  shape?: WarShape | undefined;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
   pressed?: boolean;
   value?: string;
 };
@@ -64,14 +71,40 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly readOnly = input<boolean>();
   readonly trackHistory = input<boolean>();
   readonly label = input<string>();
-  readonly tone = input<WarTone | undefined>();
-  readonly appearance = input<WarAppearance | undefined>();
-  readonly size = input<WarSize>();
-  readonly shape = input<WarShape | undefined>();
+  readonly tone = input<
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined
+  >();
+  readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
+  readonly size = input<'xs' | 'sm' | 'md' | 'lg' | 'xl'>();
+  readonly shape = input<
+    'circle' | 'rounded' | 'square' | 'pill' | undefined
+  >();
   readonly pressed = input<boolean>();
   readonly value = input<string>();
-  readonly input = output<CustomEvent<WarToggleChangeDetail>>();
-  readonly change = output<CustomEvent<WarToggleChangeDetail>>();
+  readonly input =
+    output<
+      CustomEvent<{
+        pressed: boolean;
+        previousPressed: boolean;
+        value: string;
+        source: 'pointer' | 'keyboard' | 'programmatic';
+      }>
+    >();
+  readonly change =
+    output<
+      CustomEvent<{
+        pressed: boolean;
+        previousPressed: boolean;
+        value: string;
+        source: 'pointer' | 'keyboard' | 'programmatic';
+      }>
+    >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -134,13 +167,23 @@ export class WarToggleButton implements ControlValueAccessor {
     this.formDisabled.set(disabled);
   }
   protected handleonInput(event: Event): void {
-    const customEvent = event as CustomEvent<WarToggleChangeDetail>;
+    const customEvent = event as CustomEvent<{
+      pressed: boolean;
+      previousPressed: boolean;
+      value: string;
+      source: 'pointer' | 'keyboard' | 'programmatic';
+    }>;
 
     this.input.emit(customEvent);
   }
 
   protected handleonChange(event: Event): void {
-    const customEvent = event as CustomEvent<WarToggleChangeDetail>;
+    const customEvent = event as CustomEvent<{
+      pressed: boolean;
+      previousPressed: boolean;
+      value: string;
+      source: 'pointer' | 'keyboard' | 'programmatic';
+    }>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
     this.change.emit(customEvent);

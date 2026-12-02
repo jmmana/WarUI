@@ -26,10 +26,10 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? TrackHistory { get; set; }
     [Parameter] public string? Label { get; set; }
-    [Parameter] public JsonElement? Tone { get; set; }
-    [Parameter] public JsonElement? Appearance { get; set; }
-    [Parameter] public JsonElement? Size { get; set; }
-    [Parameter] public JsonElement? Shape { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
     [Parameter] public bool? Pressed { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
@@ -52,6 +52,10 @@ public partial class WarToggleButton : IAsyncDisposable
         ["read-only"] = ReadOnly,
         ["track-history"] = TrackHistory,
         ["label"] = Label,
+        ["tone"] = Tone,
+        ["appearance"] = Appearance,
+        ["size"] = Size,
+        ["shape"] = Shape,
         ["pressed"] = Pressed,
         ["value"] = Value,
     };

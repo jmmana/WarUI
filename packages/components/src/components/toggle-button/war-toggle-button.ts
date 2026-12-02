@@ -77,8 +77,8 @@ const booleanFalseAware = {
  * @slot - Visible label or icon.
  * @slot start - Leading content.
  * @slot end - Trailing content.
- * @fires {CustomEvent<WarToggleChangeDetail>} war-input - Cancelable, on user activation, before the change.
- * @fires {CustomEvent<WarToggleChangeDetail>} war-change - Cancelable on user activation, otherwise after a programmatic change.
+ * @fires {CustomEvent<{pressed: boolean; previousPressed: boolean; value: string; source: 'pointer' | 'keyboard' | 'programmatic'}>} war-input - Cancelable, on user activation, before the change.
+ * @fires {CustomEvent<{pressed: boolean; previousPressed: boolean; value: string; source: 'pointer' | 'keyboard' | 'programmatic'}>} war-change - Cancelable on user activation, otherwise after a programmatic change.
  * @csspart base - Native button.
  * @csspart label - Label wrapper.
  * @csspart start - Leading content wrapper.
@@ -196,10 +196,10 @@ export class WarToggleButton extends WarElement {
   declare readOnly: boolean;
   declare trackHistory: boolean;
   declare label: string;
-  declare tone: WarTone | undefined;
-  declare appearance: WarAppearance | undefined;
-  declare size: WarSize;
-  declare shape: WarShape | undefined;
+  declare tone: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info' | undefined;
+  declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
+  declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  declare shape: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
   declare private disabledByForm: boolean;
 
   private pressedState = false;

@@ -17,10 +17,17 @@ type NativeElement = HTMLElement & {
   readOnly?: boolean;
   trackHistory?: boolean;
   label?: string;
-  tone?: WarTone | undefined;
-  appearance?: WarAppearance | undefined;
-  size?: WarSize;
-  shape?: WarShape | undefined;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
   pressed?: boolean;
   value?: string;
 };
@@ -38,20 +45,50 @@ export const WarToggleButton = defineComponent({
     readOnly: { type: Boolean, default: undefined },
     trackHistory: { type: Boolean, default: undefined },
     label: String,
-    tone: { type: null as unknown as PropType<WarTone | undefined> },
-    appearance: {
-      type: null as unknown as PropType<WarAppearance | undefined>,
+    tone: {
+      type: null as unknown as PropType<
+        | 'primary'
+        | 'neutral'
+        | 'success'
+        | 'warning'
+        | 'danger'
+        | 'info'
+        | undefined
+      >,
     },
-    size: { type: null as unknown as PropType<WarSize> },
-    shape: { type: null as unknown as PropType<WarShape | undefined> },
+    appearance: {
+      type: null as unknown as PropType<
+        'filled' | 'outlined' | 'soft' | undefined
+      >,
+    },
+    size: {
+      type: null as unknown as PropType<'xs' | 'sm' | 'md' | 'lg' | 'xl'>,
+    },
+    shape: {
+      type: null as unknown as PropType<
+        'circle' | 'rounded' | 'square' | 'pill' | undefined
+      >,
+    },
     pressed: { type: Boolean, default: undefined },
     modelValue: String,
   },
   emits: {
-    input: (event: CustomEvent<WarToggleChangeDetail>) =>
-      event instanceof CustomEvent,
-    change: (event: CustomEvent<WarToggleChangeDetail>) =>
-      event instanceof CustomEvent,
+    input: (
+      event: CustomEvent<{
+        pressed: boolean;
+        previousPressed: boolean;
+        value: string;
+        source: 'pointer' | 'keyboard' | 'programmatic';
+      }>,
+    ) => event instanceof CustomEvent,
+    change: (
+      event: CustomEvent<{
+        pressed: boolean;
+        previousPressed: boolean;
+        value: string;
+        source: 'pointer' | 'keyboard' | 'programmatic';
+      }>,
+    ) => event instanceof CustomEvent,
     'update:modelValue': (value: string) => typeof value === 'string',
   },
   setup(props, { attrs, slots, emit }) {
@@ -90,10 +127,24 @@ export const WarToggleButton = defineComponent({
         {
           ...attrs,
           ref: control,
-          'on:war-input': (event: CustomEvent<WarToggleChangeDetail>) => {
+          'on:war-input': (
+            event: CustomEvent<{
+              pressed: boolean;
+              previousPressed: boolean;
+              value: string;
+              source: 'pointer' | 'keyboard' | 'programmatic';
+            }>,
+          ) => {
             emit('input', event);
           },
-          'on:war-change': (event: CustomEvent<WarToggleChangeDetail>) => {
+          'on:war-change': (
+            event: CustomEvent<{
+              pressed: boolean;
+              previousPressed: boolean;
+              value: string;
+              source: 'pointer' | 'keyboard' | 'programmatic';
+            }>,
+          ) => {
             emit('change', event);
             const value = control.value?.value;
             if (value !== undefined) emit('update:modelValue', value);
