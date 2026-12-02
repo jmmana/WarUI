@@ -29,6 +29,16 @@ const CHIP_VARIANTS = [
 ] as const;
 const CHIP_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const CHIP_SHAPES = ['rounded', 'pill'] as const satisfies readonly WarShape[];
+const CHIP_THEMES = ['light', 'dark', 'auto', 'high-contrast'] as const;
+const CHIP_DENSITIES = ['compact', 'normal', 'comfortable'] as const;
+/** Stable set of styling states, reflected in `data-state` and `:state()`. */
+const CHIP_STATES = [
+  'selected',
+  'disabled',
+  'readonly',
+  'invalid',
+  'empty',
+] as const;
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'] as const;
 const IMAGE_PROTOCOLS = ['http:', 'https:'] as const;
 
@@ -49,6 +59,9 @@ export type WarChipVariant = (typeof CHIP_VARIANTS)[number];
 export type WarChipSize = (typeof CHIP_SIZES)[number];
 export type WarChipShape = (typeof CHIP_SHAPES)[number];
 export type WarChipStatus = keyof typeof STATUSES;
+export type WarChipTheme = (typeof CHIP_THEMES)[number];
+export type WarChipDensity = (typeof CHIP_DENSITIES)[number];
+export type WarChipState = (typeof CHIP_STATES)[number];
 
 function resolveUrl(value: string, doc: Document): URL | undefined {
   for (const base of [doc.baseURI, 'http://localhost/']) {
@@ -106,7 +119,10 @@ export function safeUrl(
  * @attr {boolean} readonly - Keep the chip focusable and readable but block activation, selection and removal.
  * @attr {string} reason - Why the chip is disabled or read-only; shown as a tooltip and read by screen readers.
  * @attr {WarChipShape} shape - `rounded | pill`; invalid values fall back to `rounded`.
+ * @attr {WarChipTheme} theme - `light | dark | auto | high-contrast`. Sets `data-war-theme` on the chip so the WarUI theme tokens apply to it; `auto` follows the nearest theme region or the system. Invalid values are ignored.
+ * @attr {WarChipDensity} density - `compact | normal | comfortable`. Sets `data-war-density` on the chip; independent of `size`. Without it the density is inherited from the page. Invalid values are ignored.
  * @slot - Rich content shown after the label.
+ * @slot label - Replaces the label text; the label text stays when the slot is empty.
  * @slot icon - Leading icon.
  * @slot avatar - Leading avatar, replaces the `avatar` attribute.
  * @slot secondary - Secondary line of text.
@@ -131,6 +147,22 @@ export function safeUrl(
  * @cssprop --war-chip-foreground - Custom foreground.
  * @cssprop --war-chip-border - Custom border color.
  * @cssprop --war-chip-max-inline-size - Maximum width before the label is truncated.
+ * @cssprop --war-chip-radius - Corner radius (default `--war-radius-lg`).
+ * @cssprop --war-chip-border-width - Border width (default `--war-border-width`).
+ * @cssprop --war-chip-padding-inline - Inline padding of the control (default `--war-space-sm`).
+ * @cssprop --war-chip-gap - Gap between the pieces of the chip (default `--war-space-xs`).
+ * @cssprop --war-chip-min-block-size - Minimum block size (default from the density and size).
+ * @cssprop --war-chip-shadow - Elevation shadow (default `--war-elevation-none`).
+ * @cssprop --war-chip-font-family - Font family (default `--war-font-family`).
+ * @cssprop --war-chip-font-size - Base font size before scaling (default `--war-font-size-sm`, `--war-font-size-md` for `lg`).
+ * @cssprop --war-chip-font-weight - Font weight (default `--war-font-weight-normal`).
+ * @cssprop --war-chip-font-scale - Unitless multiplier of the font size (default 1).
+ * @cssprop --war-chip-number-variant - `font-variant-numeric` of the count (default `tabular-nums`).
+ * @state selected - The chip is selected; also `data-state` token `selected`.
+ * @state disabled - The chip or its group is disabled.
+ * @state readonly - The chip or its group is read-only.
+ * @state invalid - The chip is invalid.
+ * @state empty - The chip has no label and no content.
  */
 export class WarChip extends WarElement {
   static development = false;
@@ -161,6 +193,8 @@ export class WarChip extends WarElement {
     readonly: { type: Boolean, reflect: true },
     reason: { reflect: true },
     shape: { reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
     groupDisabled: { attribute: false },
     groupReadonly: { attribute: false },
     groupSelectable: { attribute: false },
@@ -184,22 +218,34 @@ export class WarChip extends WarElement {
       [part='base'] {
         display: flex;
         align-items: center;
-        min-block-size: var(--war-control-block-size);
-        border: var(--war-border-width) solid
+        min-block-size: var(
+          --war-chip-min-block-size,
+          var(--war-control-block-size)
+        );
+        border: var(--war-chip-border-width, var(--war-border-width)) solid
           var(--war-chip-border, var(--war-chip-stroke));
-        border-radius: var(--war-radius-lg);
+        border-radius: var(--war-chip-radius, var(--war-radius-lg));
         background: var(--war-chip-background, var(--war-chip-fill));
         color: var(--war-chip-foreground, var(--war-chip-text));
-        font-size: var(--war-font-size-sm);
+        box-shadow: var(--war-chip-shadow, var(--war-elevation-none));
+        font-family: var(--war-chip-font-family, var(--war-font-family));
+        font-weight: var(
+          --war-chip-font-weight,
+          var(--war-font-weight-normal)
+        );
+        font-size: calc(
+          var(--war-chip-font-size, var(--war-font-size-sm)) *
+            var(--war-chip-font-scale, 1)
+        );
       }
       [part='control'] {
         display: flex;
         flex: 1 1 auto;
         align-items: center;
-        gap: var(--war-space-xs);
+        gap: var(--war-chip-gap, var(--war-space-xs));
         min-inline-size: 0;
         min-block-size: inherit;
-        padding-inline: var(--war-space-sm);
+        padding-inline: var(--war-chip-padding-inline, var(--war-space-sm));
         padding-block: 0;
         border: 0;
         border-radius: inherit;
@@ -225,16 +271,21 @@ export class WarChip extends WarElement {
         cursor: default;
       }
       :host([size='sm']) [part='base'] {
-        min-block-size: calc(
-          var(--war-control-block-size) - var(--war-space-sm)
+        /* Never below 1.5rem (24 CSS px), even in compact density. */
+        min-block-size: var(
+          --war-chip-min-block-size,
+          max(1.5rem, calc(var(--war-control-block-size) - var(--war-space-sm)))
         );
-        font-size: var(--war-font-size-sm);
       }
       :host([size='lg']) [part='base'] {
-        min-block-size: calc(
-          var(--war-control-block-size) + var(--war-space-xs)
+        min-block-size: var(
+          --war-chip-min-block-size,
+          calc(var(--war-control-block-size) + var(--war-space-xs))
         );
-        font-size: var(--war-font-size-md);
+        font-size: calc(
+          var(--war-chip-font-size, var(--war-font-size-md)) *
+            var(--war-chip-font-scale, 1)
+        );
       }
       [part='content'] {
         display: flex;
@@ -283,7 +334,7 @@ export class WarChip extends WarElement {
         visibility: hidden;
       }
       [part='count'] {
-        font-variant-numeric: tabular-nums;
+        font-variant-numeric: var(--war-chip-number-variant, tabular-nums);
         font-weight: var(--war-font-weight-semibold);
       }
       [part='remove'] {
@@ -375,6 +426,18 @@ export class WarChip extends WarElement {
       [part='base'][data-readonly] [part='control']:active {
         background: transparent;
       }
+      :host([data-war-theme='high-contrast']) {
+        --war-focus-ring-width: calc(var(--war-focus-width) * 2);
+      }
+      :host([data-war-theme='high-contrast']) [part='base'] {
+        border-width: calc(var(--war-border-width) * 2);
+      }
+      :host([data-war-theme='high-contrast'][selected]) [part='label'] {
+        text-decoration: underline;
+      }
+      :host([data-war-theme='high-contrast'][disabled]) [part='base'] {
+        border-style: dashed;
+      }
       @media (forced-colors: active) {
         [part='base'] {
           border-color: currentColor;
@@ -412,6 +475,11 @@ export class WarChip extends WarElement {
   declare readonly: boolean;
   declare reason: string | undefined;
   declare shape: WarChipShape;
+  declare theme: WarChipTheme | undefined;
+  declare density: WarChipDensity | undefined;
+  /** Scope attributes this chip wrote itself, so it never removes the page's own. */
+  private readonly managedScope = new Set<string>();
+  private internals: ElementInternals | undefined;
   /** Set by `war-chip-group`: the group is disabled. */
   declare groupDisabled: boolean;
   /** Set by `war-chip-group`: the group is read-only. */
@@ -442,6 +510,49 @@ export class WarChip extends WarElement {
     this.groupReadonly = false;
     this.groupSelectable = false;
     this.avatarFailed = false;
+    try {
+      this.internals = this.attachInternals();
+    } catch {
+      /* custom states are optional; `data-state` always works */
+    }
+  }
+
+  /** The styling states that currently apply, in a stable order. */
+  get states(): WarChipState[] {
+    const active: Record<WarChipState, boolean> = {
+      selected: this.selected,
+      disabled: this.isDisabled,
+      readonly: this.isReadonly,
+      invalid: this.isInvalid,
+      empty: !this.label.trim() && !this.textContent?.trim(),
+    };
+    return CHIP_STATES.filter((state) => active[state]);
+  }
+
+  private syncScope(attribute: string, value: string | undefined): void {
+    if (value !== undefined) {
+      this.setAttribute(attribute, value);
+      this.managedScope.add(attribute);
+    } else if (this.managedScope.delete(attribute)) {
+      this.removeAttribute(attribute);
+    }
+  }
+
+  private syncStates(): void {
+    const states = this.states;
+    if (states.length) this.setAttribute('data-state', states.join(' '));
+    else this.removeAttribute('data-state');
+    const custom = (this.internals as unknown as { states?: Set<string> })
+      ?.states;
+    if (!custom) return;
+    for (const state of CHIP_STATES) {
+      try {
+        if (states.includes(state)) custom.add(state);
+        else custom.delete(state);
+      } catch {
+        /* older engines require a `--` prefix; ignore */
+      }
+    }
   }
 
   /** True when the chip toggles `selected` on activation. */
@@ -504,6 +615,19 @@ export class WarChip extends WarElement {
     if (changed.has('size')) this.size = enumOr(this.size, CHIP_SIZES, 'md');
     if (changed.has('shape'))
       this.shape = enumOr(this.shape, CHIP_SHAPES, 'rounded');
+    if (changed.has('theme')) {
+      if (this.theme !== undefined)
+        this.theme = enumOr(this.theme, CHIP_THEMES, undefined);
+      this.syncScope(
+        'data-war-theme',
+        this.theme === 'auto' ? undefined : this.theme,
+      );
+    }
+    if (changed.has('density')) {
+      if (this.density !== undefined)
+        this.density = enumOr(this.density, CHIP_DENSITIES, undefined);
+      this.syncScope('data-war-density', this.density);
+    }
     if (changed.has('tone') && this.tone !== undefined)
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && this.appearance !== undefined)
@@ -526,6 +650,7 @@ export class WarChip extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-invalid', this.isInvalid);
+    this.syncStates();
     if (
       (changed.has('label') ||
         changed.has('clickable') ||
@@ -688,7 +813,7 @@ export class WarChip extends WarElement {
             showStatusText && this.label
               ? html`<span class="sr-only">${statusName}: </span>`
               : nothing
-          }${text}<slot></slot
+          }<slot name="label">${text}</slot><slot></slot
         ></span>
         <span part="secondary"><slot name="secondary"></slot></span>
       </span>
