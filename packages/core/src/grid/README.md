@@ -2005,6 +2005,19 @@ through `a11yStructureValidated`. The header row is always rendered, also with
 zero rows. With `headerVisible: false` it is visually hidden but stays
 accessible.
 
+## Programmatic pagination API (GRID-A19-F05)
+
+The `createPagination` controller exposes `getState()`, `goToPage(n)`,
+`next()`, `previous()` and `setPageSize(n)`. Page indexes are zero-based.
+`getState()` returns a frozen `{ enabled, pageIndex, pageSize, totalRows,
+totalPages }`. `goToPage` clamps out-of-range values. Pass `'ui'` as the
+second argument of `goToPage` or `setPageSize` from built-in pager controls
+(default `'api'`). `onPaginationStateChange({ previous, next, source })`
+fires once per actual change, after the state commit, and never for calls
+that leave the state unchanged. Calls work before readiness and while
+pagination is disabled. Announce changes from `getPager().pageLabel` the
+same way for both sources.
+
 ## Page size selector (GRID-A19-F02)
 
 `createPagination` also accepts `paginationPageSizeOptions` (default 10, 25, 50,
