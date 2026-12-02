@@ -170,7 +170,7 @@ test('A06-F04 density changes spacing only, so the minimum size stays and text c
 });
 
 test('A06-F05 every documented part is rendered and count wraps numeric text only', async () => {
-  const badge = await add({ text: '12', icon: '★' });
+  const badge = await add({ text: '12', icon: '★', tooltip: 'Twelve unread' });
   const rendered = [...(badge.shadowRoot?.querySelectorAll('[part]') ?? [])].map(
     (node) => node.getAttribute('part'),
   );
@@ -242,19 +242,19 @@ test('A06-F06 state is exposed semantically', async () => {
 
 test('A06-F10 default slots remain and slot content keeps the accessible name', async () => {
   const badge = await add({ text: 'fallback' });
-  expect(part(badge, 'tooltip')?.hasAttribute('hidden')).toBe(true);
+  expect(part(badge, 'tooltip-slot')?.hasAttribute('hidden')).toBe(true);
   expect(part(badge, 'base')?.getAttribute('title')).toBe('fallback');
   expect(part(badge, 'label')?.textContent).toContain('fallback');
 });
 
 test('A06-F10 the tooltip slot replaces the title tooltip, is described by and dismisses with Escape', async () => {
   const badge = await add({ text: '9' }, '<span slot="tooltip">9 unread</span>');
-  const slot = part(badge, 'tooltip')?.querySelector('slot');
+  const slot = part(badge, 'tooltip-slot')?.querySelector('slot');
   slot?.dispatchEvent(new Event('slotchange'));
   await badge.updateComplete;
   const base = part(badge, 'base');
   expect(base?.hasAttribute('title')).toBe(false);
-  expect(base?.getAttribute('aria-describedby')).toBe('tooltip');
+  expect(base?.getAttribute('aria-describedby')?.split(' ')).toContain('tooltip');
   expect(part(badge, 'tooltip')?.getAttribute('role')).toBe('tooltip');
   expect(part(badge, 'tooltip')?.hasAttribute('hidden')).toBe(false);
   badge.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

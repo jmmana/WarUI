@@ -738,6 +738,7 @@ export class WarBadge extends WarElement {
         font-size: var(--war-font-size-sm);
         font-weight: var(--war-font-weight-normal);
         white-space: normal;
+        overflow-wrap: anywhere;
         visibility: hidden;
       }
       :host(:hover:not([data-tooltip-dismissed])) [part='tooltip'],
