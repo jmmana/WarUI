@@ -62,6 +62,17 @@ export {
   type WarSpinnerLabelPosition,
   type WarSpinnerType,
 } from './components/spinner/war-spinner.js';
+export {
+  WarAvatar,
+  type WarAvatarAnnounceLevel,
+  type WarAvatarKeyBinding,
+  type WarAvatarKeyboardAlternative,
+  type WarAvatarMotion,
+  type WarAvatarShape,
+  type WarAvatarSize,
+  type WarAvatarStatus,
+  type WarAvatarTextAlternative,
+} from './components/avatar/war-avatar.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
