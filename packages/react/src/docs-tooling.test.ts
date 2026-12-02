@@ -22,6 +22,7 @@ const elements = [
   'war-button',
   'war-fixture',
   'war-countdown',
+  'war-button-group',
   'war-divider',
 ].map(model);
 
@@ -55,6 +56,11 @@ test('wrapper-gen generates the allowlist by default and only the requested tags
     'war-button',
     'war-fixture',
     'war-countdown',
+  expect(defaultTags).toEqual(['war-button', 'war-fixture', 'war-button-group']);
+  expect(selectElements(elements, defaultTags).map((e) => e.tag)).toEqual([
+    'war-button',
+    'war-fixture',
+    'war-button-group',
   ]);
   expect(selectElements(elements, ['war-divider']).map((e) => e.tag)).toEqual([
     'war-divider',

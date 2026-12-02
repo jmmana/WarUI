@@ -22,18 +22,42 @@ import {
   thresholdPx,
   type WarBackToTopReason,
 } from './appearance.js';
+import {
+  DEFAULT_EASING,
+  adaptiveDuration,
+  easingFunction,
+  normalizeEasing,
+  startMotion,
+  type Motion,
+  type MotionScroller,
+  type WarBackToTopScrollStatus,
+} from './scroll-motion.js';
 
 const TRANSITIONS = ['fade', 'slide', 'scale', 'none'] as const;
 const FOOTER_BEHAVIORS = ['lift', 'hide'] as const;
 const VIEWPORT_MODES = ['layout', 'visual', 'stable'] as const;
 const SCROLL_BEHAVIORS = ['smooth', 'auto'] as const;
-const JUMP_KEYS = ['End', 'PageDown'];
+const DIRECTIONS = ['up', 'down'] as const;
+const HASH_MODES = ['keep', 'clear', 'set'] as const;
+const HASH_HISTORIES = ['replace', 'push'] as const;
+const RESTORE_MODES = ['auto', 'off'] as const;
+const DYNAMIC_HEIGHTS = ['fixed', 'follow'] as const;
+const JUMP_KEYS = {
+  up: ['End', 'PageDown'],
+  down: ['Home', 'PageUp'],
+} as const;
+const FOLLOW_DURATION_MS = 400;
 
 export type WarBackToTopTransition = (typeof TRANSITIONS)[number];
 export type WarBackToTopFooterBehavior = (typeof FOOTER_BEHAVIORS)[number];
 export type WarBackToTopViewportMode = (typeof VIEWPORT_MODES)[number];
 export type WarBackToTopScrollBehavior = (typeof SCROLL_BEHAVIORS)[number];
-export type { WarBackToTopReason };
+export type WarBackToTopDirection = (typeof DIRECTIONS)[number];
+export type WarBackToTopHashMode = (typeof HASH_MODES)[number];
+export type WarBackToTopHashHistory = (typeof HASH_HISTORIES)[number];
+export type WarBackToTopRestoreMode = (typeof RESTORE_MODES)[number];
+export type WarBackToTopDynamicHeight = (typeof DYNAMIC_HEIGHTS)[number];
+export type { WarBackToTopReason, WarBackToTopScrollStatus };
 
 export interface WarBackToTopVisibilityDetail {
   visible: boolean;
@@ -46,6 +70,20 @@ export interface WarBackToTopScrollDetail {
   behavior: WarBackToTopScrollBehavior;
   /** Tracked scroll container, `null` for the window. */
   container: Element | null;
+  trigger: 'user' | 'api';
+  direction: WarBackToTopDirection;
+  /** Destination scroll offset in pixels, measured now. */
+  top: number;
+  /** Element scrolled to, `null` for the start or end of the container. */
+  target: Element | null;
+  /** Animation length in milliseconds; 0 when the browser or an instant jump does the scrolling. */
+  durationMs: number;
+}
+
+export interface WarBackToTopScrollResult {
+  status: WarBackToTopScrollStatus;
+  /** Scroll offset of the tracked container when the motion ended. */
+  top: number;
   trigger: 'user' | 'api';
 }
 
@@ -75,6 +113,22 @@ interface Metrics {
  * @attr {boolean} show-on-jump - Show after End or Page Down even below the threshold.
  * @attr {WarBackToTopViewportMode} viewport-mode - Viewport height used for percentages and the page ratio: `layout` (default), `visual` (visual viewport) or `stable` (largest height seen, so collapsing mobile address bars do not move anything).
  * @attr {WarBackToTopScrollBehavior} scroll-behavior - `smooth | auto` (default `smooth`); reduced motion always scrolls instantly.
+ * @attr {number} duration-ms - Length of the scroll animation in milliseconds (0-10000). The default 0 hands the motion to the browser (`scroll-behavior`); any value above 0 runs the animation shaped by `easing`. Ignored under reduced motion.
+ * @attr {string} easing - `linear | ease-in | ease-out | ease-in-out` (default) or `cubic-bezier(x1, y1, x2, y2)` with x values in 0-1. Invalid values use the default. Applies when the animation runs (`duration-ms`, `adaptive-duration` or `dynamic-height="follow"`).
+ * @attr {boolean} adaptive-duration - Duration = distance / `speed-px-per-ms`, limited to `min-duration-ms`-`max-duration-ms`; replaces `duration-ms`.
+ * @attr {number} speed-px-per-ms - Pixels travelled per millisecond for `adaptive-duration` (default 2).
+ * @attr {number} min-duration-ms - Shortest adaptive duration (default 200).
+ * @attr {number} max-duration-ms - Longest adaptive duration (default 1000).
+ * @attr {boolean} interruptible - A wheel, touch or scroll key stops the animation (default true; `interruptible="false"` disables it). The result is reported as `interrupted` in `war-scroll-end`.
+ * @attr {string} target - CSS selector of an element to scroll to instead of the start of the page (direction `up` only). A missing or hidden target scrolls nothing (status `unavailable`).
+ * @attr {number} offset-px - Gap kept above the `target`, such as a sticky header height (default 0).
+ * @attr {string} focus-target - CSS selector of the element that receives focus after the button is activated. Missing or hidden targets fall back to the scrolled region. Programmatic scrolling never moves focus.
+ * @attr {WarBackToTopHashMode} hash-mode - After a completed button scroll: `keep` (default), `clear` the URL hash, or `set` it to the id of `target`.
+ * @attr {WarBackToTopHashHistory} hash-history - `replace` (default) or `push` a history entry when the hash changes. Uses the History API, so routers keep their state.
+ * @attr {boolean} scroll-ancestors - Also scroll every scrolled ancestor of the container (innermost first, the window last) to the top. Ignored with `target`.
+ * @attr {WarBackToTopRestoreMode} restore-scroll - `auto` (default): back/forward navigation (`popstate`, `pageshow`) stops a running animation and re-reads the position the browser restored. `off` ignores it. The component never changes `history.scrollRestoration`.
+ * @attr {WarBackToTopDirection} scroll-direction - `up` (default) or `down`: a mirrored button that shows past the threshold measured from the bottom and scrolls to the end. Shares every other setting.
+ * @attr {WarBackToTopDynamicHeight} dynamic-height - `fixed` (default): the distance is measured when the scroll starts. `follow`: the end of growing content is re-measured every frame; the animation still ends after its duration.
  * @attr {string} label - Accessible name (default: localized "Back to top").
  * @attr {WarTone} tone - Semantic colour role. Invalid values are ignored.
  * @attr {WarAppearance} appearance - `filled | outlined | soft`. Invalid values are ignored.
@@ -84,6 +138,7 @@ interface Metrics {
  * @slot - Icon (decorative, hidden from assistive technology); default is an arrow.
  * @fires {CustomEvent<WarBackToTopVisibilityDetail>} war-visibility-change - Shown or hidden; at most once per animation frame.
  * @fires {CustomEvent<WarBackToTopScrollDetail>} war-scroll-to-top - Cancelable, before scrolling.
+ * @fires {CustomEvent<WarBackToTopScrollResult>} war-scroll-end - After a scroll started: `completed`, `interrupted`, `superseded` or `removed`.
  * @csspart base - Native button.
  * @csspart icon - Decorative icon wrapper.
  * @cssprop --war-back-to-top-background - Custom background.
@@ -115,6 +170,24 @@ export class WarBackToTop extends WarElement {
     showOnJump: { type: Boolean, attribute: 'show-on-jump' },
     viewportMode: { attribute: 'viewport-mode' },
     scrollBehavior: { attribute: 'scroll-behavior' },
+    durationMs: { type: Number, attribute: 'duration-ms' },
+    easing: {},
+    adaptiveDuration: { type: Boolean, attribute: 'adaptive-duration' },
+    speedPxPerMs: { type: Number, attribute: 'speed-px-per-ms' },
+    minDurationMs: { type: Number, attribute: 'min-duration-ms' },
+    maxDurationMs: { type: Number, attribute: 'max-duration-ms' },
+    interruptible: {
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
+    target: {},
+    offsetPx: { type: Number, attribute: 'offset-px' },
+    focusTarget: { attribute: 'focus-target' },
+    hashMode: { attribute: 'hash-mode' },
+    hashHistory: { attribute: 'hash-history' },
+    scrollAncestors: { type: Boolean, attribute: 'scroll-ancestors' },
+    restoreScroll: { attribute: 'restore-scroll' },
+    scrollDirection: { attribute: 'scroll-direction', reflect: true },
+    dynamicHeight: { attribute: 'dynamic-height' },
     label: { reflect: true },
     tone: { reflect: true },
     appearance: { reflect: true },
@@ -201,6 +274,9 @@ export class WarBackToTop extends WarElement {
       :host([transition='none']) [part='base'] {
         transition: none;
       }
+      :host([scroll-direction='down']) svg {
+        rotate: 180deg;
+      }
       [part='icon'] {
         display: inline-flex;
         pointer-events: none;
@@ -241,6 +317,22 @@ export class WarBackToTop extends WarElement {
   declare showOnJump: boolean;
   declare viewportMode: WarBackToTopViewportMode;
   declare scrollBehavior: WarBackToTopScrollBehavior;
+  declare durationMs: number;
+  declare easing: string;
+  declare adaptiveDuration: boolean;
+  declare speedPxPerMs: number;
+  declare minDurationMs: number;
+  declare maxDurationMs: number;
+  declare interruptible: boolean;
+  declare target: string | Element | null | undefined;
+  declare offsetPx: number;
+  declare focusTarget: string | undefined;
+  declare hashMode: WarBackToTopHashMode;
+  declare hashHistory: WarBackToTopHashHistory;
+  declare scrollAncestors: boolean;
+  declare restoreScroll: WarBackToTopRestoreMode;
+  declare scrollDirection: WarBackToTopDirection;
+  declare dynamicHeight: WarBackToTopDynamicHeight;
   declare label: string;
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
@@ -258,6 +350,7 @@ export class WarBackToTop extends WarElement {
   private delayTimer: ReturnType<typeof setTimeout> | undefined;
   private jumped = false;
   private stableHeight = 0;
+  private active: Motion | undefined;
 
   constructor() {
     super();
@@ -272,6 +365,20 @@ export class WarBackToTop extends WarElement {
     this.showOnJump = false;
     this.viewportMode = 'layout';
     this.scrollBehavior = 'smooth';
+    this.durationMs = 0;
+    this.easing = DEFAULT_EASING;
+    this.adaptiveDuration = false;
+    this.speedPxPerMs = 2;
+    this.minDurationMs = 200;
+    this.maxDurationMs = 1000;
+    this.interruptible = true;
+    this.offsetPx = 0;
+    this.hashMode = 'keep';
+    this.hashHistory = 'replace';
+    this.scrollAncestors = false;
+    this.restoreScroll = 'auto';
+    this.scrollDirection = 'up';
+    this.dynamicHeight = 'fixed';
     this.label = '';
     this.size = 'md';
     this.shape = 'circle';
@@ -305,11 +412,34 @@ export class WarBackToTop extends WarElement {
   }
 
   /**
-   * Scrolls the tracked container to the top. Returns `false` when
-   * `war-scroll-to-top` was canceled or the container is missing. Never moves focus.
+   * Scrolls to the `target` or the top of the tracked container. Resolves when
+   * the scroll ends; it never rejects and never moves focus. A call during a
+   * running scroll supersedes it.
    */
-  scrollToTop(): boolean {
-    return this.performScroll('api');
+  scrollToTop(): Promise<WarBackToTopScrollResult> {
+    return this.performScroll('api', 'up');
+  }
+
+  /** Scrolls to the end of the tracked container; same contract as `scrollToTop()`. */
+  scrollToBottom(): Promise<WarBackToTopScrollResult> {
+    return this.performScroll('api', 'down');
+  }
+
+  /** Shows the button regardless of the scroll position (sets `visible`). */
+  show(): void {
+    this.visible = true;
+    this.evaluate();
+  }
+
+  /** Hides the button regardless of the scroll position (sets `visible`). */
+  hide(): void {
+    this.visible = false;
+    this.evaluate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.active?.stop('removed');
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -324,6 +454,17 @@ export class WarBackToTop extends WarElement {
       this.viewportMode = enumOr(this.viewportMode, VIEWPORT_MODES, 'layout');
     if (changed.has('transition'))
       this.transition = enumOr(this.transition, TRANSITIONS, 'fade');
+    if (changed.has('scrollDirection'))
+      this.scrollDirection = enumOr(this.scrollDirection, DIRECTIONS, 'up');
+    if (changed.has('hashMode'))
+      this.hashMode = enumOr(this.hashMode, HASH_MODES, 'keep');
+    if (changed.has('hashHistory'))
+      this.hashHistory = enumOr(this.hashHistory, HASH_HISTORIES, 'replace');
+    if (changed.has('restoreScroll'))
+      this.restoreScroll = enumOr(this.restoreScroll, RESTORE_MODES, 'auto');
+    if (changed.has('dynamicHeight'))
+      this.dynamicHeight = enumOr(this.dynamicHeight, DYNAMIC_HEIGHTS, 'fixed');
+    if (changed.has('easing')) this.easing = normalizeEasing(this.easing);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -385,6 +526,8 @@ export class WarBackToTop extends WarElement {
     scrollEmitter.addEventListener('scroll', schedule, { passive: true });
     view.addEventListener('resize', schedule);
     view.addEventListener('load', this.handleLoad);
+    view.addEventListener('popstate', this.handleRestore);
+    view.addEventListener('pageshow', this.handleRestore);
     view.visualViewport?.addEventListener('resize', schedule);
     doc.addEventListener('keydown', onKey);
     let observer: ResizeObserver | undefined;
@@ -397,6 +540,8 @@ export class WarBackToTop extends WarElement {
       scrollEmitter.removeEventListener('scroll', schedule);
       view.removeEventListener('resize', schedule);
       view.removeEventListener('load', this.handleLoad);
+      view.removeEventListener('popstate', this.handleRestore);
+      view.removeEventListener('pageshow', this.handleRestore);
       view.visualViewport?.removeEventListener('resize', schedule);
       doc.removeEventListener('keydown', onKey);
       observer?.disconnect();
@@ -412,6 +557,14 @@ export class WarBackToTop extends WarElement {
 
   private readonly handleLoad = (): void => {
     if (this.tracked === undefined) this.refresh();
+  };
+
+  /** Back/forward navigation: the browser restores its own position, so stop fighting it. */
+  private readonly handleRestore = (): void => {
+    if (this.restoreScroll === 'off') return;
+    this.active?.stop('interrupted');
+    this.tracker.reset();
+    this.schedule();
   };
 
   private schedule(): void {
@@ -434,7 +587,9 @@ export class WarBackToTop extends WarElement {
       event.defaultPrevented ||
       event.altKey ||
       event.metaKey ||
-      !JUMP_KEYS.includes(event.key)
+      !(JUMP_KEYS[this.scrollDirection] as readonly string[]).includes(
+        event.key,
+      )
     ) {
       return;
     }
@@ -491,11 +646,14 @@ export class WarBackToTop extends WarElement {
     const top = m
       ? clamp(m.top, 0, range > 0 ? range : Number.MAX_SAFE_INTEGER)
       : 0;
+    const position = top;
+    const away =
+      this.scrollDirection === 'down' && m ? range - position : position;
     const direction = this.tracker.update(
-      top,
+      away,
       clamp(this.upTolerancePx, 0, 200, 8),
     );
-    if (top <= 0) this.jumped = false;
+    if (away <= 0) this.jumped = false;
 
     let overlap = 0;
     const footer = m ? this.queryAll(this.avoidFooter)[0] : undefined;
@@ -512,7 +670,7 @@ export class WarBackToTop extends WarElement {
     const { want, reason } = decide({
       containerMissing: !m,
       manual: this.visible,
-      top,
+      top: away,
       scrollHeight: m?.scrollHeight ?? 0,
       client: m?.client ?? 0,
       thresholdPx: thresholdPx(this.threshold, range),
@@ -552,34 +710,215 @@ export class WarBackToTop extends WarElement {
     this.emit<WarBackToTopVisibilityDetail>('visibility-change', {
       visible: want,
       reason,
-      position: top,
+      position,
     });
   }
 
-  private performScroll(trigger: 'user' | 'api'): boolean {
-    const target = this.tracked;
-    if (target === undefined) return false;
+  private readTop(el: Element | null): number {
+    return el
+      ? el.scrollTop
+      : Math.max(
+          this.view?.scrollY ?? 0,
+          this.ownerDocument.documentElement.scrollTop,
+        );
+  }
+
+  private maxTop(el: Element | null): number {
+    if (el) return Math.max(0, el.scrollHeight - el.clientHeight);
+    const root = this.ownerDocument.documentElement;
+    return Math.max(
+      0,
+      root.scrollHeight - (root.clientHeight || this.view?.innerHeight || 0),
+    );
+  }
+
+  private scroller(el: Element | null, to: () => number): MotionScroller {
+    return {
+      read: () => this.readTop(el),
+      write: (top, behavior) => {
+        const options = { top, behavior };
+        if (!el) this.view?.scrollTo?.(options);
+        else if (typeof el.scrollTo === 'function') el.scrollTo(options);
+        else el.scrollTop = top;
+      },
+      target: to,
+    };
+  }
+
+  private isHidden(el: Element): boolean {
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      if (
+        node.hasAttribute('hidden') ||
+        this.view?.getComputedStyle(node).display === 'none'
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** A connected, visible element, or `null` (missing or hidden). */
+  private resolveElement(value: unknown): Element | null {
+    const el =
+      value instanceof Element
+        ? value
+        : typeof value === 'string'
+          ? this.queryAll(value)[0]
+          : undefined;
+    return el?.isConnected && !this.isHidden(el) ? el : null;
+  }
+
+  /** The scrolled region first, then (with `scroll-ancestors`) every scrolled ancestor, window last. */
+  private buildScrollers(
+    container: Element | null,
+    direction: WarBackToTopDirection,
+    target: Element | null,
+  ): MotionScroller[] {
+    const main = (): number => this.readTop(container);
+    const frameTop = (): number => container?.getBoundingClientRect().top ?? 0;
+    const offset = clamp(this.offsetPx, -10_000, 10_000, 0);
+    const scrollers = [
+      this.scroller(container, () => {
+        if (direction === 'down') return this.maxTop(container);
+        if (!target) return 0;
+        const delta = target.getBoundingClientRect().top - frameTop() - offset;
+        return clamp(main() + delta, 0, this.maxTop(container));
+      }),
+    ];
+    if (this.scrollAncestors && direction === 'up' && !target && container) {
+      let node: Element | null = container;
+      while (node) {
+        const parent: Element | null =
+          node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
+        if (
+          parent &&
+          parent.scrollTop > 0 &&
+          /auto|scroll|overlay/.test(
+            this.view?.getComputedStyle(parent).overflowY ?? '',
+          )
+        ) {
+          scrollers.push(this.scroller(parent, () => 0));
+        }
+        node = parent;
+      }
+      if (this.readTop(null) > 0) scrollers.push(this.scroller(null, () => 0));
+    }
+    return scrollers;
+  }
+
+  private performScroll(
+    trigger: 'user' | 'api',
+    direction: WarBackToTopDirection,
+  ): Promise<WarBackToTopScrollResult> {
+    const outcome = (
+      status: WarBackToTopScrollStatus,
+      top: number,
+    ): WarBackToTopScrollResult => ({ status, top, trigger });
+    if (this.isConnected && !this.unbind) this.bind();
+    const container = this.tracked;
+    const view = this.view;
+    if (container === undefined || !view || !this.isConnected)
+      return Promise.resolve(outcome('unavailable', 0));
+    let target: Element | null = null;
+    if (direction === 'up' && this.target) {
+      target = this.resolveElement(this.target);
+      if (!target)
+        return Promise.resolve(outcome('unavailable', this.readTop(container)));
+    }
+    const scrollers = this.buildScrollers(container, direction, target);
+    const main = scrollers[0]!;
     const behavior = this.reducedMotion
       ? 'auto'
       : enumOr(this.scrollBehavior, SCROLL_BEHAVIORS, 'smooth');
+    const follow = this.dynamicHeight === 'follow';
+    let duration = this.adaptiveDuration
+      ? adaptiveDuration(
+          Math.abs(main.target() - main.read()),
+          this.speedPxPerMs,
+          this.minDurationMs,
+          this.maxDurationMs,
+        )
+      : clamp(this.durationMs, 0, 10_000, 0);
+    if (follow && duration === 0) duration = FOLLOW_DURATION_MS;
+    const animate = behavior === 'smooth' && duration > 0;
+    const top = Math.round(main.target());
     if (
       !this.emit<WarBackToTopScrollDetail>(
         'scroll-to-top',
-        { behavior, container: target, trigger },
+        {
+          behavior,
+          container,
+          trigger,
+          direction,
+          top,
+          target,
+          durationMs: animate ? duration : 0,
+        },
         { cancelable: true },
       )
     ) {
-      return false;
+      return Promise.resolve(outcome('canceled', main.read()));
     }
-    const options = { top: 0, behavior } as const;
-    if (target) {
-      if (typeof target.scrollTo === 'function') target.scrollTo(options);
-      else target.scrollTop = 0;
+    this.active?.stop('superseded');
+
+    let done: Promise<WarBackToTopScrollStatus> = Promise.resolve('completed');
+    if (behavior === 'smooth') {
+      if (!animate)
+        for (const s of scrollers) s.write(Math.round(s.target()), 'smooth');
+      const motion = startMotion(
+        view,
+        scrollers,
+        animate
+          ? {
+              kind: 'animate',
+              durationMs: duration,
+              ease: easingFunction(this.easing),
+              follow,
+            }
+          : { kind: 'native' },
+        this.interruptible,
+      );
+      this.active = motion;
+      done = motion.done.finally(() => {
+        if (this.active === motion) this.active = undefined;
+      });
     } else {
-      this.view?.scrollTo?.(options);
+      for (const s of scrollers) s.write(Math.round(s.target()), 'auto');
     }
-    if (trigger === 'user') this.returnFocus(target ?? this.ownerDocument.body);
-    return true;
+    if (trigger === 'user') {
+      this.returnFocus(
+        this.resolveElement(this.focusTarget) ??
+          container ??
+          this.ownerDocument.body,
+      );
+    }
+    return done.then((status) => {
+      const result = outcome(status, main.read());
+      this.emit<WarBackToTopScrollResult>('scroll-end', result);
+      if (status === 'completed' && trigger === 'user') this.applyHash(target);
+      return result;
+    });
+  }
+
+  /** Optionally tidies the URL hash with the History API (no jump, router state kept). */
+  private applyHash(target: Element | null): void {
+    const view = this.view;
+    if (!view || this.hashMode === 'keep') return;
+    try {
+      const { location, history } = view;
+      let next = '';
+      if (this.hashMode === 'set') {
+        if (!target?.id) return;
+        next = `#${encodeURIComponent(target.id)}`;
+      }
+      if (location.hash === next) return;
+      const url = `${location.pathname}${location.search}${next}`;
+      if (this.hashHistory === 'push')
+        history.pushState(history.state, '', url);
+      else history.replaceState(history.state, '', url);
+    } catch {
+      // Sandboxed or restricted documents may refuse history changes.
+    }
   }
 
   /** The button hides after use: hand focus back to the scrolled region. */
@@ -599,11 +938,15 @@ export class WarBackToTop extends WarElement {
   }
 
   private readonly handleClick = (): void => {
-    this.performScroll('user');
+    void this.performScroll('user', this.scrollDirection);
   };
 
   override render() {
-    const name = this.label.trim() || this.localize.message('backToTop');
+    const name =
+      this.label.trim() ||
+      this.localize.message(
+        this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
+      );
     return html`<button
       part="base"
       type="button"
