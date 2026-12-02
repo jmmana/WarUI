@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - name: Verify release version
@@ -71,7 +71,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name == 'release' && github.repository == 'jmmana/WarUI'
+    if: github.event_name == 'release' && github.repository == 'jmmana/warui'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -79,8 +79,8 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: warui-python-distributions
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
