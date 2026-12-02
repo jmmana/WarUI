@@ -51,7 +51,7 @@ export function region(
 }
 
 /** A preformatted, wrapping text block (results, exported tokens). */
-export function output(doc: Document, content: string): HTMLElement {
+export function preformatted(doc: Document, content: string): HTMLElement {
   const pre = doc.createElement('pre');
   pre.textContent = content;
   pre.style.whiteSpace = 'pre-wrap';
@@ -59,6 +59,43 @@ export function output(doc: Document, content: string): HTMLElement {
   pre.style.fontSize = 'var(--war-font-size-xs)';
   pre.style.margin = '0';
   return pre;
+}
+
+/** A token-styled status line that shows what a demo's events reported. */
+export function output(doc: Document, text = 'No event yet'): HTMLOutputElement {
+  const line = doc.createElement('output');
+  line.style.display = 'block';
+  line.style.marginBlockStart = 'var(--war-space-sm)';
+  line.style.fontSize = 'var(--war-font-size-sm)';
+  line.style.color = 'var(--war-color-on-surface)';
+  line.textContent = text;
+  return line;
+}
+
+/** A themed button that runs a demo action. */
+export function action(
+  doc: Document,
+  text: string,
+  run: () => void,
+): HTMLElement {
+  const control = doc.createElement('war-button');
+  control.setAttribute('size', 'sm');
+  control.setAttribute('variant', 'secondary');
+  control.textContent = text;
+  control.addEventListener('click', run);
+  return control;
+}
+
+/** A polite, labelled readout line (computed name, key log, tracker ...). */
+export function readout(doc: Document, text = ''): HTMLElement {
+  const output = doc.createElement('output');
+  output.style.display = 'block';
+  output.style.marginBlockStart = 'var(--war-space-sm)';
+  output.style.fontSize = 'var(--war-font-size-sm)';
+  output.style.fontFamily = 'var(--war-font-family-mono, monospace)';
+  output.style.whiteSpace = 'pre-wrap';
+  output.textContent = text;
+  return output;
 }
 
 /** Number control (rendered as an input with min and max). */

@@ -4,7 +4,7 @@ import {
   badgeSource,
   check,
   choice,
-  output,
+  preformatted,
   region,
 } from '../../lib/badge-example.js';
 
@@ -27,7 +27,7 @@ export default badgeExample(
     async render(target, { theme, components, contrast }) {
       const doc = target.ownerDocument;
       const { exportTokens } = await import('@warlockcode/warui-themes');
-      const result = output(doc, 'Press export.');
+      const result = preformatted(doc, 'Press export.');
       const button = doc.createElement('button');
       button.type = 'button';
       button.textContent = 'Export tokens';

@@ -3,7 +3,7 @@ import {
   badgeExample,
   badgeSource,
   choice,
-  output,
+  preformatted,
   region,
 } from '../../lib/badge-example.js';
 
@@ -41,7 +41,7 @@ export default badgeExample(
       });
       target.append(
         region(doc, undefined, ...items),
-        output(doc, `${palettes[name].kind}, colour-blind safe: ${palettes[name].colorBlindSafe ? 'yes' : 'no'}`),
+        preformatted(doc, `${palettes[name].kind}, colour-blind safe: ${palettes[name].colorBlindSafe ? 'yes' : 'no'}`),
       );
     },
   },

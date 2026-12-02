@@ -3,7 +3,7 @@ import {
   badgeExample,
   badgeSource,
   choice,
-  output,
+  preformatted,
   region,
 } from '../../lib/badge-example.js';
 
@@ -42,9 +42,9 @@ export default badgeExample(
         const lines = theme.contrast.map(
           (c) => `${c.pass ? 'PASS' : 'FAIL'} ${c.ratio}:1 (needs ${c.required}:1) ${c.name}`,
         );
-        target.append(preview, output(doc, `${lines.join('\n')}\n\n${theme.css('.brand')}`));
+        target.append(preview, preformatted(doc, `${lines.join('\n')}\n\n${theme.css('.brand')}`));
       } catch (error) {
-        target.append(preview, output(doc, error instanceof Error ? error.message : 'Invalid brand.'));
+        target.append(preview, preformatted(doc, error instanceof Error ? error.message : 'Invalid brand.'));
       }
     },
   },
