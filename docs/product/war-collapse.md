@@ -53,3 +53,21 @@ reordering (`reorderable`, `movePanel()`) and removal (`removable`,
 Use `searchable`, `search`, and optional `matcher` for filtering, or
 `steps`, `next()` and `resetSteps()` for sequential review. Listen for
 `war-accordion-change`, `war-accordion-reorder` and `war-accordion-remove`.
+
+## A04 · Content, persistence and integration (#2533)
+
+Place forms, tables, and other native structures in the default slot.
+Set `max-height` in pixels for a scrollable panel. Use `persist-key` for
+optional local state, or `hash-sync="push|replace"` to link a named panel.
+Explicit `open` and controlled state take precedence over stored preferences.
+
+Use `orientation="horizontal"` for a collapsible sidebar and
+`collapsed-size` for its handle width. Set `lines` for a preview and
+`auto-toggle` to show the trigger only when text is clipped. Use
+`print-expand` to reveal closed content in print. The `validation` count
+shows errors in the header, and native form validation opens the panel
+containing the first invalid control.
+
+After motion completes, the element emits `war-toggle`, followed by
+`war-collapse-change` with the panel ID, and `war-collapse-interaction` for explicit
+interactions. The library sends no events to a network service.

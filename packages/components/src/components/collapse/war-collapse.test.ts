@@ -357,3 +357,152 @@ test('COLL-A02-F12 shows a delayed keyboard hint and dismisses it with Escape', 
   expect(tooltip?.hidden).toBe(true);
   expect(button?.getAttribute('aria-describedby')).toContain('hint');
 });
+
+test('COLL-A04-F01 composes forms and tables without changing their native semantics', async () => {
+  const { element, panel } = await mount({ open: true });
+  const form = document.createElement('form');
+  const table = document.createElement('table');
+  element.append(form, table);
+  expect(panel?.querySelector('slot')?.assignedElements()).toEqual([
+    form,
+    table,
+  ]);
+});
+
+test('COLL-A04-F02 constrains scroll height and clamps invalid inputs', async () => {
+  const { element, panel } = await mount({ maxHeight: 140, open: true });
+  expect(panel?.style.getPropertyValue('--war-collapse-max-height')).toBe(
+    '140px',
+  );
+  element.maxHeight = -10;
+  await element.updateComplete;
+  expect(panel?.style.getPropertyValue('--war-collapse-max-height')).toBe(
+    '0px',
+  );
+});
+
+test('COLL-A04-F03 persists user state by key and respects explicit state', async () => {
+  const first = await mount({ persistKey: 'test-panel' });
+  expect(await first.element.toggle(true)).toBe(true);
+  const stored = await mount({ persistKey: 'test-panel' });
+  expect(stored.element.open).toBe(true);
+  const explicit = await mount({ persistKey: 'test-panel', open: false });
+  expect(explicit.element.open).toBe(false);
+  localStorage.removeItem('war-collapse:test-panel');
+});
+
+test('COLL-A04-F04 synchronizes a panel hash with the selected history strategy', async () => {
+  const { element } = await mount({ hashSync: 'replace', id: 'invoice' });
+  expect(await element.toggle(true)).toBe(true);
+  expect(location.hash).toBe('#invoice');
+  expect(await element.toggle(false)).toBe(true);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  await element.updateComplete;
+  expect(element.open).toBe(true);
+});
+
+test('COLL-A04-F05 supports both orientations with invalid-value fallback', async () => {
+  const { element, button } = await mount({ orientation: 'horizontal' });
+  expect(element.getAttribute('orientation')).toBe('horizontal');
+  expect(button?.getAttribute('aria-controls')).toBe('panel');
+  element.setAttribute('orientation', 'diagonal');
+  await element.updateComplete;
+  expect(element.orientation).toBe('vertical');
+});
+
+test('COLL-A04-F06 keeps a named handle and bounds its minimum size', async () => {
+  const { element, button } = await mount({
+    orientation: 'horizontal',
+    collapsedSize: 2,
+  });
+  expect(button?.getAttribute('aria-label')).toBe('Details');
+  expect(
+    element.shadowRoot
+      ?.querySelector<HTMLElement>('[part=header]')
+      ?.style.getPropertyValue('--war-collapse-collapsed-size'),
+  ).toBe('44px');
+});
+
+test('COLL-A04-F07 shows a bounded preview until expanded', async () => {
+  const { element, panel } = await mount({ lines: 2 });
+  expect(panel?.hasAttribute('data-preview')).toBe(true);
+  expect(panel?.hasAttribute('inert')).toBe(true);
+  expect(await element.toggle(true)).toBe(true);
+  expect(panel?.hasAttribute('data-preview')).toBe(false);
+});
+
+test('COLL-A04-F08 measures preview overflow after slot changes', async () => {
+  const { element, panel } = await mount({ lines: 2, autoToggle: true });
+  const content = panel?.querySelector<HTMLElement>('[part=content]');
+  if (!content) throw new Error('Missing preview content');
+  content.style.lineHeight = '20px';
+  Object.defineProperty(content, 'scrollHeight', {
+    configurable: true,
+    value: 20,
+  });
+  content.querySelector('slot')?.dispatchEvent(new Event('slotchange'));
+  await element.updateComplete;
+  expect(
+    element.shadowRoot?.querySelector('[part=header]')?.hasAttribute('hidden'),
+  ).toBe(true);
+  Object.defineProperty(content, 'scrollHeight', {
+    configurable: true,
+    value: 80,
+  });
+  content.querySelector('slot')?.dispatchEvent(new Event('slotchange'));
+  await element.updateComplete;
+  expect(
+    element.shadowRoot?.querySelector('[part=header]')?.hasAttribute('hidden'),
+  ).toBe(false);
+});
+
+test('COLL-A04-F09 keeps lazy print content available without opening the disclosure', async () => {
+  const { element, panel } = await mount({
+    printExpand: true,
+    lazy: true,
+    keepMounted: false,
+  });
+  expect(element.hasAttribute('print-expand')).toBe(true);
+  expect(panel?.hidden).toBe(true);
+  expect(panel?.querySelector('slot')).not.toBeNull();
+});
+
+test('COLL-A04-F10 reports validation count and reveals the first invalid control', async () => {
+  const { element } = await mount({ validation: 2 });
+  const form = document.createElement('form');
+  const input = document.createElement('input');
+  input.required = true;
+  document.body.append(form);
+  form.append(element);
+  element.append(input);
+  expect(
+    element.shadowRoot?.querySelector('[part=validation]')?.textContent,
+  ).toContain('2 errors');
+  expect(form.checkValidity()).toBe(false);
+  await element.updateComplete;
+  expect(element.open).toBe(true);
+});
+
+test('COLL-A04-F11 and F12 emit ordered state and local interaction payloads', async () => {
+  const { element } = await mount({ id: 'report' });
+  const order: string[] = [];
+  element.addEventListener('war-toggle', () => order.push('toggle'));
+  element.addEventListener('war-collapse-change', (event) => {
+    order.push('change');
+    expect(event.detail).toEqual({
+      id: 'report',
+      open: true,
+      previous: false,
+      source: 'method',
+    });
+  });
+  element.addEventListener('war-collapse-interaction', (event) => {
+    order.push('interaction');
+    expect(event.detail).toEqual({
+      open: true,
+      source: 'method',
+    });
+  });
+  expect(await element.toggle(true)).toBe(true);
+  expect(order).toEqual(['toggle', 'change', 'interaction']);
+});
