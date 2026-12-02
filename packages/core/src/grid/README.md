@@ -1975,3 +1975,20 @@ builds the DOM and validates it, and `validate(root)` returns `{ valid, errors }
 through `a11yStructureValidated`. The header row is always rendered, also with
 zero rows. With `headerVisible: false` it is visually hidden but stays
 accessible.
+
+## Page size selector (GRID-A19-F02)
+
+`createPagination` also accepts `paginationPageSizeOptions` (default 10, 25, 50,
+100), `paginationPageSizeSelector` (default true), `preserveAnchorRow` (default
+true) and `onPageSizeChange({ previousSize, pageSize, pageIndex })`. Options
+keep the given order. Non-positive or non-integer entries are dropped with a
+warning. An initial `paginationPageSize` missing from the list is inserted and
+the list is sorted. A single option hides the selector
+(`isPageSizeSelectorVisible()`).
+
+`setPageSize(size)` fires the event once. With anchor preservation the new page
+contains the row that was first on screen. Without it the grid returns to page
+
+1. `getPager()` adds `pageSizeOptions`, `pageSizeSelectorVisible` and
+   `pageSizeLabel`. Render a native select labelled "Rows per page" and announce
+   `getPageSizeAnnouncement()` in a polite live region.
