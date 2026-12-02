@@ -2,6 +2,9 @@ import { type MessageCatalog } from './catalog.js';
 
 export const spanish = {
   close: 'Cerrar',
+  copy: 'Copiar',
+  copied: 'Copiado',
+  copyFailed: 'Error al copiar',
   loading: 'Cargando',
   remove: 'Quitar',
   more: '+{n} más',
