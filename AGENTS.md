@@ -12,3 +12,21 @@ Read README.md, docs/planning/foundation-policy.md, docs/planning/backlog-index.
 - Every supported capability requires tested examples and live documentation (#41).
 - Use branches and reviewed PRs; never auto-merge or fabricate benchmarks, tests or bugs.
 - At handoff record actual validation, limitations and remaining tasks.
+
+## Token and model policy (applies to Claude, Codex, Gemini, Kiro and any other coding agent)
+
+Burning tokens on re-reading is a bug. Work in this order and spend the minimum that still meets the acceptance criteria.
+
+1. **Start cheap.** Read this file, then only the issue you were given and the paths it names. Do not explore or re-read the whole repo, and do not re-read a file you just edited. If a `PLAN.md` or `PROGRESS.md` exists for your batch, read it first and do not redo what it records.
+2. **Pick the cheapest model that can do the step well** and escalate only after two failed attempts at the same level (small → default → strongest):
+   - **Small/fast model** (Claude Haiku, Gemini Flash, GPT mini): explore the repo and return paths plus a 5–10 line summary, classify the issue, run tests/lint/build and summarize only the failures, write the API reference when the API is already typed, mechanical edits (renames, imports, formatting, checklists).
+   - **Default model** (Claude Sonnet, Gemini Pro, GPT standard): implement small and medium issues, write the spec section, live demo and unit tests, fix reported failures.
+   - **Strongest model** (Claude Opus, Gemini Ultra/Deep Think, GPT high reasoning): plan a batch once, design and review core work (virtualization, selection, formula engine, grouping/pivot, row models, state, real-time collaboration), final review of `P0` issues and of shared public APIs, and anything the default model failed twice.
+   - **Top tier** (Claude Fable): last resort after the strongest model failed, or review of security-sensitive code (expression parser without `eval`, HTML/rich-text sanitization, formula-injection guards, sandboxed scripts, AI/MCP permissions and prompt injection). Never for routine work.
+3. **Classify before coding.** S = one isolated piece; M = several pieces or integration; L = core, performance, concurrency or security. Only L starts with the strongest model; P0 or shared public API gets one final strongest-model review.
+4. **Give each sub-agent only what it needs**: the issue text plus the paths found by exploration. Never the whole repo or the conversation history. Sub-agents return short summaries (result, files changed, problems), never whole files or full logs. Run independent sub-agents in parallel when they share no files.
+5. **Test narrowly.** Run only the tests affected by your change while working; run the full suite once at the end of a batch.
+6. **One commit per issue**, with its ID (for example `GRID-A10-F30` or `DIVI-A01-F02`) in the message. Record one line per issue in `PROGRESS.md`: ID, status, model used, blockers.
+7. **No narration.** Do not write step-by-step explanations between calls. At the end of a batch report only: issues finished, issues blocked and why, next batch.
+
+Quality is not negotiable to save tokens: every acceptance criterion has at least one test, the issue's Accessibility section is met (ARIA roles, keyboard, announcements), anything AI-related is off by default, and no code is copied from commercial products.
