@@ -62,5 +62,7 @@ export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-
 export {
   WarEmptyState,
   type WarEmptyStateActionDetail,
+  type WarEmptyStateLink,
+  type WarEmptyStateStep,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';

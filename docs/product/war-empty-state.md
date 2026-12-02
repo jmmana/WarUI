@@ -43,3 +43,20 @@ bubbling, composed `war-action` event for the action name and source
 | EMPT-A02-F10 | `responsive` | Use the component width to adapt horizontal layout and stack actions. |
 | EMPT-A02-F11 | `loading`, `delay` | Suppress empty copy immediately. Show a decorative skeleton after the delay in milliseconds. |
 | EMPT-A02-F12 | `transition`, `filled` | Show populated default-slot content when filled. Opt into a fade with reduced-motion support. |
+
+## A03 · Actions and guidance (#2592)
+
+| Feature | Public surface | Behaviour |
+| --- | --- | --- |
+| EMPT-A03-F01 | `canCreate`, `createDenied`, `createReason` | The host supplies permission and an optional explanation. |
+| EMPT-A03-F02 | `importEnabled` | Offer keyboard-accessible file selection, dropping and sample data. Selected files are passed to the host. |
+| EMPT-A03-F03 | `filterCount`, `clearFilters()` | Display the current filter count and request selection reset. |
+| EMPT-A03-F04 | `suggestions` | Present host-supplied alternatives and emit the selected value. |
+| EMPT-A03-F05 | `steps` | Identify completed and outstanding steps in a list. |
+| EMPT-A03-F06 | `helpLinks` | Show safe help destinations and mark external links. |
+| EMPT-A03-F07 | `media` | Insert native video controls only when the tutorial is opened. |
+| EMPT-A03-F08 | `support`, `actionContext` | Raise a support action for the host to handle with its context. |
+| EMPT-A03-F09 | `dismissible`, `persistKey`, `resetDismissal()` | Dismiss locally with optional browser storage. |
+| EMPT-A03-F10 | `retryIn` | Emit one automatic retry after a millisecond delay, unless the user retries first. |
+| EMPT-A03-F11 | `undo` | Offer an undo action for a millisecond window. The host performs the reversal. |
+| EMPT-A03-F12 | `war-action`, `actionContext` | Update local action state first, then emit typed action, source and optional context. |

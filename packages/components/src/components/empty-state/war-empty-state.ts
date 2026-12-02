@@ -58,9 +58,29 @@ const presets = {
 
 export type WarEmptyStateType = keyof typeof presets;
 type PresetAction = (typeof presets)[WarEmptyStateType][3];
+export interface WarEmptyStateLink {
+  label: string;
+  href: string;
+}
+export interface WarEmptyStateStep {
+  label: string;
+  done?: boolean;
+}
 export interface WarEmptyStateActionDetail {
-  action: Exclude<PresetAction, ''> | 'custom';
-  source: 'user' | 'connection';
+  action:
+    | Exclude<PresetAction, ''>
+    | 'custom'
+    | 'import'
+    | 'sample'
+    | 'suggestion'
+    | 'support'
+    | 'dismiss'
+    | 'undo'
+    | 'tutorial';
+  source: 'user' | 'connection' | 'timer';
+  context?: unknown;
+  value?: string;
+  files?: readonly File[];
 }
 
 const images = {
@@ -116,6 +136,25 @@ export class WarEmptyState extends WarElement {
     transition: { type: Boolean, reflect: true },
     filled: { type: Boolean },
     showSkeleton: { state: true },
+    canCreate: { attribute: false },
+    createReason: { type: String, attribute: 'create-reason' },
+    createDenied: { type: String, attribute: 'create-denied' },
+    importEnabled: { type: Boolean, attribute: 'import-enabled' },
+    filterCount: { type: Number, attribute: 'filter-count' },
+    suggestions: { attribute: false },
+    steps: { attribute: false },
+    helpLinks: { attribute: false },
+    media: { attribute: false },
+    support: { attribute: false },
+    dismissible: { type: Boolean },
+    persistKey: { type: String, attribute: 'persist-key' },
+    retryIn: { type: Number, attribute: 'retry-in' },
+    undo: { type: Number },
+    actionContext: { attribute: false },
+    dismissed: { state: true },
+    remaining: { state: true },
+    undoActive: { state: true },
+    mediaOpen: { state: true },
     connectionOnline: { state: true },
   };
 
@@ -347,6 +386,43 @@ export class WarEmptyState extends WarElement {
   declare private showSkeleton: boolean;
   private loadingTimer?: ReturnType<typeof setTimeout>;
 
+  /** Set false to hide or disable the create action. */
+  declare canCreate: boolean | undefined;
+  /** Explanation shown when creation is restricted. */
+  declare createReason: string;
+  /** Choose whether a disallowed create action is hidden or disabled. */
+  declare createDenied: 'hide' | 'disable';
+  /** Offer file import and sample data, forwarding the selection to the host. */
+  declare importEnabled: boolean;
+  /** Number of filters to include in the clear action label. */
+  declare filterCount: number;
+  /** Host-provided search alternatives. */
+  declare suggestions: readonly string[] | undefined;
+  /** Host-provided checklist labels and completion. */
+  declare steps: readonly WarEmptyStateStep[] | undefined;
+  /** Available help destinations. */
+  declare helpLinks: readonly WarEmptyStateLink[] | undefined;
+  /** On-demand tutorial video resource. */
+  declare media: WarEmptyStateLink | undefined;
+  /** Label for a support action. The context is forwarded to the host. */
+  declare support: string;
+  /** Allow dismissal by the user. */
+  declare dismissible: boolean;
+  /** Optional local-storage identifier for dismissal. */
+  declare persistKey: string;
+  /** Delay before one automatic retry, in milliseconds. */
+  declare retryIn: number;
+  /** Time to offer undo, in milliseconds. */
+  declare undo: number;
+  /** Host data attached to action events. */
+  declare actionContext: unknown;
+  declare private dismissed: boolean;
+  declare private remaining: number;
+  declare private undoActive: boolean;
+  declare private mediaOpen: boolean;
+  private retryTimer?: ReturnType<typeof setInterval>;
+  private undoTimer?: ReturnType<typeof setTimeout>;
+
   constructor() {
     super();
     this.title = '';
@@ -366,6 +442,19 @@ export class WarEmptyState extends WarElement {
     this.transition = false;
     this.filled = false;
     this.showSkeleton = false;
+    this.createReason = '';
+    this.createDenied = 'hide';
+    this.importEnabled = false;
+    this.filterCount = 0;
+    this.support = '';
+    this.dismissible = false;
+    this.persistKey = '';
+    this.retryIn = 0;
+    this.undo = 0;
+    this.dismissed = false;
+    this.remaining = 0;
+    this.undoActive = false;
+    this.mediaOpen = false;
   }
 
   override connectedCallback(): void {
@@ -373,11 +462,14 @@ export class WarEmptyState extends WarElement {
     const view = this.ownerDocument.defaultView;
     this.readConnection();
     if (this.loading) this.updateSkeleton();
+    if (this.hasUpdated) this.startActionTimers();
     this.addEventListener('click', this.onSlotClick);
     view?.addEventListener('online', this.readConnection);
     view?.addEventListener('offline', this.readConnection);
     this.disposables.add(() => {
       clearTimeout(this.loadingTimer);
+      clearInterval(this.retryTimer);
+      clearTimeout(this.undoTimer);
       this.removeEventListener('click', this.onSlotClick);
       view?.removeEventListener('online', this.readConnection);
       view?.removeEventListener('offline', this.readConnection);
@@ -406,7 +498,96 @@ export class WarEmptyState extends WarElement {
     }
   }
 
+  /** Request that the host clear search and filter selections. */
+  clearFilters(): void {
+    this.action('clear-filters', 'user');
+  }
+
+  /** Restore a dismissed state and clear its stored dismissal. */
+  resetDismissal(): void {
+    this.dismissed = false;
+    this.saveDismissal(false);
+  }
+
+  private get dismissalKey(): string {
+    const key = text(this.persistKey).trim();
+    return key ? `war-empty-state:${key}` : '';
+  }
+
+  private saveDismissal(dismissed: boolean): void {
+    if (!this.dismissalKey) return;
+    try {
+      const storage = this.ownerDocument.defaultView?.localStorage;
+      if (dismissed) storage?.setItem(this.dismissalKey, 'true');
+      else storage?.removeItem(this.dismissalKey);
+    } catch {
+      // Dismissal remains available when storage is restricted.
+    }
+  }
+
+  private readDismissal(): boolean {
+    try {
+      return (
+        !!this.dismissalKey &&
+        this.ownerDocument.defaultView?.localStorage.getItem(
+          this.dismissalKey,
+        ) === 'true'
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  private startActionTimers(): void {
+    clearInterval(this.retryTimer);
+    clearTimeout(this.undoTimer);
+    const retry = clamp(this.retryIn, 0, 3_600_000);
+    const undo = clamp(this.undo, 0, 3_600_000);
+    this.remaining =
+      this.type === 'error' && !this.loading ? Math.ceil(retry / 1000) : 0;
+    this.undoActive = undo > 0 && !this.loading;
+    if (!this.isConnected) return;
+    if (this.remaining) {
+      const deadline = Date.now() + retry;
+      this.retryTimer = setInterval(
+        () => {
+          this.remaining = Math.max(
+            0,
+            Math.ceil((deadline - Date.now()) / 1000),
+          );
+          if (this.remaining) return;
+          clearInterval(this.retryTimer);
+          if (!this.hidden && !this.dismissed) this.action('retry', 'timer');
+        },
+        Math.min(retry, 1000),
+      );
+    }
+    if (this.undoActive)
+      this.undoTimer = setTimeout(() => {
+        this.undoActive = false;
+      }, undo);
+  }
+
+  private readonly onDrop = (event: DragEvent): void => {
+    event.preventDefault();
+    this.importFiles(event.dataTransfer?.files);
+  };
+
+  private importFiles(files: FileList | null | undefined): void {
+    if (files?.length)
+      this.action('import', 'user', { files: Array.from(files) });
+  }
+
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    if (changed.has('persistKey')) this.dismissed = this.readDismissal();
+    if (
+      changed.has('retryIn') ||
+      changed.has('undo') ||
+      changed.has('type') ||
+      changed.has('loading')
+    )
+      this.startActionTimers();
+    if (changed.has('media')) this.mediaOpen = false;
     this.variant = enumOr(this.variant, ['page', 'inline'] as const, undefined);
     this.for = enumOr(this.for, ['table'] as const, undefined);
     this.layout = enumOr(
@@ -457,8 +638,20 @@ export class WarEmptyState extends WarElement {
   private action(
     action: WarEmptyStateActionDetail['action'],
     source: WarEmptyStateActionDetail['source'],
+    extra: Pick<WarEmptyStateActionDetail, 'value' | 'files'> = {},
   ): void {
-    this.emit<WarEmptyStateActionDetail>('action', { action, source });
+    if (action === 'retry' && source === 'user') {
+      clearInterval(this.retryTimer);
+      this.remaining = 0;
+    }
+    this.emit<WarEmptyStateActionDetail>('action', {
+      action,
+      source,
+      ...(this.actionContext === undefined
+        ? {}
+        : { context: this.actionContext }),
+      ...extra,
+    });
   }
 
   private readonly onSlotClick = (event: MouseEvent): void => {
@@ -490,8 +683,8 @@ export class WarEmptyState extends WarElement {
       this.action('custom', 'user');
   };
 
-  private get safeHelp(): string {
-    const value = text(this.helpUrl).trim();
+  private safeUrl(input: unknown): string {
+    const value = text(input).trim();
     if (!value) return '';
     try {
       const url = new URL(value, this.ownerDocument.baseURI);
@@ -523,16 +716,152 @@ export class WarEmptyState extends WarElement {
     }
   }
 
+  private renderGuidance() {
+    const suggestions = Array.isArray(this.suggestions)
+      ? this.suggestions.filter(
+          (item): item is string => typeof item === 'string' && !!item.trim(),
+        )
+      : [];
+    const steps = Array.isArray(this.steps)
+      ? (this.steps as readonly WarEmptyStateStep[]).filter((step) =>
+          text(step?.label).trim(),
+        )
+      : [];
+    const links = Array.isArray(this.helpLinks)
+      ? (this.helpLinks as readonly WarEmptyStateLink[]).flatMap((link) => {
+          const href = this.safeUrl(link?.href);
+          return text(link?.label).trim() && href
+            ? [{ label: link.label, href }]
+            : [];
+        })
+      : [];
+    const video = this.safeUrl(this.media?.href);
+    const support = text(this.support);
+    return html`
+      ${
+        this.importEnabled === true
+          ? html`<div
+              class="actions"
+              @dragover=${(event: DragEvent) => event.preventDefault()}
+              @drop=${this.onDrop}
+            >
+              <label
+                >Import files
+                <input
+                  type="file"
+                  multiple
+                  @change=${(event: Event) => this.importFiles((event.currentTarget as HTMLInputElement).files)}
+              /></label>
+              <button
+                type="button"
+                @click=${() => this.action('sample', 'user')}
+              >
+                Use sample data
+              </button>
+            </div>`
+          : nothing
+      }
+      ${
+        suggestions.length
+          ? html`<ul aria-label="Suggestions">
+              ${suggestions.map((item) => html`<li><button type="button" @click=${() => this.action('suggestion', 'user', { value: item })}>${item}</button></li>`)}
+            </ul>`
+          : nothing
+      }
+      ${
+        steps.length
+          ? html`<ul aria-label="Getting started">
+              ${steps.map((step) => html`<li>${step.done === true ? 'Complete' : 'To do'}: ${step.label}</li>`)}
+            </ul>`
+          : nothing
+      }
+      ${
+        links.length
+          ? html`<ul aria-label="Help">
+              ${links.map((link) => {
+                const external =
+                  new URL(link.href).origin !==
+                  this.ownerDocument.location?.origin;
+                return html`<li>
+                  <a
+                    href=${link.href}
+                    rel=${external ? 'noopener noreferrer' : nothing}
+                    >${link.label}${external ? ' (external link)' : ''}</a
+                  >
+                </li>`;
+              })}
+            </ul>`
+          : nothing
+      }
+      ${
+        video
+          ? this.mediaOpen
+            ? html`<video
+                src=${video}
+                controls
+                preload="none"
+                aria-label=${text(this.media?.label) || 'Tutorial'}
+              ></video>`
+            : html`<button
+                type="button"
+                @click=${() => {
+                  this.mediaOpen = true;
+                  this.action('tutorial', 'user');
+                }}
+              >
+                ${text(this.media?.label) || 'Open tutorial'}
+              </button>`
+          : nothing
+      }
+      ${support ? html`<button type="button" @click=${() => this.action('support', 'user')}>${support}</button>` : nothing}
+      ${
+        this.dismissible === true
+          ? html`<button
+              type="button"
+              @click=${() => {
+                this.dismissed = true;
+                this.saveDismissal(true);
+                this.action('dismiss', 'user');
+              }}
+            >
+              Dismiss
+            </button>`
+          : nothing
+      }
+      ${this.remaining ? html`<p>Retrying in ${this.remaining} s</p>` : nothing}
+      ${
+        this.undoActive
+          ? html`<button
+              type="button"
+              @click=${() => {
+                this.undoActive = false;
+                clearTimeout(this.undoTimer);
+                this.action('undo', 'user');
+              }}
+            >
+              Undo
+            </button>`
+          : nothing
+      }
+    `;
+  }
+
   protected override render() {
+    if (this.dismissed && this.dismissible === true) return nothing;
     const preset =
       typeof this.type === 'string' && Object.hasOwn(presets, this.type)
         ? presets[this.type as WarEmptyStateType]
         : undefined;
     const [heading, message, label, action] = preset ?? ['', '', '', ''];
+    const restricted = action === 'create' && this.canCreate === false;
+    const actionLabel =
+      action === 'clear-filters' && this.filterCount > 0
+        ? `${label} (${Math.floor(clamp(this.filterCount, 0, 10000))})`
+        : label;
     const title = text(this.title) || heading;
     const description = text(this.description) || message;
     const query = this.type === 'no-results' ? text(this.query) : '';
-    const help = this.type === 'error' ? this.safeHelp : '';
+    const help = this.type === 'error' ? this.safeUrl(this.helpUrl) : '';
     const details = this.type === 'error' ? text(this.details) : '';
     const date = this.type === 'coming-soon' ? this.formattedDate : '';
     const icon = enumOr(
@@ -598,10 +927,24 @@ export class WarEmptyState extends WarElement {
                 }
                 <div part="actions" class="actions">
                   <slot name="actions">
-                    ${action ? html`<button type="button" @click=${() => this.action(action, 'user')}>${label}</button>` : nothing}
+                    ${
+                      action && (!restricted || this.createDenied === 'disable')
+                        ? html`
+                            <button
+                              type="button"
+                              ?disabled=${restricted}
+                              @click=${() => this.action(action, 'user')}
+                            >
+                              ${actionLabel}
+                            </button>
+                          `
+                        : nothing
+                    }
                     ${help ? html`<a href=${help}>Get help</a>` : nothing}
                   </slot>
-                </div>`
+                </div>
+                ${restricted && text(this.createReason) ? html`<p>${this.createReason}</p>` : nothing}
+                ${this.renderGuidance()}`
       }
     </section>`;
   }
