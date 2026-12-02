@@ -14,7 +14,12 @@ export type MessageValues = Readonly<Record<string, string | number>>;
 
 export const english = {
   close: 'Close',
+  copy: 'Copy',
+  copied: 'Copied',
+  copyFailed: 'Copy failed',
   backToTop: 'Back to top',
+  moreActions: 'More actions',
+  backToBottom: 'Back to bottom',
   loading: 'Loading',
   remove: 'Remove',
   more: '+{n} more',

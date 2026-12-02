@@ -1,0 +1,1016 @@
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { defineWarElement } from '../../base/registration.js';
+import {
+  WAR_APPEARANCES,
+  WAR_TONES,
+  clamp,
+  enumOr,
+  toneStyles,
+} from '../../base/variants.js';
+import { WarElement } from '../../base/war-element.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  overflowIndices,
+  positionsFor,
+  priorityOf,
+  releaseInherited,
+  syncInherited,
+  type AppliedAttributes,
+} from './group-layout.js';
+
+const ORIENTATIONS = ['horizontal', 'vertical'] as const;
+const SIZES = ['sm', 'md', 'lg'] as const;
+const VARIANTS = [
+  'primary',
+  'secondary',
+  'tertiary',
+  'danger',
+  'ghost',
+  'link',
+] as const;
+const GAPS = ['none', 'xs', 'sm', 'md', 'lg'] as const;
+const RESPONSIVE = ['none', 'wrap', 'stack'] as const;
+const OVERFLOWS = ['none', 'menu'] as const;
+const SEPARATORS = ['none', 'all', 'sections'] as const;
+const STICKY = ['none', 'top', 'bottom'] as const;
+const MENU_ITEM =
+  '[role^="menuitem"], button, a[href], war-button, [tabindex]:not([tabindex="-1"])';
+
+export type WarButtonGroupMenu = 'overflow' | 'menu';
+/** Detail of `war-menu-toggle`. */
+export interface WarButtonGroupMenuToggle {
+  open: boolean;
+  source: WarButtonGroupMenu;
+}
+/** Detail of `war-overflow-change`. */
+export interface WarButtonGroupOverflowChange {
+  count: number;
+}
+/** Detail of `war-responsive-change`. */
+export interface WarButtonGroupResponsiveChange {
+  mode: 'wrap' | 'stack';
+  active: boolean;
+}
+
+const bool = {
+  fromAttribute: (value: string | null) => value !== 'false',
+  toAttribute: (value: unknown) => (value ? '' : 'false'),
+};
+
+/**
+ * Groups `war-button` children into one control: joined or spaced, in a row or
+ * a column, with shared size and style, optional overflow menu and dropdown.
+ * @tag war-button-group
+ * @attr {string} orientation - `horizontal` (default) or `vertical`. Invalid values fall back to `horizontal`.
+ * @attr {boolean} attached - Joined buttons with shared borders (default true); `attached="false"` spaces them by `gap`.
+ * @attr {string} gap - Space between spaced buttons: `none | xs | sm | md | lg` (default `sm` when not attached).
+ * @attr {boolean} block - Fill the container; buttons share the width and long labels truncate.
+ * @attr {boolean} equal-width - Every button gets the width of the widest one.
+ * @attr {string} size - Size for every button: `sm | md | lg`. A button's own `size` wins (the default `md` counts as unset).
+ * @attr {string} variant - Variant for every button. A button's own `variant` wins (the default `primary` counts as unset).
+ * @attr {string} tone - Tone for every button. A button's own `tone` wins.
+ * @attr {string} appearance - Appearance for every button. A button's own `appearance` wins.
+ * @attr {string} responsive - `none` (default), `wrap` or `stack` when narrower than `breakpoint`.
+ * @attr {number} breakpoint - Inline size in px under which `responsive` applies (default 480).
+ * @attr {string} overflow - `none` (default) or `menu`: buttons that do not fit move into a "more" menu. `data-priority` on a button keeps it visible longer.
+ * @attr {string} separator - `none` (default), `all` (a divider between buttons) or `sections` (before buttons with `data-group-section`). Decorative.
+ * @attr {boolean} icon-only - Show every button as an icon; the button `label` becomes its tooltip.
+ * @attr {string} label - Accessible name of the group, shown above it unless `hide-label`.
+ * @attr {boolean} hide-label - Keeps `label` as the accessible name but hides it visually.
+ * @attr {string} sticky - Pins the group to the `top` or `bottom` of its scroll container.
+ * @attr {number} sticky-offset - Distance in px from the edge when sticky.
+ * @attr {boolean} floating - Raised, rounded surface for a toolbar that floats.
+ * @attr {string} menu-label - Accessible name of the dropdown segment (default "More actions").
+ * @attr {string} overflow-label - Accessible name of the overflow trigger (default "More actions").
+ * @slot - `war-button` children.
+ * @slot caption - Visible caption below the group, linked as its description.
+ * @slot menu - Content of the dropdown segment; the segment shows only when it has content.
+ * @fires {CustomEvent<{open:boolean;source:string}>} war-menu-toggle - Cancelable before a menu opens or closes.
+ * @fires {CustomEvent<{count:number}>} war-overflow-change - The number of buttons in the overflow menu changed.
+ * @fires {CustomEvent<{mode:string;active:boolean}>} war-responsive-change - The responsive rule became active or inactive.
+ * @csspart group - The element with `role="group"`.
+ * @csspart label - Visible label.
+ * @csspart caption - Caption wrapper.
+ * @csspart trigger - Overflow and dropdown buttons.
+ * @csspart panel - Popup of the overflow and dropdown menus.
+ * @cssprop --war-button-group-gap - Overrides the gap of a spaced group.
+ * @cssprop --war-button-group-separator - Colour of the separators.
+ */
+export class WarButtonGroup extends WarElement {
+  static development = false;
+  static override properties = {
+    orientation: { reflect: true },
+    attached: { converter: bool, reflect: true },
+    gap: { reflect: true },
+    block: { type: Boolean, reflect: true },
+    equalWidth: { type: Boolean, attribute: 'equal-width', reflect: true },
+    size: { reflect: true },
+    variant: { reflect: true },
+    tone: { reflect: true },
+    appearance: { reflect: true },
+    responsive: { reflect: true },
+    breakpoint: { type: Number },
+    overflow: { reflect: true },
+    separator: {
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => (value === '' ? 'all' : value),
+      },
+    },
+    iconOnly: { type: Boolean, attribute: 'icon-only', reflect: true },
+    label: { reflect: true },
+    hideLabel: { type: Boolean, attribute: 'hide-label', reflect: true },
+    sticky: {
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => (value === '' ? 'top' : value),
+      },
+    },
+    stickyOffset: { type: Number, attribute: 'sticky-offset' },
+    floating: { type: Boolean, reflect: true },
+    menuLabel: { attribute: 'menu-label' },
+    overflowLabel: { attribute: 'overflow-label' },
+    openMenu: { state: true },
+    overflowed: { state: true },
+    narrow: { state: true },
+    contentVersion: { state: true },
+  };
+
+  static override styles: CSSResultGroup = [
+    WarElement.styles,
+    css`
+      :host {
+        display: inline-block;
+        --war-group-fill: var(--war-color-primary);
+        --war-group-text: var(--war-color-on-primary);
+        --war-group-stroke: var(--war-color-primary);
+      }
+      :host([hidden]) {
+        display: none;
+      }
+      :host([block]),
+      :host([responsive='wrap']),
+      :host([responsive='stack']),
+      :host([overflow='menu']) {
+        display: block;
+      }
+      :host([sticky='top']),
+      :host([sticky='bottom']) {
+        position: sticky;
+        z-index: 1;
+        background: var(--war-color-surface);
+      }
+      :host([sticky='top']) {
+        inset-block-start: var(--war-button-group-offset, 0);
+      }
+      :host([sticky='bottom']) {
+        inset-block-end: var(--war-button-group-offset, 0);
+      }
+      :host([floating]) {
+        padding: var(--war-space-xs);
+        border-radius: var(--war-radius-md);
+        box-shadow: var(--war-elevation-md);
+      }
+      .wrap {
+        position: relative;
+      }
+      [part='label'] {
+        display: block;
+        margin-block-end: var(--war-space-xs);
+        font-weight: var(--war-font-weight-semibold);
+        overflow-wrap: anywhere;
+      }
+      [part='label'][data-hidden] {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      [part='caption'] {
+        display: block;
+        margin-block-start: var(--war-space-xs);
+        font-size: var(--war-font-size-sm);
+        overflow-wrap: anywhere;
+      }
+      [part='group'] {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        inline-size: fit-content;
+        max-inline-size: 100%;
+      }
+      :host([block]) [part='group'],
+      :host([responsive]) [part='group'],
+      :host([overflow='menu']) [part='group'] {
+        inline-size: 100%;
+      }
+      [part='group'][data-axis='y'] {
+        flex-direction: column;
+        align-items: stretch;
+        inline-size: fit-content;
+      }
+      :host([block]) [part='group'][data-axis='y'] {
+        inline-size: 100%;
+      }
+      [part='group'][data-wrap] {
+        flex-wrap: wrap;
+      }
+      [part='group'][data-equal]:not([data-axis='y']):not([data-wrap]) {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+      }
+      [part='group']:not([data-attached]) {
+        gap: var(--war-button-group-gap, var(--war-group-gap));
+      }
+      [part='group'][data-block]:not([data-axis='y']) ::slotted(war-button) {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+      }
+      [part='group'][data-truncate] ::slotted(war-button) {
+        --war-button-label-min-size: 0;
+        --war-button-label-overflow: hidden;
+        --war-button-label-text-overflow: ellipsis;
+        --war-button-label-white-space: nowrap;
+        min-inline-size: 0;
+      }
+      ::slotted([data-war-group-overflowed]) {
+        display: none !important;
+      }
+
+      /* Attached: outer corners only, borders shared. */
+      [part='group'][data-attached][data-axis='x'] ::slotted(war-button),
+      [part='group'][data-attached][data-axis='x'] .trigger {
+        --war-button-radius: 0;
+      }
+      [part='group'][data-attached][data-axis='y'] ::slotted(war-button),
+      [part='group'][data-attached][data-axis='y'] .trigger {
+        --war-button-radius: 0;
+      }
+      [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='first']),
+      [part='group'][data-attached][data-axis='x'] .trigger[data-position='first'] {
+        --war-button-radius: var(--war-radius-md) 0 0 var(--war-radius-md);
+      }
+      [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='last']),
+      [part='group'][data-attached][data-axis='x'] .trigger[data-position='last'] {
+        --war-button-radius: 0 var(--war-radius-md) var(--war-radius-md) 0;
+      }
+      :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='first']),
+      :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] .trigger[data-position='first'] {
+        --war-button-radius: 0 var(--war-radius-md) var(--war-radius-md) 0;
+      }
+      :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='last']),
+      :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] .trigger[data-position='last'] {
+        --war-button-radius: var(--war-radius-md) 0 0 var(--war-radius-md);
+      }
+      [part='group'][data-attached][data-axis='y'] ::slotted([data-war-group-position='first']),
+      [part='group'][data-attached][data-axis='y'] .trigger[data-position='first'] {
+        --war-button-radius: var(--war-radius-md) var(--war-radius-md) 0 0;
+      }
+      [part='group'][data-attached][data-axis='y'] ::slotted([data-war-group-position='last']),
+      [part='group'][data-attached][data-axis='y'] .trigger[data-position='last'] {
+        --war-button-radius: 0 0 var(--war-radius-md) var(--war-radius-md);
+      }
+      [part='group'][data-attached] ::slotted([data-war-group-position='only']),
+      [part='group'][data-attached] .trigger[data-position='only'] {
+        --war-button-radius: var(--war-radius-md);
+      }
+      [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='middle']),
+      [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='last']),
+      [part='group'][data-attached][data-axis='x'] .trigger[data-position='middle'],
+      [part='group'][data-attached][data-axis='x'] .trigger[data-position='last'] {
+        margin-inline-start: calc(var(--war-border-width) * -1);
+      }
+      [part='group'][data-attached][data-axis='y'] ::slotted([data-war-group-position='middle']),
+      [part='group'][data-attached][data-axis='y'] ::slotted([data-war-group-position='last']),
+      [part='group'][data-attached][data-axis='y'] .trigger[data-position='middle'],
+      [part='group'][data-attached][data-axis='y'] .trigger[data-position='last'] {
+        margin-block-start: calc(var(--war-border-width) * -1);
+      }
+      /* Hover and focus stay on top of the shared border. */
+      [part='group'] ::slotted(war-button:hover),
+      [part='group'] ::slotted(war-button:focus-within),
+      .trigger:hover,
+      .trigger:focus-visible {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Decorative separators. */
+      [part='group'][data-axis='x'] ::slotted([data-war-group-separator]),
+      [part='group'][data-axis='x'] .trigger[data-separator] {
+        border-inline-start: var(--war-border-width) solid
+          var(--war-button-group-separator, var(--war-color-border));
+      }
+      [part='group'][data-axis='y'] ::slotted([data-war-group-separator]),
+      [part='group'][data-axis='y'] .trigger[data-separator] {
+        border-block-start: var(--war-border-width) solid
+          var(--war-button-group-separator, var(--war-color-border));
+      }
+      @media (forced-colors: active) {
+        [part='group'] ::slotted([data-war-group-separator]),
+        [part='group'] .trigger[data-separator] {
+          border-color: CanvasText;
+        }
+        [part='group'] .trigger {
+          border-color: ButtonText;
+        }
+      }
+
+      .trigger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-block-size: var(--war-control-block-size);
+        min-inline-size: var(--war-control-block-size);
+        padding-inline: var(--war-space-xs);
+        border: var(--war-border-width) solid var(--war-group-stroke);
+        border-radius: var(--war-button-radius, var(--war-radius-md));
+        background: var(--war-group-fill);
+        color: var(--war-group-text);
+        font: inherit;
+        cursor: pointer;
+      }
+      .trigger[data-idle] {
+        position: absolute;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .trigger svg {
+        inline-size: 1em;
+        block-size: 1em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+      }
+      :host([size='sm']) .trigger {
+        font-size: var(--war-font-size-sm);
+      }
+      :host([size='lg']) .trigger {
+        font-size: var(--war-font-size-lg);
+      }
+      :host([variant='secondary']) {
+        --war-group-fill: var(--war-color-secondary);
+        --war-group-text: var(--war-color-on-secondary);
+        --war-group-stroke: var(--war-color-secondary);
+      }
+      :host([variant='danger']) {
+        --war-group-fill: var(--war-color-danger);
+        --war-group-text: var(--war-color-on-danger);
+        --war-group-stroke: var(--war-color-danger);
+      }
+      :host([variant='tertiary']),
+      :host([variant='ghost']),
+      :host([variant='link']) {
+        --war-group-fill: var(--war-color-surface);
+        --war-group-text: var(--war-color-primary);
+      }
+      :host([variant='ghost']),
+      :host([variant='link']) {
+        --war-group-stroke: var(--war-color-surface);
+      }
+      ${toneStyles('group')}
+
+      [part='panel'] {
+        position: absolute;
+        z-index: 2;
+        inset-block-start: calc(100% + var(--war-space-xs));
+        inset-inline-end: 0;
+        display: flex;
+        flex-direction: column;
+        min-inline-size: 10rem;
+        max-inline-size: min(24rem, 90vw);
+        padding: var(--war-space-xs);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        box-shadow: var(--war-elevation-md);
+      }
+      [part='panel'][hidden] {
+        display: none;
+      }
+      [part='panel'][data-flip-block] {
+        inset-block-start: auto;
+        inset-block-end: calc(100% + var(--war-space-xs));
+      }
+      [part='panel'][data-flip-inline] {
+        inset-inline-end: auto;
+        inset-inline-start: 0;
+      }
+      .item {
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: 0;
+        border-radius: var(--war-radius-sm, var(--war-radius-md));
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+      }
+      .item:hover,
+      .item:focus-visible {
+        background: var(--war-color-primary-container);
+        color: var(--war-color-on-primary-container);
+      }
+      .item[aria-disabled='true'] {
+        color: var(--war-color-on-disabled);
+        cursor: default;
+      }
+    `,
+  ];
+
+  declare orientation: 'horizontal' | 'vertical';
+  declare attached: boolean;
+  declare gap: 'none' | 'xs' | 'sm' | 'md' | 'lg' | undefined;
+  declare block: boolean;
+  declare equalWidth: boolean;
+  declare size: 'sm' | 'md' | 'lg' | undefined;
+  // prettier-ignore
+  declare variant: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link' | undefined;
+  // prettier-ignore
+  declare tone: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info' | undefined;
+  declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
+  declare responsive: 'none' | 'wrap' | 'stack';
+  declare breakpoint: number;
+  declare overflow: 'none' | 'menu';
+  declare separator: 'none' | 'all' | 'sections';
+  declare iconOnly: boolean;
+  declare label: string;
+  declare hideLabel: boolean;
+  declare sticky: 'none' | 'top' | 'bottom';
+  declare stickyOffset: number;
+  declare floating: boolean;
+  declare menuLabel: string | undefined;
+  declare overflowLabel: string | undefined;
+  declare private openMenu: WarButtonGroupMenu | null;
+  declare private overflowed: ReadonlySet<Element>;
+  declare private narrow: boolean;
+  declare private contentVersion: number;
+
+  private readonly localize = new LocalizeController(this);
+  private readonly applied: AppliedAttributes = new WeakMap();
+  private known = new Set<HTMLElement>();
+  private closeDisposer: (() => void) | undefined;
+  private focusOnOpen: 'first' | 'last' | false = false;
+
+  constructor() {
+    super();
+    this.orientation = 'horizontal';
+    this.attached = true;
+    this.block = false;
+    this.equalWidth = false;
+    this.responsive = 'none';
+    this.breakpoint = 480;
+    this.overflow = 'none';
+    this.separator = 'none';
+    this.iconOnly = false;
+    this.label = '';
+    this.hideLabel = false;
+    this.sticky = 'none';
+    this.stickyOffset = 0;
+    this.floating = false;
+    this.openMenu = null;
+    this.overflowed = new Set();
+    this.narrow = false;
+    this.contentVersion = 0;
+  }
+
+  /** Which menu is open, if any. */
+  get openedMenu(): WarButtonGroupMenu | null {
+    return this.openMenu;
+  }
+
+  /** Buttons currently moved into the overflow menu. */
+  get overflowedButtons(): readonly HTMLElement[] {
+    return this.buttons().filter((button) => this.overflowed.has(button));
+  }
+
+  /** Opens a menu without moving focus. Returns false when canceled or unavailable. */
+  showMenu(source: WarButtonGroupMenu): boolean {
+    return this.toggleMenu(source, true);
+  }
+
+  /** Closes the open menu without moving focus. */
+  hideMenu(): void {
+    this.toggleMenu(null, false);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener('keydown', this.onPanelKey);
+    this.disposables.add(() => this.removeEventListener('keydown', this.onPanelKey));
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver((entries) => {
+        const width = entries.at(-1)?.contentRect.width;
+        this.measure(width ?? this.getBoundingClientRect().width);
+      });
+      observer.observe(this);
+      this.disposables.add(() => observer.disconnect());
+    }
+    this.disposables.add(() => this.closeDisposer?.());
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    for (const button of this.known) this.release(button);
+    this.known.clear();
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('orientation')) {
+      this.orientation = enumOr(this.orientation, ORIENTATIONS, 'horizontal');
+    }
+    if (changed.has('gap')) this.gap = enumOr(this.gap, GAPS, undefined);
+    if (changed.has('size')) this.size = enumOr(this.size, SIZES, undefined);
+    if (changed.has('variant')) {
+      this.variant = enumOr(this.variant, VARIANTS, undefined);
+    }
+    if (changed.has('tone')) this.tone = enumOr(this.tone, WAR_TONES, undefined);
+    if (changed.has('appearance')) {
+      this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    }
+    if (changed.has('responsive')) {
+      this.responsive = enumOr(this.responsive, RESPONSIVE, 'none');
+    }
+    if (changed.has('overflow')) {
+      this.overflow = enumOr(this.overflow, OVERFLOWS, 'none');
+    }
+    if (changed.has('separator')) {
+      this.separator = enumOr(this.separator, SEPARATORS, 'none');
+    }
+    if (changed.has('sticky')) this.sticky = enumOr(this.sticky, STICKY, 'none');
+    if (changed.has('breakpoint')) {
+      this.breakpoint = clamp(Number(this.breakpoint), 0, 10_000, 480);
+    }
+    if (changed.has('stickyOffset')) {
+      this.stickyOffset = clamp(Number(this.stickyOffset), 0, 10_000, 0);
+      this.style.setProperty(
+        '--war-button-group-offset',
+        `${this.stickyOffset}px`,
+      );
+    }
+    if (typeof this.label !== 'string') this.label = '';
+  }
+
+  // The attached look only applies in a straight, non-wrapping layout.
+  private get wrapping(): boolean {
+    return this.narrow && this.responsive === 'wrap';
+  }
+
+  private get stacked(): boolean {
+    return this.narrow && this.responsive === 'stack';
+  }
+
+  private get axis(): 'x' | 'y' {
+    return this.orientation === 'vertical' || this.stacked ? 'y' : 'x';
+  }
+
+  private get joined(): boolean {
+    return this.attached && !this.wrapping;
+  }
+
+  private buttons(): HTMLElement[] {
+    return [...this.children].filter(
+      (child): child is HTMLElement =>
+        child.localName === 'war-button' && !child.hasAttribute('slot'),
+    );
+  }
+
+  private visibleButtons(): HTMLElement[] {
+    return this.buttons().filter(
+      (button) => !button.hidden && !this.overflowed.has(button),
+    );
+  }
+
+  private get hasMenuContent(): boolean {
+    return this.querySelector(':scope > [slot="menu"]') !== null;
+  }
+
+  private get overflowActive(): boolean {
+    return this.overflow === 'menu' && this.overflowed.size > 0;
+  }
+
+  private get trailing(): ('overflow' | 'menu')[] {
+    const list: ('overflow' | 'menu')[] = [];
+    if (this.overflowActive) list.push('overflow');
+    if (this.hasMenuContent) list.push('menu');
+    return list;
+  }
+
+  private measure(width: number): void {
+    const next =
+      this.responsive !== 'none' &&
+      width > 0 &&
+      width < this.breakpoint;
+    if (next === this.narrow) return;
+    this.narrow = next;
+    if (this.responsive !== 'none') {
+      this.emit('responsive-change', { mode: this.responsive, active: next });
+    }
+  }
+
+  private release(button: HTMLElement): void {
+    releaseInherited(button, this.applied);
+    for (const name of [
+      'data-war-group-position',
+      'data-war-group-separator',
+      'data-war-group-overflowed',
+    ]) {
+      button.removeAttribute(name);
+    }
+  }
+
+  private mark(element: Element, name: string, on: boolean, value = ''): void {
+    if (on) element.setAttribute(name, value);
+    else element.removeAttribute(name);
+  }
+
+  /** Applies shared attributes, corner positions and separators to the buttons. */
+  private sync(): void {
+    const buttons = this.buttons();
+    for (const old of this.known) if (!buttons.includes(old)) this.release(old);
+    this.known = new Set(buttons);
+    const stretch = this.block || this.equalWidth;
+    for (const button of buttons) {
+      const label = button.getAttribute('label')?.trim();
+      syncInherited(
+        button,
+        {
+          size: this.size,
+          variant: this.variant,
+          tone: this.tone,
+          appearance: this.appearance,
+          'icon-only': this.iconOnly ? '' : undefined,
+          'full-width': stretch && this.axis === 'y' ? '' : undefined,
+          title: this.iconOnly && label ? label : undefined,
+        },
+        this.applied,
+        { size: 'md', variant: 'primary' },
+      );
+      this.mark(button, 'data-war-group-overflowed', this.overflowed.has(button));
+    }
+    const visible = this.visibleButtons();
+    const positions = positionsFor(visible.length + this.trailing.length);
+    visible.forEach((button, index) => {
+      button.setAttribute('data-war-group-position', positions[index] ?? 'only');
+      const divider =
+        index > 0 &&
+        (this.separator === 'all' ||
+          (this.separator === 'sections' && button.hasAttribute('data-group-section')));
+      this.mark(button, 'data-war-group-separator', divider);
+    });
+    for (const button of buttons) {
+      if (!visible.includes(button)) {
+        button.removeAttribute('data-war-group-position');
+        button.removeAttribute('data-war-group-separator');
+      }
+    }
+  }
+
+  /** Moves the buttons that do not fit into the overflow menu. */
+  private fit(): void {
+    const buttons = this.buttons().filter((button) => !button.hidden);
+    const wanted = new Set<Element>();
+    if (this.overflow === 'menu' && !this.narrow) {
+      const group = this.shadowRoot?.querySelector<HTMLElement>('[part="group"]');
+      const more = this.shadowRoot?.querySelector<HTMLElement>('.trigger[data-kind="overflow"]');
+      for (const button of buttons) button.removeAttribute('data-war-group-overflowed');
+      const gap = group
+        ? Number.parseFloat(this.ownerDocument.defaultView?.getComputedStyle(group).columnGap ?? '0') || 0
+        : 0;
+      const menu = this.shadowRoot?.querySelector<HTMLElement>('.trigger[data-kind="menu"]');
+      const hidden = overflowIndices(
+        buttons.map((button) => ({
+          width: button.getBoundingClientRect().width,
+          priority: priorityOf(button),
+        })),
+        this.getBoundingClientRect().width,
+        more?.getBoundingClientRect().width || 40,
+        this.joined ? 0 : gap,
+        menu?.getBoundingClientRect().width ?? 0,
+      );
+      hidden.forEach((index) => {
+        const button = buttons[index];
+        if (button) wanted.add(button);
+      });
+      for (const button of wanted) button.setAttribute('data-war-group-overflowed', '');
+    }
+    const before = [...this.overflowed].filter((button) => this.known.has(button as HTMLElement));
+    const same =
+      before.length === wanted.size && before.every((button) => wanted.has(button));
+    if (same) return;
+    this.overflowed = wanted;
+    if (this.openMenu === 'overflow' && wanted.size === 0) this.openMenu = null;
+    this.emit('overflow-change', { count: wanted.size });
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (!this.label.trim() && !this.getAttribute('aria-label')) {
+      devWarn(
+        'war-button-group',
+        'needs an accessible name: set label or aria-label.',
+        WarButtonGroup.development || isDevMode(),
+      );
+    }
+    this.sync();
+    if (this.overflow === 'menu' || changed.has('overflow')) this.fit();
+    if ((changed as PropertyValues).has('openMenu')) this.afterToggle();
+  }
+
+  private afterToggle(): void {
+    const kind = this.openMenu;
+    const focus = this.focusOnOpen;
+    this.focusOnOpen = false;
+    if (!kind) return;
+    const panel = this.panel(kind);
+    const trigger = this.trigger(kind);
+    if (!panel || !trigger) return;
+    panel.removeAttribute('data-flip-block');
+    panel.removeAttribute('data-flip-inline');
+    const view = this.ownerDocument.defaultView;
+    const box = panel.getBoundingClientRect();
+    const anchor = trigger.getBoundingClientRect();
+    if (view && box.height > 0) {
+      if (box.bottom > view.innerHeight && anchor.top >= box.height) {
+        panel.setAttribute('data-flip-block', '');
+      }
+      if (box.left < 0 || box.right > view.innerWidth) {
+        panel.setAttribute('data-flip-inline', '');
+      }
+    }
+    if (focus) this.focusItem(kind, focus);
+  }
+
+  private trigger(kind: WarButtonGroupMenu): HTMLElement | null {
+    return (
+      this.shadowRoot?.querySelector<HTMLElement>(`.trigger[data-kind="${kind}"]`) ?? null
+    );
+  }
+
+  private panel(kind: WarButtonGroupMenu): HTMLElement | null {
+    return (
+      this.shadowRoot?.querySelector<HTMLElement>(`[part="panel"][data-kind="${kind}"]`) ??
+      null
+    );
+  }
+
+  private menuItems(kind: WarButtonGroupMenu): HTMLElement[] {
+    if (kind === 'overflow') {
+      return [
+        ...(this.panel('overflow')?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+      ];
+    }
+    const items: HTMLElement[] = [];
+    for (const child of this.querySelectorAll<HTMLElement>(':scope > [slot="menu"]')) {
+      if (child.matches(MENU_ITEM) && child.getAttribute('role') !== 'menu') items.push(child);
+      else items.push(...child.querySelectorAll<HTMLElement>(MENU_ITEM));
+    }
+    return items.filter((item) => item.getAttribute('aria-disabled') !== 'true');
+  }
+
+  private focusItem(kind: WarButtonGroupMenu, which: 'first' | 'last' | HTMLElement): void {
+    const items = this.menuItems(kind);
+    const item = typeof which === 'string' ? (which === 'first' ? items[0] : items.at(-1)) : which;
+    const target =
+      item?.localName === 'war-button'
+        ? item.shadowRoot?.querySelector<HTMLElement>('[part="base"]')
+        : item;
+    target?.focus();
+  }
+
+  private toggleMenu(kind: WarButtonGroupMenu | null, open: boolean): boolean {
+    const source = kind ?? this.openMenu;
+    if (!source) return false;
+    if (open && (this.openMenu === source || !this.trigger(source))) {
+      return this.openMenu === source;
+    }
+    if (!open && this.openMenu !== source) return true;
+    if (!this.emit('menu-toggle', { open, source }, { cancelable: true })) return false;
+    this.closeDisposer?.();
+    this.closeDisposer = undefined;
+    this.openMenu = open ? source : null;
+    if (open) {
+      const close = (event: Event): void => {
+        if (!event.composedPath().includes(this)) this.hideMenu();
+      };
+      this.ownerDocument.addEventListener('pointerdown', close, true);
+      this.closeDisposer = () =>
+        this.ownerDocument.removeEventListener('pointerdown', close, true);
+    }
+    return true;
+  }
+
+  private readonly onTriggerClick = (event: Event): void => {
+    const kind = (event.currentTarget as HTMLElement).dataset.kind as WarButtonGroupMenu;
+    if (this.openMenu === kind) this.hideMenu();
+    else {
+      this.focusOnOpen = 'first';
+      if (!this.showMenu(kind)) this.focusOnOpen = false;
+    }
+  };
+
+  private readonly onTriggerKey = (event: KeyboardEvent): void => {
+    const kind = (event.currentTarget as HTMLElement).dataset.kind as WarButtonGroupMenu;
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    if (this.openMenu === kind) this.focusItem(kind, event.key === 'ArrowDown' ? 'first' : 'last');
+    else {
+      this.focusOnOpen = event.key === 'ArrowDown' ? 'first' : 'last';
+      if (!this.showMenu(kind)) this.focusOnOpen = false;
+    }
+  };
+
+  private readonly onPanelKey = (event: KeyboardEvent): void => {
+    const kind = this.openMenu;
+    if (!kind) return;
+    const items = this.menuItems(kind);
+    const path = event.composedPath();
+    const active = path.find((node) => items.includes(node as HTMLElement)) as
+      | HTMLElement
+      | undefined;
+    const onTrigger = path.includes(this.trigger(kind) as EventTarget);
+    if (!active && !onTrigger && event.key !== 'Escape' && event.key !== 'Tab') return;
+    if (!active && onTrigger && event.key !== 'Escape' && event.key !== 'Tab') return;
+    const at = active ? items.indexOf(active) : -1;
+    const move = (target: HTMLElement | undefined): void => {
+      event.preventDefault();
+      if (target) this.focusItem(kind, target);
+    };
+    if (event.key === 'ArrowDown') move(items[(at + 1) % items.length]);
+    else if (event.key === 'ArrowUp') move(items[(at - 1 + items.length) % items.length]);
+    else if (event.key === 'Home') move(items[0]);
+    else if (event.key === 'End') move(items.at(-1));
+    else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.hideMenu();
+      this.trigger(kind)?.focus();
+    } else if (event.key === 'Tab') this.hideMenu();
+  };
+
+  private readonly onFocusOut = (event: FocusEvent): void => {
+    const next = event.relatedTarget;
+    if (this.openMenu && next instanceof Node && !this.contains(next) && !this.shadowRoot?.contains(next)) {
+      this.hideMenu();
+    }
+  };
+
+  private activate(button: HTMLElement): void {
+    const blocked =
+      button.hasAttribute('disabled') ||
+      button.hasAttribute('soft-disabled') ||
+      button.hasAttribute('loading');
+    if (blocked) return;
+    this.hideMenu();
+    button.click();
+    this.trigger('overflow')?.focus();
+  }
+
+  private readonly onMenuSlot = (): void => {
+    this.contentVersion++;
+    if (!this.hasMenuContent && this.openMenu === 'menu') this.hideMenu();
+  };
+
+  private readonly onContent = (): void => {
+    this.contentVersion++;
+  };
+
+  private text(button: HTMLElement): string {
+    return button.getAttribute('label')?.trim() || button.textContent?.trim() || '';
+  }
+
+  private renderTrigger(
+    kind: WarButtonGroupMenu,
+    position: string,
+    separate: boolean,
+    idle: boolean,
+  ) {
+    const name =
+      (kind === 'menu' ? this.menuLabel : this.overflowLabel)?.trim() ||
+      this.localize.message('moreActions');
+    const open = this.openMenu === kind;
+    return html`<button
+      class="trigger"
+      part="trigger"
+      type="button"
+      data-kind=${kind}
+      data-position=${position}
+      ?data-separator=${separate}
+      ?data-idle=${idle}
+      aria-label=${name}
+      aria-haspopup="menu"
+      aria-expanded=${String(open)}
+      aria-controls="panel-${kind}"
+      tabindex=${ifDefined(idle ? -1 : undefined)}
+      @click=${this.onTriggerClick}
+      @keydown=${this.onTriggerKey}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        ${kind === 'menu'
+          ? html`<path d="M4 6l4 4 4-4"></path>`
+          : html`<path d="M3 8h.01M8 8h.01M13 8h.01" stroke-linecap="round"></path>`}
+      </svg>
+    </button>`;
+  }
+
+  override render() {
+    const visible = this.visibleButtons().length;
+    const trailing = this.trailing;
+    const positions = positionsFor(visible + trailing.length).slice(visible);
+    const showOverflow = trailing.includes('overflow');
+    const hasLabel = this.label.trim() !== '';
+    const hasCaption = this.querySelector(':scope > [slot="caption"]') !== null;
+    const gap = this.gap ?? 'sm';
+    const label = hasLabel ? undefined : (this.getAttribute('aria-label') ?? undefined);
+    const separateTrigger = this.separator === 'all' && visible > 0;
+    return html`<div class="wrap" @focusout=${this.onFocusOut}>
+      ${hasLabel
+        ? html`<span part="label" id="label" ?data-hidden=${this.hideLabel}
+            >${this.label}</span
+          >`
+        : nothing}
+      <div
+        part="group"
+        role="group"
+        aria-labelledby=${ifDefined(hasLabel ? 'label' : undefined)}
+        aria-label=${ifDefined(label)}
+        aria-describedby=${ifDefined(hasCaption ? 'caption' : undefined)}
+        data-axis=${this.axis}
+        ?data-attached=${this.joined}
+        ?data-wrap=${this.wrapping}
+        ?data-equal=${this.equalWidth}
+        ?data-block=${this.block}
+        ?data-truncate=${this.block || this.equalWidth}
+        style=${`--war-group-gap: ${gap === 'none' ? '0' : `var(--war-space-${gap})`}`}
+      >
+        <slot @slotchange=${this.onContent}></slot>
+        ${this.overflow === 'menu'
+          ? this.renderTrigger(
+              'overflow',
+              showOverflow ? (positions[0] ?? 'last') : 'last',
+              separateTrigger && showOverflow,
+              !showOverflow,
+            )
+          : nothing}
+        ${this.hasMenuContent
+          ? this.renderTrigger(
+              'menu',
+              positions.at(-1) ?? 'last',
+              separateTrigger,
+              false,
+            )
+          : nothing}
+      </div>
+      <span part="caption" id="caption" ?hidden=${!hasCaption}
+        ><slot name="caption" @slotchange=${this.onContent}></slot
+      ></span>
+      <div
+        part="panel"
+        id="panel-overflow"
+        data-kind="overflow"
+        role="menu"
+        aria-label=${this.overflowLabel?.trim() || this.localize.message('moreActions')}
+        ?hidden=${this.openMenu !== 'overflow'}
+      >
+        ${this.buttons()
+          .filter((button) => this.overflowed.has(button))
+          .map(
+            (button) => html`<button
+              class="item"
+              role="menuitem"
+              type="button"
+              tabindex="-1"
+              aria-disabled=${String(
+                button.hasAttribute('disabled') ||
+                  button.hasAttribute('soft-disabled') ||
+                  button.hasAttribute('loading'),
+              )}
+              @click=${() => this.activate(button)}
+            >
+              ${this.text(button)}
+            </button>`,
+          )}
+      </div>
+      <div
+        part="panel"
+        id="panel-menu"
+        data-kind="menu"
+        ?hidden=${this.openMenu !== 'menu'}
+      >
+        <slot name="menu" @slotchange=${this.onMenuSlot}></slot>
+      </div>
+    </div>`;
+  }
+}
+
+defineWarElement('button-group', WarButtonGroup);
