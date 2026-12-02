@@ -11,18 +11,22 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
 
 jobs:
   javascript-and-blazor:
+    if: github.event_name != 'release' || (github.event.release.prerelease && startsWith(github.ref_name, 'ui-v'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.release.tag_name || github.sha }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -32,6 +36,23 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: pnpm install --frozen-lockfile
+      - name: Apply prerelease version
+        if: github.event_name == 'release'
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+          const version = process.env.GITHUB_REF_NAME.slice('ui-v'.length);
+          if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-alpha\.(0|[1-9][0-9]*)$/.test(version)) {
+            throw new Error('Expected ui-vMAJOR.MINOR.PATCH-alpha.NUMBER');
+          }
+          for (const name of readdirSync('packages')) {
+            const path = `packages/${name}/package.json`;
+            const manifest = JSON.parse(readFileSync(path, 'utf8'));
+            manifest.version = version;
+            writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
+          }
+          JS
+          echo "WARUI_PACKAGE_VERSION=${GITHUB_REF_NAME#ui-v}" >> "$GITHUB_ENV"
       - name: Build and pack npm workspaces
         run: |
           pnpm --filter './packages/**' run build
@@ -42,7 +63,8 @@ jobs:
       - name: Pack Blazor with bundled Web Components
         run: |
           pnpm run generate:blazor-assets
-          dotnet pack dotnet/src/WarUI.Blazor/WarUI.Blazor.csproj --configuration Release --output "$RUNNER_TEMP/warui-nuget"
+          dotnet pack dotnet/src/WarUI.Blazor/WarUI.Blazor.csproj --configuration Release \
+            "-p:Version=${WARUI_PACKAGE_VERSION:-0.0.0}" --output "$RUNNER_TEMP/warui-nuget"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: warui-npm-preview
@@ -53,3 +75,52 @@ jobs:
           name: warui-nuget-preview
           path: ${{ runner.temp }}/warui-nuget/*.nupkg
           if-no-files-found: error
+
+  publish-npm:
+    if: github.event_name == 'release' && github.repository == 'jmmana/WarUI'
+    needs: javascript-and-blazor
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v7
+        with:
+          name: warui-npm-preview
+          path: dist/
+      - name: Publish npm prerelease in dependency order
+        run: |
+          version="${GITHUB_REF_NAME#ui-v}"
+          for package in warui-core warui-themes warui warui-react warui-angular warui-vue; do
+            npm publish "dist/warlockcode-${package}-${version}.tgz" --access public --tag next
+          done
+
+  publish-nuget:
+    if: github.event_name == 'release' && github.repository == 'jmmana/WarUI'
+    needs: javascript-and-blazor
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v7
+        with:
+          name: warui-nuget-preview
+          path: dist/
+      - uses: NuGet/login@ebc737b6fc418a6ca0073cf116ec8dc156d8b81e # v1
+        id: login
+        with:
+          user: jmmana
+      - name: Publish NuGet prerelease
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push 'dist/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
