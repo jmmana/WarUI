@@ -332,7 +332,13 @@ export class WarAvatarGroup extends WarElement {
       avatar.toggleAttribute('data-war-overflow', hidden);
       avatar.toggleAttribute('data-war-first', !hidden && first);
       if (!hidden) first = false;
-      if (!avatar.hasAttribute('role')) avatar.setAttribute('role', 'listitem');
+      const role = avatar.getAttribute('role');
+      if (role === null || role === 'img') {
+        if (role === 'img') avatar.removeAttribute('aria-label');
+        avatar.setAttribute('role', 'listitem');
+        avatar.removeAttribute('aria-hidden');
+        avatar.requestUpdate();
+      }
       avatar.size = this.size;
       if (this.selectionMode !== 'none') avatar.selectable = true;
       else if (modeChanged && this.hasUpdated) avatar.selectable = false;
