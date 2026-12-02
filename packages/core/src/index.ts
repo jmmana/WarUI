@@ -846,3 +846,15 @@ export {
   type GridDensityOptions,
   type GridDensityTokens,
 } from './grid/density.js';
+export {
+  commandOps,
+  createGridCommands,
+  type CommandCheck,
+  type CommandOp,
+  type CommandResult,
+  type CommandStatus,
+  type ExecuteOptions,
+  type GridCommands,
+  type GridCommandsOptions,
+  type StructuredCommand,
+} from './grid/commands.js';

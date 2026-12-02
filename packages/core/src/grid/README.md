@@ -2099,6 +2099,7 @@ borders `CanvasText`, errors `LinkText`, and icons render in `currentColor`.
 Pass `{ emulate: true }` to get the same rules without the media query for
 demos. Custom renderers should not set inline background colors or hard-coded
 SVG fills, since forced colors override them and can hide the state.
+
 ## Full-dataset aria-rowcount and aria-colcount (GRID-A23-F05)
 
 `createAriaCounts(api, { totalRowCount, rowCountUnknown,
@@ -2133,3 +2134,23 @@ offset stay put. Renderers should recompute the virtual spacer height from the
 new row height, then apply the anchored offset. Rows with custom heights keep
 their own height and auto-height rows re-measure. Focus is keyed by cell, so a
 density change never moves it.
+
+## Structured command API (GRID-A27-F02)
+
+`createGridCommands(api, { onCommandExecuted, onCommandFailed })` runs plain
+JSON commands through one entry point, with no AI involved. A command is
+`{ op, id?, meta?, ...args }`. Ops: `sort` (`column`, `direction`), `filter`
+(`column`, `text`, empty text clears), `group` (`columns` or `column`),
+`hideColumn` (`column`) and `selectRows` (`ids`, unknown ids are counted as
+`missing`).
+
+`execute(command, { dryRun })` is synchronous, so concurrent calls are applied
+in call order. It returns a `CommandResult`: `status` (`ok`, `rejected` for an
+invalid command or unknown op or column or while data is loading, `failed` for
+an exception), `op`, `id`, `dryRun`, `affected` counts (`rows`, `groups`,
+`visibleColumns`, `missing`), `message` and `durationMs`. A dry run returns
+the predicted counts, which equal those of a real run on the same state, and
+changes nothing. `canExecute(command)` validates without mutating.
+`onCommandExecuted` fires once per applied command, `onCommandFailed` for
+rejected and failed ones. `getHiddenColumns()` lists hidden column ids. Render
+results in a `role="status"` region and label the JSON editor.
