@@ -147,6 +147,7 @@ export {
   parseLength,
   parseThickness,
   type WarDividerAlign,
+  type WarDividerItem,
   type WarDividerCap,
   type WarDividerGradient,
   type WarDividerInset,
@@ -155,6 +156,10 @@ export {
   type WarDividerPattern,
   type WarDividerSpacing,
 } from './components/divider/war-divider.js';
+export {
+  inspectDivider,
+  type WarDividerSnapshot,
+} from './components/divider/testing.js';
 export {
   WarEmptyState,
   type WarEmptyStateActionDetail,
