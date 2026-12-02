@@ -113,6 +113,14 @@ export {
   type WarBadgeVariant,
 } from './components/badge/war-badge.js';
 export {
+  WarFab,
+  parseBadge,
+  type WarFabClickDetail,
+  type WarFabColor,
+  type WarFabSize,
+  type WarFabTooltipPlacement,
+} from './components/fab/war-fab.js';
+export {
   WarChip,
   safeUrl,
   type WarChipShape,
