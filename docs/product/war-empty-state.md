@@ -134,3 +134,47 @@ Queries, metrics and suggestions are isolated by default. Use
 locale-aware suggestion order. `pseudo-locale` expands and mirrors built-in
 copy for layout testing. For vertical and complex scripts use `writing-mode`
 and `line-height`.
+## A08 · Framework integration (#2597)
+
+| Feature | Public surface | Behaviour |
+| --- | --- | --- |
+| EMPT-A08-F01 | `<war-empty-state>`, `addEventListener` | Load the standalone docs module with `<script type="module" src="https://ui.warlockcode.com/assets/war-empty-state.mjs"></script>`. Markup upgrades in place. Reflected options such as `tone` synchronize with attributes. Set structured values like `items` through properties. |
+| EMPT-A08-F02 | `WarEmptyState`, `WarEmptyStateProps`, `ref`, `onAction` | Use the generated React wrapper. Drive presentation through props or call native methods through the element ref. Read the action detail to update application state. |
+| EMPT-A08-F03 | `WarEmptyState`, `<war-empty-state-angular>`, `[state]`, `(action)` | Import the standalone Angular component. Signals drive inputs. Named slots accept projected content marked with the corresponding slot attribute. |
+| EMPT-A08-F04 | `WarEmptyState`, `:state`, `@action`, `#body` | Bind store state as props and use slot templates for content. Component updates leave store mutations to the application's event handler. |
+| EMPT-A08-F05 | `Title`, `State`, `OnAction`, `BodyContent`, `ChildContent` | Use the generated wrapper in `WarUI.Blazor.Generated`. Hosts own the model and interactivity mode. Primitive attributes and render fragments are present in static markup. Action callbacks and structured data use the generated interop in interactive modes. |
+| EMPT-A08-F06 | Host form control, `query`, `war-action` | Keep editable fields and validation in the form. Derive text and visibility from current form state. Route actions such as `clear-filters` through the form's reset API. |
+| EMPT-A08-F07 | `lang`, `dir`, `title` and `body` slots | Render localized headings and paragraphs as light-DOM children. Keep those same children during client startup. They remain readable before scripts run and fill the slots after element upgrade. |
+| EMPT-A08-F08 | `WarEmptyStateEventMap`, `WarEmptyStateBinding<TItem>`, `WarEmptyStateActionDetail<TContext>` | UI wrapper properties reference the native declarations. Visibility events report the state. The interaction event reports action and source. The action event can additionally include context, a string value or files. |
+| EMPT-A08-F09 | `emptyStateListAdapter`, `emptyStateDataAdapter` | The list adapter accepts nullable collections. For nested records or API envelopes, supply read and write functions so the app controls which metadata the round trip preserves. |
+| EMPT-A08-F10 | `registerEmptyState({ prefix, registry })` | Supply a distinct prefix per version or a host-provided scoped registry. Mount the selected tag in the app's container and remove it with the container. The default tag registers on module import. |
+| EMPT-A08-F11 | Component subpath, dynamic `import()`, standalone module | Import only the element registration through `@warlockcode/warui/components/empty-state/war-empty-state`. Add framework utilities with a separate import. The docs expose the actual standalone asset size. |
+| EMPT-A08-F12 | `setEmptyStateData`, `interactWithEmptyState` | Apply data and wait for update completion, or pass a control found by its accessible role and name. Read the public event detail and `data-state` in assertions. |
+
+For React, Angular and Vue, import the element registration subpath before
+mounting the wrapper. Framework examples use the component's public actions
+as intent signals. A WarEmptyState displays data and does not hold a
+form field value, so bind `state` or `query` one way and handle the action
+to update the owner of that value. React Hook Form can `watch` a registered
+query and call `reset` from `onAction`. In Angular, bind the query from
+a `FormControl` and call `reset` from `(action)`. Vue binds the actual
+input with `v-model` and passes its value as `:query`. Blazor binds an
+`InputText` within an `EditForm` and passes the filter value to `Query`.
+Associate errors and descriptions with the real input.
+
+The SSR recipe provides an accessible static light-DOM view using the
+application's rendered copy. The client's custom-element registration upgrades
+that markup. Framework template hydration and locale/time-zone configuration
+stay with the host framework. Static Blazor, Blazor Server and Blazor WebAssembly
+share the Razor surface. Interactive callbacks require an interactive render
+mode. The docs preview exercises equivalent browser behavior alongside the
+Razor source. Run the repository Blazor samples to exercise the runtime.
+
+Load adapters and registration from
+`@warlockcode/warui/components/empty-state/framework`. Load the test helpers
+from `@warlockcode/warui/components/empty-state/testing`; they accept the native
+element from the DOM or a framework wrapper ref. These APIs use the same display
+binding in each framework. Applications with multiple installed versions own
+their prefix allocation or scoped registry. Media render in the component itself.
+Large Blazor payload streaming and cross-application portal management remain
+outside this integration; the caller should pass the small derived display model.

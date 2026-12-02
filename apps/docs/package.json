@@ -4,14 +4,23 @@
   "type": "module",
   "scripts": {
     "test": "vitest run --config ../../vitest.config.ts --project docs",
-    "build": "node scripts/astro.mjs build",
+    "build": "node scripts/astro.mjs build && vite build --config ../../tools/wrapper-gen/vite.empty-state.config.ts",
     "preview": "node scripts/astro.mjs preview",
     "dev": "node scripts/astro.mjs dev"
   },
   "dependencies": {
+    "@angular/compiler": "22.3.0",
+    "@angular/core": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
     "@warlockcode/warui": "workspace:*",
+    "@warlockcode/warui-angular": "workspace:*",
     "@warlockcode/warui-core": "workspace:*",
+    "@warlockcode/warui-react": "workspace:*",
     "@warlockcode/warui-themes": "workspace:*",
-    "astro": "7.4.13"
+    "@warlockcode/warui-vue": "workspace:*",
+    "astro": "7.4.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vue": "3.5.46"
   }
 }

@@ -1,4 +1,4 @@
-import { type ElementModel } from './model.ts';
+import { nativeTypeImport, type ElementModel } from './model.ts';
 
 export function renderAngular(element: ElementModel): string {
   const isForm = element.formAssociated;
@@ -28,7 +28,8 @@ export function renderAngular(element: ElementModel): string {
     const fallback = isForm && name === 'value' ? ' ?? this.formValue()' : '';
     const disabled =
       isForm && name === 'disabled' ? ' || this.formDisabled()' : '';
-    return `    const ${name} = this.${name}()${fallback}${disabled};\n    if (${name} !== undefined) control.${name} = ${name};`;
+    const localName = name === 'for' ? 'forTarget' : name;
+    return `    const ${localName} = this.${name}()${fallback}${disabled};\n    if (${localName} !== undefined) control.${name} = ${localName};`;
   });
   if (isForm && !element.properties.some(({ name }) => name === 'disabled')) {
     assignments.push('    control.disabled = this.formDisabled();');
@@ -84,9 +85,12 @@ export function renderAngular(element: ElementModel): string {
 import { ${imports} } from '@angular/core';
 ${isForm ? "import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';" : ''}
 
-type NativeElement = HTMLElement & {
+${
+  nativeTypeImport(element) ||
+  `type NativeElement = HTMLElement & {
 ${fields.join('\n')}
-};
+};`
+}
 
 @Component({
   selector: '${element.tag}-angular',

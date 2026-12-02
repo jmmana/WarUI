@@ -1,5 +1,5 @@
 import '@angular/compiler';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
@@ -8,6 +8,8 @@ import {
 } from '@angular/platform-browser/testing';
 import { afterEach, beforeAll, expect, test } from 'vitest';
 import { WarFixture } from '@warui/angular-test-fixture';
+import { WarEmptyState } from '@warui/angular-test-entry';
+import '@warlockcode/warui/components/empty-state/war-empty-state';
 
 class NativeFixture extends HTMLElement {
   value = '';
@@ -65,4 +67,43 @@ test('round-trips a FormControl value and disabled and touched state through the
   fixture.detectChanges();
   await fixture.whenStable();
   expect(element.disabled).toBe(true);
+});
+
+class EmptyStateHost {
+  readonly title = signal('Initial title');
+}
+
+Component({
+  standalone: true,
+  imports: [WarEmptyState],
+  template: `
+    <war-empty-state-angular type="first-use" [title]="title()"
+      (action)="title.set($event.detail.action)">
+      <p slot="body">Projected text</p>
+    </war-empty-state-angular>
+  `,
+})(EmptyStateHost);
+
+test('binds an empty-state signal, projects content and forwards typed actions', async () => {
+  const fixture = TestBed.createComponent(EmptyStateHost);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  const element = root.querySelector('war-empty-state');
+  if (!element) throw new Error('Missing generated empty-state element');
+  expect(element.title).toBe('Initial title');
+  expect(element.querySelector('[slot=body]')?.textContent).toBe(
+    'Projected text',
+  );
+
+  element.dispatchEvent(
+    new CustomEvent('war-action', {
+      detail: { action: 'create', source: 'user' },
+      bubbles: true,
+    }),
+  );
+  expect(fixture.componentInstance.title()).toBe('create');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(element.title).toBe('create');
 });

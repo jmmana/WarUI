@@ -7,8 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "lint": "pnpm -r run lint",
-    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm exec tsc -b packages/components && pnpm -r run lint",
+    "typecheck": "pnpm --filter @warlockcode/warui... run build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "build": "pnpm -r run build",
     "format": "prettier --write .",
