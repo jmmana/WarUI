@@ -145,8 +145,16 @@ export {
 export {
   WarFab,
   parseBadge,
+  type WarFabAction,
+  type WarFabActionDetail,
   type WarFabClickDetail,
   type WarFabColor,
+  type WarFabDialDirection,
+  type WarFabDialLayout,
+  type WarFabDialTrigger,
+  type WarFabLabelMode,
+  type WarFabOpenChangeDetail,
+  type WarFabOpenReason,
   type WarFabSize,
   type WarFabTooltipPlacement,
 } from './components/fab/war-fab.js';
