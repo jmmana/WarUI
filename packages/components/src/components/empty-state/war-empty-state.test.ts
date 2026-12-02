@@ -748,3 +748,300 @@ test('EMPT-A06-F10 preserves defaults while exposing custom content slots', asyn
   expect(root.querySelector('slot[name=tooltip]')).not.toBeNull();
   expect(root.querySelector('h2')?.textContent).toBe('Welcome');
 });
+
+test('EMPT-A05-F01 names the region from hidden references and updates its linked description', async () => {
+  const label = document.createElement('span');
+  label.id = 'empty-name';
+  label.hidden = true;
+  label.textContent = 'Project onboarding';
+  document.body.append(label);
+  const state = new WarEmptyState();
+  state.type = 'first-use';
+  state.ariaLabel = 'Fallback label';
+  state.setAttribute('aria-labelledby', label.id);
+  state.setAttribute('aria-describedby', label.id);
+  document.body.append(state);
+  await state.updateComplete;
+  const region = state.shadowRoot!.querySelector('[role=region]')!;
+  expect(region.getAttribute('aria-label')).toBe('Project onboarding');
+  const linked = state.shadowRoot!.getElementById(
+    region.getAttribute('aria-describedby')!,
+  );
+  expect(linked?.textContent).toContain('Create item');
+  expect(linked?.textContent).toContain('Project onboarding');
+  label.textContent = 'Updated label';
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(region.getAttribute('aria-label')).toBe('Updated label');
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const unlabeled = await mount();
+    expect(
+      unlabeled.root.querySelector('[role=region]')?.getAttribute('aria-label'),
+    ).toBe('Empty state');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('requires a title'),
+    );
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+test('EMPT-A05-F02 publishes native keys and leaves browser shortcuts and IME input alone', async () => {
+  const { state, root } = await mount({
+    type: 'first-use',
+    tooltip: 'Help text',
+  });
+  const trigger = root.querySelector<HTMLButtonElement>(
+    '[aria-describedby=empty-state-tooltip]',
+  )!;
+  trigger.focus();
+  await state.updateComplete;
+  expect(Object.keys(state.keymap)).toEqual([
+    'Tab',
+    'Enter',
+    'Space',
+    'Escape',
+  ]);
+  for (const init of [
+    { key: 'Tab' },
+    { key: 'Escape', ctrlKey: true },
+    { key: 'Escape', isComposing: true },
+  ]) {
+    const event = new KeyboardEvent('keydown', {
+      ...init,
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    trigger.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  }
+  expect(root.querySelector<HTMLElement>('[role=tooltip]')?.hidden).toBe(false);
+});
+
+test('EMPT-A05-F03 recovers focus from removed and disabled controls', async () => {
+  const { state, root } = await mount({ type: 'first-use' });
+  const before = document.createElement('button');
+  state.before(before);
+  before.focus();
+  root.querySelector('button')?.focus();
+  state.type = 'completed';
+  await state.updateComplete;
+  const section = root.querySelector('section');
+  expect(root.activeElement).toBe(section);
+  expect(section?.tabIndex).toBe(-1);
+  state.hide();
+  await state.updateComplete;
+  expect(document.activeElement).toBe(before);
+  state.show();
+  state.type = 'first-use';
+  state.createDenied = 'disable';
+  await state.updateComplete;
+  root.querySelector('button')?.focus();
+  state.canCreate = false;
+  await state.updateComplete;
+  expect(root.activeElement).toBe(root.querySelector('section'));
+  before.focus();
+  state.focus();
+  expect(root.activeElement).toBe(root.querySelector('section'));
+});
+
+test('EMPT-A05-F04 coalesces changes, supports brief and detailed output, and clears muted output', async () => {
+  vi.useFakeTimers();
+  try {
+    const { state, root } = await mount({
+      type: 'first-use',
+      announceLevel: 'detailed',
+    });
+    const events = vi.fn();
+    state.addEventListener('war-announce', events);
+    state.title = 'Intermediate update';
+    await state.updateComplete;
+    state.title = 'Latest update';
+    state.description = 'New supporting text';
+    await state.updateComplete;
+    await vi.advanceTimersByTimeAsync(120);
+    expect(root.querySelectorAll('[aria-live=polite]')).toHaveLength(1);
+    expect(events).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('[aria-live=polite]')?.textContent).toBe(
+      'Message changed to Latest update. Supporting text changed.',
+    );
+    state.announceLevel = 'brief';
+    state.title = 'Brief update';
+    state.description = 'New brief supporting text';
+    await state.updateComplete;
+    await vi.advanceTimersByTimeAsync(120);
+    expect(root.querySelector('[aria-live=polite]')?.textContent).toBe(
+      'Message changed to Brief update.',
+    );
+    state.announceLevel = 'off';
+    state.announce('Discarded');
+    await state.updateComplete;
+    await vi.advanceTimersByTimeAsync(120);
+    expect(events).toHaveBeenCalledTimes(2);
+    expect(root.querySelector('[aria-live=polite]')?.textContent).toBe('');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('EMPT-A05-F05 describes the current illustration, copy and custom actions at every visibility', async () => {
+  const state = new WarEmptyState();
+  state.type = 'first-use';
+  const image = document.createElement('img');
+  image.slot = 'image';
+  image.alt = 'An empty folder';
+  const action = document.createElement('button');
+  action.slot = 'actions';
+  action.textContent = 'Add a file';
+  state.append(image, action);
+  document.body.append(state);
+  await state.updateComplete;
+  expect(state.describe()).toContain('Create your first item');
+  expect(state.describe()).toContain('Illustration: An empty folder');
+  expect(state.describe()).toContain('Actions: Add a file');
+  expect(state.describe()).not.toContain('Create item');
+  const alternative = state.shadowRoot!.getElementById('text-alternative')!;
+  expect(alternative.hidden).toBe(true);
+  for (const mode of ['visible', 'assistive'] as const) {
+    state.textAlternative = mode;
+    await state.updateComplete;
+    expect(alternative.hidden).toBe(false);
+    expect(alternative.textContent).toBe(state.describe());
+  }
+});
+
+test('EMPT-A05-F06 exposes names, positions and the selected suggestion', async () => {
+  const { state, root } = await mount({
+    type: 'no-results',
+    suggestions: ['All items', '', 'Active items'],
+  });
+  const items = root.querySelectorAll(
+    '[aria-label=Suggestions] [role=listitem]',
+  );
+  expect(items).toHaveLength(2);
+  expect(items[1]?.getAttribute('aria-posinset')).toBe('2');
+  expect(items[1]?.getAttribute('aria-setsize')).toBe('2');
+  items[1]?.querySelector('button')?.click();
+  await state.updateComplete;
+  expect(items[1]?.querySelector('[aria-current=true]')?.textContent).toContain(
+    'Active items',
+  );
+  state.suggestions = ['Active items'];
+  await state.updateComplete;
+  const selected = root.querySelector('[aria-current=true]')?.closest('li');
+  expect(selected?.getAttribute('aria-posinset')).toBe('1');
+  expect(selected?.getAttribute('aria-setsize')).toBe('1');
+});
+
+test('EMPT-A05-F07 labels file import and exposes its pointer-free instructions', async () => {
+  const { state, root } = await mount({
+    type: 'first-use',
+    importEnabled: true,
+  });
+  const input = root.querySelector<HTMLInputElement>('input[type=file]')!;
+  expect(input.closest('label')?.textContent).toContain('Import files');
+  expect(
+    root.getElementById(input.getAttribute('aria-describedby')!)?.textContent,
+  ).toBe(state.keyboardAlternatives.import);
+  input.focus();
+  expect(root.activeElement).toBe(input);
+});
+
+test('EMPT-A05-F08 shows descriptions on focus and hover and dismisses them using Escape', async () => {
+  const { state, root } = await mount({
+    type: 'first-use',
+    tooltip: 'Project help',
+  });
+  const trigger = root.querySelector<HTMLButtonElement>(
+    '[aria-describedby=empty-state-tooltip]',
+  )!;
+  const tooltip = root.querySelector<HTMLElement>('[role=tooltip]')!;
+  const container = trigger.parentElement!;
+  expect(tooltip.hidden).toBe(true);
+  trigger.focus();
+  await state.updateComplete;
+  expect(tooltip.hidden).toBe(false);
+  const escape = new KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    composed: true,
+    cancelable: true,
+  });
+  trigger.dispatchEvent(escape);
+  await state.updateComplete;
+  expect(tooltip.hidden).toBe(true);
+  expect(escape.defaultPrevented).toBe(true);
+  expect(root.activeElement).toBe(trigger);
+  container.dispatchEvent(
+    new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+  );
+  trigger.blur();
+  await state.updateComplete;
+  expect(tooltip.hidden).toBe(false);
+  container.dispatchEvent(
+    new PointerEvent('pointerleave', { pointerType: 'mouse' }),
+  );
+  await state.updateComplete;
+  expect(tooltip.hidden).toBe(true);
+});
+
+test('EMPT-A05-F09 preserves focus, borders and a text selection marker in forced colours', async () => {
+  const { state, root } = await mount({
+    type: 'no-results',
+    suggestions: ['All results'],
+  });
+  const css = WarEmptyState.styles
+    .map((sheet) => ('cssText' in sheet ? sheet.cssText : ''))
+    .join('');
+  expect(css).toContain('@media (forced-colors: active)');
+  expect(css).toContain('outline-color: Highlight');
+  expect(css).toContain('border: 1px solid ButtonText');
+  root.querySelector<HTMLButtonElement>('li button')?.click();
+  await state.updateComplete;
+  expect(root.querySelector('[aria-current=true]')?.textContent).toContain(
+    '(selected)',
+  );
+});
+
+test('EMPT-A05-F10 respects reduced motion and reflects manual overrides', async () => {
+  const { state, root } = await mount({ type: 'first-use', transition: true });
+  const css = WarEmptyState.styles
+    .map((sheet) => ('cssText' in sheet ? sheet.cssText : ''))
+    .join('');
+  expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+  expect(css).toContain(":not([motion='full'])");
+  state.motion = 'reduce';
+  await state.updateComplete;
+  expect(state.getAttribute('motion')).toBe('reduce');
+  expect(root.querySelector('h2')?.textContent).toBe('Welcome');
+});
+
+test('EMPT-A05-F11 provides large targets and a narrow single-column layout', async () => {
+  const { state, root } = await mount({
+    type: 'first-use',
+    layout: 'horizontal',
+    size: 'xs',
+  });
+  const css = WarEmptyState.styles
+    .map((sheet) => ('cssText' in sheet ? sheet.cssText : ''))
+    .join('');
+  expect(css).toContain('min-block-size: 44px');
+  expect(css).toContain('@container (max-width: 20rem)');
+  expect(css).toContain('overflow-wrap: anywhere');
+  expect(root.querySelector('button')?.textContent).toContain('Create item');
+  state.touchTargets = false;
+  await state.updateComplete;
+  expect(state.getAttribute('touch-targets')).toBe('false');
+});
+
+test('EMPT-A05-F12 exposes a concise on-demand summary even when muted', async () => {
+  const { state } = await mount({ type: 'first-use', announceLevel: 'off' });
+  expect(state.describeChanges()).toBe('No changes.');
+  state.type = 'completed';
+  await state.updateComplete;
+  expect(state.changeSummary).toBe(
+    'Message changed to All done. Supporting text changed. Available actions changed.',
+  );
+  expect(state.describeChanges()).toBe(state.changeSummary);
+});
