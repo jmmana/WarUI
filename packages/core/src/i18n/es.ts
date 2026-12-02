@@ -3,6 +3,7 @@ import { type MessageCatalog } from './catalog.js';
 export const spanish = {
   close: 'Cerrar',
   backToTop: 'Volver arriba',
+  backToBottom: 'Ir al final',
   loading: 'Cargando',
   remove: 'Quitar',
   more: '+{n} más',

@@ -102,10 +102,17 @@ export {
 } from './calendar/war-calendar.js';
 export {
   WarBackToTop,
+  type WarBackToTopDirection,
+  type WarBackToTopDynamicHeight,
   type WarBackToTopFooterBehavior,
+  type WarBackToTopHashHistory,
+  type WarBackToTopHashMode,
   type WarBackToTopReason,
+  type WarBackToTopRestoreMode,
   type WarBackToTopScrollBehavior,
   type WarBackToTopScrollDetail,
+  type WarBackToTopScrollResult,
+  type WarBackToTopScrollStatus,
   type WarBackToTopTransition,
   type WarBackToTopViewportMode,
   type WarBackToTopVisibilityDetail,
