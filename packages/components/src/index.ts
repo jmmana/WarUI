@@ -66,6 +66,13 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export {
+  WarChip,
+  safeUrl,
+  type WarChipSize,
+  type WarChipStatus,
+  type WarChipVariant,
+} from './components/chip/war-chip.js';
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
 export {
   WarDivider,
