@@ -2051,6 +2051,20 @@ effective change with `{ previous, next }`, through `onThemeChange` and as a
 DOM event on the host. `gridThemePaletteCss()` defines the token values per
 `[data-war-theme]` scope, and both palettes meet WCAG AA contrast (a unit test
 checks the pairs). Skip theme transitions under `prefers-reduced-motion`.
+
+## Currency formatting (GRID-A24-F06)
+
+`createCurrencyFormatting({ columns, locale, currencyDisplay, currencySign })`
+formats amounts with `Intl.NumberFormat`. A column has a fixed `currency` or a
+`currencyField` read from the row (fixed code wins). Minor-unit digits follow
+ISO 4217 (JPY 0, BHD 3) unless `minimumFractionDigits` or
+`maximumFractionDigits` is set. `currencyDisplay` is `symbol`, `narrowSymbol`,
+`code` or `name`; `currencySign: 'accounting'` uses parentheses where the
+locale supports them. An invalid or missing code renders the raw number and
+warns once. `total(columnId, rows)` groups sums by code and never mixes
+currencies. Sums use floats; for exact money keep minor units or decimal
+strings. `renderCell` sets `aria-label` to the name form, such as "12.00 euros".
+
 ## Locale-aware number formatting (GRID-A24-F05)
 
 `createNumberFormatting({ columns, locale, nullAs, nanText, infinityText })`

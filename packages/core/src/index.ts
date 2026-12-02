@@ -814,6 +814,16 @@ export {
   type ThemeSwitchOptions,
 } from './grid/theme-switch.js';
 export {
+  createCurrencyFormatting,
+  type CurrencyColumn,
+  type CurrencyDisplay,
+  type CurrencyDisplayResult,
+  type CurrencyFormatting,
+  type CurrencyFormattingOptions,
+  type CurrencySign,
+  type CurrencyTotal,
+} from './grid/currency-format.js';
+export {
   createNumberFormatting,
   type NumberDisplay,
   type NumberFormatColumn,
