@@ -59,7 +59,7 @@ test('F01 stroke is expressed in viewBox units so it scales with the size', asyn
   const spinner = await add({ size: 'xl' });
   const ring = one(spinner, '.ring');
   expect(ring.getAttribute('viewBox')).toBe('0 0 100 100');
-  expect(ring.getAttribute('style')).toContain('stroke-width: 8');
+  expect(ring.getAttribute('style')).toContain('stroke-width: var(--war-spinner-stroke-width, 8)');
 });
 
 test('F01 unknown sizes fall back to md and size never changes semantics', async () => {

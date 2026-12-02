@@ -43,7 +43,7 @@ export const pulseStyles = css`
 export function renderPulse(ctx: SpinnerContext) {
   const duration = ctx.rippleCount * ctx.interval;
   return html`<div
-    part="pulse"
+    part="pulse indicator"
     class="pulse"
     style=${`--war-spinner-ripple-duration: ${ms(duration)}`}
     aria-hidden="true"
