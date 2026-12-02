@@ -795,3 +795,12 @@ export {
   type GridNaming,
   type GridNamingOptions,
 } from './grid/accessible-name.js';
+export {
+  createThemeSwitch,
+  gridThemePaletteCss,
+  gridThemePalettes,
+  type GridThemeName,
+  type ThemeChange,
+  type ThemeSwitch,
+  type ThemeSwitchOptions,
+} from './grid/theme-switch.js';
