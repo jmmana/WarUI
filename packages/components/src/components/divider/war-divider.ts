@@ -6,6 +6,8 @@ import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { clamp, enumOr } from '../../base/variants.js';
 
+const THEMES = ['light', 'dark', 'high-contrast'] as const;
+const DENSITIES = ['compact', 'normal', 'comfortable'] as const;
 const ORIENTATIONS = ['horizontal', 'vertical'] as const;
 const LINE_STYLES = ['solid', 'dashed', 'dotted', 'double'] as const;
 const INSETS = ['none', 'start', 'both'] as const;
@@ -75,15 +77,32 @@ export function parseLength(value: unknown): string | undefined {
  * @attr {boolean} collapsible - Label becomes a toggle; exposes `aria-expanded` and fires `war-divider-toggle`.
  * @attr {boolean} expanded - Collapsible state, defaults to true.
  * @attr {number} max-lines - Wraps the label onto at most this many lines (1-6); overflow is exposed in the title.
+ * @attr {string} theme - `light | dark | auto | high-contrast`; scopes the theme to this divider (mirrors `data-war-theme`). `auto` and invalid values inherit.
+ * @attr {string} density - `compact | normal | comfortable`; scopes the density (mirrors `data-war-density`). Invalid values inherit.
+ * @attr {string} size - `sm | md | lg`; scales the label text. Invalid values fall back to `md`.
+ * @attr {string} data-state - Reflected state: space separated `empty | labelled | collapsed | expanded`; also exposed as `:state()`.
+ * @slot tooltip - Text used as the label tooltip.
  * @slot - Rich label content.
  * @slot icon - Icon beside the label.
  * @slot action - Custom action content.
  * @fires {CustomEvent<{}>} war-divider-action - The action button was activated.
  * @fires {CustomEvent<{expanded:boolean}>} war-divider-toggle - The collapsible state changed.
  * @csspart label - Label wrapper.
+ * @csspart icon - Icon slot wrapper.
+ * @csspart text - Label text.
+ * @csspart action - Action button.
+ * @csspart toggle - Collapsible toggle button.
  * @csspart line - The drawn line.
  * @cssprop --war-divider-color - Custom line colour.
  * @cssprop --war-divider-duration - Draw-in duration.
+ * @cssprop --war-divider-gap - Space around the divider.
+ * @cssprop --war-divider-label-gap - Space between label and line.
+ * @cssprop --war-divider-label-color - Label colour.
+ * @cssprop --war-divider-label-font-size - Label font size.
+ * @cssprop --war-divider-label-font-weight - Label font weight.
+ * @cssprop --war-divider-label-background - Label background when `label-background` is set.
+ * @cssprop --war-divider-label-radius - Label corner radius.
+ * @cssprop --war-divider-label-padding - Label inline padding.
  */
 export class WarDivider extends WarElement {
   static override properties = {
@@ -104,6 +123,9 @@ export class WarDivider extends WarElement {
     label: { reflect: true },
     labelPosition: { attribute: 'label-position', reflect: true },
     labelOffset: { attribute: 'label-offset', reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    size: { reflect: true },
     labelBackground: {
       type: Boolean,
       attribute: 'label-background',
@@ -118,6 +140,7 @@ export class WarDivider extends WarElement {
     expanded: { type: Boolean, reflect: true },
     maxLines: { attribute: 'max-lines', reflect: true },
     hasSlotted: { state: true },
+    tooltip: { state: true },
     drawn: { state: true },
     pixelRatio: { state: true },
   };
@@ -310,9 +333,26 @@ export class WarDivider extends WarElement {
         gap: var(--war-space-xs);
         min-inline-size: 0;
         max-inline-size: 100%;
-        color: var(--war-color-on-surface);
-        font-size: var(--war-font-size-sm);
+        color: var(--war-divider-label-color, var(--war-color-on-surface));
+        font-size: var(--war-divider-label-font-size, var(--war-font-size-sm));
+        font-weight: var(
+          --war-divider-label-font-weight,
+          var(--war-font-weight-normal)
+        );
+        font-variant-numeric: tabular-nums;
+        border-radius: var(--war-divider-label-radius, var(--war-radius-sm, 0));
         margin: 0;
+      }
+      :host([size='sm']) [part='label'] {
+        --war-divider-label-font-size: var(--war-font-size-xs);
+      }
+      :host([size='lg']) [part='label'] {
+        --war-divider-label-font-size: var(--war-font-size-md);
+      }
+      @media (forced-colors: active) {
+        [part='label'] {
+          color: CanvasText;
+        }
       }
       [part='label'] .text {
         overflow: hidden;
@@ -327,8 +367,11 @@ export class WarDivider extends WarElement {
         white-space: normal;
       }
       :host([label-background]) [part='label'] {
-        background: var(--war-color-surface);
-        padding-inline: var(--war-space-sm);
+        background: var(
+          --war-divider-label-background,
+          var(--war-color-surface)
+        );
+        padding-inline: var(--war-divider-label-padding, var(--war-space-sm));
       }
       :host([label-orientation='rotated'][orientation='vertical'])
         [part='label'] {
@@ -391,7 +434,11 @@ export class WarDivider extends WarElement {
   declare label: string | undefined;
   declare labelPosition: string;
   declare labelOffset: string | undefined;
+  declare theme: string | undefined;
+  declare density: string | undefined;
+  declare size: string | undefined;
   declare labelBackground: boolean;
+  private internals: ElementInternals | undefined;
   declare labelOrientation: string;
   declare heading: string | undefined;
   declare action: string | undefined;
@@ -401,6 +448,7 @@ export class WarDivider extends WarElement {
   declare expanded: boolean;
   declare maxLines: string | undefined;
   declare hasSlotted: boolean;
+  declare tooltip: string;
   declare drawn: boolean;
   private readonly live = new LiveRegionController(this);
   declare pixelRatio: number;
@@ -424,6 +472,7 @@ export class WarDivider extends WarElement {
     this.collapsible = false;
     this.expanded = true;
     this.hasSlotted = false;
+    this.tooltip = '';
     this.drawn = false;
     this.pixelRatio = 1;
   }
@@ -431,6 +480,11 @@ export class WarDivider extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', 'separator');
+    try {
+      this.internals ??= this.attachInternals();
+    } catch {
+      this.internals = undefined;
+    }
     this.pixelRatio = this.ownerDocument.defaultView?.devicePixelRatio || 1;
     this.disposables.add(() => this.stopObserving());
   }
@@ -492,6 +546,41 @@ export class WarDivider extends WarElement {
     );
   }
 
+  private syncScope(
+    name: string,
+    value: string | undefined,
+    allowed: readonly string[],
+  ): void {
+    const valid = enumOr(value, allowed, undefined);
+    if (valid) this.setAttribute(name, valid);
+    else this.removeAttribute(name);
+  }
+
+  private syncState(): void {
+    const states = [this.labelled ? 'labelled' : 'empty'];
+    if (this.collapsible) states.push(this.expanded ? 'expanded' : 'collapsed');
+    this.setAttribute('data-state', states.join(' '));
+    const set = this.internals?.states;
+    if (set) {
+      try {
+        for (const name of ['empty', 'labelled', 'expanded', 'collapsed'])
+          if (states.includes(name)) set.add(name);
+          else set.delete(name);
+      } catch {
+        /* :state() unsupported in this environment */
+      }
+    }
+  }
+
+  private onTooltip = (event: Event): void => {
+    const slot = event.target as HTMLSlotElement;
+    this.tooltip = slot
+      .assignedNodes()
+      .map((node) => node.textContent ?? '')
+      .join('')
+      .trim();
+  };
+
   private onSlot = (): void => {
     this.hasSlotted = [...this.childNodes].some(
       (node) =>
@@ -519,6 +608,9 @@ export class WarDivider extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-labelled', this.labelled);
+    this.syncScope('data-war-theme', this.theme, THEMES);
+    this.syncScope('data-war-density', this.density, DENSITIES);
+    this.syncState();
     if (changed.has('count') && this.count !== undefined && this.hasUpdated)
       this.live.announce(this.labelText);
     if (changed.has('drawIn')) {
@@ -604,13 +696,19 @@ export class WarDivider extends WarElement {
       ['1', '2', '3', '4', '5', '6'] as const,
       undefined,
     );
-    const inner = html`<slot name="icon"></slot
-      ><span class="text" title=${text || nothing}
+    const inner = html`<span part="icon"><slot name="icon"></slot></span
+      ><slot name="tooltip" hidden @slotchange=${this.onTooltip}></slot
+      ><span part="text" class="text" title=${this.tooltip || text || nothing}
         >${text}<slot @slotchange=${this.onSlot}></slot></span
       ><slot name="action"
         >${
           this.action
-            ? html`<button class="action" type="button" @click=${this.activate}>
+            ? html`<button
+                part="action"
+                class="action"
+                type="button"
+                @click=${this.activate}
+              >
                 ${this.action}
               </button>`
             : nothing
@@ -618,6 +716,7 @@ export class WarDivider extends WarElement {
       >`;
     const content = this.collapsible
       ? html`<button
+          part="toggle"
           class="toggle"
           type="button"
           aria-expanded=${String(this.expanded)}

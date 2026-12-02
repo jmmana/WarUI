@@ -69,3 +69,27 @@ export function cssVar<Name extends TokenName>(
 ): `var(--war-${Name})` {
   return `var(--war-${name})`;
 }
+
+/**
+ * Exports the tokens of one theme as plain CSS custom properties for design
+ * tools. `scope` is the selector (default `:root`); unknown themes throw.
+ */
+export function exportTokens(
+  theme: keyof typeof themes = 'light',
+  scope = ':root',
+): string {
+  const colors = (themes as Record<string, Record<string, string>>)[theme];
+  if (!colors) throw new RangeError(`Unknown theme: ${String(theme)}`);
+  if (!/^[\w\s.#:\[\]="'>*-]+$/.test(scope))
+    throw new TypeError(`Invalid scope selector: ${scope}`);
+  const lines = [
+    ...Object.entries(scales),
+    ...Object.entries(densities.normal),
+  ].map(([name, value]) => `  --war-${name}: ${value};`);
+  lines.push(
+    ...Object.entries(colors).map(
+      ([name, value]) => `  --war-color-${name}: ${value};`,
+    ),
+  );
+  return `${scope} {\n${lines.join('\n')}\n}\n`;
+}

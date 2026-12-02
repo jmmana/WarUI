@@ -4,7 +4,12 @@ export {
   FormAssociatedMixin,
   type FormAssociatedControl,
 } from './base/form-associated.js';
-export { devWarn, isDevMode, setDevMode } from './base/dev-warn.js';
+export {
+  WarUITestMode,
+  devWarn,
+  isDevMode,
+  setDevMode,
+} from './base/dev-warn.js';
 export { syncDecorative, type SemanticRole } from './base/decorative.js';
 export { forcedColors, printHidden, reducedMotion } from './base/styles.js';
 export { defineWarElement } from './base/registration.js';
@@ -60,8 +65,28 @@ export {
   type WarSpinnerDotMotion,
   type WarSpinnerImageMotion,
   type WarSpinnerLabelPosition,
+  type WarSpinnerEscalateDetail,
+  type WarSpinnerLifecycleDetail,
+  type WarSpinnerOutcome,
+  type WarSpinnerRetryDetail,
+  type WarSpinnerSettled,
+  type WarSpinnerStageChangeDetail,
   type WarSpinnerType,
 } from './components/spinner/war-spinner.js';
+export {
+  WarSpinnerService,
+  warSpinnerService,
+  type WarSpinnerTarget,
+} from './components/spinner/spinner-service.js';
+export {
+  clearPersisted as clearWarSpinnerPersisted,
+  type WarSpinnerEscalationStep,
+  type WarSpinnerEtaEstimator,
+  type WarSpinnerProgressSample,
+  type WarSpinnerStage,
+  type WarSpinnerTask,
+  type WarSpinnerTaskSummary,
+} from './components/spinner/spinner-control.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
@@ -75,6 +100,18 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export {
+  WarBadge,
+  contrastRatio,
+  isValidColor,
+  isValidGradient,
+  type WarBadgeRibbon,
+  type WarBadgeRibbonStyle,
+  type WarBadgeShape,
+  type WarBadgeSize,
+  type WarBadgeStatus,
+  type WarBadgeVariant,
+} from './components/badge/war-badge.js';
 export {
   WarChip,
   safeUrl,
@@ -101,3 +138,8 @@ export {
   type WarDividerPattern,
   type WarDividerSpacing,
 } from './components/divider/war-divider.js';
+export {
+  WarEmptyState,
+  type WarEmptyStateActionDetail,
+  type WarEmptyStateType,
+} from './components/empty-state/war-empty-state.js';
