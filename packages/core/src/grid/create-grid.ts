@@ -1237,7 +1237,8 @@ export function createGrid<TRow extends object>(
       active();
       if (
         options.format !== 'json' &&
-        options.sanitizeFormulas === false &&
+        (options.sanitizeFormulas === false ||
+          options.formulaGuard === 'off') &&
         !warnedAboutUnsafeExport
       ) {
         warnedAboutUnsafeExport = true;

@@ -98,6 +98,8 @@ export type {
 } from './grid/csv-export.js';
 export type {
   GridFormulaEscapeStrategy,
+  GridFormulaGuardMode,
+  GridGuardedCell,
   GridFormulaOptions,
 } from './grid/spreadsheet-formulas.js';
 

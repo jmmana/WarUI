@@ -169,6 +169,7 @@ export function createCsvExport<TRow extends object>(
                 options.valueMode ?? 'raw',
               ),
               options,
+              { row, columnId: column.id, format: 'csv' },
             ),
           );
         } catch (error) {

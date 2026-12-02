@@ -945,12 +945,22 @@ export interface RendererAdapter {
 /** Writes the default grid cell as literal, direction-isolated text. */
 export declare function renderGridCellText(element: HTMLElement, value: unknown): void;",
   "spreadsheet-formulas.d.ts": "export type GridFormulaEscapeStrategy = 'prefixQuote' | 'prefixSpace' | 'strip';
+export type GridFormulaGuardMode = 'prefix' | 'typed-text' | 'off';
+export interface GridGuardedCell {
+    readonly row: object;
+    readonly columnId: string;
+    readonly value: string;
+    readonly format: 'csv' | 'xlsx';
+}
 export interface GridFormulaOptions {
+    readonly formulaGuard?: GridFormulaGuardMode;
+    readonly allowFormulaColumns?: readonly string[];
+    readonly onExportCellGuarded?: (event: GridGuardedCell) => void;
     readonly sanitizeFormulas?: boolean;
     readonly formulaTriggerChars?: string;
     readonly formulaEscapeStrategy?: GridFormulaEscapeStrategy;
 }
-export declare function protectSpreadsheetValue(value: unknown, options: GridFormulaOptions): unknown;",
+export declare function protectSpreadsheetValue(value: unknown, options: GridFormulaOptions, context?: Omit<GridGuardedCell, 'value'>, format?: 'csv' | 'xlsx'): unknown;",
   "state.d.ts": "import type { GridGroupExpansion } from './grouping.js';
 import type { ColumnDef } from './create-grid.js';
 import type { GridPipeline } from './pipeline.js';
