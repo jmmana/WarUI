@@ -58,6 +58,29 @@ test.each<WarButtonSize>(['sm', 'md', 'lg'])(
   },
 );
 
+test('invalid size falls back to md and invalid tone or appearance are dropped', async () => {
+  const button = addButton();
+  button.setAttribute('size', 'xl');
+  button.setAttribute('tone', 'PRIMARY');
+  button.setAttribute('appearance', 'glass');
+  await button.updateComplete;
+  expect(button.size).toBe('md');
+  expect(button.getAttribute('size')).toBe('md');
+  expect(button.tone).toBeUndefined();
+  expect(button.hasAttribute('tone')).toBe(false);
+  expect(button.appearance).toBeUndefined();
+  expect(button.hasAttribute('appearance')).toBe(false);
+});
+
+test('valid tone and appearance are reflected for the tone styles', async () => {
+  const button = addButton();
+  button.tone = 'success';
+  button.appearance = 'soft';
+  await button.updateComplete;
+  expect(button.getAttribute('tone')).toBe('success');
+  expect(button.getAttribute('appearance')).toBe('soft');
+});
+
 test('icon-only presentation uses its explicit name and warns when it is missing in development', async () => {
   WarButton.development = true;
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

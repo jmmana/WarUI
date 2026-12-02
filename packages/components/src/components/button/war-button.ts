@@ -8,16 +8,29 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import {
+  WAR_APPEARANCES,
+  WAR_TONES,
+  enumOr,
+  toneStyles,
+  type WarAppearance,
+  type WarSize,
+  type WarTone,
+} from '../../base/variants.js';
+
+const BUTTON_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 
 export type WarButtonVariant = WarButton['variant'];
-export type WarButtonSize = WarButton['size'];
+export type WarButtonSize = (typeof BUTTON_SIZES)[number];
 export type WarButtonType = WarButton['type'];
 
 /**
  * Themed native button or link.
  * @tag war-button
  * @attr {WarButtonVariant} variant - Visual emphasis.
- * @attr {WarButtonSize} size - Size of the control.
+ * @attr {WarButtonSize} size - Size of the control (`sm | md | lg`, subset of the shared size scale; invalid values fall back to `md`).
+ * @attr {WarTone} tone - Semantic colour role; overrides the colour of the variant. Invalid values are ignored.
+ * @attr {WarAppearance} appearance - Fill treatment: `filled | outlined | soft`. Invalid values are ignored.
  * @attr {boolean} full-width - Fill the available inline space.
  * @attr {boolean} icon-only - Display the default slot as an icon.
  * @attr {string} label - Explicit accessible name.
@@ -51,6 +64,8 @@ export class WarButton extends WarElement {
   static override properties = {
     variant: { reflect: true },
     size: { reflect: true },
+    tone: { reflect: true },
+    appearance: { reflect: true },
     fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
     iconOnly: { type: Boolean, attribute: 'icon-only', reflect: true },
     loading: { type: Boolean, reflect: true },
@@ -139,6 +154,7 @@ export class WarButton extends WarElement {
       :host([variant='link']) [part='base'] {
         text-decoration: underline;
       }
+      ${toneStyles('button')}
       [part='base'][aria-disabled='true'] {
         background-color: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
@@ -164,7 +180,9 @@ export class WarButton extends WarElement {
   ];
 
   declare variant: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
-  declare size: 'sm' | 'md' | 'lg';
+  declare size: WarButtonSize;
+  declare tone: WarTone | undefined;
+  declare appearance: WarAppearance | undefined;
   declare fullWidth: boolean;
   declare iconOnly: boolean;
   declare label: string;
@@ -215,6 +233,16 @@ export class WarButton extends WarElement {
 
   override click(): void {
     this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('size')) this.size = enumOr(this.size, BUTTON_SIZES, 'md');
+    if (changed.has('tone') && this.tone !== undefined) {
+      this.tone = enumOr(this.tone, WAR_TONES, undefined);
+    }
+    if (changed.has('appearance') && this.appearance !== undefined) {
+      this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    }
   }
 
   protected override updated(changed: PropertyValues<this>): void {
