@@ -1956,6 +1956,7 @@ every name starts with `--war-`.
 `getComputedTokens(host)` returns a map of each grid token name to its resolved
 value (an empty string when unset). Focus uses a 2px outline with the focus-ring
 color.
+
 ## Accessible name, description and caption (GRID-A23-F02)
 
 `createGridNaming(root, { ariaLabel, ariaLabelledBy, ariaDescribedBy, caption,
@@ -2020,3 +2021,20 @@ contains the row that was first on screen. Without it the grid returns to page
 1. `getPager()` adds `pageSizeOptions`, `pageSizeSelectorVisible` and
    `pageSizeLabel`. Render a native select labelled "Rows per page" and announce
    `getPageSizeAnnouncement()` in a polite live region.
+
+## Runtime theme switching (GRID-A25-F02)
+
+`createThemeSwitch(host, { theme, onThemeChange })` switches between the
+`light` and `dark` themes. A switch only changes the `data-war-theme`
+attribute, so token values change while row DOM nodes, scroll, selection and
+open editors stay untouched. `setTheme('dark')` sets the explicit theme and
+`setTheme(undefined)` clears it.
+
+Precedence: the explicit option or `setTheme` value wins, then the nearest
+ancestor `data-war-theme`, then `light`. Ancestor attribute changes are
+observed, so every descendant grid follows. `getTheme()` and `getSource()`
+report the effective theme and its origin. `themechange` fires once per
+effective change with `{ previous, next }`, through `onThemeChange` and as a
+DOM event on the host. `gridThemePaletteCss()` defines the token values per
+`[data-war-theme]` scope, and both palettes meet WCAG AA contrast (a unit test
+checks the pairs). Skip theme transitions under `prefers-reduced-motion`.
