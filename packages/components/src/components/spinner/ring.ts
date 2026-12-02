@@ -14,6 +14,7 @@ export const ringStyles = css`
     inline-size: var(--war-spinner-size);
     block-size: var(--war-spinner-size);
     aspect-ratio: 1;
+    flex: none;
     overflow: visible;
     fill: none;
     stroke-width: 8;
