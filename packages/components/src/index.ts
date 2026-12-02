@@ -126,6 +126,23 @@ export {
 } from './components/chip/war-chip-group.js';
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
 export {
+  WarAvatar,
+  type WarAvatarErrorDetail,
+  type WarAvatarErrorReason,
+  type WarAvatarFallbackKind,
+  type WarAvatarPlaceholder,
+  type WarAvatarState,
+} from './components/avatar/war-avatar.js';
+export {
+  colorFromName,
+  getInitials,
+  parseFocalPoint,
+  type AvatarColor,
+  type WarAvatarCrossOrigin,
+  type WarAvatarReferrerPolicy,
+  type WarAvatarResolver,
+} from './components/avatar/avatar-helpers.js';
+export {
   WarDivider,
   parseLength,
   parseThickness,
