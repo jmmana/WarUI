@@ -24,3 +24,18 @@ optional accessible loading message in the `loading` slot.
 COLL-A01-F08 is pending an API decision. The issue requires both the Boolean
 property `open` and a method `open()`, which cannot coexist under the same name
 in JavaScript. Use `toggle(true)` or `toggle(false)` in the meantime.
+
+## A02 · Header and trigger (#2531)
+
+Set `header` and optional `subtitle` for localized labels. `heading-level`
+sets the semantic outline and `label` can override the trigger name.
+`icon-position` follows the reading direction. Customize state icons via
+`openIcon`, `closeIcon`, `loadingIcon` and their corresponding named slots.
+Use `trigger-area="icon"` to restrict pointer activation while keeping the
+native trigger keyboard accessible.
+
+The `header` slot accepts supplementary markup and `actions` holds independent
+buttons. Open panels stay visible when `disabled`. Set `disabled-reason`,
+`status` and `progress` for textual context. Use `sticky-header` and
+`sticky-offset` inside a scroller. Set `tooltip`, `tooltip-delay` and
+`hint` for supporting details with focus and Escape behaviour.
