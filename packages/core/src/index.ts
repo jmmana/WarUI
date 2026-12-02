@@ -771,6 +771,9 @@ export {
   type Pagination,
   type PaginationOptions,
   type PaginationPosition,
+  type PaginationSource,
+  type PaginationState,
+  type PaginationStateChange,
 } from './grid/pagination.js';
 export {
   createGridLocale,

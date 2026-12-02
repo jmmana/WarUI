@@ -1962,6 +1962,7 @@ the state. `onPageChange({ pageIndex, pageSize, pageCount })` fires on changes.
 pager as a `nav` named "Pagination" with buttons labelled "First page",
 "Previous page", "Next page" and "Last page", and use `aria-disabled` for
 unavailable buttons.
+
 ## ARIA grid role structure (GRID-A23-F01)
 
 `createAccessibleGrid(api, { label, accessibilityPattern, rowHeaderField,
@@ -1975,6 +1976,19 @@ builds the DOM and validates it, and `validate(root)` returns `{ valid, errors }
 through `a11yStructureValidated`. The header row is always rendered, also with
 zero rows. With `headerVisible: false` it is visually hidden but stays
 accessible.
+
+## Programmatic pagination API (GRID-A19-F05)
+
+The `createPagination` controller exposes `getState()`, `goToPage(n)`,
+`next()`, `previous()` and `setPageSize(n)`. Page indexes are zero-based.
+`getState()` returns a frozen `{ enabled, pageIndex, pageSize, totalRows,
+totalPages }`. `goToPage` clamps out-of-range values. Pass `'ui'` as the
+second argument of `goToPage` or `setPageSize` from built-in pager controls
+(default `'api'`). `onPaginationStateChange({ previous, next, source })`
+fires once per actual change, after the state commit, and never for calls
+that leave the state unchanged. Calls work before readiness and while
+pagination is disabled. Announce changes from `getPager().pageLabel` the
+same way for both sources.
 
 ## Page size selector (GRID-A19-F02)
 

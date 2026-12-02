@@ -26,12 +26,32 @@ export interface PaginationOptions {
   readonly preserveAnchorRow?: boolean;
   readonly onPageSizeChange?: (event: PageSizeChanged) => void;
   readonly onWarning?: (message: string) => void;
+  /** Fires once per state change with the previous state, the next state and the source. */
+  readonly onPaginationStateChange?: (event: PaginationStateChange) => void;
 }
 
 export interface PageSizeChanged {
   readonly previousSize: number;
   readonly pageSize: number;
   readonly pageIndex: number;
+}
+
+/** Origin of a pagination change. */
+export type PaginationSource = 'api' | 'ui';
+
+/** Immutable snapshot of the pagination state. `pageIndex` is zero-based. */
+export interface PaginationState {
+  readonly enabled: boolean;
+  readonly pageIndex: number;
+  readonly pageSize: number;
+  readonly totalRows: number;
+  readonly totalPages: number;
+}
+
+export interface PaginationStateChange {
+  readonly previous: PaginationState;
+  readonly next: PaginationState;
+  readonly source: PaginationSource;
 }
 
 export interface PagerState {
@@ -57,7 +77,7 @@ export interface Pagination {
   setPagination(enabled: boolean): void;
   getPageSize(): number;
   /** Changes the size. With anchor preservation the page containing the first visible row is shown. */
-  setPageSize(size: number): void;
+  setPageSize(size: number, source?: PaginationSource): void;
   getPageSizeOptions(): readonly number[];
   setPageSizeOptions(options: readonly number[]): void;
   isPageSizeSelectorVisible(): boolean;
@@ -76,6 +96,10 @@ export interface Pagination {
   next(): void;
   last(): void;
   getPager(): PagerState;
+  /** Frozen snapshot: zero-based pageIndex, pageSize, totalRows and totalPages. */
+  getState(): PaginationState;
+  /** Goes to a zero-based page index. Out-of-range values are clamped. */
+  goToPage(pageIndex: number, source?: PaginationSource): void;
   dispose(): void;
 }
 
@@ -119,6 +143,7 @@ export function createPagination<TRow extends object>(
   let selector = options.paginationPageSizeSelector !== false;
   let preserve = options.preserveAnchorRow !== false;
   let announcement = '';
+  let origin: PaginationSource = 'api';
   const warn = (message: string) => {
     if (options.onWarning) options.onWarning(message);
     else console.warn(message);
@@ -155,7 +180,7 @@ export function createPagination<TRow extends object>(
   const clamp = (i: number) =>
     Math.min(Math.max(i, 0), Math.max(0, count() - 1));
 
-  const sync = (): void => {
+  const syncCore = (): void => {
     if (disposed || api.isDisposed()) return;
     index = clamp(index);
     const current = api.getState().query.pipeline;
@@ -189,6 +214,34 @@ export function createPagination<TRow extends object>(
     }
   };
 
+  const stateOf = (): PaginationState =>
+    Object.freeze({
+      enabled,
+      pageIndex: clamp(index),
+      pageSize: size,
+      totalRows: api.getRowCount(),
+      totalPages: count(),
+    });
+  let lastState: PaginationState | undefined;
+  const emitState = (): void => {
+    if (disposed || api.isDisposed()) return;
+    const next = stateOf();
+    const previous = lastState;
+    const source = origin;
+    origin = 'api';
+    lastState = next;
+    if (!previous || JSON.stringify(previous) === JSON.stringify(next)) return;
+    try {
+      options.onPaginationStateChange?.({ previous, next, source });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+  const sync = (): void => {
+    syncCore();
+    emitState();
+  };
+  lastState = stateOf();
   const off = api.subscribe((s) => s.version, sync);
   const ctl: Pagination = {
     isPaginationEnabled: () => enabled,
@@ -197,9 +250,10 @@ export function createPagination<TRow extends object>(
       sync();
     },
     getPageSize: () => size,
-    setPageSize(v) {
+    setPageSize(v, source = 'api') {
       checkSize(v);
       if (v === size) return;
+      origin = source;
       const previousSize = size;
       const anchor = clamp(index) * previousSize;
       size = v;
@@ -241,6 +295,14 @@ export function createPagination<TRow extends object>(
       sync();
     },
     getPageCount: () => count(),
+    getState: () => stateOf(),
+    goToPage(n, source = 'api') {
+      if (typeof n !== 'number' || Number.isNaN(n))
+        throw new GridConfigError('pageIndex', 'expected a number');
+      index = clamp(Math.trunc(n));
+      origin = source;
+      sync();
+    },
     first: () => ctl.setPageIndex(0),
     previous: () => ctl.setPageIndex(Math.max(0, ctl.getPageIndex() - 1)),
     next: () => ctl.setPageIndex(ctl.getPageIndex() + 1),
