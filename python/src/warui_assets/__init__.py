@@ -1,0 +1,1 @@
+"""Packaged WarUI CSS resources."""
