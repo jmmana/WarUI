@@ -60,8 +60,28 @@ export {
   type WarSpinnerDotMotion,
   type WarSpinnerImageMotion,
   type WarSpinnerLabelPosition,
+  type WarSpinnerEscalateDetail,
+  type WarSpinnerLifecycleDetail,
+  type WarSpinnerOutcome,
+  type WarSpinnerRetryDetail,
+  type WarSpinnerSettled,
+  type WarSpinnerStageChangeDetail,
   type WarSpinnerType,
 } from './components/spinner/war-spinner.js';
+export {
+  WarSpinnerService,
+  warSpinnerService,
+  type WarSpinnerTarget,
+} from './components/spinner/spinner-service.js';
+export {
+  clearPersisted as clearWarSpinnerPersisted,
+  type WarSpinnerEscalationStep,
+  type WarSpinnerEtaEstimator,
+  type WarSpinnerProgressSample,
+  type WarSpinnerStage,
+  type WarSpinnerTask,
+  type WarSpinnerTaskSummary,
+} from './components/spinner/spinner-control.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';

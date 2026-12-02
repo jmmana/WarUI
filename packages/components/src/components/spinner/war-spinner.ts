@@ -27,6 +27,27 @@ import {
   type SpinnerContext,
 } from './spinner-shared.js';
 import { renderText, resolveFrames, textStyles } from './text.js';
+import {
+  DEFAULT_ESCALATION_STEPS,
+  clearPersisted,
+  defaultEtaEstimator,
+  formatEta,
+  normalizeStages,
+  normalizeSteps,
+  pushSample,
+  readPersisted,
+  stageText,
+  summarizeTasks,
+  taskSummaryText,
+  writePersisted,
+  type WarSpinnerEscalationStep,
+  type WarSpinnerEtaEstimator,
+  type WarSpinnerProgressSample,
+  type WarSpinnerStage,
+  type WarSpinnerTask,
+  type WarSpinnerTaskSummary,
+} from './spinner-control.js';
+import { warSpinnerService } from './spinner-service.js';
 
 const TYPES = ['ring', 'dots', 'bars', 'pulse', 'orbit', 'text'] as const;
 const DOT_MOTIONS = ['bounce', 'pulse', 'orbit'] as const;
@@ -61,6 +82,9 @@ const VERTICAL_ALIGNS = [
   'bottom',
 ] as const;
 const ALIGNS = ['center', 'start', 'end', 'top', 'bottom'] as const;
+const OUTCOMES = ['success', 'error'] as const;
+const DEFAULT_OUTCOME_MS = 1500;
+const DEFAULT_SLOW_AFTER_MS = 5000;
 const DEFAULT_TRANSITION_MS = 300;
 const DEFAULT_DURATION_MS = 1000;
 const STEP_COUNT = 12;
@@ -82,6 +106,41 @@ export type WarSpinnerStrokeCap = (typeof STROKE_CAPS)[number];
 export type WarSpinnerEasing = (typeof EASINGS)[number];
 export type WarSpinnerVerticalAlign = (typeof VERTICAL_ALIGNS)[number];
 export type WarSpinnerAlign = (typeof ALIGNS)[number];
+export type WarSpinnerOutcome = (typeof OUTCOMES)[number];
+
+/** Result of the last promise given to `trackPromise()`. */
+export type WarSpinnerSettled<T = unknown> =
+  | { status: 'fulfilled'; value: T }
+  | { status: 'rejected'; reason: unknown };
+
+/** Detail of `war-show`, `war-hide` and `war-timeout`. */
+export interface WarSpinnerLifecycleDetail {
+  /** Why it changed: `mount`, `property`, `api`, `service`, `track`, `outcome`, `dismiss`, `settled`, `tasks`, `timeout` or a custom reason. */
+  reason: string;
+  /** Milliseconds the spinner has been visible (0 when it shows). */
+  elapsed: number;
+}
+
+export interface WarSpinnerEscalateDetail {
+  step: WarSpinnerEscalationStep;
+  index: number;
+  elapsed: number;
+  message: string | undefined;
+}
+
+export interface WarSpinnerStageChangeDetail {
+  stage: string;
+  index: number;
+  previous: string | undefined;
+  total: number;
+  /** Names of stages passed over when moving forward by more than one. */
+  skipped: string[];
+}
+
+export interface WarSpinnerRetryDetail {
+  attempt: number;
+  maxRetries: number;
+}
 
 /**
  * Busy indicator and progress ring with several swappable animation types.
@@ -133,6 +192,35 @@ export type WarSpinnerAlign = (typeof ALIGNS)[number];
  * @attr {boolean} reveal-progress - Reveals the image from the bottom in proportion to `value`.
  * @attr {number} frame-interval - Milliseconds per text frame, 16 to 5000 (default 80).
  * @attr {string} frames - Text frames: a set name (`braille | line | arc | bounce`) or a `|` separated list. Also accepts an array property.
+ * @attr {boolean} active - Visible and busy (default true); `active="false"` hides the spinner and clears the busy state. `show()` and `hide()` mirror it.
+ * @attr {string} name - Registers the spinner with `warSpinnerService` under this name.
+ * @attr {number} timeout - Milliseconds of visibility after which `war-timeout` fires once (0 disables).
+ * @attr {boolean} paused - Freezes the motion in place while the spinner stays visible; the label says it is paused.
+ * @attr {string} paused-text - Text added to the label while paused (default `paused`).
+ * @attr {string} outcome - `success | error` shows a check or a cross; `showOutcome()` also hides the spinner after `outcome-duration`.
+ * @attr {number} outcome-duration - Milliseconds the outcome stays (default 1500, 0 keeps it until dismissed).
+ * @attr {boolean} track-outcome - `trackPromise()` ends with a success or error outcome instead of hiding.
+ * @attr {string} success-message - Text of the success outcome (default `Done`).
+ * @attr {string} error-message - Text of the error outcome (default `Failed`).
+ * @attr {boolean} escalation - Changes the message after the `escalationSteps` thresholds (default steps at 10 s and 30 s).
+ * @attr {boolean} retryable - Offers a retry button after an error outcome.
+ * @attr {number} max-retries - Maximum retries; no limit when absent.
+ * @attr {string} retry-label - Text of the retry button (default `Retry`).
+ * @attr {string} current-stage - Name of the current stage in `stages`.
+ * @attr {string} eta-format - Shows the estimated time left with this template (`{time}`, `{seconds}`), for example `about {time} left`.
+ * @attr {number} slow-after - Milliseconds after which a running task counts as slow (default 5000).
+ * @attr {boolean} persist - Stores the active state under `persist-key` so another spinner with the same key continues it.
+ * @attr {string} persist-key - Key of the stored state.
+ * @fires war-show - The spinner became visible; detail `{ reason, elapsed }`.
+ * @fires war-hide - The spinner was hidden; detail `{ reason, elapsed }` with the time it was visible.
+ * @fires war-timeout - Visible longer than `timeout`; detail `{ reason, elapsed }`.
+ * @fires war-modechange - `determinate` changed; detail `{ determinate }`.
+ * @fires war-settle - A tracked promise settled; detail `{ result, pending }`.
+ * @fires war-escalate - An escalation step was reached; detail `{ step, index, elapsed, message }`.
+ * @fires war-stagechange - `currentStage` moved to a known stage; detail `{ stage, index, previous, total, skipped }`.
+ * @fires war-retry - Retry was requested (cancelable); detail `{ attempt, maxRetries }`.
+ * @fires war-taskchange - A task was added, finished or became slow; detail is the task summary.
+ * @fires war-restore - State was restored from `persist-key`; detail `{ active, elapsed }`.
  * @slot artwork - Custom element or SVG used as the moving part.
  * @csspart base - Wrapper around the drawing and the label.
  * @csspart value - Progress label.
@@ -197,6 +285,33 @@ export class WarSpinner extends WarElement {
     revealProgress: { type: Boolean, attribute: 'reveal-progress' },
     frameInterval: { type: Number, attribute: 'frame-interval' },
     frames: {},
+    active: { reflect: true, converter: attributeUnlessFalse },
+    name: { reflect: true },
+    timeout: { type: Number },
+    paused: { type: Boolean, reflect: true },
+    pausedText: { attribute: 'paused-text' },
+    outcome: { reflect: true },
+    outcomeDuration: { type: Number, attribute: 'outcome-duration' },
+    trackOutcome: { type: Boolean, attribute: 'track-outcome' },
+    successMessage: { attribute: 'success-message' },
+    errorMessage: { attribute: 'error-message' },
+    escalation: { type: Boolean },
+    escalationSteps: { attribute: false },
+    retryable: { type: Boolean },
+    maxRetries: { type: Number, attribute: 'max-retries' },
+    retryLabel: { attribute: 'retry-label' },
+    stages: { attribute: false },
+    currentStage: { attribute: 'current-stage' },
+    etaFormat: { attribute: 'eta-format' },
+    etaEstimator: { attribute: false },
+    slowAfter: { type: Number, attribute: 'slow-after' },
+    persist: { type: Boolean },
+    persistKey: { attribute: 'persist-key' },
+    outcomeStamp: { state: true },
+    outcomeMessage: { state: true },
+    escalationIndex: { state: true },
+    restored: { state: true },
+    revision: { state: true },
     frame: { state: true },
     imageFailed: { state: true },
     artworkVersion: { state: true },
@@ -437,6 +552,48 @@ export class WarSpinner extends WarElement {
           transform: rotate(1turn);
         }
       }
+      :host([outcome='success']) {
+        --war-spinner-variant-color: var(--war-color-success);
+      }
+      :host([outcome='error']) {
+        --war-spinner-variant-color: var(--war-color-danger);
+      }
+      .mark {
+        inline-size: var(--war-spinner-size);
+        block-size: var(--war-spinner-size);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .message {
+        font-size: var(--war-spinner-label-size, var(--war-font-size-sm));
+        color: var(--war-color-on-surface);
+        overflow-wrap: anywhere;
+      }
+      .message:empty {
+        display: none;
+      }
+      .eta {
+        font-size: var(--war-font-size-xs, 0.75rem);
+        font-variant-numeric: tabular-nums;
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+      }
+      .retry {
+        font: inherit;
+        font-size: var(--war-font-size-sm);
+        padding-block: var(--war-space-xs);
+        padding-inline: var(--war-space-sm);
+        color: var(--war-color-on-surface);
+        background: var(--war-color-surface);
+        border: var(--war-border-width) solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-md);
+        cursor: pointer;
+      }
+      :host([active='false']) {
+        display: none !important;
+      }
       @media (forced-colors: active) {
         :host {
           color: CanvasText;
@@ -502,9 +659,51 @@ export class WarSpinner extends WarElement {
   declare revealProgress: boolean;
   declare frameInterval: number;
   declare frames: string | readonly string[] | undefined;
+  declare active: boolean;
+  declare name: string;
+  declare timeout: number | undefined;
+  declare paused: boolean;
+  declare pausedText: string;
+  declare outcome: string | undefined;
+  declare outcomeDuration: number | undefined;
+  declare trackOutcome: boolean;
+  declare successMessage: string;
+  declare errorMessage: string;
+  declare escalation: boolean;
+  declare escalationSteps: readonly WarSpinnerEscalationStep[] | undefined;
+  declare retryable: boolean;
+  declare maxRetries: number | undefined;
+  declare retryLabel: string;
+  declare stages: readonly WarSpinnerStage[] | undefined;
+  declare currentStage: string | undefined;
+  declare etaFormat: string | undefined;
+  declare etaEstimator: WarSpinnerEtaEstimator | undefined;
+  declare slowAfter: number | undefined;
+  declare persist: boolean;
+  declare persistKey: string | undefined;
+  declare private outcomeStamp: number;
+  declare private outcomeMessage: string | undefined;
+  declare private escalationIndex: number;
+  declare private restored: boolean;
+  declare private revision: number;
   declare private frame: number;
   declare private imageFailed: boolean;
   declare private artworkVersion: number;
+  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private reported: boolean | undefined;
+  private nextReason: string | undefined;
+  private activeSince: number | undefined;
+  private reportedMode: boolean | undefined;
+  private reportedStage: string | undefined;
+  private pendingPromises = 0;
+  private lastSettled: WarSpinnerSettled | undefined;
+  private attempts = 0;
+  private retrying = false;
+  private samples: WarSpinnerProgressSample[] = [];
+  private readonly taskMap = new Map<string, WarSpinnerTask>();
+  private unregister: (() => void) | undefined;
+  private registeredName: string | undefined;
+  private persistedKey: string | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
   private settleFrom: number | undefined;
   private readonly hostVars = new Set<string>();
@@ -550,6 +749,21 @@ export class WarSpinner extends WarElement {
     this.frame = 0;
     this.imageFailed = false;
     this.artworkVersion = 0;
+    this.active = true;
+    this.name = '';
+    this.paused = false;
+    this.pausedText = 'paused';
+    this.trackOutcome = false;
+    this.successMessage = 'Done';
+    this.errorMessage = 'Failed';
+    this.escalation = false;
+    this.retryable = false;
+    this.retryLabel = 'Retry';
+    this.persist = false;
+    this.outcomeStamp = 0;
+    this.escalationIndex = -1;
+    this.restored = false;
+    this.revision = 0;
   }
 
   /** Slotted artwork element, if any. */
@@ -617,15 +831,519 @@ export class WarSpinner extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (this.hasUpdated) this.syncTimer();
+    this.syncService();
+    if (this.hasUpdated) {
+      this.syncTimer();
+      this.syncSchedule();
+      this.armOutcome();
+      this.armTaskTimers();
+    }
   }
 
   override disconnectedCallback(): void {
     this.stopTimer();
+    this.clearTimers();
+    this.unregister?.();
+    this.unregister = undefined;
+    this.registeredName = undefined;
     super.disconnectedCallback();
   }
 
+  /** True while the animation runs: visible, spinning and not paused. */
+  get running(): boolean {
+    return this.active && this.spinning && !this.paused;
+  }
+
+  /** Shows the spinner; resolves once the change is rendered and its event has fired. */
+  show(reason = 'api'): Promise<void> {
+    if (!this.active) {
+      this.nextReason = reason;
+      this.active = true;
+    }
+    return this.updateComplete.then(() => undefined);
+  }
+
+  /** Hides the spinner and clears any outcome; resolves once the change is rendered. */
+  hide(reason = 'api'): Promise<void> {
+    this.clearOutcomeState();
+    if (this.active) {
+      this.nextReason = reason;
+      this.active = false;
+    }
+    return this.updateComplete.then(() => undefined);
+  }
+
+  /** Freezes the animation in place. */
+  pause(): void {
+    this.paused = true;
+  }
+
+  /** Continues the animation from where it stopped. */
+  resume(): void {
+    this.paused = false;
+  }
+
+  /** Result of the last tracked promise. */
+  get settled(): WarSpinnerSettled | undefined {
+    return this.lastSettled;
+  }
+
+  /** Number of tracked promises still pending. */
+  get pending(): number {
+    return this.pendingPromises;
+  }
+
+  /**
+   * Shows the spinner until the promise settles; the promise is returned unchanged,
+   * so a rejection still reaches the caller. Several promises keep it visible until all settle.
+   * Named `trackPromise` because `track` is the ring track attribute.
+   */
+  trackPromise<T>(promise: PromiseLike<T>): Promise<T> {
+    this.pendingPromises += 1;
+    this.clearOutcomeState();
+    if (!this.active) {
+      this.nextReason = 'track';
+      this.active = true;
+    }
+    const wrapped = Promise.resolve(promise);
+    wrapped.then(
+      (value) => this.finishTracked({ status: 'fulfilled', value }),
+      (reason: unknown) => this.finishTracked({ status: 'rejected', reason }),
+    );
+    return wrapped;
+  }
+
+  private batchFailed = false;
+
+  private finishTracked(result: WarSpinnerSettled): void {
+    this.pendingPromises = Math.max(0, this.pendingPromises - 1);
+    this.lastSettled = result;
+    if (result.status === 'rejected') this.batchFailed = true;
+    this.revision += 1;
+    this.emit('settle', { result, pending: this.pendingPromises });
+    if (this.pendingPromises > 0) return;
+    const failed = this.batchFailed;
+    this.batchFailed = false;
+    if (this.trackOutcome)
+      void this.showOutcome(failed ? 'error' : 'success');
+    else void this.hide('settled');
+  }
+
+  /** Morphs the spinner into a check or a cross with an optional message, then hides it after `outcomeDuration`. */
+  showOutcome(outcome: WarSpinnerOutcome, message?: string): Promise<void> {
+    const kind = enumOr(outcome, OUTCOMES, undefined);
+    if (kind === undefined) return this.updateComplete.then(() => undefined);
+    this.outcomeMessage = message;
+    this.outcome = kind;
+    this.outcomeStamp += 1;
+    if (kind === 'success') this.attempts = 0;
+    if (!this.active) {
+      this.nextReason = 'outcome';
+      this.active = true;
+    }
+    return this.updateComplete.then(() => undefined);
+  }
+
+  /** Ends the outcome early and hides the spinner. */
+  dismissOutcome(): Promise<void> {
+    return this.hide('dismiss');
+  }
+
+  private clearOutcomeState(): void {
+    this.clearTimer('outcome');
+    if (this.outcome) this.outcome = undefined;
+    if (this.outcomeMessage !== undefined) this.outcomeMessage = undefined;
+  }
+
+  private get resolvedOutcome(): WarSpinnerOutcome | undefined {
+    return enumOr(this.outcome, OUTCOMES, undefined);
+  }
+
+  private armOutcome(): void {
+    this.clearTimer('outcome');
+    if (!this.resolvedOutcome || !this.isConnected || this.retryAvailable) return;
+    const duration = clamp(this.outcomeDuration, 0, 600000, DEFAULT_OUTCOME_MS);
+    if (duration > 0)
+      this.setTimer('outcome', duration, () => void this.hide('outcome'));
+  }
+
+  private get retryLimit(): number {
+    return typeof this.maxRetries === 'number' &&
+      Number.isFinite(this.maxRetries) &&
+      this.maxRetries >= 0
+      ? Math.floor(this.maxRetries)
+      : Number.POSITIVE_INFINITY;
+  }
+
+  /** Retries used since the last success. */
+  get retryCount(): number {
+    return this.attempts;
+  }
+
+  /** True while the error outcome offers a retry. */
+  get retryAvailable(): boolean {
+    return (
+      this.retryable &&
+      this.resolvedOutcome === 'error' &&
+      this.attempts < this.retryLimit
+    );
+  }
+
+  /** Requests another run: raises the cancelable `war-retry` event, then restarts the spinner. Returns false when not allowed or cancelled. */
+  retry(): boolean {
+    if (this.retrying || !this.retryAvailable) return false;
+    this.retrying = true;
+    try {
+      const attempt = this.attempts + 1;
+      const proceed = this.emit(
+        'retry',
+        { attempt, maxRetries: this.retryLimit },
+        { cancelable: true },
+      );
+      if (!proceed) return false;
+      this.attempts = attempt;
+      this.clearOutcomeState();
+      this.activeSince = Date.now();
+      this.resetEscalation();
+      this.active = true;
+      this.revision += 1;
+      this.syncSchedule();
+      return true;
+    } finally {
+      this.retrying = false;
+    }
+  }
+
+  /** Snapshot of the tracked tasks. */
+  get tasks(): readonly WarSpinnerTask[] {
+    const now = Date.now();
+    const after = clamp(this.slowAfter, 0, 3600000, DEFAULT_SLOW_AFTER_MS);
+    return [...this.taskMap.values()].map((task) => ({
+      ...task,
+      slow: task.state === 'running' && now - task.startedAt >= after,
+    }));
+  }
+
+  /** Combined progress, counts and the names of failed and slow tasks. */
+  get taskSummary(): WarSpinnerTaskSummary {
+    return summarizeTasks(this.tasks);
+  }
+
+  /** Starts tracking a task and shows the spinner; returns false for an empty or duplicate name. */
+  addTask(name: string): boolean {
+    if (typeof name !== 'string' || name === '') return false;
+    const all = [...this.taskMap.values()];
+    if (all.length > 0 && all.every((task) => task.state !== 'running')) {
+      this.clearTaskTimers();
+      this.taskMap.clear();
+    }
+    if (this.taskMap.has(name)) return false;
+    this.taskMap.set(name, {
+      name,
+      state: 'running',
+      startedAt: Date.now(),
+      slow: false,
+    });
+    this.armTaskTimer(name);
+    this.clearOutcomeState();
+    if (!this.active) {
+      this.nextReason = 'tasks';
+      this.active = true;
+    }
+    this.tasksChanged();
+    return true;
+  }
+
+  /** Marks a running task as done; returns false for an unknown or finished task. */
+  completeTask(name: string, result?: unknown): boolean {
+    return this.finishTask(name, 'done', result);
+  }
+
+  /** Marks a running task as failed; its name is listed in the summary. */
+  failTask(name: string, reason?: unknown): boolean {
+    return this.finishTask(name, 'failed', reason);
+  }
+
+  private finishTask(
+    name: string,
+    state: 'done' | 'failed',
+    result: unknown,
+  ): boolean {
+    const task = this.taskMap.get(name);
+    if (!task || task.state !== 'running') return false;
+    task.state = state;
+    task.endedAt = Date.now();
+    task.result = result;
+    this.clearTimer(`task:${name}`);
+    this.tasksChanged();
+    const summary = this.taskSummary;
+    if (summary.running === 0) {
+      if (summary.failed.length > 0)
+        void this.showOutcome(
+          'error',
+          `${this.errorMessage}: ${summary.failed.join(', ')}`,
+        );
+      else void this.hide('tasks');
+    }
+    return true;
+  }
+
+  private armTaskTimer(name: string): void {
+    const task = this.taskMap.get(name);
+    if (!task || task.state !== 'running' || !this.isConnected) return;
+    const after = clamp(this.slowAfter, 0, 3600000, DEFAULT_SLOW_AFTER_MS);
+    this.setTimer(
+      `task:${name}`,
+      Math.max(0, after - (Date.now() - task.startedAt)),
+      () => this.tasksChanged(),
+    );
+  }
+
+  private armTaskTimers(): void {
+    for (const name of this.taskMap.keys()) this.armTaskTimer(name);
+  }
+
+  private clearTaskTimers(): void {
+    for (const name of this.taskMap.keys()) this.clearTimer(`task:${name}`);
+  }
+
+  private tasksChanged(): void {
+    const summary = this.taskSummary;
+    this.determinate = true;
+    this.min = 0;
+    this.max = 100;
+    this.value = Math.round(summary.progress * 100);
+    this.revision += 1;
+    this.emit('taskchange', summary);
+  }
+
+  /** Estimated milliseconds left for the determinate progress, never negative; undefined when unknown. */
+  get eta(): number | undefined {
+    if (!this.determinate) return undefined;
+    try {
+      const estimate = (this.etaEstimator ?? defaultEtaEstimator)(
+        this.samples,
+        Date.now(),
+      );
+      return typeof estimate === 'number' && Number.isFinite(estimate)
+        ? Math.max(0, estimate)
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Removes the state stored under `persistKey`. */
+  clearPersistedState(): void {
+    if (this.persistedKey) clearPersisted(this.persistedKey);
+    else if (this.persistKey) clearPersisted(this.persistKey);
+    this.persistedKey = undefined;
+  }
+
+  private setTimer(name: string, delay: number, run: () => void): void {
+    this.clearTimer(name);
+    this.timers.set(
+      name,
+      setTimeout(() => {
+        this.timers.delete(name);
+        run();
+      }, delay),
+    );
+  }
+
+  private clearTimer(name: string): void {
+    const id = this.timers.get(name);
+    if (id !== undefined) clearTimeout(id);
+    this.timers.delete(name);
+  }
+
+  private clearTimers(): void {
+    for (const id of this.timers.values()) clearTimeout(id);
+    this.timers.clear();
+  }
+
+  private hasUpdatedOnce = false;
+  private scheduled = false;
+  private firedSteps = new Set<WarSpinnerEscalationStep>();
+  private timeoutFired = false;
+
+  private resetEscalation(): void {
+    this.firedSteps.clear();
+    this.timeoutFired = false;
+    this.escalationIndex = -1;
+  }
+
+  private get resolvedSteps(): WarSpinnerEscalationStep[] {
+    return this.escalation
+      ? normalizeSteps(this.escalationSteps ?? DEFAULT_ESCALATION_STEPS)
+      : [];
+  }
+
+  private get escalationMessage(): string {
+    const steps = this.resolvedSteps;
+    for (let index = Math.min(this.escalationIndex, steps.length - 1); index >= 0; index -= 1) {
+      const message = steps[index]?.message;
+      if (message) return message;
+    }
+    return '';
+  }
+
+  /** Schedules the timeout and the escalation steps from the moment the spinner showed. */
+  private syncSchedule(): void {
+    for (const name of [...this.timers.keys()])
+      if (name === 'timeout' || name.startsWith('esc:')) this.clearTimer(name);
+    if (!this.active || !this.isConnected || this.activeSince === undefined)
+      return;
+    const since = this.activeSince;
+    const elapsed = (): number => Date.now() - since;
+    if (
+      typeof this.timeout === 'number' &&
+      this.timeout > 0 &&
+      Number.isFinite(this.timeout) &&
+      !this.timeoutFired
+    ) {
+      this.setTimer('timeout', Math.max(0, this.timeout - elapsed()), () => {
+        this.timeoutFired = true;
+        this.emit('timeout', { reason: 'timeout', elapsed: elapsed() });
+      });
+    }
+    this.resolvedSteps.forEach((step, index) => {
+      if (this.firedSteps.has(step)) return;
+      this.setTimer(`esc:${index}`, Math.max(0, step.after - elapsed()), () => {
+        this.firedSteps.add(step);
+        this.escalationIndex = Math.max(this.escalationIndex, index);
+        this.emit('escalate', {
+          step,
+          index,
+          elapsed: elapsed(),
+          message: step.message,
+        });
+      });
+    });
+  }
+
+  private syncService(): void {
+    const name = this.isConnected && this.name ? this.name : undefined;
+    if (name === this.registeredName) return;
+    this.unregister?.();
+    this.unregister = undefined;
+    this.registeredName = name;
+    if (name) this.unregister = warSpinnerService.register(name, this);
+  }
+
+  /** Emits `war-show` / `war-hide` once per settled change, after it rendered. */
+  private syncActive(): void {
+    const active = this.active !== false;
+    if (active === this.reported) return;
+    const first = this.reported === undefined;
+    this.reported = active;
+    const reason = this.nextReason ?? (first ? 'mount' : 'property');
+    this.nextReason = undefined;
+    const now = Date.now();
+    this.firedSteps.clear();
+    this.timeoutFired = false;
+    if (active) {
+      this.activeSince ??= now;
+      this.emit('show', { reason, elapsed: now - this.activeSince });
+    } else {
+      const elapsed = this.activeSince === undefined ? 0 : now - this.activeSince;
+      this.activeSince = undefined;
+      if (!first) this.emit('hide', { reason, elapsed });
+    }
+  }
+
+  private syncStage(): void {
+    const info = this.stageInfo;
+    if (!info || info.stage.name === this.reportedStage) return;
+    const names = normalizeStages(this.stages).map((stage) => stage.name);
+    const before =
+      this.reportedStage === undefined ? -1 : names.indexOf(this.reportedStage);
+    const skipped =
+      before >= 0 && info.index > before + 1
+        ? names.slice(before + 1, info.index)
+        : [];
+    const previous = this.reportedStage;
+    this.reportedStage = info.stage.name;
+    this.emit('stagechange', {
+      stage: info.stage.name,
+      index: info.index,
+      previous,
+      total: info.total,
+      skipped,
+    });
+  }
+
+  private get stageInfo():
+    | { stage: { name: string; label: string }; index: number; total: number; text: string }
+    | undefined {
+    const stages = normalizeStages(this.stages);
+    const index = stages.findIndex((stage) => stage.name === this.currentStage);
+    const stage = stages[index];
+    if (!stage) return undefined;
+    return {
+      stage,
+      index,
+      total: stages.length,
+      text: stageText(stage.label, index, stages.length),
+    };
+  }
+
+  private syncPersist(changed: PropertyValues<this>): void {
+    const key = this.persist && this.persistKey ? this.persistKey : undefined;
+    if (this.persistedKey !== undefined && this.persistedKey !== key) {
+      clearPersisted(this.persistedKey);
+      this.persistedKey = undefined;
+    }
+    if (!key || !this.isConnected) return;
+    if (
+      this.persistedKey !== key ||
+      changed.has('active') ||
+      changed.has('persist') ||
+      changed.has('persistKey')
+    ) {
+      writePersisted(key, {
+        active: this.active !== false,
+        startedAt: this.activeSince ?? Date.now(),
+      });
+    }
+    this.persistedKey = key;
+  }
+
+  private restoreDetail: { active: boolean; elapsed: number } | undefined;
+
+  private restorePersisted(): void {
+    if (!this.persist || !this.persistKey) return;
+    const saved = readPersisted(this.persistKey);
+    if (!saved) return;
+    this.persistedKey = this.persistKey;
+    this.nextReason = 'restore';
+    this.active = saved.active;
+    if (saved.active) {
+      this.activeSince = saved.startedAt;
+      this.restored = true;
+    }
+    this.restoreDetail = {
+      active: saved.active,
+      elapsed: saved.active ? Math.max(0, Date.now() - saved.startedAt) : 0,
+    };
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('active') && this.hasUpdated) this.restored = false;
+    if (!this.hasUpdated) this.restorePersisted();
+    if (changed.has('active')) this.escalationIndex = -1;
+    if (
+      this.determinate &&
+      (changed.has('value') ||
+        changed.has('min') ||
+        changed.has('max') ||
+        changed.has('determinate') ||
+        changed.has('activeSegments'))
+    )
+      this.samples = pushSample(this.samples, {
+        time: Date.now(),
+        fraction: this.fraction,
+      });
     if (changed.has('src')) this.imageFailed = false;
     if (changed.has('variant'))
       this.variant = enumOr(this.variant, VARIANTS, 'primary');
@@ -643,11 +1361,42 @@ export class WarSpinner extends WarElement {
       this.settle(this.settleFrom);
       this.settleFrom = undefined;
     }
+    if (changed.has('active') || changed.has('name') || !this.hasUpdatedOnce)
+      this.syncActive();
+    this.hasUpdatedOnce = true;
+    if (changed.has('name')) this.syncService();
+    if (changed.has('determinate')) {
+      if (this.reportedMode !== undefined && this.reportedMode !== this.determinate)
+        this.emit('modechange', { determinate: this.determinate });
+      this.reportedMode = this.determinate;
+    }
+    if (changed.has('currentStage') || changed.has('stages')) this.syncStage();
+    if (changed.has('outcome') || (changed as PropertyValues).has('outcomeStamp'))
+      this.armOutcome();
+    if (
+      changed.has('active') ||
+      changed.has('timeout') ||
+      changed.has('escalation') ||
+      changed.has('escalationSteps') ||
+      !this.scheduled
+    ) {
+      this.scheduled = true;
+      this.syncSchedule();
+    }
+    if (changed.has('retryable') || changed.has('maxRetries')) this.armOutcome();
+    this.syncPersist(changed);
+    if (this.restoreDetail) {
+      const detail = this.restoreDetail;
+      this.restoreDetail = undefined;
+      this.emit('restore', detail);
+    }
     if (
       changed.has('type') ||
       changed.has('frames') ||
       changed.has('frameInterval') ||
       changed.has('spinning') ||
+      changed.has('paused') ||
+      changed.has('active') ||
       changed.has('src') ||
       changed.has('determinate') ||
       changed.has('segments')
@@ -689,7 +1438,7 @@ export class WarSpinner extends WarElement {
     if (this.isProgress) {
       const segmented = this.segmentCount > 0;
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.label.trim() || 'Progress');
+      this.setAttribute('aria-label', this.labelText || 'Progress');
       this.setAttribute('aria-valuemin', String(segmented ? 0 : this.range.min));
       this.setAttribute(
         'aria-valuemax',
@@ -713,7 +1462,70 @@ export class WarSpinner extends WarElement {
       ])
         this.removeAttribute(name);
     }
+    const stage = this.stageInfo;
+    if (stage) {
+      const text = this.isProgress
+        ? `${stage.text}: ${this.valueText}`
+        : stage.text;
+      this.setAttribute('role', 'progressbar');
+      this.setAttribute('aria-label', this.labelText || 'Progress');
+      if (!this.isProgress) {
+        this.setAttribute('aria-valuemin', '1');
+        this.setAttribute('aria-valuemax', String(stage.total));
+        this.setAttribute('aria-valuenow', String(stage.index + 1));
+      }
+      this.setAttribute('aria-valuetext', text);
+    }
+    this.setAttribute(
+      'aria-busy',
+      String(this.active !== false && this.resolvedOutcome === undefined),
+    );
     this.setAttribute('data-kind', kind);
+  }
+
+  /** Label with the paused state spelled out. */
+  private get labelText(): string {
+    const label = (this.label ?? '').trim();
+    const state = this.paused ? (this.pausedText ?? '').trim() : '';
+    return state ? (label ? `${label} (${state})` : state) : label;
+  }
+
+  private get messages(): { polite: string; assertive: string } {
+    const outcome = this.resolvedOutcome;
+    if (outcome === 'error')
+      return { polite: '', assertive: this.outcomeMessage ?? this.errorMessage };
+    if (outcome === 'success')
+      return { polite: this.outcomeMessage ?? this.successMessage, assertive: '' };
+    const parts = [
+      this.escalationMessage,
+      this.stageInfo?.text ?? '',
+      taskSummaryText(this.taskSummary),
+      this.restored ? 'Loading restored' : '',
+    ].filter((part) => part !== '');
+    return { polite: parts.join(' · '), assertive: '' };
+  }
+
+  private get hasLiveRegions(): boolean {
+    return (
+      this.escalation ||
+      this.resolvedOutcome !== undefined ||
+      this.trackOutcome ||
+      this.persist ||
+      this.taskMap.size > 0 ||
+      normalizeStages(this.stages).length > 0
+    );
+  }
+
+  private renderMark() {
+    const success = this.resolvedOutcome === 'success';
+    return html`<svg
+      part="mark"
+      class="mark"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      ><path d=${success ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'}
+    /></svg>`;
   }
 
   private get reducedMotion(): boolean {
@@ -763,7 +1575,7 @@ export class WarSpinner extends WarElement {
     this.stopTimer();
     if (
       this.resolvedKind !== 'text' ||
-      !this.spinning ||
+      !this.running ||
       this.reducedMotion ||
       !this.isConnected
     ) {
@@ -842,7 +1654,11 @@ export class WarSpinner extends WarElement {
     }
   }
 
-  private renderArtwork() {
+  private readonly handleRetry = (): void => {
+    this.retry();
+  };
+
+  private renderArtwork(hidden = false) {
     const artwork = this.artwork;
     const named =
       artwork !== null &&
@@ -854,7 +1670,7 @@ export class WarSpinner extends WarElement {
     return html`<span
       part="artwork"
       class=${`artwork ${motion}`}
-      ?hidden=${artwork === null}
+      ?hidden=${artwork === null || hidden}
       aria-hidden=${named ? 'false' : 'true'}
       ><slot name="artwork" @slotchange=${this.handleSlotChange}></slot
     ></span>`;
@@ -889,7 +1705,8 @@ export class WarSpinner extends WarElement {
         : undefined;
     const relative = this.hasAttribute('data-relative');
     const vars = styleMap({
-      '--war-spinner-play-state': this.spinning ? 'running' : 'paused',
+      '--war-spinner-play-state':
+        this.spinning && !this.paused ? 'running' : 'paused',
       '--war-spinner-transition': ms(this.resolvedTransition),
       '--war-spinner-arc': String(arc / 3.6),
       '--war-spinner-size': relative ? '100%' : undefined,
@@ -906,7 +1723,37 @@ export class WarSpinner extends WarElement {
       '--war-spinner-track': this.trackColor?.trim() || undefined,
     });
     const side = enumOr(this.labelPosition, LABEL_SIDES, undefined);
-    const labelText = (this.label ?? '').trim();
+    const labelText = this.labelText;
+    const marked = this.resolvedOutcome !== undefined;
+    const messages = this.messages;
+    const eta = this.etaFormat?.trim() ? this.eta : undefined;
+    const extras = html`${this.hasLiveRegions
+      ? html`<span
+            part="message"
+            class="message"
+            role="status"
+            aria-live="polite"
+            >${messages.polite}</span
+          ><span
+            part="alert"
+            class="message"
+            role="alert"
+            aria-live="assertive"
+            >${messages.assertive}</span
+          >`
+      : nothing}${eta !== undefined
+      ? html`<span part="eta" class="eta" aria-hidden="true"
+          >${formatEta(this.etaFormat ?? '', eta)}</span
+        >`
+      : nothing}${this.retryAvailable
+      ? html`<button
+          part="retry"
+          class="retry"
+          type="button"
+          @click=${this.handleRetry}
+          >${this.retryLabel || 'Retry'}</button
+        >`
+      : nothing}`;
     const named =
       side !== undefined && labelText !== ''
         ? html`<span
@@ -917,18 +1764,17 @@ export class WarSpinner extends WarElement {
           >`
         : this.isProgress
           ? nothing
-          : html`<span part="label" class="sr-only">${this.label}</span>`;
+          : html`<span part="label" class="sr-only">${labelText}</span>`;
     return html`<span class=${`unit ${side ?? ''}`.trim()}
       ><span
         part="base"
         class="stage"
         style=${vars}
         data-easing=${easing === undefined ? nothing : easing}
-        >${this.renderDrawing(kind)}${this.renderArtwork()}${position ===
-        'center'
-          ? label
-          : nothing}</span
-      >${position === 'outside' ? label : nothing}${named}</span
+        >${marked ? this.renderMark() : this.renderDrawing(kind)}${this.renderArtwork(
+          marked,
+        )}${position === 'center' && !marked ? label : nothing}</span
+      >${position === 'outside' && !marked ? label : nothing}${marked ? nothing : named}${extras}</span
     >`;
   }
 }
