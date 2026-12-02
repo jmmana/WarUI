@@ -15,6 +15,8 @@ export type MessageValues = Readonly<Record<string, string | number>>;
 export const english = {
   close: 'Close',
   loading: 'Loading',
+  remove: 'Remove',
+  more: '+{n} more',
   empty: 'No results',
   selected: {
     type: 'plural',

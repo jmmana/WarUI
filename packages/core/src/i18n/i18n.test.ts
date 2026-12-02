@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { Messages } from './catalog.js';
 import {
   formatCurrency,
+  formatCount,
   formatDate,
   formatNumber,
   formatPercent,
@@ -111,5 +112,45 @@ test('reuses formatters for equivalent options and delegates formats to Intl', (
   );
   expect(formatRelativeTime(-1, 'day', 'en-US', { numeric: 'auto' })).toBe(
     'yesterday',
+  );
+});
+
+test.each([
+  [0, 99, 'en', '0'],
+  [99, 99, 'en', '99'],
+  [100, 99, 'en', '99+'],
+  [1234, undefined, 'en', '1,234'],
+  [1234, undefined, 'es', '1234'],
+  [Number.NaN, 99, 'en', '0'],
+  [-5, 99, 'en', '0'],
+  [Number.POSITIVE_INFINITY, 99, 'en', '0'],
+  [7.9, 99, 'en', '7'],
+  [500, 0, 'en', '500'],
+  [500, Number.NaN, 'en', '500'],
+])('formatCount(%s, %s, %s) is %s', (value, max, locale, expected) => {
+  expect(formatCount(value, max, locale)).toBe(expected);
+});
+
+test('formatCount supports compact notation and localized digits', () => {
+  expect(formatCount(1200, undefined, 'en', { compact: true })).toBe('1.2K');
+  expect(formatCount(1200, undefined, 'es', { compact: true })).toMatch(
+    /^1,2\s?mil$/,
+  );
+  expect(formatCount(5000, 999, 'en', { compact: true })).toBe('999+');
+  expect(formatCount(42, 99, 'en', { compact: true })).toBe('42');
+});
+
+test('base messages cover loading, remove and the overflow count in en and es', async () => {
+  const messages = new Messages();
+  await messages.load('es');
+  expect(messages.format('loading', 'en')).toBe('Loading');
+  expect(messages.format('remove', 'en')).toBe('Remove');
+  expect(messages.format('more', 'en', { n: formatCount(3, 99, 'en') })).toBe(
+    '+3 more',
+  );
+  expect(messages.format('loading', 'es')).toBe('Cargando');
+  expect(messages.format('remove', 'es')).toBe('Quitar');
+  expect(messages.format('more', 'es', { n: formatCount(120, 99, 'es') })).toBe(
+    '+99+ más',
   );
 });
