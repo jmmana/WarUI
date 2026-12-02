@@ -31,6 +31,8 @@ const CHIP_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const CHIP_SHAPES = ['rounded', 'pill'] as const satisfies readonly WarShape[];
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'] as const;
 const IMAGE_PROTOCOLS = ['http:', 'https:'] as const;
+const DEFAULT_REMOVE_KEYS = ['Backspace', 'Delete'] as const;
+const REMOVE_ANIMATION_MS = 160;
 
 /** Status vocabulary: the semantic tone and the non-colour glyph of each status. */
 const STATUSES = {
@@ -102,6 +104,12 @@ export function safeUrl(
  * @attr {boolean} invalid - Marks an input chip as invalid.
  * @attr {string} pattern - Regular expression the value must match, else the chip is invalid. A malformed pattern is ignored.
  * @attr {string} remove-label - Accessible name prefix of the remove button (default `Remove`).
+ * @attr {boolean} removable - Show a remove button on any variant. After a non-cancelled `war-remove` the chip animates away and removes itself from the DOM (input chips only emit the event and leave removal to the app).
+ * @attr {string} remove-keys - Comma separated `KeyboardEvent.key` values that request removal while the chip is focused (default `Backspace,Delete`). Keys are ignored while an IME composes. Focus moves to the next chip, else the previous one.
+ * @attr {number} undo - Milliseconds during which a removal can be undone (default 0, no undo). The chip shows `<label> removed` with an Undo button, or Ctrl/Cmd+Z, until it expires.
+ * @attr {string} undo-label - Text of the undo button (default `Undo`).
+ * @attr {string} removed-label - Text shown after the label while a removal can be undone (default `removed`).
+ * @attr {string} error - Validation message; marks the chip invalid and is shown as a tooltip and read by screen readers.
  * @attr {boolean} disabled - Remove from the tab order and block activation.
  * @attr {boolean} readonly - Keep the chip focusable and readable but block activation, selection and removal.
  * @attr {string} reason - Why the chip is disabled or read-only; shown as a tooltip and read by screen readers.
@@ -114,6 +122,8 @@ export function safeUrl(
  * @fires {CustomEvent<{variant:string,value:string}>} war-click - Cancelable event before a chip is activated.
  * @fires {CustomEvent<{selected:boolean,value:string}>} war-change - Cancelable event before the selected state changes.
  * @fires {CustomEvent<{value:string,label:string}>} war-remove - Cancelable event when an input chip asks to be removed.
+ * @fires {CustomEvent<{value:string,label:string}>} war-removed - A removable chip finished leaving the DOM (fired just before it is detached).
+ * @fires {CustomEvent<{value:string,label:string}>} war-undo - A pending removal was undone.
  * @fires {CustomEvent<{value:string}>} war-suggest - A suggestion chip was activated.
  * @csspart base - Chip container.
  * @csspart control - Native button, link or span.
@@ -127,6 +137,8 @@ export function safeUrl(
  * @csspart trailing - Trailing content wrapper.
  * @csspart count - Count.
  * @csspart remove - Remove button.
+ * @csspart undo - Undo button shown while a removal can be undone.
+ * @csspart undo-text - Text shown while a removal can be undone.
  * @cssprop --war-chip-background - Custom background.
  * @cssprop --war-chip-foreground - Custom foreground.
  * @cssprop --war-chip-border - Custom border color.
@@ -157,6 +169,19 @@ export class WarChip extends WarElement {
     invalid: { type: Boolean, reflect: true },
     pattern: { reflect: true },
     removeLabel: { attribute: 'remove-label' },
+    removable: { type: Boolean, reflect: true },
+    removeKeys: {
+      attribute: 'remove-keys',
+      converter: {
+        fromAttribute: (text: string | null): string[] =>
+          text ? text.split(',').map((key) => key.trim()) : [],
+      },
+    },
+    undo: { type: Number, reflect: true },
+    undoLabel: { attribute: 'undo-label' },
+    removedLabel: { attribute: 'removed-label' },
+    error: { reflect: true },
+    pendingRemoval: { state: true },
     disabled: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
     reason: { reflect: true },
@@ -304,6 +329,42 @@ export class WarChip extends WarElement {
       [part='remove']:disabled {
         cursor: default;
       }
+      [part='undo-text'] {
+        padding-inline: var(--war-space-sm);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      [part='undo'] {
+        flex: none;
+        align-self: stretch;
+        padding-inline: var(--war-space-sm);
+        border: 0;
+        border-start-end-radius: inherit;
+        border-end-end-radius: inherit;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: var(--war-font-weight-semibold);
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      [part='undo']:hover {
+        background: color-mix(in srgb, currentColor 12%, transparent);
+      }
+      :host([data-removing]) [part='base'] {
+        opacity: 0;
+        transform: scale(0.9);
+        pointer-events: none;
+        transition:
+          opacity 160ms ease,
+          transform 160ms ease;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([data-removing]) [part='base'] {
+          transition: none;
+        }
+      }
       .sr-only {
         position: absolute;
         inline-size: 1px;
@@ -408,6 +469,13 @@ export class WarChip extends WarElement {
   declare invalid: boolean;
   declare pattern: string | undefined;
   declare removeLabel: string;
+  declare removable: boolean;
+  declare removeKeys: string[];
+  declare undo: number;
+  declare undoLabel: string;
+  declare removedLabel: string;
+  declare error: string | undefined;
+  declare private pendingRemoval: boolean;
   declare disabled: boolean;
   declare readonly: boolean;
   declare reason: string | undefined;
@@ -435,6 +503,12 @@ export class WarChip extends WarElement {
     this.value = '';
     this.invalid = false;
     this.removeLabel = 'Remove';
+    this.removable = false;
+    this.removeKeys = [...DEFAULT_REMOVE_KEYS];
+    this.undo = 0;
+    this.undoLabel = 'Undo';
+    this.removedLabel = 'removed';
+    this.pendingRemoval = false;
     this.disabled = false;
     this.readonly = false;
     this.shape = 'rounded';
@@ -471,7 +545,7 @@ export class WarChip extends WarElement {
 
   /** True when `invalid` is set or the value does not match `pattern`. */
   get isInvalid(): boolean {
-    if (this.invalid) return true;
+    if (this.invalid || this.error) return true;
     if (!this.pattern) return false;
     try {
       return !new RegExp(this.pattern, 'u').test(this.resolvedValue);
@@ -522,6 +596,28 @@ export class WarChip extends WarElement {
       this.countMax = Number.isFinite(max) && max >= 0 ? Math.floor(max) : 99;
     }
     if (changed.has('avatar')) this.avatarFailed = false;
+    if (changed.has('removeKeys'))
+      this.removeKeys = Array.isArray(this.removeKeys)
+        ? this.removeKeys.filter((key) => typeof key === 'string' && key)
+        : [...DEFAULT_REMOVE_KEYS];
+    if (changed.has('undo')) {
+      const undo = Number(this.undo);
+      this.undo = Number.isFinite(undo) && undo > 0 ? Math.floor(undo) : 0;
+    }
+  }
+
+  /** True when the chip shows a remove button and reacts to the remove keys. */
+  get canRemove(): boolean {
+    return this.variant === 'input' || this.removable;
+  }
+
+  private removeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Focuses the first focusable part (control, link, remove or undo button). */
+  override focus(options?: FocusOptions): void {
+    this.renderRoot
+      .querySelector<HTMLElement>('button:not([disabled]), a[href]')
+      ?.focus(options);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -608,18 +704,77 @@ export class WarChip extends WarElement {
 
   private requestRemove(): void {
     if (this.isDisabled || this.isReadonly) return;
-    this.emit(
+    if (this.pendingRemoval || this.hasAttribute('data-removing')) return;
+    const proceed = this.emit(
       'remove',
       { value: this.resolvedValue, label: this.label },
       { cancelable: true },
     );
+    // Input chips leave removal to the app; `removable` chips remove themselves.
+    if (!proceed || !this.removable) return;
+    if (this.undo > 0) this.startUndoWindow();
+    else this.leave();
+  }
+
+  private get holdsFocus(): boolean {
+    return (
+      this.shadowRoot?.activeElement != null ||
+      this.ownerDocument.activeElement === this
+    );
+  }
+
+  private startUndoWindow(): void {
+    const hadFocus = this.holdsFocus;
+    this.pendingRemoval = true;
+    if (hadFocus) void this.updateComplete.then(() => this.focus());
+    this.removeTimer = setTimeout(() => this.leave(), this.undo);
+  }
+
+  /** Moves focus to the next chip (else the previous one) and animates away. */
+  private leave(): void {
+    clearTimeout(this.removeTimer);
+    if (this.holdsFocus) {
+      const near = [this.nextElementSibling, this.previousElementSibling].find(
+        (el): el is WarChip => el instanceof WarChip,
+      );
+      near?.focus();
+    }
+    this.setAttribute('data-removing', '');
+    const reduced =
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false;
+    this.removeTimer = setTimeout(
+      () => {
+        this.emit('removed', {
+          value: this.resolvedValue,
+          label: this.label,
+        });
+        this.remove();
+      },
+      reduced ? 0 : REMOVE_ANIMATION_MS,
+    );
+  }
+
+  private undoRemoval(): void {
+    if (!this.pendingRemoval) return;
+    clearTimeout(this.removeTimer);
+    this.pendingRemoval = false;
+    this.emit('undo', { value: this.resolvedValue, label: this.label });
+    void this.updateComplete.then(() => this.focus());
   }
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (
-      this.variant === 'input' &&
-      (event.key === 'Backspace' || event.key === 'Delete')
-    ) {
+    if (this.pendingRemoval) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        this.undoRemoval();
+      }
+      return;
+    }
+    // Keys pressed while an IME composes belong to the IME, not to the chip.
+    if (event.isComposing || event.keyCode === 229) return;
+    if (this.canRemove && this.removeKeys.includes(event.key)) {
       event.preventDefault();
       this.requestRemove();
     }
@@ -699,6 +854,11 @@ export class WarChip extends WarElement {
           : nothing
       }
       ${
+        this.error
+          ? html`<span class="sr-only"> (${this.error})</span>`
+          : nothing
+      }
+      ${
         shown !== undefined
           ? html`<span
               part="count"
@@ -710,7 +870,29 @@ export class WarChip extends WarElement {
     `;
   }
 
+  private renderPending() {
+    const name = this.label || this.resolvedValue;
+    return html`<span
+      part="base"
+      role="status"
+      aria-live="polite"
+      data-pending
+      @keydown=${this.handleKeydown}
+    >
+      <span part="undo-text">${name} ${this.removedLabel}</span>
+      <button
+        part="undo"
+        type="button"
+        aria-label=${`${this.undoLabel} ${name}`.trim()}
+        @click=${() => this.undoRemoval()}
+      >
+        ${this.undoLabel}
+      </button>
+    </span>`;
+  }
+
   override render() {
+    if (this.pendingRemoval) return this.renderPending();
     const href = this.safeHref;
     const contents = this.renderContents();
     const invalid = this.isInvalid;
@@ -760,7 +942,7 @@ export class WarChip extends WarElement {
       title=${ifDefined(
         this.reason && (this.isDisabled || this.isReadonly)
           ? this.reason
-          : undefined,
+          : this.error || undefined,
       )}
       ?data-disabled=${this.isDisabled}
       ?data-readonly=${this.isReadonly}
@@ -769,7 +951,7 @@ export class WarChip extends WarElement {
     >
       ${control}
       ${
-        this.variant === 'input' && !this.isReadonly
+        this.canRemove && !this.isReadonly
           ? html`<button
               part="remove"
               type="button"

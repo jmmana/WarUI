@@ -31,6 +31,56 @@ export const groupSource = groupDefinition.source;
 export const groupExample = groupDefinition.example;
 export const chipGroup = groupDefinition.create;
 
+const inputDefinition = defineElementExample({
+  tag: 'war-chip-input',
+  names: {
+    html: 'war-chip-input',
+    react: 'WarChipInput',
+    angular: 'war-chip-input-angular',
+    vue: 'WarChipInput',
+    blazor: 'WarChipInput',
+  },
+});
+
+export const chipInputSource = inputDefinition.source;
+export const chipInputExample = inputDefinition.example;
+export const chipInput = inputDefinition.create;
+
+/** Source of a chip input; `property` (html only) shows how to set a non-attribute property. */
+export function chipInputSourceWith(
+  frame: Parameters<typeof chipSource>[0],
+  attributes: readonly [string, string | true][],
+  property = '',
+): string {
+  const base = chipInputSource(frame, '', attributes);
+  if (!property) return base;
+  return frame === 'html'
+    ? `${base}\n<script>\n  document.querySelector('war-chip-input').${property};\n</script>`
+    : `${base}\n<!-- set the \`${property.split(' ')[0]}\` property in code -->`;
+}
+
+/** Appends a one-line log of the `war-*` events of the element, for the demos. */
+export function logEvents(
+  target: HTMLElement,
+  element: HTMLElement,
+  names: readonly string[],
+): void {
+  const doc = target.ownerDocument;
+  const log = doc.createElement('output');
+  log.setAttribute('aria-live', 'polite');
+  log.style.display = 'block';
+  log.style.marginBlockStart = 'var(--war-space-sm)';
+  log.style.fontSize = 'var(--war-font-size-sm)';
+  log.textContent = 'Events: none yet';
+  for (const name of names) {
+    element.addEventListener(name, (event) => {
+      const detail = JSON.stringify((event as CustomEvent).detail);
+      log.textContent = `${name}: ${detail}`;
+    });
+  }
+  target.append(log);
+}
+
 /** Chips with the given labels, created for the group demos. */
 export function chipsOf(
   doc: Document,

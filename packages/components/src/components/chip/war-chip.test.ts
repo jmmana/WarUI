@@ -516,3 +516,151 @@ test('A03-F09 a disabled chip leaves the tab order and emits nothing', async () 
   chip.click();
   expect(change).not.toHaveBeenCalled();
 });
+
+function keydown(chip: WarChip, init: KeyboardEventInit): void {
+  part(chip, 'base')?.dispatchEvent(
+    new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+  );
+}
+
+test('A02-F01 a removable chip shows a remove button, emits war-remove and animates away', async () => {
+  vi.useFakeTimers();
+  const chip = await add({ label: 'Ada', removable: '' });
+  const removed = vi.fn();
+  const remove = vi.fn();
+  chip.addEventListener('war-remove', remove);
+  chip.addEventListener('war-removed', removed);
+  part<HTMLButtonElement>(chip, 'remove')?.click();
+  expect(remove).toHaveBeenCalledOnce();
+  expect(chip.hasAttribute('data-removing')).toBe(true);
+  expect(chip.isConnected).toBe(true);
+  vi.advanceTimersByTime(500);
+  expect(removed).toHaveBeenCalledOnce();
+  expect(chip.isConnected).toBe(false);
+  vi.useRealTimers();
+});
+
+test('A02-F01 a cancelled war-remove keeps the chip; input chips never remove themselves', async () => {
+  vi.useFakeTimers();
+  const kept = await add({ label: 'Keep', removable: '' });
+  kept.addEventListener('war-remove', (event) => event.preventDefault());
+  part<HTMLButtonElement>(kept, 'remove')?.click();
+  const input = await add({ label: 'Input', variant: 'input' });
+  part<HTMLButtonElement>(input, 'remove')?.click();
+  vi.advanceTimersByTime(500);
+  expect(kept.isConnected).toBe(true);
+  expect(kept.hasAttribute('data-removing')).toBe(false);
+  expect(input.isConnected).toBe(true);
+  vi.useRealTimers();
+});
+
+test('A02-F01 disabled and read-only removable chips cannot be removed, and a plain chip has no button', async () => {
+  const disabled = await add({ label: 'D', removable: '', disabled: '' });
+  expect(part<HTMLButtonElement>(disabled, 'remove')?.disabled).toBe(true);
+  const readonly = await add({ label: 'R', removable: '', readonly: '' });
+  expect(part(readonly, 'remove')).toBeNull();
+  const plain = await add({ label: 'P' });
+  expect(part(plain, 'remove')).toBeNull();
+  const remove = vi.fn();
+  disabled.addEventListener('war-remove', remove);
+  keydown(disabled, { key: 'Delete' });
+  expect(remove).not.toHaveBeenCalled();
+});
+
+test('A02-F02 removeKeys sets the keys, ignores IME composition and invalid values', async () => {
+  const chip = await add({
+    label: 'Ada',
+    removable: '',
+    'remove-keys': 'x',
+  });
+  const remove = vi.fn();
+  chip.addEventListener('war-remove', (event) => {
+    event.preventDefault();
+    remove();
+  });
+  keydown(chip, { key: 'Backspace' });
+  expect(remove).not.toHaveBeenCalled();
+  keydown(chip, { key: 'x', isComposing: true });
+  expect(remove).not.toHaveBeenCalled();
+  keydown(chip, { key: 'x' });
+  expect(remove).toHaveBeenCalledOnce();
+  chip.removeKeys = 42 as unknown as string[];
+  await chip.updateComplete;
+  expect(chip.removeKeys).toEqual(['Backspace', 'Delete']);
+});
+
+test('A02-F02 removing the focused chip moves focus to the next chip, else the previous', async () => {
+  vi.useFakeTimers();
+  const box = document.createElement('div');
+  document.body.append(box);
+  const a = await add({ label: 'A', removable: '' }, '', box);
+  const b = await add({ label: 'B', removable: '' }, '', box);
+  const c = await add({ label: 'C', removable: '' }, '', box);
+  part<HTMLButtonElement>(b, 'remove')?.focus();
+  keydown(b, { key: 'Backspace' });
+  expect(c.shadowRoot?.activeElement).toBe(part(c, 'remove'));
+  vi.advanceTimersByTime(500);
+  expect(b.isConnected).toBe(false);
+  part<HTMLButtonElement>(c, 'remove')?.focus();
+  keydown(c, { key: 'Delete' });
+  expect(a.shadowRoot?.activeElement).toBe(part(a, 'remove'));
+  vi.advanceTimersByTime(500);
+  expect(c.isConnected).toBe(false);
+  vi.useRealTimers();
+});
+
+test('A02-F03 undo keeps the chip for the window, restores it and expires', async () => {
+  vi.useFakeTimers();
+  const chip = await add({ label: 'Ada', removable: '', undo: '3000' });
+  const undone = vi.fn();
+  const removed = vi.fn();
+  chip.addEventListener('war-undo', undone);
+  chip.addEventListener('war-removed', removed);
+  part<HTMLButtonElement>(chip, 'remove')?.click();
+  await chip.updateComplete;
+  expect(part(chip, 'base')?.getAttribute('role')).toBe('status');
+  expect(part(chip, 'undo-text')?.textContent).toContain('Ada removed');
+  // rapid second removal request is ignored while pending
+  keydown(chip, { key: 'Delete' });
+  part<HTMLButtonElement>(chip, 'undo')?.click();
+  await chip.updateComplete;
+  expect(undone).toHaveBeenCalledOnce();
+  expect(part(chip, 'remove')).not.toBeNull();
+  vi.advanceTimersByTime(5000);
+  expect(chip.isConnected).toBe(true);
+  part<HTMLButtonElement>(chip, 'remove')?.click();
+  await chip.updateComplete;
+  vi.advanceTimersByTime(3000 + 500);
+  expect(removed).toHaveBeenCalledOnce();
+  expect(chip.isConnected).toBe(false);
+  vi.useRealTimers();
+});
+
+test('A02-F03 Ctrl+Z undoes a pending removal from the keyboard', async () => {
+  vi.useFakeTimers();
+  const chip = await add({ label: 'Ada', removable: '', undo: '3000' });
+  keydown(chip, { key: 'Backspace' });
+  await chip.updateComplete;
+  keydown(chip, { key: 'z', ctrlKey: true });
+  await chip.updateComplete;
+  expect(part(chip, 'remove')).not.toBeNull();
+  vi.advanceTimersByTime(5000);
+  expect(chip.isConnected).toBe(true);
+  vi.useRealTimers();
+});
+
+test('A02-F08 an error message marks the chip invalid and is exposed as tooltip and text', async () => {
+  const chip = await add({
+    label: 'nope',
+    variant: 'input',
+    error: 'Not an email',
+  });
+  expect(chip.isInvalid).toBe(true);
+  expect(part(chip, 'base')?.getAttribute('title')).toBe('Not an email');
+  expect(chip.shadowRoot?.querySelector('.sr-only')?.textContent).toContain(
+    'Not an email',
+  );
+  chip.error = undefined;
+  await chip.updateComplete;
+  expect(chip.isInvalid).toBe(false);
+});

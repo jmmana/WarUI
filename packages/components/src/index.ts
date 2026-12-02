@@ -96,6 +96,15 @@ export {
   type WarChipVariant,
 } from './components/chip/war-chip.js';
 export {
+  WarChipInput,
+  type WarChipInputChangeReason,
+  type WarChipInputDuplicates,
+  type WarChipInputMessages,
+  type WarChipInputRejectReason,
+  type WarChipSuggestionSource,
+  type WarChipValidator,
+} from './components/chip/war-chip-input.js';
+export {
   WarChipGroup,
   type WarChipGroupSelectionMode,
 } from './components/chip/war-chip-group.js';
