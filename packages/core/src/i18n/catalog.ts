@@ -33,6 +33,7 @@ export const english = {
   statusError: 'error',
   statusInfo: 'info',
   statusInactive: 'inactive',
+  moved: 'Moved',
   items: {
     type: 'plural',
     argument: 'count',

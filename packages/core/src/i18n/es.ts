@@ -21,6 +21,7 @@ export const spanish = {
   statusError: 'error',
   statusInfo: 'información',
   statusInactive: 'inactivo',
+  moved: 'Movido',
   items: {
     type: 'plural',
     argument: 'count',
