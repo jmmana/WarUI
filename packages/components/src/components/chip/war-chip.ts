@@ -691,15 +691,15 @@ export class WarChip extends WarElement {
       :host([motion='reduce']) *,
       :host([motion='reduce']) *::before,
       :host([motion='reduce']) *::after {
-        animation: none !important;
-        transition: none !important;
+        animation: none;
+        transition: none;
       }
       @media (prefers-reduced-motion: reduce) {
         :host(:not([motion='full'])) *,
         :host(:not([motion='full'])) *::before,
         :host(:not([motion='full'])) *::after {
-          animation: none !important;
-          transition: none !important;
+          animation: none;
+          transition: none;
         }
       }
       :host([disabled]) [part='base'],
@@ -1010,13 +1010,6 @@ export class WarChip extends WarElement {
       if (usable) return element;
     }
     return null;
-  }
-
-  /** Focuses the chip's main control, or its remove button when it has no other control. */
-  override focus(options?: FocusOptions): void {
-    const target = this.focusTarget;
-    if (target) target.focus(options);
-    else super.focus(options);
   }
 
   /** The styling states that currently apply, in a stable order. */
