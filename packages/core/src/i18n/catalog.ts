@@ -18,6 +18,7 @@ export const english = {
   copied: 'Copied',
   copyFailed: 'Copy failed',
   backToTop: 'Back to top',
+  backToBottom: 'Back to bottom',
   loading: 'Loading',
   remove: 'Remove',
   more: '+{n} more',
