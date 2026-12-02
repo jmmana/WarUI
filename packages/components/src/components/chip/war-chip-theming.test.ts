@@ -197,7 +197,9 @@ test('A06-F06 flags an empty chip and keeps the semantic state', async () => {
   const chip = await add({ label: 'Tag', variant: 'filter', selected: true });
   expect(chip.getAttribute('data-state')).toBe('selected');
   expect(
-    chip.shadowRoot?.querySelector('[part="control"]')?.getAttribute('aria-pressed'),
+    chip.shadowRoot
+      ?.querySelector('[part="control"]')
+      ?.getAttribute('aria-pressed'),
   ).toBe('true');
 });
 
@@ -206,25 +208,23 @@ test('A06-F09 offers font tokens, a scale and tabular figures', async () => {
   expect(css).toContain('--war-chip-number-variant, tabular-nums');
   const chip = await add({ label: 'A long label '.repeat(8), count: '5' });
   expect(css).toMatch(/text-overflow:\s*ellipsis/);
-  expect(chip.shadowRoot?.querySelector('[part="count"]')?.textContent).toBe('5');
+  expect(chip.shadowRoot?.querySelector('[part="count"]')?.textContent).toBe(
+    '5',
+  );
 });
 
 test('A06-F10 the label slot replaces the text and the default stays when it is empty', async () => {
   const plain = await add({ label: 'Default' });
-  const slot = plain.shadowRoot?.querySelector<HTMLSlotElement>(
-    'slot[name="label"]',
-  );
+  const slot =
+    plain.shadowRoot?.querySelector<HTMLSlotElement>('slot[name="label"]');
   expect(slot?.textContent).toContain('Default');
   expect(slot?.assignedNodes()).toHaveLength(0);
-  const custom = await add(
-    { label: 'Default' },
-    '<b slot="label">Custom</b>',
-  );
+  const custom = await add({ label: 'Default' }, '<b slot="label">Custom</b>');
   const assigned = custom.shadowRoot
     ?.querySelector<HTMLSlotElement>('slot[name="label"]')
     ?.assignedNodes();
   expect(assigned).toHaveLength(1);
-  expect(custom.shadowRoot?.querySelector('[part="label"]')?.getAttribute('title')).toBe(
-    'Default',
-  );
+  expect(
+    custom.shadowRoot?.querySelector('[part="label"]')?.getAttribute('title'),
+  ).toBe('Default');
 });
