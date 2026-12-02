@@ -412,3 +412,107 @@ test('warns in development when an interactive chip has no name', async () => {
 test('registers the war-chip element', () => {
   expect(customElements.get('war-chip')).toBe(WarChip);
 });
+
+const chipCss = (): string =>
+  [WarChip.styles]
+    .flat(Infinity as 1)
+    .map(String)
+    .join('\n');
+
+test('A03-F01 offers every semantic tone as tokens, reflects it and ignores invalid tones', async () => {
+  const css = chipCss();
+  for (const tone of [
+    'primary',
+    'neutral',
+    'success',
+    'warning',
+    'danger',
+    'info',
+  ]) {
+    expect(css).toContain(`:host([tone='${tone}'])`);
+    expect(css).toContain(`var(--war-color-${tone})`);
+    const chip = await add({ label: 'x', tone });
+    expect(chip.tone).toBe(tone);
+  }
+  expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+  expect(css).toContain('forced-colors');
+  const chip = await add({ label: 'x', tone: 'unknown' });
+  expect(chip.tone).toBeUndefined();
+});
+
+test('A03-F02 supports filled, outlined and soft appearances and ignores invalid ones', async () => {
+  const css = chipCss();
+  for (const appearance of ['filled', 'outlined', 'soft']) {
+    const chip = await add({ label: 'x', tone: 'danger', appearance });
+    expect(chip.appearance).toBe(appearance);
+    expect(css).toContain(`[tone='danger'][appearance='${appearance}']`);
+  }
+  expect((await add({ appearance: 'glass' })).appearance).toBeUndefined();
+  expect(css).toContain('--war-color-danger-container');
+});
+
+test('A03-F03 offers sm, md, lg sizes, rounded and pill shapes, and falls back safely', async () => {
+  for (const size of ['sm', 'md', 'lg'])
+    expect((await add({ size })).size).toBe(size);
+  expect((await add({ size: 'huge' })).size).toBe('md');
+  expect((await add()).shape).toBe('rounded');
+  const pill = await add({ shape: 'pill' });
+  expect(pill.shape).toBe('pill');
+  expect(pill.getAttribute('shape')).toBe('pill');
+  expect((await add({ shape: 'blob' })).shape).toBe('rounded');
+  const css = chipCss();
+  expect(css).toContain("[shape='pill']");
+  expect(css).toContain('pointer: coarse');
+  expect(css).toContain('min-block-size');
+});
+
+test('A03-F09 a read-only chip stays focusable but never acts', async () => {
+  const chip = await add({ label: 'Pinned', variant: 'filter', readonly: '' });
+  const control = part<HTMLButtonElement>(chip, 'control');
+  expect(control?.tagName).toBe('BUTTON');
+  expect(control?.disabled).toBe(false);
+  const click = vi.fn();
+  const change = vi.fn();
+  chip.addEventListener('war-click', click);
+  chip.addEventListener('war-change', change);
+  control?.click();
+  expect(click).not.toHaveBeenCalled();
+  expect(change).not.toHaveBeenCalled();
+  expect(chip.selected).toBe(false);
+});
+
+test('A03-F09 a read-only input chip has no remove button and ignores Backspace', async () => {
+  const chip = await add({ label: 'Ada', variant: 'input', readonly: '' });
+  const remove = vi.fn();
+  chip.addEventListener('war-remove', remove);
+  expect(part(chip, 'remove')).toBeNull();
+  part(chip, 'base')?.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }),
+  );
+  expect(remove).not.toHaveBeenCalled();
+});
+
+test('A03-F09 states the reason of a disabled or read-only chip as tooltip and screen-reader text', async () => {
+  const chip = await add({
+    label: 'Admin',
+    variant: 'filter',
+    disabled: '',
+    reason: 'Needs approval',
+  });
+  expect(part(chip, 'base')?.getAttribute('title')).toBe('Needs approval');
+  expect(chip.shadowRoot?.querySelector('.sr-only')?.textContent).toContain(
+    'Needs approval',
+  );
+  const plain = await add({ label: 'Free', reason: 'ignored' });
+  expect(part(plain, 'base')?.hasAttribute('title')).toBe(false);
+});
+
+test('A03-F09 a disabled chip leaves the tab order and emits nothing', async () => {
+  const chip = await add({ label: 'Off', variant: 'filter', disabled: '' });
+  const control = part<HTMLButtonElement>(chip, 'control');
+  expect(control?.disabled).toBe(true);
+  const change = vi.fn();
+  chip.addEventListener('war-change', change);
+  chip.click();
+  expect(change).not.toHaveBeenCalled();
+});

@@ -15,6 +15,7 @@ import {
   enumOr,
   toneStyles,
   type WarAppearance,
+  type WarShape,
   type WarSize,
   type WarTone,
 } from '../../base/variants.js';
@@ -27,6 +28,7 @@ const CHIP_VARIANTS = [
   'suggestion',
 ] as const;
 const CHIP_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
+const CHIP_SHAPES = ['rounded', 'pill'] as const satisfies readonly WarShape[];
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'] as const;
 const IMAGE_PROTOCOLS = ['http:', 'https:'] as const;
 
@@ -45,6 +47,7 @@ const STATUS_NAMES = Object.keys(STATUSES) as WarChipStatus[];
 
 export type WarChipVariant = (typeof CHIP_VARIANTS)[number];
 export type WarChipSize = (typeof CHIP_SIZES)[number];
+export type WarChipShape = (typeof CHIP_SHAPES)[number];
 export type WarChipStatus = keyof typeof STATUSES;
 
 function resolveUrl(value: string, doc: Document): URL | undefined {
@@ -100,6 +103,9 @@ export function safeUrl(
  * @attr {string} pattern - Regular expression the value must match, else the chip is invalid. A malformed pattern is ignored.
  * @attr {string} remove-label - Accessible name prefix of the remove button (default `Remove`).
  * @attr {boolean} disabled - Remove from the tab order and block activation.
+ * @attr {boolean} readonly - Keep the chip focusable and readable but block activation, selection and removal.
+ * @attr {string} reason - Why the chip is disabled or read-only; shown as a tooltip and read by screen readers.
+ * @attr {WarChipShape} shape - `rounded | pill`; invalid values fall back to `rounded`.
  * @slot - Rich content shown after the label.
  * @slot icon - Leading icon.
  * @slot avatar - Leading avatar, replaces the `avatar` attribute.
@@ -152,6 +158,12 @@ export class WarChip extends WarElement {
     pattern: { reflect: true },
     removeLabel: { attribute: 'remove-label' },
     disabled: { type: Boolean, reflect: true },
+    readonly: { type: Boolean, reflect: true },
+    reason: { reflect: true },
+    shape: { reflect: true },
+    groupDisabled: { attribute: false },
+    groupReadonly: { attribute: false },
+    groupSelectable: { attribute: false },
     avatarFailed: { state: true },
   };
 
@@ -342,10 +354,26 @@ export class WarChip extends WarElement {
       :host([data-invalid]) {
         --war-chip-stroke: var(--war-color-danger);
       }
-      :host([disabled]) [part='base'] {
+      :host([shape='pill']) [part='base'] {
+        border-radius: calc(var(--war-radius-lg) * 100);
+      }
+      @media (pointer: coarse) {
+        [part='base'] {
+          min-block-size: var(--war-control-block-size);
+        }
+      }
+      :host([disabled]) [part='base'],
+      [part='base'][data-disabled] {
         background: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
         cursor: default;
+      }
+      [part='base'][data-readonly] [part='control'] {
+        cursor: default;
+      }
+      [part='base'][data-readonly] [part='control']:hover,
+      [part='base'][data-readonly] [part='control']:active {
+        background: transparent;
       }
       @media (forced-colors: active) {
         [part='base'] {
@@ -381,6 +409,15 @@ export class WarChip extends WarElement {
   declare pattern: string | undefined;
   declare removeLabel: string;
   declare disabled: boolean;
+  declare readonly: boolean;
+  declare reason: string | undefined;
+  declare shape: WarChipShape;
+  /** Set by `war-chip-group`: the group is disabled. */
+  declare groupDisabled: boolean;
+  /** Set by `war-chip-group`: the group is read-only. */
+  declare groupReadonly: boolean;
+  /** Set by `war-chip-group`: the group manages selection of this chip. */
+  declare groupSelectable: boolean;
   declare private avatarFailed: boolean;
 
   constructor() {
@@ -399,14 +436,32 @@ export class WarChip extends WarElement {
     this.invalid = false;
     this.removeLabel = 'Remove';
     this.disabled = false;
+    this.readonly = false;
+    this.shape = 'rounded';
+    this.groupDisabled = false;
+    this.groupReadonly = false;
+    this.groupSelectable = false;
     this.avatarFailed = false;
   }
 
   /** True when the chip toggles `selected` on activation. */
   get isSelectable(): boolean {
     return (
-      this.selectable || this.variant === 'filter' || this.variant === 'choice'
+      this.selectable ||
+      this.groupSelectable ||
+      this.variant === 'filter' ||
+      this.variant === 'choice'
     );
+  }
+
+  /** True when the chip or its group is disabled. */
+  get isDisabled(): boolean {
+    return this.disabled || this.groupDisabled;
+  }
+
+  /** True when the chip or its group is read-only. */
+  get isReadonly(): boolean {
+    return this.readonly || this.groupReadonly;
   }
 
   /** The value exposed in events: `value`, or the label when empty. */
@@ -447,6 +502,8 @@ export class WarChip extends WarElement {
     if (changed.has('variant'))
       this.variant = enumOr(this.variant, CHIP_VARIANTS, 'default');
     if (changed.has('size')) this.size = enumOr(this.size, CHIP_SIZES, 'md');
+    if (changed.has('shape'))
+      this.shape = enumOr(this.shape, CHIP_SHAPES, 'rounded');
     if (changed.has('tone') && this.tone !== undefined)
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && this.appearance !== undefined)
@@ -511,9 +568,14 @@ export class WarChip extends WarElement {
   }
 
   private readonly handleClick = (event: MouseEvent): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      return;
+    }
+    if (this.isReadonly) {
+      // Read-only chips stay focusable and readable but never act.
+      event.preventDefault();
       return;
     }
     if (!this.interactive) return;
@@ -545,7 +607,7 @@ export class WarChip extends WarElement {
   };
 
   private requestRemove(): void {
-    if (this.disabled) return;
+    if (this.isDisabled || this.isReadonly) return;
     this.emit(
       'remove',
       { value: this.resolvedValue, label: this.label },
@@ -632,6 +694,11 @@ export class WarChip extends WarElement {
       </span>
       <span part="trailing"><slot name="trailing"></slot></span>
       ${
+        this.reason && (this.isDisabled || this.isReadonly)
+          ? html`<span class="sr-only"> (${this.reason})</span>`
+          : nothing
+      }
+      ${
         shown !== undefined
           ? html`<span
               part="count"
@@ -652,15 +719,15 @@ export class WarChip extends WarElement {
       const external = this.isExternal;
       control = html`<a
         part="control"
-        href=${ifDefined(this.disabled ? undefined : href)}
+        href=${ifDefined(this.isDisabled ? undefined : href)}
         target=${ifDefined(this.target)}
         rel=${ifDefined(
           this.rel ??
             (this.target === '_blank' ? 'noopener noreferrer' : undefined),
         )}
-        role=${ifDefined(this.disabled ? 'link' : undefined)}
-        tabindex=${ifDefined(this.disabled ? -1 : undefined)}
-        aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
+        role=${ifDefined(this.isDisabled ? 'link' : undefined)}
+        tabindex=${ifDefined(this.isDisabled ? -1 : undefined)}
+        aria-disabled=${ifDefined(this.isDisabled ? 'true' : undefined)}
         data-external=${ifDefined(external ? '' : undefined)}
         >${contents}${
           external
@@ -674,7 +741,7 @@ export class WarChip extends WarElement {
         part="control"
         type="button"
         role=${ifDefined(choice ? 'radio' : undefined)}
-        ?disabled=${this.disabled}
+        ?disabled=${this.isDisabled}
         aria-pressed=${ifDefined(this.isSelectable && !choice ? String(this.selected) : undefined)}
         aria-checked=${ifDefined(choice ? String(this.selected) : undefined)}
         aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
@@ -690,16 +757,23 @@ export class WarChip extends WarElement {
     }
     return html`<span
       part="base"
+      title=${ifDefined(
+        this.reason && (this.isDisabled || this.isReadonly)
+          ? this.reason
+          : undefined,
+      )}
+      ?data-disabled=${this.isDisabled}
+      ?data-readonly=${this.isReadonly}
       @click=${this.handleClick}
       @keydown=${this.handleKeydown}
     >
       ${control}
       ${
-        this.variant === 'input'
+        this.variant === 'input' && !this.isReadonly
           ? html`<button
               part="remove"
               type="button"
-              ?disabled=${this.disabled}
+              ?disabled=${this.isDisabled}
               aria-label=${`${this.removeLabel} ${this.label}`.trim()}
               @click=${this.handleRemove}
             >
