@@ -1,0 +1,154 @@
+import { css, html, nothing, svg } from 'lit';
+import type { SpinnerContext } from './spinner-shared.js';
+
+const MAX_RADIUS = 44;
+const AT_FULL = 100;
+
+/** Radius that keeps the whole stroke inside the 100 x 100 box, even when it is very thick. */
+export function ringRadius(strokeWidth: number): number {
+  return Math.min(MAX_RADIUS, 50 - strokeWidth / 2);
+}
+
+export const ringStyles = css`
+  .ring {
+    inline-size: var(--war-spinner-size);
+    block-size: var(--war-spinner-size);
+    aspect-ratio: 1;
+    flex: none;
+    overflow: visible;
+    fill: none;
+    stroke-width: 8;
+    transform: rotate(-90deg);
+  }
+  .ring.turning {
+    animation: war-spinner-spin var(--war-spinner-duration) linear infinite;
+    animation-play-state: var(--war-spinner-play-state, running);
+  }
+  .ring .track {
+    stroke: var(
+      --war-spinner-track,
+      var(--war-spinner-variant-track, var(--war-color-border-subtle))
+    );
+  }
+  .ring .arc {
+    stroke: currentColor;
+    stroke-linecap: var(--war-spinner-cap, round);
+    transition:
+      stroke-dasharray var(--war-spinner-transition, var(--war-duration-slow))
+        ease-out,
+      opacity var(--war-spinner-transition, var(--war-duration-slow)) ease-out;
+  }
+  .ring .arc.empty {
+    opacity: 0;
+  }
+  .ring .arc.breathe {
+    animation: war-spinner-breathe calc(var(--war-spinner-duration) * 1.4)
+      ease-in-out infinite;
+    animation-play-state: var(--war-spinner-play-state, running);
+  }
+  .ring .segment {
+    stroke: var(--war-spinner-track, var(--war-color-border-subtle));
+    stroke-linecap: butt;
+    transition: stroke var(--war-spinner-transition, var(--war-duration-slow))
+      ease-out;
+  }
+  .ring .segment.active {
+    stroke: currentColor;
+  }
+  @keyframes war-spinner-spin {
+    from {
+      transform: rotate(-90deg);
+    }
+    to {
+      transform: rotate(270deg);
+    }
+  }
+  @keyframes war-spinner-breathe {
+    0% {
+      stroke-dasharray: 1 100;
+      stroke-dashoffset: 0;
+    }
+    50% {
+      stroke-dasharray: var(--war-spinner-arc, 25) 100;
+      stroke-dashoffset: -15;
+    }
+    100% {
+      stroke-dasharray: 1 100;
+      stroke-dashoffset: -99;
+    }
+  }
+`;
+
+/** Stroke width is in viewBox units, so it scales with the spinner size. */
+function strokeStyle(ctx: SpinnerContext): string {
+  return `stroke-width: ${ctx.strokeWidth}; --war-spinner-cap: ${ctx.strokeCap}`;
+}
+
+/** Ring: indeterminate arc, determinate progress ring or segmented ring. */
+export function renderRing(ctx: SpinnerContext) {
+  if (ctx.segments > 0) return renderSegments(ctx);
+  const determinate = ctx.fraction !== undefined;
+  const length = determinate
+    ? (ctx.fraction ?? 0) * AT_FULL
+    : (ctx.arcLength / 360) * AT_FULL;
+  const arcClass = [
+    'arc',
+    length <= 0 ? 'empty' : '',
+    !determinate && ctx.breathe ? 'breathe' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const radius = ringRadius(ctx.strokeWidth);
+  return html`<svg
+    part="ring"
+    class=${determinate ? 'ring' : 'ring turning'}
+    style=${strokeStyle(ctx)}
+    viewBox="0 0 100 100"
+    aria-hidden="true"
+    focusable="false"
+  >
+    ${ctx.track
+      ? html`<circle
+          class="track"
+          part="track"
+          cx="50"
+          cy="50"
+          r=${radius}
+          style=${`stroke-opacity: ${ctx.trackOpacity}`}
+        ></circle>`
+      : nothing}
+    <circle
+      class=${arcClass}
+      cx="50"
+      cy="50"
+      r=${radius}
+      pathLength=${AT_FULL}
+      style=${`stroke-dasharray: ${length} ${AT_FULL}`}
+    ></circle>
+  </svg>`;
+}
+
+function renderSegments(ctx: SpinnerContext) {
+  const step = 360 / ctx.segments;
+  const arc = Math.max(step - ctx.segmentGap, 0.5);
+  const radius = ringRadius(ctx.strokeWidth);
+  return html`<svg
+    part="ring"
+    class="ring"
+    style=${strokeStyle(ctx)}
+    viewBox="0 0 100 100"
+    aria-hidden="true"
+    focusable="false"
+  >
+    ${Array.from({ length: ctx.segments }, (_, index) =>
+      svg`<circle
+        class=${index < ctx.activeSegments ? 'segment active' : 'segment'}
+        cx="50"
+        cy="50"
+        r=${radius}
+        pathLength="360"
+        style=${`stroke-dasharray: ${arc} 360; stroke-dashoffset: ${-(index * step + (step - arc) / 2)}`}
+      ></circle>`,
+    )}
+  </svg>`;
+}
