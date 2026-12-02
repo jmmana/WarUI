@@ -196,3 +196,121 @@ test('EMPT-A01-F12 localizes dates and ignores malformed values', async () => {
   await state.updateComplete;
   expect(root.querySelector('time')).toBeNull();
 });
+
+test.each([
+  ['EMPT-A02-F01', 'variant', 'page'],
+  ['EMPT-A02-F02', 'variant', 'inline'],
+  ['EMPT-A02-F04', 'layout', 'horizontal'],
+  ['EMPT-A02-F05', 'size', 'lg'],
+  ['EMPT-A02-F06', 'align', 'start'],
+  ['EMPT-A02-F07', 'appearance', 'outlined'],
+] as const)(
+  '%s applies %s and falls back for invalid inputs',
+  async (_id, name, value) => {
+    const { state, root } = await mount({ title: 'Heading', dir: 'rtl' });
+    state.setAttribute(name, value);
+    await state.updateComplete;
+    expect(state.getAttribute(name)).toBe(value);
+    expect(root.querySelector('h2')?.textContent).toBe('Heading');
+    state.setAttribute(name, 'invalid');
+    await state.updateComplete;
+    expect(state.hasAttribute(name)).toBe(false);
+  },
+);
+
+test('EMPT-A02-F03 preserves native row and spanning cell semantics', async () => {
+  const table = document.createElement('table');
+  const cell = table.createTBody().insertRow().insertCell();
+  cell.colSpan = 12;
+  const state = new WarEmptyState();
+  state.for = 'table';
+  state.type = 'no-results';
+  cell.append(state);
+  document.body.append(table);
+  await state.updateComplete;
+  expect(table.querySelector('tbody > tr > td')).toBe(cell);
+  expect(cell.colSpan).toBe(12);
+  expect(state.getAttribute('for')).toBe('table');
+  state.setAttribute('for', 'invalid');
+  await state.updateComplete;
+  expect(state.hasAttribute('for')).toBe(false);
+});
+
+test('EMPT-A02-F08 safely clamps width and preserves wrapped text', async () => {
+  const { root, state } = await mount({ title: 'Long heading', maxWidth: 20 });
+  const section = root.querySelector<HTMLElement>('section');
+  expect(section?.style.getPropertyValue('--war-empty-state-max-width')).toBe(
+    '20ch',
+  );
+  expect(root.querySelector('h2')?.textContent).toBe('Long heading');
+  state.maxWidth = Infinity;
+  await state.updateComplete;
+  expect(section?.style.getPropertyValue('--war-empty-state-max-width')).toBe(
+    '65ch',
+  );
+});
+
+test('EMPT-A02-F09 exposes sticky position and validates the offset', async () => {
+  const { state } = await mount({ sticky: true, stickyOffset: 20 });
+  expect(state.hasAttribute('sticky')).toBe(true);
+  expect(state.style.getPropertyValue('--war-empty-state-sticky-offset')).toBe(
+    '20px',
+  );
+  state.stickyOffset = -7;
+  await state.updateComplete;
+  expect(state.style.getPropertyValue('--war-empty-state-sticky-offset')).toBe(
+    '0px',
+  );
+});
+
+test('EMPT-A02-F10 responsive layout remains opt-in and controls remain reachable', async () => {
+  const { state, root } = await mount({ type: 'first-use', responsive: true });
+  expect(state.hasAttribute('responsive')).toBe(true);
+  expect(root.querySelector('button')?.tabIndex).toBe(0);
+  state.removeAttribute('responsive');
+  await state.updateComplete;
+  expect(state.responsive).toBe(false);
+});
+
+test('EMPT-A02-F11 delays the skeleton and never flashes empty content', async () => {
+  vi.useFakeTimers();
+  try {
+    const { state, root } = await mount({
+      loading: true,
+      delay: 100,
+      type: 'first-use',
+    });
+    expect(root.querySelector('section')?.getAttribute('aria-busy')).toBe(
+      'true',
+    );
+    expect(root.querySelector('h2, .skeleton')).toBeNull();
+    await vi.advanceTimersByTimeAsync(100);
+    await state.updateComplete;
+    expect(root.querySelector('.skeleton')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+    state.loading = false;
+    await state.updateComplete;
+    expect(root.querySelector('h2')?.textContent).toBe('Welcome');
+    expect(root.querySelector('.skeleton')).toBeNull();
+    state.delay = -1;
+    state.loading = true;
+    await state.updateComplete;
+    expect(root.querySelector('.skeleton')).not.toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('EMPT-A02-F12 renders populated and empty views in the same section', async () => {
+  const { root, state } = await mount({ type: 'completed', transition: true });
+  const section = root.querySelector('section');
+  state.filled = true;
+  await state.updateComplete;
+  expect(state.hasAttribute('transition')).toBe(true);
+  expect(root.querySelector('section')).toBe(section);
+  expect(root.querySelector('.filled slot')).not.toBeNull();
+  state.filled = false;
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('All done');
+});

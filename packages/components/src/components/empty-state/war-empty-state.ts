@@ -1,6 +1,8 @@
 import { css, html, nothing } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
+  clamp,
   enumOr,
   toneStyles,
   WAR_TONES,
@@ -102,6 +104,18 @@ export class WarEmptyState extends WarElement {
     date: { type: String },
     online: { attribute: false },
     loading: { type: Boolean },
+    variant: { type: String, reflect: true },
+    for: { type: String, reflect: true },
+    layout: { type: String, reflect: true },
+    align: { type: String, reflect: true },
+    maxWidth: { type: Number, attribute: 'max-width' },
+    sticky: { type: Boolean, reflect: true },
+    stickyOffset: { type: Number, attribute: 'sticky-offset' },
+    responsive: { type: Boolean, reflect: true },
+    delay: { type: Number },
+    transition: { type: Boolean, reflect: true },
+    filled: { type: Boolean },
+    showSkeleton: { state: true },
     connectionOnline: { state: true },
   };
 
@@ -119,6 +133,105 @@ export class WarEmptyState extends WarElement {
         text-align: center;
         overflow-wrap: anywhere;
         padding: var(--war-space-md);
+      }
+      section {
+        display: grid;
+        gap: var(--war-empty-state-gap, var(--war-space-sm));
+        justify-items: center;
+      }
+      :host([variant='page']) section {
+        min-block-size: 65vh;
+        min-block-size: 65svh;
+        align-content: center;
+        padding: var(--war-space-xl);
+      }
+      :host([variant='inline']) section,
+      :host([for='table']) section {
+        padding: var(--war-space-sm);
+      }
+      :host([layout='horizontal']) section {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+      }
+      :host([layout='horizontal']) .image {
+        grid-row: span 3;
+      }
+      :host([size='xs']) section,
+      :host([size='sm']) section {
+        font-size: var(--war-font-size-sm);
+        padding: var(--war-space-xs);
+      }
+      :host([size='lg']) section,
+      :host([size='xl']) section {
+        font-size: var(--war-font-size-lg);
+        padding: var(--war-space-lg);
+      }
+      :host([align='start']) section {
+        justify-items: start;
+        text-align: start;
+      }
+      :host([align='end']) section {
+        justify-items: end;
+        text-align: end;
+      }
+      :host([appearance='outlined']) section {
+        border-style: dashed;
+      }
+      [role='status'] {
+        max-inline-size: var(--war-empty-state-max-width, 65ch);
+        text-wrap: pretty;
+      }
+      :host([sticky]) {
+        position: sticky;
+        inset-block-start: var(--war-empty-state-sticky-offset, 0px);
+      }
+      :host([responsive]) {
+        container-type: inline-size;
+      }
+      @container (max-width: 24rem) {
+        :host([responsive][layout='horizontal']) section {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        :host([responsive]) .actions {
+          flex-direction: column;
+        }
+        :host([responsive]) svg {
+          max-inline-size: 2rem;
+        }
+      }
+      .skeleton {
+        inline-size: min(18ch, 100%);
+        block-size: 1em;
+        background: var(--war-color-border-subtle);
+        border-radius: var(--war-radius-md);
+      }
+      :host([transition]) section {
+        min-block-size: 7rem;
+      }
+      :host([transition]) [role='status'],
+      :host([transition]) .skeleton,
+      :host([transition]) .filled {
+        animation: appear 160ms ease-out;
+      }
+      @keyframes appear {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([transition]) [role='status'],
+        :host([transition]) .skeleton,
+        :host([transition]) .filled {
+          animation: none;
+        }
+      }
+      @media print {
+        :host([sticky]) {
+          position: static;
+        }
       }
       h2,
       p {
@@ -209,6 +322,31 @@ export class WarEmptyState extends WarElement {
   declare loading: boolean;
   declare private connectionOnline: boolean;
 
+  /** Page or inline spacing. */
+  declare variant: 'page' | 'inline' | undefined;
+  /** Compact layout for a host-provided table row and cell. */
+  declare for: 'table' | undefined;
+  /** Image placement relative to the copy. */
+  declare layout: 'vertical' | 'horizontal' | undefined;
+  /** Logical alignment of the content. */
+  declare align: 'start' | 'center' | 'end' | undefined;
+  /** Maximum readable width in characters. */
+  declare maxWidth: number | undefined;
+  /** Keep the message visible within its scroll container. */
+  declare sticky: boolean;
+  /** Sticky inset in pixels from block start. */
+  declare stickyOffset: number | undefined;
+  /** Adjust illustration and actions in narrow containers. */
+  declare responsive: boolean;
+  /** Milliseconds before the loading skeleton appears. */
+  declare delay: number;
+  /** Enable state transitions when motion is allowed. */
+  declare transition: boolean;
+  /** Show populated content from the default slot. */
+  declare filled: boolean;
+  declare private showSkeleton: boolean;
+  private loadingTimer?: ReturnType<typeof setTimeout>;
+
   constructor() {
     super();
     this.title = '';
@@ -222,16 +360,24 @@ export class WarEmptyState extends WarElement {
     this.date = '';
     this.loading = false;
     this.connectionOnline = true;
+    this.sticky = false;
+    this.responsive = false;
+    this.delay = 0;
+    this.transition = false;
+    this.filled = false;
+    this.showSkeleton = false;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;
     this.readConnection();
+    if (this.loading) this.updateSkeleton();
     this.addEventListener('click', this.onSlotClick);
     view?.addEventListener('online', this.readConnection);
     view?.addEventListener('offline', this.readConnection);
     this.disposables.add(() => {
+      clearTimeout(this.loadingTimer);
       this.removeEventListener('click', this.onSlotClick);
       view?.removeEventListener('online', this.readConnection);
       view?.removeEventListener('offline', this.readConnection);
@@ -249,7 +395,40 @@ export class WarEmptyState extends WarElement {
       : this.connectionOnline;
   }
 
+  private updateSkeleton(): void {
+    clearTimeout(this.loadingTimer);
+    const delay = clamp(this.delay, 0, 5000);
+    this.showSkeleton = this.loading === true && delay === 0;
+    if (this.loading === true && delay > 0 && this.isConnected) {
+      this.loadingTimer = setTimeout(() => {
+        this.showSkeleton = true;
+      }, delay);
+    }
+  }
+
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    this.variant = enumOr(this.variant, ['page', 'inline'] as const, undefined);
+    this.for = enumOr(this.for, ['table'] as const, undefined);
+    this.layout = enumOr(
+      this.layout,
+      ['horizontal', 'vertical'] as const,
+      undefined,
+    );
+    this.align = enumOr(
+      this.align,
+      ['start', 'center', 'end'] as const,
+      undefined,
+    );
+    if (changed.has('stickyOffset')) {
+      if (this.stickyOffset === undefined)
+        this.style.removeProperty('--war-empty-state-sticky-offset');
+      else
+        this.style.setProperty(
+          '--war-empty-state-sticky-offset',
+          `${clamp(this.stickyOffset, 0, 1000)}px`,
+        );
+    }
+    if (changed.has('loading') || changed.has('delay')) this.updateSkeleton();
     this.tone = enumOr(this.tone, WAR_TONES, undefined);
     this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
     this.size = enumOr(this.size, WAR_SIZES, undefined);
@@ -368,48 +547,61 @@ export class WarEmptyState extends WarElement {
     );
     const art = icon ? icons[icon] : image ? images[image] : undefined;
 
-    return html`<section part="base" aria-busy=${String(this.loading === true)}>
+    const styles = styleMap({
+      '--war-empty-state-max-width':
+        this.maxWidth === undefined
+          ? undefined
+          : `${clamp(this.maxWidth, 12, 100, 65)}ch`,
+    });
+    return html`<section
+      part="base"
+      aria-busy=${String(this.loading === true)}
+      style=${styles}
+    >
       ${
         this.loading === true
-          ? html`<p role="status">Loading…</p>`
-          : html` <div class="image" part="image">
-                <slot name="image"
-                  >${
-                    art
-                      ? html` <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.5"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d=${art}></path>
-                        </svg>`
-                      : nothing
-                  }</slot
-                >
-              </div>
-              <div role="status">
-                ${title ? html`<h2 part="title">${title}</h2>` : nothing}
-                ${description ? html`<p part="description">${description}</p>` : nothing}
-                ${query ? html`<p><bdi>${query}</bdi></p>` : nothing}
-                ${date ? html`<p><time datetime=${this.date}>${date}</time></p>` : nothing}
-              </div>
-              ${
-                details
-                  ? html`<details>
-                      <summary>Details</summary>
-                      <p>${details}</p>
-                    </details>`
-                  : nothing
-              }
-              <div part="actions" class="actions">
-                <slot name="actions">
-                  ${action ? html`<button type="button" @click=${() => this.action(action, 'user')}>${label}</button>` : nothing}
-                  ${help ? html`<a href=${help}>Get help</a>` : nothing}
-                </slot>
-              </div>`
+          ? html`<p role="status">Loading…</p>
+              ${this.showSkeleton ? html`<div class="skeleton" aria-hidden="true"></div>` : nothing}`
+          : this.filled === true
+            ? html`<div class="filled"><slot></slot></div>`
+            : html` <div class="image" part="image">
+                  <slot name="image"
+                    >${
+                      art
+                        ? html` <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d=${art}></path>
+                          </svg>`
+                        : nothing
+                    }</slot
+                  >
+                </div>
+                <div role="status">
+                  ${title ? html`<h2 part="title">${title}</h2>` : nothing}
+                  ${description ? html`<p part="description">${description}</p>` : nothing}
+                  ${query ? html`<p><bdi>${query}</bdi></p>` : nothing}
+                  ${date ? html`<p><time datetime=${this.date}>${date}</time></p>` : nothing}
+                </div>
+                ${
+                  details
+                    ? html`<details>
+                        <summary>Details</summary>
+                        <p>${details}</p>
+                      </details>`
+                    : nothing
+                }
+                <div part="actions" class="actions">
+                  <slot name="actions">
+                    ${action ? html`<button type="button" @click=${() => this.action(action, 'user')}>${label}</button>` : nothing}
+                    ${help ? html`<a href=${help}>Get help</a>` : nothing}
+                  </slot>
+                </div>`
       }
     </section>`;
   }
