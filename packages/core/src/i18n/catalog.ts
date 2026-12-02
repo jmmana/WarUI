@@ -43,6 +43,11 @@ export const english = {
     argument: 'count',
     variants: { one: '# item selected', other: '# items selected' },
   },
+  passwordField: 'Password',
+  passwordShow: 'Show password',
+  passwordHide: 'Hide password',
+  passwordClear: 'Clear password',
+  passwordCapsLock: 'Caps Lock is on',
 } satisfies MessageCatalog;
 
 function own<T>(

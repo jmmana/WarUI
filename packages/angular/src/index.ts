@@ -10,3 +10,4 @@ export {
   type WarGridOptions,
   type WarGridSelectionChangeDetail,
 } from './war-grid-options.js';
+export { WarPasswordInput } from './generated/WarPasswordInput.js';

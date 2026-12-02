@@ -224,6 +224,7 @@ export {
   type WarButtonGroupOverflowChange,
   type WarButtonGroupResponsiveChange,
 } from './components/button-group/war-button-group.js';
+export { WarPasswordInput, type WarPasswordVisibilityDetail } from './components/password-input/war-password-input.js';
 export {
   WarAvatarGroup,
   type WarAvatarGroupLayout,
