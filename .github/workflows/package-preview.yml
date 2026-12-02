@@ -10,7 +10,6 @@ on:
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
-      - pyproject.toml
   workflow_dispatch:
 
 permissions:
@@ -36,7 +35,10 @@ jobs:
       - name: Build and pack npm workspaces
         run: |
           pnpm --filter './packages/**' run build
-          pnpm --filter './packages/**' --recursive pack --pack-destination "$RUNNER_TEMP/warui-npm"
+          mkdir -p "$RUNNER_TEMP/warui-npm"
+          pnpm --filter './packages/**' --filter '!@warlockcode/warui-angular' --recursive pack --pack-destination "$RUNNER_TEMP/warui-npm"
+          cd packages/angular/dist
+          npm pack --pack-destination "$RUNNER_TEMP/warui-npm"
       - name: Pack Blazor with bundled Web Components
         run: |
           pnpm run generate:blazor-assets
