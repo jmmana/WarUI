@@ -183,3 +183,10 @@ export {
   type WarEmptyStateActionDetail,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
+export {
+  WarButtonGroup,
+  type WarButtonGroupMenu,
+  type WarButtonGroupMenuToggle,
+  type WarButtonGroupOverflowChange,
+  type WarButtonGroupResponsiveChange,
+} from './components/button-group/war-button-group.js';
