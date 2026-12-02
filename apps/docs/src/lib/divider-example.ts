@@ -32,6 +32,20 @@ export function stage(
   return box;
 }
 
+/** Plain semantic host element (`ul`, `div`, `fieldset`, …) with optional attributes. */
+export function host(
+  doc: Document,
+  tag: string,
+  attributes: Record<string, string>,
+  ...children: Node[]
+): HTMLElement {
+  const element = doc.createElement(tag);
+  for (const [name, value] of Object.entries(attributes))
+    element.setAttribute(name, value);
+  element.append(...children);
+  return element;
+}
+
 export function text(doc: Document, content: string): HTMLElement {
   const span = doc.createElement('span');
   span.textContent = content;
