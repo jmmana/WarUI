@@ -138,3 +138,8 @@ export {
   inspectDivider,
   type WarDividerSnapshot,
 } from './components/divider/testing.js';
+export {
+  WarEmptyState,
+  type WarEmptyStateActionDetail,
+  type WarEmptyStateType,
+} from './components/empty-state/war-empty-state.js';

@@ -29,6 +29,11 @@ const BADGE_RIBBONS = [
   'bottom-end',
 ] as const;
 const BADGE_RIBBON_STYLES = ['ribbon', 'corner'] as const;
+const BADGE_OVERLAPS = ['rectangular', 'circular'] as const;
+const BADGE_HOSTS = ['interactive', 'static'] as const;
+const MAX_OFFSET_PX = 1000;
+const MAX_OFFSET_PERCENT = 200;
+const MAX_Z_INDEX = 1000;
 const MIN_CUSTOM_SIZE = 8;
 const MAX_CUSTOM_SIZE = 96;
 const MAX_ELEVATION = 2;
@@ -52,6 +57,54 @@ export type WarBadgeShape = (typeof BADGE_SHAPES)[number];
 export type WarBadgeStatus = keyof typeof STATUSES;
 export type WarBadgeRibbon = (typeof BADGE_RIBBONS)[number];
 export type WarBadgeRibbonStyle = (typeof BADGE_RIBBON_STYLES)[number];
+/** Corner of the host (or of the viewport for `fixed`) the badge is anchored to. */
+export type WarBadgePlacement = WarBadgeRibbon;
+export type WarBadgeOverlap = (typeof BADGE_OVERLAPS)[number];
+export type WarBadgeHost = (typeof BADGE_HOSTS)[number];
+
+/**
+ * Validates an anchor offset: a finite number (pixels) or a number with a `px`
+ * or `%` unit. Pixels are limited to ±1000 and percentages to ±200. Returns the
+ * normalised CSS length, or `undefined` for anything else.
+ */
+export function parseOffset(value: unknown): string | undefined {
+  const text = typeof value === 'number' ? String(value) : value;
+  if (typeof text !== 'string') return undefined;
+  const match = /^\s*(-?\d+(?:\.\d+)?)(px|%)?\s*$/.exec(text);
+  if (!match) return undefined;
+  const unit = match[2] ?? 'px';
+  const limit = unit === '%' ? MAX_OFFSET_PERCENT : MAX_OFFSET_PX;
+  return `${clamp(Number(match[1]), -limit, limit)}${unit}`;
+}
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Auto-flip rule: a badge overhangs its anchor corner by half its size. When
+ * that overhang would leave the viewport on an axis, the badge moves inside the
+ * host on that axis. Returns which axes flip.
+ */
+export function flipAxes(
+  anchor: Box,
+  size: { width: number; height: number },
+  viewport: { width: number; height: number },
+  placement: WarBadgePlacement,
+  rtl: boolean,
+): { x: boolean; y: boolean } {
+  const physicalRight = placement.endsWith('end') !== rtl;
+  const x = physicalRight
+    ? anchor.right + size.width / 2 > viewport.width
+    : anchor.left - size.width / 2 < 0;
+  const y = placement.startsWith('top')
+    ? anchor.top - size.height / 2 < 0
+    : anchor.bottom + size.height / 2 > viewport.height;
+  return { x, y };
+}
 
 const UNSAFE_CSS = /[;{}<>\\]|url\(|var\(|expression|@import|\/\*/i;
 
@@ -207,6 +260,19 @@ function toneRules(): string {
  * @attr {string} text - Visible text.
  * @attr {WarBadgeRibbon} ribbon - Pins the badge to a card corner: `top-start | top-end | bottom-start | bottom-end`. The host needs a positioned ancestor.
  * @attr {WarBadgeRibbonStyle} ribbon-style - `ribbon | corner`; invalid values fall back to `ribbon`.
+ * @attr {WarBadgePlacement} placement - Anchors the badge to a corner of its host (`top-start | top-end | bottom-start | bottom-end`); the badge overlaps the corner by half its size. The host needs a positioned ancestor. Invalid values are ignored. `ribbon`, `fixed`, `standalone` and `inline` take precedence.
+ * @attr {WarBadgeOverlap} overlap - `rectangular | circular`; circular moves the badge onto the arc of a round host. Invalid values fall back to `rectangular`.
+ * @attr {boolean} standalone - Inline pill without a host (text, lists); placement is ignored and spacing comes from tokens.
+ * @attr {WarBadgeHost} host - `interactive | static`; with `interactive` (default) a placed badge lets clicks and touches reach its host, with `static` it receives them itself.
+ * @attr {boolean} bordered - Separates the badge from its host (an avatar or image) with a ring; also kept in print.
+ * @attr {boolean} inline - Lays the badge out at the end of a tab or menu label with a token gap; it truncates before the label does.
+ * @attr {string} offset-x - Inward shift from the anchor corner on the inline axis: a number (px), `px` or `%` of the host; invalid values are ignored.
+ * @attr {string} offset-y - Inward shift from the anchor corner on the block axis; same format as `offset-x`.
+ * @attr {boolean} auto-flip - Moves the badge inside the host on an axis when its overhang would leave the viewport (updated on scroll and resize).
+ * @attr {boolean} secondary - Second badge on the same host: stacks inward from the primary badge along the block axis. Needs `placement`.
+ * @attr {number} z-index - Layer of a placed or fixed badge (integer from 0 to 1000); defaults to the `--war-z-base` token.
+ * @attr {boolean} clip - Lets an ancestor with `overflow` other than `visible` clip the overhang. Off by default: then the badge moves inside the host when an ancestor would clip it (`data-contained`).
+ * @attr {WarBadgePlacement} fixed - Pins the badge to a viewport corner with safe-area insets (`position: fixed`). Invalid values are ignored.
  * @attr {string} label - Accessible name read instead of the visible content; keeps visually minimal badges available to assistive technology.
  * @attr {boolean} live - Announce changes politely (`role="status"`). Off by default.
  * @slot - Visible text.
@@ -222,6 +288,10 @@ function toneRules(): string {
  * @cssprop --war-badge-ring-color - Ring colour (default the surface colour).
  * @cssprop --war-badge-pulse-duration - Duration of one pulse (default four times `--war-duration-slow`).
  * @cssprop --war-badge-max-inline-size - Width at which the text is truncated.
+ * @cssprop --war-badge-overlap - Inward overlap of a placed badge (default `0%`, `14.64%` for circular hosts).
+ * @cssprop --war-badge-z-index - Layer of a placed or fixed badge (default `--war-z-base`).
+ * @cssprop --war-badge-offset-x - Inward inline offset (set by `offset-x`).
+ * @cssprop --war-badge-offset-y - Inward block offset (set by `offset-y`).
  */
 export class WarBadge extends WarElement {
   static development = false;
@@ -242,6 +312,19 @@ export class WarBadge extends WarElement {
     text: { reflect: true },
     ribbon: { reflect: true },
     ribbonStyle: { attribute: 'ribbon-style', reflect: true },
+    placement: { reflect: true },
+    overlap: { reflect: true },
+    standalone: { type: Boolean, reflect: true },
+    host: { reflect: true },
+    bordered: { type: Boolean, reflect: true },
+    inline: { type: Boolean, reflect: true },
+    offsetX: { attribute: 'offset-x', reflect: true },
+    offsetY: { attribute: 'offset-y', reflect: true },
+    autoFlip: { type: Boolean, attribute: 'auto-flip', reflect: true },
+    secondary: { type: Boolean, reflect: true },
+    zIndex: { type: Number, attribute: 'z-index', reflect: true },
+    clip: { type: Boolean, reflect: true },
+    fixed: { reflect: true },
     label: { reflect: true },
     live: { type: Boolean, reflect: true },
     slottedText: { state: true },
@@ -257,6 +340,30 @@ export class WarBadge extends WarElement {
         vertical-align: middle;
         --war-badge-box: calc(var(--war-indicator-size-md) + var(--war-space-xs));
         --war-badge-font: var(--war-font-size-sm);
+        --war-badge-stack: 0px;
+        --war-badge-edge-x: calc(
+          var(--war-badge-box) / -2 + var(--war-badge-overlap, 0%)
+        );
+        --war-badge-edge-y: var(--war-badge-edge-x);
+      }
+      :host([overlap='circular']) {
+        --war-badge-edge-x: calc(
+          var(--war-badge-box) / -2 + var(--war-badge-overlap, 14.64%)
+        );
+        --war-badge-edge-y: var(--war-badge-edge-x);
+      }
+      :host([data-contained]) {
+        --war-badge-edge-x: 0px;
+        --war-badge-edge-y: 0px;
+      }
+      :host([data-flip-x]) {
+        --war-badge-edge-x: 0px;
+      }
+      :host([data-flip-y]) {
+        --war-badge-edge-y: 0px;
+      }
+      :host([secondary]) {
+        --war-badge-stack: calc(var(--war-badge-box) + var(--war-space-xs));
       }
       :host([hidden]) {
         display: none;
@@ -456,6 +563,78 @@ export class WarBadge extends WarElement {
         border-end-start-radius: 0;
         border-start-start-radius: var(--war-radius-md);
       }
+      :host([placement]:not([ribbon]):not([fixed]):not([standalone]):not([inline])),
+      :host([fixed]:not([ribbon]):not([standalone]):not([inline])) {
+        position: absolute;
+        z-index: var(--war-badge-z-index, var(--war-z-base));
+      }
+      :host([placement][host='interactive']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+        pointer-events: none;
+      }
+      :host([placement^='top']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+        inset-block-start: calc(
+          var(--war-badge-edge-y) + var(--war-badge-offset-y, 0px) +
+            var(--war-badge-stack)
+        );
+      }
+      :host([placement^='bottom']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+        inset-block-end: calc(
+          var(--war-badge-edge-y) + var(--war-badge-offset-y, 0px) +
+            var(--war-badge-stack)
+        );
+      }
+      :host([placement$='start']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+        inset-inline-start: calc(
+          var(--war-badge-edge-x) + var(--war-badge-offset-x, 0px)
+        );
+      }
+      :host([placement$='end']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+        inset-inline-end: calc(
+          var(--war-badge-edge-x) + var(--war-badge-offset-x, 0px)
+        );
+      }
+      :host([fixed]:not([ribbon]):not([standalone]):not([inline])) {
+        position: fixed;
+        --war-badge-safe-inline: max(
+          env(safe-area-inset-left, 0px),
+          env(safe-area-inset-right, 0px)
+        );
+      }
+      :host([fixed^='top']:not([ribbon]):not([standalone]):not([inline])) {
+        inset-block-start: calc(
+          var(--war-space-md) + env(safe-area-inset-top, 0px) +
+            var(--war-badge-offset-y, 0px)
+        );
+      }
+      :host([fixed^='bottom']:not([ribbon]):not([standalone]):not([inline])) {
+        inset-block-end: calc(
+          var(--war-space-md) + env(safe-area-inset-bottom, 0px) +
+            var(--war-badge-offset-y, 0px)
+        );
+      }
+      :host([fixed$='start']:not([ribbon]):not([standalone]):not([inline])) {
+        inset-inline-start: calc(
+          var(--war-space-md) + var(--war-badge-safe-inline) +
+            var(--war-badge-offset-x, 0px)
+        );
+      }
+      :host([fixed$='end']:not([ribbon]):not([standalone]):not([inline])) {
+        inset-inline-end: calc(
+          var(--war-space-md) + var(--war-badge-safe-inline) +
+            var(--war-badge-offset-x, 0px)
+        );
+      }
+      :host([standalone]) {
+        position: static;
+        margin-inline: var(--war-space-xs);
+        vertical-align: baseline;
+      }
+      :host([inline]) {
+        position: static;
+        flex: 0 1 auto;
+        min-inline-size: 0;
+        margin-inline-start: var(--war-space-sm);
+      }
       @media (prefers-reduced-motion: reduce) {
         [part='base'][data-pulse]::after {
           animation: none;
@@ -465,6 +644,10 @@ export class WarBadge extends WarElement {
       @media print {
         [part='base'] {
           box-shadow: none;
+          print-color-adjust: exact;
+        }
+        [part='base'][data-bordered] {
+          box-shadow: var(--war-badge-ring-shadow);
         }
         [part='base'][data-pulse]::after {
           animation: none;
@@ -499,8 +682,23 @@ export class WarBadge extends WarElement {
   declare text: string;
   declare ribbon: WarBadgeRibbon | undefined;
   declare ribbonStyle: WarBadgeRibbonStyle;
+  declare placement: WarBadgePlacement | undefined;
+  declare overlap: WarBadgeOverlap;
+  declare standalone: boolean;
+  declare host: WarBadgeHost;
+  declare bordered: boolean;
+  declare inline: boolean;
+  declare offsetX: string | number | undefined;
+  declare offsetY: string | number | undefined;
+  declare autoFlip: boolean;
+  declare secondary: boolean;
+  declare zIndex: number | undefined;
+  declare clip: boolean;
+  declare fixed: WarBadgePlacement | undefined;
   declare label: string;
   declare live: boolean;
+  private unbindFlip: (() => void) | undefined;
+  private readonly hostVars = new Set<string>();
   declare private slottedText: string;
   declare private slottedIcon: boolean;
 
@@ -517,6 +715,14 @@ export class WarBadge extends WarElement {
     this.icon = '';
     this.text = '';
     this.ribbonStyle = 'ribbon';
+    this.overlap = 'rectangular';
+    this.standalone = false;
+    this.host = 'interactive';
+    this.bordered = false;
+    this.inline = false;
+    this.autoFlip = false;
+    this.secondary = false;
+    this.clip = false;
     this.label = '';
     this.live = false;
     this.slottedText = '';
@@ -549,6 +755,33 @@ export class WarBadge extends WarElement {
       this.ribbon = enumOr(this.ribbon, BADGE_RIBBONS, undefined);
     if (changed.has('ribbonStyle'))
       this.ribbonStyle = enumOr(this.ribbonStyle, BADGE_RIBBON_STYLES, 'ribbon');
+    for (const name of ['placement', 'fixed'] as const) {
+      const value = this[name];
+      if (changed.has(name) && value != null) {
+        const valid = enumOr(value, BADGE_RIBBONS, undefined);
+        if (valid === undefined)
+          this.warn(`invalid ${name} "${String(value)}" ignored.`);
+        this[name] = valid;
+      }
+    }
+    if (changed.has('overlap'))
+      this.overlap = enumOr(this.overlap, BADGE_OVERLAPS, 'rectangular');
+    if (changed.has('host'))
+      this.host = enumOr(this.host, BADGE_HOSTS, 'interactive');
+    for (const name of ['offsetX', 'offsetY'] as const) {
+      const value = this[name];
+      if (changed.has(name) && value != null && parseOffset(value) === undefined) {
+        this.warn(`invalid ${name} "${String(value)}" ignored.`);
+        this[name] = undefined;
+      }
+    }
+    if (changed.has('zIndex') && this.zIndex != null) {
+      const z = Number(this.zIndex);
+      if (!Number.isFinite(z)) {
+        this.warn(`invalid z-index "${String(this.zIndex)}" ignored.`);
+        this.zIndex = undefined;
+      } else this.zIndex = Math.round(clamp(z, 0, MAX_Z_INDEX));
+    }
     if (changed.has('elevation'))
       this.elevation = Math.round(
         clamp(Number(this.elevation), 0, MAX_ELEVATION, 0),
@@ -566,7 +799,119 @@ export class WarBadge extends WarElement {
       this.warn(`invalid color "${String(this.color)}" ignored.`);
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hasUpdated) this.syncAnchoring();
+  }
+
+  /** True when the badge is anchored to a corner of its host. */
+  private get placed(): boolean {
+    return (
+      this.placement != null &&
+      !this.ribbon &&
+      !this.fixed &&
+      !this.standalone &&
+      !this.inline
+    );
+  }
+
+  private setHostVar(name: string, value: string | undefined): void {
+    if (value !== undefined) {
+      this.style.setProperty(name, value);
+      this.hostVars.add(name);
+    } else if (this.hostVars.delete(name)) this.style.removeProperty(name);
+  }
+
+  /** True when an ancestor up to the containing block would clip the overhang. */
+  private clippedByAncestor(): boolean {
+    const view = this.ownerDocument.defaultView;
+    if (!view) return false;
+    for (
+      let node = this.parentElement;
+      node;
+      node = node.parentElement
+    ) {
+      const style = view.getComputedStyle(node);
+      if (
+        [style.overflow, style.overflowX, style.overflowY].some(
+          (value) => value && value !== 'visible',
+        )
+      )
+        return true;
+      if (style.position && style.position !== 'static') return false;
+    }
+    return false;
+  }
+
+  /** Applies offsets, layer, clip containment and auto-flip to the host element. */
+  private syncAnchoring(): void {
+    this.setHostVar('--war-badge-offset-x', parseOffset(this.offsetX));
+    this.setHostVar('--war-badge-offset-y', parseOffset(this.offsetY));
+    this.setHostVar(
+      '--war-badge-z-index',
+      this.zIndex != null ? String(this.zIndex) : undefined,
+    );
+    this.toggleAttribute(
+      'data-contained',
+      this.placed && !this.clip && this.clippedByAncestor(),
+    );
+    this.bindFlip();
+    this.measureFlip();
+  }
+
+  private bindFlip(): void {
+    const view = this.ownerDocument.defaultView;
+    if (!(this.placed && this.autoFlip && view)) {
+      this.unbindFlip?.();
+      return;
+    }
+    if (this.unbindFlip) return;
+    let frame = 0;
+    const schedule = (): void => {
+      if (frame) return;
+      frame = view.requestAnimationFrame(() => {
+        frame = 0;
+        this.measureFlip();
+      });
+    };
+    view.addEventListener('scroll', schedule, { capture: true, passive: true });
+    view.addEventListener('resize', schedule, { passive: true });
+    const dispose = (): void => {
+      view.removeEventListener('scroll', schedule, { capture: true });
+      view.removeEventListener('resize', schedule);
+      if (frame) view.cancelAnimationFrame(frame);
+      this.unbindFlip = undefined;
+      this.disposables.delete(dispose);
+    };
+    this.unbindFlip = dispose;
+    this.disposables.add(dispose);
+  }
+
+  private measureFlip(): void {
+    let x = false;
+    let y = false;
+    const view = this.ownerDocument.defaultView;
+    const anchor =
+      (this.offsetParent as HTMLElement | null) ?? this.parentElement;
+    if (this.placed && this.autoFlip && this.placement && view && anchor) {
+      const root = this.ownerDocument.documentElement;
+      ({ x, y } = flipAxes(
+        anchor.getBoundingClientRect(),
+        this.getBoundingClientRect(),
+        {
+          width: root.clientWidth || view.innerWidth,
+          height: root.clientHeight || view.innerHeight,
+        },
+        this.placement,
+        this.direction === 'rtl',
+      ));
+    }
+    this.toggleAttribute('data-flip-x', x);
+    this.toggleAttribute('data-flip-y', y);
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
+    this.syncAnchoring();
     this.checkContrast();
     if (
       (changed.has('label') ||
@@ -679,7 +1024,8 @@ export class WarBadge extends WarElement {
       data-elevation=${this.elevation}
       data-custom=${ifDefined(custom?.kind)}
       ?data-custom-size=${!keyword && customSize !== undefined}
-      ?data-ring=${this.ring}
+      ?data-ring=${this.ring || this.bordered}
+      ?data-bordered=${this.bordered}
       ?data-pulse=${this.pulse}
       style=${styleMap(styles)}
     >

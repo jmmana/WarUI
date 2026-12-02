@@ -4,6 +4,7 @@ import {
   nothing,
   type CSSResultGroup,
   type PropertyValues,
+  type TemplateResult,
 } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -47,6 +48,14 @@ import {
   type WarSpinnerTask,
   type WarSpinnerTaskSummary,
 } from './spinner-control.js';
+import {
+  HoldCounter,
+  InertScope,
+  ShowGate,
+  sanitizeMs,
+  siblingsUpTo,
+  type WarSpinnerHandle,
+} from './spinner-overlay.js';
 import { warSpinnerService } from './spinner-service.js';
 
 const TYPES = ['ring', 'dots', 'bars', 'pulse', 'orbit', 'text'] as const;
@@ -83,11 +92,19 @@ const VERTICAL_ALIGNS = [
 ] as const;
 const ALIGNS = ['center', 'start', 'end', 'top', 'bottom'] as const;
 const OUTCOMES = ['success', 'error'] as const;
+const TRANSITIONS = ['fade', 'scale', 'none'] as const;
+const DEFAULT_ENTER_MS = 200;
+const DEFAULT_LEAVE_MS = 150;
+const DEFAULT_BACKDROP_OPACITY = 0.7;
 const DEFAULT_OUTCOME_MS = 1500;
 const DEFAULT_SLOW_AFTER_MS = 5000;
 const DEFAULT_TRANSITION_MS = 300;
 const DEFAULT_DURATION_MS = 1000;
 const STEP_COUNT = 12;
+function supportsColor(value: string): boolean {
+  const css = (globalThis as { CSS?: { supports?: (p: string, v: string) => boolean } }).CSS;
+  return css?.supports?.('color', value) ?? true;
+}
 const attributeUnlessFalse = {
   fromAttribute: (value: string | null) => value !== 'false',
   toAttribute: (value: unknown) => (value ? '' : 'false'),
@@ -107,6 +124,16 @@ export type WarSpinnerEasing = (typeof EASINGS)[number];
 export type WarSpinnerVerticalAlign = (typeof VERTICAL_ALIGNS)[number];
 export type WarSpinnerAlign = (typeof ALIGNS)[number];
 export type WarSpinnerOutcome = (typeof OUTCOMES)[number];
+export type WarSpinnerTransition = (typeof TRANSITIONS)[number];
+export type { WarSpinnerHandle } from './spinner-overlay.js';
+
+type LayerMode = 'fullscreen' | 'wrap' | 'overlay';
+
+/** Detail of `war-cancel`. */
+export interface WarSpinnerCancelDetail {
+  /** Milliseconds the spinner has been visible. */
+  elapsed: number;
+}
 
 /** Result of the last promise given to `trackPromise()`. */
 export type WarSpinnerSettled<T = unknown> =
@@ -211,6 +238,25 @@ export interface WarSpinnerRetryDetail {
  * @attr {number} slow-after - Milliseconds after which a running task counts as slow (default 5000).
  * @attr {boolean} persist - Stores the active state under `persist-key` so another spinner with the same key continues it.
  * @attr {string} persist-key - Key of the stored state.
+ * @attr {boolean} loading - Overlay and wrapper flag: covers the content with the backdrop and spinner while true. Wrapper mode (child content inside the element), `overlay` and `fullscreen` use it instead of `active`.
+ * @attr {boolean} overlay - Covers its container (the parent, or `target`) with a translucent layer and a centred spinner. The container's content does not move and its rounded corners are respected; a static container becomes `position: relative` while covered. The covered region is marked `aria-busy`.
+ * @attr {string} target - CSS selector (or an element through the property) of the container to cover with `overlay`; defaults to the parent. A target that is not the parent is tracked on scroll and resize.
+ * @attr {boolean} fullscreen - Covers the whole viewport above other layers until `loading` ends; `document.body` is marked busy.
+ * @attr {number} z-index - Stacking order of the layer (default 1 for `overlay`, 1000 for `fullscreen`).
+ * @attr {string} backdrop-color - Any CSS colour for the layer behind the spinner; follows the theme surface by default.
+ * @attr {number} backdrop-opacity - Backdrop opacity, 0 to 1 (default 0.7); independent from the blur. 0 keeps the layer invisible but blocking.
+ * @attr {number} backdrop-blur - Backdrop blur in pixels, 0 to 40 (default 0, off); ignored where `backdrop-filter` is unsupported.
+ * @attr {boolean} block-interaction - Makes the covered content `inert` (pointer, keyboard and screen reader virtual cursor) while the layer is visible (default true); focus returns to the element that had it afterwards. `block-interaction="false"` lets events through.
+ * @attr {number} delay - Milliseconds to wait before showing; work that ends sooner never shows (or announces) the spinner. 0, negative and invalid values show immediately.
+ * @attr {number} min-duration - Milliseconds the spinner stays once shown; an earlier hide request is queued until then.
+ * @attr {WarSpinnerTransition} transition - `fade | scale | none` effect of the overlay layer (default `fade`); reduced motion removes it.
+ * @attr {number} enter-duration - Milliseconds of the enter effect, 0 to 10000 (default 200).
+ * @attr {number} leave-duration - Milliseconds of the leave effect, 0 to 10000 (default 150). The busy state does not wait for it.
+ * @attr {boolean} cancelable - Shows a cancel button that raises `war-cancel`; the host decides what to cancel.
+ * @attr {number} cancel-delay - Milliseconds after the spinner shows before the cancel button appears (default 0).
+ * @attr {string} cancel-label - Text of the cancel button (default `Cancel`).
+ * @fires war-cancel - The cancel button was pressed (once per time the spinner is shown); detail `{ elapsed }`. Nothing is cancelled by the spinner itself.
+ * @fires war-countchange - The number of holds from `acquire()` changed; detail `{ count }`.
  * @fires war-show - The spinner became visible; detail `{ reason, elapsed }`.
  * @fires war-hide - The spinner was hidden; detail `{ reason, elapsed }` with the time it was visible.
  * @fires war-timeout - Visible longer than `timeout`; detail `{ reason, elapsed }`.
@@ -222,6 +268,11 @@ export interface WarSpinnerRetryDetail {
  * @fires war-taskchange - A task was added, finished or became slow; detail is the task summary.
  * @fires war-restore - State was restored from `persist-key`; detail `{ active, elapsed }`.
  * @slot artwork - Custom element or SVG used as the moving part.
+ * @slot - Wrapper mode: content that is covered while `loading`. Its layout is not changed; the element is the only box added.
+ * @csspart overlay - The layer of `overlay`, `fullscreen` and wrapper mode.
+ * @csspart backdrop - The translucent backdrop inside the layer.
+ * @csspart panel - Holds the spinner and the cancel button inside the layer.
+ * @csspart cancel - The cancel button.
  * @csspart base - Wrapper around the drawing and the label.
  * @csspart value - Progress label.
  * @csspart label - Status text; visually hidden unless `label-position` is a side.
@@ -307,6 +358,30 @@ export class WarSpinner extends WarElement {
     slowAfter: { type: Number, attribute: 'slow-after' },
     persist: { type: Boolean },
     persistKey: { attribute: 'persist-key' },
+    loading: { type: Boolean, reflect: true },
+    overlay: { type: Boolean, reflect: true },
+    target: {},
+    fullscreen: { type: Boolean, reflect: true },
+    zIndex: { type: Number, attribute: 'z-index' },
+    backdropColor: { attribute: 'backdrop-color' },
+    backdropOpacity: { type: Number, attribute: 'backdrop-opacity' },
+    backdropBlur: { type: Number, attribute: 'backdrop-blur' },
+    blockInteraction: {
+      attribute: 'block-interaction',
+      converter: attributeUnlessFalse,
+    },
+    delay: { type: Number },
+    minDuration: { type: Number, attribute: 'min-duration' },
+    transition: {},
+    enterDuration: { type: Number, attribute: 'enter-duration' },
+    leaveDuration: { type: Number, attribute: 'leave-duration' },
+    cancelable: { type: Boolean },
+    cancelDelay: { type: Number, attribute: 'cancel-delay' },
+    cancelLabel: { attribute: 'cancel-label' },
+    presented: { state: true },
+    holdCount: { state: true },
+    cancelReady: { state: true },
+    cancelSent: { state: true },
     outcomeStamp: { state: true },
     outcomeMessage: { state: true },
     escalationIndex: { state: true },
@@ -580,7 +655,8 @@ export class WarSpinner extends WarElement {
         font-variant-numeric: tabular-nums;
         color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
       }
-      .retry {
+      .retry,
+      .cancel {
         font: inherit;
         font-size: var(--war-font-size-sm);
         padding-block: var(--war-space-xs);
@@ -591,10 +667,109 @@ export class WarSpinner extends WarElement {
         border-radius: var(--war-radius-md);
         cursor: pointer;
       }
-      :host([active='false']) {
+      :host([data-idle]:not([data-layer])) {
         display: none !important;
       }
+      :host([data-layer]) {
+        display: contents;
+        border-radius: inherit;
+      }
+      :host([data-layer][data-wrapped]) {
+        display: block;
+        position: relative;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        z-index: var(--war-spinner-layer-z, 1);
+        display: grid;
+        place-items: center;
+        border-radius: inherit;
+        overflow: hidden;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          opacity var(--war-spinner-leave, 150ms) ease,
+          visibility 0s linear var(--war-spinner-leave, 150ms);
+      }
+      .layer.fullscreen {
+        position: fixed;
+        z-index: var(--war-spinner-layer-z, 1000);
+        block-size: 100vh;
+        block-size: 100dvh;
+      }
+      .layer.rect {
+        position: fixed;
+        inset: auto;
+        inset-block-start: var(--war-spinner-rect-top, 0);
+        inset-inline-start: var(--war-spinner-rect-start, 0);
+        inline-size: var(--war-spinner-rect-inline, 0);
+        block-size: var(--war-spinner-rect-block, 0);
+        border-radius: var(--war-spinner-rect-radius, 0);
+      }
+      .layer[data-open] {
+        opacity: 1;
+        visibility: visible;
+        transition:
+          opacity var(--war-spinner-enter, 200ms) ease,
+          visibility 0s;
+      }
+      .layer[data-open][data-block] {
+        pointer-events: auto;
+      }
+      .layer[data-transition='none'],
+      .layer[data-transition='none'] .panel {
+        transition: none;
+      }
+      .panel {
+        position: relative;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--war-space-sm);
+        transition: transform var(--war-spinner-leave, 150ms) ease;
+      }
+      .layer[data-transition='scale'] .panel {
+        transform: scale(0.9);
+      }
+      .layer[data-transition='scale'][data-open] .panel {
+        transform: scale(1);
+        transition: transform var(--war-spinner-enter, 200ms) ease;
+      }
+      .panel[data-chip] {
+        padding: var(--war-space-sm);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+      }
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        background: color-mix(
+          in srgb,
+          var(--war-spinner-backdrop-color, var(--war-color-surface))
+            calc(var(--war-spinner-backdrop-opacity, 0.7) * 100%),
+          transparent
+        );
+      }
+      @supports (backdrop-filter: blur(1px)) {
+        .backdrop {
+          backdrop-filter: blur(var(--war-spinner-backdrop-blur, 0px));
+        }
+      }
+      .cancel {
+        pointer-events: auto;
+      }
+      .cancel[aria-disabled='true'] {
+        cursor: default;
+        opacity: 0.6;
+      }
       @media (forced-colors: active) {
+        .backdrop {
+          background: Canvas;
+          opacity: 0.85;
+          backdrop-filter: none;
+        }
         :host {
           color: CanvasText;
         }
@@ -681,6 +856,27 @@ export class WarSpinner extends WarElement {
   declare slowAfter: number | undefined;
   declare persist: boolean;
   declare persistKey: string | undefined;
+  declare loading: boolean;
+  declare overlay: boolean;
+  declare target: string | Element | null | undefined;
+  declare fullscreen: boolean;
+  declare zIndex: number | undefined;
+  declare backdropColor: string | undefined;
+  declare backdropOpacity: number | undefined;
+  declare backdropBlur: number | undefined;
+  declare blockInteraction: boolean;
+  declare delay: number | undefined;
+  declare minDuration: number | undefined;
+  declare transition: string;
+  declare enterDuration: number | undefined;
+  declare leaveDuration: number | undefined;
+  declare cancelable: boolean;
+  declare cancelDelay: number | undefined;
+  declare cancelLabel: string;
+  declare private presented: boolean;
+  declare private holdCount: number;
+  declare private cancelReady: boolean;
+  declare private cancelSent: boolean;
   declare private outcomeStamp: number;
   declare private outcomeMessage: string | undefined;
   declare private escalationIndex: number;
@@ -707,9 +903,34 @@ export class WarSpinner extends WarElement {
   private timer: ReturnType<typeof setInterval> | undefined;
   private settleFrom: number | undefined;
   private readonly hostVars = new Set<string>();
+  private readonly gate = new ShowGate((visible) => {
+    this.presented = visible;
+  });
+  private readonly holds = new HoldCounter((count) => {
+    this.holdCount = count;
+    this.emit('countchange', { count });
+  });
+  private readonly inertScope = new InertScope();
+  private wrapped = false;
+  private childObserver: MutationObserver | undefined;
+  private busyTarget: Element | undefined;
+  private busyPrevious: string | null = null;
+  private positioned: { element: HTMLElement; previous: string } | undefined;
+  private rectCleanup: (() => void) | undefined;
 
   constructor() {
     super();
+    this.loading = false;
+    this.overlay = false;
+    this.fullscreen = false;
+    this.blockInteraction = true;
+    this.transition = 'fade';
+    this.cancelable = false;
+    this.cancelLabel = 'Cancel';
+    this.presented = false;
+    this.holdCount = 0;
+    this.cancelReady = false;
+    this.cancelSent = false;
     this.type = 'ring';
     this.size = 'md';
     this.variant = 'primary';
@@ -832,7 +1053,15 @@ export class WarSpinner extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.syncService();
+    if (typeof MutationObserver === 'function') {
+      this.childObserver ??= new MutationObserver(() => {
+        if (this.hasWrappedContent() !== this.wrapped) this.requestUpdate();
+      });
+      this.childObserver.observe(this, { childList: true, characterData: true, subtree: false });
+    }
     if (this.hasUpdated) {
+      this.syncGate();
+      this.syncCover();
       this.syncTimer();
       this.syncSchedule();
       this.armOutcome();
@@ -843,6 +1072,9 @@ export class WarSpinner extends WarElement {
   override disconnectedCallback(): void {
     this.stopTimer();
     this.clearTimers();
+    this.gate.dispose();
+    this.childObserver?.disconnect();
+    this.releaseCover(false);
     this.unregister?.();
     this.unregister = undefined;
     this.registeredName = undefined;
@@ -851,12 +1083,57 @@ export class WarSpinner extends WarElement {
 
   /** True while the animation runs: visible, spinning and not paused. */
   get running(): boolean {
-    return this.active && this.spinning && !this.paused;
+    return this.presented && this.spinning && !this.paused;
+  }
+
+  private hasWrappedContent(): boolean {
+    return Array.from(this.childNodes).some((node) =>
+      node.nodeType === 1
+        ? !(node as Element).hasAttribute('slot') ||
+          (node as Element).getAttribute('slot') === ''
+        : node.nodeType === 3 && (node.textContent ?? '').trim() !== '',
+    );
+  }
+
+  /** Which layer the element draws, if any: `fullscreen`, `wrap` (it has child content) or `overlay`. */
+  private get layerMode(): LayerMode | undefined {
+    if (this.fullscreen) return 'fullscreen';
+    if (this.hasWrappedContent()) return 'wrap';
+    return this.overlay ? 'overlay' : undefined;
+  }
+
+  /** True while the spinner is visible (after `delay`, until `minDuration` has passed). */
+  get visible(): boolean {
+    return this.presented;
+  }
+
+  /** Whether the spinner is asked to be visible, before `delay` and `minDuration` apply. */
+  get requested(): boolean {
+    if (this.holds.count > 0) return true;
+    return this.layerMode !== undefined ? this.loading : this.active !== false;
+  }
+
+  /** Number of open holds from `acquire()`. */
+  get count(): number {
+    return this.holds.count;
+  }
+
+  /** Asks for the loader and returns the handle that gives it back; the spinner stays visible until every handle is released. */
+  acquire(): WarSpinnerHandle {
+    return this.holds.acquire();
+  }
+
+  /** Releases the handle (or the oldest hold when none is given). A second release and a release without a hold are ignored and return false. */
+  release(handle?: WarSpinnerHandle): boolean {
+    return this.holds.release(handle);
   }
 
   /** Shows the spinner; resolves once the change is rendered and its event has fired. */
   show(reason = 'api'): Promise<void> {
-    if (!this.active) {
+    if (this.layerMode !== undefined) {
+      this.loading = true;
+      if (!this.presented) this.nextReason = reason;
+    } else if (!this.active) {
       this.nextReason = reason;
       this.active = true;
     }
@@ -866,7 +1143,10 @@ export class WarSpinner extends WarElement {
   /** Hides the spinner and clears any outcome; resolves once the change is rendered. */
   hide(reason = 'api'): Promise<void> {
     this.clearOutcomeState();
-    if (this.active) {
+    if (this.layerMode !== undefined) {
+      this.loading = false;
+      if (this.presented) this.nextReason = reason;
+    } else if (this.active) {
       this.nextReason = reason;
       this.active = false;
     }
@@ -1192,7 +1472,7 @@ export class WarSpinner extends WarElement {
   private syncSchedule(): void {
     for (const name of [...this.timers.keys()])
       if (name === 'timeout' || name.startsWith('esc:')) this.clearTimer(name);
-    if (!this.active || !this.isConnected || this.activeSince === undefined)
+    if (!this.presented || !this.isConnected || this.activeSince === undefined)
       return;
     const since = this.activeSince;
     const elapsed = (): number => Date.now() - since;
@@ -1222,6 +1502,200 @@ export class WarSpinner extends WarElement {
     });
   }
 
+  /** Feeds the requested state through `delay` and `minDuration`. */
+  private syncGate(): void {
+    if (!this.isConnected) return;
+    const delay = this.resolvedOutcome === undefined ? sanitizeMs(this.delay) : 0;
+    this.gate.request(this.requested, delay, sanitizeMs(this.minDuration));
+  }
+
+  private get cancelVisible(): boolean {
+    return (
+      this.presented &&
+      this.cancelable &&
+      (sanitizeMs(this.cancelDelay) <= 0 || this.cancelReady)
+    );
+  }
+
+  private syncCancel(changed: PropertyValues): void {
+    if (
+      !changed.has('presented') &&
+      !changed.has('cancelable') &&
+      !changed.has('cancelDelay')
+    )
+      return;
+    this.clearTimer('cancel');
+    if (this.cancelReady) this.cancelReady = false;
+    if (!this.presented && this.cancelSent) this.cancelSent = false;
+    const delay = sanitizeMs(this.cancelDelay);
+    if (this.presented && this.cancelable && delay > 0)
+      this.setTimer('cancel', delay, () => {
+        this.cancelReady = true;
+      });
+  }
+
+  private readonly handleCancel = (): void => {
+    if (!this.cancelVisible || this.cancelSent) return;
+    this.cancelSent = true;
+    this.emit<WarSpinnerCancelDetail>('cancel', {
+      elapsed:
+        this.activeSince === undefined ? 0 : Date.now() - this.activeSince,
+    });
+  };
+
+  /** The element a layer covers: the viewport body, this wrapper, or `target` / the parent. */
+  private resolveContainer(mode: LayerMode): Element | undefined {
+    if (mode === 'fullscreen') return this.ownerDocument.body ?? undefined;
+    if (mode === 'wrap') return this;
+    const target = this.target;
+    if (target instanceof Element) return target;
+    if (typeof target === 'string' && target.trim() !== '') {
+      try {
+        const found = this.ownerDocument.querySelector(target.trim());
+        if (found) return found;
+      } catch {
+        // An invalid selector falls back to the parent.
+      }
+    }
+    return this.parentElement ?? undefined;
+  }
+
+  private get usesRect(): boolean {
+    const mode = this.layerMode;
+    if (mode !== 'overlay') return false;
+    const container = this.resolveContainer(mode);
+    return container !== undefined && container !== this.parentElement;
+  }
+
+  private coveredElements(mode: LayerMode, container: Element | undefined): Element[] {
+    const own = Array.from(this.children).filter(
+      (child) => !child.hasAttribute('slot'),
+    );
+    if (mode === 'wrap' || !container || container === this) return own;
+    if (!container.contains(this)) return [container];
+    return [...siblingsUpTo(this, container), ...own];
+  }
+
+  private coverState:
+    | {
+        mode: LayerMode;
+        container: Element | undefined;
+        covered: Element[];
+        block: boolean;
+      }
+    | undefined;
+
+  /** Marks the covered region busy, makes it inert while blocking and keeps the layer aligned to its container. */
+  private syncCover(): void {
+    const mode = this.layerMode;
+    if (!this.presented || mode === undefined || !this.isConnected) {
+      this.releaseCover();
+      return;
+    }
+    const container = this.resolveContainer(mode);
+    const block = this.blockInteraction !== false;
+    const covered = this.coveredElements(mode, container);
+    const previous = this.coverState;
+    if (
+      previous &&
+      previous.mode === mode &&
+      previous.container === container &&
+      previous.block === block &&
+      previous.covered.length === covered.length &&
+      previous.covered.every((element, index) => element === covered[index])
+    )
+      return;
+    this.coverState = { mode, container, covered, block };
+    this.setBusy(mode === 'wrap' ? undefined : container);
+    const inFlow = mode === 'overlay' && container === this.parentElement;
+    this.setPositioned(inFlow ? (container as HTMLElement) : undefined);
+    this.trackRect(
+      mode === 'overlay' && container && container !== this.parentElement
+        ? container
+        : undefined,
+    );
+    if (block) this.inertScope.apply(covered, this.ownerDocument);
+    else this.inertScope.release();
+  }
+
+  private releaseCover(restoreFocus = true): void {
+    if (!this.coverState && !this.inertScope.active) return;
+    this.coverState = undefined;
+    this.inertScope.release(restoreFocus);
+    this.setBusy(undefined);
+    this.setPositioned(undefined);
+    this.trackRect(undefined);
+  }
+
+  private setBusy(element: Element | undefined): void {
+    if (this.busyTarget === element) return;
+    if (this.busyTarget) {
+      if (this.busyPrevious === null) this.busyTarget.removeAttribute('aria-busy');
+      else this.busyTarget.setAttribute('aria-busy', this.busyPrevious);
+    }
+    this.busyTarget = element;
+    if (element) {
+      this.busyPrevious = element.getAttribute('aria-busy');
+      element.setAttribute('aria-busy', 'true');
+    }
+  }
+
+  /** A static container becomes `position: relative` so the layer can fill it; the inline style is restored afterwards. */
+  private setPositioned(element: HTMLElement | undefined): void {
+    if (this.positioned?.element === element) return;
+    if (this.positioned) this.positioned.element.style.position = this.positioned.previous;
+    this.positioned = undefined;
+    if (!element) return;
+    const position = this.ownerDocument.defaultView?.getComputedStyle(element).position;
+    if (position && position !== 'static') return;
+    this.positioned = { element, previous: element.style.position };
+    element.style.position = 'relative';
+  }
+
+  /** Keeps a layer for a container elsewhere on the page aligned during scroll and resize. */
+  private trackRect(container: Element | undefined): void {
+    this.rectCleanup?.();
+    this.rectCleanup = undefined;
+    if (!container) return;
+    const view = this.ownerDocument.defaultView;
+    if (!view) return;
+    const update = (): void => {
+      const rect = container.getBoundingClientRect();
+      const rtl = view.getComputedStyle(this).direction === 'rtl';
+      const width = this.ownerDocument.documentElement.clientWidth || view.innerWidth;
+      this.setHostVar('--war-spinner-rect-top', `${rect.top}px`);
+      this.setHostVar(
+        '--war-spinner-rect-start',
+        `${rtl ? width - rect.right : rect.left}px`,
+      );
+      this.setHostVar('--war-spinner-rect-inline', `${rect.width}px`);
+      this.setHostVar('--war-spinner-rect-block', `${rect.height}px`);
+      this.setHostVar(
+        '--war-spinner-rect-radius',
+        view.getComputedStyle(container).borderRadius || undefined,
+      );
+    };
+    update();
+    view.addEventListener('scroll', update, { capture: true, passive: true });
+    view.addEventListener('resize', update);
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(update) : undefined;
+    observer?.observe(container);
+    this.rectCleanup = () => {
+      view.removeEventListener('scroll', update, { capture: true });
+      view.removeEventListener('resize', update);
+      observer?.disconnect();
+      for (const name of [
+        '--war-spinner-rect-top',
+        '--war-spinner-rect-start',
+        '--war-spinner-rect-inline',
+        '--war-spinner-rect-block',
+        '--war-spinner-rect-radius',
+      ])
+        this.setHostVar(name, undefined);
+    };
+  }
+
   private syncService(): void {
     const name = this.isConnected && this.name ? this.name : undefined;
     if (name === this.registeredName) return;
@@ -1233,7 +1707,7 @@ export class WarSpinner extends WarElement {
 
   /** Emits `war-show` / `war-hide` once per settled change, after it rendered. */
   private syncActive(): void {
-    const active = this.active !== false;
+    const active = this.presented;
     if (active === this.reported) return;
     const first = this.reported === undefined;
     this.reported = active;
@@ -1288,7 +1762,7 @@ export class WarSpinner extends WarElement {
     };
   }
 
-  private syncPersist(changed: PropertyValues<this>): void {
+  private syncPersist(changed: PropertyValues): void {
     const key = this.persist && this.persistKey ? this.persistKey : undefined;
     if (this.persistedKey !== undefined && this.persistedKey !== key) {
       clearPersisted(this.persistedKey);
@@ -1328,10 +1802,18 @@ export class WarSpinner extends WarElement {
     };
   }
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
+  protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('active') && this.hasUpdated) this.restored = false;
     if (!this.hasUpdated) this.restorePersisted();
-    if (changed.has('active')) this.escalationIndex = -1;
+    this.wrapped = this.hasWrappedContent();
+    const mode = this.layerMode;
+    if (mode) this.setAttribute('data-layer', mode);
+    else this.removeAttribute('data-layer');
+    this.toggleAttribute('data-wrapped', this.wrapped);
+    this.syncGate();
+    this.toggleAttribute('data-idle', !this.presented);
+    if (changed.has('active') || changed.has('presented'))
+      this.escalationIndex = -1;
     if (
       this.determinate &&
       (changed.has('value') ||
@@ -1356,13 +1838,20 @@ export class WarSpinner extends WarElement {
     this.applySemantics();
   }
 
-  protected override updated(changed: PropertyValues<this>): void {
+  protected override updated(changed: PropertyValues): void {
     if (this.settleFrom !== undefined) {
       this.settle(this.settleFrom);
       this.settleFrom = undefined;
     }
-    if (changed.has('active') || changed.has('name') || !this.hasUpdatedOnce)
+    if (
+      changed.has('active') ||
+      changed.has('presented') ||
+      changed.has('name') ||
+      !this.hasUpdatedOnce
+    )
       this.syncActive();
+    this.syncCover();
+    this.syncCancel(changed);
     this.hasUpdatedOnce = true;
     if (changed.has('name')) this.syncService();
     if (changed.has('determinate')) {
@@ -1371,10 +1860,11 @@ export class WarSpinner extends WarElement {
       this.reportedMode = this.determinate;
     }
     if (changed.has('currentStage') || changed.has('stages')) this.syncStage();
-    if (changed.has('outcome') || (changed as PropertyValues).has('outcomeStamp'))
+    if (changed.has('outcome') || changed.has('outcomeStamp'))
       this.armOutcome();
     if (
       changed.has('active') ||
+      changed.has('presented') ||
       changed.has('timeout') ||
       changed.has('escalation') ||
       changed.has('escalationSteps') ||
@@ -1397,6 +1887,7 @@ export class WarSpinner extends WarElement {
       changed.has('spinning') ||
       changed.has('paused') ||
       changed.has('active') ||
+      changed.has('presented') ||
       changed.has('src') ||
       changed.has('determinate') ||
       changed.has('segments')
@@ -1478,9 +1969,20 @@ export class WarSpinner extends WarElement {
     }
     this.setAttribute(
       'aria-busy',
-      String(this.active !== false && this.resolvedOutcome === undefined),
+      String(this.presented && this.resolvedOutcome === undefined),
     );
     this.setAttribute('data-kind', kind);
+    if (this.layerMode === 'wrap') {
+      for (const name of [
+        'role',
+        'aria-label',
+        'aria-valuemin',
+        'aria-valuemax',
+        'aria-valuenow',
+        'aria-valuetext',
+      ])
+        this.removeAttribute(name);
+    }
   }
 
   /** Label with the paused state spelled out. */
@@ -1753,6 +2255,15 @@ export class WarSpinner extends WarElement {
           @click=${this.handleRetry}
           >${this.retryLabel || 'Retry'}</button
         >`
+      : nothing}${this.cancelVisible
+      ? html`<button
+          part="cancel"
+          class="cancel"
+          type="button"
+          aria-disabled=${String(this.cancelSent)}
+          @click=${this.handleCancel}
+          >${this.cancelLabel || 'Cancel'}</button
+        >`
       : nothing}`;
     const named =
       side !== undefined && labelText !== ''
@@ -1765,7 +2276,7 @@ export class WarSpinner extends WarElement {
         : this.isProgress
           ? nothing
           : html`<span part="label" class="sr-only">${labelText}</span>`;
-    return html`<span class=${`unit ${side ?? ''}`.trim()}
+    const unit = html`<span class=${`unit ${side ?? ''}`.trim()}
       ><span
         part="base"
         class="stage"
@@ -1776,6 +2287,51 @@ export class WarSpinner extends WarElement {
         )}${position === 'center' && !marked ? label : nothing}</span
       >${position === 'outside' && !marked ? label : nothing}${marked ? nothing : named}${extras}</span
     >`;
+    const mode = this.layerMode;
+    return mode === undefined ? unit : this.renderLayer(mode, unit);
+  }
+
+  private renderLayer(mode: LayerMode, unit: TemplateResult) {
+    const color = this.backdropColor?.trim();
+    const customColor = color && supportsColor(color) ? color : undefined;
+    const enter = clamp(this.enterDuration, 0, 10000, DEFAULT_ENTER_MS);
+    const leave = clamp(this.leaveDuration, 0, 10000, DEFAULT_LEAVE_MS);
+    const style = styleMap({
+      '--war-spinner-layer-z':
+        typeof this.zIndex === 'number' && Number.isFinite(this.zIndex)
+          ? String(Math.round(this.zIndex))
+          : undefined,
+      '--war-spinner-backdrop-color': customColor,
+      '--war-spinner-backdrop-opacity': String(
+        clamp(this.backdropOpacity, 0, 1, DEFAULT_BACKDROP_OPACITY),
+      ),
+      '--war-spinner-backdrop-blur': `${clamp(this.backdropBlur, 0, 40, 0)}px`,
+      '--war-spinner-enter': ms(enter),
+      '--war-spinner-leave': ms(leave),
+    });
+    const classes = [
+      'layer',
+      mode === 'fullscreen' ? 'fullscreen' : '',
+      this.usesRect ? 'rect' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return html`${this.wrapped ? html`<slot></slot>` : nothing}<span
+        part="overlay"
+        class=${classes}
+        style=${style}
+        data-transition=${enumOr(this.transition, TRANSITIONS, 'fade')}
+        ?data-open=${this.presented}
+        ?data-block=${this.blockInteraction !== false}
+        ><span part="backdrop" class="backdrop"></span
+        ><span
+          part="panel"
+          class="panel"
+          role=${mode === 'wrap' ? 'status' : nothing}
+          ?data-chip=${customColor !== undefined}
+          >${unit}</span
+        ></span
+      >`;
   }
 }
 
