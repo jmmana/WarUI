@@ -179,7 +179,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarProgressBar | Feedback & Indicators | [#2209](https://github.com/jmmana/warui/issues/2209) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSpinner | Feedback & Indicators | [#1854](https://github.com/jmmana/warui/issues/1854) | 108 | 29 | ███░░░░░░░ 26.9% |
 | WarSkeleton | Feedback & Indicators | [#2126](https://github.com/jmmana/warui/issues/2126) | 108 | 0 | ░░░░░░░░░░ 0.0% |
-| WarBadge | Feedback & Indicators | [#2489](https://github.com/jmmana/warui/issues/2489) | 108 | 24 | ██░░░░░░░░ 22.2% |
+| WarBadge | Feedback & Indicators | [#2489](https://github.com/jmmana/warui/issues/2489) | 108 | 36 | ███░░░░░░░ 33.3% |
 | WarChip | Feedback & Indicators | [#2519](https://github.com/jmmana/warui/issues/2519) | 108 | 30 | ███░░░░░░░ 27.8% |
 | WarAvatar | Feedback & Indicators | [#2459](https://github.com/jmmana/warui/issues/2459) | 108 | 11 | █░░░░░░░░░ 10.2% |
 | WarEmptyState | Feedback & Indicators | [#2589](https://github.com/jmmana/warui/issues/2589) | 108 | 12 | █░░░░░░░░░ 11.1% |
