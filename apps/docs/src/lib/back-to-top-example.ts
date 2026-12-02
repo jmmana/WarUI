@@ -26,6 +26,21 @@ export interface BackToTopDemo {
   panel: HTMLElement;
   button: HTMLElement;
   status: HTMLElement;
+  /** Mirrors `war-scroll-end`. */
+  result: HTMLElement;
+}
+
+/** A plain button below the demo that runs `action`. */
+export function actionButton(
+  doc: Document,
+  label: string,
+  action: () => void,
+): HTMLButtonElement {
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  return button;
 }
 
 /**
@@ -66,7 +81,15 @@ export function backToTopDemo(
     ).detail;
     status.textContent = `${visible ? 'Shown' : 'Hidden'} (${reason}) at ${Math.round(position)}px`;
   });
+  const result = doc.createElement('p');
+  result.setAttribute('role', 'status');
+  button.addEventListener('war-scroll-end', (event) => {
+    const { status: outcome, top } = (
+      event as CustomEvent<{ status: string; top: number }>
+    ).detail;
+    result.textContent = `Scroll ${outcome} at ${Math.round(top)}px`;
+  });
   frame.append(panel, button);
-  root.append(frame, status);
-  return { root, panel, button, status };
+  root.append(frame, status, result);
+  return { root, panel, button, status, result };
 }

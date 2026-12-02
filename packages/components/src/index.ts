@@ -87,6 +87,19 @@ export {
   type WarSpinnerTask,
   type WarSpinnerTaskSummary,
 } from './components/spinner/spinner-control.js';
+export {
+  WarCopyButton,
+  type WarClipboard,
+  type WarCopyDetail,
+  type WarCopyErrorDetail,
+  type WarCopyFailureReason,
+  type WarCopyFormat,
+  type WarCopySize,
+  type WarCopySource,
+  type WarCopyContext,
+  type WarCopyResult,
+  type WarCopySuccessDetail,
+} from './components/copy-button/war-copy-button.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
@@ -102,10 +115,17 @@ export {
 } from './calendar/war-calendar.js';
 export {
   WarBackToTop,
+  type WarBackToTopDirection,
+  type WarBackToTopDynamicHeight,
   type WarBackToTopFooterBehavior,
+  type WarBackToTopHashHistory,
+  type WarBackToTopHashMode,
   type WarBackToTopReason,
+  type WarBackToTopRestoreMode,
   type WarBackToTopScrollBehavior,
   type WarBackToTopScrollDetail,
+  type WarBackToTopScrollResult,
+  type WarBackToTopScrollStatus,
   type WarBackToTopTransition,
   type WarBackToTopViewportMode,
   type WarBackToTopVisibilityDetail,
@@ -183,6 +203,7 @@ export {
   type WarEmptyStateActionDetail,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
+export { WarCollapse, type WarCollapseAnimation, type WarCollapseSource, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
 export {
   WarButtonGroup,
   type WarButtonGroupMenu,
