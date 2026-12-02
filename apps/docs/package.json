@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "vitest run --config ../../vitest.config.ts --project docs",
     "build": "node scripts/astro.mjs build",
     "preview": "node scripts/astro.mjs preview",
     "dev": "node scripts/astro.mjs dev"

@@ -11,7 +11,10 @@ const packageAliases: Record<string, Record<string, string>> = {
   },
   angular: {
     '@warui/angular-test-entry': fileURLToPath(
-      new URL('./packages/angular/dist/fixture-tests/index.js', import.meta.url),
+      new URL(
+        './packages/angular/dist/fixture-tests/index.js',
+        import.meta.url,
+      ),
     ),
     '@warui/angular-test-fixture': fileURLToPath(
       new URL(
@@ -25,13 +28,22 @@ const packageAliases: Record<string, Record<string, string>> = {
 export default defineConfig({
   root: import.meta.dirname,
   test: {
-    projects: packages.map((name) => ({
-      resolve: { alias: packageAliases[name] ?? {} },
-      test: {
-        name,
-        environment: 'happy-dom',
-        include: [`packages/${name}/src/**/*.test.ts`],
+    projects: [
+      {
+        test: {
+          name: 'docs',
+          environment: 'happy-dom',
+          include: ['apps/docs/src/**/*.test.ts'],
+        },
       },
-    })),
+      ...packages.map((name) => ({
+        resolve: { alias: packageAliases[name] ?? {} },
+        test: {
+          name,
+          environment: 'happy-dom',
+          include: [`packages/${name}/src/**/*.test.ts`],
+        },
+      })),
+    ],
   },
 });
