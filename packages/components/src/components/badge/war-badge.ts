@@ -1582,7 +1582,6 @@ export class WarBadge extends WarElement {
       } else if (this.baseVars.delete(name)) base.style.removeProperty(name);
     }
   }
-  }
 
   private readonly clearTimers = (): void => {
     clearTimeout(this.tipTimer);
