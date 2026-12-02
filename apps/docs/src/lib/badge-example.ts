@@ -29,6 +29,18 @@ export function row(doc: Document, ...children: HTMLElement[]): HTMLElement {
   return box;
 }
 
+/** A polite, labelled readout line (computed name, key log, tracker ...). */
+export function readout(doc: Document, text = ''): HTMLElement {
+  const output = doc.createElement('output');
+  output.style.display = 'block';
+  output.style.marginBlockStart = 'var(--war-space-sm)';
+  output.style.fontSize = 'var(--war-font-size-sm)';
+  output.style.fontFamily = 'var(--war-font-family-mono, monospace)';
+  output.style.whiteSpace = 'pre-wrap';
+  output.textContent = text;
+  return output;
+}
+
 /** Number control (rendered as an input with min and max). */
 export function number(
   name: string,

@@ -76,7 +76,7 @@ export const dotsStyles = css`
 export function renderDots(ctx: SpinnerContext) {
   const count = ctx.dotCount;
   return html`<div
-    part="dots"
+    part="dots indicator"
     class=${`dots ${ctx.dotMotion}`}
     style=${`--war-spinner-count: ${count}`}
     aria-hidden="true"

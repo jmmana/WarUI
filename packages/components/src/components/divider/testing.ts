@@ -11,6 +11,21 @@ export interface WarDividerSnapshot {
   hidden: boolean;
 }
 
+/** Name, position and size of every rendered item, as assistive technology sees them. */
+export function inspectItems(divider: WarDivider): {
+  name: string | null;
+  position: number;
+  size: number;
+}[] {
+  return [...(divider.shadowRoot?.querySelectorAll('[part="item"]') ?? [])].map(
+    (item) => ({
+      name: item.getAttribute('aria-label'),
+      position: Number(item.getAttribute('aria-posinset')),
+      size: Number(item.getAttribute('aria-setsize')),
+    }),
+  );
+}
+
 /** Returns the observable state of a divider for assertions and debug views. */
 export function inspectDivider(divider: WarDivider): WarDividerSnapshot {
   const text =
