@@ -242,6 +242,11 @@ export {
   type GridUrlDecision,
   type GridUrlPolicy,
 } from './grid/link-column.js';
+export type {
+  GridExternalLinkActivation,
+  GridExternalLinkPolicy,
+} from './grid/external-links.js';
+
 
 export type { BatchInfo, GridBatching } from './grid/state.js';
 export type {
