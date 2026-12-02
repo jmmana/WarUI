@@ -5,6 +5,7 @@ import {
   svg,
   type CSSResultGroup,
   type PropertyValues,
+  type TemplateResult,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -24,6 +25,23 @@ import {
   type WarTone,
 } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  DIAL_DIRECTIONS,
+  DIAL_LAYOUTS,
+  directionAngle,
+  normalizeActions,
+  parseLabelMode,
+  parseTriggers,
+  radialOffsets,
+  resolveDirection,
+  typeaheadIndex,
+  type PhysicalDirection,
+  type WarFabAction,
+  type WarFabActionItem,
+  type WarFabDialDirection,
+  type WarFabDialLayout,
+} from './fab-dial.js';
+import { dialStyles } from './fab-dial-styles.js';
 
 const FAB_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const FAB_COLORS = ['primary', 'secondary', 'surface', 'tonal'] as const;
@@ -37,10 +55,59 @@ const DEFAULT_TOOLTIP_DELAY_MS = 500;
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_VISIBLE_MS = 2000;
 const DEFAULT_BADGE_MAX = 99;
+const DEFAULT_STAGGER_MS = 40;
+const MAX_STAGGER_MS = 500;
+const TYPEAHEAD_RESET_MS = 500;
+const ARROWS: Record<PhysicalDirection, string> = {
+  up: 'ArrowUp',
+  down: 'ArrowDown',
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+};
+const OPPOSITE: Record<PhysicalDirection, PhysicalDirection> = {
+  up: 'down',
+  down: 'up',
+  left: 'right',
+  right: 'left',
+};
 
 export type WarFabSize = (typeof FAB_SIZES)[number];
 export type WarFabColor = (typeof FAB_COLORS)[number];
 export type WarFabTooltipPlacement = (typeof TOOLTIP_PLACEMENTS)[number];
+
+export type {
+  WarFabAction,
+  WarFabDialDirection,
+  WarFabDialLayout,
+  WarFabDialTrigger,
+  WarFabLabelMode,
+} from './fab-dial.js';
+
+/** Why the open state changed or was requested. */
+export type WarFabOpenReason =
+  | 'click'
+  | 'hover'
+  | 'focus'
+  | 'blur'
+  | 'keyboard'
+  | 'escape'
+  | 'select'
+  | 'backdrop'
+  | 'outside';
+
+/** Detail of the cancelable `war-open-change` event: the requested open state. */
+export interface WarFabOpenChangeDetail {
+  open: boolean;
+  reason: WarFabOpenReason;
+}
+
+/** Detail of the cancelable `war-action` event. */
+export interface WarFabActionDetail {
+  id: string;
+  label: string;
+  /** The action object exactly as passed in `actions`. */
+  action: WarFabAction;
+}
 
 /** Detail of the cancelable `war-click` event. */
 export interface WarFabClickDetail {
@@ -90,6 +157,19 @@ let nextId = 0;
  * @attr {boolean} active - Active state; morphs the icon (for example plus to close).
  * @attr {boolean} disabled - Remove from the tab order and block activation.
  * @attr {boolean} soft-disabled - Remain focusable but block activation.
+ * @attr {boolean} open - Speed dial expanded. Reflected; setting it never fires `war-open-change`.
+ * @attr {boolean} controlled - The host owns `open`: user intents only fire `war-open-change` and never change it.
+ * @attr {string} dial-direction - `up | down | left | right | start | end | auto`. Invalid values fall back to `up`; `auto` picks `up` or `down` by free space.
+ * @attr {string} trigger - Space-separated `click | hover | focus` openers (default `click`; click always toggles).
+ * @attr {string} show-labels - Action labels: `always` (default), `hover` or `none`/`false`.
+ * @attr {number} stagger - Delay in milliseconds between consecutive actions while opening (0 to 500, default 40). Ignored under reduced motion.
+ * @attr {boolean} backdrop - Dim the page while the dial is open; clicking it closes the dial.
+ * @attr {boolean} menu - Expose the dial as a `menu` of `menuitem`s with arrow keys, typeahead and shortcuts.
+ * @attr {string} layout - `linear` (default) or `radial`.
+ * @attr {number} angle - Radial centre angle in degrees (0 = up, clockwise); defaults to the direction.
+ * @attr {number} arc - Radial span in degrees (1 to 360, default 90; 360 is a full circle).
+ * @attr {number} radius - Radial radius in pixels (24 to 240); defaults to a value that keeps actions apart.
+ * @attr {boolean} close-on-select - Close after an action (default true; `close-on-select="false"` keeps it open). An action's own `closeOnSelect` wins.
  * @attr {string} href - Render a link instead of a button.
  * @attr {string} target - Link target context.
  * @attr {string} rel - Link relationship.
@@ -97,6 +177,8 @@ let nextId = 0;
  * @slot icon - Icon markup; falls back to the `icon` attribute.
  * @slot active-icon - Icon markup shown while `active`; falls back to `active-icon`.
  * @fires {CustomEvent<WarFabClickDetail>} war-click - Cancelable event before activation.
+ * @fires {CustomEvent<WarFabOpenChangeDetail>} war-open-change - Cancelable request to open or close the dial.
+ * @fires {CustomEvent<WarFabActionDetail>} war-action - Cancelable event when an enabled action is chosen; cancelling keeps the dial open.
  * @csspart base - Native control.
  * @csspart icon - Icon wrapper.
  * @csspart active-icon - Active icon wrapper.
@@ -106,12 +188,25 @@ let nextId = 0;
  * @csspart badge - Count or dot.
  * @csspart progress - Progress ring.
  * @csspart tooltip - Tooltip bubble.
+ * @csspart backdrop - Page overlay while open.
+ * @csspart actions - Action list (`sub-actions` is a nested group).
+ * @csspart action - Action button.
+ * @csspart action-label - Action label.
+ * @csspart action-badge - Action count or dot.
+ * @csspart action-tooltip - Action tooltip.
  * @cssprop --war-fab-background - Custom background.
  * @cssprop --war-fab-foreground - Custom foreground.
  * @cssprop --war-fab-border - Custom border colour.
  * @cssprop --war-fab-radius - Custom corner radius.
  * @cssprop --war-fab-size - Diameter (set by `size` and `size-px`).
  * @cssprop --war-fab-label-max-inline-size - Longest label before it is clipped with an ellipsis.
+ * @cssprop --war-fab-backdrop - Backdrop colour.
+ * @cssprop --war-fab-z-index - Stacking order while open (default 1000).
+ * @cssprop --war-fab-action-size - Action button diameter (default 44px).
+ * @cssprop --war-fab-action-gap - Space between actions.
+ * @cssprop --war-fab-action-background - Action background.
+ * @cssprop --war-fab-action-foreground - Action foreground.
+ * @cssprop --war-fab-action-label-max-inline-size - Longest action label before clipping.
  */
 export class WarFab extends WarElement {
   static development = false;
@@ -147,8 +242,27 @@ export class WarFab extends WarElement {
     href: { reflect: true },
     target: { reflect: true },
     rel: { reflect: true },
+    open: { type: Boolean, reflect: true },
+    controlled: { type: Boolean, reflect: true },
+    actions: { attribute: false },
+    dialDirection: { attribute: 'dial-direction', reflect: true },
+    trigger: {},
+    showLabels: { attribute: 'show-labels' },
+    stagger: { type: Number },
+    backdrop: { type: Boolean, reflect: true },
+    menu: { type: Boolean, reflect: true },
+    layout: { reflect: true },
+    angle: { type: Number },
+    arc: { type: Number },
+    radius: { type: Number },
+    closeOnSelect: {
+      attribute: 'close-on-select',
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
     slotted: { state: true },
     tooltipOpen: { state: true },
+    path: { state: true },
+    autoDirection: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -481,6 +595,7 @@ export class WarFab extends WarElement {
         }
       }
     `,
+    dialStyles,
   ];
 
   declare icon: string;
@@ -509,8 +624,24 @@ export class WarFab extends WarElement {
   declare href: string | undefined;
   declare target: string | undefined;
   declare rel: string | undefined;
+  declare open: boolean;
+  declare controlled: boolean;
+  declare actions: readonly WarFabAction[] | undefined;
+  declare dialDirection: WarFabDialDirection;
+  declare trigger: string;
+  declare showLabels: string;
+  declare stagger: number;
+  declare backdrop: boolean;
+  declare menu: boolean;
+  declare layout: WarFabDialLayout;
+  declare angle: number | undefined;
+  declare arc: number;
+  declare radius: number | undefined;
+  declare closeOnSelect: boolean;
   declare private slotted: ReadonlySet<string>;
   declare private tooltipOpen: boolean;
+  declare private path: readonly string[];
+  declare private autoDirection: 'up' | 'down';
 
   private readonly localize = new LocalizeController(this);
   private readonly uid = `war-fab-${++nextId}`;
@@ -518,6 +649,13 @@ export class WarFab extends WarElement {
   private pressTimer: ReturnType<typeof setTimeout> | undefined;
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
   private swallowClick = false;
+  private items: WarFabActionItem[] = [];
+  private hintOpen = false;
+  private keyIntent = false;
+  private suppressFocusOpen = false;
+  private pendingFocus: (() => HTMLElement | undefined) | undefined;
+  private typeahead = '';
+  private typeaheadTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     super();
@@ -540,8 +678,137 @@ export class WarFab extends WarElement {
     this.softDisabled = false;
     this.slotted = new Set();
     this.tooltipOpen = false;
+    this.open = false;
+    this.controlled = false;
+    this.dialDirection = 'up';
+    this.trigger = 'click';
+    this.showLabels = 'always';
+    this.stagger = DEFAULT_STAGGER_MS;
+    this.backdrop = false;
+    this.menu = false;
+    this.layout = 'linear';
+    this.arc = 90;
+    this.closeOnSelect = true;
+    this.path = [];
+    this.autoDirection = 'up';
     this.disposables.add(() => this.clearTimers());
+    this.addEventListener('keydown', this.handleHostKeydown);
+    this.addEventListener('pointerenter', this.handleHostEnter);
+    this.addEventListener('pointerleave', this.handleHostLeave);
+    this.addEventListener('focusin', this.handleHostFocusIn);
+    this.addEventListener('focusout', this.handleHostFocusOut);
+    this.addEventListener('pointerdown', () => (this.keyIntent = false));
   }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.open) this.listenOutside(true);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.listenOutside(false);
+  }
+
+  /** Opens the dial without firing `war-open-change` (also in controlled mode). */
+  show(): void {
+    this.open = true;
+  }
+
+  /** Closes the dial without firing `war-open-change` (also in controlled mode). */
+  hide(): void {
+    this.open = false;
+  }
+
+  /** True while the dial is expanded: `open`, enabled, and with at least one visible action. */
+  get isOpen(): boolean {
+    return this.open && !this.disabled && this.items.length > 0;
+  }
+
+  private get hasActions(): boolean {
+    return this.items.length > 0;
+  }
+
+  private get triggers() {
+    return parseTriggers(this.trigger);
+  }
+
+  private get baseElement(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>('[part=base]');
+  }
+
+  private get physicalDirection(): PhysicalDirection {
+    return resolveDirection(
+      this.dialDirection,
+      this.direction === 'rtl',
+      this.autoDirection,
+    );
+  }
+
+  /**
+   * Asks to open or close the dial. Fires a cancelable `war-open-change`; in uncontrolled mode the
+   * change is applied unless cancelled. Returns whether the request was not cancelled.
+   */
+  private requestOpen(open: boolean, reason: WarFabOpenReason): boolean {
+    if (open === this.isOpen || (open && (this.blocked || !this.hasActions)))
+      return false;
+    const detail: WarFabOpenChangeDetail = { open, reason };
+    if (!this.emit('open-change', detail, { cancelable: true })) return false;
+    if (!this.controlled) this.open = open;
+    return true;
+  }
+
+  private returnFocus(): void {
+    const base = this.baseElement;
+    if (!base || !this.shadowRoot?.activeElement) return;
+    this.suppressFocusOpen = true;
+    base.focus();
+    this.suppressFocusOpen = false;
+  }
+
+  private listenOutside(on: boolean): void {
+    const doc = this.ownerDocument;
+    if (on) doc.addEventListener('pointerdown', this.handleOutsidePointer);
+    else doc.removeEventListener('pointerdown', this.handleOutsidePointer);
+  }
+
+  private readonly handleOutsidePointer = (event: Event): void => {
+    if (this.isOpen && !event.composedPath().includes(this)) {
+      this.requestOpen(false, 'outside');
+    }
+  };
+
+  private readonly handleHostEnter = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch' || !this.triggers.has('hover')) return;
+    if (this.requestOpen(true, 'hover')) this.hintOpen = true;
+  };
+
+  private readonly handleHostLeave = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch' || !this.triggers.has('hover')) return;
+    this.hintOpen = false;
+    this.requestOpen(false, 'hover');
+  };
+
+  private readonly handleHostFocusIn = (): void => {
+    if (
+      this.suppressFocusOpen ||
+      !this.triggers.has('focus') ||
+      this.shadowRoot?.activeElement !== this.baseElement
+    )
+      return;
+    if (this.requestOpen(true, 'focus')) this.hintOpen = true;
+  };
+
+  private readonly handleHostFocusOut = (event: FocusEvent): void => {
+    const next = event.relatedTarget as Node | null;
+    if (
+      next &&
+      next !== this &&
+      !this.contains(next) &&
+      !this.shadowRoot?.contains(next)
+    )
+      this.requestOpen(false, 'blur');
+  };
 
   override click(): void {
     this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
@@ -572,10 +839,26 @@ export class WarFab extends WarElement {
         TOOLTIP_PLACEMENTS,
         'top',
       );
+    if (changed.has('actions')) this.items = normalizeActions(this.actions);
+    if (changed.has('dialDirection'))
+      this.dialDirection = enumOr(this.dialDirection, DIAL_DIRECTIONS, 'up');
+    if (changed.has('layout'))
+      this.layout = enumOr(this.layout, DIAL_LAYOUTS, 'linear');
+    if (changed.has('open') && !this.open && this.path.length) this.path = [];
+    if (
+      (changed.has('open') || changed.has('dialDirection')) &&
+      this.open &&
+      this.dialDirection === 'auto'
+    )
+      this.autoDirection = this.freeSpaceDirection();
     if (this.blocked && this.tooltipOpen && this.disabled) this.hideTooltip();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('open')) this.listenOutside(this.open);
+    const focus = this.pendingFocus;
+    this.pendingFocus = undefined;
+    if (focus && this.isOpen) focus()?.focus();
     if (
       (changed.has('label') ||
         (changed as Map<PropertyKey, unknown>).has('slotted') ||
@@ -595,6 +878,7 @@ export class WarFab extends WarElement {
     clearTimeout(this.showTimer);
     clearTimeout(this.pressTimer);
     clearTimeout(this.hideTimer);
+    clearTimeout(this.typeaheadTimer);
     this.showTimer = this.pressTimer = this.hideTimer = undefined;
   }
 
@@ -653,9 +937,232 @@ export class WarFab extends WarElement {
       return;
     }
     const detail: WarFabClickDetail = { href: this.href };
-    if (!this.emit('click', detail, { cancelable: true }))
+    if (!this.emit('click', detail, { cancelable: true })) {
       event.preventDefault();
+      return;
+    }
+    if (!this.hasActions) return;
+    event.preventDefault();
+    const keyboard = this.keyIntent;
+    this.keyIntent = false;
+    if (this.hintOpen) {
+      this.hintOpen = false;
+      if (this.isOpen) return;
+    }
+    const next = !this.isOpen;
+    if (
+      this.requestOpen(next, keyboard ? 'keyboard' : 'click') &&
+      next &&
+      keyboard
+    )
+      this.focusAfterUpdate(() => this.topButtons()[0]);
   };
+
+  private focusAfterUpdate(find: () => HTMLElement | undefined): void {
+    this.pendingFocus = find;
+    this.requestUpdate();
+  }
+
+  private freeSpaceDirection(): 'up' | 'down' {
+    const rect = this.getBoundingClientRect();
+    const height = this.ownerDocument.defaultView?.innerHeight ?? 0;
+    return rect.top >= height - rect.bottom ? 'up' : 'down';
+  }
+
+  private listButtons(list: Element | null): HTMLElement[] {
+    return Array.from(list?.children ?? []).flatMap((item) =>
+      Array.from(item.children).filter((child): child is HTMLElement =>
+        child.hasAttribute('data-action'),
+      ),
+    );
+  }
+
+  private topButtons(): HTMLElement[] {
+    return this.listButtons(
+      this.renderRoot.querySelector('.list[data-level="0"]'),
+    );
+  }
+
+  private actionButton(id: string): HTMLElement | undefined {
+    return Array.from(
+      this.renderRoot.querySelectorAll<HTMLElement>('[data-action]'),
+    ).find((button) => button.dataset.id === id);
+  }
+
+  /** Lists currently shown: the top level plus every expanded group. */
+  private shownLists(): { items: WarFabActionItem[]; level: number }[] {
+    const lists = [{ items: this.items, level: 0 }];
+    for (const [index, id] of this.path.entries()) {
+      const parent = lists[index]?.items.find((item) => item.id === id);
+      if (!parent?.children.length) break;
+      lists.push({ items: parent.children, level: index + 1 });
+    }
+    return lists;
+  }
+
+  private expand(level: number, id: string, focus: boolean): void {
+    const closing = this.path[level] === id;
+    this.path = closing
+      ? this.path.slice(0, level)
+      : [...this.path.slice(0, level), id];
+    if (!closing && focus)
+      this.focusAfterUpdate(
+        () =>
+          this.listButtons(
+            this.actionButton(id)?.parentElement?.querySelector('.list') ??
+              null,
+          )[0],
+      );
+  }
+
+  /** Runs an action: opens a group, or fires `war-action` and then closes the dial when the rule says so. */
+  private activate(
+    item: WarFabActionItem,
+    level: number,
+    keyboard: boolean,
+  ): void {
+    if (item.disabled) return;
+    if (item.children.length) {
+      this.expand(level, item.id, keyboard);
+      return;
+    }
+    const detail: WarFabActionDetail = {
+      id: item.id,
+      label: item.label,
+      action: item.source,
+    };
+    if (!this.emit('action', detail, { cancelable: true })) return;
+    if (item.closeOnSelect ?? this.closeOnSelect) {
+      if (this.requestOpen(false, 'select')) this.returnFocus();
+    }
+  }
+
+  private readonly handleActionClick = (
+    item: WarFabActionItem,
+    level: number,
+    event: MouseEvent,
+  ): void => {
+    const keyboard = this.keyIntent;
+    this.keyIntent = false;
+    if (item.disabled) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    this.activate(item, level, keyboard);
+  };
+
+  private readonly handleHostKeydown = (event: KeyboardEvent): void => {
+    const active = this.shadowRoot?.activeElement as HTMLElement | null;
+    const base = this.baseElement;
+    const onBase = active !== null && active === base;
+    const current = active?.hasAttribute('data-action') ? active : null;
+    if (!this.hasActions || (!onBase && !current) || this.disabled) return;
+    const key = event.key;
+    if (key === 'Enter' || key === ' ') {
+      this.keyIntent = true;
+      this.hintOpen = false;
+      return;
+    }
+    const arrow = Object.values(ARROWS).includes(key);
+    if (key === 'Escape' && this.isOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      const level = current ? Number(current.dataset.level) : 0;
+      if (level > 0) {
+        const parent = this.path[level - 1] ?? '';
+        this.path = this.path.slice(0, level - 1);
+        this.focusAfterUpdate(() => this.actionButton(parent));
+      } else if (this.requestOpen(false, 'escape')) this.returnFocus();
+      return;
+    }
+    if (!this.isOpen) {
+      if (onBase && arrow && !this.blocked) {
+        event.preventDefault();
+        if (this.requestOpen(true, 'keyboard'))
+          this.focusAfterUpdate(() => this.topButtons()[0]);
+      }
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (key.length === 1 && key !== ' ' && this.runShortcut(key, event)) return;
+    const level = current ? Number(current.dataset.level) : -1;
+    const radial = this.layout === 'radial';
+    const axis = radial && level > 0 ? 'up' : this.physicalDirection;
+    const reading = radial && level <= 0;
+    const step = reading
+      ? key === 'ArrowRight' || key === 'ArrowDown'
+        ? 1
+        : key === 'ArrowLeft' || key === 'ArrowUp'
+          ? -1
+          : 0
+      : key === ARROWS[axis]
+        ? 1
+        : key === ARROWS[OPPOSITE[axis]]
+          ? -1
+          : 0;
+    if (onBase) {
+      const buttons = this.topButtons();
+      if (step === 0) return;
+      event.preventDefault();
+      (step > 0 ? buttons[0] : buttons.at(-1))?.focus();
+      return;
+    }
+    if (!current) return;
+    const siblings = this.listButtons(current.closest('.list'));
+    const index = siblings.indexOf(current);
+    if (step !== 0 || key === 'Home' || key === 'End') {
+      event.preventDefault();
+      if (key === 'Home') siblings[0]?.focus();
+      else if (key === 'End') siblings.at(-1)?.focus();
+      else if (index + step < 0 && level === 0) this.returnFocus();
+      else
+        siblings[(index + step + siblings.length) % siblings.length]?.focus();
+      return;
+    }
+    const vertical = axis === 'up' || axis === 'down';
+    const rtl = this.direction === 'rtl';
+    const enter = vertical ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowUp';
+    const leave = vertical ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowDown';
+    if (key === enter && current.hasAttribute('aria-haspopup') && !reading) {
+      event.preventDefault();
+      const item = this.shownLists()[level]?.items[index];
+      if (item && !item.disabled && this.path[level] !== item.id)
+        this.expand(level, item.id, true);
+    } else if (key === leave && level > 0 && !reading) {
+      event.preventDefault();
+      const parent = this.path[level - 1] ?? '';
+      this.path = this.path.slice(0, level - 1);
+      this.focusAfterUpdate(() => this.actionButton(parent));
+    } else if (this.menu && key.length === 1 && key !== ' ') {
+      this.typeaheadFocus(key, siblings, index);
+    }
+  };
+
+  private runShortcut(key: string, event: KeyboardEvent): boolean {
+    const wanted = key.toLowerCase();
+    for (const { items, level } of this.shownLists()) {
+      const item = items.find((entry) => entry.shortcut === wanted);
+      if (!item) continue;
+      event.preventDefault();
+      this.activate(item, level, false);
+      return true;
+    }
+    return false;
+  }
+
+  private typeaheadFocus(key: string, buttons: HTMLElement[], from: number) {
+    clearTimeout(this.typeaheadTimer);
+    this.typeahead += key;
+    this.typeaheadTimer = setTimeout(
+      () => (this.typeahead = ''),
+      TYPEAHEAD_RESET_MS,
+    );
+    const labels = buttons.map(
+      (button) => button.getAttribute('aria-label') ?? '',
+    );
+    buttons[typeaheadIndex(labels, this.typeahead, from)]?.focus();
+  }
 
   private readonly handleSlotChange = (event: Event): void => {
     const slot = event.target as HTMLSlotElement;
@@ -712,7 +1219,148 @@ export class WarFab extends WarElement {
     return parts.join(', ');
   }
 
+  private renderItem(
+    item: WarFabActionItem,
+    index: number,
+    level: number,
+    mode: string,
+    style: Record<string, string>,
+  ): TemplateResult {
+    const base = `${this.uid}-${level}-${index}`;
+    const badge = parseBadge(item.badge, DEFAULT_BADGE_MAX);
+    const group = item.children.length > 0;
+    const expanded = group && this.path[level] === item.id;
+    const description = [
+      item.disabled ? item.reason : '',
+      badge ? item.badgeLabel : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const describedBy =
+      [description ? `${base}-d` : '', item.tooltip ? `${base}-t` : '']
+        .filter(Boolean)
+        .join(' ') || undefined;
+    return html`<div class="item" style=${styleMap(style)}>
+      ${
+        mode !== 'none'
+          ? html`<span part="action-label" dir="auto" aria-hidden="true"
+              >${item.label}</span
+            >`
+          : nothing
+      }
+      <button
+        part="action"
+        type="button"
+        role=${this.menu ? 'menuitem' : nothing}
+        tabindex=${ifDefined(this.menu ? -1 : undefined)}
+        data-action
+        data-id=${item.id}
+        data-level=${level}
+        aria-label=${item.label}
+        aria-disabled=${String(item.disabled)}
+        aria-haspopup=${ifDefined(group ? (this.menu ? 'menu' : 'true') : undefined)}
+        aria-expanded=${ifDefined(group ? String(expanded) : undefined)}
+        aria-keyshortcuts=${ifDefined(item.shortcut || undefined)}
+        aria-describedby=${ifDefined(describedBy)}
+        @click=${(event: MouseEvent) =>
+          this.handleActionClick(item, level, event)}
+      >
+        <span part="action-icon" aria-hidden="true"
+          >${item.icon || item.label.slice(0, 1).toUpperCase()}</span
+        >
+      </button>
+      ${
+        badge
+          ? html`<span
+              part="action-badge"
+              aria-hidden="true"
+              ?data-dot=${badge.kind === 'dot'}
+              >${badge.kind === 'count' ? badge.text : nothing}</span
+            >`
+          : nothing
+      }
+      ${
+        item.tooltip
+          ? html`<span part="action-tooltip" role="tooltip" id="${base}-t"
+              >${item.tooltip}</span
+            >`
+          : nothing
+      }
+      ${
+        description
+          ? html`<span class="sr-only" id="${base}-d">${description}</span>`
+          : nothing
+      }
+      ${expanded ? this.renderList(item.children, level + 1, true, item.label) : nothing}
+    </div>`;
+  }
+
+  private renderList(
+    items: WarFabActionItem[],
+    level: number,
+    open: boolean,
+    label: string,
+  ): TemplateResult {
+    const direction = this.physicalDirection;
+    const radial = level === 0 && this.layout === 'radial';
+    const mode = parseLabelMode(this.showLabels);
+    const reduced =
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      )?.matches === true;
+    const stagger = reduced
+      ? 0
+      : clamp(this.stagger, 0, MAX_STAGGER_MS, DEFAULT_STAGGER_MS);
+    const offsets = radial
+      ? radialOffsets(
+          items.length,
+          typeof this.angle === 'number' && Number.isFinite(this.angle)
+            ? this.angle
+            : directionAngle(direction),
+          clamp(this.arc, 1, 360, 90),
+          typeof this.radius === 'number' && Number.isFinite(this.radius)
+            ? clamp(this.radius, 24, 240)
+            : undefined,
+        )
+      : [];
+    return html`<div
+      class="list"
+      part=${level === 0 ? 'actions' : 'sub-actions'}
+      id=${ifDefined(level === 0 ? `${this.uid}-dial` : undefined)}
+      role=${this.menu ? 'menu' : 'group'}
+      aria-label=${ifDefined(label || undefined)}
+      data-level=${level}
+      data-direction=${ifDefined(level === 0 ? direction : undefined)}
+      data-sub=${ifDefined(
+        level > 0 ? (this.layout === 'radial' ? 'up' : direction) : undefined,
+      )}
+      data-layout=${radial ? 'radial' : 'linear'}
+      data-labels=${mode}
+      ?data-open=${open}
+      ?inert=${!open}
+    >
+      ${items.map((item, index) => {
+        const style: Record<string, string> = {};
+        if (level === 0) style['--war-fab-delay'] = `${index * stagger}ms`;
+        const offset = offsets[index];
+        if (offset) {
+          style['--war-fab-dx'] = `${offset.x}px`;
+          style['--war-fab-dy'] = `${offset.y}px`;
+        }
+        return this.renderItem(item, index, level, mode, style);
+      })}
+    </div>`;
+  }
+
   override render() {
+    const open = this.isOpen;
+    const popup = this.hasActions
+      ? {
+          expanded: String(open),
+          haspopup: this.menu ? 'menu' : 'true',
+          controls: `${this.uid}-dial`,
+        }
+      : undefined;
     const label = this.label.trim();
     const badge = parseBadge(
       this.badge,
@@ -802,7 +1450,10 @@ export class WarFab extends WarElement {
             aria-label=${ifDefined(label || undefined)}
             aria-describedby=${ifDefined(describedBy)}
             ?data-extended=${this.extended}
-            ?data-active=${this.active}
+            ?data-active=${this.active || open}
+            aria-expanded=${ifDefined(popup?.expanded)}
+            aria-haspopup=${ifDefined(popup?.haspopup)}
+            aria-controls=${ifDefined(popup?.controls)}
             ?data-morph=${hasActive}
             ?data-content=${hasContent}
             ?data-loading=${this.loading}
@@ -827,7 +1478,10 @@ export class WarFab extends WarElement {
             aria-label=${ifDefined(label || undefined)}
             aria-describedby=${ifDefined(describedBy)}
             ?data-extended=${this.extended}
-            ?data-active=${this.active}
+            ?data-active=${this.active || open}
+            aria-expanded=${ifDefined(popup?.expanded)}
+            aria-haspopup=${ifDefined(popup?.haspopup)}
+            aria-controls=${ifDefined(popup?.controls)}
             ?data-morph=${hasActive}
             ?data-content=${hasContent}
             ?data-loading=${this.loading}
@@ -843,7 +1497,17 @@ export class WarFab extends WarElement {
           >
             ${contents}
           </button>`;
-    return html`${base}
+    return html`${
+      this.backdrop && open
+        ? html`<div
+            part="backdrop"
+            aria-hidden="true"
+            @click=${() => this.requestOpen(false, 'backdrop')}
+          ></div>`
+        : nothing
+    }
+    ${base}
+    ${this.hasActions ? this.renderList(this.items, 0, open, label) : nothing}
     ${
       description
         ? html`<span class="sr-only" id="${this.uid}-desc"

@@ -692,9 +692,21 @@ test('war-scroll-to-top is cancelable before scrolling', async () => {
   button(el).click();
   expect(scroll).not.toHaveBeenCalled();
   expect(details).toEqual([
-    { behavior: 'smooth', container: null, trigger: 'user' },
+    {
+      behavior: 'smooth',
+      container: null,
+      trigger: 'user',
+      direction: 'up',
+      top: 0,
+      target: null,
+      durationMs: 0,
+    },
   ]);
-  expect(el.scrollToTop()).toBe(false);
+  expect(await el.scrollToTop()).toEqual({
+    status: 'canceled',
+    top: 0,
+    trigger: 'api',
+  });
 });
 
 test('a container scrolls itself, not the window', async () => {
@@ -706,9 +718,10 @@ test('a container scrolls itself, not the window', async () => {
   const window_ = vi.fn();
   window.scrollTo = window_;
   const el = await add({ container: '#panel' });
-  expect(el.scrollToTop()).toBe(true);
+  const pending = el.scrollToTop();
   expect(scrollTop).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
   expect(window_).not.toHaveBeenCalled();
+  expect((await pending).trigger).toBe('api');
 });
 
 test('focus returns to the scrolled region after keyboard activation', async () => {
@@ -729,7 +742,9 @@ test('programmatic scrollToTop never moves focus', async () => {
   document.body.append(field);
   const el = await add();
   field.focus();
-  expect(el.scrollToTop()).toBe(true);
+  const pending = el.scrollToTop();
+  expect(document.activeElement).toBe(field);
+  await pending;
   expect(document.activeElement).toBe(field);
 });
 
