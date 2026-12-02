@@ -30,3 +30,8 @@ Burning tokens on re-reading is a bug. Work in this order and spend the minimum 
 7. **No narration.** Do not write step-by-step explanations between calls. At the end of a batch report only: issues finished, issues blocked and why, next batch.
 
 Quality is not negotiable to save tokens: every acceptance criterion has at least one test, the issue's Accessibility section is met (ARIA roles, keyboard, announcements), anything AI-related is off by default, and no code is copied from commercial products.
+
+
+## Progress table
+
+The README has a table with every component, its planned features and how many are developed. A feature counts when its live example is in `apps/docs/src/examples/<folder>/`. **Run `pnpm progress` and commit the updated README.md in every PR that adds or removes a feature**; CI runs `pnpm progress:check` and fails when the table is stale.

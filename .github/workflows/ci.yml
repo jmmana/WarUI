@@ -41,6 +41,9 @@ jobs:
       - name: Lint
         if: steps.detect.outputs.present == 'true'
         run: pnpm run lint
+      - name: README progress table is current
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run progress:check
       - name: Typecheck
         if: steps.detect.outputs.present == 'true'
         run: pnpm run typecheck
