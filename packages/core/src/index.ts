@@ -830,3 +830,9 @@ export {
   type NumberFormatting,
   type NumberFormattingOptions,
 } from './grid/number-format.js';
+export {
+  createAriaCounts,
+  type AriaCounts,
+  type AriaCountsOptions,
+  type RowCountChange,
+} from './grid/aria-counts.js';

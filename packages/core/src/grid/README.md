@@ -2099,3 +2099,19 @@ borders `CanvasText`, errors `LinkText`, and icons render in `currentColor`.
 Pass `{ emulate: true }` to get the same rules without the media query for
 demos. Custom renderers should not set inline background colors or hard-coded
 SVG fills, since forced colors override them and can hide the state.
+## Full-dataset aria-rowcount and aria-colcount (GRID-A23-F05)
+
+`createAriaCounts(api, { totalRowCount, rowCountUnknown,
+ariaRowCountIncludesHeaders, headerRowLevels, footerRows, detailRows,
+onRowCountChange })` derives the counts for the grid root. `getAriaRowCount()`
+is the data rows plus header levels (default 1, when
+`ariaRowCountIncludesHeaders` is true), footer rows and detail rows. Data rows
+are `totalRowCount`, such as a server total, or else the filtered row count of
+the grid. With `rowCountUnknown` the value is -1, and setting
+`setTotalRowCount` later makes it known. `getAriaColCount()` is the number of
+visible leaf columns. A filter that removes every row leaves the header rows.
+
+`applyTo(root)` writes both attributes and keeps them current after every
+grid commit, and `refresh()` covers changes the grid cannot see, such as a
+column toggle. `onRowCountChange({ previous, next, colCount })` fires once per
+change. Announce the position as "row 5 of 10,000" using the data row count.
