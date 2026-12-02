@@ -77,3 +77,23 @@ bubbling, composed `war-action` event for the action name and source
 | EMPT-A04-F10 | `printMode` | Choose full output, message without actions, or hide the view in print. |
 | EMPT-A04-F11 | `show()`, `hide()`, `war-show`, `war-hide` | Request view visibility and receive an event after the view changes. |
 | EMPT-A04-F12 | `war-interaction` | Report action name and source as plain local event data after `war-action`. |
+
+## A06 · Design tokens, themes and visual customization (#2595)
+
+The `warEmptyStateTokens` export lists local overrides for background, color,
+border, spacing, radius, elevation, illustration and typography. Set them
+with CSS custom properties on the element or an ancestor. Load the shared
+WarUI token stylesheet for light, dark, automatic and high-contrast themes.
+Set `theme` per component or inherit page styles, including spacing from
+`data-war-density`. Use `density`, `size` and `font-scale` separately.
+
+Style the stable `illustration`, `title`, `description` and `action` shadow
+parts, and use `data-state` for data and visibility states. CSS `:hover` and
+`:focus-within` express pointer and keyboard focus states. Named palettes use
+the shared colour tokens for art and action accents. Override the accent
+variables to provide a custom palette. The `empty` and `tooltip` slots
+support additional presentation while the default copy stays available.
+
+Deferred capabilities are the shared brand generator (EMPT-A06-F07),
+the cross-portal ThemeProvider contract (EMPT-A06-F11) and strict-CSP
+token export/nonce policy (EMPT-A06-F12).

@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import {
   WarEmptyState,
+  warEmptyStateTokens,
   type WarEmptyStateActionDetail,
 } from './war-empty-state.js';
 
@@ -684,4 +685,66 @@ test('EMPT-A04-F12 emits plain interaction data after the full action', async ()
   });
   root.querySelector('button')?.click();
   expect(order).toEqual(['action', 'interaction']);
+});
+
+test('EMPT-A06-F01 exposes stable token names and allows an independent host override', async () => {
+  const { state, root } = await mount({ title: 'Theme tokens' });
+  const token = warEmptyStateTokens.gap;
+  expect(token).toBe('--war-empty-state-gap');
+  state.style.setProperty(token, '1rem');
+  expect(state.style.getPropertyValue(token)).toBe('1rem');
+  expect(root.querySelector('h2')?.textContent).toBe('Theme tokens');
+});
+
+test.each([
+  ['EMPT-A06-F02', 'theme', 'dark'],
+  ['EMPT-A06-F03', 'theme', 'high-contrast'],
+  ['EMPT-A06-F04', 'density', 'spacious'],
+  ['EMPT-A06-F08', 'palette', 'diverging'],
+  ['EMPT-A06-F09', 'font-scale', 'large'],
+] as const)(
+  '%s normalizes %s and preserves action reachability',
+  async (_id, name, value) => {
+    const { root, state } = await mount({ type: 'first-use' });
+    state.setAttribute(name, value);
+    await state.updateComplete;
+    expect(state.getAttribute(name)).toBe(value);
+    expect(root.querySelector('button')?.tabIndex).toBe(0);
+    state.setAttribute(name, 'unknown');
+    await state.updateComplete;
+    expect(state.hasAttribute(name)).toBe(false);
+  },
+);
+
+test('EMPT-A06-F05 exposes stable parts for external styling', async () => {
+  const { root } = await mount({
+    title: 'Part title',
+    description: 'Part description',
+  });
+  for (const name of ['illustration', 'title', 'description', 'action']) {
+    expect(root.querySelector(`[part~="${name}"]`)).not.toBeNull();
+  }
+});
+
+test('EMPT-A06-F06 reflects visible state transitions', async () => {
+  const { state } = await mount({ loading: true });
+  expect(state.dataset.state).toBe('loading');
+  state.loading = false;
+  await state.updateComplete;
+  expect(state.dataset.state).toBe('empty');
+  state.hide();
+  await state.updateComplete;
+  expect(state.dataset.state).toBe('hidden');
+});
+
+test('EMPT-A06-F10 preserves defaults while exposing custom content slots', async () => {
+  const { root, state } = await mount({ type: 'first-use' });
+  const body = document.createElement('p');
+  body.slot = 'empty';
+  state.append(body);
+  expect(
+    root.querySelector<HTMLSlotElement>('slot[name=empty]')?.assignedElements(),
+  ).toEqual([body]);
+  expect(root.querySelector('slot[name=tooltip]')).not.toBeNull();
+  expect(root.querySelector('h2')?.textContent).toBe('Welcome');
 });

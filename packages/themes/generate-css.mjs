@@ -21,7 +21,11 @@ function media(query, css) {
 
 const explicitThemes = Object.entries(themes).map(([theme, colors]) => [
   theme,
-  rule(`[data-war-theme="${theme}"]`, colors, 'color-'),
+  rule(
+    `[data-war-theme="${theme}"], war-empty-state[theme="${theme}"]`,
+    colors,
+    'color-',
+  ),
 ]);
 const declarations = [
   rule(':root', { ...scales, ...densities.normal }),
@@ -29,6 +33,11 @@ const declarations = [
   media(
     'prefers-color-scheme: dark',
     rule(':root:not([data-war-theme])', themes.dark, 'color-'),
+  ),
+  rule('war-empty-state[theme="auto"]', themes.light, 'color-'),
+  media(
+    'prefers-color-scheme: dark',
+    rule('war-empty-state[theme="auto"]', themes.dark, 'color-'),
   ),
   ...explicitThemes.map(([, css]) => css),
   ...Object.entries(densities).map(([density, tokens]) =>
@@ -46,6 +55,11 @@ const declarations = [
 
 await Promise.all([
   writeFile(new URL('tokens.css', dist), declarations.join('\n')),
+  rule('war-empty-state[theme="auto"]', themes.light, 'color-'),
+  media(
+    'prefers-color-scheme: dark',
+    rule('war-empty-state[theme="auto"]', themes.dark, 'color-'),
+  ),
   ...explicitThemes.map(([theme, css]) =>
     writeFile(new URL(`themes/${theme}.css`, dist), css),
   ),

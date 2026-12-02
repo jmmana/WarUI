@@ -16,6 +16,19 @@ import {
 } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 
+export const warEmptyStateTokens = {
+  background: '--war-empty-state-background',
+  color: '--war-empty-state-color',
+  border: '--war-empty-state-border',
+  padding: '--war-empty-state-padding',
+  gap: '--war-empty-state-gap',
+  radius: '--war-empty-state-radius',
+  elevation: '--war-empty-state-elevation',
+  illustrationColor: '--war-empty-state-illustration-color',
+  fontSize: '--war-empty-state-font-size',
+  fontWeight: '--war-empty-state-font-weight',
+} as const;
+
 const presets = {
   'first-use': [
     'Welcome',
@@ -113,6 +126,8 @@ const text = (value: unknown): string =>
  * A message and optional actions for an empty or unavailable view.
  * @tag war-empty-state
  * @slot image - Illustration. Use empty alt text for decorative images.
+ * @slot empty - Alternate supporting content, with the body slot as a fallback.
+ * @slot tooltip - Supplementary tooltip content supplied by the host.
  * @slot title - Alternate heading.
  * @slot body - Alternate supporting content.
  * @slot actions - Buttons or links that override the preset action.
@@ -121,6 +136,8 @@ const text = (value: unknown): string =>
  * @fires war-hide - The empty view was hidden.
  * @fires war-interaction - Action name and source, with no context or files.
  * @csspart base - Message container.
+ * @csspart illustration - Illustration container.
+ * @csspart action - Action container.
  * @csspart image - Illustration container.
  * @csspart actions - Action container.
  */
@@ -183,6 +200,10 @@ export class WarEmptyState extends WarElement {
     boundData: { state: true },
     shown: { state: true },
     registryVersion: { state: true },
+    theme: { type: String, reflect: true },
+    density: { type: String, reflect: true },
+    palette: { type: String, reflect: true },
+    fontScale: { type: String, attribute: 'font-scale', reflect: true },
     connectionOnline: { state: true },
   };
 
@@ -294,6 +315,92 @@ export class WarEmptyState extends WarElement {
         :host([transition]) .filled {
           animation: none;
         }
+      }
+      section {
+        background: var(--war-empty-state-background, var(--war-color-surface));
+        color: var(--war-empty-state-color, var(--war-color-on-surface));
+        border-color: var(--war-empty-state-border, var(--war-color-border));
+        padding: var(
+          --war-empty-state-padding,
+          var(--war-control-padding-inline, var(--war-space-md))
+        );
+        border-radius: var(--war-empty-state-radius, 0);
+        box-shadow: var(--war-empty-state-elevation, var(--war-elevation-none));
+        font-size: var(--war-empty-state-font-size, var(--war-font-size-md));
+      }
+      :host([appearance]) section {
+        background: var(
+          --war-empty-state-background,
+          var(--war-empty-state-fill)
+        );
+        color: var(--war-empty-state-color, var(--war-empty-state-text));
+        border-color: var(
+          --war-empty-state-border,
+          var(--war-empty-state-stroke)
+        );
+      }
+      h2 {
+        font-weight: var(
+          --war-empty-state-font-weight,
+          var(--war-font-weight-semibold)
+        );
+      }
+      time {
+        font-variant-numeric: tabular-nums;
+      }
+      .image {
+        color: var(
+          --war-empty-state-illustration-color,
+          var(--war-empty-state-stroke, currentColor)
+        );
+      }
+      :host([density='compact']) section {
+        padding: var(--war-empty-state-padding, var(--war-space-xs));
+      }
+      :host([density='comfortable']) section {
+        padding: var(--war-empty-state-padding, var(--war-space-md));
+      }
+      :host([density='spacious']) section {
+        padding: var(--war-empty-state-padding, var(--war-space-xl));
+      }
+      :host([font-scale='small']) section {
+        font-size: var(--war-empty-state-font-size, var(--war-font-size-sm));
+      }
+      :host([font-scale='large']) section {
+        font-size: var(--war-empty-state-font-size, var(--war-font-size-lg));
+      }
+      :host([theme='high-contrast']) section {
+        border: 2px solid var(--war-empty-state-border, var(--war-color-border));
+      }
+      :host([theme='high-contrast']) :focus-visible {
+        outline-width: 3px;
+      }
+      :host([palette='sequential']) {
+        --war-empty-state-palette-art: var(--war-color-primary);
+        --war-empty-state-palette-action: var(--war-color-secondary);
+      }
+      :host([palette='diverging']) {
+        --war-empty-state-palette-art: var(--war-color-warning);
+        --war-empty-state-palette-action: var(--war-color-info);
+      }
+      :host([palette='categorical']) {
+        --war-empty-state-palette-art: var(--war-color-info);
+        --war-empty-state-palette-action: var(--war-color-primary);
+      }
+      :host([palette]) .image {
+        color: var(
+          --war-empty-state-illustration-color,
+          var(--war-empty-state-palette-art)
+        );
+      }
+      :host([palette]) button {
+        border-color: var(--war-empty-state-palette-action);
+      }
+      :host(:hover) {
+        --war-empty-state-hovered: 1;
+      }
+      :host(:focus-within) {
+        --war-empty-state-focused: 1;
       }
       @media print {
         :host([print-mode='hide']) {
@@ -481,6 +588,15 @@ export class WarEmptyState extends WarElement {
   private readonly presetsByContext = new Map<string, WarEmptyStatePreset>();
   private bindingTarget: Element | null = null;
   private visible = false;
+
+  /** Scoped theme. Omit to inherit the surrounding theme. */
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  /** Layout density, independent of illustration scale. */
+  declare density: 'compact' | 'comfortable' | 'spacious' | undefined;
+  /** Named illustration colour scale. */
+  declare palette: 'sequential' | 'diverging' | 'categorical' | undefined;
+  /** Text scale, independent of illustration size. */
+  declare fontScale: 'small' | 'normal' | 'large' | undefined;
 
   constructor() {
     super();
@@ -736,6 +852,7 @@ export class WarEmptyState extends WarElement {
 
   protected override updated(): void {
     const visible = this.canRender;
+    this.dataset.state = this.dataState ?? (visible ? 'empty' : 'hidden');
     if (visible === this.visible) return;
     this.visible = visible;
     this.emit(visible ? 'show' : 'hide', { state: this.dataState ?? 'empty' });
@@ -751,6 +868,26 @@ export class WarEmptyState extends WarElement {
     )
       this.startActionTimers();
     if (changed.has('media')) this.mediaOpen = false;
+    this.theme = enumOr(
+      this.theme,
+      ['light', 'dark', 'auto', 'high-contrast'] as const,
+      undefined,
+    );
+    this.density = enumOr(
+      this.density,
+      ['compact', 'comfortable', 'spacious'] as const,
+      undefined,
+    );
+    this.palette = enumOr(
+      this.palette,
+      ['sequential', 'diverging', 'categorical'] as const,
+      undefined,
+    );
+    this.fontScale = enumOr(
+      this.fontScale,
+      ['small', 'normal', 'large'] as const,
+      undefined,
+    );
     this.variant = enumOr(this.variant, ['page', 'inline'] as const, undefined);
     if (changed.has('for')) {
       const target = text(this.for).trim();
@@ -1097,7 +1234,7 @@ export class WarEmptyState extends WarElement {
               ${this.showSkeleton ? html`<div class="skeleton" aria-hidden="true"></div>` : nothing}`
           : this.filled === true
             ? html`<div class="filled"><slot></slot></div>`
-            : html` <div class="image" part="image">
+            : html` <div class="image" part="image illustration">
                   <slot name="image"
                     >${
                       art
@@ -1119,8 +1256,10 @@ export class WarEmptyState extends WarElement {
                   <slot name="title"
                     >${title ? html`<h2 part="title">${title}</h2>` : nothing}</slot
                   >
-                  <slot name="body"
-                    >${description ? html`<p part="description">${description}</p>` : nothing}</slot
+                  <slot name="empty"
+                    ><slot name="body"
+                      >${description ? html`<p part="description">${description}</p>` : nothing}</slot
+                    ></slot
                   >
                   ${query ? html`<p><bdi>${query}</bdi></p>` : nothing}
                   ${date ? html`<p><time datetime=${this.date}>${date}</time></p>` : nothing}
@@ -1133,7 +1272,7 @@ export class WarEmptyState extends WarElement {
                       </details>`
                     : nothing
                 }
-                <div part="actions" class="actions">
+                <div part="actions action" class="actions">
                   <slot name="actions">
                     ${
                       action && (!restricted || this.createDenied === 'disable')
@@ -1152,6 +1291,7 @@ export class WarEmptyState extends WarElement {
                   </slot>
                 </div>
                 ${restricted && text(this.createReason) ? html`<p>${this.createReason}</p>` : nothing}
+                <slot name="tooltip"></slot>
                 <div class="guidance">${this.renderGuidance()}</div>`
       }
     </section>`;

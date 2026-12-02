@@ -6,3 +6,4 @@
 | #2591 · EMPT-A02 | Implemented and validated | GPT-6.2 Sol | — |
 | #2592 · EMPT-A03 | Implemented and validated | GPT-6.2 Sol | — |
 | #2593 · EMPT-A04 | Implemented and validated | GPT-6.2 Sol | — |
+| #2595 · EMPT-A06 | 9 features implemented | GPT-6.2 Sol | F07, F11, F12 need shared brand, portal and strict-CSP contracts |
