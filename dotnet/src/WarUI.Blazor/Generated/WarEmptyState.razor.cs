@@ -103,7 +103,7 @@ public partial class WarEmptyState : IAsyncDisposable
     [Parameter] public JsonElement? MinSize { get; set; }
     [Parameter] public bool? ErrorState { get; set; }
     [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public JsonElement? EmptyContent { get; set; }
+    [Parameter] public JsonElement? EmptyBodies { get; set; }
     [Parameter] public bool? TestHooks { get; set; }
     [Parameter] public string? FixedLocale { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
@@ -297,7 +297,7 @@ public partial class WarEmptyState : IAsyncDisposable
             ["minSize"] = MinSize,
             ["errorState"] = ErrorState,
             ["invalid"] = Invalid,
-            ["emptyContent"] = EmptyContent,
+            ["emptyBodies"] = EmptyBodies,
             ["testHooks"] = TestHooks,
             ["fixedLocale"] = FixedLocale,
             ["clock"] = Clock,

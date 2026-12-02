@@ -148,8 +148,8 @@ export const WarEmptyState = defineComponent({
     minSize: { type: null as unknown as PropType<NativeElement['minSize']> },
     errorState: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
-    emptyContent: {
-      type: null as unknown as PropType<NativeElement['emptyContent']>,
+    emptyBodies: {
+      type: null as unknown as PropType<NativeElement['emptyBodies']>,
     },
     testHooks: { type: Boolean, default: undefined },
     fixedLocale: {
@@ -293,8 +293,8 @@ export const WarEmptyState = defineComponent({
         if (props.minSize !== undefined) node.minSize = props.minSize;
         if (props.errorState !== undefined) node.errorState = props.errorState;
         if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.emptyContent !== undefined)
-          node.emptyContent = props.emptyContent;
+        if (props.emptyBodies !== undefined)
+          node.emptyBodies = props.emptyBodies;
         if (props.testHooks !== undefined) node.testHooks = props.testHooks;
         if (props.fixedLocale !== undefined)
           node.fixedLocale = props.fixedLocale;

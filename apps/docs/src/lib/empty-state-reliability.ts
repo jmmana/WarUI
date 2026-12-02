@@ -373,18 +373,18 @@ export const dataMessages = definition(
     toggle('custom', 'Use custom copy'),
   ],
   [
-    { kind: 'property', name: 'emptyContent' },
+    { kind: 'property', name: 'emptyBodies' },
     { kind: 'property', name: 'invalid' },
     { kind: 'property', name: 'loading' },
     { kind: 'property', name: 'state' },
   ],
   [['state', 'partial']],
-  'state.emptyContent = { partial: { description: "Review the available records." } };',
+  'state.emptyBodies = { partial: { description: "Review the available records." } };',
   (_panel, state, values) => {
     state.type = '';
     state.state = dataStates.find((value) => value === values.state);
     if (values.custom)
-      state.emptyContent = {
+      state.emptyBodies = {
         empty: {
           title: 'No reports',
           description: 'Create a report to begin.',

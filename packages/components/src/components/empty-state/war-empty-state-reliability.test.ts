@@ -257,7 +257,7 @@ test('F08 announces custom states and consumes host invalidation without evaluat
     'Data could not be read',
   );
   state.state = 'partial';
-  state.emptyContent = {
+  state.emptyBodies = {
     partial: {
       title: 'Partial data',
       description: 'Review the available records.',

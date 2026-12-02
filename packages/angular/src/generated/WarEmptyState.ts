@@ -127,7 +127,7 @@ export class WarEmptyState {
   readonly minSize = input<NativeElement['minSize']>();
   readonly errorState = input<boolean>();
   readonly invalid = input<boolean>();
-  readonly emptyContent = input<NativeElement['emptyContent']>();
+  readonly emptyBodies = input<NativeElement['emptyBodies']>();
   readonly testHooks = input<boolean>();
   readonly fixedLocale = input<NativeElement['fixedLocale']>();
   readonly clock = input<NativeElement['clock']>();
@@ -324,8 +324,8 @@ export class WarEmptyState {
       if (errorState !== undefined) control.errorState = errorState;
       const invalid = this.invalid();
       if (invalid !== undefined) control.invalid = invalid;
-      const emptyContent = this.emptyContent();
-      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const emptyBodies = this.emptyBodies();
+      if (emptyBodies !== undefined) control.emptyBodies = emptyBodies;
       const testHooks = this.testHooks();
       if (testHooks !== undefined) control.testHooks = testHooks;
       const fixedLocale = this.fixedLocale();

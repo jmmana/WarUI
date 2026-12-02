@@ -362,7 +362,7 @@ export class WarEmptyState extends WarElement {
     minSize: { type: Number, attribute: 'min-size' },
     errorState: { state: true },
     invalid: { type: Boolean },
-    emptyContent: { attribute: false },
+    emptyBodies: { attribute: false },
     testHooks: { type: Boolean, attribute: 'test-hooks' },
     fixedLocale: { type: String, attribute: 'fixed-locale' },
     clock: { attribute: false },
@@ -1202,7 +1202,7 @@ export class WarEmptyState extends WarElement {
   /** Show the invalid data message without scanning application records. */
   declare invalid: boolean;
   /** Override the message copy for empty, loading, partial or invalid data. */
-  declare emptyContent:
+  declare emptyBodies:
     Partial<Record<WarEmptyStateDataMessage, WarEmptyStateContent>> | undefined;
   /** Include internal stable test selectors and record recent event names. */
   declare testHooks: boolean;
@@ -2312,7 +2312,7 @@ export class WarEmptyState extends WarElement {
         ? state
         : undefined;
     const customMessage = dataMessage
-      ? this.emptyContent?.[dataMessage]
+      ? this.emptyBodies?.[dataMessage]
       : undefined;
     const testId = (part: string) =>
       this.testHooks ? `war-empty-state-${part}` : nothing;

@@ -101,7 +101,7 @@ export interface WarEmptyStateProps extends Omit<
   | 'minSize'
   | 'errorState'
   | 'invalid'
-  | 'emptyContent'
+  | 'emptyBodies'
   | 'testHooks'
   | 'fixedLocale'
   | 'clock'
@@ -203,7 +203,7 @@ export interface WarEmptyStateProps extends Omit<
   minSize?: NativeElement['minSize'];
   errorState?: boolean;
   invalid?: boolean;
-  emptyContent?: NativeElement['emptyContent'];
+  emptyBodies?: NativeElement['emptyBodies'];
   testHooks?: boolean;
   fixedLocale?: NativeElement['fixedLocale'];
   clock?: NativeElement['clock'];
@@ -309,7 +309,7 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       minSize,
       errorState,
       invalid,
-      emptyContent,
+      emptyBodies,
       testHooks,
       fixedLocale,
       clock,
@@ -420,7 +420,7 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       if (minSize !== undefined) node.minSize = minSize;
       if (errorState !== undefined) node.errorState = errorState;
       if (invalid !== undefined) node.invalid = invalid;
-      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (emptyBodies !== undefined) node.emptyBodies = emptyBodies;
       if (testHooks !== undefined) node.testHooks = testHooks;
       if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
       if (clock !== undefined) node.clock = clock;
