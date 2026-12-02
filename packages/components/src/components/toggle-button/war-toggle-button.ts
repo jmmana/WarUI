@@ -9,10 +9,6 @@ import {
   WAR_TONES,
   enumOr,
   toneStyles,
-  type WarAppearance,
-  type WarShape,
-  type WarSize,
-  type WarTone,
 } from '../../base/variants.js';
 
 /** Where a pressed-state change came from. */
