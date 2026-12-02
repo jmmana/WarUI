@@ -2065,3 +2065,23 @@ show configurable tokens. BigInt and integer strings beyond the safe range
 are formatted exactly, and -0 keeps the Intl output. `renderCell` aligns to
 the end side, writes `textContent`, sets `aria-label` to the formatted text
 and, for compact notation, `aria-description` to the full value.
+
+## High-contrast theme and forced colors (GRID-A25-F03)
+
+Set `data-war-theme="high-contrast"` (for example through `applyGridTheme(host,
+{ theme: 'high-contrast' })`) and add `gridHighContrastCss()` to your styles.
+`gridHighContrastPalette` holds the token values: white on black text (21:1),
+yellow focus and primary colors, and a light red danger color, all at least
+7:1 for text and 4.5:1 for borders and focus rings. `--war-border-width-strong`
+and `--war-grid-selection-outline-width` are 3px, and focus outlines are 3px.
+
+No state relies on color alone. Selected rows get a thick outline and a check
+glyph (render it `aria-hidden`), error cells get a dashed border plus an icon
+with an accessible name and keep `aria-invalid`, and sorted headers are
+underlined next to their arrow. `gridForcedColorsMap` lists each state, its
+indicator and system color. `gridForcedColorsCss()` wraps the system color
+rules in `@media (forced-colors: active)`: focus and selection use `Highlight`,
+borders `CanvasText`, errors `LinkText`, and icons render in `currentColor`.
+Pass `{ emulate: true }` to get the same rules without the media query for
+demos. Custom renderers should not set inline background colors or hard-coded
+SVG fills, since forced colors override them and can hide the state.

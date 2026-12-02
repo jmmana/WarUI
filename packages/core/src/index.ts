@@ -799,6 +799,12 @@ export {
   type GridNamingOptions,
 } from './grid/accessible-name.js';
 export {
+  gridForcedColorsCss,
+  gridForcedColorsMap,
+  gridHighContrastCss,
+  gridHighContrastPalette,
+} from './grid/high-contrast.js';
+export {
   createThemeSwitch,
   gridThemePaletteCss,
   gridThemePalettes,
