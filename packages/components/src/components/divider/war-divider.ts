@@ -1,7 +1,9 @@
 import { css, html, type CSSResultGroup, type PropertyValues } from 'lit';
+import { nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { LiveRegionController } from '../../controllers/live-region.js';
 import { clamp, enumOr } from '../../base/variants.js';
 
 const ORIENTATIONS = ['horizontal', 'vertical'] as const;
@@ -11,6 +13,9 @@ const SPACINGS = ['none', 'xs', 'sm', 'md', 'lg', 'xl'] as const;
 const THICKNESS_TOKENS = { thin: 1, medium: 2, thick: 4 } as const;
 const MAX_THICKNESS = 64;
 
+export type WarDividerLabelPosition = 'start' | 'center' | 'end';
+export type WarDividerLabelOrientation = 'upright' | 'rotated';
+export type WarDividerOffset = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type WarDividerOrientation = (typeof ORIENTATIONS)[number];
 export type WarDividerLineStyle = (typeof LINE_STYLES)[number];
 export type WarDividerGradient = 'none' | 'fade' | 'fade-start' | 'fade-end';
@@ -58,6 +63,24 @@ export function parseLength(value: unknown): string | undefined {
  * @attr {WarDividerPattern} pattern - `none | wavy | zigzag`.
  * @attr {boolean} hairline - One device pixel, crisp at any density.
  * @attr {boolean} draw-in - Draws the line in when it enters the viewport; instant under reduced motion.
+ * @attr {string} label - Text label shown on the line; truncates with an ellipsis.
+ * @attr {WarDividerLabelPosition} label-position - `start | center | end`; invalid values fall back to `center`.
+ * @attr {WarDividerOffset} label-offset - Spacing token between the label and the line start; invalid values are ignored.
+ * @attr {boolean} label-background - Surface-coloured label background so the line looks cut.
+ * @attr {WarDividerLabelOrientation} label-orientation - `upright | rotated` on vertical dividers.
+ * @attr {string} heading - Heading level `1`-`6`; renders the label as a section title.
+ * @attr {string} action - Text of an action button; fires `war-divider-action`.
+ * @attr {number} count - Counted label, announced politely when it changes.
+ * @attr {string} date - ISO date shown as a locale-aware label (`Today`, `Yesterday`).
+ * @attr {boolean} collapsible - Label becomes a toggle; exposes `aria-expanded` and fires `war-divider-toggle`.
+ * @attr {boolean} expanded - Collapsible state, defaults to true.
+ * @attr {number} max-lines - Wraps the label onto at most this many lines (1-6); overflow is exposed in the title.
+ * @slot - Rich label content.
+ * @slot icon - Icon beside the label.
+ * @slot action - Custom action content.
+ * @fires {CustomEvent<{}>} war-divider-action - The action button was activated.
+ * @fires {CustomEvent<{expanded:boolean}>} war-divider-toggle - The collapsible state changed.
+ * @csspart label - Label wrapper.
  * @csspart line - The drawn line.
  * @cssprop --war-divider-color - Custom line colour.
  * @cssprop --war-divider-duration - Draw-in duration.
@@ -78,6 +101,23 @@ export class WarDivider extends WarElement {
     pattern: { reflect: true },
     hairline: { type: Boolean, reflect: true },
     drawIn: { type: Boolean, attribute: 'draw-in', reflect: true },
+    label: { reflect: true },
+    labelPosition: { attribute: 'label-position', reflect: true },
+    labelOffset: { attribute: 'label-offset', reflect: true },
+    labelBackground: {
+      type: Boolean,
+      attribute: 'label-background',
+      reflect: true,
+    },
+    labelOrientation: { attribute: 'label-orientation', reflect: true },
+    heading: { reflect: true },
+    action: { reflect: true },
+    count: { reflect: true },
+    date: { reflect: true },
+    collapsible: { type: Boolean, reflect: true },
+    expanded: { type: Boolean, reflect: true },
+    maxLines: { attribute: 'max-lines', reflect: true },
+    hasSlotted: { state: true },
     drawn: { state: true },
     pixelRatio: { state: true },
   };
@@ -240,7 +280,82 @@ export class WarDivider extends WarElement {
       :host([draw-in][data-drawn]) [part='line'] {
         clip-path: inset(0);
       }
+      :host([data-labelled]) {
+        display: flex;
+        align-items: center;
+        gap: var(--war-divider-label-gap, var(--war-space-sm));
+      }
+      :host([data-labelled][orientation='vertical']) {
+        flex-direction: column;
+        display: inline-flex;
+      }
+      :host([data-labelled]) [part='line'] {
+        flex: 1 1 0;
+        min-inline-size: 0;
+      }
+      :host([data-labelled][orientation='vertical']) [part='line'] {
+        min-block-size: 0;
+        inline-size: 0;
+      }
+      :host([data-labelled][label-position='start'])
+        [part='line']:first-of-type {
+        flex: 0 0 var(--war-divider-label-offset, 0);
+      }
+      :host([data-labelled][label-position='end']) [part='line']:last-of-type {
+        flex: 0 0 var(--war-divider-label-offset, 0);
+      }
+      [part='label'] {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-xs);
+        min-inline-size: 0;
+        max-inline-size: 100%;
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-sm);
+        margin: 0;
+      }
+      [part='label'] .text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: block;
+      }
+      :host([max-lines]) [part='label'] .text {
+        display: -webkit-box;
+        -webkit-line-clamp: var(--war-divider-max-lines, 2);
+        -webkit-box-orient: vertical;
+        white-space: normal;
+      }
+      :host([label-background]) [part='label'] {
+        background: var(--war-color-surface);
+        padding-inline: var(--war-space-sm);
+      }
+      :host([label-orientation='rotated'][orientation='vertical'])
+        [part='label'] {
+        writing-mode: vertical-rl;
+      }
+      button.toggle,
+      button.action {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-xs);
+      }
+      .chevron {
+        transition: transform var(--war-duration-fast);
+      }
+      :host(:not([expanded])) .chevron {
+        transform: rotate(-90deg);
+      }
       @media (prefers-reduced-motion: reduce) {
+        .chevron {
+          transition: none;
+        }
         :host([draw-in]) [part='line'] {
           clip-path: none;
           transition: none;
@@ -273,7 +388,21 @@ export class WarDivider extends WarElement {
   declare pattern: string;
   declare hairline: boolean;
   declare drawIn: boolean;
+  declare label: string | undefined;
+  declare labelPosition: string;
+  declare labelOffset: string | undefined;
+  declare labelBackground: boolean;
+  declare labelOrientation: string;
+  declare heading: string | undefined;
+  declare action: string | undefined;
+  declare count: string | undefined;
+  declare date: string | undefined;
+  declare collapsible: boolean;
+  declare expanded: boolean;
+  declare maxLines: string | undefined;
+  declare hasSlotted: boolean;
   declare drawn: boolean;
+  private readonly live = new LiveRegionController(this);
   declare pixelRatio: number;
   private observer: IntersectionObserver | undefined;
 
@@ -289,6 +418,12 @@ export class WarDivider extends WarElement {
     this.pattern = 'none';
     this.hairline = false;
     this.drawIn = false;
+    this.labelPosition = 'center';
+    this.labelBackground = false;
+    this.labelOrientation = 'upright';
+    this.collapsible = false;
+    this.expanded = true;
+    this.hasSlotted = false;
     this.drawn = false;
     this.pixelRatio = 1;
   }
@@ -311,6 +446,71 @@ export class WarDivider extends WarElement {
     return enumOr(this.orientation, ORIENTATIONS, 'horizontal');
   }
 
+  private get labelText(): string {
+    if (this.date) {
+      const date = new Date(this.date);
+      if (!Number.isNaN(date.getTime())) {
+        const locale =
+          this.lang || this.ownerDocument.documentElement.lang || undefined;
+        const days = Math.round(
+          (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+            (() => {
+              const now = new Date();
+              return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+            })()) /
+            86_400_000,
+        );
+        if (days >= -1 && days <= 1)
+          return new Intl.RelativeTimeFormat(locale, {
+            numeric: 'auto',
+          }).format(days, 'day');
+        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+          date,
+        );
+      }
+    }
+    const count =
+      this.count === undefined || this.count === '' ? NaN : Number(this.count);
+    const base = this.label ?? '';
+    if (Number.isFinite(count)) {
+      const n = new Intl.NumberFormat(this.lang || undefined).format(
+        Math.max(0, count),
+      );
+      return base ? `${n} ${base}` : n;
+    }
+    return base;
+  }
+
+  /** True when the divider shows any label content. */
+  get labelled(): boolean {
+    return (
+      this.labelText !== '' ||
+      this.hasSlotted ||
+      Boolean(this.action) ||
+      this.querySelector(':scope > [slot="icon"], :scope > [slot="action"]') !==
+        null
+    );
+  }
+
+  private onSlot = (): void => {
+    this.hasSlotted = [...this.childNodes].some(
+      (node) =>
+        (node instanceof Element &&
+          node.slot !== 'icon' &&
+          node.slot !== 'action') ||
+        (node.nodeType === 3 && (node.textContent ?? '').trim() !== ''),
+    );
+  };
+
+  private toggle = (): void => {
+    this.expanded = !this.expanded;
+    this.emit('divider-toggle', { expanded: this.expanded });
+  };
+
+  private activate = (): void => {
+    this.emit('divider-action', {});
+  };
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('orientation')) {
       this.setAttribute('aria-orientation', this.resolvedOrientation);
@@ -318,6 +518,9 @@ export class WarDivider extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.toggleAttribute('data-labelled', this.labelled);
+    if (changed.has('count') && this.count !== undefined && this.hasUpdated)
+      this.live.announce(this.labelText);
     if (changed.has('drawIn')) {
       this.stopObserving();
       this.toggleAttribute('data-drawn', false);
@@ -379,7 +582,56 @@ export class WarDivider extends WarElement {
     } else if (inset === 'start') {
       this.style.removeProperty('--war-divider-inset-end');
     }
-    return html`<div part="line" style=${styleMap(this.lineStyles)}></div>`;
+    const offset = enumOr(this.labelOffset, SPACINGS, undefined);
+    if (offset && offset !== 'none')
+      this.style.setProperty(
+        '--war-divider-label-offset',
+        `var(--war-space-${offset})`,
+      );
+    else this.style.removeProperty('--war-divider-label-offset');
+    const lines = clamp(Number(this.maxLines), 1, 6, 0);
+    if (this.maxLines && Number.isFinite(Number(this.maxLines)))
+      this.style.setProperty('--war-divider-max-lines', String(lines));
+    else this.style.removeProperty('--war-divider-max-lines');
+    const line = html`<div
+      part="line"
+      style=${styleMap(this.lineStyles)}
+    ></div>`;
+    if (!this.labelled) return line;
+    const text = this.labelText;
+    const level = enumOr(
+      this.heading,
+      ['1', '2', '3', '4', '5', '6'] as const,
+      undefined,
+    );
+    const inner = html`<slot name="icon"></slot
+      ><span class="text" title=${text || nothing}
+        >${text}<slot @slotchange=${this.onSlot}></slot></span
+      ><slot name="action"
+        >${
+          this.action
+            ? html`<button class="action" type="button" @click=${this.activate}>
+                ${this.action}
+              </button>`
+            : nothing
+        }</slot
+      >`;
+    const content = this.collapsible
+      ? html`<button
+          class="toggle"
+          type="button"
+          aria-expanded=${String(this.expanded)}
+          @click=${this.toggle}
+        >
+          <span class="chevron" aria-hidden="true">▾</span>${inner}
+        </button>`
+      : inner;
+    const label = level
+      ? html`<div part="label" role="heading" aria-level=${level}>
+          ${content}
+        </div>`
+      : html`<div part="label">${content}</div>`;
+    return html`${line}${label}${line}`;
   }
 }
 

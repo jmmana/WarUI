@@ -162,3 +162,108 @@ test('F12 draws in when intersecting, at once without an observer', async () => 
 test('registers the war-divider element', () => {
   expect(customElements.get('war-divider')).toBe(WarDivider);
 });
+
+function label(d: WarDivider): HTMLElement {
+  const el = d.shadowRoot?.querySelector('[part="label"]');
+  if (!(el instanceof HTMLElement)) throw new Error('no label');
+  return el;
+}
+
+test('A02-F01 shows a text label and keeps both lines', async () => {
+  const d = await add({ label: 'Or', 'label-position': 'start' });
+  expect(label(d).textContent).toContain('Or');
+  expect(d.shadowRoot?.querySelectorAll('[part="line"]').length).toBe(2);
+  expect(d.hasAttribute('data-labelled')).toBe(true);
+  expect((await add()).shadowRoot?.querySelector('[part="label"]')).toBeNull();
+});
+
+test('A02-F02/F05 render icon, action and default slots', async () => {
+  const d = new WarDivider();
+  d.innerHTML = '<svg slot="icon"></svg><b>Rich</b>';
+  document.body.append(d);
+  await d.updateComplete;
+  expect(d.shadowRoot?.querySelector('slot[name="icon"]')).not.toBeNull();
+  expect(d.hasAttribute('data-labelled')).toBe(true);
+});
+
+test('A02-F03 offset and F04 background use tokens and ignore invalid offsets', async () => {
+  const d = await add({
+    label: 'x',
+    'label-offset': 'lg',
+    'label-background': '',
+  });
+  expect(d.style.getPropertyValue('--war-divider-label-offset')).toBe(
+    'var(--war-space-lg)',
+  );
+  expect(d.hasAttribute('label-background')).toBe(true);
+  d.setAttribute('label-offset', 'huge');
+  await d.updateComplete;
+  expect(d.style.getPropertyValue('--war-divider-label-offset')).toBe('');
+});
+
+test('A02-F06 reflects label orientation on vertical dividers', async () => {
+  const d = await add({
+    label: 'x',
+    orientation: 'vertical',
+    'label-orientation': 'rotated',
+  });
+  expect(d.getAttribute('label-orientation')).toBe('rotated');
+});
+
+test('A02-F07 heading level is validated', async () => {
+  const d = await add({ label: 'Title', heading: '2' });
+  expect(label(d).getAttribute('aria-level')).toBe('2');
+  d.setAttribute('heading', '9');
+  await d.updateComplete;
+  expect(label(d).getAttribute('role')).toBeNull();
+});
+
+test('A02-F08 action button fires a typed event', async () => {
+  const d = await add({ label: 'More', action: 'Show more' });
+  const spy = vi.fn();
+  d.addEventListener('war-divider-action', spy);
+  d.shadowRoot?.querySelector<HTMLButtonElement>('button.action')?.click();
+  expect(spy).toHaveBeenCalledTimes(1);
+});
+
+test('A02-F09 count is formatted and invalid counts are ignored', async () => {
+  const d = await add({ label: 'new messages', count: '1200' });
+  expect(label(d).textContent).toContain('1,200');
+  d.setAttribute('count', 'abc');
+  await d.updateComplete;
+  expect(label(d).textContent).not.toContain('NaN');
+});
+
+test('A02-F10 date shows relative text for today and ignores invalid dates', async () => {
+  const d = await add({ date: new Date().toISOString(), lang: 'en' });
+  expect(label(d).textContent).toContain('today');
+  d.setAttribute('date', 'nope');
+  await d.updateComplete;
+  expect(d.hasAttribute('data-labelled')).toBe(false);
+});
+
+test('A02-F11 collapsible toggles and exposes state', async () => {
+  const d = await add({ label: 'Section', collapsible: '' });
+  const spy = vi.fn();
+  d.addEventListener('war-divider-toggle', spy);
+  const button =
+    d.shadowRoot?.querySelector<HTMLButtonElement>('button.toggle');
+  expect(button?.getAttribute('aria-expanded')).toBe('true');
+  button?.click();
+  await d.updateComplete;
+  expect(d.expanded).toBe(false);
+  expect((spy.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+    expanded: false,
+  });
+  expect(
+    d.shadowRoot?.querySelector('button.toggle')?.getAttribute('aria-expanded'),
+  ).toBe('false');
+});
+
+test('A02-F12 max-lines is clamped', async () => {
+  const d = await add({ label: 'long', 'max-lines': '99' });
+  expect(d.style.getPropertyValue('--war-divider-max-lines')).toBe('6');
+  d.setAttribute('max-lines', 'x');
+  await d.updateComplete;
+  expect(d.style.getPropertyValue('--war-divider-max-lines')).toBe('');
+});
