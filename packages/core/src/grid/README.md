@@ -209,6 +209,17 @@ namespaces, event attributes and non-web link protocols. Configuration can
 restrict its allowlist. Custom sanitizers must return a safe DOM fragment
 and report the node and attribute removal counts.
 
+#### Trusted Types (GRID-A29-F06)
+
+The HTML renderer uses a named `war-grid` Trusted Types policy when the
+document supports Trusted Types. Add this name to the CSP `trusted-types`
+directive, or specify `trustedTypesPolicyName` or a supplied
+`trustedTypesPolicy`. A supplied policy takes precedence and receives
+only serialized sanitized fragments. Named policies are reused within
+their browser realm. Pass null to disable the policy. When policy creation
+is blocked or safe parsing is unavailable under enforcement, the renderer
+writes literal text and warns once. Text mode needs no policy.
+
 ### Literal text outside cells (GRID-A29-F02)
 
 Use `renderGridCellText` for column headers, group labels, menu entries,

@@ -1,3 +1,8 @@
+import {
+  gridTrustedTypesFactory,
+  gridTrustedTypesPolicy,
+  type GridTrustedTypesOptions,
+} from './trusted-types.js';
 import { renderGridCellText } from './renderer.js';
 
 export type GridCellRenderMode = 'text' | 'html';
@@ -15,7 +20,7 @@ export type GridHtmlSanitizer = (
   text: string,
   document: Document,
 ) => GridSanitizationResult;
-export interface GridHtmlRendererOptions {
+export interface GridHtmlRendererOptions extends GridTrustedTypesOptions {
   readonly sanitizer?: GridHtmlSanitizer;
   readonly onSanitized?: (
     result: Omit<GridSanitizationResult, 'fragment'>,
@@ -78,8 +83,31 @@ export function createGridHtmlSanitizer(
     ) ?? safeAttributes,
   );
   return (text, document) => {
-    const template = document.createElement('template');
-    template.innerHTML = text;
+    const realm = document.defaultView as
+      | (Window & {
+          Document?: { parseHTML?: (html: string) => Document };
+          DOMParser?: typeof DOMParser;
+        })
+      | null;
+    const parse = realm?.Document?.parseHTML;
+    let parsed: Node;
+    if (parse) {
+      parsed = parse(text).body;
+    } else {
+      if (!realm?.DOMParser) {
+        throw new Error('This browser cannot safely parse markup.');
+      }
+      // Trusted Types enforcement rejects this fallback before parsing.
+      // The renderer then keeps its literal text without trusting the input.
+      const parser = new realm.DOMParser();
+      const inert = parser.parseFromString(
+        `<template>${text.replace(/<\/template/giu, '&lt;/template')}</template>`,
+        'text/html',
+      );
+      parsed =
+        inert.querySelector('template')?.content ??
+        document.createDocumentFragment();
+    }
     const fragment = document.createDocumentFragment();
     let removedNodes = 0;
     let removedAttributes = 0;
@@ -121,7 +149,7 @@ export function createGridHtmlSanitizer(
         copy(element, clean);
       }
     }
-    copy(template.content, fragment);
+    copy(parsed, fragment);
     return { fragment, removedNodes, removedAttributes };
   };
 }
@@ -147,7 +175,26 @@ export function createGridHtmlRenderer(options: GridHtmlRendererOptions = {}) {
     }
     let result: GridSanitizationResult;
     try {
-      result = options.sanitizer(text, cell.ownerDocument);
+      const document = cell.ownerDocument;
+      const factory = gridTrustedTypesFactory(document);
+      const policy = gridTrustedTypesPolicy(document, options);
+      if (factory && !policy) {
+        warn(
+          'WarGrid Trusted Types policy unavailable. Rendering literal text.',
+        );
+        return;
+      }
+      result = options.sanitizer(text, document);
+      if (policy) {
+        const container = document.createElement('div');
+        container.append(result.fragment);
+        const template = document.createElement('template');
+        // lib.dom currently types this sink as string only; the browser checks TrustedHTML.
+        template.innerHTML = policy.createHTML(
+          container.innerHTML,
+        ) as unknown as string;
+        result = { ...result, fragment: template.content };
+      }
     } catch {
       warn('WarGrid could not sanitize HTML. Rendering literal text.');
       return;

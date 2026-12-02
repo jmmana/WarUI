@@ -243,6 +243,11 @@ export {
   type GridUrlPolicy,
 } from './grid/link-column.js';
 
+export type {
+  GridTrustedTypesOptions,
+  GridTrustedTypesPolicy,
+} from './grid/trusted-types.js';
+
 export type { BatchInfo, GridBatching } from './grid/state.js';
 export type {
   PlaceholderContext,
