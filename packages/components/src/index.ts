@@ -53,6 +53,15 @@ export {
   type WarButtonType,
   type WarButtonVariant,
 } from './components/button/war-button.js';
+export {
+  WarSpinner,
+  type WarSpinnerArtworkMotion,
+  type WarSpinnerBarLayout,
+  type WarSpinnerDotMotion,
+  type WarSpinnerImageMotion,
+  type WarSpinnerLabelPosition,
+  type WarSpinnerType,
+} from './components/spinner/war-spinner.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
