@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
+import { collapseGroupRequests } from './group-control.js';
 import { defineWarElement } from '../../base/registration.js';
 import { clamp, enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
@@ -104,6 +105,9 @@ export class WarCollapse extends WarElement {
     css`
       :host {
         display: block;
+        --war-collapse-trigger-border: var(--war-border-width, 1px) solid
+          var(--war-color-border);
+        --war-collapse-trigger-background: var(--war-color-surface);
       }
       :host([hidden]),
       [hidden] {
@@ -141,9 +145,9 @@ export class WarCollapse extends WarElement {
       }
       button {
         inline-size: 100%;
-        border: 0;
+        border: var(--war-collapse-trigger-border, 0);
         border-radius: var(--war-radius-md);
-        background: transparent;
+        background: var(--war-collapse-trigger-background, transparent);
         color: inherit;
         font: inherit;
         text-align: start;
@@ -428,6 +432,7 @@ export class WarCollapse extends WarElement {
       return false;
     const detail: WarCollapseToggleDetail = { open, previous, source };
     if (!this.emit('before-toggle', detail, { cancelable: true })) return false;
+    if (collapseGroupRequests.get(this)?.(detail) === false) return false;
     this.source = source;
     if (this.controlled === true) {
       this.emit('toggle-request', detail);

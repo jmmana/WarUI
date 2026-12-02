@@ -80,4 +80,18 @@ export {
   type WarDividerPattern,
   type WarDividerSpacing,
 } from './components/divider/war-divider.js';
-export { WarCollapse, type WarCollapseAnimation, type WarCollapseSource, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
+export {
+  WarCollapse,
+  type WarCollapseAnimation,
+  type WarCollapseSource,
+  type WarCollapseToggleDetail,
+} from './components/collapse/war-collapse.js';
+export {
+  WarCollapseGroup,
+  type WarCollapseGroupChangeDetail,
+  type WarCollapseGroupItem,
+  type WarCollapseGroupMatcher,
+  type WarCollapseGroupMode,
+  type WarCollapseGroupOrderDetail,
+  type WarCollapseGroupVariant,
+} from './components/collapse/war-collapse-group.js';

@@ -39,3 +39,17 @@ buttons. Open panels stay visible when `disabled`. Set `disabled-reason`,
 `status` and `progress` for textual context. Use `sticky-header` and
 `sticky-offset` inside a scroller. Set `tooltip`, `tooltip-delay` and
 `hint` for supporting details with focus and Escape behaviour.
+## A03 · Groups and accordion behaviour (#2532)
+
+Use `<war-accordion>` with named `war-collapse` children or keyed `items`.
+Choose `mode`, `max-open` and `collapsible` to set selection rules. Read
+or assign open keys via `value`. `expandAll()` and `collapseAll()` respect
+those rules. Groups bind direct children, allowing nested accordions with
+independent selection. Arrow keys, Home and End move between panel triggers.
+
+Use `variant` or `ghost` for group appearance. Keyed data rows support
+reordering (`reorderable`, `movePanel()`) and removal (`removable`,
+`removePanel()`). Reorder buttons offer a keyboard alternative to drag.
+Use `searchable`, `search`, and optional `matcher` for filtering, or
+`steps`, `next()` and `resetSteps()` for sequential review. Listen for
+`war-accordion-change`, `war-accordion-reorder` and `war-accordion-remove`.
