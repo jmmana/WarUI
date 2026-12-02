@@ -9,14 +9,15 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./components/*": {
+      "types": "./dist/components/*.d.ts",
+      "import": "./dist/components/*.js"
+    },
     "./custom-elements.json": "./dist/custom-elements.json"
   },
   "sideEffects": [
     "./dist/index.js",
-    "./dist/components/button/war-button.js",
-    "./dist/components/autocomplete/war-autocomplete.js",
-    "./dist/components/multi-select/war-multi-select.js",
-    "./dist/components/date-time-picker/war-date-time-picker.js"
+    "./dist/components/**/war-*.js"
   ],
   "files": [
     "dist"
