@@ -2,26 +2,62 @@
 
 <img src="docs/assets/warui-banner.svg" alt="WarUI — Enterprise power. Open-source freedom." width="100%">
 
+# Every UI component you need. Free. Forever.
+
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-7C3AED)](LICENSE)
-![Stage](https://img.shields.io/badge/Stage-Architecture%20%26%20Discovery-0891B2)
+![Stage](https://img.shields.io/badge/Stage-Building%20in%20public-F59E0B)
+[![CI](https://github.com/jmmana/warui/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/warui/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/jmmana/warui?style=flat)](https://github.com/jmmana/warui/stargazers)
 [![Issues](https://img.shields.io/github/issues/jmmana/warui)](https://github.com/jmmana/warui/issues)
 
-**One vision. Every framework. No premium paywalls.**
+**137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
 
-[Docs](https://ui.warlockcode.com) · [Roadmap](docs/planning/backlog-index.md) · [Architecture](docs/planning/foundation-policy.md) · [Contribute](https://github.com/jmmana/warui/issues) · [WarGrid](docs/product/wargrid-baseline.md)
+[Website](https://warui.warlockcode.com) · [Live examples](https://jmmana.github.io/warui/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
 
 </div>
 
-## Powerful UI should be available to everyone
+---
 
-WarUI is an open-source initiative by **WarlockCode** to build powerful, accessible and extensible UI components for modern, data-intensive applications. Our commitment: no paid tiers, no locked enterprise features, no mandatory external services.
+## Why WarUI
 
-> **Project status: architecture and discovery.** All components and integrations below are planned, not currently released. We welcome feedback and contributors during the design phase.
+Powerful UI should not be locked behind a licence key. WarUI is an open-source project by **WarlockCode** to build the complete component suite that data-intensive applications need: grids, charts, schedulers, editors, forms, pickers, navigation and more, with every feature free for every user.
+
+| Our promise | What it means |
+| --- | --- |
+| **No premium tier** | No "Pro" or "Enterprise" editions, no licence keys, no feature flags |
+| **No required telemetry, cloud or AI** | Your data stays in your app. Any AI feature is optional and off by default |
+| **One live example per feature** | If a capability has no running, tested example on the docs portal, it is not supported |
+| **Accessibility from day one** | Keyboard, screen readers, high contrast, right-to-left and i18n are part of "done" |
+| **Honest numbers** | Hardware, versions, data and settings are published with every benchmark |
+| **Decisions in the open** | Architecture choices are recorded as ADRs and discussed in public issues |
+
+> [!NOTE]
+> **WarUI is being built in public.** The foundations are done (monorepo, framework-free core, themes, CI, docs portal) and components land every day. **Nothing is published to npm or NuGet yet.** Follow the [progress table](#progress-by-component) to see exactly what exists.
+
+## How it is built
+
+TypeScript (strict) with **Lit 3 Web Components** over a framework-free core. Wrappers for **React, Angular and Vue are generated** from the Custom Elements Manifest, and Blazor gets a native .NET package. The stack is fixed by [ADR-001](https://github.com/jmmana/warui/issues/212).
+
+```mermaid
+flowchart TB
+    CORE["@warlockcode/warui-core<br/>framework-free logic"] --> WC["@warlockcode/warui<br/>Lit 3 Web Components"]
+    TH["@warlockcode/warui-themes<br/>design tokens"] --> WC
+    WC --> R["React"]
+    WC --> A["Angular"]
+    WC --> V["Vue"]
+    WC --> B["Blazor · WarUI.Blazor"]
+    WC --> J["Plain JS / TS"]
+```
+
+| Target | Status |
+| --- | --- |
+| Web Components (plain JS / TS) | In development |
+| React · Angular · Vue | Generated wrappers, in development |
+| Blazor (.NET 10) | In development |
 
 ## The ecosystem
 
-**137 planned components across 12 families.** [Canonical component catalog](docs/planning/component-catalog.md) · [Milestone roadmap](docs/planning/milestones.md). Registration of the full backlog is in progress.
+**137 components in 12 families.** [Canonical catalog](docs/planning/component-catalog.md) · [Milestones](docs/planning/milestones.md)
 
 | Milestone | Family | Components | Epic range |
 |---|---|---:|---|
@@ -39,54 +75,7 @@ WarUI is an open-source initiative by **WarlockCode** to build powerful, accessi
 | M11 | Enterprise Productivity | 10 | EPIC-CMP-118 – EPIC-CMP-127 |
 | M12 | Media & Documents | 10 | EPIC-CMP-128 – EPIC-CMP-137 |
 
-Each family has its own milestone. Components may be delivered incrementally; milestone numbering identifies families, not a mandatory sequential release order. M00 architecture and engineering readiness is a prerequisite for all product implementation.
-
-## WarGrid — our flagship
-
-The minimum functional reference is [Angular UI-Grid](https://ui-grid.info/). WarGrid aims to go beyond that baseline through independently authored engineering.
-
-| Planned capability | Planned capability |
-|---|---|
-| Multi-column sorting and advanced nested filters | Row and column virtualization |
-| Grouping, aggregations and pivoting | Editing, validation, undo/redo |
-| Column pinning, moving and resizing | Selection and Excel-like interactions |
-| Tree data and expandable rows | Local and remote data sources |
-| Import/export and state persistence | Custom renderers and extensible plugins |
-| Keyboard navigation and accessibility | Optional intelligent data exploration |
-
-### WarGrid engineering blueprint
-
-| Workstream | Planned capabilities |
-|---|---|
-| Cross-framework | Shared core, native templates, React hooks, Angular Signals, Blazor Server/WASM batched interop |
-| Rendering | 2D virtualization, pinned regions, variable dimensions, accessible focus and rendering experiments |
-| Data | Local, windowed remote and streaming; typed query AST and backend adapters |
-| BI | Grouping, pivot, aggregates, tree data, master-detail, sparklines and charts |
-| Spreadsheet | Range selection, status aggregates, fill handle, clipboard, formulas, undo/redo |
-| Editing | Cell, row, form and batch editing; validation, optimistic updates and conflict recovery |
-| Productivity | Advanced filters, column chooser, context menu, command palette and saved views |
-| Interoperability | CSV, JSON, XLSX, PDF, versioned state and extensible exporters |
-| Intelligence | Optional structured AI commands, data quality, lineage and reactive analytics |
-
-[Full blueprint](docs/product/wargrid-blueprint.md) · [Feature parity](docs/product/wargrid-baseline.md) · [WarGrid epic](https://github.com/jmmana/warui/issues/11) · [Benchmark plan](https://github.com/jmmana/warui/issues/42)
-
-All capabilities are planned. Performance targets are hypotheses until independently measured. No installation instructions yet: packages are not released.
-
-## Your framework, your choice
-
-| Target | Status |
-|---|---|
-| React | Planned |
-| Angular | Planned |
-| Blazor (.NET) | Planned |
-| JavaScript | Planned |
-| TypeScript | Planned |
-
-A shared framework-independent architecture is a design goal. Technology choices, supported versions and package names require ADR review.
-
-## Learn by doing
-
-The documentation portal at **[ui.warlockcode.com](https://ui.warlockcode.com)** is live and grows with every shipped feature: each one gets a live example, framework-specific source, configuration controls and its API reference. The searchable component gallery and reproducible benchmarks are still in progress. Every supported capability should have a tested example. [Portal specification](docs/product/demo-portal.md).
+Families are milestones, not a release order: components ship incrementally.
 
 ## Progress by component
 
@@ -236,26 +225,51 @@ A feature counts as developed when its live example is on the docs portal. Updat
 | WarDocumentViewer | Media & Documents | [#72](https://github.com/jmmana/warui/issues/72) | 697 | 0 | ░░░░░░░░░░ 0.0% |
 <!-- progress:end -->
 
+## WarGrid — our flagship
+
+The most complete data grid we can build, and free. More than 1,000 specified features, each with its own live example.
+
+| Area | What it covers |
+| --- | --- |
+| Data | Local, windowed remote and streaming sources; typed query AST and backend adapters |
+| Rendering | Row and column virtualization, pinned regions, variable sizes |
+| Shaping | Sorting, filtering and search, grouping, aggregation, pivoting, tree data, master-detail |
+| Spreadsheet | Range selection, fill handle, clipboard, formulas, undo and redo |
+| Editing | Cell, row, form and batch editing; validation and optimistic updates |
+| Interoperability | CSV, JSON, XLSX and PDF export, saved views and versioned state |
+| Experience | Keyboard navigation, accessibility, right-to-left, theming, custom renderers and plugins |
+| Intelligence | Optional, structured AI commands, off by default |
+
+[Blueprint](docs/product/wargrid-blueprint.md) · [Epic #11](https://github.com/jmmana/warui/issues/11) · [Benchmark plan](https://github.com/jmmana/warui/issues/42)
+
+Performance targets are hypotheses until independently measured.
+
+## Learn by doing
+
+The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (also on [GitHub Pages](https://jmmana.github.io/warui/)) shows every shipped feature with a live example, controls you can change, source for each framework, the API reference and the expected behaviour. Every example links to its issue, so you can follow a feature from idea to release.
+
 ## Roadmap
 
-| Gate | Outcome |
-|---|---|
-| G0 | Repository foundation, governance and project management |
-| G1 | Product requirements and competitive research |
-| G2 | Architecture alternatives, evidence and approved ADRs |
-| G3–G4 | Engineering readiness and refined implementation backlog |
-| G5 | Incremental core, components and framework adapters |
-| G6 | Validated release and public documentation |
+| Step | Outcome |
+| --- | --- |
+| Foundations | Monorepo, core, themes, CI, docs portal, accepted ADR-001. **Done** |
+| Pilot components | Button, calendar, pickers, grid core. **In progress** |
+| First package | Divider, Badge, Spinner, Avatar and Chip on npm and NuGet |
+| Wave by family | Inputs, selection, navigation, overlays, feedback, charts |
+| WarGrid 1.0 | The full grid, benchmarked in public |
 
 [Live backlog](https://github.com/jmmana/warui/issues) · [Engineering policy](docs/planning/foundation-policy.md)
 
 ## Join the project
 
-Star the repository if the vision interests you. Open an issue for requirements, architecture proposals or documented defects; share constructive feedback on existing issues. Read [AGENTS.md](AGENTS.md) before contributing or using coding agents. No product code before architecture and readiness approval.
+- ⭐ **Star the repo.** It is the clearest signal that a free, complete UI suite is wanted.
+- Pick an issue from a [component epic](docs/planning/component-catalog.md), comment that you are taking it, and open one PR per area.
+- Open an issue for a requirement, a defect or an architecture proposal.
+- Read [AGENTS.md](AGENTS.md) before contributing or using coding agents; it covers conventions, the token policy and the PR checklist.
 
 ## Developing WarUI
 
-Use Node.js 22 and the exact pnpm version specified in the root `package.json`.
+Node.js 22 and the exact pnpm version in the root `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -263,16 +277,14 @@ pnpm run lint
 pnpm run typecheck
 pnpm run test
 pnpm run build
-pnpm run format
-sh scripts/warcodex-verify.sh
-pnpm -r exec pnpm pack --dry-run
+pnpm run progress   # refresh the progress table before committing a feature
 ```
 
 ## Contributors
 
-- [Juan Manuel (@jmmana)](https://github.com/jmmana) — repository owner.
-- [María Alejandra (@Alejagop12)](https://github.com/Alejagop12) — project contributor.
+- [Juan Manuel (@jmmana)](https://github.com/jmmana): creator and maintainer
+- [María Alejandra (@Alejagop12)](https://github.com/Alejagop12): contributor
 
 ## License
 
-[Apache License 2.0](LICENSE). WarUI is built to remain free and open source.
+[Apache License 2.0](LICENSE). WarUI is built to stay free and open source.
