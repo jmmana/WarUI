@@ -18,7 +18,12 @@ const model = (tag: string): ElementModel => ({
   slots: [],
   formAssociated: false,
 });
-const elements = ['war-button', 'war-fixture', 'war-divider'].map(model);
+const elements = [
+  'war-button',
+  'war-fixture',
+  'war-divider',
+  'war-icon-button',
+].map(model);
 
 test('the package exposes per-component entry points and a side-effect glob', () => {
   const pkg = JSON.parse(
@@ -45,10 +50,11 @@ test('wrapper-gen --only parses both forms and is absent by default', () => {
 });
 
 test('wrapper-gen generates the allowlist by default and only the requested tags otherwise', () => {
-  expect(defaultTags).toEqual(['war-button', 'war-fixture']);
+  expect(defaultTags).toEqual(['war-button', 'war-fixture', 'war-icon-button']);
   expect(selectElements(elements, defaultTags).map((e) => e.tag)).toEqual([
     'war-button',
     'war-fixture',
+    'war-icon-button',
   ]);
   expect(selectElements(elements, ['war-divider']).map((e) => e.tag)).toEqual([
     'war-divider',
