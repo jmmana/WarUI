@@ -133,3 +133,8 @@ export {
   type WarDividerPattern,
   type WarDividerSpacing,
 } from './components/divider/war-divider.js';
+export {
+  WarEmptyState,
+  type WarEmptyStateActionDetail,
+  type WarEmptyStateType,
+} from './components/empty-state/war-empty-state.js';
