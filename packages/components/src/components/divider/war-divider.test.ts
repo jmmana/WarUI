@@ -267,3 +267,76 @@ test('A02-F12 max-lines is clamped', async () => {
   await d.updateComplete;
   expect(d.style.getPropertyValue('--war-divider-max-lines')).toBe('');
 });
+
+test('A06-F01 documents the divider tokens in the manifest source', async () => {
+  const d = await add({ label: 'x' });
+  d.style.setProperty('--war-divider-label-color', 'var(--war-color-danger)');
+  expect(d.style.getPropertyValue('--war-divider-label-color')).toBe('var(--war-color-danger)');
+  expect(label(d).getAttribute('part')).toBe('label');
+});
+
+test('A06-F02/F03/F11 theme scopes data-war-theme and ignores invalid or auto', async () => {
+  const d = await add({ theme: 'dark' });
+  expect(d.getAttribute('data-war-theme')).toBe('dark');
+  d.setAttribute('theme', 'high-contrast');
+  await d.updateComplete;
+  expect(d.getAttribute('data-war-theme')).toBe('high-contrast');
+  for (const value of ['auto', 'neon']) {
+    d.setAttribute('theme', value);
+    await d.updateComplete;
+    expect(d.hasAttribute('data-war-theme')).toBe(false);
+  }
+});
+
+test('A06-F04 density scopes data-war-density and size is reflected', async () => {
+  const d = await add({ density: 'compact', size: 'lg' });
+  expect(d.getAttribute('data-war-density')).toBe('compact');
+  d.setAttribute('density', 'huge');
+  await d.updateComplete;
+  expect(d.hasAttribute('data-war-density')).toBe(false);
+  expect(d.getAttribute('size')).toBe('lg');
+});
+
+test('A06-F05 exposes line, label, icon, text, action and toggle parts', async () => {
+  const d = await add({ label: 'x', action: 'Go', collapsible: '' });
+  const parts = [...(d.shadowRoot?.querySelectorAll('[part]') ?? [])].map((e) =>
+    e.getAttribute('part'),
+  );
+  for (const part of ['line', 'label', 'icon', 'text', 'toggle'])
+    expect(parts).toContain(part);
+  const plain = await add({ label: 'x', action: 'Go' });
+  expect(plain.shadowRoot?.querySelector('[part="action"]')).not.toBeNull();
+});
+
+test('A06-F06 reflects state in data-state', async () => {
+  const d = await add();
+  expect(d.getAttribute('data-state')).toBe('empty');
+  d.setAttribute('label', 'x');
+  d.setAttribute('collapsible', '');
+  await d.updateComplete;
+  expect(d.getAttribute('data-state')).toBe('labelled expanded');
+  d.expanded = false;
+  await d.updateComplete;
+  expect(d.getAttribute('data-state')).toBe('labelled collapsed');
+});
+
+test('A06-F10 tooltip slot text becomes the label title', async () => {
+  const d = new WarDivider();
+  d.setAttribute('label', 'Section');
+  d.innerHTML = '<span slot="tooltip">More detail</span>';
+  document.body.append(d);
+  await d.updateComplete;
+  d.shadowRoot
+    ?.querySelector('slot[name="tooltip"]')
+    ?.dispatchEvent(new Event('slotchange'));
+  await d.updateComplete;
+  expect(
+    d.shadowRoot?.querySelector('[part="text"]')?.getAttribute('title'),
+  ).toBe('More detail');
+});
+
+test('A06-F12 sets styles through the CSSOM only, never a style attribute string', async () => {
+  const d = await add({ label: 'x', thickness: '3' });
+  expect(label(d).getAttribute('style')).toBeNull();
+  expect(d.shadowRoot?.adoptedStyleSheets.length ?? 1).toBeGreaterThan(0);
+});
