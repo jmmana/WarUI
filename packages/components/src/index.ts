@@ -82,6 +82,9 @@ export {
 } from './components/divider/war-divider.js';
 export {
   WarCollapse,
+  type WarCollapseDensity,
+  type WarCollapsePalette,
+  type WarCollapseTheme,
   type WarCollapseAnimation,
   type WarCollapseSource,
   type WarCollapseToggleDetail,

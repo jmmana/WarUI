@@ -2,7 +2,19 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { collapseGroupRequests } from './group-control.js';
 import { defineWarElement } from '../../base/registration.js';
-import { clamp, enumOr } from '../../base/variants.js';
+import {
+  clamp,
+  enumOr,
+  WAR_APPEARANCES,
+  WAR_SHAPES,
+  WAR_SIZES,
+  WAR_TONES,
+  type WarAppearance,
+  type WarShape,
+  type WarSize,
+  type WarTone,
+} from '../../base/variants.js';
+import { collapseStyles } from './collapse-styles.js';
 import { WarElement } from '../../base/war-element.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 
@@ -10,6 +22,19 @@ const interactiveHeaderContent =
   'a[href], button, input, select, textarea, summary, label, [tabindex], [contenteditable], [role], [data-collapse-action]';
 const copy = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
+const collapseThemes = ['light', 'dark', 'auto', 'high-contrast'] as const;
+const collapseDensities = ['compact', 'comfortable', 'spacious'] as const;
+const collapsePalettes = [
+  'none',
+  'sequential',
+  'diverging',
+  'categorical',
+  'custom',
+] as const;
+
+export type WarCollapseTheme = (typeof collapseThemes)[number];
+export type WarCollapseDensity = (typeof collapseDensities)[number];
+export type WarCollapsePalette = (typeof collapsePalettes)[number];
 
 export type WarCollapseAnimation =
   'height' | 'fade' | 'slide' | 'scale' | 'none';
@@ -38,6 +63,10 @@ export interface WarCollapseToggleDetail {
  * @slot close-icon - Decorative icon when collapsed.
  * @slot loading-icon - Decorative icon while loading.
  * @slot loading - Placeholder while the panel content is loading.
+ * @slot label - Trigger label. Avoid interactive descendants.
+ * @slot empty - Empty panel message.
+ * @csspart header - Header surface.
+ * @csspart icon - Disclosure indicator.
  * @csspart trigger - Native disclosure button.
  * @csspart header - Header row.
  * @csspart title - Header title.
@@ -49,6 +78,28 @@ export interface WarCollapseToggleDetail {
  * @csspart tooltip - Tooltip for truncated header text.
  * @csspart panel - Controlled panel.
  * @csspart content - Inner content container.
+ * @cssproperty --war-collapse-fill - Trigger background.
+ * @cssproperty --war-collapse-text - Trigger foreground.
+ * @cssproperty --war-collapse-stroke - Trigger border color.
+ * @cssproperty --war-collapse-panel-fill - Panel background.
+ * @cssproperty --war-collapse-panel-text - Panel foreground.
+ * @cssproperty --war-collapse-radius - Trigger corner radius.
+ * @cssproperty --war-collapse-border-width - Trigger border width.
+ * @cssproperty --war-collapse-padding - Trigger padding.
+ * @cssproperty --war-collapse-content-padding - Panel padding.
+ * @cssproperty --war-collapse-gap - Gap in the trigger.
+ * @cssproperty --war-collapse-target-size - Minimum trigger height, bounded to at least 2.75rem.
+ * @cssproperty --war-collapse-elevation - Trigger shadow.
+ * @cssproperty --war-collapse-font-family - Text font family.
+ * @cssproperty --war-collapse-font-size - Text font size before fontScale.
+ * @cssproperty --war-collapse-font-numeric - Numeric figure style.
+ * @cssproperty --war-collapse-label-weight - Trigger label weight.
+ * @cssproperty --war-collapse-line-height - Text line height.
+ * @cssproperty --war-collapse-focus-width - Trigger focus outline width.
+ * @cssproperty --war-collapse-focus-color - Trigger focus outline color.
+ * @cssproperty --war-collapse-focus-offset - Trigger focus outline offset.
+ * @cssproperty --war-collapse-palette-accent - Leading edge color.
+ * @cssproperty --war-collapse-palette-width - Leading edge width.
  * @fires {CustomEvent<WarCollapseToggleDetail>} war-before-toggle - Cancelable user or method request.
  * @fires {CustomEvent<WarCollapseToggleDetail>} war-toggle-request - State request in controlled mode.
  * @fires {CustomEvent<WarCollapseToggleDetail>} war-toggle - Completed change following motion.
@@ -69,7 +120,17 @@ export class WarCollapse extends WarElement {
       attribute: 'keep-mounted',
       converter: (value: string | null) => value !== 'false',
     },
-    loading: { type: Boolean },
+    loading: { type: Boolean, reflect: true },
+    theme: { type: String, reflect: true },
+    density: { type: String, reflect: true },
+    tone: { type: String, reflect: true },
+    appearance: { type: String, reflect: true },
+    size: { type: String, reflect: true },
+    shape: { type: String, reflect: true },
+    palette: { type: String, reflect: true },
+    colorScale: { type: Number, attribute: 'color-scale', reflect: true },
+    fontScale: { type: Number, attribute: 'font-scale' },
+    empty: { state: true },
     label: { type: String },
     header: { type: String },
     subtitle: { type: String },
@@ -116,12 +177,6 @@ export class WarCollapse extends WarElement {
     forcedColors,
     reducedMotion,
     css`
-      :host {
-        display: block;
-        --war-collapse-trigger-border: var(--war-border-width, 1px) solid
-          var(--war-color-border);
-        --war-collapse-trigger-background: var(--war-color-surface);
-      }
       :host([hidden]),
       [hidden] {
         display: none;
@@ -300,6 +355,7 @@ export class WarCollapse extends WarElement {
         }
       }
     `,
+    collapseStyles,
   ];
 
   /** Expanded state. Set it explicitly for host-owned state. */
@@ -322,6 +378,25 @@ export class WarCollapse extends WarElement {
   declare keepMounted: boolean;
   /** Present the loading placeholder while open. */
   declare loading: boolean;
+  /** Local theme. Omit to inherit the page palette. */
+  declare theme: WarCollapseTheme | undefined;
+  /** Local spacing density. Omit to inherit page density tokens. */
+  declare density: WarCollapseDensity | undefined;
+  /** Semantic color role. Omit both tone and appearance for the neutral surface. */
+  declare tone: WarTone | undefined;
+  /** Fill treatment. Defaults to filled when a tone is set. */
+  declare appearance: WarAppearance | undefined;
+  /** Text size in the shared t-shirt scale. */
+  declare size: WarSize;
+  /** Trigger corner treatment. Circle uses a full radius while retaining the full-width trigger. */
+  declare shape: WarShape;
+  /** Accent palette for the trigger and content edge. */
+  declare palette: WarCollapsePalette;
+  /** Accent index in the range 1–3. */
+  declare colorScale: number;
+  /** Text size multiplier in the range 0.75–2. */
+  declare fontScale: number;
+  declare private empty: boolean;
   /** Accessible trigger label. */
   declare label: string;
   /** Visible title. Falls back to label and then Details. */
@@ -415,6 +490,12 @@ export class WarCollapse extends WarElement {
     this.lazy = false;
     this.keepMounted = true;
     this.loading = false;
+    this.size = 'md';
+    this.shape = 'rounded';
+    this.palette = 'none';
+    this.colorScale = 1;
+    this.fontScale = 1;
+    this.empty = true;
     this.label = '';
     this.header = '';
     this.subtitle = '';
@@ -483,6 +564,19 @@ export class WarCollapse extends WarElement {
       this.motion = undefined;
       this.revealed = this.open === true;
     });
+    this.updateEmptyState();
+    const Observer = view?.MutationObserver;
+    if (Observer) {
+      const observer = new Observer(this.updateEmptyState);
+      observer.observe(this, {
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['slot'],
+        subtree: true,
+      });
+      this.disposables.add(() => observer.disconnect());
+    }
     queueMicrotask(this.onHash);
   }
 
@@ -770,6 +864,15 @@ export class WarCollapse extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.theme = enumOr(this.theme, collapseThemes, undefined);
+    this.density = enumOr(this.density, collapseDensities, undefined);
+    this.tone = enumOr(this.tone, WAR_TONES, undefined);
+    this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    this.size = enumOr(this.size, WAR_SIZES, 'md');
+    this.shape = enumOr(this.shape, WAR_SHAPES, 'rounded');
+    this.palette = enumOr(this.palette, collapsePalettes, 'none');
+    this.colorScale = Math.round(clamp(this.colorScale, 1, 3, 1));
+    this.fontScale = clamp(this.fontScale, 0.75, 2, 1);
     if (!this.hasUpdated && this.open === undefined)
       this.open = this.loadOpen() ?? this.defaultOpen === true;
     else if (typeof this.open !== 'boolean')
@@ -836,6 +939,15 @@ export class WarCollapse extends WarElement {
       changed.has('autoToggle')
     )
       this.observePreview();
+    const states = [this.open ? 'open' : 'closed'];
+    if (this.disabled) states.push('disabled');
+    if (this.loading) states.push('loading');
+    if (this.empty) states.push('empty');
+    this.setAttribute('data-state', states.join(' '));
+    if (this.fontScale === 1)
+      this.style.removeProperty('--collapse-font-scale');
+    else
+      this.style.setProperty('--collapse-font-scale', String(this.fontScale));
     const previous = changed.get('open');
     if (typeof previous !== 'boolean' || previous === this.open) return;
     const detail: WarCollapseToggleDetail = {
@@ -958,9 +1070,19 @@ export class WarCollapse extends WarElement {
       <slot name=${`${state}-icon`}>${custom || fallback}</slot>
     </span>`;
   }
+  private readonly updateEmptyState = (): void => {
+    this.empty = !Array.from(this.childNodes).some((node) =>
+      node.nodeType === 1
+        ? !(node as Element).getAttribute('slot')
+        : node.nodeType === 3 && !!node.textContent?.trim(),
+    );
+  };
 
   protected override render() {
     const title = copy(this.header) || copy(this.label) || 'Details';
+    const slottedLabel = Array.from(this.children).find(
+      (node) => node.getAttribute('slot') === 'label',
+    );
     const subtitle = copy(this.subtitle);
     const status = copy(this.status);
     const reason = this.disabled === true ? copy(this.disabledReason) : '';
@@ -976,7 +1098,7 @@ export class WarCollapse extends WarElement {
       ? clamp(this.progress, 0, 100)
       : undefined;
     const labelCopy = html`<span class=${iconOnly ? 'copy icon-only' : 'copy'}>
-      <span class="title" part="title">${title}</span>
+      <span class="title" part="title"><slot name="label">${title}</slot></span>
       ${subtitle ? html`<span class="subtitle" id="subtitle" part="subtitle">${subtitle}</span>` : nothing}
     </span>`;
     const icon = this.icon === 'none' ? nothing : this.renderIcon();
@@ -1045,7 +1167,7 @@ export class WarCollapse extends WarElement {
             id="trigger"
             type="button"
             part="trigger base"
-            aria-label=${copy(this.label) || title}
+            aria-label=${copy(slottedLabel?.textContent) || copy(this.label) || title}
             aria-describedby=${describedBy || nothing}
             aria-expanded=${String(this.open === true)}
             aria-controls="panel"
@@ -1114,7 +1236,7 @@ export class WarCollapse extends WarElement {
         ${
           this.mounted || this.revealed || this.preview || this.printExpand
             ? html`<div part="content">
-                ${this.loading ? html`<div role="status"><slot name="loading">Loading…</slot></div>` : html`<slot @slotchange=${() => this.updatePreview()}></slot>`}
+                ${this.loading ? html`<div role="status"><slot name="loading">Loading…</slot></div>` : html`<slot @slotchange=${() => this.updatePreview()}></slot>${this.empty ? html`<slot name="empty">No content.</slot>` : nothing}`}
               </div>`
             : nothing
         }
