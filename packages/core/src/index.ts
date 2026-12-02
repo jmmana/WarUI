@@ -814,3 +814,12 @@ export {
   type NumberFormatting,
   type NumberFormattingOptions,
 } from './grid/number-format.js';
+export {
+  createKeyboardNavigation,
+  type CellFocusEvent,
+  type KeyDownEvent,
+  type KeyboardNavigation,
+  type KeyboardNavigationOptions,
+  type NavCell,
+  type NavKeyEvent,
+} from './grid/keyboard-navigation.js';

@@ -2065,3 +2065,28 @@ show configurable tokens. BigInt and integer strings beyond the safe range
 are formatted exactly, and -0 keeps the Intl output. `renderCell` aligns to
 the end side, writes `textContent`, sets `aria-label` to the formatted text
 and, for compact notation, `aria-description` to the full value.
+## Roving tabindex keyboard navigation (GRID-A23-F03)
+
+`createKeyboardNavigation(api, { keyboardNavigation, pageSize, wrapNavigation,
+homeEndScope, isRtl, isColumnHidden, isRowHidden, onCellFocus, onKeyDown })`
+keeps one tab stop. `getTabIndex(row, col)` is 0 for exactly one cell and -1
+for all others. Row -1 is the header row. Forward `keydown` events to
+`handleKey(event)`, which returns true when the key was used, so call
+`preventDefault`.
+
+| Key                  | Action                                                       |
+| -------------------- | ------------------------------------------------------------ |
+| Arrow keys           | One cell. Stops at edges, or wraps with `wrapNavigation`     |
+| ArrowUp on first row | Moves to the header row                                      |
+| Home / End           | First or last cell of the row (grid edges with scope `grid`) |
+| Ctrl+Home / Ctrl+End | First or last cell of the grid                               |
+| PageUp / PageDown    | `pageSize` rows (default 10), clamped to body rows           |
+
+With `isRtl` returning true, ArrowLeft and ArrowRight are mirrored. Hidden
+columns and rows are skipped. `focusCell(row, col)` sets the position and
+throws `GridConfigError` for a missing cell. `getFocusedCell()` reads it and
+`enter()` restores it when focus returns to the grid. If the remembered row is
+removed, the nearest following row (or the last one) becomes the tab stop; a
+hidden column resolves to the next visible column. An empty grid puts the tab
+stop on the first header cell (`isEmpty()`). `onCellFocus` and `onKeyDown`
+report changes and every key.
