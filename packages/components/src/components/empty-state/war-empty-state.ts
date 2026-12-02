@@ -1,3 +1,17 @@
+import {
+  formatDate,
+  formatRelativeTime,
+  resolveDirection,
+  resolveLocale,
+} from '@warlockcode/warui-core';
+import {
+  emptyStateMessage,
+  localizedNumber,
+  numericAttribute,
+  shortenText,
+  type WarEmptyStateMessageKey,
+  type WarEmptyStateMessages,
+} from './empty-state-messages.js';
 import { css, html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -30,41 +44,21 @@ export const warEmptyStateTokens = {
 } as const;
 
 const presets = {
-  'first-use': [
-    'Welcome',
-    'Create your first item to get started.',
-    'Create item',
-    'create',
-  ],
-  'no-results': [
-    'No results',
-    'Try a different search or clear the filters.',
-    'Clear filters',
-    'clear-filters',
-  ],
-  completed: ['All done', 'There is nothing left to do.', '', ''],
-  error: [
-    'Something went wrong',
-    'Try again or contact support.',
-    'Retry',
-    'retry',
-  ],
+  'first-use': ['welcome', 'firstDescription', 'create', 'create'],
+  'no-results': ['noResults', 'resultsDescription', 'clear', 'clear-filters'],
+  completed: ['allDone', 'completedDescription', '', ''],
+  error: ['error', 'errorDescription', 'retry', 'retry'],
   forbidden: [
-    'Access needed',
-    'Request access to continue.',
-    'Request access',
+    'access',
+    'forbiddenDescription',
+    'requestAccess',
     'request-access',
   ],
-  offline: [
-    'You are offline',
-    'Check your connection and try again.',
-    'Retry',
-    'retry',
-  ],
+  offline: ['offline', 'offlineDescription', 'retry', 'retry'],
   'coming-soon': [
-    'Coming soon',
-    'Subscribe for updates.',
-    'Subscribe',
+    'comingSoon',
+    'subscribeDescription',
+    'subscribe',
     'subscribe',
   ],
 } as const;
@@ -176,6 +170,7 @@ const text = (value: unknown): string =>
  * @attribute aria-describedby - IDs of additional descriptions in the same tree.
  * @fires war-show - The empty view became visible.
  * @fires war-hide - The empty view was hidden.
+ * @fires war-localechange - The locale and direction changed after rendering.
  * @fires war-interaction - Action name and source, with no context or files.
  * @csspart base - Message container.
  * @csspart illustration - Illustration container.
@@ -216,7 +211,11 @@ export class WarEmptyState extends WarElement {
     createReason: { type: String, attribute: 'create-reason' },
     createDenied: { type: String, attribute: 'create-denied' },
     importEnabled: { type: Boolean, attribute: 'import-enabled' },
-    filterCount: { type: Number, attribute: 'filter-count' },
+    filterCount: {
+      type: Number,
+      attribute: 'filter-count',
+      converter: numericAttribute,
+    },
     suggestions: { attribute: false },
     steps: { attribute: false },
     helpLinks: { attribute: false },
@@ -246,6 +245,26 @@ export class WarEmptyState extends WarElement {
     density: { type: String, reflect: true },
     palette: { type: String, reflect: true },
     fontScale: { type: String, attribute: 'font-scale', reflect: true },
+    dir: { type: String, reflect: true },
+    lang: { type: String, reflect: true },
+    locale: { type: String },
+    messages: { attribute: false },
+    numberFormat: { attribute: false },
+    dateFormat: { attribute: false },
+    calendar: { type: String },
+    timeZone: { type: String, attribute: 'time-zone' },
+    relativeDate: { type: Boolean, attribute: 'relative-date' },
+    bidi: { type: Boolean },
+    abbreviate: { type: Number },
+    numberingSystem: { type: String, attribute: 'numbering-system' },
+    collator: { attribute: false },
+    metric: { type: Number },
+    currency: { type: String },
+    unit: { type: String },
+    unitSystem: { type: String, attribute: 'unit-system' },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    writingMode: { type: String, attribute: 'writing-mode', reflect: true },
+    lineHeight: { type: Number, attribute: 'line-height' },
     connectionOnline: { state: true },
     announceLevel: { type: String, attribute: 'announce-level' },
     textAlternative: {
@@ -470,6 +489,21 @@ export class WarEmptyState extends WarElement {
       }
       :host(:focus-within) {
         --war-empty-state-focused: 1;
+      }
+      :host([writing-mode='vertical-rl']) section {
+        writing-mode: vertical-rl;
+      }
+      :host([writing-mode='vertical-lr']) section {
+        writing-mode: vertical-lr;
+      }
+      section {
+        line-height: var(
+          --war-empty-state-line-height,
+          var(--war-line-height-normal)
+        );
+      }
+      :host([layout='horizontal']) [dir='rtl'] .image {
+        grid-column: 1;
       }
       @media print {
         :host([print-mode='hide']) {
@@ -772,7 +806,7 @@ export class WarEmptyState extends WarElement {
 
   /** Latest committed description of what changed. */
   get changeSummary(): string {
-    return this.summary || 'No changes.';
+    return this.summary || this.message('noChanges');
   }
 
   /** Read the latest change summary without moving focus. */
@@ -787,8 +821,9 @@ export class WarEmptyState extends WarElement {
     return [
       title,
       message,
-      illustration && `Illustration: ${illustration}`,
-      actions && `Actions: ${actions}`,
+      illustration &&
+        this.message('illustrationSummary', { message: illustration }),
+      actions && this.message('actionsSummary', { message: actions }),
     ]
       .filter(Boolean)
       .join(' ');
@@ -900,10 +935,10 @@ export class WarEmptyState extends WarElement {
       actions: controls
         .map((node) => {
           const label = node.matches('input[type=file]')
-            ? 'Import files'
+            ? this.message('importFiles')
             : normalize(readableText(node));
           return node.matches(':disabled, [aria-disabled=true]')
-            ? `${label} (unavailable)`
+            ? this.message('unavailable', { message: label })
             : label;
         })
         .filter(Boolean)
@@ -915,14 +950,14 @@ export class WarEmptyState extends WarElement {
       const changes = [
         previous.title !== next.title
           ? next.title
-            ? `Message changed to ${next.title}.`
-            : 'Message removed.'
+            ? this.message('changed', { message: next.title })
+            : this.message('messageRemoved')
           : '',
-        previous.message !== next.message ? 'Supporting text changed.' : '',
+        previous.message !== next.message ? this.message('bodyChanged') : '',
         previous.illustration !== next.illustration
-          ? 'Illustration changed.'
+          ? this.message('illustrationChanged')
           : '',
-        previous.actions !== next.actions ? 'Available actions changed.' : '',
+        previous.actions !== next.actions ? this.message('actionsChanged') : '',
       ].filter(Boolean);
       if (changes.length) {
         this.summary = changes.join(' ');
@@ -943,7 +978,7 @@ export class WarEmptyState extends WarElement {
           'war-empty-state requires a title, aria-label or aria-labelledby.',
         );
     }
-    section.setAttribute('aria-label', name || 'Empty state');
+    section.setAttribute('aria-label', name || this.message('emptyView'));
     const description = [this.describe(), referenceText('aria-describedby')]
       .filter(Boolean)
       .join(' ');
@@ -1010,6 +1045,35 @@ export class WarEmptyState extends WarElement {
     } else if (this.outsideFocus?.isConnected) this.outsideFocus.focus();
     else if (!this.hidden) super.focus();
   }
+  /** Locale override for both message selection and formatting. */
+  declare locale: string | undefined;
+  /** Built-in copy overrides, with typed placeholders and plural/select rules. */
+  declare messages: WarEmptyStateMessages | undefined;
+  /** Formatting options for numeric labels. */
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  /** Formatting options for absolute dates. */
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare calendar: string | undefined;
+  declare timeZone: string | undefined;
+  declare relativeDate: boolean;
+  /** Isolate directional user content, enabled by default. */
+  declare bidi: boolean;
+  /** Middle abbreviation limit for query and suggestion labels. */
+  declare abbreviate: number | undefined;
+  declare numberingSystem: string | undefined;
+  /** Enable sorting of copied suggestions using the locale and these options. */
+  declare collator: Intl.CollatorOptions | undefined;
+  /** Optional numeric metric displayed below the primary message. */
+  declare metric: number | undefined;
+  declare currency: string | undefined;
+  declare unit: string | undefined;
+  /** Hint for a metric unit; conversions and source values are owned by the host. */
+  declare unitSystem: 'metric' | 'imperial' | undefined;
+  declare pseudoLocale: boolean;
+  declare writingMode:
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  declare lineHeight: number | undefined;
+  private renderedLocale?: string;
 
   constructor() {
     super();
@@ -1057,6 +1121,9 @@ export class WarEmptyState extends WarElement {
     this.motion = 'auto';
     this.touchTargets = true;
     this.selectedSuggestion = '';
+    this.bidi = true;
+    this.relativeDate = false;
+    this.pseudoLocale = false;
   }
 
   override connectedCallback(): void {
@@ -1218,7 +1285,9 @@ export class WarEmptyState extends WarElement {
   private importFiles(files: FileList | null | undefined): void {
     if (!files?.length) return;
     this.announce(
-      `${files.length} ${files.length === 1 ? 'file' : 'files'} selected.`,
+      this.message(files.length === 1 ? 'fileSelected' : 'filesSelected', {
+        count: files.length,
+      }),
     );
     this.action('import', 'user', { files: Array.from(files) });
   }
@@ -1311,6 +1380,10 @@ export class WarEmptyState extends WarElement {
     this.syncAccessibility();
     this.restoreFocus(this.focusBeforeUpdate);
     this.focusBeforeUpdate = null;
+    const locale = this.activeLocale;
+    if (this.renderedLocale && this.renderedLocale !== locale)
+      this.emit('localechange', { locale, direction: this.messageDirection });
+    this.renderedLocale = locale;
     const visible = this.canRender;
     this.dataset.state = this.dataState ?? (visible ? 'empty' : 'hidden');
     if (visible === this.visible) return;
@@ -1336,6 +1409,11 @@ export class WarEmptyState extends WarElement {
     )
       this.startActionTimers();
     if (changed.has('media')) this.mediaOpen = false;
+    this.writingMode = enumOr(
+      this.writingMode,
+      ['horizontal-tb', 'vertical-rl', 'vertical-lr'] as const,
+      undefined,
+    );
     this.theme = enumOr(
       this.theme,
       ['light', 'dark', 'auto', 'high-contrast'] as const,
@@ -1481,23 +1559,118 @@ export class WarEmptyState extends WarElement {
     }
   }
 
+  /** Replace the instance catalog and update the displayed copy. */
+  setMessages(messages: WarEmptyStateMessages): void {
+    this.messages = messages;
+  }
+
+  private get activeLocale(): string {
+    return resolveLocale(
+      text(this.locale),
+      this.lang ||
+        this.parentElement?.closest('[lang]')?.getAttribute('lang') ||
+        this.ownerDocument.documentElement.lang,
+    );
+  }
+
+  private get messageDirection(): 'ltr' | 'rtl' {
+    const inherited =
+      this.parentElement?.closest('[dir]')?.getAttribute('dir') ||
+      this.ownerDocument.documentElement.dir;
+    return resolveDirection(
+      this.activeLocale,
+      this.pseudoLocale ? 'rtl' : this.dir,
+      inherited,
+    );
+  }
+
+  private get numberOptions(): Intl.NumberFormatOptions {
+    return {
+      ...this.numberFormat,
+      ...(this.numberingSystem
+        ? { numberingSystem: this.numberingSystem }
+        : {}),
+    };
+  }
+
+  private message(
+    key: WarEmptyStateMessageKey,
+    values: Readonly<Record<string, string | number>> = {},
+  ): string {
+    return emptyStateMessage(
+      key,
+      this.activeLocale,
+      this.messages,
+      values,
+      this.numberOptions,
+      this.pseudoLocale,
+    );
+  }
+
+  private get formattedMetric(): string {
+    if (typeof this.metric !== 'number' || !Number.isFinite(this.metric))
+      return '';
+    const currency = text(this.currency);
+    const unit = text(this.unit);
+    return localizedNumber(this.metric, this.activeLocale, {
+      ...this.numberOptions,
+      ...(currency
+        ? { style: 'currency', currency }
+        : unit
+          ? { style: 'unit', unit }
+          : {}),
+    });
+  }
+
+  private isolate(value: string) {
+    const preview =
+      this.abbreviate === undefined
+        ? value
+        : shortenText(
+            value,
+            this.activeLocale,
+            clamp(this.abbreviate, 4, 1000, 1000),
+          );
+    return this.bidi === false
+      ? preview
+      : html`<bdi title=${preview === value ? nothing : value}
+          >${preview}</bdi
+        >`;
+  }
+
   private get formattedDate(): string {
     const value = text(this.date);
     if (!/^\d{4}-\d{2}-\d{2}(?:T.+)?$/.test(value)) return '';
     const date = new Date(value);
     if (!Number.isFinite(date.valueOf())) return '';
-    const locale =
-      this.lang ||
-      this.closest('[lang]')?.getAttribute('lang') ||
-      this.ownerDocument.documentElement.lang;
-    const options =
-      value.length === 10
-        ? ({ dateStyle: 'long', timeZone: 'UTC' } as const)
-        : ({ dateStyle: 'long', timeStyle: 'short' } as const);
+    const dateOnly = value.length === 10;
+    const locale = this.activeLocale;
+    if (this.relativeDate) {
+      return formatRelativeTime(
+        Math.round((date.valueOf() - Date.now()) / 86_400_000),
+        'day',
+        locale,
+        { numeric: 'auto' },
+      );
+    }
+    const defaults = dateOnly
+      ? ({ dateStyle: 'long', timeZone: 'UTC' } as const)
+      : ({ dateStyle: 'long', timeStyle: 'short' } as const);
     try {
-      return new Intl.DateTimeFormat(locale || undefined, options).format(date);
+      return formatDate(date, locale, {
+        ...(this.dateFormat ?? defaults),
+        ...(dateOnly
+          ? { timeZone: 'UTC' }
+          : this.timeZone
+            ? { timeZone: this.timeZone }
+            : {}),
+        ...(this.calendar ? { calendar: this.calendar } : {}),
+        ...(this.numberingSystem
+          ? { numberingSystem: this.numberingSystem }
+          : {}),
+      });
     } catch {
-      return new Intl.DateTimeFormat(undefined, options).format(date);
+      return formatDate(date, locale, defaults);
     }
   }
 
@@ -1507,6 +1680,15 @@ export class WarEmptyState extends WarElement {
           (item): item is string => typeof item === 'string' && !!item.trim(),
         )
       : [];
+    if (this.collator && suggestions.length > 1) {
+      try {
+        suggestions.sort(
+          new Intl.Collator(this.activeLocale, this.collator).compare,
+        );
+      } catch {
+        /* Keep host order for invalid options. */
+      }
+    }
     const steps = Array.isArray(this.steps)
       ? (this.steps as readonly WarEmptyStateStep[]).filter((step) =>
           text(step?.label).trim(),
@@ -1531,7 +1713,7 @@ export class WarEmptyState extends WarElement {
               @drop=${this.onDrop}
             >
               <label
-                >Import files
+                >${this.message('importFiles')}
                 <input
                   type="file"
                   aria-describedby="import-instructions"
@@ -1545,14 +1727,14 @@ export class WarEmptyState extends WarElement {
                 type="button"
                 @click=${() => this.action('sample', 'user')}
               >
-                Use sample data
+                ${this.message('sample')}
               </button>
             </div>`
           : nothing
       }
       ${
         suggestions.length
-          ? html`<ul aria-label="Suggestions">
+          ? html`<ul aria-label=${this.message('suggestions')}>
               ${suggestions.map(
                 (item, index) =>
                   html` <li
@@ -1568,7 +1750,7 @@ export class WarEmptyState extends WarElement {
                         this.action('suggestion', 'user', { value: item });
                       }}
                     >
-                      ${item}${this.selectedSuggestion === item ? html` <span aria-hidden="true">(selected)</span>` : nothing}
+                      ${this.isolate(item)}${this.selectedSuggestion === item ? html` <span aria-hidden="true">(${this.message('selected')})</span>` : nothing}
                     </button>
                   </li>`,
               )}
@@ -1577,14 +1759,14 @@ export class WarEmptyState extends WarElement {
       }
       ${
         steps.length
-          ? html`<ul aria-label="Getting started">
-              ${steps.map((step, index) => html`<li role="listitem" aria-posinset=${index + 1} aria-setsize=${steps.length}>${step.done === true ? 'Complete' : 'To do'}: ${step.label}</li>`)}
+          ? html`<ul aria-label=${this.message('checklist')}>
+              ${steps.map((step, index) => html`<li role="listitem" aria-posinset=${index + 1} aria-setsize=${steps.length}>${this.message(step.done === true ? 'complete' : 'todo')}: ${step.label}</li>`)}
             </ul>`
           : nothing
       }
       ${
         links.length
-          ? html`<ul aria-label="Help">
+          ? html`<ul aria-label=${this.message('help')}>
               ${links.map((link) => {
                 const external =
                   new URL(link.href).origin !==
@@ -1593,7 +1775,7 @@ export class WarEmptyState extends WarElement {
                   <a
                     href=${link.href}
                     rel=${external ? 'noopener noreferrer' : nothing}
-                    >${link.label}${external ? ' (external link)' : ''}</a
+                    >${link.label}${external ? ` (${this.message('external')})` : ''}</a
                   >
                 </li>`;
               })}
@@ -1607,7 +1789,7 @@ export class WarEmptyState extends WarElement {
                 src=${video}
                 controls
                 preload="none"
-                aria-label=${text(this.media?.label) || 'Tutorial'}
+                aria-label=${text(this.media?.label) || this.message('tutorial')}
               ></video>`
             : html`<button
                 type="button"
@@ -1617,7 +1799,7 @@ export class WarEmptyState extends WarElement {
                   this.action('tutorial', 'user');
                 }}
               >
-                ${text(this.media?.label) || 'Open tutorial'}
+                ${text(this.media?.label) || this.message('openTutorial')}
               </button>`
           : nothing
       }
@@ -1632,11 +1814,11 @@ export class WarEmptyState extends WarElement {
                 this.action('dismiss', 'user');
               }}
             >
-              Dismiss
+              ${this.message('dismiss')}
             </button>`
           : nothing
       }
-      ${this.remaining ? html`<p>Retrying in ${this.remaining} s</p>` : nothing}
+      ${this.remaining ? html`<p>${this.message('retryCountdown', { count: this.remaining })}</p>` : nothing}
       ${
         this.undoActive
           ? html`<button
@@ -1647,7 +1829,7 @@ export class WarEmptyState extends WarElement {
                 this.action('undo', 'user');
               }}
             >
-              Undo
+              ${this.message('undo')}
             </button>`
           : nothing
       }
@@ -1681,7 +1863,7 @@ export class WarEmptyState extends WarElement {
         ? presets[type as WarEmptyStateType]
         : undefined;
     const [heading, message, label, action] = preset ?? [
-      state === 'empty' ? 'No items' : '',
+      state === 'empty' ? 'noItems' : '',
       '',
       '',
       '',
@@ -1689,19 +1871,24 @@ export class WarEmptyState extends WarElement {
     const restricted = action === 'create' && this.canCreate === false;
     const actionLabel =
       action === 'clear-filters' && this.filterCount > 0
-        ? `${label} (${Math.floor(clamp(this.filterCount, 0, 10000))})`
-        : label;
+        ? this.message('clearCount', {
+            count: Math.floor(clamp(this.filterCount, 0, 10000)),
+          })
+        : label
+          ? this.message(label)
+          : '';
     const title =
       text(this.title) ||
       text(audience?.title) ||
       text(scoped?.title) ||
-      heading;
+      (heading ? this.message(heading) : '');
     const description =
       text(this.description) ||
       text(audience?.description) ||
       text(scoped?.description) ||
-      message;
+      (message ? this.message(message) : '');
     const query = type === 'no-results' ? text(this.query) : '';
+    const metric = this.formattedMetric;
     const help = type === 'error' ? this.safeUrl(this.helpUrl) : '';
     const details = type === 'error' ? text(this.details) : '';
     const date = type === 'coming-soon' ? this.formattedDate : '';
@@ -1718,12 +1905,18 @@ export class WarEmptyState extends WarElement {
     const art = icon ? icons[icon] : image ? images[image] : undefined;
 
     const styles = styleMap({
+      '--war-empty-state-line-height':
+        this.lineHeight === undefined
+          ? undefined
+          : String(clamp(this.lineHeight, 1.2, 3, 1.5)),
       '--war-empty-state-max-width':
         this.maxWidth === undefined
           ? undefined
           : `${clamp(this.maxWidth, 12, 100, 65)}ch`,
     });
     return html`<section
+      lang=${this.activeLocale}
+      dir=${this.messageDirection}
       part="base"
       role="region"
       tabindex="-1"
@@ -1737,7 +1930,9 @@ export class WarEmptyState extends WarElement {
       ></span>
       ${
         loading
-          ? html`<p class="message" role="status" aria-live="off">Loading…</p>
+          ? html`<p class="message" role="status" aria-live="off">
+                ${this.message('loading')}
+              </p>
               ${this.showSkeleton ? html`<div class="skeleton" aria-hidden="true"></div>` : nothing}`
           : this.filled === true
             ? html`<div class="filled"><slot></slot></div>`
@@ -1768,13 +1963,14 @@ export class WarEmptyState extends WarElement {
                       >${description ? html`<p part="description">${description}</p>` : nothing}</slot
                     ></slot
                   >
-                  ${query ? html`<p><bdi>${query}</bdi></p>` : nothing}
+                  ${metric ? html`<p part="metric" data-unit-system=${this.unitSystem ?? nothing}>${this.isolate(metric)}</p>` : nothing}
+                  ${query ? html`<p>${this.isolate(query)}</p>` : nothing}
                   ${date ? html`<p><time datetime=${this.date}>${date}</time></p>` : nothing}
                 </div>
                 ${
                   details
                     ? html`<details>
-                        <summary>Details</summary>
+                        <summary>${this.message('details')}</summary>
                         <p>${details}</p>
                       </details>`
                     : nothing
@@ -1794,7 +1990,7 @@ export class WarEmptyState extends WarElement {
                           `
                         : nothing
                     }
-                    ${help ? html`<a href=${help}>Get help</a>` : nothing}
+                    ${help ? html`<a href=${help}>${this.message('getHelp')}</a>` : nothing}
                   </slot>
                 </div>
                 ${restricted && text(this.createReason) ? html`<p class="restriction">${this.createReason}</p>` : nothing}
@@ -1830,7 +2026,7 @@ export class WarEmptyState extends WarElement {
                                 : !this.tooltipOpen;
                           }}
                         >
-                          More information
+                          ${this.message('information')}
                         </button>
                         <div
                           role="tooltip"
@@ -1856,5 +2052,9 @@ declare global {
   interface HTMLElementEventMap {
     'war-action': CustomEvent<WarEmptyStateActionDetail>;
     'war-announce': CustomEvent<{ message: string }>;
+    'war-localechange': CustomEvent<{
+      locale: string;
+      direction: 'ltr' | 'rtl';
+    }>;
   }
 }

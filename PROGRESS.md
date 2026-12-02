@@ -8,3 +8,4 @@
 | #2593 · EMPT-A04 | Implemented and validated | GPT-6.2 Sol | — |
 | #2594 · EMPT-A05 | 12 features implemented and unit tested | GPT-6.2 Sol | — |
 | #2595 · EMPT-A06 | 9 features implemented | GPT-6.2 Sol | F07, F11, F12 need shared brand, portal and strict-CSP contracts |
+| #2596 · EMPT-A07 | Implemented | GPT-6.2 Sol | — |

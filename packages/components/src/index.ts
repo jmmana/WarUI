@@ -70,3 +70,8 @@ export {
   type WarEmptyStateStep,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
+export type {
+  WarEmptyStateMessage,
+  WarEmptyStateMessages,
+  WarEmptyStateMessageKey,
+} from './components/empty-state/empty-state-messages.js';
