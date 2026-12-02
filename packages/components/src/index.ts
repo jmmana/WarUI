@@ -173,10 +173,15 @@ export {
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
 export {
   WarAvatar,
+  initialsOf,
+  type WarAvatarClickDetail,
   type WarAvatarErrorDetail,
   type WarAvatarErrorReason,
   type WarAvatarFallbackKind,
   type WarAvatarPlaceholder,
+  type WarAvatarSelectDetail,
+  type WarAvatarShape,
+  type WarAvatarSize,
   type WarAvatarState,
 } from './components/avatar/war-avatar.js';
 export {
@@ -219,3 +224,9 @@ export {
   type WarButtonGroupOverflowChange,
   type WarButtonGroupResponsiveChange,
 } from './components/button-group/war-button-group.js';
+export {
+  WarAvatarGroup,
+  type WarAvatarGroupLayout,
+  type WarAvatarGroupSelectionMode,
+  type WarAvatarGroupSpacing,
+} from './components/avatar/war-avatar-group.js';
