@@ -4,9 +4,17 @@ export {
   FormAssociatedMixin,
   type FormAssociatedControl,
 } from './base/form-associated.js';
+export { devWarn, isDevMode, setDevMode } from './base/dev-warn.js';
+export { syncDecorative, type SemanticRole } from './base/decorative.js';
+export { forcedColors, printHidden, reducedMotion } from './base/styles.js';
 export { defineWarElement } from './base/registration.js';
 export { WarElement } from './base/war-element.js';
 export { FocusRestoreController } from './controllers/focus-restore.js';
+export {
+  LiveRegionController,
+  type LiveRegionOptions,
+  type LiveRegionPoliteness,
+} from './controllers/live-region.js';
 export { FocusTrapController } from './controllers/focus-trap.js';
 export { KeyboardShortcutController } from './controllers/keyboard-shortcut.js';
 export {
