@@ -8,6 +8,7 @@ export const spanish = {
   backToTop: 'Volver arriba',
   moreActions: 'Más acciones',
   backToBottom: 'Ir al final',
+  readingProgress: '{percent}% leído',
   loading: 'Cargando',
   remove: 'Quitar',
   more: '+{n} más',

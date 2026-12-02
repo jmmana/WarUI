@@ -20,6 +20,7 @@ export const english = {
   backToTop: 'Back to top',
   moreActions: 'More actions',
   backToBottom: 'Back to bottom',
+  readingProgress: '{percent}% read',
   loading: 'Loading',
   remove: 'Remove',
   more: '+{n} more',
