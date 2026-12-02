@@ -1956,6 +1956,19 @@ every name starts with `--war-`.
 `getComputedTokens(host)` returns a map of each grid token name to its resolved
 value (an empty string when unset). Focus uses a 2px outline with the focus-ring
 color.
+## Accessible name, description and caption (GRID-A23-F02)
+
+`createGridNaming(root, { ariaLabel, ariaLabelledBy, ariaDescribedBy, caption,
+captionVisible, devWarnings })` names a grid root. Precedence follows accname:
+`ariaLabelledBy` (ids that exist), then `ariaLabel`, then `caption`. A missing
+id is skipped. `getAccessibleName()` and `getStrategy()` report the result and
+`update(patch)` changes options at runtime.
+
+The caption is a sibling element before the root (outside the grid role), written
+with `textContent`. With `captionVisible: false` it is visually hidden but stays
+in the accessibility tree. `ariaDescribedBy` ids are linked when they exist.
+With `devWarnings` (default: development mode) an unnamed grid warns once per
+instance through `onWarning` or `console.warn`.
 
 ## Client-side pagination (GRID-A19-F01)
 
@@ -1976,6 +1989,7 @@ the state. `onPageChange({ pageIndex, pageSize, pageCount })` fires on changes.
 pager as a `nav` named "Pagination" with buttons labelled "First page",
 "Previous page", "Next page" and "Last page", and use `aria-disabled` for
 unavailable buttons.
+
 ## ARIA grid role structure (GRID-A23-F01)
 
 `createAccessibleGrid(api, { label, accessibilityPattern, rowHeaderField,

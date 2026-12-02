@@ -789,3 +789,9 @@ export {
   type AccessibleGrid,
   type AccessibleGridOptions,
 } from './grid/a11y-structure.js';
+export {
+  createGridNaming,
+  type GridNameStrategy,
+  type GridNaming,
+  type GridNamingOptions,
+} from './grid/accessible-name.js';
