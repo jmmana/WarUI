@@ -22,6 +22,7 @@ import {
   formatValue,
   fractionOf,
   ms,
+  parseLength,
   parseNumberList,
   type SpinnerContext,
 } from './spinner-shared.js';
@@ -33,21 +34,75 @@ const BAR_LAYOUTS = ['linear', 'radial'] as const;
 const ARTWORK_MOTIONS = ['rotate', 'pulse', 'bounce', 'none'] as const;
 const IMAGE_MOTIONS = ['fade', 'scale', 'turn', 'none'] as const;
 const LABEL_POSITIONS = ['center', 'outside'] as const;
+const LABEL_SIDES = ['top', 'bottom', 'start', 'end'] as const;
+const VARIANTS = [
+  'primary',
+  'neutral',
+  'success',
+  'warning',
+  'danger',
+  'inverse',
+] as const;
+const STROKE_CAPS = ['round', 'square', 'flat'] as const;
+const EASINGS = [
+  'linear',
+  'ease',
+  'ease-in',
+  'ease-out',
+  'ease-in-out',
+  'steps',
+] as const;
+const VERTICAL_ALIGNS = [
+  'baseline',
+  'middle',
+  'text-top',
+  'text-bottom',
+  'top',
+  'bottom',
+] as const;
+const ALIGNS = ['center', 'start', 'end', 'top', 'bottom'] as const;
 const DEFAULT_TRANSITION_MS = 300;
+const DEFAULT_DURATION_MS = 1000;
+const STEP_COUNT = 12;
+const attributeUnlessFalse = {
+  fromAttribute: (value: string | null) => value !== 'false',
+  toAttribute: (value: unknown) => (value ? '' : 'false'),
+};
 
 export type WarSpinnerType = (typeof TYPES)[number];
 export type WarSpinnerDotMotion = (typeof DOT_MOTIONS)[number];
 export type WarSpinnerBarLayout = (typeof BAR_LAYOUTS)[number];
 export type WarSpinnerArtworkMotion = (typeof ARTWORK_MOTIONS)[number];
 export type WarSpinnerImageMotion = (typeof IMAGE_MOTIONS)[number];
-export type WarSpinnerLabelPosition = (typeof LABEL_POSITIONS)[number];
+export type WarSpinnerLabelPosition =
+  | (typeof LABEL_POSITIONS)[number]
+  | (typeof LABEL_SIDES)[number];
+export type WarSpinnerVariant = (typeof VARIANTS)[number];
+export type WarSpinnerStrokeCap = (typeof STROKE_CAPS)[number];
+export type WarSpinnerEasing = (typeof EASINGS)[number];
+export type WarSpinnerVerticalAlign = (typeof VERTICAL_ALIGNS)[number];
+export type WarSpinnerAlign = (typeof ALIGNS)[number];
 
 /**
  * Busy indicator and progress ring with several swappable animation types.
  * @tag war-spinner
  * @attr {WarSpinnerType} type - `ring | dots | bars | pulse | orbit | text`; invalid values fall back to `ring`.
- * @attr {WarSize} size - `xs | sm | md | lg | xl`; invalid values fall back to `md`.
- * @attr {string} label - Text alternative announced to assistive technology (default `Loading`).
+ * @attr {string} size - `xs | sm | md | lg | xl` presets (diameter, stroke and label scale together), or any CSS length such as `24`, `1.5em` or `50%`; anything else falls back to `md`. Percentages follow the parent width and keep the shape square.
+ * @attr {WarSpinnerVariant} variant - `primary | neutral | success | warning | danger | inverse`; colour and track follow the theme, unknown values fall back to `primary`. Never carries meaning on its own.
+ * @attr {number} stroke-width - Ring stroke as a percentage of the size, 0 to 50 (default 8); thick strokes shrink the ring so they stay inside the box.
+ * @attr {string} stroke-cap - `round | square | flat` ends of the ring arc (default `round`).
+ * @attr {boolean} track - Draws the faint ring track (default true); `track="false"` hides it.
+ * @attr {string} track-color - Any CSS colour for the track; follows the variant by default.
+ * @attr {number} track-opacity - Track opacity, 0 to 1 (default 1).
+ * @attr {number} duration - Milliseconds of one cycle, 16 to 600000 (default 1000); invalid or non-positive values use the default.
+ * @attr {WarSpinnerEasing} easing - `linear | ease | ease-in | ease-out | ease-in-out | steps` for the turning ring and artwork.
+ * @attr {number} speed - Pace multiplier, 0.1 to 10 (default 1); `2` turns twice as fast (the duration is divided). Reduced motion overrides it.
+ * @attr {string} label - Text alternative announced to assistive technology (default `Loading`). Shown as visible text when `label-position` is a side.
+ * @attr {string} label-gap - Space between the drawing and the visible label, a CSS length or a number of pixels.
+ * @attr {boolean} inline - Sits in a line of text: 1em tall (unless a size preset is set), aligned to the baseline and never taller than the line.
+ * @attr {WarSpinnerVerticalAlign} vertical-align - `baseline | middle | text-top | text-bottom | top | bottom` for `inline` (default `baseline`).
+ * @attr {WarSpinnerAlign} align - `center | start | end | top | bottom` places the spinner inside its parent without wrapper markup; implies `fill`.
+ * @attr {boolean} fill - Fills the parent's free space (flex, grid or block) and centres the spinner unless `align` says otherwise.
  * @attr {boolean} spinning - Runs the animation (default true); `spinning="false"` pauses it in place.
  * @attr {number} arc-length - Ring arc in degrees, 0 to 360 (default 90).
  * @attr {boolean} breathe - The ring arc grows and shrinks while it turns.
@@ -68,7 +123,7 @@ export type WarSpinnerLabelPosition = (typeof LABEL_POSITIONS)[number];
  * @attr {number} transition-duration - Milliseconds of the settle and fill transitions, 0 to 10000 (default 300).
  * @attr {boolean} show-value - Prints the progress label.
  * @attr {string} value-format - `percent` (default), `value` or a template using `{value}`, `{percent}`, `{min}`, `{max}`.
- * @attr {WarSpinnerLabelPosition} label-position - `center | outside`.
+ * @attr {WarSpinnerLabelPosition} label-position - `center | outside` place the progress value; `top | bottom | start | end` show the `label` text on that side of the spinner.
  * @attr {number} segments - Splits the ring into 1 to 24 segments (0 disables).
  * @attr {number} active-segments - Lit segments, clamped to the segment count.
  * @attr {number} segment-gap - Gap between segments in degrees, 0 to 30 (default 8).
@@ -81,23 +136,37 @@ export type WarSpinnerLabelPosition = (typeof LABEL_POSITIONS)[number];
  * @slot artwork - Custom element or SVG used as the moving part.
  * @csspart base - Wrapper around the drawing and the label.
  * @csspart value - Progress label.
- * @csspart label - Visually hidden status text.
- * @cssprop --war-spinner-size - Width and height of the drawing.
+ * @csspart label - Status text; visually hidden unless `label-position` is a side.
+ * @csspart track - Ring track circle.
+ * @cssprop --war-spinner-size - Width and height of the drawing (any length, including `1em`).
  * @cssprop --war-spinner-color - Colour of the moving part.
  * @cssprop --war-spinner-track - Colour of the ring track.
  * @cssprop --war-spinner-duration - Duration of one cycle (default 1s).
+ * @cssprop --war-spinner-gap - Space between the drawing and the label.
+ * @cssprop --war-spinner-label-size - Font size of the visible label.
  */
 export class WarSpinner extends WarElement {
   static override properties = {
     type: { reflect: true },
     size: { reflect: true },
+    variant: { reflect: true },
+    strokeWidth: { type: Number, attribute: 'stroke-width' },
+    strokeCap: { attribute: 'stroke-cap' },
+    track: { converter: attributeUnlessFalse },
+    trackColor: { attribute: 'track-color' },
+    trackOpacity: { type: Number, attribute: 'track-opacity' },
+    duration: { type: Number },
+    easing: {},
+    speed: { type: Number },
+    labelGap: { attribute: 'label-gap' },
+    inline: { type: Boolean, reflect: true },
+    verticalAlign: { attribute: 'vertical-align' },
+    align: { reflect: true },
+    fill: { type: Boolean, reflect: true },
     label: {},
     spinning: {
       reflect: true,
-      converter: {
-        fromAttribute: (value: string | null) => value !== 'false',
-        toAttribute: (value: unknown) => (value ? '' : 'false'),
-      },
+      converter: attributeUnlessFalse,
     },
     arcLength: { type: Number, attribute: 'arc-length' },
     breathe: { type: Boolean, reflect: true },
@@ -141,23 +210,141 @@ export class WarSpinner extends WarElement {
         position: relative;
         display: inline-flex;
         align-items: center;
-        gap: var(--war-space-xs);
         vertical-align: middle;
-        color: var(--war-spinner-color, var(--war-color-primary));
+        color: var(
+          --war-spinner-color,
+          var(--war-spinner-variant-color, var(--war-color-primary))
+        );
         --war-spinner-size: 2rem;
         --war-spinner-duration: 1s;
       }
+      :host([variant='neutral']) {
+        --war-spinner-variant-color: var(--war-color-on-surface);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-on-surface) 18%,
+          transparent
+        );
+      }
+      :host([variant='success']) {
+        --war-spinner-variant-color: var(--war-color-success);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-success) 22%,
+          transparent
+        );
+      }
+      :host([variant='warning']) {
+        --war-spinner-variant-color: var(--war-color-warning);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-warning) 22%,
+          transparent
+        );
+      }
+      :host([variant='danger']) {
+        --war-spinner-variant-color: var(--war-color-danger);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-danger) 22%,
+          transparent
+        );
+      }
+      :host([variant='inverse']) {
+        --war-spinner-variant-color: var(--war-color-surface);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-surface) 30%,
+          transparent
+        );
+      }
+      :host([inline]) {
+        --war-spinner-size: 1em;
+        vertical-align: var(--war-spinner-valign, baseline);
+        margin-inline: 0.25em;
+        line-height: 0;
+      }
       :host([size='xs']) {
         --war-spinner-size: 1rem;
+        --war-spinner-label-size: var(--war-font-size-xs, 0.75rem);
       }
       :host([size='sm']) {
         --war-spinner-size: 1.5rem;
+        --war-spinner-label-size: var(--war-font-size-xs, 0.75rem);
       }
       :host([size='lg']) {
         --war-spinner-size: 3rem;
+        --war-spinner-label-size: var(--war-font-size-md, 1rem);
       }
       :host([size='xl']) {
         --war-spinner-size: 4rem;
+        --war-spinner-label-size: var(--war-font-size-lg, 1.125rem);
+      }
+      :host([fill]),
+      :host([align]) {
+        display: flex;
+        flex: 1 1 auto;
+        align-self: stretch;
+        justify-self: stretch;
+        align-items: center;
+        justify-content: center;
+        inline-size: 100%;
+        block-size: 100%;
+        min-block-size: var(--war-spinner-size);
+      }
+      :host([align='start']) {
+        justify-content: flex-start;
+      }
+      :host([align='end']) {
+        justify-content: flex-end;
+      }
+      :host([align='top']) {
+        align-items: flex-start;
+      }
+      :host([align='bottom']) {
+        align-items: flex-end;
+      }
+      :host([data-relative]) {
+        display: flex;
+        inline-size: var(--war-spinner-relative-size);
+      }
+      :host([data-relative]) .unit,
+      :host([data-relative]) .stage {
+        inline-size: 100%;
+      }
+      :host([data-relative]) .ring {
+        block-size: auto;
+      }
+      .unit {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-spinner-gap, var(--war-space-xs));
+        min-inline-size: 0;
+      }
+      .unit.top {
+        flex-direction: column-reverse;
+      }
+      .unit.bottom {
+        flex-direction: column;
+      }
+      .unit.start {
+        flex-direction: row-reverse;
+      }
+      .label {
+        min-inline-size: 0;
+        font-size: var(--war-spinner-label-size, var(--war-font-size-sm));
+        color: var(--war-color-on-surface);
+        overflow-wrap: anywhere;
+        text-align: start;
+        unicode-bidi: plaintext;
+      }
+      .unit.top .label,
+      .unit.bottom .label {
+        text-align: center;
+      }
+      .stage[data-easing] .ring.turning,
+      .stage[data-easing] .artwork.rotate {
+        animation-timing-function: var(--war-spinner-easing);
       }
       .stage {
         position: relative;
@@ -270,6 +457,20 @@ export class WarSpinner extends WarElement {
 
   declare type: string;
   declare size: string;
+  declare variant: string;
+  declare strokeWidth: number;
+  declare strokeCap: string;
+  declare track: boolean;
+  declare trackColor: string | undefined;
+  declare trackOpacity: number;
+  declare duration: number | undefined;
+  declare easing: string | undefined;
+  declare speed: number;
+  declare labelGap: string | undefined;
+  declare inline: boolean;
+  declare verticalAlign: string | undefined;
+  declare align: string | undefined;
+  declare fill: boolean;
   declare label: string;
   declare spinning: boolean;
   declare arcLength: number;
@@ -306,11 +507,20 @@ export class WarSpinner extends WarElement {
   declare private artworkVersion: number;
   private timer: ReturnType<typeof setInterval> | undefined;
   private settleFrom: number | undefined;
+  private readonly hostVars = new Set<string>();
 
   constructor() {
     super();
     this.type = 'ring';
     this.size = 'md';
+    this.variant = 'primary';
+    this.strokeWidth = 8;
+    this.strokeCap = 'round';
+    this.track = true;
+    this.trackOpacity = 1;
+    this.speed = 1;
+    this.inline = false;
+    this.fill = false;
     this.label = 'Loading';
     this.spinning = true;
     this.arcLength = 90;
@@ -417,7 +627,11 @@ export class WarSpinner extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('src')) this.imageFailed = false;
-    if (changed.has('size')) this.size = enumOr(this.size, WAR_SIZES, 'md');
+    if (changed.has('variant'))
+      this.variant = enumOr(this.variant, VARIANTS, 'primary');
+    if (changed.has('align') && this.align !== undefined && this.align !== null)
+      this.align = enumOr(this.align, ALIGNS, undefined);
+    this.applyLayout();
     if (changed.has('determinate') && this.hasUpdated && this.determinate) {
       this.settleFrom = this.currentAngle();
     }
@@ -439,6 +653,35 @@ export class WarSpinner extends WarElement {
       changed.has('segments')
     )
       this.syncTimer();
+  }
+
+  /** Sets a custom property on the host and remembers it; `undefined` removes only what this element set. */
+  private setHostVar(name: string, value: string | undefined): void {
+    if (value !== undefined) {
+      this.style.setProperty(name, value);
+      this.hostVars.add(name);
+    } else if (this.hostVars.delete(name)) {
+      this.style.removeProperty(name);
+    }
+  }
+
+  /** Resolves `size` (preset or length), the label gap and the inline alignment onto the host. */
+  private applyLayout(): void {
+    const size = typeof this.size === 'string' ? this.size.trim() : '';
+    const length = (WAR_SIZES as readonly string[]).includes(size)
+      ? undefined
+      : parseLength(size);
+    if (length === undefined && !(WAR_SIZES as readonly string[]).includes(size))
+      this.size = 'md';
+    const relative = length?.endsWith('%') === true;
+    this.toggleAttribute('data-relative', relative);
+    this.setHostVar('--war-spinner-size', relative ? undefined : length);
+    this.setHostVar('--war-spinner-relative-size', relative ? length : undefined);
+    this.setHostVar('--war-spinner-gap', parseLength(this.labelGap));
+    this.setHostVar(
+      '--war-spinner-valign',
+      this.inline ? enumOr(this.verticalAlign, VERTICAL_ALIGNS, undefined) : undefined,
+    );
   }
 
   private applySemantics(): void {
@@ -556,6 +799,13 @@ export class WarSpinner extends WarElement {
       orbits: count,
       orbitSpeeds: parseNumberList(this.orbitSpeeds, count, DEFAULT_ORBIT_SPEEDS),
       arcLength: clamp(this.arcLength, 0, 360, 90),
+      strokeWidth: clamp(this.strokeWidth, 0, 50, 8),
+      strokeCap:
+        enumOr(this.strokeCap, STROKE_CAPS, 'round') === 'flat'
+          ? 'butt'
+          : enumOr(this.strokeCap, ['round', 'square'] as const, 'round'),
+      track: this.track !== false,
+      trackOpacity: clamp(this.trackOpacity, 0, 1, 1),
       breathe: this.breathe,
       fraction: this.determinate || this.segmentCount > 0 ? this.fraction : undefined,
       segments: this.segmentCount,
@@ -629,19 +879,57 @@ export class WarSpinner extends WarElement {
             >${text}</span
           >`
         : nothing;
+    const easing = enumOr(this.easing, EASINGS, undefined);
+    const speed = clamp(this.speed, 0.1, 10, 1);
+    const baseDuration =
+      typeof this.duration === 'number' &&
+      Number.isFinite(this.duration) &&
+      this.duration > 0
+        ? clamp(this.duration, 16, 600000)
+        : undefined;
+    const relative = this.hasAttribute('data-relative');
     const vars = styleMap({
       '--war-spinner-play-state': this.spinning ? 'running' : 'paused',
       '--war-spinner-transition': ms(this.resolvedTransition),
       '--war-spinner-arc': String(arc / 3.6),
+      '--war-spinner-size': relative ? '100%' : undefined,
+      '--war-spinner-duration':
+        baseDuration !== undefined || speed !== 1
+          ? ms(Math.round((baseDuration ?? DEFAULT_DURATION_MS) / speed))
+          : undefined,
+      '--war-spinner-easing':
+        easing === undefined
+          ? undefined
+          : easing === 'steps'
+            ? `steps(${STEP_COUNT})`
+            : easing,
+      '--war-spinner-track': this.trackColor?.trim() || undefined,
     });
-    return html`<span part="base" class="stage" style=${vars}
+    const side = enumOr(this.labelPosition, LABEL_SIDES, undefined);
+    const labelText = (this.label ?? '').trim();
+    const named =
+      side !== undefined && labelText !== ''
+        ? html`<span
+            part="label"
+            class="label"
+            aria-hidden=${this.isProgress ? 'true' : nothing}
+            >${labelText}</span
+          >`
+        : this.isProgress
+          ? nothing
+          : html`<span part="label" class="sr-only">${this.label}</span>`;
+    return html`<span class=${`unit ${side ?? ''}`.trim()}
+      ><span
+        part="base"
+        class="stage"
+        style=${vars}
+        data-easing=${easing === undefined ? nothing : easing}
         >${this.renderDrawing(kind)}${this.renderArtwork()}${position ===
         'center'
           ? label
           : nothing}</span
-      >${position === 'outside' ? label : nothing}${this.isProgress
-        ? nothing
-        : html`<span part="label" class="sr-only">${this.label}</span>`}`;
+      >${position === 'outside' ? label : nothing}${named}</span
+    >`;
   }
 }
 
