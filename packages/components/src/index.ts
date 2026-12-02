@@ -76,6 +76,18 @@ export {
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
 export {
+  WarBadge,
+  contrastRatio,
+  isValidColor,
+  isValidGradient,
+  type WarBadgeRibbon,
+  type WarBadgeRibbonStyle,
+  type WarBadgeShape,
+  type WarBadgeSize,
+  type WarBadgeStatus,
+  type WarBadgeVariant,
+} from './components/badge/war-badge.js';
+export {
   WarChip,
   safeUrl,
   type WarChipShape,
