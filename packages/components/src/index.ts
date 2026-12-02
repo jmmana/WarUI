@@ -183,3 +183,12 @@ export {
   type WarEmptyStateActionDetail,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
+export {
+  WarPinInput,
+  type WarPinInputBackspace,
+  type WarPinInputCase,
+  type WarPinInputRejectDetail,
+  type WarPinInputType,
+  type WarPinInputValueDetail,
+  type WarPinInputVariant,
+} from './components/pin-input/war-pin-input.js';

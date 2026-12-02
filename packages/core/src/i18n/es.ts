@@ -16,6 +16,11 @@ export const spanish = {
   statusError: 'error',
   statusInfo: 'información',
   statusInactive: 'inactivo',
+  pinCode: 'Código de verificación',
+  pinDigit: 'Dígito {n} de {total}',
+  pinCharacter: 'Carácter {n} de {total}',
+  pinReveal: 'Mostrar código',
+  pinIncomplete: 'Introduce los {total} caracteres.',
   items: {
     type: 'plural',
     argument: 'count',

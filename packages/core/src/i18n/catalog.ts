@@ -28,6 +28,11 @@ export const english = {
   statusError: 'error',
   statusInfo: 'info',
   statusInactive: 'inactive',
+  pinCode: 'Verification code',
+  pinDigit: 'Digit {n} of {total}',
+  pinCharacter: 'Character {n} of {total}',
+  pinReveal: 'Show code',
+  pinIncomplete: 'Enter all {total} characters.',
   items: {
     type: 'plural',
     argument: 'count',
