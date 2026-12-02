@@ -11,3 +11,4 @@
 | #2596 · EMPT-A07 | Implemented | GPT-6.2 Sol | — |
 
 | #2597 · EMPT-A08 | 12 examples and framework integration implemented | GPT-6.2 Sol | 12 browser tests passed. Blazor runtime unverified locally. Large Blazor payload streaming and cross-app portals are pending. |
+| #2598 · EMPT-A09 | 12 scoped features implemented | GPT-6.2 Sol | Device-wide frame and GC guarantees need representative performance environments. Visual snapshot baselines need an approved browser and font matrix. |

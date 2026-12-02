@@ -94,6 +94,21 @@ public partial class WarEmptyState : IAsyncDisposable
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
     [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public JsonElement? RenderBudget { get; set; }
+    [Parameter] public JsonElement? MaxPoints { get; set; }
+    [Parameter] public JsonElement? Sampling { get; set; }
+    [Parameter] public bool? AnimateContent { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public JsonElement? MinSize { get; set; }
+    [Parameter] public bool? ErrorState { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public JsonElement? EmptyContent { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public JsonElement? RestoreFocusTo { get; set; }
     [Parameter] public string? Dir { get; set; }
     [Parameter] public string? Lang { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnnounce { get; set; }
@@ -102,6 +117,7 @@ public partial class WarEmptyState : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnShow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHide { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInteraction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnError { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ImageContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
@@ -162,6 +178,14 @@ public partial class WarEmptyState : IAsyncDisposable
         ["unit-system"] = UnitSystem,
         ["pseudo-locale"] = PseudoLocale,
         ["writing-mode"] = WritingMode,
+        ["animate-content"] = AnimateContent,
+        ["lazy-parts"] = LazyParts,
+        ["resize-mode"] = ResizeMode,
+        ["errorState"] = ErrorState,
+        ["invalid"] = Invalid,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["lazy"] = Lazy,
         ["dir"] = Dir,
         ["lang"] = Lang,
     };
@@ -180,6 +204,7 @@ public partial class WarEmptyState : IAsyncDisposable
                 ["war-show"] = nameof(ReceiveOnShow),
                 ["war-hide"] = nameof(ReceiveOnHide),
                 ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-error"] = nameof(ReceiveOnError),
             });
         }
 
@@ -263,6 +288,21 @@ public partial class WarEmptyState : IAsyncDisposable
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
             ["lineHeight"] = LineHeight,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["animateContent"] = AnimateContent,
+            ["lazyParts"] = LazyParts,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["errorState"] = ErrorState,
+            ["invalid"] = Invalid,
+            ["emptyContent"] = EmptyContent,
+            ["testHooks"] = TestHooks,
+            ["fixedLocale"] = FixedLocale,
+            ["clock"] = Clock,
+            ["lazy"] = Lazy,
+            ["restoreFocusTo"] = RestoreFocusTo,
             ["dir"] = Dir,
             ["lang"] = Lang,
         });
@@ -302,6 +342,12 @@ public partial class WarEmptyState : IAsyncDisposable
     public async Task ReceiveOnInteraction(JsonElement detail)
     {
         await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(JsonElement detail)
+    {
+        await OnError.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -178,3 +178,52 @@ binding in each framework. Applications with multiple installed versions own
 their prefix allocation or scoped registry. Media render in the component itself.
 Large Blazor payload streaming and cross-application portal management remain
 outside this integration; the caller should pass the small derived display model.
+## A09 · Performance, testing and reliability (#2598)
+
+| Feature | Public surface | Behaviour |
+| --- | --- | --- |
+| EMPT-A09-F01 | `renderBudget`, `perf` | Set an optional millisecond budget to record the first synchronous Lit update phase. Read the latest duration after `updateComplete`. The demo measures the next frame interval separately. |
+| EMPT-A09-F02 | `maxPoints`, `sampling` | Cap entries examined in each suggestions, checklist and help-link list. Choose a first-page window or uniform positions across the source. The view reports the omitted entry count in text. |
+| EMPT-A09-F03 | `updateContent()`, `pause()`, `animateContent` | Retain the last pending value for each supplied field and apply it on resume. Synchronous writes coalesce and existing title and description nodes are reused. Changed copy can fade when the document is visible and reduced motion is off. |
+| EMPT-A09-F04 | `destroy()`, `restoreFocusTo` | Detach the instance, cancel its timers, observation and pending producer work, and allow reattachment. Provide a focus destination to restore focus when a focused instance is removed. |
+| EMPT-A09-F05 | `lazyParts` | A shared observer per document defers decorative built-in artwork until a view first intersects. Slotted content, names and actions stay available. Browsers without Intersection Observer draw artwork immediately. |
+| EMPT-A09-F06 | `media`, `lazy` | The tutorial UI module imports on activation by default. Set `lazy = false` to preload it when a tutorial is configured. A polite status announces loading and a failed import leaves a retry button. |
+| EMPT-A09-F07 | `loadContent(producer)`, `retry()`, `war-error` | Run a synchronous or async copy producer, supplying an abort signal. A failure preserves the last good view, announces an error and emits the error to the host. Retry repeats the failed producer. A newer request or removal invalidates a pending response. |
+| EMPT-A09-F08 | `state`, `loading`, `invalid`, `emptyContent` | Loading wins, followed by explicit state, host state and inferred state. Select `partial` or `invalid` for unusable or incomplete results. Supply custom title and description by state. |
+| EMPT-A09-F09 | `resizeMode="compact"`, `minSize` | A shared Resize Observer watches host width. Compact layout stacks the view and reduces art below the threshold, which defaults to 320 CSS pixels. Zero-size and same-breakpoint notifications do not redraw the view. |
+| EMPT-A09-F10 | `testHooks`, `getState()`, `eventLog` | Opt in to stable internal identifiers for the base, status and actions. Read resolved lifecycle, rendering and data flags and the last 32 event names. Turning the option off clears the event log and removes test attributes. |
+| EMPT-A09-F11 | `clock`, `fixedLocale` | Use a clock with `now()` and a cancellable `schedule(callback, delay)` for the skeleton, retry and undo timers. Set a fixed locale to format the date in UTC. |
+| EMPT-A09-F12 | `warEmptyStateReferenceStates`, `diagnostics()` | Replay a reference view by state and theme in the docs. Local diagnostics expose measurements and enabled test hooks without sending data. By default, both are off. |
+
+The JavaScript target is 8 ms per update in the demo, leaving roughly half
+of a 60 Hz frame for browser work. Its timing starts in `willUpdate()` and
+ends at entry to `updated()`, so frame interval, input latency, painting and
+screen-reader scheduling have their own costs. Use browser CPU throttling
+to examine constrained devices. Absolute timing depends on browser, device,
+caller-provided content and update rate.
+
+Guidance limits are optional and clamp to 1–1,000 per list. A window starts at
+index zero. Uniform sampling includes the first and last source positions
+when at least two positions fit, rounding intermediate indices to the nearest
+integer. Filtering invalid entries happens after selection, and the reported
+count covers unselected positions even when some entries are invalid.
+Applications own schema-specific validation, including interpretation of missing
+numbers, negative values and other domain rules. Malformed nonarray bound
+collections are treated as invalid. Existing arrays determine empty or filled by
+length unless the host supplies a state.
+
+`updateContent()` reserves Lit's own update hook, and `animateContent` preserves
+the platform element's native animation method. `pause()` applies to the content
+feed. Browser lifecycle, local diagnostics and accessibility state
+continue operating. Cleanup cancels local work and aborts producers, whose
+network operations can honor the supplied signal. Browser heap sizes are
+available only where the browser exposes them, and reclamation follows the
+engine's garbage-collection schedule. Instance creation time is measured in
+batches, and styles, bounded date formatters and observers are shared.
+
+The clock controls the component timers. Browser CSS animations and callback
+delivery still follow browser scheduling. Fixed locale dates use UTC,
+including ISO timestamp inputs: supply an explicit offset or `Z` for date-time
+values. ICU revisions can vary in punctuation and formatting. Diagnostics reset
+on request by remounting the reference view. Reference cases are useful for
+screenshots, while baselines depend on browser, OS, fonts and design tokens.

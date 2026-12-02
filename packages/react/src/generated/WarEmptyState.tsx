@@ -92,6 +92,21 @@ export interface WarEmptyStateProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'lineHeight'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'animateContent'
+  | 'lazyParts'
+  | 'resizeMode'
+  | 'minSize'
+  | 'errorState'
+  | 'invalid'
+  | 'emptyContent'
+  | 'testHooks'
+  | 'fixedLocale'
+  | 'clock'
+  | 'lazy'
+  | 'restoreFocusTo'
   | 'dir'
   | 'lang'
   | 'onAnnounce'
@@ -100,6 +115,7 @@ export interface WarEmptyStateProps extends Omit<
   | 'onShow'
   | 'onHide'
   | 'onInteraction'
+  | 'onError'
 > {
   title?: string;
   description?: string;
@@ -178,6 +194,21 @@ export interface WarEmptyStateProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: NativeElement['writingMode'];
   lineHeight?: NativeElement['lineHeight'];
+  renderBudget?: NativeElement['renderBudget'];
+  maxPoints?: NativeElement['maxPoints'];
+  sampling?: NativeElement['sampling'];
+  animateContent?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: NativeElement['resizeMode'];
+  minSize?: NativeElement['minSize'];
+  errorState?: boolean;
+  invalid?: boolean;
+  emptyContent?: NativeElement['emptyContent'];
+  testHooks?: boolean;
+  fixedLocale?: NativeElement['fixedLocale'];
+  clock?: NativeElement['clock'];
+  lazy?: boolean;
+  restoreFocusTo?: NativeElement['restoreFocusTo'];
   dir?: string;
   lang?: string;
   onAnnounce?: (event: WarEmptyStateEventMap['war-announce']) => void;
@@ -186,6 +217,7 @@ export interface WarEmptyStateProps extends Omit<
   onShow?: (event: WarEmptyStateEventMap['war-show']) => void;
   onHide?: (event: WarEmptyStateEventMap['war-hide']) => void;
   onInteraction?: (event: WarEmptyStateEventMap['war-interaction']) => void;
+  onError?: (event: WarEmptyStateEventMap['war-error']) => void;
 }
 
 export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
@@ -268,6 +300,21 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       pseudoLocale,
       writingMode,
       lineHeight,
+      renderBudget,
+      maxPoints,
+      sampling,
+      animateContent,
+      lazyParts,
+      resizeMode,
+      minSize,
+      errorState,
+      invalid,
+      emptyContent,
+      testHooks,
+      fixedLocale,
+      clock,
+      lazy,
+      restoreFocusTo,
       dir,
       lang,
       onAnnounce,
@@ -276,6 +323,7 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       onShow,
       onHide,
       onInteraction,
+      onError,
       ...attributes
     },
     ref,
@@ -363,6 +411,21 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (animateContent !== undefined) node.animateContent = animateContent;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (errorState !== undefined) node.errorState = errorState;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (clock !== undefined) node.clock = clock;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (restoreFocusTo !== undefined) node.restoreFocusTo = restoreFocusTo;
       if (dir !== undefined) node.dir = dir;
       if (lang !== undefined) node.lang = lang;
       const handleonAnnounce = (event: Event) => {
@@ -389,6 +452,10 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
         onInteraction?.(event as WarEmptyStateEventMap['war-interaction']);
       };
       node.addEventListener('war-interaction', handleonInteraction);
+      const handleonError = (event: Event) => {
+        onError?.(event as WarEmptyStateEventMap['war-error']);
+      };
+      node.addEventListener('war-error', handleonError);
       return () => {
         node.removeEventListener('war-announce', handleonAnnounce);
         node.removeEventListener('war-localechange', handleonLocalechange);
@@ -396,6 +463,7 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
         node.removeEventListener('war-show', handleonShow);
         node.removeEventListener('war-hide', handleonHide);
         node.removeEventListener('war-interaction', handleonInteraction);
+        node.removeEventListener('war-error', handleonError);
       };
     });
 

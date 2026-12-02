@@ -28,6 +28,7 @@ import type {
       (war-show)="handleonShow($event)"
       (war-hide)="handleonHide($event)"
       (war-interaction)="handleonInteraction($event)"
+      (war-error)="handleonError($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='image']"></ng-content>
@@ -117,6 +118,21 @@ export class WarEmptyState {
   readonly pseudoLocale = input<boolean>();
   readonly writingMode = input<NativeElement['writingMode']>();
   readonly lineHeight = input<NativeElement['lineHeight']>();
+  readonly renderBudget = input<NativeElement['renderBudget']>();
+  readonly maxPoints = input<NativeElement['maxPoints']>();
+  readonly sampling = input<NativeElement['sampling']>();
+  readonly animateContent = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly resizeMode = input<NativeElement['resizeMode']>();
+  readonly minSize = input<NativeElement['minSize']>();
+  readonly errorState = input<boolean>();
+  readonly invalid = input<boolean>();
+  readonly emptyContent = input<NativeElement['emptyContent']>();
+  readonly testHooks = input<boolean>();
+  readonly fixedLocale = input<NativeElement['fixedLocale']>();
+  readonly clock = input<NativeElement['clock']>();
+  readonly lazy = input<boolean>();
+  readonly restoreFocusTo = input<NativeElement['restoreFocusTo']>();
   readonly dir = input<string>();
   readonly lang = input<string>();
   readonly announce = output<WarEmptyStateEventMap['war-announce']>();
@@ -125,6 +141,7 @@ export class WarEmptyState {
   readonly show = output<WarEmptyStateEventMap['war-show']>();
   readonly hide = output<WarEmptyStateEventMap['war-hide']>();
   readonly interaction = output<WarEmptyStateEventMap['war-interaction']>();
+  readonly error = output<WarEmptyStateEventMap['war-error']>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -289,6 +306,36 @@ export class WarEmptyState {
       if (writingMode !== undefined) control.writingMode = writingMode;
       const lineHeight = this.lineHeight();
       if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const animateContent = this.animateContent();
+      if (animateContent !== undefined) control.animateContent = animateContent;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const errorState = this.errorState();
+      if (errorState !== undefined) control.errorState = errorState;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const restoreFocusTo = this.restoreFocusTo();
+      if (restoreFocusTo !== undefined) control.restoreFocusTo = restoreFocusTo;
       const dir = this.dir();
       if (dir !== undefined) control.dir = dir;
       const lang = this.lang();
@@ -330,5 +377,11 @@ export class WarEmptyState {
     const customEvent = event as WarEmptyStateEventMap['war-interaction'];
 
     this.interaction.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as WarEmptyStateEventMap['war-error'];
+
+    this.error.emit(customEvent);
   }
 }

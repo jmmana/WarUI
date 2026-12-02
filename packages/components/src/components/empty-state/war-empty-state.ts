@@ -30,6 +30,30 @@ import {
 } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 
+import {
+  defaultEmptyStateClock,
+  limitGuidance,
+  observeEmptyStateSize,
+  observeEmptyStateVisibility,
+  type WarEmptyStateClock,
+  type WarEmptyStateContent,
+  type WarEmptyStateDataMessage,
+  type WarEmptyStateEventName,
+  type WarEmptyStatePerf,
+  type WarEmptyStateProducer,
+  type WarEmptyStateSampling,
+} from './reliability.js';
+
+export type {
+  WarEmptyStateClock,
+  WarEmptyStateContent,
+  WarEmptyStateDataMessage,
+  WarEmptyStateEventName,
+  WarEmptyStatePerf,
+  WarEmptyStateProducer,
+  WarEmptyStateSampling,
+} from './reliability.js';
+
 export const warEmptyStateTokens = {
   background: '--war-empty-state-background',
   color: '--war-empty-state-color',
@@ -64,6 +88,14 @@ const presets = {
 } as const;
 
 export type WarEmptyStateType = keyof typeof presets;
+export const warEmptyStateReferenceStates = [
+  'empty',
+  'loading',
+  'partial',
+  'invalid',
+  'error',
+  'no-results',
+] as const;
 type PresetAction = (typeof presets)[WarEmptyStateType][3];
 export interface WarEmptyStatePreset {
   title?: string;
@@ -71,11 +103,18 @@ export interface WarEmptyStatePreset {
   type?: WarEmptyStateType;
 }
 export type WarEmptyStateDataState =
-  'loading' | 'error' | 'empty' | 'no-results' | 'filled';
+  | 'loading'
+  | 'error'
+  | 'empty'
+  | 'no-results'
+  | 'filled'
+  | 'partial'
+  | 'invalid';
 export interface WarEmptyStateBinding<TItem = unknown> {
   items?: readonly TItem[];
   state?: WarEmptyStateDataState;
   filtered?: boolean;
+  invalid?: boolean;
 }
 export interface WarEmptyStateLink {
   label: string;
@@ -112,6 +151,7 @@ export type WarEmptyStateInteractionDetail = Pick<
 >;
 
 export interface WarEmptyStateEventMap {
+  'war-error': CustomEvent<{ error: unknown }>;
   'war-announce': CustomEvent<{ message: string }>;
   'war-localechange': CustomEvent<{ locale: string; direction: 'ltr' | 'rtl' }>;
 
@@ -194,6 +234,7 @@ const text = (value: unknown): string =>
  * @fires {CustomEvent<WarEmptyStateInteractionDetail>} war-interaction - Action name and source, with no context or files.
  * @csspart title - Default heading.
  * @csspart description - Default description.
+ * @fires {WarEmptyStateEventMap['war-error']} war-error - An optional content producer failed and can be retried.
  * @csspart base - Message container.
  * @csspart illustration - Illustration container.
  * @csspart action - Action container.
@@ -310,6 +351,23 @@ export class WarEmptyState extends WarElement {
       reflect: true,
     },
     selectedSuggestion: { state: true },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    sampling: { type: String },
+    animateContent: { type: Boolean, attribute: 'animate-content' },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts' },
+    readyArt: { state: true },
+    compact: { state: true },
+    resizeMode: { type: String, attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size' },
+    errorState: { state: true },
+    invalid: { type: Boolean },
+    emptyContent: { attribute: false },
+    testHooks: { type: Boolean, attribute: 'test-hooks' },
+    fixedLocale: { type: String, attribute: 'fixed-locale' },
+    clock: { attribute: false },
+    tutorialStatus: { state: true },
+    lazy: { type: Boolean },
   };
 
   static override styles = [
@@ -391,6 +449,24 @@ export class WarEmptyState extends WarElement {
         :host([responsive]) svg {
           max-inline-size: 2rem;
         }
+      }
+      :host([resize-mode='compact']) .compact {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+      }
+      :host([resize-mode='compact']) .compact .image {
+        grid-row: auto;
+      }
+      :host([resize-mode='compact']) .compact svg {
+        max-inline-size: 1.5rem;
+      }
+      .loading-announcement {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       .skeleton {
         inline-size: min(18ch, 100%);
@@ -719,7 +795,7 @@ export class WarEmptyState extends WarElement {
   /** Show populated content from the default slot. */
   declare filled: boolean;
   declare private showSkeleton: boolean;
-  private loadingTimer?: ReturnType<typeof setTimeout>;
+  private loadingTimer?: () => void;
 
   /** Set false to hide or disable the create action. */
   declare canCreate: boolean | undefined;
@@ -755,8 +831,8 @@ export class WarEmptyState extends WarElement {
   declare private remaining: number;
   declare private undoActive: boolean;
   declare private mediaOpen: boolean;
-  private retryTimer?: ReturnType<typeof setInterval>;
-  private undoTimer?: ReturnType<typeof setTimeout>;
+  private retryTimer?: () => void;
+  private undoTimer?: () => void;
 
   /** Collection whose length controls the state when autoShow is enabled. */
   declare items: readonly unknown[] | undefined;
@@ -1096,6 +1172,230 @@ export class WarEmptyState extends WarElement {
     'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
   declare lineHeight: number | undefined;
   private renderedLocale?: string;
+  /** Opt-in budget for the JavaScript update phase, in milliseconds. */
+  declare renderBudget: number | undefined;
+  private latestPerf?: WarEmptyStatePerf;
+  private updateStarted?: number;
+  /** Maximum rendered entries per guidance list when a limit is set. */
+  declare maxPoints: number | undefined;
+  /** Select the first entries or sample positions across the whole list. */
+  declare sampling: WarEmptyStateSampling | undefined;
+  /** Animate changed feed text when motion is allowed. */
+  declare animateContent: boolean;
+  /** Defer decorative built-in artwork until the instance intersects the viewport. */
+  declare lazyParts: boolean;
+  declare private readyArt: boolean;
+  /** Observe host width and use the compact layout below minSize. */
+  declare resizeMode: 'compact' | undefined;
+  declare minSize: number | undefined;
+  declare private compact: boolean;
+  private stopVisibility?: () => void;
+  private stopResize?: () => void;
+  private pendingContent: WarEmptyStateContent = {};
+  private paused = false;
+  private feedAnimations = new Map<Element, Animation>();
+  private producer?: WarEmptyStateProducer;
+  private recovery?: AbortController;
+  private producerFailed = false;
+  /** Whether the last content producer failed. */
+  declare errorState: boolean;
+  /** Show the invalid data message without scanning application records. */
+  declare invalid: boolean;
+  /** Override the message copy for empty, loading, partial or invalid data. */
+  declare emptyContent:
+    Partial<Record<WarEmptyStateDataMessage, WarEmptyStateContent>> | undefined;
+  /** Include internal stable test selectors and record recent event names. */
+  declare testHooks: boolean;
+  private recordedEvents: WarEmptyStateEventName[] = [];
+  /** Use a fixed locale and UTC for coming-soon dates. */
+  declare fixedLocale: string | undefined;
+  /** Optional scheduling source for skeleton, undo and retry timers. */
+  declare clock: WarEmptyStateClock | undefined;
+  /** Defer the tutorial chunk until its button is activated. */
+  declare lazy: boolean;
+  declare private tutorialStatus: 'closed' | 'loading' | 'open' | 'failed';
+  private tutorialGeneration = 0;
+  private renderTutorial?: typeof import('./tutorial.js').renderTutorial;
+
+  /** Return strictly local measurements and event names when enabled. */
+  diagnostics() {
+    if (!this.testHooks && this.renderBudget === undefined) return undefined;
+    return { perf: this.perf, state: this.getState(), events: this.eventLog };
+  }
+
+  private readonly openTutorial = async (): Promise<void> => {
+    const request = ++this.tutorialGeneration;
+    this.tutorialStatus = 'loading';
+    this.action('tutorial', 'user');
+    try {
+      const { renderTutorial } = await import('./tutorial.js');
+      if (request !== this.tutorialGeneration || !this.isConnected) return;
+      this.renderTutorial = renderTutorial;
+      this.mediaOpen = true;
+      this.tutorialStatus = 'open';
+    } catch {
+      if (request === this.tutorialGeneration && this.isConnected) {
+        this.tutorialStatus = 'failed';
+      }
+    }
+  };
+
+  /** Optional connected element to focus after removal while focus was inside. */
+  restoreFocusTo?: HTMLElement;
+  private hadFocus = false;
+
+  /** Latest measured update. Reporting is opt-in through renderBudget. */
+  get perf(): WarEmptyStatePerf | undefined {
+    return this.renderBudget === undefined || !this.latestPerf
+      ? undefined
+      : { ...this.latestPerf };
+  }
+
+  get eventLog(): readonly WarEmptyStateEventName[] {
+    return this.testHooks ? this.recordedEvents.slice() : [];
+  }
+
+  /** Resolved view flags for host tests, without caller-supplied content or data. */
+  getState() {
+    if (!this.testHooks) return undefined;
+    return {
+      visible: this.canRender,
+      state: this.dataState ?? (this.canRender ? 'empty' : 'hidden'),
+      type: this.type,
+      loading: this.dataState === 'loading',
+      skeleton: this.showSkeleton,
+      dismissed: this.dismissed,
+      undoActive: this.undoActive,
+      remaining: this.remaining,
+      mediaOpen: this.mediaOpen,
+      compact: this.compact,
+      artReady: this.readyArt,
+      paused: this.paused,
+      error: this.errorState,
+    };
+  }
+
+  /** Apply only supplied fields. Lit coalesces synchronous writes into one update. */
+  updateContent(content: WarEmptyStateContent): void {
+    if (this.paused) {
+      Object.assign(this.pendingContent, content);
+      return;
+    }
+    if (content.title !== undefined) this.title = content.title;
+    if (content.description !== undefined)
+      this.description = content.description;
+  }
+
+  /** Pause feed updates. The newest value per field is applied on resume. */
+  pause(paused = true): void {
+    this.paused = paused;
+    if (paused) {
+      this.clearFeedAnimations();
+    } else {
+      const pending = this.pendingContent;
+      this.pendingContent = {};
+      this.updateContent(pending);
+    }
+  }
+
+  private clearFeedAnimations(): void {
+    for (const animation of this.feedAnimations.values()) animation.cancel();
+    this.feedAnimations.clear();
+  }
+
+  /** Apply an optional host producer atomically and retain existing copy if it fails. */
+  async loadContent(producer: WarEmptyStateProducer): Promise<boolean> {
+    this.recovery?.abort();
+    const recovery = new AbortController();
+    this.recovery = recovery;
+    this.producer = producer;
+    try {
+      const content = await producer(recovery.signal);
+      if (recovery.signal.aborted) return false;
+      if (
+        !content ||
+        typeof content !== 'object' ||
+        (content.title !== undefined && typeof content.title !== 'string') ||
+        (content.description !== undefined &&
+          typeof content.description !== 'string')
+      ) {
+        throw new TypeError('Invalid empty-state content');
+      }
+      this.updateContent(content);
+      this.errorState = false;
+      this.producerFailed = false;
+      return true;
+    } catch (error) {
+      if (!recovery.signal.aborted) {
+        this.errorState = true;
+        this.producerFailed = true;
+        this.recordEvent('error');
+        this.emit('error', { error });
+      }
+      return false;
+    } finally {
+      if (this.recovery === recovery) this.recovery = undefined;
+    }
+  }
+
+  /** Retry the most recent failed producer. */
+  retry(): Promise<boolean> {
+    return this.producer && this.producerFailed
+      ? this.loadContent(this.producer)
+      : Promise.resolve(false);
+  }
+
+  /** Detach this instance and release pending work. It can be reattached. */
+  destroy(): void {
+    this.remove();
+    this.recovery?.abort();
+    this.pendingContent = {};
+  }
+
+  private recordEvent(event: WarEmptyStateEventName): void {
+    if (!this.testHooks) return;
+    if (this.recordedEvents.length === 32) this.recordedEvents.shift();
+    this.recordedEvents.push(event);
+  }
+
+  private readonly onFocusIn = (): void => {
+    this.hadFocus = true;
+  };
+  private readonly onFocusOut = (event: FocusEvent): void => {
+    if (
+      !(event.relatedTarget instanceof Node) ||
+      !this.contains(event.relatedTarget)
+    ) {
+      this.hadFocus = false;
+    }
+  };
+
+  private connectVisibility(): void {
+    this.stopVisibility?.();
+    this.stopVisibility = undefined;
+    this.readyArt = true;
+    if (!this.lazyParts || !this.isConnected) return;
+    this.stopVisibility = observeEmptyStateVisibility(this, (entry) => {
+      if (!entry.isIntersecting) return;
+      this.readyArt = true;
+      this.stopVisibility?.();
+      this.stopVisibility = undefined;
+    });
+    this.readyArt = !this.stopVisibility;
+  }
+
+  private connectResize(): void {
+    this.stopResize?.();
+    this.stopResize = undefined;
+    this.compact = false;
+    if (this.resizeMode !== 'compact' || !this.isConnected) return;
+    const threshold = clamp(this.minSize ?? 320, 1, 2000, 320);
+    this.stopResize = observeEmptyStateSize(this, (entry) => {
+      if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+        this.compact = entry.contentRect.width < threshold;
+      }
+    });
+  }
 
   constructor() {
     super();
@@ -1146,6 +1446,15 @@ export class WarEmptyState extends WarElement {
     this.bidi = true;
     this.relativeDate = false;
     this.pseudoLocale = false;
+    this.animateContent = false;
+    this.lazyParts = false;
+    this.readyArt = true;
+    this.compact = false;
+    this.errorState = false;
+    this.invalid = false;
+    this.testHooks = false;
+    this.tutorialStatus = 'closed';
+    this.lazy = true;
   }
 
   override connectedCallback(): void {
@@ -1156,7 +1465,11 @@ export class WarEmptyState extends WarElement {
     if (this.hasUpdated) {
       this.startActionTimers();
       this.bindTarget();
+      this.connectVisibility();
+      this.connectResize();
     }
+    this.addEventListener('focusin', this.onFocusIn);
+    this.addEventListener('focusout', this.onFocusOut);
     this.addEventListener('click', this.onSlotClick);
     this.addEventListener('focusin', this.captureFocus);
     this.addEventListener('focusout', this.releaseFocus);
@@ -1187,14 +1500,37 @@ export class WarEmptyState extends WarElement {
     view?.addEventListener('online', this.readConnection);
     view?.addEventListener('offline', this.readConnection);
     this.disposables.add(() => {
+      this.stopVisibility?.();
+      this.stopResize?.();
+      this.stopVisibility = undefined;
+      this.stopResize = undefined;
+      this.clearFeedAnimations();
+      this.tutorialGeneration++;
+      if (this.tutorialStatus === 'loading') this.tutorialStatus = 'closed';
+      this.recovery?.abort();
+      this.removeEventListener('focusin', this.onFocusIn);
+      this.removeEventListener('focusout', this.onFocusOut);
+      const focusTarget = this.restoreFocusTo;
+      if (this.hadFocus && focusTarget) {
+        queueMicrotask(() => {
+          if (
+            !this.isConnected &&
+            focusTarget.isConnected &&
+            !this.ownerDocument.activeElement?.matches(':not(body, html)')
+          ) {
+            focusTarget.focus();
+          }
+        });
+      }
+      this.hadFocus = false;
       this.bindingTarget?.removeEventListener(
         'war-empty-state-data',
         this.onBinding,
       );
       this.bindingTarget = null;
-      clearTimeout(this.loadingTimer);
-      clearInterval(this.retryTimer);
-      clearTimeout(this.undoTimer);
+      this.loadingTimer?.();
+      this.retryTimer?.();
+      this.undoTimer?.();
       this.removeEventListener('click', this.onSlotClick);
       this.removeEventListener('focusin', this.captureFocus);
       this.removeEventListener('focusout', this.releaseFocus);
@@ -1219,13 +1555,16 @@ export class WarEmptyState extends WarElement {
   }
 
   private updateSkeleton(): void {
-    clearTimeout(this.loadingTimer);
+    this.loadingTimer?.();
     const delay = clamp(this.delay, 0, 5000);
     this.showSkeleton = this.dataState === 'loading' && delay === 0;
     if (this.dataState === 'loading' && delay > 0 && this.isConnected) {
-      this.loadingTimer = setTimeout(() => {
-        this.showSkeleton = true;
-      }, delay);
+      this.loadingTimer = (this.clock ?? defaultEmptyStateClock).schedule(
+        () => {
+          this.showSkeleton = true;
+        },
+        delay,
+      );
     }
   }
 
@@ -1270,31 +1609,30 @@ export class WarEmptyState extends WarElement {
   }
 
   private startActionTimers(): void {
-    clearInterval(this.retryTimer);
-    clearTimeout(this.undoTimer);
+    this.retryTimer?.();
+    this.undoTimer?.();
     const retry = clamp(this.retryIn, 0, 3_600_000);
     const undo = clamp(this.undo, 0, 3_600_000);
     this.remaining =
       this.type === 'error' && !this.loading ? Math.ceil(retry / 1000) : 0;
     this.undoActive = undo > 0 && !this.loading;
     if (!this.isConnected) return;
+    const clock = this.clock ?? defaultEmptyStateClock;
     if (this.remaining) {
-      const deadline = Date.now() + retry;
-      this.retryTimer = setInterval(
-        () => {
-          this.remaining = Math.max(
-            0,
-            Math.ceil((deadline - Date.now()) / 1000),
-          );
-          if (this.remaining) return;
-          clearInterval(this.retryTimer);
-          if (!this.hidden && !this.dismissed) this.action('retry', 'timer');
-        },
-        Math.min(retry, 1000),
-      );
+      const deadline = clock.now() + retry;
+      const tick = () => {
+        const timeLeft = deadline - clock.now();
+        this.remaining = Math.max(0, Math.ceil(timeLeft / 1000));
+        if (timeLeft > 0) {
+          this.retryTimer = clock.schedule(tick, Math.min(timeLeft, 1000));
+        } else if (!this.hidden && !this.dismissed) {
+          this.action('retry', 'timer');
+        }
+      };
+      this.retryTimer = clock.schedule(tick, Math.min(retry, 1000));
     }
     if (this.undoActive)
-      this.undoTimer = setTimeout(() => {
+      this.undoTimer = clock.schedule(() => {
         this.undoActive = false;
       }, undo);
   }
@@ -1368,13 +1706,22 @@ export class WarEmptyState extends WarElement {
       'empty',
       'no-results',
       'filled',
+      'partial',
+      'invalid',
     ] as const;
     if (this.loading === true) return 'loading';
     const explicit =
       enumOr(this.state, states, undefined) ??
       enumOr(this.boundData?.state, states, undefined);
     if (explicit) return explicit;
+    if (this.invalid || this.boundData?.invalid === true) return 'invalid';
     const items = this.items ?? this.boundData?.items;
+    if (
+      (this.autoShow || this.bindingTarget) &&
+      items != null &&
+      !Array.isArray(items)
+    )
+      return 'invalid';
     if (
       this.filled ||
       ((this.autoShow || this.bindingTarget) &&
@@ -1397,7 +1744,46 @@ export class WarEmptyState extends WarElement {
     );
   }
 
-  protected override updated(): void {
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    if (this.updateStarted !== undefined) {
+      const duration = performance.now() - this.updateStarted;
+      const budget = clamp(this.renderBudget ?? 8, 1, 1000, 8);
+      this.latestPerf = { duration, budget, overBudget: duration > budget };
+    }
+    if (!this.animateContent || this.paused || this.motion === 'reduce') {
+      this.clearFeedAnimations();
+    } else if (
+      this.isConnected &&
+      this.ownerDocument.visibilityState !== 'hidden' &&
+      (this.motion === 'full' ||
+        !this.ownerDocument.defaultView?.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        ).matches)
+    ) {
+      for (const field of ['title', 'description']) {
+        if (
+          !this.hasUpdated ||
+          !changed.has(field) ||
+          changed.get(field) === undefined
+        )
+          continue;
+        const element = this.renderRoot.querySelector(`[part="${field}"]`);
+        if (!element?.animate) continue;
+        this.feedAnimations.get(element)?.cancel();
+        const animation = element.animate(
+          [{ opacity: 0.65 }, { opacity: 1 }],
+          120,
+        );
+        this.feedAnimations.set(element, animation);
+        void animation.finished.then(
+          () => {
+            if (this.feedAnimations.get(element) === animation)
+              this.feedAnimations.delete(element);
+          },
+          () => {},
+        );
+      }
+    }
     if (!this.hasAttribute('tabindex')) this.tabIndex = -1;
     this.syncAccessibility();
     this.restoreFocus(this.focusBeforeUpdate);
@@ -1410,6 +1796,7 @@ export class WarEmptyState extends WarElement {
     this.dataset.state = this.dataState ?? (visible ? 'empty' : 'hidden');
     if (visible === this.visible) return;
     this.visible = visible;
+    this.recordEvent(visible ? 'show' : 'hide');
     this.emit(visible ? 'show' : 'hide', { state: this.dataState ?? 'empty' });
   }
 
@@ -1422,15 +1809,33 @@ export class WarEmptyState extends WarElement {
       this.renderRoot.querySelector('#announcement')?.replaceChildren();
       this.committedAnnouncement = '';
     }
+    this.updateStarted =
+      this.renderBudget === undefined ? undefined : performance.now();
+    if (!this.testHooks) this.recordedEvents.length = 0;
+    if (changed.has('lazyParts')) this.connectVisibility();
+    if (changed.has('resizeMode') || changed.has('minSize'))
+      this.connectResize();
     if (changed.has('persistKey')) this.dismissed = this.readDismissal();
     if (
+      changed.has('clock') ||
       changed.has('retryIn') ||
       changed.has('undo') ||
       changed.has('type') ||
       changed.has('loading')
     )
       this.startActionTimers();
-    if (changed.has('media')) this.mediaOpen = false;
+    if (
+      (changed.has('media') || changed.has('lazy')) &&
+      !this.lazy &&
+      this.safeUrl(this.media?.href)
+    ) {
+      void import('./tutorial.js').catch(() => {});
+    }
+    if (changed.has('media')) {
+      this.tutorialGeneration++;
+      this.mediaOpen = false;
+      this.tutorialStatus = 'closed';
+    }
     this.writingMode = enumOr(
       this.writingMode,
       ['horizontal-tb', 'vertical-rl', 'vertical-lr'] as const,
@@ -1489,6 +1894,7 @@ export class WarEmptyState extends WarElement {
     if (
       changed.has('loading') ||
       changed.has('delay') ||
+      changed.has('clock') ||
       changed.has('state') ||
       changed.has('boundData')
     )
@@ -1524,7 +1930,7 @@ export class WarEmptyState extends WarElement {
     extra: Pick<WarEmptyStateActionDetail, 'value' | 'files'> = {},
   ): void {
     if (action === 'retry' && source === 'user') {
-      clearInterval(this.retryTimer);
+      this.retryTimer?.();
       this.remaining = 0;
     }
     const detail: WarEmptyStateActionDetail = {
@@ -1535,6 +1941,7 @@ export class WarEmptyState extends WarElement {
         : { context: this.actionContext }),
       ...extra,
     };
+    this.recordEvent('action');
     this.emit('action', detail);
     this.emit('interaction', { action, source });
   }
@@ -1588,7 +1995,7 @@ export class WarEmptyState extends WarElement {
 
   private get activeLocale(): string {
     return resolveLocale(
-      text(this.locale),
+      text(this.fixedLocale) || text(this.locale),
       this.lang ||
         this.parentElement?.closest('[lang]')?.getAttribute('lang') ||
         this.ownerDocument.documentElement.lang,
@@ -1669,7 +2076,10 @@ export class WarEmptyState extends WarElement {
     const locale = this.activeLocale;
     if (this.relativeDate) {
       return formatRelativeTime(
-        Math.round((date.valueOf() - Date.now()) / 86_400_000),
+        Math.round(
+          (date.valueOf() - (this.clock ?? defaultEmptyStateClock).now()) /
+            86_400_000,
+        ),
         'day',
         locale,
         { numeric: 'auto' },
@@ -1677,7 +2087,11 @@ export class WarEmptyState extends WarElement {
     }
     const defaults = dateOnly
       ? ({ dateStyle: 'long', timeZone: 'UTC' } as const)
-      : ({ dateStyle: 'long', timeStyle: 'short' } as const);
+      : ({
+          dateStyle: 'long',
+          timeStyle: 'short',
+          ...(this.fixedLocale ? { timeZone: 'UTC' } : {}),
+        } as const);
     try {
       return formatDate(date, locale, {
         ...(this.dateFormat ?? defaults),
@@ -1697,8 +2111,19 @@ export class WarEmptyState extends WarElement {
   }
 
   private renderGuidance() {
+    const max =
+      this.maxPoints === undefined
+        ? Number.MAX_SAFE_INTEGER
+        : Math.floor(clamp(this.maxPoints, 1, 1000, 100));
+    const sample = (entries: readonly unknown[] | undefined) =>
+      limitGuidance(entries, max, this.sampling ?? 'window');
+    const suggestionSample = sample(this.suggestions);
+    const stepSample = sample(this.steps);
+    const linkSample = sample(this.helpLinks);
+    const omitted =
+      suggestionSample.omitted + stepSample.omitted + linkSample.omitted;
     const suggestions = Array.isArray(this.suggestions)
-      ? this.suggestions.filter(
+      ? suggestionSample.entries.filter(
           (item): item is string => typeof item === 'string' && !!item.trim(),
         )
       : [];
@@ -1712,12 +2137,12 @@ export class WarEmptyState extends WarElement {
       }
     }
     const steps = Array.isArray(this.steps)
-      ? (this.steps as readonly WarEmptyStateStep[]).filter((step) =>
+      ? (stepSample.entries as readonly WarEmptyStateStep[]).filter((step) =>
           text(step?.label).trim(),
         )
       : [];
     const links = Array.isArray(this.helpLinks)
-      ? (this.helpLinks as readonly WarEmptyStateLink[]).flatMap((link) => {
+      ? (linkSample.entries as readonly WarEmptyStateLink[]).flatMap((link) => {
           const href = this.safeUrl(link?.href);
           return text(link?.label).trim() && href
             ? [{ label: link.label, href }]
@@ -1727,6 +2152,7 @@ export class WarEmptyState extends WarElement {
     const video = this.safeUrl(this.media?.href);
     const support = text(this.support);
     return html`
+      ${omitted ? html`<p>${omitted} guidance entries omitted (${this.sampling === 'uniform' ? 'sampled positions' : 'first entries shown'}).</p>` : nothing}
       ${
         this.importEnabled === true
           ? html`<div
@@ -1806,23 +2232,30 @@ export class WarEmptyState extends WarElement {
       }
       ${
         video
-          ? this.mediaOpen
-            ? html`<video
-                src=${video}
-                controls
-                preload="none"
-                aria-label=${text(this.media?.label) || this.message('tutorial')}
-              ></video>`
-            : html`<button
-                type="button"
-                data-tutorial
-                @click=${() => {
-                  this.mediaOpen = true;
-                  this.action('tutorial', 'user');
-                }}
-              >
-                ${text(this.media?.label) || this.message('openTutorial')}
-              </button>`
+          ? this.mediaOpen && this.renderTutorial
+            ? this.renderTutorial(
+                video,
+                text(this.media?.label) || this.message('tutorial'),
+              )
+            : html`
+                <button
+                  type="button"
+                  data-tutorial
+                  @click=${this.openTutorial}
+                  ?disabled=${this.tutorialStatus === 'loading'}
+                >
+                  ${text(this.media?.label) || this.message('openTutorial')}
+                </button>
+                <span role="status"
+                  >${
+                    this.tutorialStatus === 'loading'
+                      ? 'Loading tutorial…'
+                      : this.tutorialStatus === 'failed'
+                        ? 'Tutorial unavailable. Try again.'
+                        : ''
+                  }</span
+                >
+              `
           : nothing
       }
       ${support ? html`<button type="button" @click=${() => this.action('support', 'user')}>${support}</button>` : nothing}
@@ -1847,7 +2280,7 @@ export class WarEmptyState extends WarElement {
               type="button"
               @click=${() => {
                 this.undoActive = false;
-                clearTimeout(this.undoTimer);
+                this.undoTimer?.();
                 this.action('undo', 'user');
               }}
             >
@@ -1871,6 +2304,18 @@ export class WarEmptyState extends WarElement {
   private renderView() {
     const state = this.dataState;
     const loading = state === 'loading';
+    const dataMessage =
+      state === 'partial' ||
+      state === 'invalid' ||
+      state === 'loading' ||
+      state === 'empty'
+        ? state
+        : undefined;
+    const customMessage = dataMessage
+      ? this.emptyContent?.[dataMessage]
+      : undefined;
+    const testId = (part: string) =>
+      this.testHooks ? `war-empty-state-${part}` : nothing;
     const scoped = this.presetsByContext.get(this.context);
     const audience =
       this.audiencePresets && Object.hasOwn(this.audiencePresets, this.audience)
@@ -1900,11 +2345,23 @@ export class WarEmptyState extends WarElement {
           ? this.message(label)
           : '';
     const title =
+      text(customMessage?.title) ||
+      (state === 'partial'
+        ? 'Some data is unavailable'
+        : state === 'invalid'
+          ? 'Data could not be read'
+          : '') ||
       text(this.title) ||
       text(audience?.title) ||
       text(scoped?.title) ||
       (heading ? this.message(heading) : '');
     const description =
+      text(customMessage?.description) ||
+      (state === 'partial'
+        ? 'Review what is available or try again.'
+        : state === 'invalid'
+          ? 'Check the source and try again.'
+          : '') ||
       text(this.description) ||
       text(audience?.description) ||
       text(scoped?.description) ||
@@ -1936,10 +2393,14 @@ export class WarEmptyState extends WarElement {
           ? undefined
           : `${clamp(this.maxWidth, 12, 100, 65)}ch`,
     });
+    const loadingTitle = text(customMessage?.title) || this.message('loading');
+    const loadingDescription = text(customMessage?.description);
     return html`<section
       lang=${this.activeLocale}
       dir=${this.messageDirection}
       part="base"
+      class=${this.compact ? 'compact' : nothing}
+      data-testid=${testId('base')}
       role="region"
       tabindex="-1"
       aria-describedby="text-alternative"
@@ -1951,17 +2412,32 @@ export class WarEmptyState extends WarElement {
         ?hidden=${this.textAlternative !== 'visible' && this.textAlternative !== 'assistive'}
       ></span>
       ${
+        this.errorState && !loading
+          ? html`<div>
+              <p role="alert">Content could not be updated.</p>
+              <button type="button" @click=${() => void this.retry()}>
+                Retry content update
+              </button>
+            </div>`
+          : nothing
+      }
+      ${
         loading
-          ? html`<p class="message" role="status" aria-live="off">
-                ${this.message('loading')}
+          ? html`<p
+                class="message"
+                role="status"
+                aria-live="off"
+                data-testid=${testId('status')}
+              >
+                ${loadingTitle} ${loadingDescription}
               </p>
               ${this.showSkeleton ? html`<div class="skeleton" aria-hidden="true"></div>` : nothing}`
-          : this.filled === true
+          : this.filled === true && state !== 'invalid' && state !== 'partial'
             ? html`<div class="filled"><slot></slot></div>`
             : html` <div class="image" part="image illustration">
                   <slot name="image"
                     >${
-                      art
+                      art && this.readyArt
                         ? html` <svg
                             viewBox="0 0 24 24"
                             fill="none"
@@ -1976,7 +2452,12 @@ export class WarEmptyState extends WarElement {
                     }</slot
                   >
                 </div>
-                <div class="message" role="status" aria-live="off">
+                <div
+                  class="message"
+                  role="status"
+                  aria-live="off"
+                  data-testid=${testId('status')}
+                >
                   <slot name="title"
                     >${title ? html`<h2 part="title">${title}</h2>` : nothing}</slot
                   >
@@ -1997,7 +2478,11 @@ export class WarEmptyState extends WarElement {
                       </details>`
                     : nothing
                 }
-                <div part="actions action" class="actions">
+                <div
+                  part="actions action"
+                  class="actions"
+                  data-testid=${testId('actions')}
+                >
                   <slot name="actions">
                     ${
                       action && (!restricted || this.createDenied === 'disable')
@@ -2074,6 +2559,7 @@ declare global {
     'war-empty-state': WarEmptyState;
   }
   interface HTMLElementEventMap {
+    'war-error': CustomEvent<{ error: unknown }>;
     'war-action': CustomEvent<WarEmptyStateActionDetail>;
     'war-announce': CustomEvent<{ message: string }>;
     'war-localechange': CustomEvent<{

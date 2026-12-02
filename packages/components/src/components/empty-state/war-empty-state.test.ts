@@ -412,7 +412,7 @@ test('EMPT-A03-F07 loads tutorial only after activation and ignores unsafe media
   expect(root.querySelector('video')).toBeNull();
   root.querySelector('button')?.click();
   await state.updateComplete;
-  expect(root.querySelector('video')?.getAttribute('preload')).toBe('none');
+  await vi.waitFor(() => expect(root.querySelector('video')?.getAttribute('preload')).toBe('none'));
   expect(root.querySelector('video')?.hasAttribute('autoplay')).toBe(false);
   state.media = { label: 'Unsafe', href: 'javascript:bad()' };
   await state.updateComplete;
@@ -553,7 +553,7 @@ test('EMPT-A04-F03 applies state precedence and suppresses empty copy while load
   expect(root.querySelector('h2')).toBeNull();
   expect(root.querySelector('section')?.getAttribute('aria-busy')).toBe('true');
   state.loading = false;
-  state.setAttribute('state', 'invalid');
+  state.setAttribute('state', 'unknown');
   await state.updateComplete;
   expect(root.querySelector('section')).toBeNull();
 });

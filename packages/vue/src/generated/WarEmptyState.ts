@@ -133,6 +133,33 @@ export const WarEmptyState = defineComponent({
     lineHeight: {
       type: null as unknown as PropType<NativeElement['lineHeight']>,
     },
+    renderBudget: {
+      type: null as unknown as PropType<NativeElement['renderBudget']>,
+    },
+    maxPoints: {
+      type: null as unknown as PropType<NativeElement['maxPoints']>,
+    },
+    sampling: { type: null as unknown as PropType<NativeElement['sampling']> },
+    animateContent: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    resizeMode: {
+      type: null as unknown as PropType<NativeElement['resizeMode']>,
+    },
+    minSize: { type: null as unknown as PropType<NativeElement['minSize']> },
+    errorState: { type: Boolean, default: undefined },
+    invalid: { type: Boolean, default: undefined },
+    emptyContent: {
+      type: null as unknown as PropType<NativeElement['emptyContent']>,
+    },
+    testHooks: { type: Boolean, default: undefined },
+    fixedLocale: {
+      type: null as unknown as PropType<NativeElement['fixedLocale']>,
+    },
+    clock: { type: null as unknown as PropType<NativeElement['clock']> },
+    lazy: { type: Boolean, default: undefined },
+    restoreFocusTo: {
+      type: null as unknown as PropType<NativeElement['restoreFocusTo']>,
+    },
     dir: String,
     lang: String,
   },
@@ -148,6 +175,8 @@ export const WarEmptyState = defineComponent({
     hide: (event: WarEmptyStateEventMap['war-hide']) =>
       event instanceof CustomEvent,
     interaction: (event: WarEmptyStateEventMap['war-interaction']) =>
+      event instanceof CustomEvent,
+    error: (event: WarEmptyStateEventMap['war-error']) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -253,6 +282,26 @@ export const WarEmptyState = defineComponent({
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
         if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.animateContent !== undefined)
+          node.animateContent = props.animateContent;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.errorState !== undefined) node.errorState = props.errorState;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.restoreFocusTo !== undefined)
+          node.restoreFocusTo = props.restoreFocusTo;
         if (props.dir !== undefined) node.dir = props.dir;
         if (props.lang !== undefined) node.lang = props.lang;
       },
@@ -286,6 +335,9 @@ export const WarEmptyState = defineComponent({
             event: WarEmptyStateEventMap['war-interaction'],
           ) => {
             emit('interaction', event);
+          },
+          'on:war-error': (event: WarEmptyStateEventMap['war-error']) => {
+            emit('error', event);
           },
         },
         [
