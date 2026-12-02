@@ -846,3 +846,14 @@ export {
   type GridDensityOptions,
   type GridDensityTokens,
 } from './grid/density.js';
+export {
+  createNumberValueParser,
+  defaultNumberParseMessages,
+  numberParseAria,
+  parseNumber,
+  type NumberParseErrorCode,
+  type NumberParseOptions,
+  type NumberParseResult,
+  type NumberParseType,
+  type NumberValueParserOptions,
+} from './grid/number-parse.js';
