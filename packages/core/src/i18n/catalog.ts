@@ -38,6 +38,9 @@ export const english = {
     argument: 'count',
     variants: { one: '# item selected', other: '# items selected' },
   },
+  countdownRemaining: '{time} remaining',
+  countdownElapsed: '{time} elapsed',
+  countdownFinished: 'Countdown finished',
 } satisfies MessageCatalog;
 
 function own<T>(

@@ -29,4 +29,7 @@ export const spanish = {
       other: '# elementos seleccionados',
     },
   },
+  countdownRemaining: 'Quedan {time}',
+  countdownElapsed: '{time} transcurridos',
+  countdownFinished: 'Cuenta atrás finalizada',
 } satisfies MessageCatalog;
