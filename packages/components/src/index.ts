@@ -219,6 +219,10 @@ export {
 export { WarCollapse, type WarCollapseAnimation, type WarCollapseSource, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
 export {
   WarButtonGroup,
+  type WarButtonGroupAction,
+  type WarButtonGroupChange,
+  type WarButtonGroupChangeSource,
+  type WarButtonGroupLimit,
   type WarButtonGroupMenu,
   type WarButtonGroupMenuToggle,
   type WarButtonGroupOverflowChange,
