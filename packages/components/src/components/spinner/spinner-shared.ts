@@ -24,6 +24,14 @@ export interface SpinnerContext {
   arcLength: number;
   /** Whether the arc grows and shrinks while it turns. */
   breathe: boolean;
+  /** Ring stroke width in viewBox units (0-50, 100 is the full size). */
+  strokeWidth: number;
+  /** Cap shape of the ring arc. */
+  strokeCap: 'round' | 'square' | 'butt';
+  /** Whether the faint track circle is drawn. */
+  track: boolean;
+  /** Track opacity (0-1). */
+  trackOpacity: number;
   /** Fraction (0-1) of the ring that is filled when progress is known. */
   fraction: number | undefined;
   /** Number of ring segments; 0 means unsegmented. */
@@ -105,6 +113,22 @@ export function formatValue(
     .replaceAll('{percent}', String(percent))
     .replaceAll('{min}', round(min))
     .replaceAll('{max}', round(max));
+}
+
+const LENGTH = /^(\d+(?:\.\d+)?|\.\d+)(px|em|rem|ex|ch|vw|vh|vmin|vmax|%)?$/i;
+
+/**
+ * Normalises a size or gap into a CSS length. Accepts a bare number (pixels) or
+ * a number with `px | em | rem | ex | ch | vw | vh | vmin | vmax | %`. Negative
+ * numbers, functions and anything else return `undefined`.
+ */
+export function parseLength(value: unknown): string | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) && value >= 0 ? `${value}px` : undefined;
+  if (typeof value !== 'string') return undefined;
+  const match = LENGTH.exec(value.trim());
+  if (!match) return undefined;
+  return `${match[1]}${(match[2] ?? 'px').toLowerCase()}`;
 }
 
 /** Formats a CSS time in milliseconds. */
