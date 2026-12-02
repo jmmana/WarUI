@@ -60,3 +60,20 @@ bubbling, composed `war-action` event for the action name and source
 | EMPT-A03-F10 | `retryIn` | Emit one automatic retry after a millisecond delay, unless the user retries first. |
 | EMPT-A03-F11 | `undo` | Offer an undo action for a millisecond window. The host performs the reversal. |
 | EMPT-A03-F12 | `war-action`, `actionContext` | Update local action state first, then emit typed action, source and optional context. |
+
+## A04 · Data binding and integration (#2593)
+
+| Feature | Public surface | Behaviour |
+| --- | --- | --- |
+| EMPT-A04-F01 | `items`, `autoShow` | Show empty copy for an empty array and suppress it when data arrives. |
+| EMPT-A04-F02 | `for`, `war-empty-state-data` | Bind to the ID of a grid, list, chart or adapter in the same DOM tree. That host supplies the current binding via a custom event with `{ items?, state?, filtered? }`. |
+| EMPT-A04-F03 | `state` | Loading overrides the view. Explicit state overrides host state, then collection length and filter status apply. |
+| EMPT-A04-F04 | `filtered` | Use the no-results preset when a filter is active and nothing is shown. |
+| EMPT-A04-F05 | `audience`, `audiencePresets` | The host chooses the audience. The component only uses matching own keys. |
+| EMPT-A04-F06 | `context` | Select copy keyed by the current route, page or context. |
+| EMPT-A04-F07 | `registerPreset(key, preset)` | Store a component-local preset and replace it by key. Explicit properties override the preset. |
+| EMPT-A04-F08 | `image`, `title`, `body`, `actions` slots | Override regions independently. Unassigned slots retain defaults. |
+| EMPT-A04-F09 | `persistKey`, `resetDismissal()` | Restore a dismissed tip and remove the matching stored dismissal. |
+| EMPT-A04-F10 | `printMode` | Choose full output, message without actions, or hide the view in print. |
+| EMPT-A04-F11 | `show()`, `hide()`, `war-show`, `war-hide` | Request view visibility and receive an event after the view changes. |
+| EMPT-A04-F12 | `war-interaction` | Report action name and source as plain local event data after `war-action`. |

@@ -58,6 +58,18 @@ const presets = {
 
 export type WarEmptyStateType = keyof typeof presets;
 type PresetAction = (typeof presets)[WarEmptyStateType][3];
+export interface WarEmptyStatePreset {
+  title?: string;
+  description?: string;
+  type?: WarEmptyStateType;
+}
+export type WarEmptyStateDataState =
+  'loading' | 'error' | 'empty' | 'no-results' | 'filled';
+export interface WarEmptyStateBinding {
+  items?: readonly unknown[];
+  state?: WarEmptyStateDataState;
+  filtered?: boolean;
+}
 export interface WarEmptyStateLink {
   label: string;
   href: string;
@@ -101,8 +113,13 @@ const text = (value: unknown): string =>
  * A message and optional actions for an empty or unavailable view.
  * @tag war-empty-state
  * @slot image - Illustration. Use empty alt text for decorative images.
+ * @slot title - Alternate heading.
+ * @slot body - Alternate supporting content.
  * @slot actions - Buttons or links that override the preset action.
  * @fires war-action - A preset or slotted action, or one retry when the connection returns.
+ * @fires war-show - The empty view became visible.
+ * @fires war-hide - The empty view was hidden.
+ * @fires war-interaction - Action name and source, with no context or files.
  * @csspart base - Message container.
  * @csspart image - Illustration container.
  * @csspart actions - Action container.
@@ -155,6 +172,17 @@ export class WarEmptyState extends WarElement {
     remaining: { state: true },
     undoActive: { state: true },
     mediaOpen: { state: true },
+    items: { attribute: false },
+    autoShow: { type: Boolean, attribute: 'auto-show' },
+    state: { type: String },
+    filtered: { type: Boolean },
+    audience: { type: String },
+    context: { type: String },
+    audiencePresets: { attribute: false },
+    printMode: { type: String, attribute: 'print-mode', reflect: true },
+    boundData: { state: true },
+    shown: { state: true },
+    registryVersion: { state: true },
     connectionOnline: { state: true },
   };
 
@@ -268,6 +296,15 @@ export class WarEmptyState extends WarElement {
         }
       }
       @media print {
+        :host([print-mode='hide']) {
+          display: none;
+        }
+        :host([print-mode='message']) .actions,
+        :host([print-mode='message']) .guidance {
+          display: none;
+        }
+      }
+      @media print {
         :host([sticky]) {
           position: static;
         }
@@ -363,8 +400,8 @@ export class WarEmptyState extends WarElement {
 
   /** Page or inline spacing. */
   declare variant: 'page' | 'inline' | undefined;
-  /** Compact layout for a host-provided table row and cell. */
-  declare for: 'table' | undefined;
+  /** Table layout or the ID of a host that supplies binding events. */
+  declare for: string | undefined;
   /** Image placement relative to the copy. */
   declare layout: 'vertical' | 'horizontal' | undefined;
   /** Logical alignment of the content. */
@@ -423,6 +460,28 @@ export class WarEmptyState extends WarElement {
   private retryTimer?: ReturnType<typeof setInterval>;
   private undoTimer?: ReturnType<typeof setTimeout>;
 
+  /** Collection whose length controls the state when autoShow is enabled. */
+  declare items: readonly unknown[] | undefined;
+  declare autoShow: boolean;
+  /** Explicit state overrides the collection and host binding. */
+  declare state: WarEmptyStateDataState | undefined;
+  declare filtered: boolean;
+  /** Host-selected audience key. Holds no role or tenant identifiers by default. */
+  declare audience: string;
+  /** Key of a preset registered with registerPreset. */
+  declare context: string;
+  /** Host-provided audience overrides. */
+  declare audiencePresets:
+    Readonly<Record<string, WarEmptyStatePreset>> | undefined;
+  /** Choose full output, message without actions, or hide in print. */
+  declare printMode: 'full' | 'message' | 'hide' | undefined;
+  declare private boundData: WarEmptyStateBinding | undefined;
+  declare private shown: boolean;
+  declare private registryVersion: number;
+  private readonly presetsByContext = new Map<string, WarEmptyStatePreset>();
+  private bindingTarget: Element | null = null;
+  private visible = false;
+
   constructor() {
     super();
     this.title = '';
@@ -455,18 +514,32 @@ export class WarEmptyState extends WarElement {
     this.remaining = 0;
     this.undoActive = false;
     this.mediaOpen = false;
+    this.autoShow = false;
+    this.filtered = false;
+    this.audience = '';
+    this.context = '';
+    this.shown = true;
+    this.registryVersion = 0;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;
     this.readConnection();
-    if (this.loading) this.updateSkeleton();
-    if (this.hasUpdated) this.startActionTimers();
+    if (this.dataState === 'loading') this.updateSkeleton();
+    if (this.hasUpdated) {
+      this.startActionTimers();
+      this.bindTarget();
+    }
     this.addEventListener('click', this.onSlotClick);
     view?.addEventListener('online', this.readConnection);
     view?.addEventListener('offline', this.readConnection);
     this.disposables.add(() => {
+      this.bindingTarget?.removeEventListener(
+        'war-empty-state-data',
+        this.onBinding,
+      );
+      this.bindingTarget = null;
       clearTimeout(this.loadingTimer);
       clearInterval(this.retryTimer);
       clearTimeout(this.undoTimer);
@@ -490,8 +563,8 @@ export class WarEmptyState extends WarElement {
   private updateSkeleton(): void {
     clearTimeout(this.loadingTimer);
     const delay = clamp(this.delay, 0, 5000);
-    this.showSkeleton = this.loading === true && delay === 0;
-    if (this.loading === true && delay > 0 && this.isConnected) {
+    this.showSkeleton = this.dataState === 'loading' && delay === 0;
+    if (this.dataState === 'loading' && delay > 0 && this.isConnected) {
       this.loadingTimer = setTimeout(() => {
         this.showSkeleton = true;
       }, delay);
@@ -578,6 +651,96 @@ export class WarEmptyState extends WarElement {
       this.action('import', 'user', { files: Array.from(files) });
   }
 
+  /** Register or replace a preset scoped to this component. */
+  registerPreset(key: string, preset: WarEmptyStatePreset): void {
+    if (text(key).trim() && preset && typeof preset === 'object') {
+      this.presetsByContext.set(key, { ...preset });
+      this.registryVersion++;
+    }
+  }
+
+  /** Allow the view to appear when its data state permits. */
+  show(): void {
+    this.shown = true;
+  }
+
+  /** Hide the view until show() is called. */
+  hide(): void {
+    this.shown = false;
+  }
+
+  private readonly onBinding = (event: Event): void => {
+    if (!(event instanceof CustomEvent) || event.target !== this.bindingTarget)
+      return;
+    const detail: unknown = event.detail;
+    if (typeof detail === 'object' && detail !== null) this.boundData = detail;
+  };
+
+  private bindTarget(): void {
+    this.bindingTarget?.removeEventListener(
+      'war-empty-state-data',
+      this.onBinding,
+    );
+    this.boundData = undefined;
+    const root = this.getRootNode();
+    const id = text(this.for).trim();
+    this.bindingTarget =
+      id && id !== 'table'
+        ? root === this.ownerDocument
+          ? this.ownerDocument.getElementById(id)
+          : root instanceof ShadowRoot
+            ? root.getElementById(id)
+            : null
+        : null;
+    this.bindingTarget?.addEventListener(
+      'war-empty-state-data',
+      this.onBinding,
+    );
+  }
+
+  private get dataState(): WarEmptyStateDataState | undefined {
+    const states = [
+      'loading',
+      'error',
+      'empty',
+      'no-results',
+      'filled',
+    ] as const;
+    if (this.loading === true) return 'loading';
+    const explicit =
+      enumOr(this.state, states, undefined) ??
+      enumOr(this.boundData?.state, states, undefined);
+    if (explicit) return explicit;
+    const items = this.items ?? this.boundData?.items;
+    if (
+      this.filled ||
+      ((this.autoShow || this.bindingTarget) &&
+        Array.isArray(items) &&
+        items.length)
+    )
+      return 'filled';
+    if (this.filtered || this.boundData?.filtered === true) return 'no-results';
+    return (this.autoShow || this.bindingTarget) && Array.isArray(items)
+      ? 'empty'
+      : undefined;
+  }
+
+  private get canRender(): boolean {
+    return (
+      !this.hidden &&
+      this.shown &&
+      !(this.dismissed && this.dismissible) &&
+      !(this.dataState === 'filled' && this.filled !== true)
+    );
+  }
+
+  protected override updated(): void {
+    const visible = this.canRender;
+    if (visible === this.visible) return;
+    this.visible = visible;
+    this.emit(visible ? 'show' : 'hide', { state: this.dataState ?? 'empty' });
+  }
+
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
     if (changed.has('persistKey')) this.dismissed = this.readDismissal();
     if (
@@ -589,7 +752,16 @@ export class WarEmptyState extends WarElement {
       this.startActionTimers();
     if (changed.has('media')) this.mediaOpen = false;
     this.variant = enumOr(this.variant, ['page', 'inline'] as const, undefined);
-    this.for = enumOr(this.for, ['table'] as const, undefined);
+    if (changed.has('for')) {
+      const target = text(this.for).trim();
+      this.for = target && !/\s/.test(target) ? target : undefined;
+      this.bindTarget();
+    }
+    this.printMode = enumOr(
+      this.printMode,
+      ['full', 'message', 'hide'] as const,
+      undefined,
+    );
     this.layout = enumOr(
       this.layout,
       ['horizontal', 'vertical'] as const,
@@ -609,7 +781,13 @@ export class WarEmptyState extends WarElement {
           `${clamp(this.stickyOffset, 0, 1000)}px`,
         );
     }
-    if (changed.has('loading') || changed.has('delay')) this.updateSkeleton();
+    if (
+      changed.has('loading') ||
+      changed.has('delay') ||
+      changed.has('state') ||
+      changed.has('boundData')
+    )
+      this.updateSkeleton();
     this.tone = enumOr(this.tone, WAR_TONES, undefined);
     this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
     this.size = enumOr(this.size, WAR_SIZES, undefined);
@@ -644,14 +822,16 @@ export class WarEmptyState extends WarElement {
       clearInterval(this.retryTimer);
       this.remaining = 0;
     }
-    this.emit<WarEmptyStateActionDetail>('action', {
+    const detail: WarEmptyStateActionDetail = {
       action,
       source,
       ...(this.actionContext === undefined
         ? {}
         : { context: this.actionContext }),
       ...extra,
-    });
+    };
+    this.emit('action', detail);
+    this.emit('interaction', { action, source });
   }
 
   private readonly onSlotClick = (event: MouseEvent): void => {
@@ -847,23 +1027,47 @@ export class WarEmptyState extends WarElement {
   }
 
   protected override render() {
-    if (this.dismissed && this.dismissible === true) return nothing;
-    const preset =
-      typeof this.type === 'string' && Object.hasOwn(presets, this.type)
-        ? presets[this.type as WarEmptyStateType]
+    if (!this.canRender) return nothing;
+    const state = this.dataState;
+    const loading = state === 'loading';
+    const scoped = this.presetsByContext.get(this.context);
+    const audience =
+      this.audiencePresets && Object.hasOwn(this.audiencePresets, this.audience)
+        ? this.audiencePresets[this.audience]
         : undefined;
-    const [heading, message, label, action] = preset ?? ['', '', '', ''];
+    const type =
+      state === 'error' || state === 'no-results'
+        ? state
+        : (audience?.type ?? scoped?.type ?? this.type);
+    const preset =
+      typeof type === 'string' && Object.hasOwn(presets, type)
+        ? presets[type as WarEmptyStateType]
+        : undefined;
+    const [heading, message, label, action] = preset ?? [
+      state === 'empty' ? 'No items' : '',
+      '',
+      '',
+      '',
+    ];
     const restricted = action === 'create' && this.canCreate === false;
     const actionLabel =
       action === 'clear-filters' && this.filterCount > 0
         ? `${label} (${Math.floor(clamp(this.filterCount, 0, 10000))})`
         : label;
-    const title = text(this.title) || heading;
-    const description = text(this.description) || message;
-    const query = this.type === 'no-results' ? text(this.query) : '';
-    const help = this.type === 'error' ? this.safeUrl(this.helpUrl) : '';
-    const details = this.type === 'error' ? text(this.details) : '';
-    const date = this.type === 'coming-soon' ? this.formattedDate : '';
+    const title =
+      text(this.title) ||
+      text(audience?.title) ||
+      text(scoped?.title) ||
+      heading;
+    const description =
+      text(this.description) ||
+      text(audience?.description) ||
+      text(scoped?.description) ||
+      message;
+    const query = type === 'no-results' ? text(this.query) : '';
+    const help = type === 'error' ? this.safeUrl(this.helpUrl) : '';
+    const details = type === 'error' ? text(this.details) : '';
+    const date = type === 'coming-soon' ? this.formattedDate : '';
     const icon = enumOr(
       this.icon,
       ['check', 'error', 'no-data', 'no-results', 'offline'],
@@ -884,11 +1088,11 @@ export class WarEmptyState extends WarElement {
     });
     return html`<section
       part="base"
-      aria-busy=${String(this.loading === true)}
+      aria-busy=${String(loading)}
       style=${styles}
     >
       ${
-        this.loading === true
+        loading
           ? html`<p role="status">Loading…</p>
               ${this.showSkeleton ? html`<div class="skeleton" aria-hidden="true"></div>` : nothing}`
           : this.filled === true
@@ -912,8 +1116,12 @@ export class WarEmptyState extends WarElement {
                   >
                 </div>
                 <div role="status">
-                  ${title ? html`<h2 part="title">${title}</h2>` : nothing}
-                  ${description ? html`<p part="description">${description}</p>` : nothing}
+                  <slot name="title"
+                    >${title ? html`<h2 part="title">${title}</h2>` : nothing}</slot
+                  >
+                  <slot name="body"
+                    >${description ? html`<p part="description">${description}</p>` : nothing}</slot
+                  >
                   ${query ? html`<p><bdi>${query}</bdi></p>` : nothing}
                   ${date ? html`<p><time datetime=${this.date}>${date}</time></p>` : nothing}
                 </div>
@@ -944,7 +1152,7 @@ export class WarEmptyState extends WarElement {
                   </slot>
                 </div>
                 ${restricted && text(this.createReason) ? html`<p>${this.createReason}</p>` : nothing}
-                ${this.renderGuidance()}`
+                <div class="guidance">${this.renderGuidance()}</div>`
       }
     </section>`;
   }

@@ -231,7 +231,7 @@ test('EMPT-A02-F03 preserves native row and spanning cell semantics', async () =
   expect(table.querySelector('tbody > tr > td')).toBe(cell);
   expect(cell.colSpan).toBe(12);
   expect(state.getAttribute('for')).toBe('table');
-  state.setAttribute('for', 'invalid');
+  state.setAttribute('for', 'invalid target');
   await state.updateComplete;
   expect(state.hasAttribute('for')).toBe(false);
 });
@@ -506,4 +506,182 @@ test('EMPT-A03-F12 action payload preserves context unchanged and bubbles', asyn
   root.querySelector('button')?.click();
   expect(event.mock.calls[0]?.[0].detail.context).toBe(context);
   expect(event.mock.calls[0]?.[0].bubbles).toBe(true);
+});
+
+test('EMPT-A04-F01 follows the collection and ignores malformed items', async () => {
+  const { root, state } = await mount({ autoShow: true, items: [] });
+  expect(root.querySelector('h2')?.textContent).toBe('No items');
+  state.items = ['record'];
+  await state.updateComplete;
+  expect(root.querySelector('section')).toBeNull();
+  Object.assign(state, { items: { length: 5 } });
+  await state.updateComplete;
+  expect(root.querySelector('section')).not.toBeNull();
+});
+
+test('EMPT-A04-F02 binds by id and removes a stale binding on switch', async () => {
+  const list = document.createElement('ul');
+  list.id = 'bound-list';
+  document.body.append(list);
+  const { root, state } = await mount({ for: list.id, title: 'Bound list' });
+  list.dispatchEvent(
+    new CustomEvent('war-empty-state-data', { detail: { items: [1] } }),
+  );
+  await state.updateComplete;
+  expect(root.querySelector('section')).toBeNull();
+  state.for = 'missing-list';
+  await state.updateComplete;
+  list.dispatchEvent(
+    new CustomEvent('war-empty-state-data', { detail: { items: [1] } }),
+  );
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('Bound list');
+});
+
+test('EMPT-A04-F03 applies state precedence and suppresses empty copy while loading', async () => {
+  const { root, state } = await mount({
+    state: 'error',
+    items: [1],
+    autoShow: true,
+  });
+  expect(root.querySelector('h2')?.textContent).toBe('Something went wrong');
+  state.loading = true;
+  await state.updateComplete;
+  expect(root.querySelector('h2')).toBeNull();
+  expect(root.querySelector('section')?.getAttribute('aria-busy')).toBe('true');
+  state.loading = false;
+  state.setAttribute('state', 'invalid');
+  await state.updateComplete;
+  expect(root.querySelector('section')).toBeNull();
+});
+
+test('EMPT-A04-F04 picks filter-aware copy only when the view is empty', async () => {
+  const { root, state } = await mount({
+    filtered: true,
+    autoShow: true,
+    items: [],
+  });
+  expect(root.querySelector('h2')?.textContent).toBe('No results');
+  state.items = ['found'];
+  await state.updateComplete;
+  expect(root.querySelector('section')).toBeNull();
+});
+
+test('EMPT-A04-F05 reads only the selected audience entry', async () => {
+  const { root, state } = await mount({
+    audience: 'admin',
+    audiencePresets: { admin: { title: 'Admin view' } },
+    type: 'first-use',
+  });
+  expect(root.querySelector('h2')?.textContent).toBe('Admin view');
+  state.audience = 'constructor';
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('Welcome');
+});
+
+test('EMPT-A04-F06 switches context without carrying stale text', async () => {
+  const { root, state } = await mount({
+    type: 'first-use',
+    context: 'archive',
+  });
+  state.registerPreset('archive', { title: 'Nothing archived' });
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('Nothing archived');
+  state.context = 'unknown';
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('Welcome');
+});
+
+test('EMPT-A04-F07 allows scoped preset replacement and explicit override', async () => {
+  const { root, state } = await mount({ context: 'workspace' });
+  state.registerPreset('workspace', { title: 'Workspace' });
+  state.registerPreset('workspace', { title: 'New workspace' });
+  state.registerPreset('', { title: 'Invalid' });
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('New workspace');
+  state.title = 'Override';
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('Override');
+});
+
+test('EMPT-A04-F08 exposes default copy and independent heading and body slots', async () => {
+  const { root, state } = await mount({
+    title: 'Fallback',
+    description: 'Default body',
+  });
+  const title = document.createElement('h2');
+  title.slot = 'title';
+  title.textContent = 'Custom heading';
+  state.append(title);
+  expect(
+    root.querySelector<HTMLSlotElement>('slot[name=title]')?.assignedElements(),
+  ).toEqual([title]);
+  expect(
+    root.querySelector<HTMLSlotElement>('slot[name=body]')?.assignedElements(),
+  ).toEqual([]);
+  expect(root.querySelector('[part=description]')?.textContent).toBe(
+    'Default body',
+  );
+});
+
+test('EMPT-A04-F09 resets the active persistence key without affecting another tip', async () => {
+  const a = await mount({ persistKey: 'one', dismissible: true });
+  const b = await mount({ persistKey: 'two', dismissible: true });
+  a.root.querySelector('button')?.click();
+  b.root.querySelector('button')?.click();
+  await a.state.updateComplete;
+  await b.state.updateComplete;
+  a.state.resetDismissal();
+  await a.state.updateComplete;
+  expect(a.root.querySelector('section')).not.toBeNull();
+  expect(b.root.querySelector('section')).toBeNull();
+  b.state.resetDismissal();
+});
+
+test('EMPT-A04-F10 exposes the print choice and normalizes invalid values', async () => {
+  const { state, root } = await mount({
+    printMode: 'message',
+    title: 'Printed title',
+  });
+  expect(state.getAttribute('print-mode')).toBe('message');
+  expect(root.querySelector('h2')?.textContent).toBe('Printed title');
+  state.setAttribute('print-mode', 'invalid');
+  await state.updateComplete;
+  expect(state.hasAttribute('print-mode')).toBe(false);
+});
+
+test('EMPT-A04-F11 emits visibility changes after rendering', async () => {
+  const { state, root } = await mount({ title: 'Visibility' });
+  const hide = vi.fn(() => expect(root.querySelector('section')).toBeNull());
+  const show = vi.fn(() =>
+    expect(root.querySelector('section')).not.toBeNull(),
+  );
+  state.addEventListener('war-hide', hide);
+  state.addEventListener('war-show', show);
+  state.hide();
+  state.hide();
+  await state.updateComplete;
+  state.show();
+  await state.updateComplete;
+  expect(hide).toHaveBeenCalledTimes(1);
+  expect(show).toHaveBeenCalledTimes(1);
+});
+
+test('EMPT-A04-F12 emits plain interaction data after the full action', async () => {
+  const { root, state } = await mount({
+    type: 'first-use',
+    actionContext: { private: true },
+  });
+  const order: string[] = [];
+  state.addEventListener('war-action', () => order.push('action'));
+  state.addEventListener('war-interaction', (event) => {
+    order.push('interaction');
+    expect(event).toBeInstanceOf(CustomEvent);
+    expect((event as CustomEvent<unknown>).detail).toEqual({
+      action: 'create',
+      source: 'user',
+    });
+  });
+  root.querySelector('button')?.click();
+  expect(order).toEqual(['action', 'interaction']);
 });
