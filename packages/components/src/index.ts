@@ -84,6 +84,17 @@ export {
 } from './components/chip/war-chip.js';
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
 export {
+  WarBadge,
+  WAR_BADGE_ICONS,
+  type WarBadgeChangeDetail,
+  type WarBadgeFormat,
+  type WarBadgeIcon,
+  type WarBadgeSize,
+  type WarBadgeSubscribable,
+  type WarBadgeTrend,
+  type WarBadgeValue,
+} from './components/badge/war-badge.js';
+export {
   WarDivider,
   parseLength,
   parseThickness,
