@@ -2038,3 +2038,17 @@ effective change with `{ previous, next }`, through `onThemeChange` and as a
 DOM event on the host. `gridThemePaletteCss()` defines the token values per
 `[data-war-theme]` scope, and both palettes meet WCAG AA contrast (a unit test
 checks the pairs). Skip theme transitions under `prefers-reduced-motion`.
+## Locale-aware number formatting (GRID-A24-F05)
+
+`createNumberFormatting({ columns, locale, nullAs, nanText, infinityText })`
+formats numeric cells with `Intl.NumberFormat`. Each column may set `locale`
+(overriding the grid `locale`, default `en-US`) and `numberFormat`
+(`Intl.NumberFormatOptions`: grouping, fraction digits, percent, compact,
+scientific, engineering, unit). Formatters are cached per locale and option
+set. Formatting is display only: `compare` and `sort` use raw values, with
+null, NaN and non-numeric values last. `getDisplay(columnId, value)` returns
+`text`, `label` and `description`. Null shows `nullAs`, NaN and ±Infinity
+show configurable tokens. BigInt and integer strings beyond the safe range
+are formatted exactly, and -0 keeps the Intl output. `renderCell` aligns to
+the end side, writes `textContent`, sets `aria-label` to the formatted text
+and, for compact notation, `aria-description` to the full value.

@@ -804,3 +804,10 @@ export {
   type ThemeSwitch,
   type ThemeSwitchOptions,
 } from './grid/theme-switch.js';
+export {
+  createNumberFormatting,
+  type NumberDisplay,
+  type NumberFormatColumn,
+  type NumberFormatting,
+  type NumberFormattingOptions,
+} from './grid/number-format.js';
