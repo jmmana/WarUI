@@ -30,6 +30,13 @@ export default defineConfig({
   test: {
     projects: [
       {
+        resolve: {
+          alias: {
+            '@warlockcode/warui': fileURLToPath(
+              new URL('./packages/components/src/index.ts', import.meta.url),
+            ),
+          },
+        },
         test: {
           name: 'docs',
           environment: 'happy-dom',
