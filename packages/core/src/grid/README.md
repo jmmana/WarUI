@@ -2133,3 +2133,22 @@ offset stay put. Renderers should recompute the virtual spacer height from the
 new row height, then apply the anchored offset. Rows with custom heights keep
 their own height and auto-height rows re-measure. Focus is keyed by cell, so a
 density change never moves it.
+
+## Locale-aware number parsing (GRID-A24-F07)
+
+`parseNumber(text, locale, { type, currency, strict, messages })` reads user
+input with the decimal and group separators from
+`Intl.NumberFormat.formatToParts`. It returns `{ ok: true, value }` or
+`{ ok: false, code, message }`. Native digits (Arabic-Indic, Devanagari and
+others), the Unicode minus, a leading plus and space-like group separators
+(including NBSP and narrow NBSP) are accepted. `currency` and `percent` types
+strip their symbols (percent input returns a ratio); a `number` column rejects
+them with `unexpected-symbol`.
+
+Ambiguous input is rejected, never guessed: `1.23` under de-DE (bad group
+width) or `1.234` under fr-FR. Lenient mode accepts a single foreign separator
+as decimal when it is not ambiguous. `strict` rejects any separator from
+another locale (`mixed-separators`). `createNumberValueParser` builds a
+`column.valueParser` (`strictParsing` is an alias of `strict`), and
+`numberParseAria(result, errorId)` returns the `aria-invalid` and
+`aria-describedby` values for an editor.
