@@ -33,6 +33,20 @@ const rtlScripts = new Set([
   'Mand',
 ]);
 
+const strongRtl = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
+
+/**
+ * Detects the direction of a text from its first strong letter, as
+ * `dir="auto"` does. Returns undefined when the text has no letters.
+ */
+export function detectDirection(text: string): 'ltr' | 'rtl' | undefined {
+  for (const char of text) {
+    if (strongRtl.test(char) && /\p{L}/u.test(char)) return 'rtl';
+    if (/\p{L}/u.test(char)) return 'ltr';
+  }
+  return undefined;
+}
+
 /** Resolves an explicit direction or derives it from the locale script. */
 export function resolveDirection(
   locale: string,
