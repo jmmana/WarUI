@@ -617,6 +617,15 @@ export {
 } from './grid/formatters.js';
 export { escapeHtml } from './grid/safe-render.js';
 export {
+  applyGridTheme,
+  getComputedTokens,
+  gridFallbackCss,
+  gridThemeCss,
+  gridTokens,
+  type GridTheme,
+  type GridThemeOptions,
+} from './grid/theme-tokens.js';
+export {
   createFillHandle,
   type FillAxis,
   type FillChange,

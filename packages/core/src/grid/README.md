@@ -1920,6 +1920,29 @@ inside the detail. Renderers draw the detail as one cell spanning every column,
 pinned regions included, so horizontal scrolling keeps it aligned. Toggle
 buttons use `getToggleAria` for `aria-expanded` and `aria-controls`.
 
+## Default theme from shared tokens (GRID-A25-F01)
+
+`applyGridTheme(host, { theme?, fallbackTokens? })` marks a host with
+`data-war-grid` and installs the grid stylesheet (through `createGridCspStyles`,
+so strict CSP setups work). It returns a function that removes everything.
+Without `theme` the grid inherits the surrounding WarUI theme and renders in the
+default light theme. `theme` sets `data-war-theme` on the host.
+
+Every visual value is a `--war-grid-*` token whose default is a `var(--war-*)`
+reference (`gridTokens`), for example `--war-grid-focus-ring` is
+`var(--war-color-focus-ring)`, the same focus token as WarUI buttons. The
+stylesheet from `gridThemeCss()` contains no color literals (a unit test checks
+this). `fallbackTokens: true` adds `gridFallbackCss()`, light values of the
+global tokens at zero specificity, for pages without the theme stylesheet. It
+is the only place with literals, and any real token definition wins over it.
+Include the token stylesheet before the first paint to avoid a flash of
+unstyled content. Custom properties of an unrelated page do not collide because
+every name starts with `--war-`.
+
+`getComputedTokens(host)` returns a map of each grid token name to its resolved
+value (an empty string when unset). Focus uses a 2px outline with the focus-ring
+color.
+
 ## Client-side pagination (GRID-A19-F01)
 
 `createPagination(api, { pagination, paginationPageSize, paginationPosition,
