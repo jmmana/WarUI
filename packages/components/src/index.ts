@@ -67,3 +67,16 @@ export {
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
+export {
+  WarDivider,
+  parseLength,
+  parseThickness,
+  type WarDividerAlign,
+  type WarDividerCap,
+  type WarDividerGradient,
+  type WarDividerInset,
+  type WarDividerLineStyle,
+  type WarDividerOrientation,
+  type WarDividerPattern,
+  type WarDividerSpacing,
+} from './components/divider/war-divider.js';
