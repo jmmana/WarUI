@@ -808,6 +808,14 @@ export {
   type ThemeSwitchOptions,
 } from './grid/theme-switch.js';
 export {
+  createRowHeights,
+  rowDensityHeights,
+  type RowDensity,
+  type RowHeightChange,
+  type RowHeights,
+  type RowHeightsOptions,
+} from './grid/row-heights.js';
+export {
   createNumberFormatting,
   type NumberDisplay,
   type NumberFormatColumn,

@@ -2051,6 +2051,7 @@ effective change with `{ previous, next }`, through `onThemeChange` and as a
 DOM event on the host. `gridThemePaletteCss()` defines the token values per
 `[data-war-theme]` scope, and both palettes meet WCAG AA contrast (a unit test
 checks the pairs). Skip theme transitions under `prefers-reduced-motion`.
+
 ## Locale-aware number formatting (GRID-A24-F05)
 
 `createNumberFormatting({ columns, locale, nullAs, nanText, infinityText })`
@@ -2065,3 +2066,21 @@ show configurable tokens. BigInt and integer strings beyond the safe range
 are formatted exactly, and -0 keeps the Intl output. `renderCell` aligns to
 the end side, writes `textContent`, sets `aria-label` to the formatted text
 and, for compact notation, `aria-description` to the full value.
+
+## Fixed and per-row row heights (GRID-A19-F08)
+
+`createRowHeights({ rows, rowHeight, getRowHeight, density, headerHeight,
+viewportHeight, onRowHeightChange })` resolves one height per row. Resolution
+order: a valid `getRowHeight(row, index)` result, then `rowHeight`, then the
+`density` preset (`compact` 28, `standard` 36, `comfortable` 44 pixels, in
+`rowDensityHeights`). The callback may return `undefined` to use the fallback.
+NaN, zero, negative values and a throwing callback fall back to the base height
+and call `onWarning` (default `console.warn`).
+
+`getRowHeight(i)`, `getRowOffset(i)` and `getTotalHeight()` feed virtualization;
+the total is the sum of all heights. `getRowIndexAtOffset` and
+`getVisibleRange(overscan)` locate rows, including rows taller than the viewport.
+`setDensity`, `setRowHeight`, `setGetRowHeight` and `refresh` re-resolve every
+height, keep the scroll anchor row (and the fraction inside it) and fire
+`onRowHeightChange({ index, previous, next })` for rows that changed. Comfortable
+density gives a 44px target. Height changes never move keyboard focus.
