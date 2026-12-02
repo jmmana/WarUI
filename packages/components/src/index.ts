@@ -114,6 +114,16 @@ export {
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
 export {
+  WarBackToTop,
+  type WarBackToTopFooterBehavior,
+  type WarBackToTopReason,
+  type WarBackToTopScrollBehavior,
+  type WarBackToTopScrollDetail,
+  type WarBackToTopTransition,
+  type WarBackToTopViewportMode,
+  type WarBackToTopVisibilityDetail,
+} from './components/back-to-top/war-back-to-top.js';
+export {
   WarBadge,
   contrastRatio,
   isValidColor,

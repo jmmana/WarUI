@@ -5,6 +5,7 @@ export const spanish = {
   copy: 'Copiar',
   copied: 'Copiado',
   copyFailed: 'Error al copiar',
+  backToTop: 'Volver arriba',
   loading: 'Cargando',
   remove: 'Quitar',
   more: '+{n} más',
