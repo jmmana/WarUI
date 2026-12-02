@@ -62,6 +62,11 @@ export type WarButtonType = WarButton['type'];
  * @cssprop --war-button-background - Custom background.
  * @cssprop --war-button-foreground - Custom foreground.
  * @cssprop --war-button-border - Custom border color.
+ * @cssprop --war-button-radius - Corner radius of the control (set by WarButtonGroup to join buttons).
+ * @cssprop --war-button-label-min-size - Minimum inline size of the label.
+ * @cssprop --war-button-label-overflow - Overflow of the label (for example `hidden` to truncate).
+ * @cssprop --war-button-label-text-overflow - Text overflow of the label (for example `ellipsis`).
+ * @cssprop --war-button-label-white-space - White space of the label (for example `nowrap`).
  */
 export class WarButton extends WarElement {
   static readonly formAssociated = true;
@@ -118,7 +123,7 @@ export class WarButton extends WarElement {
         padding-inline: var(--war-control-padding-inline);
         border: var(--war-border-width) solid
           var(--war-button-border, var(--war-button-stroke));
-        border-radius: var(--war-radius-md);
+        border-radius: var(--war-button-radius, var(--war-radius-md));
         background: var(--war-button-background, var(--war-button-fill));
         color: var(--war-button-foreground, var(--war-button-text));
         font: inherit;
@@ -129,6 +134,12 @@ export class WarButton extends WarElement {
       [part='start'],
       [part='end'] {
         display: contents;
+      }
+      [part='label'] {
+        min-inline-size: var(--war-button-label-min-size, auto);
+        overflow: var(--war-button-label-overflow, visible);
+        text-overflow: var(--war-button-label-text-overflow, clip);
+        white-space: var(--war-button-label-white-space, inherit);
       }
       :host([icon-only]) [part='base'] {
         min-inline-size: var(--war-control-block-size);
