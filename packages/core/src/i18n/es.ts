@@ -30,6 +30,7 @@ export const spanish = {
   collapseAltTooltip: 'Lleva el foco al disparador para ver los detalles',
   copyFailed: 'Error al copiar',
   backToTop: 'Volver arriba',
+  moreActions: 'Más acciones',
   backToBottom: 'Ir al final',
   loading: 'Cargando',
   remove: 'Quitar',

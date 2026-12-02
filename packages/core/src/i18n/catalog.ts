@@ -41,6 +41,7 @@ export const english = {
   collapseAltTooltip: 'Move focus to the trigger to see the details',
   copyFailed: 'Copy failed',
   backToTop: 'Back to top',
+  moreActions: 'More actions',
   backToBottom: 'Back to bottom',
   loading: 'Loading',
   remove: 'Remove',
