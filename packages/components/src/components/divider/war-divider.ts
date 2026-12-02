@@ -3,6 +3,7 @@ import { nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { syncDecorative } from '../../base/decorative.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { clamp, enumOr } from '../../base/variants.js';
 
@@ -15,6 +16,10 @@ const SPACINGS = ['none', 'xs', 'sm', 'md', 'lg', 'xl'] as const;
 const THICKNESS_TOKENS = { thin: 1, medium: 2, thick: 4 } as const;
 const MAX_THICKNESS = 64;
 
+export interface WarDividerItem {
+  label?: string;
+  tone?: string;
+}
 export type WarDividerLabelPosition = 'start' | 'center' | 'end';
 export type WarDividerLabelOrientation = 'upright' | 'rotated';
 export type WarDividerOffset = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -24,7 +29,7 @@ export type WarDividerGradient = 'none' | 'fade' | 'fade-start' | 'fade-end';
 export type WarDividerInset = (typeof INSETS)[number];
 export type WarDividerSpacing = (typeof SPACINGS)[number];
 export type WarDividerCap = 'butt' | 'round';
-export type WarDividerPattern = 'none' | 'wavy' | 'zigzag';
+export type WarDividerPattern = 'none' | 'wavy' | 'zigzag' | 'unread';
 export type WarDividerAlign = 'start' | 'center' | 'end';
 
 /** Parses `thin | medium | thick` or a non-negative number with optional `px`; returns CSS or undefined. */
@@ -62,7 +67,7 @@ export function parseLength(value: unknown): string | undefined {
  * @attr {WarDividerInset} inset - `none | start | both`; indents the line from the inline start or both sides.
  * @attr {WarDividerSpacing} spacing - Space around the line: `none | xs | sm | md | lg | xl`.
  * @attr {WarDividerCap} cap - `butt | round`.
- * @attr {WarDividerPattern} pattern - `none | wavy | zigzag`.
+ * @attr {WarDividerPattern} pattern - `none | wavy | zigzag | unread`; `unread` styles a new-messages marker with the danger tone.
  * @attr {boolean} hairline - One device pixel, crisp at any density.
  * @attr {boolean} draw-in - Draws the line in when it enters the viewport; instant under reduced motion.
  * @attr {string} label - Text label shown on the line; truncates with an ellipsis.
@@ -81,6 +86,12 @@ export function parseLength(value: unknown): string | undefined {
  * @attr {string} density - `compact | normal | comfortable`; scopes the density (mirrors `data-war-density`). Invalid values inherit.
  * @attr {string} size - `sm | md | lg`; scales the label text. Invalid values fall back to `md`.
  * @attr {string} data-state - Reflected state: space separated `empty | labelled | collapsed | expanded`; also exposed as `:state()`.
+ * @attr {boolean} decorative - Hides the line from assistive tools (`role=none`, `aria-hidden`). Default false: a labelled or plain divider is exposed as a separator.
+ * @attr {string} print-mode - `auto | hide | black`; `hide` omits the line in print, `black` prints it in black.
+ * @attr {string} surface - `auto | strong`; `strong` uses the stronger border token for busy surfaces.
+ * @attr {boolean} hide-when-empty - Hides the divider when the previous or next sibling is missing or empty.
+ * @attr {boolean} loading - Shows a skeleton line and sets `aria-busy`.
+ * @fires {CustomEvent<{type:string}>} war-divider-interaction - Plain, telemetry-free report of each toggle or action, after the specific event.
  * @slot tooltip - Text used as the label tooltip.
  * @slot - Rich label content.
  * @slot icon - Icon beside the label.
@@ -117,12 +128,22 @@ export class WarDivider extends WarElement {
     inset: { reflect: true },
     spacing: { reflect: true },
     cap: { reflect: true },
-    pattern: { reflect: true },
     hairline: { type: Boolean, reflect: true },
     drawIn: { type: Boolean, attribute: 'draw-in', reflect: true },
     label: { reflect: true },
     labelPosition: { attribute: 'label-position', reflect: true },
     labelOffset: { attribute: 'label-offset', reflect: true },
+    decorative: { type: Boolean, reflect: true },
+    printMode: { attribute: 'print-mode', reflect: true },
+    surface: { reflect: true },
+    hideWhenEmpty: {
+      type: Boolean,
+      attribute: 'hide-when-empty',
+      reflect: true,
+    },
+    pattern: { reflect: true },
+    loading: { type: Boolean, reflect: true },
+    items: { attribute: false },
     theme: { reflect: true },
     density: { reflect: true },
     size: { reflect: true },
@@ -349,6 +370,46 @@ export class WarDivider extends WarElement {
       :host([size='lg']) [part='label'] {
         --war-divider-label-font-size: var(--war-font-size-md);
       }
+      :host([data-empty-neighbour]) {
+        display: none;
+      }
+      :host([surface='strong']) {
+        --war-divider-line: var(--war-divider-color, var(--war-color-border));
+      }
+      :host([pattern='unread']) {
+        --war-divider-line: var(--war-divider-color, var(--war-color-danger));
+        --war-divider-label-color: var(--war-color-danger);
+      }
+      :host([loading]) [part='line'] {
+        opacity: 0.4;
+        animation: war-divider-pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes war-divider-pulse {
+        50% {
+          opacity: 0.15;
+        }
+      }
+      [part='item'] {
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-sm);
+      }
+      [part='item'] + [part='item'] {
+        margin-block-start: var(--war-space-sm);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([loading]) [part='line'] {
+          animation: none;
+        }
+      }
+      @media print {
+        :host([print-mode='hide']) {
+          display: none;
+        }
+        :host([print-mode='black']) {
+          --war-divider-line: CanvasText;
+        }
+      }
       @media (forced-colors: active) {
         [part='label'] {
           color: CanvasText;
@@ -434,7 +495,14 @@ export class WarDivider extends WarElement {
   declare label: string | undefined;
   declare labelPosition: string;
   declare labelOffset: string | undefined;
+  declare decorative: boolean;
+  declare printMode: string | undefined;
+  declare surface: string | undefined;
+  declare hideWhenEmpty: boolean;
+  declare loading: boolean;
+  declare items: readonly (string | WarDividerItem)[] | undefined;
   declare theme: string | undefined;
+  private siblingObserver: MutationObserver | undefined;
   declare density: string | undefined;
   declare size: string | undefined;
   declare labelBackground: boolean;
@@ -471,6 +539,9 @@ export class WarDivider extends WarElement {
     this.labelOrientation = 'upright';
     this.collapsible = false;
     this.expanded = true;
+    this.decorative = false;
+    this.hideWhenEmpty = false;
+    this.loading = false;
     this.hasSlotted = false;
     this.tooltip = '';
     this.drawn = false;
@@ -479,7 +550,6 @@ export class WarDivider extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (!this.hasAttribute('role')) this.setAttribute('role', 'separator');
     try {
       this.internals ??= this.attachInternals();
     } catch {
@@ -487,6 +557,7 @@ export class WarDivider extends WarElement {
     }
     this.pixelRatio = this.ownerDocument.defaultView?.devicePixelRatio || 1;
     this.disposables.add(() => this.stopObserving());
+    this.disposables.add(() => this.siblingObserver?.disconnect());
   }
 
   override disconnectedCallback(): void {
@@ -556,6 +627,63 @@ export class WarDivider extends WarElement {
     else this.removeAttribute(name);
   }
 
+  private syncSemantics(): void {
+    syncDecorative(this, this.decorative, {
+      role: 'separator',
+      label: this.label,
+    });
+    if (!this.decorative)
+      this.setAttribute('aria-orientation', this.resolvedOrientation);
+    else this.removeAttribute('aria-orientation');
+    if (this.loading) this.setAttribute('aria-busy', 'true');
+    else this.removeAttribute('aria-busy');
+  }
+
+  private neighbourEmpty(node: Element | null): boolean {
+    return (
+      !node ||
+      ((node.textContent ?? '').trim() === '' && node.children.length === 0)
+    );
+  }
+
+  private evaluateEmpty = (): void => {
+    const hide =
+      this.hideWhenEmpty &&
+      (this.neighbourEmpty(this.previousElementSibling) ||
+        this.neighbourEmpty(this.nextElementSibling));
+    this.toggleAttribute('data-empty-neighbour', hide);
+  };
+
+  private syncEmptyRule(): void {
+    this.siblingObserver?.disconnect();
+    this.siblingObserver = undefined;
+    const parent = this.parentElement;
+    if (
+      this.hideWhenEmpty &&
+      parent &&
+      typeof MutationObserver !== 'undefined'
+    ) {
+      this.siblingObserver = new MutationObserver(this.evaluateEmpty);
+      this.siblingObserver.observe(parent, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+    this.evaluateEmpty();
+  }
+
+  /** Toggles the collapsible state, or sets it when `force` is given. Returns the new state. */
+  toggle(force?: boolean): boolean {
+    if (!this.collapsible) return this.expanded;
+    const next = typeof force === 'boolean' ? force : !this.expanded;
+    if (next === this.expanded) return next;
+    this.expanded = next;
+    this.emit('divider-toggle', { expanded: next });
+    this.emit('divider-interaction', { type: 'toggle', expanded: next });
+    return next;
+  }
+
   private syncState(): void {
     const states = [this.labelled ? 'labelled' : 'empty'];
     if (this.collapsible) states.push(this.expanded ? 'expanded' : 'collapsed');
@@ -591,26 +719,22 @@ export class WarDivider extends WarElement {
     );
   };
 
-  private toggle = (): void => {
-    this.expanded = !this.expanded;
-    this.emit('divider-toggle', { expanded: this.expanded });
+  private onToggle = (): void => {
+    this.toggle();
   };
 
   private activate = (): void => {
     this.emit('divider-action', {});
+    this.emit('divider-interaction', { type: 'action' });
   };
-
-  protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('orientation')) {
-      this.setAttribute('aria-orientation', this.resolvedOrientation);
-    }
-  }
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-labelled', this.labelled);
     this.syncScope('data-war-theme', this.theme, THEMES);
     this.syncScope('data-war-density', this.density, DENSITIES);
     this.syncState();
+    this.syncSemantics();
+    this.syncEmptyRule();
     if (changed.has('count') && this.count !== undefined && this.hasUpdated)
       this.live.announce(this.labelText);
     if (changed.has('drawIn')) {
@@ -689,6 +813,19 @@ export class WarDivider extends WarElement {
       part="line"
       style=${styleMap(this.lineStyles)}
     ></div>`;
+    const items = this.items;
+    if (items && items.length > 0) {
+      return html`${items.map((item) => {
+        const entry = typeof item === 'string' ? { label: item } : item;
+        return html`<div part="item">
+          ${line}${
+            entry.label
+              ? html`<span part="label">${entry.label}</span>${line}`
+              : nothing
+          }
+        </div>`;
+      })}`;
+    }
     if (!this.labelled) return line;
     const text = this.labelText;
     const level = enumOr(
@@ -720,7 +857,7 @@ export class WarDivider extends WarElement {
           class="toggle"
           type="button"
           aria-expanded=${String(this.expanded)}
-          @click=${this.toggle}
+          @click=${this.onToggle}
         >
           <span class="chevron" aria-hidden="true">▾</span>${inner}
         </button>`

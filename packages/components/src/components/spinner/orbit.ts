@@ -6,6 +6,8 @@ export const orbitStyles = css`
     position: relative;
     inline-size: var(--war-spinner-size);
     block-size: var(--war-spinner-size);
+    aspect-ratio: 1;
+    flex: none;
     --war-spinner-satellite: calc(var(--war-spinner-size) / 8);
   }
   .orbits .orbit {
@@ -44,7 +46,7 @@ export const orbitStyles = css`
 /** Two or three concentric orbits, each with its own signed speed (turns per second). */
 export function renderOrbit(ctx: SpinnerContext) {
   const step = 36 / ctx.orbits;
-  return html`<div part="orbit" class="orbits" aria-hidden="true">
+  return html`<div part="orbit indicator" class="orbits" aria-hidden="true">
     ${Array.from({ length: ctx.orbits }, (_, index) => {
       const speed = ctx.orbitSpeeds[index] ?? 0;
       const classes = [

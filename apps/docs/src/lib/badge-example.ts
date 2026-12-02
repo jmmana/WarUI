@@ -1,4 +1,5 @@
 import { check, choice, defineElementExample } from './element-example.js';
+import type { Control } from './examples.js';
 
 const { source, example, create } = defineElementExample({
   tag: 'war-badge',
@@ -24,6 +25,49 @@ export function row(doc: Document, ...children: HTMLElement[]): HTMLElement {
   box.style.alignItems = 'center';
   box.style.gap = 'var(--war-space-sm)';
   box.style.maxInlineSize = '20rem';
+  box.append(...children);
+  return box;
+}
+
+/** A polite, labelled readout line (computed name, key log, tracker ...). */
+export function readout(doc: Document, text = ''): HTMLElement {
+  const output = doc.createElement('output');
+  output.style.display = 'block';
+  output.style.marginBlockStart = 'var(--war-space-sm)';
+  output.style.fontSize = 'var(--war-font-size-sm)';
+  output.style.fontFamily = 'var(--war-font-family-mono, monospace)';
+  output.style.whiteSpace = 'pre-wrap';
+  output.textContent = text;
+  return output;
+}
+
+/** Number control (rendered as an input with min and max). */
+export function number(
+  name: string,
+  label: string,
+  defaultValue: number,
+  min: number,
+  max: number,
+): Control {
+  return { name, label, type: 'number', default: defaultValue, min, max };
+}
+
+/** A positioned square or circular host (token-styled) that a badge can be anchored to. */
+export function anchor(
+  doc: Document,
+  shape: 'square' | 'circle',
+  ...children: HTMLElement[]
+): HTMLElement {
+  const box = doc.createElement('div');
+  box.style.position = 'relative';
+  box.style.display = 'inline-block';
+  box.style.inlineSize = '3rem';
+  box.style.blockSize = '3rem';
+  box.style.margin = 'var(--war-space-md)';
+  box.style.background = 'var(--war-color-surface-variant, var(--war-color-border))';
+  box.style.border = 'var(--war-border-width) solid var(--war-color-border)';
+  box.style.borderRadius =
+    shape === 'circle' ? 'var(--war-radius-full)' : 'var(--war-radius-md)';
   box.append(...children);
   return box;
 }

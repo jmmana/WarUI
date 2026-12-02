@@ -62,7 +62,7 @@ export const barsStyles = css`
 export function renderBars(ctx: SpinnerContext) {
   const count = ctx.barCount;
   return html`<div
-    part="bars"
+    part="bars indicator"
     class=${`bars ${ctx.barLayout}`}
     style=${`--war-spinner-count: ${count}; --war-spinner-bar-width: ${ctx.barWidth}`}
     aria-hidden="true"
