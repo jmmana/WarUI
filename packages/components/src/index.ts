@@ -78,10 +78,15 @@ export {
 export {
   WarChip,
   safeUrl,
+  type WarChipShape,
   type WarChipSize,
   type WarChipStatus,
   type WarChipVariant,
 } from './components/chip/war-chip.js';
+export {
+  WarChipGroup,
+  type WarChipGroupSelectionMode,
+} from './components/chip/war-chip-group.js';
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
 export {
   WarDivider,
