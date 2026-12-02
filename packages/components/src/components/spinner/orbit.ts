@@ -6,6 +6,8 @@ export const orbitStyles = css`
     position: relative;
     inline-size: var(--war-spinner-size);
     block-size: var(--war-spinner-size);
+    aspect-ratio: 1;
+    flex: none;
     --war-spinner-satellite: calc(var(--war-spinner-size) / 8);
   }
   .orbits .orbit {

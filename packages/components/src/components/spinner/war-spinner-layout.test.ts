@@ -237,7 +237,7 @@ test('F07 easing offers linear and steps and reduced motion overrides it', async
   spinner.easing = 'wobble';
   await spinner.updateComplete;
   expect(one(spinner, '.stage').hasAttribute('data-easing')).toBe(false);
-  expect(styleText()).toMatch(/prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ animation: none !important/);
+  expect(styleText()).toMatch(/prefers-reduced-motion: reduce\) \{ :host\(:not\(\[data-keep-motion\]\)\) \*, :host\(:not\(\[data-keep-motion\]\)\) \*::before, :host\(:not\(\[data-keep-motion\]\)\) \*::after \{ animation: none !important/);
 });
 
 // F09 label
