@@ -5,6 +5,10 @@ export const spanish = {
   copy: 'Copiar',
   copied: 'Copiado',
   copyFailed: 'Error al copiar',
+  copyDenied: 'Se denegó el permiso para usar el portapapeles',
+  copyUnsupported: 'Copiar no es compatible aquí',
+  copyEmpty: 'Nada que copiar',
+  copyManual: 'Selecciona el texto y cópialo',
   loading: 'Cargando',
   empty: 'Sin resultados',
   selected: {

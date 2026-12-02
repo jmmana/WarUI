@@ -17,6 +17,10 @@ export const english = {
   copy: 'Copy',
   copied: 'Copied',
   copyFailed: 'Copy failed',
+  copyDenied: 'Permission to use the clipboard was denied',
+  copyUnsupported: 'Copying is not supported here',
+  copyEmpty: 'Nothing to copy',
+  copyManual: 'Select the text and copy it',
   loading: 'Loading',
   empty: 'No results',
   selected: {
