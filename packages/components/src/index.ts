@@ -113,6 +113,20 @@ export {
   type WarBadgeVariant,
 } from './components/badge/war-badge.js';
 export {
+  WarAvatar,
+  initialsOf,
+  type WarAvatarClickDetail,
+  type WarAvatarSelectDetail,
+  type WarAvatarShape,
+  type WarAvatarSize,
+} from './components/avatar/war-avatar.js';
+export {
+  WarAvatarGroup,
+  type WarAvatarGroupLayout,
+  type WarAvatarGroupSelectionMode,
+  type WarAvatarGroupSpacing,
+} from './components/avatar/war-avatar-group.js';
+export {
   WarChip,
   safeUrl,
   type WarChipShape,
