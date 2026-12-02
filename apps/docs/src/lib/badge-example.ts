@@ -29,6 +29,38 @@ export function row(doc: Document, ...children: HTMLElement[]): HTMLElement {
   return box;
 }
 
+/** A token-styled region; with `theme` it becomes a `data-war-theme` scope. */
+export function region(
+  doc: Document,
+  theme: string | undefined,
+  ...children: HTMLElement[]
+): HTMLElement {
+  const box = doc.createElement('div');
+  if (theme && theme !== 'auto') box.setAttribute('data-war-theme', theme);
+  box.style.display = 'flex';
+  box.style.flexWrap = 'wrap';
+  box.style.alignItems = 'center';
+  box.style.gap = 'var(--war-space-sm)';
+  box.style.padding = 'var(--war-space-md)';
+  box.style.background = 'var(--war-color-surface)';
+  box.style.color = 'var(--war-color-on-surface)';
+  box.style.border = 'var(--war-border-width) solid var(--war-color-border-subtle)';
+  box.style.borderRadius = 'var(--war-radius-md)';
+  box.append(...children);
+  return box;
+}
+
+/** A preformatted, wrapping text block (results, exported tokens). */
+export function preformatted(doc: Document, content: string): HTMLElement {
+  const pre = doc.createElement('pre');
+  pre.textContent = content;
+  pre.style.whiteSpace = 'pre-wrap';
+  pre.style.maxInlineSize = '36rem';
+  pre.style.fontSize = 'var(--war-font-size-xs)';
+  pre.style.margin = '0';
+  return pre;
+}
+
 /** A token-styled status line that shows what a demo's events reported. */
 export function output(doc: Document, text = 'No event yet'): HTMLOutputElement {
   const line = doc.createElement('output');
