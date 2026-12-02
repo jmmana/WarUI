@@ -500,6 +500,10 @@ export class WarChipGroup extends WarElement {
   connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('war-change', this.handleChipChange);
+    this.addEventListener('keydown', this.handleKeydown);
+    this.disposables.add(() =>
+      this.removeEventListener('keydown', this.handleKeydown),
+    );
     this.disposables.add(() =>
       this.removeEventListener('war-change', this.handleChipChange),
     );
@@ -630,6 +634,48 @@ export class WarChipGroup extends WarElement {
     if (this.value.length === 0) this.adoptPreset();
     this.syncChips();
     this.measure();
+  };
+
+  /**
+   * Arrow keys move focus between chips along the reading direction of the
+   * focused chip: in right-to-left text ArrowLeft goes to the next chip.
+   */
+  private readonly handleKeydown = (event: KeyboardEvent): void => {
+    const { key } = event;
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)
+    )
+      return;
+    const source = event.target;
+    if (
+      !(source instanceof HTMLElement) ||
+      source.localName !== 'war-chip' ||
+      source.parentElement !== this
+    )
+      return;
+    const chips = this.chips.filter(
+      (chip) =>
+        !chip.hasAttribute('data-war-overflow') && chip.focusableControl,
+    );
+    const index = chips.indexOf(source as WarChip);
+    if (index < 0) return;
+    let next: number;
+    if (key === 'Home') next = 0;
+    else if (key === 'End') next = chips.length - 1;
+    else {
+      const forward =
+        (key === 'ArrowRight') ===
+        ((source as WarChip).resolvedDirection === 'ltr');
+      next = index + (forward ? 1 : -1);
+    }
+    const target = chips[next];
+    if (!target || target === source) return;
+    event.preventDefault();
+    target.focusableControl?.focus();
   };
 
   private readonly handleChipChange = (event: Event): void => {
