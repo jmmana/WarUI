@@ -4,6 +4,7 @@ import {
   nothing,
   type CSSResultGroup,
   type PropertyValues,
+  unsafeCSS,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
@@ -17,20 +18,38 @@ import {
   type WarCopyToastPosition,
 } from './copy-feedback.js';
 import {
+  TOOLTIP_PLACEMENTS,
+  adaptFieldPadding,
+  flipPlacement,
+  oppositePlacement,
+  watchParentActivity,
+  type WarCopyTooltipPlacement,
+} from './copy-layout.js';
+import {
   WAR_APPEARANCES,
+  WAR_SHAPES,
   WAR_TONES,
   enumOr,
   toneStyles,
   type WarAppearance,
+  type WarShape,
   type WarSize,
   type WarTone,
 } from '../../base/variants.js';
 
 const FORMATS = ['text', 'html', 'tsv', 'csv', 'image'] as const;
-const COPY_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
+const COPY_SIZES = [
+  'xs',
+  'sm',
+  'md',
+  'lg',
+  'xl',
+] as const satisfies readonly WarSize[];
 const DEFAULT_MAX_LENGTH = 1_000_000;
 const DEFAULT_MAX_BYTES = 20 * 1024 * 1024;
 const DEFAULT_SUCCESS_DURATION = 2000;
+const VARIANTS = ['filled', 'outlined', 'ghost'] as const;
+const DEFAULT_TOOLTIP_DELAY = 500;
 const ANIMATIONS = ['none', 'pulse', 'draw'] as const;
 /** Properties that define what is copied: changing one re-arms the feedback. */
 const SOURCE_PROPERTIES = [
@@ -50,6 +69,8 @@ export type WarCopyFormat = (typeof FORMATS)[number];
 export type WarCopySize = (typeof COPY_SIZES)[number];
 /** Feedback state: read-only `state`, CSS `:state(success|error)` and `data-state`. */
 export type WarCopyState = 'idle' | 'success' | 'error';
+export type WarCopyVariant = (typeof VARIANTS)[number];
+export type { WarCopyTooltipPlacement };
 export type WarCopyAnimation = (typeof ANIMATIONS)[number];
 export type { WarCopyToastPosition };
 export type WarCopyErrorMessages = Partial<
@@ -325,6 +346,18 @@ function isPasswordField(element: Element): boolean {
 const passwordFields = (root: Element): Element[] =>
   [...root.querySelectorAll('input,[autocomplete]')].filter(isPasswordField);
 
+/** Ghost variant: transparent fill and border, text in the tone colour. */
+function ghostRules(): string {
+  const rule = (selector: string, tone: string): string =>
+    `${selector} { --war-copy-button-fill: transparent; --war-copy-button-text: var(--war-color-${tone}); --war-copy-button-stroke: transparent; }`;
+  return [
+    rule(":host([variant='ghost'])", 'primary'),
+    ...WAR_TONES.map((tone) =>
+      rule(`:host([variant='ghost'][tone='${tone}'])`, tone),
+    ),
+  ].join('\n');
+}
+
 /**
  * Button that copies text, element content, input values, HTML, tables,
  * links or images to the clipboard.
@@ -399,11 +432,22 @@ const passwordFields = (root: Element): Element[] =>
  * @attr {boolean} soft-disabled - Remain focusable but block activation.
  * @attr {WarTone} tone - Semantic colour role.
  * @attr {WarAppearance} appearance - Fill treatment.
- * @attr {WarCopySize} size - `sm | md | lg`.
+ * @attr {WarCopySize} size - `xs | sm | md | lg | xl` (default `md`).
+ * @attr {WarCopyVariant} variant - `filled | outlined | ghost`; takes precedence over `appearance` (use `appearance="soft"` for the soft fill).
+ * @attr {WarShape} shape - `circle | rounded | square | pill` (default `rounded`); `circle` is round only with `icon-only`.
+ * @attr {boolean} inline - Sits in running text: inherits the font size and aligns to the text baseline; no minimum touch target.
+ * @attr {boolean} adornment - Sits inside the end of a field (absolutely positioned in the nearest positioned ancestor). With `for` pointing at an input, that input's end padding grows to keep text clear of the button.
+ * @attr {boolean} overlay - Floats in the top end corner of its (positioned) parent, shown while the parent is hovered or has focus; always visible on touch devices.
+ * @attr {boolean} reveal-on-hover - Visible only while the parent is hovered or has focus (stays keyboard reachable; always visible on touch, hidden in print).
+ * @attr {WarCopyTooltipPlacement} tooltip-placement - `top | bottom | start | end` (default `bottom`); flips to the opposite side when it would leave the viewport.
+ * @attr {number} tooltip-delay - Milliseconds before the icon-only name tooltip shows on hover (default 500; focus shows it at once).
+ * @attr {string} hint - Small secondary text (such as a shortcut) after the label; described to assistive technology, not part of the name.
+ * @attr {boolean} no-icon - Hide the default copy icon (the `start` slot still works).
  * @slot - Label (default: localized "Copy").
  * @slot start - Leading content such as an icon.
  * @slot end - Trailing content.
  * @slot success - Icon shown during the success state (default: a check mark).
+ * @slot error - Icon shown during the error state (default: a cross).
  * @fires {CustomEvent<WarCopyDetail>} war-copy - Cancelable, before anything is written.
  * @fires {CustomEvent<WarCopySuccessDetail>} war-copy-success - After a successful write.
  * @fires {CustomEvent<WarCopyErrorDetail>} war-copy-error - When copying failed or was canceled.
@@ -417,12 +461,19 @@ const passwordFields = (root: Element): Element[] =>
  * @csspart spinner - Loading indicator.
  * @csspart count - Copy counter.
  * @csspart tooltip - Message next to the button.
+ * @csspart copy-icon - Default copy icon (replaced by the `start` slot).
+ * @csspart error-icon - Error icon.
+ * @csspart hint - Secondary text.
  * @csspart preview - Preview of the copied text.
  * @csspart reason - Why the button is blocked.
  * @csspart manual - Manual selection prompt (textarea).
  * @cssprop --war-copy-button-background - Custom background.
  * @cssprop --war-copy-button-foreground - Custom foreground.
  * @cssprop --war-copy-button-border - Custom border color.
+ * @cssprop --war-copy-button-radius - Corner radius (overrides the shape).
+ * @cssprop --war-copy-button-overlay-offset - Distance of `overlay` from the corner of the parent.
+ * @cssprop --war-copy-button-adornment-offset - Distance of `adornment` from the end of the field.
+ * @cssprop --war-copy-button-hint-max-size - Widest the hint grows before it is cut with an ellipsis (default 8ch).
  * @cssprop --war-copy-toast-background - Toast background (toasts live in the page, not in the shadow root).
  * @cssprop --war-copy-toast-foreground - Toast text color.
  * @cssprop --war-copy-toast-radius - Toast corner radius.
@@ -476,6 +527,23 @@ export class WarCopyButton extends WarElement {
     tone: { reflect: true },
     appearance: { reflect: true },
     size: { reflect: true },
+    variant: { reflect: true },
+    shape: { reflect: true },
+    inline: { type: Boolean, reflect: true },
+    adornment: { type: Boolean, reflect: true },
+    overlay: { type: Boolean, reflect: true },
+    revealOnHover: {
+      type: Boolean,
+      attribute: 'reveal-on-hover',
+      reflect: true,
+    },
+    tooltipPlacement: { attribute: 'tooltip-placement', reflect: true },
+    tooltipDelay: { type: Number, attribute: 'tooltip-delay' },
+    hint: { reflect: true },
+    noIcon: { type: Boolean, attribute: 'no-icon', reflect: true },
+    nameTip: { state: true },
+    parentActive: { state: true },
+    flipped: { state: true },
     successDuration: { type: Number, attribute: 'success-duration' },
     successMessage: { attribute: 'success-message', reflect: true },
     successAnnouncement: { attribute: 'success-announcement', reflect: true },
@@ -526,7 +594,7 @@ export class WarCopyButton extends WarElement {
         padding-inline: var(--war-control-padding-inline);
         border: var(--war-border-width) solid
           var(--war-copy-button-border, var(--war-copy-button-stroke));
-        border-radius: var(--war-radius-md);
+        border-radius: var(--war-copy-button-radius, var(--war-radius-md));
         background: var(
           --war-copy-button-background,
           var(--war-copy-button-fill)
@@ -544,6 +612,11 @@ export class WarCopyButton extends WarElement {
         min-inline-size: var(--war-control-block-size);
         padding-inline: var(--war-space-xs);
       }
+      :host([size='xs']) [part='base'] {
+        font-size: var(--war-font-size-xs, 0.75rem);
+        min-block-size: calc(var(--war-control-block-size) * 0.75);
+        padding-inline: var(--war-space-xs);
+      }
       :host([size='sm']) [part='base'] {
         font-size: var(--war-font-size-sm);
       }
@@ -553,7 +626,126 @@ export class WarCopyButton extends WarElement {
           var(--war-control-block-size) + var(--war-space-sm)
         );
       }
+      :host([size='xl']) [part='base'] {
+        font-size: var(--war-font-size-xl, 1.25rem);
+        min-block-size: calc(
+          var(--war-control-block-size) + var(--war-space-md, 1rem)
+        );
+      }
+      [part='label'] {
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+        text-align: center;
+      }
+      [part='hint'] {
+        flex: none;
+        box-sizing: border-box;
+        max-inline-size: var(--war-copy-button-hint-max-size, 8ch);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.8em;
+        font-weight: normal;
+        opacity: 0.8;
+      }
+      [part='copy-icon'],
+      [part='error-icon'] {
+        display: inline-flex;
+        flex: none;
+        inline-size: 1em;
+        block-size: 1em;
+      }
+      [part='copy-icon'] svg,
+      [part='error-icon'] svg {
+        inline-size: 100%;
+        block-size: 100%;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
       ${toneStyles('copy-button')}
+      ${unsafeCSS(ghostRules())}
+      :host([shape='circle']) [part='base'],
+      :host([shape='pill']) [part='base'] {
+        border-radius: var(--war-copy-button-radius, 9999px);
+      }
+      :host([shape='circle'][icon-only]) [part='base'] {
+        aspect-ratio: 1;
+        padding-inline: 0;
+      }
+      :host([shape='square']) [part='base'] {
+        border-radius: var(--war-copy-button-radius, 0);
+      }
+      @media (pointer: coarse) {
+        :host(:not([inline])) [part='base'] {
+          min-block-size: 44px;
+          min-inline-size: 44px;
+        }
+      }
+      :host([inline]) {
+        display: inline;
+        vertical-align: baseline;
+      }
+      :host([inline]) [part='base'],
+      :host([inline][size]) [part='base'] {
+        display: inline-flex;
+        vertical-align: baseline;
+        min-block-size: 0;
+        padding-inline: 0.25em;
+        font-size: inherit;
+        line-height: inherit;
+      }
+      :host([adornment]) {
+        position: absolute;
+        inset-inline-end: var(--war-copy-button-adornment-offset, 0.25rem);
+        inset-block-start: 50%;
+        translate: 0 -50%;
+      }
+      :host([overlay]) {
+        position: absolute;
+        inset-block-start: var(
+          --war-copy-button-overlay-offset,
+          var(--war-space-xs, 0.25rem)
+        );
+        inset-inline-end: var(
+          --war-copy-button-overlay-offset,
+          var(--war-space-xs, 0.25rem)
+        );
+      }
+      :host([overlay]),
+      :host([reveal-on-hover]) {
+        transition: opacity 0.15s;
+      }
+      :host([overlay]:not([data-revealed]):not(:focus-within)),
+      :host([reveal-on-hover]:not([data-revealed]):not(:focus-within)) {
+        opacity: 0;
+      }
+      @media (hover: none) {
+        :host([overlay]),
+        :host([reveal-on-hover]) {
+          opacity: 1 !important;
+        }
+      }
+      @media print {
+        :host([overlay]),
+        :host([reveal-on-hover]) {
+          display: none;
+        }
+      }
+      @media (forced-colors: active) {
+        [part='base'] {
+          border-color: ButtonText;
+        }
+        [part='base']:focus-visible {
+          outline: 2px solid Highlight;
+        }
+        [part='base'][aria-disabled='true'] {
+          border-color: GrayText;
+          color: GrayText;
+        }
+      }
       [part='base'][aria-disabled='true'] {
         background-color: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
@@ -634,10 +826,6 @@ export class WarCopyButton extends WarElement {
       }
       .pop {
         position: absolute;
-        inset-block-start: 100%;
-        inset-inline-start: 50%;
-        translate: -50% 0;
-        margin-block-start: var(--war-space-xs);
         z-index: 1;
         inline-size: max-content;
         max-inline-size: min(20rem, 80vw);
@@ -646,8 +834,35 @@ export class WarCopyButton extends WarElement {
       .pop:has([part='manual']) {
         pointer-events: auto;
       }
-      :host(:dir(rtl)) .pop {
+      .pop.bottom,
+      .pop.top {
+        inset-inline-start: 50%;
+        translate: -50% 0;
+      }
+      :host(:dir(rtl)) .pop.bottom,
+      :host(:dir(rtl)) .pop.top {
         translate: 50% 0;
+      }
+      .pop.bottom {
+        inset-block-start: 100%;
+        margin-block-start: var(--war-space-xs);
+      }
+      .pop.top {
+        inset-block-end: 100%;
+        margin-block-end: var(--war-space-xs);
+      }
+      .pop.start,
+      .pop.end {
+        inset-block-start: 50%;
+        translate: 0 -50%;
+      }
+      .pop.start {
+        inset-inline-end: 100%;
+        margin-inline-end: var(--war-space-xs);
+      }
+      .pop.end {
+        inset-inline-start: 100%;
+        margin-inline-start: var(--war-space-xs);
       }
       [part='tooltip'] {
         display: block;
@@ -726,6 +941,19 @@ export class WarCopyButton extends WarElement {
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
   declare size: WarCopySize;
+  declare variant: WarCopyVariant | undefined;
+  declare shape: WarShape | undefined;
+  declare inline: boolean;
+  declare adornment: boolean;
+  declare overlay: boolean;
+  declare revealOnHover: boolean;
+  declare tooltipPlacement: WarCopyTooltipPlacement;
+  declare tooltipDelay: number;
+  declare hint: string;
+  declare noIcon: boolean;
+  declare private nameTip: boolean;
+  declare private parentActive: boolean;
+  declare private flipped: boolean;
   declare successDuration: number;
   declare successMessage: string;
   declare successAnnouncement: string;
@@ -812,6 +1040,17 @@ export class WarCopyButton extends WarElement {
     this.disabled = false;
     this.softDisabled = false;
     this.size = 'md';
+    this.inline = false;
+    this.adornment = false;
+    this.overlay = false;
+    this.revealOnHover = false;
+    this.tooltipPlacement = 'bottom';
+    this.tooltipDelay = DEFAULT_TOOLTIP_DELAY;
+    this.hint = '';
+    this.noIcon = false;
+    this.nameTip = false;
+    this.parentActive = false;
+    this.flipped = false;
     this.working = false;
     this.announcement = '';
     this.successDuration = DEFAULT_SUCCESS_DURATION;
@@ -842,10 +1081,16 @@ export class WarCopyButton extends WarElement {
     super.connectedCallback();
     if (!this.hasAttribute('data-state'))
       this.setAttribute('data-state', this.current);
+    this.syncReveal();
+    if (this.hasUpdated) this.syncAdornment();
   }
 
   override disconnectedCallback(): void {
     clearTimeout(this.announceTimer);
+    clearTimeout(this.nameTipTimer);
+    this.stopWatching?.();
+    this.stopAdorning?.();
+    this.stopWatching = this.stopAdorning = undefined;
     this.clearFeedback();
     this.controller?.abort();
     super.disconnectedCallback();
@@ -867,7 +1112,70 @@ export class WarCopyButton extends WarElement {
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && this.appearance !== undefined)
       this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    if (changed.has('shape') && this.shape !== undefined)
+      this.shape = enumOr(this.shape, WAR_SHAPES, undefined);
+    if (changed.has('tooltipPlacement'))
+      this.tooltipPlacement = enumOr(
+        this.tooltipPlacement,
+        TOOLTIP_PLACEMENTS,
+        'bottom',
+      );
+    if (changed.has('variant') && this.variant !== undefined) {
+      this.variant = enumOr(this.variant, VARIANTS, undefined);
+      // `variant` wins over `appearance`; `filled` and `ghost` need none.
+      if (this.variant) {
+        this.appearance = this.variant === 'outlined' ? 'outlined' : undefined;
+      }
+    }
+    if (changed.has('tooltipPlacement') || changed.has('iconOnly'))
+      this.flipped = false;
   }
+
+  private stopWatching: (() => void) | undefined;
+  private stopAdorning: (() => void) | undefined;
+  private nameTipTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private syncReveal(): void {
+    this.stopWatching?.();
+    this.stopWatching = undefined;
+    this.parentActive = false;
+    if (this.overlay || this.revealOnHover)
+      this.stopWatching = watchParentActivity(this, (active) => {
+        this.parentActive = active;
+      });
+  }
+
+  /** Grows the end padding of the `for` field so its text clears the adornment. */
+  private syncAdornment(): void {
+    this.stopAdorning?.();
+    this.stopAdorning = undefined;
+    if (!this.adornment || !this.for) return;
+    try {
+      const field = this.resolve(this.for);
+      if (field instanceof HTMLElement)
+        this.stopAdorning = adaptFieldPadding(this, field);
+    } catch {
+      // unresolved target: copying reports it, the layout just stays as is
+    }
+  }
+
+  private readonly showNameTip = (event: Event): void => {
+    if ((event as PointerEvent).pointerType === 'touch') return;
+    clearTimeout(this.nameTipTimer);
+    const delay =
+      event.type === 'focus' ? 0 : Math.max(0, Number(this.tooltipDelay) || 0);
+    if (delay === 0) this.nameTip = true;
+    else this.nameTipTimer = setTimeout(() => (this.nameTip = true), delay);
+  };
+
+  private readonly hideNameTip = (): void => {
+    clearTimeout(this.nameTipTimer);
+    this.nameTip = false;
+  };
+
+  private readonly handleBaseKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.nameTip) this.hideNameTip();
+  };
 
   private get blocked(): boolean {
     return this.disabled || this.softDisabled || this.loading || this.isEmpty;
@@ -1530,6 +1838,26 @@ export class WarCopyButton extends WarElement {
   private readonly refreshSlot = (): void => this.requestUpdate();
 
   override updated(changed: PropertyValues): void {
+    if (changed.has('overlay') || changed.has('revealOnHover'))
+      this.syncReveal();
+    if (changed.has('adornment') || changed.has('for')) this.syncAdornment();
+    this.toggleAttribute(
+      'data-revealed',
+      this.parentActive || this.state !== 'idle' || !!this.manualText,
+    );
+    const pop = this.renderRoot.querySelector<HTMLElement>('.pop');
+    if (!pop) {
+      if (this.flipped) this.flipped = false;
+    } else if (!this.flipped) {
+      const rect = pop.getBoundingClientRect();
+      const side = flipPlacement(
+        this.tooltipPlacement,
+        rect,
+        { width: window.innerWidth, height: window.innerHeight },
+        getComputedStyle(this).direction === 'rtl',
+      );
+      if (side !== this.tooltipPlacement) this.flipped = true;
+    }
     if (changed.has('manualText') && this.manualText) {
       const field =
         this.renderRoot.querySelector<HTMLTextAreaElement>('[part=manual]');
@@ -1570,9 +1898,19 @@ export class WarCopyButton extends WarElement {
     return this.disabled || this.softDisabled ? this.disabledReason.trim() : '';
   }
 
-  private renderPop() {
+  private get side(): WarCopyTooltipPlacement {
+    return this.flipped
+      ? oppositePlacement(this.tooltipPlacement)
+      : this.tooltipPlacement;
+  }
+
+  private renderPop(name: string) {
+    if (this.state === 'idle' && this.nameTip && this.iconOnly)
+      return html`<div class="pop ${this.side}">
+        <span part="tooltip" aria-hidden="true">${name}</span>
+      </div>`;
     if (this.state === 'idle' || !this.tip) return nothing;
-    return html`<div class="pop">
+    return html`<div class="pop ${this.side}">
       <span part="tooltip" id="tip" aria-hidden="true"
         >${this.tip}${
           this.previewShown
@@ -1617,10 +1955,19 @@ export class WarCopyButton extends WarElement {
         type="button"
         ?disabled=${this.disabled}
         aria-busy=${this.loading || this.working ? 'true' : 'false'}
-        aria-describedby=${ifDefined(this.reasonText ? 'reason' : undefined)}
+        aria-describedby=${ifDefined(
+          [this.reasonText ? 'reason' : '', this.hint.trim() ? 'hint' : '']
+            .filter(Boolean)
+            .join(' ') || undefined,
+        )}
         aria-disabled=${String(this.blocked)}
         aria-label=${ifDefined(name)}
         @click=${this.handleClick}
+        @pointerenter=${this.showNameTip}
+        @pointerleave=${this.hideNameTip}
+        @focus=${this.showNameTip}
+        @blur=${this.hideNameTip}
+        @keydown=${this.handleBaseKey}
       >
         ${
           this.loading || this.working
@@ -1638,7 +1985,23 @@ export class WarCopyButton extends WarElement {
                         <path d="M5 12.5l4.5 4.5L19 7.5" /></svg></slot
                   ></span>`,
                 )
-              : html`<slot name="start"></slot>`
+              : this.state === 'error'
+                ? html`<span part="error-icon" aria-hidden="true"
+                    ><slot name="error"
+                      ><svg viewBox="0 0 24 24">
+                        <path d="M6 6l12 12M18 6L6 18" /></svg></slot
+                  ></span>`
+                : html`<slot name="start"
+                    >${
+                      this.noIcon
+                        ? nothing
+                        : html`<span part="copy-icon" aria-hidden="true"
+                            ><svg viewBox="0 0 24 24">
+                              <rect x="9" y="9" width="11" height="11" rx="2" />
+                              <path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg
+                          ></span>`
+                    }</slot
+                  >`
           }</span
         >
         <span part="label"
@@ -1646,6 +2009,13 @@ export class WarCopyButton extends WarElement {
             >${this.iconOnly ? '' : this.label.trim() || defaultText}</slot
           ></span
         >
+        ${
+          this.hint.trim()
+            ? html`<span part="hint" id="hint" aria-hidden="true"
+                >${this.hint.trim()}</span
+              >`
+            : nothing
+        }
         ${
           this.showCount && this.count > 0
             ? html`<span part="count" aria-hidden="true"
@@ -1655,7 +2025,7 @@ export class WarCopyButton extends WarElement {
         }
         <span part="end"><slot name="end"></slot></span>
       </button>
-      ${this.renderPop()}
+      ${this.renderPop(name ?? (this.label.trim() || defaultText))}
       ${
         this.reasonText
           ? html`<span id="reason" part="reason" ?hidden=${!this.showReason}

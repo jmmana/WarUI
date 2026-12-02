@@ -128,7 +128,7 @@ test('shared vocabulary: invalid tone, appearance and size fall back', async () 
   const el = await add((e) => {
     (e as unknown as Record<string, unknown>).tone = 'nope';
     (e as unknown as Record<string, unknown>).appearance = 'nope';
-    (e as unknown as Record<string, unknown>).size = 'xl';
+    (e as unknown as Record<string, unknown>).size = 'huge';
   });
   expect([el.tone, el.appearance, el.size]).toEqual([
     undefined,
