@@ -1,3 +1,8 @@
+import {
+  hardenGridLink,
+  type GridExternalLinkActivation,
+  type GridExternalLinkPolicy,
+} from './external-links.js';
 import { renderGridCellText } from './renderer.js';
 
 export interface GridUrlPolicy {
@@ -79,6 +84,10 @@ export function inspectGridUrl(
 
 export interface GridLinkColumnOptions {
   readonly urlPolicy?: GridUrlPolicy;
+  readonly linkPolicy?: GridExternalLinkPolicy;
+  readonly onExternalLinkActivate?: (
+    activation: GridExternalLinkActivation,
+  ) => boolean | void;
   readonly onUrlBlocked?: (event: {
     readonly value: string;
     readonly reason: GridUrlBlockReason;
@@ -106,6 +115,13 @@ export function renderGridLink(
   renderGridCellText(anchor, text);
   if (decision.url.hostname)
     anchor.setAttribute('aria-label', `${text} (${decision.url.hostname})`);
+  hardenGridLink(
+    anchor,
+    decision.url,
+    text,
+    options.linkPolicy,
+    options.onExternalLinkActivate,
+  );
   cell.replaceChildren(anchor);
   return anchor;
 }

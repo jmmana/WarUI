@@ -240,6 +240,16 @@ Host rules compare canonical hostnames. An explicit `*.example.org`
 accepts subdomains and excludes the apex. Invalid destinations are
 reported through `onUrlBlocked`, and link cells show a text indicator.
 
+#### External link privacy (GRID-A29-F08)
+
+External links add `noopener noreferrer`, and every `_blank` destination
+keeps `noopener` even when custom `rel` tokens are provided. Enable
+`showHost` to display the canonical hostname, including punycode for
+internationalized hosts. `confirmExternal` opens a native modal with
+cancel, Escape, and focus restoration. Middle and modifier clicks retain
+new-tab behavior through the modal. `onExternalLinkActivate` can cancel
+navigation by returning false or preventing the original event.
+
 ## Basic CSV export (GRID-A20-F01)
 
 Call `grid.exportData({ format: 'csv', fileName: 'orders' })` to download
