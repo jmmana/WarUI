@@ -4,7 +4,12 @@ export {
   FormAssociatedMixin,
   type FormAssociatedControl,
 } from './base/form-associated.js';
-export { devWarn, isDevMode, setDevMode } from './base/dev-warn.js';
+export {
+  WarUITestMode,
+  devWarn,
+  isDevMode,
+  setDevMode,
+} from './base/dev-warn.js';
 export { syncDecorative, type SemanticRole } from './base/decorative.js';
 export { forcedColors, printHidden, reducedMotion } from './base/styles.js';
 export { defineWarElement } from './base/registration.js';

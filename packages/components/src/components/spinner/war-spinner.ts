@@ -7,10 +7,19 @@ import {
   type TemplateResult,
 } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
-import { reducedMotion } from '../../base/styles.js';
 import { WarElement } from '../../base/war-element.js';
 import { WAR_SIZES, clamp, enumOr } from '../../base/variants.js';
+import {
+  Announcer,
+  DEFAULT_ANNOUNCE_INTERVAL_MS,
+  attributeOnUnlessFalse,
+  formatValueText,
+  milestoneFor,
+  parseRoleMode,
+  type WarSpinnerRoleMode,
+} from './spinner-a11y.js';
 import { barsStyles, renderBars } from './bars.js';
 import { dotsStyles, renderDots } from './dots.js';
 import { imageStyles, renderImage } from './image.js';
@@ -252,7 +261,14 @@ export interface WarSpinnerRetryDetail {
  * @attr {WarSpinnerTransition} transition - `fade | scale | none` effect of the overlay layer (default `fade`); reduced motion removes it.
  * @attr {number} enter-duration - Milliseconds of the enter effect, 0 to 10000 (default 200).
  * @attr {number} leave-duration - Milliseconds of the leave effect, 0 to 10000 (default 150). The busy state does not wait for it.
- * @attr {boolean} cancelable - Shows a cancel button that raises `war-cancel`; the host decides what to cancel.
+ * @attr {string} role - `auto | progressbar | status | none` (default `auto`): `auto` exposes `progressbar` with `aria-valuenow` when `determinate` and `status` otherwise. An indeterminate `progressbar` never reports `aria-valuenow`, so it is not read as 0%. The attribute on the host is rewritten with the resolved role.
+ * @attr {string} value-text-template - Text for `aria-valuetext`: a template using `{value}`, `{percent}`, `{min}`, `{max}` or a literal such as `Uploading 3 of 10 files`. Indeterminate spinners only get an `aria-valuetext` when this is set.
+ * @attr {boolean} decorative - Marks the spinner `aria-hidden="true"` with no role or name, for use inside a button or pill that already says it is busy. The animation and reduced-motion handling stay (default false).
+ * @attr {boolean} respect-reduced-motion - Stops the animation under `prefers-reduced-motion: reduce` and follows changes while mounted (default true); `respect-reduced-motion="false"` keeps the animation.
+ * @attr {boolean} announce - Speaks a start text, the 25/50/75% milestones and `completion-text` through a polite live region (default false). Never speaks for `size="xs"` or `decorative`.
+ * @attr {number} announce-interval-ms - Minimum milliseconds between two spoken updates (default 2500); the latest pending text is spoken when the interval ends.
+ * @attr {string} completion-text - Text spoken once when progress reaches the maximum or the spinner stops (default `Complete`).
+ * @attr {boolean} cancelable - Shows a cancel button that raises `war-cancel`; `Escape` does the same while it is visible, and focus returns to the element that had it before the spinner showed. `cancelable="false"` is the default.
  * @attr {number} cancel-delay - Milliseconds after the spinner shows before the cancel button appears (default 0).
  * @attr {string} cancel-label - Text of the cancel button (default `Cancel`).
  * @fires war-cancel - The cancel button was pressed (once per time the spinner is shown); detail `{ elapsed }`. Nothing is cancelled by the spinner itself.
@@ -375,7 +391,22 @@ export class WarSpinner extends WarElement {
     transition: {},
     enterDuration: { type: Number, attribute: 'enter-duration' },
     leaveDuration: { type: Number, attribute: 'leave-duration' },
-    cancelable: { type: Boolean },
+    cancelable: { converter: attributeOnUnlessFalse },
+    roleMode: {
+      attribute: 'role',
+      converter: { fromAttribute: parseRoleMode },
+    },
+    valueTextTemplate: { attribute: 'value-text-template' },
+    decorative: { converter: attributeOnUnlessFalse },
+    respectReducedMotion: {
+      attribute: 'respect-reduced-motion',
+      converter: attributeUnlessFalse,
+    },
+    announce: { converter: attributeOnUnlessFalse },
+    announceIntervalMs: { type: Number, attribute: 'announce-interval-ms' },
+    completionText: { attribute: 'completion-text' },
+    announcement: { state: true },
+    motionReduced: { state: true },
     cancelDelay: { type: Number, attribute: 'cancel-delay' },
     cancelLabel: { attribute: 'cancel-label' },
     presented: { state: true },
@@ -394,7 +425,16 @@ export class WarSpinner extends WarElement {
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
-    reducedMotion,
+    css`
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([data-keep-motion])) *,
+        :host(:not([data-keep-motion])) *::before,
+        :host(:not([data-keep-motion])) *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    `,
     css`
       :host {
         position: relative;
@@ -510,6 +550,7 @@ export class WarSpinner extends WarElement {
         align-items: center;
         gap: var(--war-spinner-gap, var(--war-space-xs));
         min-inline-size: 0;
+        max-inline-size: 100%;
       }
       .unit.top {
         flex-direction: column-reverse;
@@ -523,7 +564,7 @@ export class WarSpinner extends WarElement {
       .label {
         min-inline-size: 0;
         font-size: var(--war-spinner-label-size, var(--war-font-size-sm));
-        color: var(--war-color-on-surface);
+        color: var(--war-spinner-label-color, var(--war-color-on-surface));
         overflow-wrap: anywhere;
         text-align: start;
         unicode-bidi: plaintext;
@@ -644,7 +685,7 @@ export class WarSpinner extends WarElement {
       }
       .message {
         font-size: var(--war-spinner-label-size, var(--war-font-size-sm));
-        color: var(--war-color-on-surface);
+        color: var(--war-spinner-label-color, var(--war-color-on-surface));
         overflow-wrap: anywhere;
       }
       .message:empty {
@@ -760,6 +801,20 @@ export class WarSpinner extends WarElement {
       .cancel {
         pointer-events: auto;
       }
+      .cancel:focus-visible,
+      .retry:focus-visible {
+        outline: var(--war-focus-width, 2px) solid
+          var(--war-spinner-focus-ring-color, var(--war-color-focus-ring));
+        outline-offset: var(--war-spinner-focus-ring-offset, 2px);
+        position: relative;
+        z-index: 1;
+      }
+      .cancel:focus:not(:focus-visible) {
+        outline: none;
+      }
+      .panel {
+        overflow: visible;
+      }
       .cancel[aria-disabled='true'] {
         cursor: default;
         opacity: 0.6;
@@ -775,6 +830,30 @@ export class WarSpinner extends WarElement {
         }
         .ring .track {
           stroke: GrayText;
+        }
+        .stage {
+          color: Highlight;
+          forced-color-adjust: none;
+        }
+        .label,
+        .value,
+        .message,
+        .eta {
+          color: CanvasText;
+        }
+        .panel {
+          border: 1px solid CanvasText;
+          background: Canvas;
+        }
+        .cancel,
+        .retry {
+          color: ButtonText;
+          background: ButtonFace;
+          border-color: ButtonText;
+        }
+        .cancel:focus-visible,
+        .retry:focus-visible {
+          outline-color: Highlight;
         }
       }
     `,
@@ -871,6 +950,17 @@ export class WarSpinner extends WarElement {
   declare enterDuration: number | undefined;
   declare leaveDuration: number | undefined;
   declare cancelable: boolean;
+  declare roleMode: WarSpinnerRoleMode;
+  declare valueTextTemplate: string | undefined;
+  declare decorative: boolean;
+  declare respectReducedMotion: boolean;
+  declare announce: boolean;
+  declare announceIntervalMs: number;
+  declare completionText: string;
+  declare announcement: string;
+  declare motionReduced: boolean;
+  /** Set to true to print development hints (also on with `setDevMode(true)`). */
+  static development = false;
   declare cancelDelay: number | undefined;
   declare cancelLabel: string;
   declare private presented: boolean;
@@ -911,6 +1001,18 @@ export class WarSpinner extends WarElement {
     this.emit('countchange', { count });
   });
   private readonly inertScope = new InertScope();
+  private writingRole = false;
+  private readonly announcer = new Announcer((text) => {
+    this.announcement = text;
+  });
+  private startSpoken = false;
+  private milestoneSpoken = 0;
+  private completionSpoken = false;
+  private trigger: HTMLElement | undefined;
+  private restoreAfterCancel = false;
+  private escapeDocument: Document | undefined;
+  private motionQuery: MediaQueryList | undefined;
+  private readonly warned = new Set<string>();
   private wrapped = false;
   private childObserver: MutationObserver | undefined;
   private busyTarget: Element | undefined;
@@ -926,6 +1028,14 @@ export class WarSpinner extends WarElement {
     this.blockInteraction = true;
     this.transition = 'fade';
     this.cancelable = false;
+    this.roleMode = 'auto';
+    this.decorative = false;
+    this.respectReducedMotion = true;
+    this.announce = false;
+    this.announceIntervalMs = DEFAULT_ANNOUNCE_INTERVAL_MS;
+    this.completionText = 'Complete';
+    this.announcement = '';
+    this.motionReduced = false;
     this.cancelLabel = 'Cancel';
     this.presented = false;
     this.holdCount = 0;
@@ -1050,8 +1160,39 @@ export class WarSpinner extends WarElement {
     return clamp(this.transitionDuration, 0, 10000, DEFAULT_TRANSITION_MS);
   }
 
+  /** The host `role` is also an input; ignore the writes this element makes itself. */
+  override attributeChangedCallback(
+    name: string,
+    previous: string | null,
+    value: string | null,
+  ): void {
+    if (name === 'role' && this.writingRole) return;
+    super.attributeChangedCallback(name, previous, value);
+  }
+
+  private readonly handleMotionChange = (event: { matches: boolean }): void => {
+    this.motionReduced = event.matches;
+  };
+
+  private watchMotion(): void {
+    if (this.motionQuery) return;
+    const query = this.ownerDocument.defaultView?.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    );
+    if (!query) return;
+    this.motionQuery = query;
+    this.motionReduced = query.matches;
+    query.addEventListener?.('change', this.handleMotionChange);
+  }
+
+  private unwatchMotion(): void {
+    this.motionQuery?.removeEventListener?.('change', this.handleMotionChange);
+    this.motionQuery = undefined;
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this.watchMotion();
     this.syncService();
     if (typeof MutationObserver === 'function') {
       this.childObserver ??= new MutationObserver(() => {
@@ -1070,6 +1211,9 @@ export class WarSpinner extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.unwatchMotion();
+    this.announcer.dispose();
+    this.listenForEscape(false);
     this.stopTimer();
     this.clearTimers();
     this.gate.dispose();
@@ -1537,11 +1681,118 @@ export class WarSpinner extends WarElement {
   private readonly handleCancel = (): void => {
     if (!this.cancelVisible || this.cancelSent) return;
     this.cancelSent = true;
+    this.restoreAfterCancel = true;
     this.emit<WarSpinnerCancelDetail>('cancel', {
       elapsed:
         this.activeSince === undefined ? 0 : Date.now() - this.activeSince,
     });
   };
+
+  private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!this.cancelVisible || this.cancelSent) return;
+    event.preventDefault();
+    this.handleCancel();
+  };
+
+  /** Listens for `Escape` on the document while the cancel button is visible. */
+  private listenForEscape(enabled: boolean): void {
+    if (enabled) {
+      if (this.escapeDocument) return;
+      this.escapeDocument = this.ownerDocument;
+      this.escapeDocument.addEventListener('keydown', this.handleKeydown);
+    } else if (this.escapeDocument) {
+      this.escapeDocument.removeEventListener('keydown', this.handleKeydown);
+      this.escapeDocument = undefined;
+    }
+  }
+
+  /** Remembers the focused element when the spinner shows and gives focus back after a cancel. */
+  private syncFocus(changed: PropertyValues): void {
+    if (!changed.has('presented')) return;
+    if (this.presented) {
+      const active = this.ownerDocument.activeElement;
+      this.trigger =
+        active instanceof HTMLElement && !this.contains(active) && active !== this.ownerDocument.body
+          ? active
+          : undefined;
+      this.restoreAfterCancel = false;
+      return;
+    }
+    const trigger = this.trigger;
+    const restore = this.restoreAfterCancel;
+    this.trigger = undefined;
+    this.restoreAfterCancel = false;
+    if (restore && trigger?.isConnected) trigger.focus();
+  }
+
+  private get announces(): boolean {
+    return this.announce && !this.decorative && this.size !== 'xs';
+  }
+
+  /** Speaks the start text, the 25/50/75% milestones and the completion text through the live region. */
+  private syncAnnounce(): void {
+    if (!this.announces) {
+      this.announcer.dispose();
+      this.startSpoken = false;
+      this.milestoneSpoken = 0;
+      this.completionSpoken = false;
+      return;
+    }
+    const interval = clamp(
+      this.announceIntervalMs,
+      0,
+      600000,
+      DEFAULT_ANNOUNCE_INTERVAL_MS,
+    );
+    const complete = (): void => {
+      if (this.completionSpoken) return;
+      this.completionSpoken = true;
+      this.announcer.sayNow(this.completionText || 'Complete');
+    };
+    if (!this.presented) {
+      this.announcer.cancelStart();
+      if (this.startSpoken) complete();
+      this.startSpoken = false;
+      this.milestoneSpoken = 0;
+      return;
+    }
+    if (!this.startSpoken) {
+      this.startSpoken = true;
+      this.completionSpoken = false;
+      this.milestoneSpoken = 0;
+      this.announcer.scheduleStart(this.labelText || 'Loading', interval);
+    }
+    if (!this.isProgress || this.completionSpoken) return;
+    const percent = this.fraction * 100;
+    if (percent >= 100) {
+      complete();
+      return;
+    }
+    const step = milestoneFor(percent);
+    if (step > this.milestoneSpoken) {
+      this.milestoneSpoken = step;
+      this.announcer.say(this.valueText, interval);
+    }
+  }
+
+  private warnUsage(): void {
+    const enabled = WarSpinner.development || isDevMode();
+    if (!enabled) return;
+    const once = (key: string, message: string): void => {
+      if (this.warned.has(key)) return;
+      this.warned.add(key);
+      devWarn('war-spinner', message, true);
+    };
+    if (this.decorative && this.cancelable)
+      once('decorative-cancel', 'a decorative spinner hides its cancel button from assistive technology; remove `decorative` or `cancelable`.');
+    if (this.decorative && this.announce)
+      once('decorative-announce', '`announce` has no effect on a decorative spinner.');
+    if (this.announce && this.size === 'xs')
+      once('xs-announce', '`announce` has no effect on `size="xs"`.');
+    if (!this.decorative && this.roleMode === 'none')
+      once('role-none', '`role="none"` removes the spinner from the accessibility tree; use `decorative` when the busy state is announced elsewhere.');
+  }
 
   /** The element a layer covers: the viewport body, this wrapper, or `target` / the parent. */
   private resolveContainer(mode: LayerMode): Element | undefined {
@@ -1852,6 +2103,10 @@ export class WarSpinner extends WarElement {
       this.syncActive();
     this.syncCover();
     this.syncCancel(changed);
+    this.syncFocus(changed);
+    this.listenForEscape(this.cancelVisible);
+    this.syncAnnounce();
+    this.warnUsage();
     this.hasUpdatedOnce = true;
     if (changed.has('name')) this.syncService();
     if (changed.has('determinate')) {
@@ -1925,6 +2180,54 @@ export class WarSpinner extends WarElement {
   }
 
   private applySemantics(): void {
+    this.writingRole = true;
+    try {
+      this.writeSemantics();
+    } finally {
+      this.writingRole = false;
+    }
+  }
+
+  /** Applies `role` (progressbar, status or none), the label and `aria-valuetext` template on top of the automatic semantics. */
+  private applyRoleMode(): void {
+    const mode = this.roleMode;
+    const strip = (names: readonly string[]): void => {
+      for (const name of names) this.removeAttribute(name);
+    };
+    const values = [
+      'aria-valuemin',
+      'aria-valuemax',
+      'aria-valuenow',
+      'aria-valuetext',
+    ];
+    if (mode === 'progressbar' && !this.isProgress && !this.stageInfo) {
+      this.setAttribute('role', 'progressbar');
+      this.setAttribute('aria-label', this.labelText || 'Progress');
+      this.setAttribute('aria-valuemin', String(this.range.min));
+      this.setAttribute('aria-valuemax', String(this.range.max));
+      strip(['aria-valuenow', 'aria-valuetext']);
+    } else if (mode === 'status' && !this.stageInfo) {
+      this.setAttribute('role', 'status');
+      strip(values);
+    } else if (mode === 'none') {
+      this.setAttribute('role', 'none');
+      strip(['aria-label', ...values]);
+      return;
+    }
+    const template = (this.valueTextTemplate ?? '').trim();
+    if (template === '' || this.stageInfo) return;
+    const segmented = this.segmentCount > 0;
+    const { min, max } = segmented
+      ? { min: 0, max: this.segmentCount }
+      : this.range;
+    if (this.getAttribute('role') !== 'status' || !this.isProgress)
+      this.setAttribute(
+        'aria-valuetext',
+        formatValueText(template, this.resolvedValue, min, max),
+      );
+  }
+
+  private writeSemantics(): void {
     const kind = this.resolvedKind;
     if (this.isProgress) {
       const segmented = this.segmentCount > 0;
@@ -1967,11 +2270,29 @@ export class WarSpinner extends WarElement {
       }
       this.setAttribute('aria-valuetext', text);
     }
+    this.applyRoleMode();
     this.setAttribute(
       'aria-busy',
       String(this.presented && this.resolvedOutcome === undefined),
     );
     this.setAttribute('data-kind', kind);
+    this.toggleAttribute('data-keep-motion', !this.respectReducedMotion);
+    this.toggleAttribute('data-reduced-motion', this.reducedMotion);
+    if (this.decorative) {
+      for (const name of [
+        'role',
+        'aria-label',
+        'aria-busy',
+        'aria-valuemin',
+        'aria-valuemax',
+        'aria-valuenow',
+        'aria-valuetext',
+      ])
+        this.removeAttribute(name);
+      this.setAttribute('aria-hidden', 'true');
+    } else if (this.getAttribute('aria-hidden') === 'true') {
+      this.removeAttribute('aria-hidden');
+    }
     if (this.layerMode === 'wrap') {
       for (const name of [
         'role',
@@ -2030,11 +2351,13 @@ export class WarSpinner extends WarElement {
     /></svg>`;
   }
 
+  /** True when the user asked for less motion and `respect-reduced-motion` has not been turned off. */
   private get reducedMotion(): boolean {
+    if (!this.respectReducedMotion) return false;
     return (
       this.ownerDocument.defaultView?.matchMedia?.(
         '(prefers-reduced-motion: reduce)',
-      ).matches ?? false
+      )?.matches ?? false
     );
   }
 
@@ -2288,7 +2611,16 @@ export class WarSpinner extends WarElement {
       >${position === 'outside' && !marked ? label : nothing}${marked ? nothing : named}${extras}</span
     >`;
     const mode = this.layerMode;
-    return mode === undefined ? unit : this.renderLayer(mode, unit);
+    const speaker = this.announces
+      ? html`<span
+          part="announcer"
+          class="sr-only"
+          aria-live="polite"
+          aria-atomic="true"
+          >${this.announcement}</span
+        >`
+      : nothing;
+    return html`${mode === undefined ? unit : this.renderLayer(mode, unit)}${speaker}`;
   }
 
   private renderLayer(mode: LayerMode, unit: TemplateResult) {
