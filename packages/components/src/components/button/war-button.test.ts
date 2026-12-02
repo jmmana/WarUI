@@ -173,3 +173,14 @@ test('uses a temporary submitter and supports reset and cancellation on an exter
   button.click();
   expect(reset).toHaveBeenCalledOnce();
 });
+
+test('exposes radius and label custom properties for WarButtonGroup', () => {
+  const css = String(
+    (WarButton.styles as unknown as { cssText?: string }[])
+      .map((style) => style.cssText ?? '')
+      .join(''),
+  );
+  expect(css).toContain('var(--war-button-radius, var(--war-radius-md))');
+  expect(css).toContain('--war-button-label-overflow');
+  expect(css).toContain('--war-button-label-text-overflow');
+});

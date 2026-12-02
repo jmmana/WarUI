@@ -51,7 +51,37 @@ const ANNOUNCE_DELAY = 500;
 const STORAGE_PREFIX = 'war-badge:';
 const MAX_KEY_LENGTH = 200;
 const UNSAFE_HREF = /^(?:javascript|data|vbscript):/i;
-let tooltipCounter = 0;
+const MOTIONS = ['auto', 'reduce', 'full'] as const;
+const TEXT_ALTERNATIVES = ['sr', 'visible', 'hidden'] as const;
+const ANNOUNCE_LEVELS = ['off', 'concise', 'verbose'] as const;
+/** Quiet time that groups a burst of changes into one announcement. */
+const ANNOUNCE_DELAY_MS = 150;
+const MAX_LISTED_CHANGES = 3;
+
+/**
+ * Every key the badge responds to (only when it has a `tooltip`, which makes it
+ * focusable). Keys use `event.key`, so they work on every keyboard layout.
+ * Enter and Space are the standard activation keys; Escape is the standard way
+ * to dismiss content. Tab and arrow keys are never taken from the browser.
+ */
+export const BADGE_KEYMAP = [
+  { key: 'Enter', action: 'toggle-details', description: 'Show or hide the details' },
+  { key: ' ', action: 'toggle-details', description: 'Show or hide the details' },
+  { key: 'Escape', action: 'dismiss-details', description: 'Dismiss the details' },
+] as const;
+
+export type WarBadgeMotion = (typeof MOTIONS)[number];
+export type WarBadgeTextAlternative = (typeof TEXT_ALTERNATIVES)[number];
+export type WarBadgeAnnounceLevel = (typeof ANNOUNCE_LEVELS)[number];
+
+interface ChangeSnapshot {
+  text: string;
+  status: string;
+  variant: string;
+  placement: string;
+}
+
+const NUMERIC = /^-?\d+$/;
 
 /** Status vocabulary: the tone and the non-colour glyph of each status. */
 const STATUSES = {
@@ -339,6 +369,37 @@ function toneRules(): string {
 }
 
 /**
+ * Forced-colours rules with system colours only: borders, focus and the
+ * tooltip stay visible, and the status glyph (not colour) tells states apart.
+ */
+function forcedRules(prefix: string): string {
+  return `
+    ${prefix}[part='base'] {
+      border-color: currentColor;
+      background: Canvas;
+      color: CanvasText;
+      forced-color-adjust: none;
+    }
+    ${prefix}[part='base'][data-appearance='outlined'] {
+      border-style: dashed;
+    }
+    ${prefix}[part='base'][data-ring] {
+      outline: calc(var(--war-border-width) * 2) solid Canvas;
+    }
+    ${prefix}[part='base']:focus-visible {
+      outline: calc(var(--war-border-width) * 2) solid Highlight;
+      outline-offset: 2px;
+    }
+    ${prefix}[part='tooltip-content'] {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+      box-shadow: none;
+    }
+  `;
+}
+
+/**
  * Small status or count indicator whose meaning never depends on colour alone.
  * @tag war-badge
  * @attr {WarBadgeVariant} variant - Colour: `primary | success | warning | danger | info | neutral`; invalid values fall back to `neutral`.
@@ -384,7 +445,14 @@ function toneRules(): string {
  * @attr {number} max - Upper bound of `value` (1 to 1000000000, default 99).
  * @attr {boolean} hide-zero - Hides the badge while `value` is 0.
  * @attr {WarBadgeClearOn} clear-on - Marks the count as read: `none | click | focus | visible`. `click` and `focus` react to the host (the parent element), `visible` to the badge entering the viewport. Invalid values fall back to `none`.
- * @attr {string} tooltip - Detail text shown on hover (after `tooltip-delay`) and on keyboard focus; Escape closes it. Touch devices show it on focus only.
+ * @attr {string} tooltip - Details shown in a tooltip (`role="tooltip"`, linked by `aria-describedby`, at most 500 characters). Makes the badge focusable. Shown on hover (after `tooltip-delay`) and on focus, dismissed with Escape, kept open while hovered. Touch devices show it on focus only.
+ * @attr {boolean} show-on-focus - Show the tooltip when the badge gains keyboard focus (default true; remove the attribute or set the `showOnFocus` property to `false` to open it with Enter or Space only).
+ * @attr {WarBadgeTextAlternative} text-alternative - `sr | visible | hidden`; the full state (name, kind, status, anchor) as text: visually hidden but linked by description (default), shown, or not rendered.
+ * @attr {boolean} announce - Announce content changes through one polite live region. Off by default.
+ * @attr {WarBadgeAnnounceLevel} announce-level - `off | concise | verbose`; concise announces the name, verbose the full description. Bursts are grouped into one message.
+ * @attr {WarBadgeMotion} motion - `auto | reduce | full`; auto follows the system preference, the others override it.
+ * @attr {boolean} touch-targets - Enlarges the focusable badge to a finger-sized target (2.75rem, `--war-badge-touch-size`).
+ * @attr {boolean} forced-preview - Previews the forced-colours styling without changing the system setting.
  * @attr {number} tooltip-delay - Hover delay in milliseconds (0 to 5000, default 300).
  * @attr {string} aggregate - Selector of a group container: `value` becomes the sum of the `value` of the `war-badge` elements inside it that have no `aggregate` themselves (so nested groups are not counted twice). Updates automatically when children change or are removed.
  * @attr {number} column - Reserves a fixed inline size of that many characters (1 to 40) so badges in list or tree rows line up at the inline end.
@@ -393,6 +461,8 @@ function toneRules(): string {
  * @fires {CustomEvent<WarBadgeChangeDetail>} war-change - The count changed through `increment()`, `decrement()`, `reset()`, `clear()`, `aggregate` or a restore.
  * @fires {CustomEvent<WarBadgeDismissDetail>} war-dismiss - Cancelable, before the badge is hidden.
  * @fires {CustomEvent<WarBadgeInteractionDetail>} war-interaction - Plain report of a user interaction (`click`, `dismiss`, `restore`, `clear`, `tooltip`) for the host's own measurement. The library sends nothing anywhere. Order for one click: `war-click`, `war-interaction`, then `war-change` when `clear-on="click"` clears the count.
+ * @fires war-announce - A message was sent to the live region (`detail.message`).
+ * @fires war-key-action - A mapped key was handled (`detail.key`, `detail.action`).
  * @slot - Visible text.
  * @slot icon - Leading icon.
  * @csspart base - Badge container.
@@ -465,8 +535,17 @@ export class WarBadge extends WarElement {
     aggregate: { reflect: true },
     column: { reflect: true },
     persistKey: { attribute: 'persist-key', reflect: true },
-    tipOpen: { state: true },
     announced: { state: true },
+    showOnFocus: { type: Boolean, attribute: 'show-on-focus', reflect: true },
+    textAlternative: { attribute: 'text-alternative', reflect: true },
+    announce: { type: Boolean, reflect: true },
+    announceLevel: { attribute: 'announce-level', reflect: true },
+    motion: { reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    forcedPreview: { type: Boolean, attribute: 'forced-preview', reflect: true },
+    changeSummary: { state: true },
+    announcement: { state: true },
+    tooltipOpen: { state: true },
     slottedText: { state: true },
     slottedIcon: { state: true },
   };
@@ -577,7 +656,11 @@ export class WarBadge extends WarElement {
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .sr-only {
+      [part='description'][hidden] {
+        display: none;
+      }
+      .sr-only,
+      [part='announcer'] {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
@@ -586,6 +669,45 @@ export class WarBadge extends WarElement {
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+      }
+      [part='description'][data-visible] {
+        margin-inline-start: var(--war-space-xs);
+        font-weight: var(--war-font-weight-normal, normal);
+      }
+      [part='base'][tabindex] {
+        cursor: default;
+      }
+      :host([touch-targets]) [part='base'][tabindex] {
+        min-block-size: var(--war-badge-touch-size, 2.75rem);
+        min-inline-size: var(--war-badge-touch-size, 2.75rem);
+      }
+      [part='tooltip'] {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        z-index: var(--war-badge-z-index, var(--war-z-base));
+        padding-block-start: var(--war-space-xs);
+        inline-size: max-content;
+        max-inline-size: min(20rem, 90vw);
+        font-weight: var(--war-font-weight-normal, normal);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: start;
+      }
+      [part='tooltip'][hidden] {
+        display: none;
+      }
+      [part='tooltip-content'] {
+        display: block;
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-sm);
+        line-height: var(--war-line-height-normal);
+        overflow-wrap: anywhere;
+        box-shadow: var(--war-elevation-md);
       }
       ${unsafeCSS(toneRules())}
       [part='base'][data-custom='gradient'],
@@ -834,28 +956,6 @@ export class WarBadge extends WarElement {
       [part='dismiss']:disabled {
         cursor: not-allowed;
       }
-      [part='tooltip'] {
-        position: absolute;
-        inset-block-start: calc(100% + var(--war-space-xs));
-        inset-inline-start: 0;
-        z-index: var(--war-badge-z-index, var(--war-z-base));
-        inline-size: max-content;
-        max-inline-size: min(20rem, 80vw);
-        padding: var(--war-space-xs) var(--war-space-sm);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-on-surface);
-        color: var(--war-color-surface);
-        box-shadow: var(--war-elevation-md);
-        font-size: var(--war-font-size-sm);
-        font-weight: var(--war-font-weight-normal, normal);
-        line-height: var(--war-line-height-normal);
-        text-align: start;
-        white-space: normal;
-        overflow-wrap: anywhere;
-      }
-      [part='tooltip'][hidden] {
-        display: none;
-      }
       @media (hover: hover) {
         [part='base'][data-clickable]:hover {
           --war-badge-state-shadow: inset 0 0 0 100vmax
@@ -866,10 +966,14 @@ export class WarBadge extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        [part='base'][data-pulse]::after {
+        :host(:not([motion='full'])) [part='base'][data-pulse]::after {
           animation: none;
           box-shadow: 0 0 0 var(--war-border-width) var(--war-badge-stroke);
         }
+      }
+      :host([motion='reduce']) [part='base'][data-pulse]::after {
+        animation: none;
+        box-shadow: 0 0 0 var(--war-border-width) var(--war-badge-stroke);
       }
       @media print {
         [part='base'] {
@@ -884,15 +988,9 @@ export class WarBadge extends WarElement {
         }
       }
       @media (forced-colors: active) {
-        [part='base'] {
-          border-color: currentColor;
-          background: Canvas;
-          color: CanvasText;
-        }
-        [part='base'][data-ring] {
-          outline: calc(var(--war-border-width) * 2) solid Canvas;
-        }
+        ${unsafeCSS(forcedRules(''))}
       }
+      ${unsafeCSS(forcedRules(':host([forced-preview]) '))}
     `,
   ];
 
@@ -939,22 +1037,39 @@ export class WarBadge extends WarElement {
   declare max: number;
   declare hideZero: boolean;
   declare clearOn: WarBadgeClearOn;
-  declare tooltip: string | undefined;
+  declare tooltip: string;
   declare tooltipDelay: number;
   declare aggregate: string | undefined;
   declare column: string | number | undefined;
   declare persistKey: string | undefined;
-  declare private tipOpen: boolean;
   declare private announced: string;
   private overflow = false;
   private hasBoundIntegration = false;
   private pendingOverflow: boolean | undefined;
   private seen = 0;
-  private readonly tipId = `war-badge-tip-${++tooltipCounter}`;
   private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private unbindClear: (() => void) | undefined;
   private unbindAggregate: (() => void) | undefined;
+  declare showOnFocus: boolean;
+  declare textAlternative: WarBadgeTextAlternative;
+  declare announce: boolean;
+  declare announceLevel: WarBadgeAnnounceLevel;
+  declare motion: WarBadgeMotion;
+  declare touchTargets: boolean;
+  declare forcedPreview: boolean;
+  /** Summary produced by the last `describeChanges()` call. */
+  declare changeSummary: string;
+  declare private announcement: string;
+  declare private tooltipOpen: boolean;
+  private hovered = false;
+  private focused = false;
+  private pinned = false;
+  private detailsDismissed = false;
+  private messageTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly pending = new Map<string, string>();
+  private lastDescription: string | undefined;
+  private baseline: ChangeSnapshot | undefined;
   private unbindFlip: (() => void) | undefined;
   private readonly hostVars = new Set<string>();
   declare private slottedText: string;
@@ -992,8 +1107,18 @@ export class WarBadge extends WarElement {
     this.hideZero = false;
     this.clearOn = 'none';
     this.tooltipDelay = DEFAULT_TOOLTIP_DELAY;
-    this.tipOpen = false;
     this.announced = '';
+    this.tooltip = '';
+    this.showOnFocus = true;
+    this.textAlternative = 'sr';
+    this.announce = false;
+    this.announceLevel = 'concise';
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.forcedPreview = false;
+    this.changeSummary = '';
+    this.announcement = '';
+    this.tooltipOpen = false;
     this.slottedText = '';
     this.slottedIcon = false;
   }
@@ -1082,6 +1207,14 @@ export class WarBadge extends WarElement {
       this.icon = typeof this.icon === 'string' ? this.icon : '';
       this.label = typeof this.label === 'string' ? this.label : '';
     }
+    if (changed.has('motion'))
+      this.motion = enumOr(this.motion, MOTIONS, 'auto');
+    if (changed.has('textAlternative'))
+      this.textAlternative = enumOr(this.textAlternative, TEXT_ALTERNATIVES, 'sr');
+    if (changed.has('announceLevel'))
+      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'concise');
+    if (changed.has('tooltip'))
+      this.tooltip = typeof this.tooltip === 'string' ? this.tooltip.trim() : '';
     if (changed.has('color') && this.color !== undefined && !this.customFill)
       this.warn(`invalid color "${String(this.color)}" ignored.`);
     this.validateInteraction(changed);
@@ -1108,13 +1241,8 @@ export class WarBadge extends WarElement {
           DEFAULT_TOOLTIP_DELAY,
         ),
       );
-    if (changed.has('tooltip') && this.tooltip != null) {
-      const text =
-        typeof this.tooltip === 'string'
-          ? this.tooltip.trim().slice(0, MAX_TOOLTIP_LENGTH)
-          : '';
-      if (text !== this.tooltip) this.tooltip = text || undefined;
-    }
+    if (changed.has('tooltip') && this.tooltip.length > MAX_TOOLTIP_LENGTH)
+      this.tooltip = this.tooltip.slice(0, MAX_TOOLTIP_LENGTH).trim();
     if (changed.has('dismissLabel') && typeof this.dismissLabel !== 'string')
       this.dismissLabel = 'Dismiss';
     if (changed.has('column') && this.column != null) {
@@ -1179,8 +1307,10 @@ export class WarBadge extends WarElement {
   private readonly clearTimers = (): void => {
     clearTimeout(this.tipTimer);
     clearTimeout(this.announceTimer);
+    clearTimeout(this.messageTimer);
     this.tipTimer = undefined;
     this.announceTimer = undefined;
+    this.messageTimer = undefined;
   };
 
   /** Text of the counter, or undefined when the badge has no `value`. */
@@ -1293,46 +1423,13 @@ export class WarBadge extends WarElement {
     return true;
   }
 
-  private showTip(immediate: boolean): void {
-    if (!this.tooltip || this.tipOpen) return;
-    clearTimeout(this.tipTimer);
-    const open = (): void => {
-      this.tipTimer = undefined;
-      this.tipOpen = true;
-      this.interact('tooltip');
-    };
-    if (immediate || this.tooltipDelay === 0) open();
-    else this.tipTimer = setTimeout(open, this.tooltipDelay);
-  }
-
+  /** Closes the tooltip and forgets every reason it was open. */
   private hideTip(): void {
     clearTimeout(this.tipTimer);
     this.tipTimer = undefined;
-    this.tipOpen = false;
+    this.hovered = this.focused = this.pinned = this.detailsDismissed = false;
+    this.tooltipOpen = false;
   }
-
-  private readonly handlePointerEnter = (event: Event): void => {
-    // Touch has no hover: the tooltip is reached through focus instead.
-    if ((event as PointerEvent).pointerType === 'touch') return;
-    this.showTip(false);
-  };
-
-  private readonly handleFocusIn = (): void => this.showTip(true);
-
-  private readonly handleHide = (): void => this.hideTip();
-
-  private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.tipOpen) {
-      this.hideTip();
-      event.stopPropagation();
-    } else if (
-      this.dismissible &&
-      (event.key === 'Delete' || event.key === 'Backspace')
-    ) {
-      event.preventDefault();
-      this.dismiss();
-    }
-  };
 
   private readonly handleControlClick = (event: MouseEvent): void => {
     if (this.disabled) {
@@ -1565,7 +1662,6 @@ export class WarBadge extends WarElement {
       'data-empty',
       this.hideZero && this.value === 0,
     );
-    if (!this.tooltip && this.tipOpen) this.hideTip();
     if (
       (changed.has('label') ||
         changed.has('text') ||
@@ -1577,7 +1673,246 @@ export class WarBadge extends WarElement {
     ) {
       this.warn('a badge without visible text needs a label.');
     }
+    if (!this.focusable && (this.hovered || this.focused || this.pinned)) {
+      this.hideTip();
+    }
+    this.baseline ??= this.snapshot();
+    const description = this.describe();
+    if (this.lastDescription === undefined) this.lastDescription = description;
+    else if (description !== this.lastDescription) {
+      this.lastDescription = description;
+      if (this.announce && this.announceLevel !== 'off') {
+        const message =
+          this.announceLevel === 'verbose' ? description : this.accessibleName;
+        if (message) this.queueAnnouncement('content', message);
+      }
+    }
   }
+
+  /** True when the badge has a tooltip, so it is reachable by keyboard. */
+  private get focusable(): boolean {
+    return this.tooltip !== '';
+  }
+
+  /** True when the badge itself is the tab stop (no inner link, button or close button). */
+  private get selfFocusable(): boolean {
+    return this.focusable && !this.isControl && !this.dismissible;
+  }
+
+  /** The computed accessible name: the label, else the visible text. */
+  get accessibleName(): string {
+    return this.label.trim() || this.visibleText;
+  }
+
+  /** Text form of the badge's details: kind, status and anchor. */
+  private details(): string[] {
+    const visible = this.visibleText;
+    const parts: string[] = [];
+    if (!visible && !this.icon && !this.slottedIcon) parts.push('dot indicator');
+    else if (NUMERIC.test(visible)) parts.push(`count ${visible}`);
+    const status = this.statusName;
+    if (status && status !== visible.toLowerCase()) parts.push(`status ${status}`);
+    const corner = (value: string): string => value.replace('-', ' ');
+    if (this.ribbon) parts.push(`ribbon at the ${corner(this.ribbon)} corner`);
+    else if (this.fixed)
+      parts.push(`fixed to the ${corner(this.fixed)} corner of the viewport`);
+    else if (this.placed && this.placement)
+      parts.push(`anchored to the ${corner(this.placement)} corner of its host`);
+    return parts;
+  }
+
+  /** The full state of the badge as one sentence: name, count or dot, status and anchor. */
+  describe(): string {
+    return [this.accessibleName, ...this.details()].filter(Boolean).join('; ');
+  }
+
+  /** Focus lands on the badge itself when it is focusable. */
+  override focus(options?: FocusOptions): void {
+    const base = this.renderRoot?.querySelector<HTMLElement>('[part=base]');
+    if (this.selfFocusable && base) base.focus(options);
+    else super.focus(options);
+  }
+
+  /** Keys the badge responds to, for help screens. */
+  get keymap(): readonly (typeof BADGE_KEYMAP)[number][] {
+    return BADGE_KEYMAP;
+  }
+
+  /** Pointer actions and their keyboard alternatives. */
+  get keyboardAlternatives(): readonly {
+    pointer: string;
+    keys: readonly string[];
+    label: string;
+  }[] {
+    return [
+      {
+        pointer: 'hover',
+        keys: ['Tab', 'Enter', 'Space'],
+        label: 'Focus the badge, or press Enter or Space, to show the details',
+      },
+      {
+        pointer: 'leave',
+        keys: ['Escape'],
+        label: 'Press Escape to dismiss the details',
+      },
+    ];
+  }
+
+  private snapshot(): ChangeSnapshot {
+    return {
+      text: this.visibleText,
+      status: this.statusName ?? '',
+      variant: this.statusName ? STATUSES[this.statusName].tone : this.variant,
+      placement: this.placement ?? this.ribbon ?? this.fixed ?? '',
+    };
+  }
+
+  /**
+   * Summarises, in words, what changed since the last call (or since the badge
+   * was first rendered), stores it in `changeSummary` and sends it to the
+   * polite live region.
+   */
+  describeChanges(): string {
+    const before = this.baseline ?? this.snapshot();
+    const now = this.snapshot();
+    const changes: string[] = [];
+    if (before.text !== now.text) {
+      if (NUMERIC.test(before.text) && NUMERIC.test(now.text)) {
+        const delta = Number(now.text) - Number(before.text);
+        changes.push(
+          `count ${delta > 0 ? 'up' : 'down'} by ${Math.abs(delta)} from ${before.text} to ${now.text}`,
+        );
+      } else
+        changes.push(
+          `text changed from "${before.text}" to "${now.text}"`,
+        );
+    }
+    if (before.status !== now.status)
+      changes.push(
+        `status ${before.status ? `changed from ${before.status} to` : 'set to'} ${now.status || 'none'}`,
+      );
+    if (before.variant !== now.variant)
+      changes.push(`tone changed from ${before.variant} to ${now.variant}`);
+    if (before.placement !== now.placement)
+      changes.push(
+        `anchor changed from ${before.placement || 'none'} to ${now.placement || 'none'}`,
+      );
+    const listed = changes.slice(0, MAX_LISTED_CHANGES);
+    if (changes.length > listed.length)
+      listed.push(`and ${changes.length - listed.length} more`);
+    const summary = listed.length
+      ? `Changed: ${listed.join('; ')}.`
+      : 'No changes since the last update.';
+    this.baseline = now;
+    this.changeSummary = summary;
+    this.queueAnnouncement('summary', summary);
+    return summary;
+  }
+
+  /** Groups a burst of messages (the latest per key) into one live-region update. */
+  private queueAnnouncement(key: string, message: string): void {
+    this.pending.set(key, message);
+    clearTimeout(this.messageTimer);
+    this.messageTimer = setTimeout(() => {
+      this.messageTimer = undefined;
+      const message = [...this.pending.values()].join('. ');
+      this.pending.clear();
+      this.announcement = message;
+      if (message) this.emit('announce', { message });
+    }, ANNOUNCE_DELAY_MS);
+  }
+
+  override disconnectedCallback(): void {
+    clearTimeout(this.messageTimer);
+    this.messageTimer = undefined;
+    this.pending.clear();
+    super.disconnectedCallback();
+  }
+
+  private refreshTooltip(): void {
+    const open =
+      this.focusable &&
+      !this.dismissed &&
+      !this.detailsDismissed &&
+      (this.hovered || (this.focused && this.showOnFocus) || this.pinned);
+    const opened = open && !this.tooltipOpen;
+    this.tooltipOpen = open;
+    if (opened) this.interact('tooltip');
+  }
+
+  private step(message: string): void {
+    if (this.announce && this.announceLevel !== 'off')
+      this.queueAnnouncement('step', message);
+  }
+
+  private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if (
+      this.dismissible &&
+      (event.key === 'Delete' || event.key === 'Backspace')
+    ) {
+      event.preventDefault();
+      this.dismiss();
+      return;
+    }
+    if (!this.focusable || event.isComposing || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const entry = BADGE_KEYMAP.find((item) => item.key === event.key);
+    if (!entry) return;
+    if (entry.action === 'dismiss-details') {
+      if (!this.tooltipOpen) return;
+      this.detailsDismissed = true;
+      this.pinned = false;
+      event.stopPropagation();
+      this.step('Details dismissed');
+    } else {
+      // Inner links and buttons keep Enter and Space for their own action.
+      if (!this.selfFocusable) return;
+      event.preventDefault();
+      if (this.tooltipOpen) {
+        this.detailsDismissed = true;
+        this.pinned = false;
+        this.step('Details hidden');
+      } else {
+        this.detailsDismissed = false;
+        this.pinned = true;
+        this.step(`Details shown: ${this.tooltip}`);
+      }
+    }
+    this.refreshTooltip();
+    this.emit('key-action', { key: event.key, action: entry.action });
+  };
+
+  private readonly handleFocus = (): void => {
+    this.focused = true;
+    this.detailsDismissed = false;
+    this.refreshTooltip();
+  };
+
+  private readonly handleBlur = (): void => {
+    this.focused = this.pinned = this.detailsDismissed = false;
+    this.refreshTooltip();
+  };
+
+  private readonly handlePointerEnter = (event: Event): void => {
+    // Touch has no hover: the tooltip is reached through focus instead.
+    if ((event as PointerEvent).pointerType === 'touch') return;
+    this.detailsDismissed = false;
+    clearTimeout(this.tipTimer);
+    const enter = (): void => {
+      this.tipTimer = undefined;
+      this.hovered = true;
+      this.refreshTooltip();
+    };
+    if (this.tooltipDelay === 0 || !this.focusable) enter();
+    else this.tipTimer = setTimeout(enter, this.tooltipDelay);
+  };
+
+  private readonly handlePointerLeave = (): void => {
+    clearTimeout(this.tipTimer);
+    this.tipTimer = undefined;
+    this.hovered = this.detailsDismissed = false;
+    this.refreshTooltip();
+  };
 
   /** The validated custom colour or gradient, if any. */
   private get customFill():
@@ -1675,9 +2010,21 @@ export class WarBadge extends WarElement {
     };
     const counter = this.counterText;
     const control = this.isControl;
-    const tooltip = this.tooltip;
+    const focusable = this.focusable;
+    const selfFocusable = this.selfFocusable;
     const valueLive = this.live && counter !== undefined;
-    const describedby = tooltip ? this.tipId : undefined;
+    const describedby = focusable ? 'tooltip' : undefined;
+    const details = this.details().join('; ');
+    const mode = this.textAlternative;
+    const alternative =
+      mode === 'hidden' ? '' : mode === 'visible' ? this.describe() : details;
+    const baseDescribedBy =
+      [
+        alternative ? 'description' : '',
+        selfFocusable ? 'tooltip' : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined;
     const content = html`${replaced
         ? html`<span class="sr-only">${label}</span>`
         : nothing}
@@ -1726,19 +2073,24 @@ export class WarBadge extends WarElement {
     }
     return html`<span
       part="base"
-      role=${ifDefined(this.live && !valueLive ? 'status' : undefined)}
-      title=${ifDefined(visible && !replaced && !tooltip ? visible : undefined)}
-      tabindex=${ifDefined(tooltip && !control && !this.dismissible ? 0 : undefined)}
-      aria-describedby=${ifDefined(
-        control || this.dismissible ? undefined : describedby,
+      role=${ifDefined(
+        this.live && !valueLive ? 'status' : selfFocusable ? 'group' : undefined,
       )}
-      ?data-interactive=${control || this.dismissible || Boolean(tooltip)}
+      tabindex=${ifDefined(selfFocusable ? '0' : undefined)}
+      aria-label=${ifDefined(
+        selfFocusable && this.accessibleName ? this.accessibleName : undefined,
+      )}
+      aria-describedby=${ifDefined(baseDescribedBy)}
+      title=${ifDefined(visible && !replaced && !focusable ? visible : undefined)}
+      ?data-interactive=${control || this.dismissible || focusable}
       ?data-clickable=${control && !this.disabled}
       ?data-disabled=${this.disabled}
       @pointerenter=${this.handlePointerEnter}
-      @pointerleave=${this.handleHide}
-      @focusin=${this.handleFocusIn}
-      @focusout=${this.handleHide}
+      @pointerleave=${this.handlePointerLeave}
+      @focus=${this.handleFocus}
+      @focusin=${this.handleFocus}
+      @blur=${this.handleBlur}
+      @focusout=${this.handleBlur}
       @keydown=${this.handleKeydown}
       data-variant=${variant}
       data-appearance=${this.appearance}
@@ -1767,16 +2119,28 @@ export class WarBadge extends WarElement {
             <span aria-hidden="true">✕</span>
           </button>`
         : nothing}
-      ${tooltip
+      ${focusable
         ? html`<span
+            id="tooltip"
             part="tooltip"
             role="tooltip"
-            id=${this.tipId}
-            ?hidden=${!this.tipOpen}
-            >${tooltip}</span
+            ?hidden=${!this.tooltipOpen}
+            ><span part="tooltip-content">${this.tooltip}</span></span
           >`
         : nothing}
-    </span>`;
+    </span>
+    ${alternative
+      ? html`<span
+          id="description"
+          part="description"
+          ?data-visible=${mode === 'visible'}
+          ?hidden=${mode !== 'visible'}
+          >${alternative}</span
+        >`
+      : nothing}
+    <span part="announcer" aria-live="polite" aria-atomic="true"
+      >${this.announcement}</span
+    >`;
   }
 }
 

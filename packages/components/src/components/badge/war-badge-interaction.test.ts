@@ -269,7 +269,7 @@ test('F04 keyboard focus shows the tooltip at once, Escape closes it, the badge 
   const badge = await add({ text: '3', tooltip: 'Three unread' });
   const base = part(badge, 'base');
   expect(base?.getAttribute('tabindex')).toBe('0');
-  expect(base?.getAttribute('aria-describedby')).toBe(
+  expect(base?.getAttribute('aria-describedby')?.split(' ')).toContain(
     part(badge, 'tooltip')?.id,
   );
   expect(base?.hasAttribute('title')).toBe(false);
