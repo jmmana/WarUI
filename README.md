@@ -162,7 +162,7 @@ A feature counts as developed when its live example is on the docs portal. Updat
 | WarDashboardLayout | Layout & Surfaces | [#85](https://github.com/jmmana/warui/issues/85) | 751 | 3 | ░░░░░░░░░░ 0.4% |
 | WarGridSystem | Layout & Surfaces | [#2609](https://github.com/jmmana/warui/issues/2609) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarStack | Layout & Surfaces | [#2015](https://github.com/jmmana/warui/issues/2015) | 108 | 0 | ░░░░░░░░░░ 0.0% |
-| WarDivider | Layout & Surfaces | [#2569](https://github.com/jmmana/warui/issues/2569) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDivider | Layout & Surfaces | [#2569](https://github.com/jmmana/warui/issues/2569) | 108 | 48 | ████░░░░░░ 44.4% |
 | WarScrollArea | Layout & Surfaces | [#1808](https://github.com/jmmana/warui/issues/1808) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarResizableBox | Layout & Surfaces | [#2233](https://github.com/jmmana/warui/issues/2233) | 107 | 0 | ░░░░░░░░░░ 0.0% |
 | WarMasonry | Layout & Surfaces | [#1655](https://github.com/jmmana/warui/issues/1655) | 121 | 0 | ░░░░░░░░░░ 0.0% |
@@ -179,7 +179,7 @@ A feature counts as developed when its live example is on the docs portal. Updat
 | WarAlert | Feedback & Indicators | [#1688](https://github.com/jmmana/warui/issues/1688) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarToast | Feedback & Indicators | [#1134](https://github.com/jmmana/warui/issues/1134) | 289 | 0 | ░░░░░░░░░░ 0.0% |
 | WarProgressBar | Feedback & Indicators | [#2209](https://github.com/jmmana/warui/issues/2209) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarSpinner | Feedback & Indicators | [#1854](https://github.com/jmmana/warui/issues/1854) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSpinner | Feedback & Indicators | [#1854](https://github.com/jmmana/warui/issues/1854) | 108 | 29 | ███░░░░░░░ 26.9% |
 | WarSkeleton | Feedback & Indicators | [#2126](https://github.com/jmmana/warui/issues/2126) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBadge | Feedback & Indicators | [#2489](https://github.com/jmmana/warui/issues/2489) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarChip | Feedback & Indicators | [#2519](https://github.com/jmmana/warui/issues/2519) | 108 | 0 | ░░░░░░░░░░ 0.0% |

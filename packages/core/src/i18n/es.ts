@@ -3,7 +3,23 @@ import { type MessageCatalog } from './catalog.js';
 export const spanish = {
   close: 'Cerrar',
   loading: 'Cargando',
+  remove: 'Quitar',
+  more: '+{n} más',
   empty: 'Sin resultados',
+  externalLink: 'enlace externo',
+  statusActive: 'activo',
+  statusSuccess: 'correcto',
+  statusPending: 'pendiente',
+  statusWarning: 'advertencia',
+  statusFailed: 'fallido',
+  statusError: 'error',
+  statusInfo: 'información',
+  statusInactive: 'inactivo',
+  items: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# elemento', other: '# elementos' },
+  },
   selected: {
     type: 'plural',
     argument: 'count',
