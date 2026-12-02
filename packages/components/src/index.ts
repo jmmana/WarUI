@@ -204,3 +204,10 @@ export {
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
 export { WarCollapse, type WarCollapseAnimation, type WarCollapseSource, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
+export {
+  WarButtonGroup,
+  type WarButtonGroupMenu,
+  type WarButtonGroupMenuToggle,
+  type WarButtonGroupOverflowChange,
+  type WarButtonGroupResponsiveChange,
+} from './components/button-group/war-button-group.js';
