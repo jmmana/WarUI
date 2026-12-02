@@ -6,6 +6,7 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
@@ -247,12 +248,15 @@ export class WarButton extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (
-      WarButton.development &&
       this.iconOnly &&
       !this.label.trim() &&
       (changed.has('iconOnly') || changed.has('label'))
     ) {
-      console.warn('war-button requires a label when icon-only is set.');
+      devWarn(
+        'war-button',
+        'requires a label when icon-only is set.',
+        WarButton.development || isDevMode(),
+      );
     }
   }
 

@@ -8,6 +8,8 @@ export {
 } from './catalog.js';
 export {
   formatNumber,
+  formatCount,
+  type FormatCountOptions,
   formatCurrency,
   formatPercent,
   formatDate,
