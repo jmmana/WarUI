@@ -53,6 +53,35 @@ export {
   type WarButtonType,
   type WarButtonVariant,
 } from './components/button/war-button.js';
+export {
+  WarSpinner,
+  type WarSpinnerArtworkMotion,
+  type WarSpinnerBarLayout,
+  type WarSpinnerDotMotion,
+  type WarSpinnerImageMotion,
+  type WarSpinnerLabelPosition,
+  type WarSpinnerEscalateDetail,
+  type WarSpinnerLifecycleDetail,
+  type WarSpinnerOutcome,
+  type WarSpinnerRetryDetail,
+  type WarSpinnerSettled,
+  type WarSpinnerStageChangeDetail,
+  type WarSpinnerType,
+} from './components/spinner/war-spinner.js';
+export {
+  WarSpinnerService,
+  warSpinnerService,
+  type WarSpinnerTarget,
+} from './components/spinner/spinner-service.js';
+export {
+  clearPersisted as clearWarSpinnerPersisted,
+  type WarSpinnerEscalationStep,
+  type WarSpinnerEtaEstimator,
+  type WarSpinnerProgressSample,
+  type WarSpinnerStage,
+  type WarSpinnerTask,
+  type WarSpinnerTaskSummary,
+} from './components/spinner/spinner-control.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
@@ -66,6 +95,30 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export {
+  WarBadge,
+  contrastRatio,
+  isValidColor,
+  isValidGradient,
+  type WarBadgeRibbon,
+  type WarBadgeRibbonStyle,
+  type WarBadgeShape,
+  type WarBadgeSize,
+  type WarBadgeStatus,
+  type WarBadgeVariant,
+} from './components/badge/war-badge.js';
+export {
+  WarChip,
+  safeUrl,
+  type WarChipShape,
+  type WarChipSize,
+  type WarChipStatus,
+  type WarChipVariant,
+} from './components/chip/war-chip.js';
+export {
+  WarChipGroup,
+  type WarChipGroupSelectionMode,
+} from './components/chip/war-chip-group.js';
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
 export {
   WarDivider,
