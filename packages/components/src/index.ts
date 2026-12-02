@@ -59,3 +59,8 @@ export {
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
+export {
+  WarEmptyState,
+  type WarEmptyStateActionDetail,
+  type WarEmptyStateType,
+} from './components/empty-state/war-empty-state.js';
