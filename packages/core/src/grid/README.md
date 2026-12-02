@@ -338,6 +338,17 @@ row or column limits are rejected. Formula protection applies to
 strings, while `allowFormula: true` explicitly permits formula cells
 in that column.
 
+#### Spreadsheet guard modes (GRID-A29-F10)
+
+CSV uses an apostrophe prefix by default. XLSX uses native text cells
+for guarded strings and native number cells for numeric values. Choose
+`formulaGuard: 'prefix' | 'typed-text' | 'off'` explicitly. Typed-text
+mode uses an apostrophe for CSV because CSV has no cell-type metadata.
+Compatibility-equivalent trigger characters are detected after leading
+whitespace. `onExportCellGuarded` reports the row, column ID, original
+string and format. `allowFormulaColumns` permits explicitly trusted XLSX
+columns to emit formula cells. The off mode warns once per grid.
+
 ## Data source boundary
 
 `api.setDataSource(source)` supplies rows through a `DataSource`. The core

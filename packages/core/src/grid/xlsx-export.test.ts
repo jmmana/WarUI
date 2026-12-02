@@ -59,7 +59,7 @@ it('packages typed spreadsheet cells, protects strings, and reports warnings', (
   expect(sheet).toContain('<c r="A2"><v>12.5</v></c>');
   expect(sheet).toContain('<c r="B2" t="b"><v>1</v></c>');
   expect(sheet).toContain('<c r="C2" s="1"><v>61.5</v></c>');
-  expect(sheet).toContain('&apos;=1+1');
+  expect(sheet).toContain('t="inlineStr"><is><t xml:space="preserve">=1+1');
   expect(sheet).toContain('1890-01-01T00:00:00.000Z');
   expect(warnings).toEqual(['sheet-name', 'early-date', 'truncated-string']);
 });

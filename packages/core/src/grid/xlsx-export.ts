@@ -61,6 +61,7 @@ function toCell<TRow extends object>(
   column: ColumnDef<TRow> | undefined,
   options: XlsxExportOptions,
   warn: (code: XlsxWarning) => void,
+  row?: TRow,
 ): string {
   const start = `<c r="${reference}"`;
   if (value === null || value === undefined) return `${start}/>`;
@@ -106,7 +107,8 @@ function toCell<TRow extends object>(
     }
   }
   if (
-    column?.allowFormula &&
+    (column?.allowFormula ||
+      (column && options.allowFormulaColumns?.includes(column.id))) &&
     typeof value === 'string' &&
     value.startsWith('=')
   ) {
@@ -125,7 +127,12 @@ function toCell<TRow extends object>(
             typeof value === 'bigint'
           ? String(value)
           : (JSON.stringify(value) ?? '');
-  const protectedText = protectSpreadsheetValue(text, options);
+  const protectedText = protectSpreadsheetValue(
+    text,
+    options,
+    row && column ? { row, columnId: column.id, format: 'xlsx' } : undefined,
+    'xlsx',
+  );
   const sanitized = typeof protectedText === 'string' ? protectedText : text;
   const limited =
     sanitized.length <= 32767
@@ -171,8 +178,13 @@ export function createXlsxExport<TRow extends object>(
           { column, row, value, format: 'xlsx' },
           options.valueMode ?? 'raw',
         );
-        return toCell(reference, output, column, options, (code) =>
-          onWarning(code, column.id),
+        return toCell(
+          reference,
+          output,
+          column,
+          options,
+          (code) => onWarning(code, column.id),
+          row,
         );
       } catch (error) {
         onError(column.id, error);
