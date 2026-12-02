@@ -35,9 +35,28 @@ export interface GridLocaleOptions {
   readonly onLocaleChanged?: (event: LocaleChanged) => void;
   /** Receives warnings such as an invalid tag. Defaults to console.warn. */
   readonly onWarning?: (message: string) => void;
+  /** Extra tags tried after the tag's own subtag chain and before 'en'. */
+  readonly fallbackLocales?: readonly string[];
+  /** Called at most once per key and locale when a key is not found in the requested chain. */
+  readonly onMissingTranslation?: (event: MissingTranslation) => void;
+  /** Render missing keys as visible ⟦key⟧ markers. Never throws. */
+  readonly strictTranslations?: boolean;
+}
+
+/** Payload of onMissingTranslation. */
+export interface MissingTranslation {
+  readonly key: string;
+  readonly locale: string;
+  readonly chain: readonly string[];
 }
 
 export interface GridLocale {
+  /** The ordered tags used for lookup, ending at 'en'. */
+  getResolvedLocaleChain(): readonly string[];
+  setFallbackLocales(tags: readonly string[]): void;
+  setStrictTranslations(strict: boolean): void;
+  /** Language tag of the catalog that supplies a key when its language differs from the active one. Use it as the lang attribute of that element. */
+  getStringLang(key: string): string | undefined;
   getLocale(): string;
   /** Sets the locale. An invalid tag falls back to 'en' with one warning. */
   setLocale(tag: string): void;
@@ -89,13 +108,58 @@ export function createGridLocale(options: GridLocaleOptions = {}): GridLocale {
   const syncRoots = () => {
     for (const el of roots) el.setAttribute('lang', current);
   };
-  const lookup = (key: string): string | undefined => {
-    const language = current.split('-')[0] ?? current;
-    for (const tag of [current, language, 'en']) {
+  let fallbacks: string[] = [];
+  let strict = options.strictTranslations === true;
+  const reported = new Set<string>();
+  const expand = (tag: string): string[] => {
+    const parts = tag.split('-');
+    const out: string[] = [];
+    while (parts.length) {
+      out.push(parts.join('-'));
+      parts.pop();
+    }
+    return out;
+  };
+  const setFallbacks = (tags: readonly string[]) => {
+    fallbacks = [];
+    for (const tag of tags) {
+      const c = canonical(tag);
+      if (c) fallbacks.push(c);
+    }
+  };
+  setFallbacks(options.fallbackLocales ?? []);
+  const requested = (): string[] => [
+    ...new Set([...expand(current), ...fallbacks.flatMap(expand)]),
+  ];
+  const chain = (): string[] => [...new Set([...requested(), 'en'])];
+  const find = (
+    key: string,
+  ): { value: string; tag: string; missing: boolean } | undefined => {
+    const asked = requested();
+    for (const tag of chain()) {
       const catalog = catalogs.get(tag);
-      if (catalog && Object.hasOwn(catalog, key)) return catalog[key];
+      if (catalog && Object.hasOwn(catalog, key))
+        return {
+          value: catalog[key] as string,
+          tag,
+          missing: tag === 'en' && !asked.includes('en'),
+        };
     }
     return undefined;
+  };
+  const report = (key: string) => {
+    const id = `${current}\u0000${key}`;
+    if (reported.has(id)) return;
+    reported.add(id);
+    try {
+      options.onMissingTranslation?.({
+        key,
+        locale: current,
+        chain: chain(),
+      });
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   return {
@@ -125,11 +189,26 @@ export function createGridLocale(options: GridLocaleOptions = {}): GridLocale {
     },
     t(key, params = {}) {
       if (raw) return key;
-      const template = lookup(key);
-      if (template === undefined) return key;
-      return template.replace(/\{([\w-]+)\}/g, (match, name: string) =>
+      const hit = find(key);
+      if (!hit || hit.missing) report(key);
+      if (strict && (!hit || hit.missing)) return `\u27E6${key}\u27E7`;
+      if (!hit) return key;
+      return hit.value.replace(/\{([\w-]+)\}/g, (match, name: string) =>
         Object.hasOwn(params, name) ? String(params[name]) : match,
       );
+    },
+    getResolvedLocaleChain: () => chain(),
+    setFallbackLocales(tags) {
+      setFallbacks(tags);
+    },
+    setStrictTranslations(value) {
+      strict = value;
+    },
+    getStringLang(key) {
+      const hit = find(key);
+      if (!hit || hit.missing) return undefined;
+      const lang = (tag: string) => tag.split('-')[0];
+      return lang(hit.tag) === lang(current) ? undefined : hit.tag;
     },
     setRawKeys(value) {
       raw = value;
