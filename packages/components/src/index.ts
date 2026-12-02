@@ -87,6 +87,19 @@ export {
   type WarSpinnerTask,
   type WarSpinnerTaskSummary,
 } from './components/spinner/spinner-control.js';
+export {
+  WarCopyButton,
+  type WarClipboard,
+  type WarCopyDetail,
+  type WarCopyErrorDetail,
+  type WarCopyFailureReason,
+  type WarCopyFormat,
+  type WarCopySize,
+  type WarCopySource,
+  type WarCopyContext,
+  type WarCopyResult,
+  type WarCopySuccessDetail,
+} from './components/copy-button/war-copy-button.js';
 export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
 export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
 export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
