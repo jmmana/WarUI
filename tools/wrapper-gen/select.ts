@@ -6,6 +6,7 @@ export const defaultTags: readonly string[] = [
   'war-chip',
   'war-fixture',
 ];
+export const defaultTags: readonly string[] = ['war-button', 'war-fixture', 'war-button-group', 'war-collapse'];
 
 /** Reads `--only a,b` or `--only=a,b` (repeatable); returns undefined when absent. */
 export function parseOnly(argv: readonly string[]): string[] | undefined {
