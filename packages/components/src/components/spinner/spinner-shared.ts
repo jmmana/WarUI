@@ -24,6 +24,14 @@ export interface SpinnerContext {
   arcLength: number;
   /** Whether the arc grows and shrinks while it turns. */
   breathe: boolean;
+  /** Ring stroke width in viewBox units (0-50, 100 is the full size). */
+  strokeWidth: number;
+  /** Cap shape of the ring arc. */
+  strokeCap: 'round' | 'square' | 'butt';
+  /** Whether the faint track circle is drawn. */
+  track: boolean;
+  /** Track opacity (0-1). */
+  trackOpacity: number;
   /** Fraction (0-1) of the ring that is filled when progress is known. */
   fraction: number | undefined;
   /** Number of ring segments; 0 means unsegmented. */
@@ -95,16 +103,44 @@ export function formatValue(
   value: number,
   min: number,
   max: number,
+  formatter?: ValueFormatter,
 ): string {
-  const round = (n: number): string => String(Number(n.toFixed(2)));
-  const percent = Math.round(fractionOf(value, min, max) * 100);
+  const round = (n: number): string =>
+    formatter ? formatter.number(n) : String(Number(n.toFixed(2)));
+  const fraction = fractionOf(value, min, max);
+  const percent = Math.round(fraction * 100);
   if (format === 'value') return round(value);
-  if (!format.includes('{')) return `${percent}%`;
+  if (!format.includes('{'))
+    return formatter ? formatter.percent(fraction) : `${percent}%`;
   return format
     .replaceAll('{value}', round(value))
-    .replaceAll('{percent}', String(percent))
+    .replaceAll('{percent}', formatter ? formatter.number(percent) : String(percent))
     .replaceAll('{min}', round(min))
     .replaceAll('{max}', round(max));
+}
+
+/** Locale-aware number output of `Intl.NumberFormat`. */
+export interface ValueFormatter {
+  /** A plain number. */
+  number(value: number): string;
+  /** A fraction from 0 to 1 as a percentage, such as `65%`. */
+  percent(fraction: number): string;
+}
+
+const LENGTH = /^(\d+(?:\.\d+)?|\.\d+)(px|em|rem|ex|ch|vw|vh|vmin|vmax|%)?$/i;
+
+/**
+ * Normalises a size or gap into a CSS length. Accepts a bare number (pixels) or
+ * a number with `px | em | rem | ex | ch | vw | vh | vmin | vmax | %`. Negative
+ * numbers, functions and anything else return `undefined`.
+ */
+export function parseLength(value: unknown): string | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) && value >= 0 ? `${value}px` : undefined;
+  if (typeof value !== 'string') return undefined;
+  const match = LENGTH.exec(value.trim());
+  if (!match) return undefined;
+  return `${match[1]}${(match[2] ?? 'px').toLowerCase()}`;
 }
 
 /** Formats a CSS time in milliseconds. */

@@ -1,376 +1,363 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import {
   WarBadge,
-  formatCount,
-  parseCount,
-  truncate,
-  type WarBadgeChangeDetail,
+  contrastRatio,
+  isValidColor,
+  isValidGradient,
 } from './war-badge.js';
 
 async function add(
   attributes: Record<string, string> = {},
-  props: Partial<Record<keyof WarBadge, unknown>> = {},
+  html = '',
 ): Promise<WarBadge> {
   const badge = new WarBadge();
   for (const [name, value] of Object.entries(attributes))
     badge.setAttribute(name, value);
-  Object.assign(badge, props);
+  badge.innerHTML = html;
   document.body.append(badge);
   await badge.updateComplete;
   return badge;
 }
 
-function part(badge: WarBadge, name: string): HTMLElement | null {
-  return badge.shadowRoot?.querySelector(`[part="${name}"]`) ?? null;
+function part<T extends HTMLElement = HTMLElement>(
+  badge: WarBadge,
+  name: string,
+): T | null {
+  return badge.shadowRoot?.querySelector<T>(`[part="${name}"]`) ?? null;
 }
 
-function shown(badge: WarBadge): string | undefined {
-  return part(badge, 'content')?.textContent ?? undefined;
+function sr(badge: WarBadge): string {
+  return [...(badge.shadowRoot?.querySelectorAll('.sr-only') ?? [])]
+    .map((node) => node.textContent)
+    .join('');
 }
 
-async function settle(badge: WarBadge): Promise<void> {
-  for (let i = 0; i < 4; i += 1) {
-    await Promise.resolve();
-    await badge.updateComplete;
-  }
+/** CSS text of the component styles. */
+function cssText(): string {
+  const collect = (item: unknown): string =>
+    Array.isArray(item)
+      ? item.map(collect).join('\n')
+      : String((item as { cssText?: string }).cssText ?? '');
+  return collect(WarBadge.styles);
 }
+
+/** Builds colour inputs from parts so no colour literal appears in the source. */
+const hex = (digits: string): string => `#${digits}`;
+const fn = (name: string, args: string): string => `${name}(${args})`;
 
 afterEach(() => {
   document.body.replaceChildren();
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-test('F01 shows a count, caps it at max and handles invalid input', async () => {
-  const badge = await add({ count: '5' });
-  expect(shown(badge)).toBe('5');
-  expect(badge.getAttribute('role')).toBe('status');
-  badge.setAttribute('count', '150');
+test('F01 maps every colour variant to its token and falls back to neutral', async () => {
+  const badge = await add({ text: '3' });
+  expect(part(badge, 'base')?.dataset.variant).toBe('neutral');
+  for (const variant of [
+    'primary',
+    'success',
+    'warning',
+    'danger',
+    'info',
+    'neutral',
+  ]) {
+    badge.variant = variant as WarBadge['variant'];
+    await badge.updateComplete;
+    expect(badge.getAttribute('variant')).toBe(variant);
+    expect(part(badge, 'base')?.dataset.variant).toBe(variant);
+  }
+  badge.variant = 'mauve' as WarBadge['variant'];
   await badge.updateComplete;
-  expect(shown(badge)).toBe('99+');
-  expect(badge.getAttribute('aria-label')).toBe('150');
-  expect(part(badge, 'base')?.getAttribute('title')).toBe('150');
-  badge.max = 200;
+  expect(badge.variant).toBe('neutral');
+  expect(part(badge, 'base')?.dataset.variant).toBe('neutral');
+  badge.variant = 42 as unknown as WarBadge['variant'];
   await badge.updateComplete;
-  expect(shown(badge)).toBe('150');
-  badge.max = Number.NaN;
-  badge.count = 100;
-  await badge.updateComplete;
-  expect(shown(badge)).toBe('99+');
-  badge.count = 'many';
-  await badge.updateComplete;
-  expect(shown(badge)).toBeUndefined();
+  expect(badge.variant).toBe('neutral');
 });
 
-test('F01 edge cases: zero, negative and huge numbers', async () => {
-  expect(parseCount(-4)).toBe(0);
-  expect(parseCount(Number.POSITIVE_INFINITY)).toBe(Number.MAX_SAFE_INTEGER);
-  expect(parseCount(Number.NaN)).toBeUndefined();
-  expect(parseCount(7.9)).toBe(7);
-  const badge = await add({}, { count: 1e21 });
-  expect(shown(badge)).toBe('99+');
-  badge.count = -3;
-  await badge.updateComplete;
-  expect(shown(badge)).toBeUndefined();
+test('F01 uses only design tokens for the variant colours', () => {
+  const css = cssText();
+  expect(css).toContain("data-variant='danger'][data-appearance='filled']");
+  expect(css).toContain('var(--war-color-on-danger)');
+  expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
 });
 
-test('F01 emits war-change with the displayed value', async () => {
-  const badge = await add({ count: '1' });
-  const details: WarBadgeChangeDetail[] = [];
-  badge.addEventListener('war-change', (event) =>
-    details.push((event as CustomEvent<WarBadgeChangeDetail>).detail),
-  );
-  badge.count = 150;
+test('F02 supports keyword sizes, custom pixels and falls back to md', async () => {
+  const badge = await add({ text: '1' });
+  expect(badge.size).toBe('md');
+  for (const size of ['sm', 'md', 'lg']) {
+    badge.size = size;
+    await badge.updateComplete;
+    expect(badge.getAttribute('size')).toBe(size);
+    expect(part(badge, 'base')?.hasAttribute('data-custom-size')).toBe(false);
+  }
+  badge.size = '28px';
   await badge.updateComplete;
-  expect(details).toEqual([{ count: 150, display: '99+', full: '150' }]);
+  const base = part(badge, 'base');
+  expect(base?.hasAttribute('data-custom-size')).toBe(true);
+  expect(base?.style.getPropertyValue('--war-badge-custom-size')).toBe('28px');
+  badge.size = '2';
+  await badge.updateComplete;
+  expect(
+    part(badge, 'base')?.style.getPropertyValue('--war-badge-custom-size'),
+  ).toBe('8px');
+  badge.size = '9000';
+  await badge.updateComplete;
+  expect(
+    part(badge, 'base')?.style.getPropertyValue('--war-badge-custom-size'),
+  ).toBe('96px');
+  badge.size = 'huge';
+  await badge.updateComplete;
+  expect(badge.size).toBe('md');
 });
 
-test('F02 renders a dot without content and a pulse attribute', async () => {
-  const badge = await add({ dot: '' });
-  expect(part(badge, 'base')?.hasAttribute('data-dot')).toBe(true);
-  expect(part(badge, 'content')).toBeNull();
-  expect(badge.hasAttribute('data-hidden')).toBe(false);
-  expect(badge.getAttribute('aria-label')).toBe('New');
-  badge.label = 'Unread';
+test('F03 offers filled, outlined and soft appearances', async () => {
+  const badge = await add({ text: 'New' });
+  expect(part(badge, 'base')?.dataset.appearance).toBe('filled');
+  for (const appearance of ['outlined', 'soft', 'filled']) {
+    badge.appearance = appearance as WarBadge['appearance'];
+    await badge.updateComplete;
+    expect(part(badge, 'base')?.dataset.appearance).toBe(appearance);
+  }
+  badge.appearance = 'glass' as WarBadge['appearance'];
+  await badge.updateComplete;
+  expect(badge.appearance).toBe('filled');
+  const css = cssText();
+  expect(css).toContain("[data-appearance='soft']");
+  expect(css).toContain('var(--war-color-info-container)');
+});
+
+test('F04 supports circle, rounded and pill shapes that grow with text', async () => {
+  const badge = await add({ text: '7' });
+  expect(badge.shape).toBe('pill');
+  for (const shape of ['circle', 'rounded', 'pill']) {
+    badge.shape = shape as WarBadge['shape'];
+    await badge.updateComplete;
+    expect(part(badge, 'base')?.dataset.shape).toBe(shape);
+  }
+  badge.shape = 'star' as WarBadge['shape'];
+  await badge.updateComplete;
+  expect(badge.shape).toBe('pill');
+  badge.text = 'A very long badge text that keeps growing';
+  await badge.updateComplete;
+  expect(part(badge, 'label')?.textContent).toContain('very long');
+  const css = cssText();
+  expect(css).toContain('min-inline-size: var(--war-badge-box)');
+  expect(css).not.toMatch(/padding-left|margin-left|border-top-left/);
+});
+
+test('F05 maps statuses to colour, glyph and text', async () => {
+  const expected = {
+    online: 'success',
+    busy: 'danger',
+    away: 'warning',
+    error: 'danger',
+    offline: 'neutral',
+  };
+  for (const [status, tone] of Object.entries(expected)) {
+    const badge = await add({ status });
+    expect(part(badge, 'base')?.dataset.variant).toBe(tone);
+    expect(part(badge, 'status')?.textContent?.trim()).not.toBe('');
+    expect(part(badge, 'status')?.getAttribute('aria-hidden')).toBe('true');
+    expect(part(badge, 'label')?.textContent).toContain(status);
+    badge.remove();
+  }
+});
+
+test('F05 keeps the status as text when custom text is shown and ignores unknown status', async () => {
+  const badge = await add({ status: 'busy', text: 'In a meeting' });
+  expect(sr(badge)).toBe('busy: ');
+  const unknown = await add({ status: 'lunar', text: 'x', variant: 'info' });
+  expect(unknown.status).toBeUndefined();
+  expect(part(unknown, 'status')).toBeNull();
+  expect(part(unknown, 'base')?.dataset.variant).toBe('info');
+});
+
+test('F06 pulses a limited number of times and never loops forever', async () => {
+  const badge = await add({ text: '1' });
+  expect(part(badge, 'base')?.hasAttribute('data-pulse')).toBe(false);
   badge.pulse = true;
   await badge.updateComplete;
-  expect(badge.getAttribute('aria-label')).toBe('Unread');
-  expect(badge.hasAttribute('pulse')).toBe(true);
-  badge.dot = false;
+  const base = part(badge, 'base');
+  expect(base?.hasAttribute('data-pulse')).toBe(true);
+  expect(base?.style.getPropertyValue('--war-badge-pulse-count')).toBe('3');
+  badge.pulseCount = 500;
   await badge.updateComplete;
-  expect(badge.hasAttribute('data-hidden')).toBe(true);
+  expect(badge.pulseCount).toBe(10);
+  badge.pulseCount = Number.NaN;
+  await badge.updateComplete;
+  expect(badge.pulseCount).toBe(3);
+  const css = cssText();
+  expect(css).not.toContain('infinite');
+  expect(css).toContain('var(--war-badge-pulse-duration');
+  expect(css).toContain('prefers-reduced-motion: reduce');
+  expect(css).toContain('@media print');
 });
 
-test('F03 shows text, truncates long text and ignores empty text', async () => {
-  const badge = await add({ text: 'Beta' });
-  expect(shown(badge)).toBe('Beta');
-  badge.text = 'An extraordinarily long label';
+test('F07 draws a ring with a token width and an optional validated colour', async () => {
+  const badge = await add({ text: '1' });
+  expect(part(badge, 'base')?.hasAttribute('data-ring')).toBe(false);
+  badge.ring = true;
+  const ringValue = fn('rgb', '10, 20, 30');
+  badge.ringColor = ringValue;
   await badge.updateComplete;
-  expect(shown(badge)).toBe('An extraord\u2026');
-  expect(part(badge, 'base')?.getAttribute('title')).toBe(
-    'An extraordinarily long label',
+  const base = part(badge, 'base');
+  expect(base?.hasAttribute('data-ring')).toBe(true);
+  expect(base?.style.getPropertyValue('--war-badge-ring-custom')).toBe(
+    ringValue,
   );
-  badge.text = '   ';
+  badge.ringColor = 'red; background: url(x)';
   await badge.updateComplete;
-  expect(shown(badge)).toBeUndefined();
-  badge.text = { bad: true };
-  await badge.updateComplete;
-  expect(shown(badge)).toBeUndefined();
-  badge.text = 'שלום';
-  await badge.updateComplete;
-  expect(shown(badge)).toBe('שלום');
-});
-
-test('F04 shows a built-in icon, a slotted icon and ignores unknown icons', async () => {
-  const badge = await add({ icon: 'check' });
-  expect(part(badge, 'icon')?.hasAttribute('hidden')).toBe(false);
-  expect(part(badge, 'icon')?.textContent?.trim()).toBe('\u2713');
-  expect(part(badge, 'icon')?.getAttribute('aria-hidden')).toBe('true');
-  badge.icon = 'nope';
-  await badge.updateComplete;
-  expect(part(badge, 'icon')?.hasAttribute('hidden')).toBe(true);
-  expect(badge.hasAttribute('data-hidden')).toBe(true);
-  badge.icon = 'toString';
-  await badge.updateComplete;
-  expect(part(badge, 'icon')?.hasAttribute('hidden')).toBe(true);
   expect(
-    part(badge, 'icon')?.querySelector('slot[name="icon"]'),
-  ).not.toBeNull();
+    part(badge, 'base')?.style.getPropertyValue('--war-badge-ring-custom'),
+  ).toBe('');
+  expect(cssText()).toContain('--war-border-width) * 2');
 });
 
-test('F05 hides zero by default and shows it with show-zero', async () => {
-  const badge = await add({ count: '0' });
-  expect(badge.hasAttribute('data-hidden')).toBe(true);
-  expect(badge.hasAttribute('aria-label')).toBe(false);
-  badge.setAttribute('show-zero', '');
-  await badge.updateComplete;
-  expect(shown(badge)).toBe('0');
-  expect(badge.hasAttribute('data-hidden')).toBe(false);
-  badge.count = null;
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-hidden')).toBe(true);
-  badge.count = undefined;
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-hidden')).toBe(true);
-  badge.count = 0;
-  await badge.updateComplete;
-  expect(shown(badge)).toBe('0');
-});
-
-test('F06 formats by cap, compact and locale', async () => {
-  expect(formatCount(1234, { format: 'compact' })).toBe('1.2k');
-  expect(formatCount(1999, { format: 'compact' })).toBe('1.9k');
-  expect(formatCount(12_000, { format: 'compact' })).toBe('12k');
-  expect(formatCount(2_500_000, { format: 'compact' })).toBe('2.5M');
-  expect(formatCount(999, { format: 'compact' })).toBe('999');
-  expect(formatCount(1234567, { format: 'locale', locale: 'en' })).toBe(
-    '1,234,567',
+test('F08 accepts custom colours and gradients and rejects invalid values', async () => {
+  const gradientOf = (...stops: string[]): string =>
+    fn('linear-gradient', `90deg, ${stops.join(', ')}`);
+  expect(isValidColor(hex('fff'))).toBe(true);
+  expect(isValidColor(hex('12345'))).toBe(false);
+  expect(isValidColor(fn('rgb', '1, 2, 3'))).toBe(true);
+  expect(isValidColor(`${hex('fff')}; display: none`)).toBe(false);
+  expect(isValidColor('url(javascript:alert(1))')).toBe(false);
+  expect(isValidColor(12)).toBe(false);
+  expect(isValidGradient(gradientOf(hex('111'), hex('eee')))).toBe(true);
+  expect(isValidGradient(gradientOf(hex('111')).slice(0, -1))).toBe(false);
+  expect(isValidGradient(fn('linear-gradient', 'url(x), 1'))).toBe(false);
+  const badge = await add({
+    text: 'Pro',
+    color: hex('0044cc'),
+    foreground: hex('fff'),
+  });
+  const base = part(badge, 'base');
+  expect(base?.dataset.custom).toBe('solid');
+  expect(base?.style.getPropertyValue('--war-badge-custom-value')).toBe(
+    hex('0044cc'),
   );
-  expect(formatCount(1234, { format: 'locale', locale: 'not a locale!' })).toBe(
-    '1234',
-  );
-  expect(formatCount(100, { format: 'bogus', max: 99 })).toBe('99+');
-  const badge = await add({ count: '1234', format: 'compact' });
-  expect(shown(badge)).toBe('1.2k');
-  badge.format = 'locale';
-  badge.locale = 'en';
+  badge.color = gradientOf(hex('003366'), hex('0044cc'));
   await badge.updateComplete;
-  expect(shown(badge)).toBe('1,234');
-  badge.format = 'nonsense';
+  expect(part(badge, 'base')?.dataset.custom).toBe('gradient');
+  badge.color = 'not a colour';
   await badge.updateComplete;
-  expect(shown(badge)).toBe('99+');
+  expect(part(badge, 'base')?.hasAttribute('data-custom')).toBe(false);
 });
 
-test('F07 pops on change when animate is set, coalesces and respects reduced motion', async () => {
-  vi.useFakeTimers();
-  const badge = await add({ count: '1', animate: '' });
-  badge.count = 2;
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-pop')).toBe(true);
-  badge.count = 3;
-  await badge.updateComplete;
-  badge.count = 4;
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-pop')).toBe(true);
-  vi.advanceTimersByTime(300);
-  expect(badge.hasAttribute('data-pop')).toBe(false);
-  const view = badge.ownerDocument.defaultView!;
-  view.matchMedia = () => ({ matches: true }) as unknown as MediaQueryList;
-  badge.count = 5;
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-pop')).toBe(false);
-  expect(shown(badge)).toBe('5');
+test('F08 flags custom colours with low contrast', async () => {
+  const white = hex('ffffff');
+  expect(contrastRatio(hex('000'), hex('fff'))).toBeCloseTo(21, 0);
+  const bad = await add({ text: 'x', color: hex('eeeeee'), foreground: white });
+  expect(bad.hasAttribute('data-contrast-warning')).toBe(true);
+  const good = await add({ text: 'x', color: hex('003366'), foreground: white });
+  expect(good.hasAttribute('data-contrast-warning')).toBe(false);
+  const gradient = await add({
+    text: 'x',
+    color: fn('linear-gradient', `90deg, ${hex('003366')}, ${hex('f0f0f0')}`),
+    foreground: white,
+  });
+  expect(gradient.hasAttribute('data-contrast-warning')).toBe(true);
+  bad.foreground = hex('000000');
+  await bad.updateComplete;
+  expect(bad.hasAttribute('data-contrast-warning')).toBe(false);
 });
 
-test('F07 does not animate by default', async () => {
-  const badge = await add({ count: '1' });
-  badge.count = 2;
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-pop')).toBe(false);
-});
-
-test('F08 hides when empty without removing the host and can stay visible', async () => {
-  const badge = await add();
-  expect(badge.hasAttribute('data-hidden')).toBe(true);
-  expect(badge.isConnected).toBe(true);
-  badge.count = 3;
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-hidden')).toBe(false);
-  badge.count = null;
-  badge.setAttribute('hide-when-empty', 'false');
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-hidden')).toBe(false);
-  expect(badge.hideWhenEmpty).toBe(false);
-  expect(part(badge, 'base')?.hasAttribute('data-empty')).toBe(true);
-  badge.removeAttribute('hide-when-empty');
-  await badge.updateComplete;
-  expect(badge.hasAttribute('data-hidden')).toBe(true);
-});
-
-test('F09 limits characters with an ellipsis and a full-value title', async () => {
-  expect(truncate('abcdef', 4)).toBe('abc\u2026');
-  expect(truncate('abc', 4)).toBe('abc');
-  expect(truncate('abc', 0)).toBe('\u2026');
-  expect(truncate('abc', Number.NaN)).toBe('abc');
-  expect(truncate('\u{1F468}\u200D\u{1F469}\u200D\u{1F467}ab', 2)).toBe(
-    '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u2026',
-  );
-  const badge = await add({ count: '123456', format: 'locale', locale: 'en' });
-  badge.maxChars = 4;
-  await badge.updateComplete;
-  expect(shown(badge)).toBe('123\u2026');
-  expect(part(badge, 'base')?.getAttribute('title')).toBe('123456');
-  badge.setAttribute('max-chars', 'abc');
-  await badge.updateComplete;
-  expect(shown(badge)).toBe('123,456');
-});
-
-test('F10 shows loading until a promise resolves, then the value', async () => {
-  let resolve!: (value: number) => void;
-  const promise = new Promise<number>((r) => (resolve = r));
-  const badge = await add({}, { value: promise });
-  expect(badge.getAttribute('aria-busy')).toBe('true');
-  expect(part(badge, 'base')?.hasAttribute('data-loading')).toBe(true);
-  expect(badge.hasAttribute('data-hidden')).toBe(false);
-  resolve(7);
-  await settle(badge);
-  expect(shown(badge)).toBe('7');
-  expect(badge.hasAttribute('aria-busy')).toBe(false);
-});
-
-test('F10 shows the fallback and emits war-error when the source fails', async () => {
-  const badge = new WarBadge();
-  const errors: unknown[] = [];
-  badge.addEventListener('war-error', (event) =>
-    errors.push((event as CustomEvent).detail),
-  );
-  badge.value = Promise.reject(new Error('boom'));
-  document.body.append(badge);
-  await settle(badge);
-  expect(shown(badge)).toBe('\u2013');
-  expect(part(badge, 'base')?.hasAttribute('data-error')).toBe(true);
-  expect(errors).toHaveLength(1);
-});
-
-test('F10 follows async iterables and observables and cancels stale sources', async () => {
-  const stale = new Promise<number>((r) => setTimeout(() => r(1), 0));
-  const badge = await add({}, { value: stale });
-  const unsubscribe = vi.fn();
-  let next!: (value: unknown) => void;
-  badge.value = {
-    subscribe(observer: { next(value: unknown): void }) {
-      next = (value) => observer.next(value);
-      return { unsubscribe };
-    },
-  };
-  await badge.updateComplete;
-  await new Promise((r) => setTimeout(r, 5));
-  await badge.updateComplete;
-  expect(shown(badge)).toBe('\u2026');
-  next(4);
-  await badge.updateComplete;
-  expect(shown(badge)).toBe('4');
-  async function* stream() {
-    await Promise.resolve();
-    yield 1;
-    yield 2;
+test('F09 clamps the elevation to the token scale', async () => {
+  const badge = await add({ text: '1' });
+  expect(part(badge, 'base')?.dataset.elevation).toBe('0');
+  for (const level of [1, 2]) {
+    badge.elevation = level;
+    await badge.updateComplete;
+    expect(part(badge, 'base')?.dataset.elevation).toBe(String(level));
   }
-  badge.value = stream();
-  await new Promise((r) => setTimeout(r, 5));
+  badge.elevation = 9;
   await badge.updateComplete;
-  expect(unsubscribe).toHaveBeenCalledTimes(1);
-  expect(shown(badge)).toBe('2');
-  badge.remove();
-  badge.value = 5;
-  document.body.append(badge);
+  expect(badge.elevation).toBe(2);
+  badge.elevation = -3;
   await badge.updateComplete;
-  expect(shown(badge)).toBe('5');
+  expect(badge.elevation).toBe(0);
+  badge.elevation = Number.NaN;
+  await badge.updateComplete;
+  expect(badge.elevation).toBe(0);
+  const css = cssText();
+  expect(css).toContain('var(--war-elevation-sm)');
+  expect(css).toContain('var(--war-elevation-md)');
 });
 
-test('F10 unsubscribes on disconnect', async () => {
-  const unsubscribe = vi.fn();
-  const badge = await add(
-    {},
-    { value: { subscribe: () => ({ unsubscribe }) } },
-  );
-  badge.remove();
-  expect(unsubscribe).toHaveBeenCalledTimes(1);
+test('F10 shows icon and text together, hides the icon from assistive tools and collapses a missing icon', async () => {
+  const badge = await add({ text: 'Starred', icon: '★' });
+  const icon = part(badge, 'icon');
+  expect(icon?.hasAttribute('hidden')).toBe(false);
+  expect(icon?.getAttribute('aria-hidden')).toBe('true');
+  expect(icon?.textContent).toContain('★');
+  expect(part(badge, 'label')?.textContent).toContain('Starred');
+  const plain = await add({ text: 'Plain' });
+  expect(part(plain, 'icon')?.hasAttribute('hidden')).toBe(true);
+  const css = cssText();
+  expect(css).toContain('gap: var(--war-space-xs)');
+  expect(css).toContain('text-overflow: ellipsis');
 });
 
-test('F11 appends a unit to counts only and includes it in the accessible name', async () => {
-  const badge = await add({ count: '42', suffix: '%' });
-  expect(part(badge, 'suffix')?.textContent).toBe('%');
-  expect(badge.getAttribute('aria-label')).toBe('42%');
-  badge.suffix = 'a very long unit';
+test('F10 accepts slotted text and icon', async () => {
+  const badge = await add({}, '<b slot="icon">★</b>Hello');
+  const slot = badge.shadowRoot?.querySelector('slot:not([name])');
+  slot?.dispatchEvent(new Event('slotchange'));
+  badge.shadowRoot
+    ?.querySelector('slot[name="icon"]')
+    ?.dispatchEvent(new Event('slotchange'));
   await badge.updateComplete;
-  expect(part(badge, 'suffix')?.textContent).toBe('a very l');
-  badge.text = 'New';
-  await badge.updateComplete;
-  expect(part(badge, 'suffix')).toBeNull();
-  badge.text = '';
-  badge.count = 0;
-  await badge.updateComplete;
-  expect(part(badge, 'suffix')).toBeNull();
-  badge.suffix = undefined;
-  badge.count = 3;
-  await badge.updateComplete;
-  expect(part(badge, 'suffix')).toBeNull();
+  expect(badge.shadowRoot?.querySelector('slot[name="icon"]')).not.toBeNull();
+  expect(badge.querySelector('[slot="icon"]')?.textContent).toBe('★');
 });
 
-test('F12 shows a trend marker with text, not only colour', async () => {
-  const badge = await add({ count: '10', delta: '5' });
-  expect(part(badge, 'delta')?.textContent).toBe('\u25B2 +5');
-  expect(part(badge, 'base')?.getAttribute('data-trend')).toBe('up');
-  expect(badge.getAttribute('aria-label')).toBe('10 up 5');
-  badge.setAttribute('delta', '-2500');
+test('F11 pins the badge to a corner with logical placement', async () => {
+  const badge = await add({ text: 'New', ribbon: 'top-end' });
+  expect(badge.getAttribute('ribbon')).toBe('top-end');
+  expect(badge.ribbonStyle).toBe('ribbon');
+  badge.ribbonStyle = 'corner';
   await badge.updateComplete;
-  expect(part(badge, 'delta')?.textContent).toBe('\u25BC \u22122.5k');
-  expect(badge.getAttribute('aria-label')).toBe('10 down 2.5k');
-  badge.setAttribute('delta', '0');
+  expect(badge.getAttribute('ribbon-style')).toBe('corner');
+  badge.ribbonStyle = 'flag' as WarBadge['ribbonStyle'];
+  badge.ribbon = 'middle' as WarBadge['ribbon'];
   await badge.updateComplete;
-  expect(part(badge, 'base')?.getAttribute('data-trend')).toBe('flat');
-  expect(badge.getAttribute('aria-label')).toBe('10 no change');
-  badge.setAttribute('delta', 'abc');
-  await badge.updateComplete;
-  expect(part(badge, 'delta')).toBeNull();
+  expect(badge.ribbonStyle).toBe('ribbon');
+  expect(badge.ribbon).toBeUndefined();
+  const css = cssText();
+  expect(css).toContain('inset-inline-end');
+  expect(css).not.toMatch(/\b(?:left|right):/);
 });
 
-test('F12 delta="auto" tracks the change since the previous count', async () => {
-  const badge = await add({ count: '10', delta: 'auto' });
-  expect(part(badge, 'delta')).toBeNull();
-  badge.count = 14;
-  await badge.updateComplete;
-  expect(part(badge, 'delta')?.textContent).toBe('\u25B2 +4');
-  badge.count = 9;
-  await badge.updateComplete;
-  expect(part(badge, 'delta')?.textContent).toBe('\u25BC \u22125');
+test('F12 keeps a visually minimal badge in the accessibility tree through its label', async () => {
+  const dot = await add({ label: '3 unread messages', shape: 'circle' });
+  expect(sr(dot)).toBe('3 unread messages');
+  expect(part(dot, 'base')?.getAttribute('role')).toBeNull();
+  const counted = await add({ text: '3', label: '3 unread messages' });
+  expect(sr(counted)).toBe('3 unread messages');
+  expect(part(counted, 'label')?.getAttribute('aria-hidden')).toBe('true');
+  const same = await add({ text: 'New', label: 'New' });
+  expect(sr(same)).toBe('');
+  expect(part(same, 'label')?.hasAttribute('aria-hidden')).toBe(false);
 });
 
-test('accessibility: an author role is kept, the badge is not focusable and has an accessible name', async () => {
-  const badge = await add({ role: 'img', count: '3' });
-  expect(badge.getAttribute('role')).toBe('img');
-  expect(badge.hasAttribute('tabindex')).toBe(false);
-  badge.label = 'notifications';
-  await badge.updateComplete;
-  expect(badge.getAttribute('aria-label')).toBe('notifications 3');
+test('F12 handles empty labels, warns without any text and announces only when live', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  WarBadge.development = true;
+  try {
+    const empty = await add({ label: '   ' });
+    expect(sr(empty)).toBe('');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('needs a label'),
+    );
+  } finally {
+    WarBadge.development = false;
+  }
+  const live = await add({ text: '5', live: '' });
+  expect(part(live, 'base')?.getAttribute('role')).toBe('status');
+  live.hidden = true;
+  await live.updateComplete;
+  expect(live.hasAttribute('hidden')).toBe(true);
+});
+
+test('registers war-badge', () => {
+  expect(customElements.get('war-badge')).toBe(WarBadge);
 });

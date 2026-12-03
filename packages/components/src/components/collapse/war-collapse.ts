@@ -1,0 +1,1806 @@
+import { css, html, nothing, type PropertyValues } from 'lit';
+import { defineWarElement } from '../../base/registration.js';
+import { clamp, enumOr } from '../../base/variants.js';
+import { WarElement } from '../../base/war-element.js';
+import { devWarn } from '../../base/dev-warn.js';
+import { Messages } from '@warlockcode/warui-core';
+import {
+  abbreviateLabel,
+  arrowMove,
+  CollapseText,
+  formatMeasure,
+  formatWhen,
+  labelDirection,
+  parseDate,
+  parseNumber,
+  scriptLineHeight,
+  truncateMiddle,
+  validLocale,
+} from './collapse-locale.js';
+import { forcedColors, reducedMotion } from '../../base/styles.js';
+
+const interactiveHeaderContent =
+  'a[href], button, input, select, textarea, summary, label, [tabindex], [contenteditable], [role], [data-collapse-action]';
+const copy = (value: unknown): string =>
+  typeof value === 'string' ? value.trim() : '';
+
+export type WarCollapseAnimation =
+  'height' | 'fade' | 'slide' | 'scale' | 'none';
+export type WarCollapseSource =
+  | 'trigger'
+  | 'method'
+  | 'property'
+  | 'hover'
+  | 'focus'
+  | 'hash'
+  | 'outside'
+  | 'keyboard'
+  | 'reset';
+export type WarCollapseAnnounceLevel = 'off' | 'brief' | 'verbose';
+export type WarCollapseTextAlternative = 'none' | 'visible' | 'assistive';
+export type WarCollapseMotion = 'auto' | 'reduce' | 'full';
+export type WarCollapseSize = 'sm' | 'md' | 'lg';
+export type { WarCollapsePseudo } from './collapse-locale.js';
+/** One documented key, published for help screens. */
+export interface WarCollapseKey {
+  key: string;
+  action: 'toggle' | 'close' | 'dismiss-tooltip';
+  description: string;
+}
+/** Name, state and position of the disclosure, as exposed to assistive technology. */
+export interface WarCollapseItemState {
+  name: string;
+  expanded: boolean;
+  disabled: boolean;
+  position: number | null;
+  size: number | null;
+}
+/** A pointer-only action with its non-pointer equivalent. */
+export interface WarCollapseAlternative {
+  pointer: string;
+  key: string;
+  description: string;
+}
+export interface WarCollapseToggleDetail {
+  open: boolean;
+  previous: boolean;
+  source: WarCollapseSource;
+}
+
+interface ChangeSnapshot {
+  name: string;
+  open: boolean;
+  disabled: boolean;
+  loading: boolean;
+  words: number;
+}
+
+const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
+  { key: 'Enter', action: 'toggle', description: 'Toggle the panel' },
+  { key: 'Space', action: 'toggle', description: 'Toggle the panel' },
+  { key: 'Escape', action: 'dismiss-tooltip', description: 'Dismiss details' },
+  { key: 'Escape', action: 'close', description: 'Close the open panel' },
+]);
+
+/**
+ * Disclosure panel with a native trigger and optional animated content.
+ * @tag war-collapse
+ * @slot - Panel content.
+ * @slot header - Supplemental header markup, composed separately from the trigger.
+ * @slot actions - Independent controls at the logical end of the header.
+ * @slot open-icon - Decorative icon when expanded.
+ * @slot close-icon - Decorative icon when collapsed.
+ * @slot loading-icon - Decorative icon while loading.
+ * @slot loading - Placeholder while the panel content is loading.
+ * @csspart trigger - Native disclosure button.
+ * @csspart header - Header row.
+ * @csspart title - Header title.
+ * @csspart subtitle - Supporting text.
+ * @csspart icon - Decorative disclosure indicator.
+ * @csspart actions - Header actions container.
+ * @csspart status - Text status badge.
+ * @csspart progress - Progress indicator container.
+ * @csspart panel - Controlled panel.
+ * @csspart content - Inner content container.
+ * @csspart tooltip - Hover and focus details.
+ * @csspart description - Visually hidden description linked to the trigger.
+ * @csspart alternative - Text alternative of the panel state.
+ * @csspart live - Single polite live region.
+ * @csspart label - Isolated trigger label.
+ * @csspart meta - Formatted amount and date.
+ * @csspart indicator - Open and closed indicator.
+ * @csspart pseudo - Marker of the pseudo-locale test mode.
+ * @attr {string} announce-level - `off | brief | verbose`; how much is announced.
+ * @attr {string} text-alternative - `none | visible | assistive`.
+ * @attr {string} motion - `auto | reduce | full`; auto follows the system preference.
+ * @attr {string} size - `sm | md | lg`.
+ * @attr {boolean} touch-targets - Guarantee a 44px minimum trigger size.
+ * @attr {boolean} key-help - Add the key map to the trigger description.
+ * @attr {string} tooltip - Details shown on hover and focus.
+ * @attr {boolean} header-tooltip - Show full header text and hints when no tooltip text is specified.
+ * @attr {boolean} show-on-focus - Show the tooltip on keyboard focus. Defaults to true.
+ * @attr {number} item-position - 1-based position inside a set.
+ * @attr {number} item-count - Size of the set.
+ * @attr {string} locale - Language and formats of this element; defaults to the page language.
+ * @attr {string} format-locale - Locale for numbers and dates when it differs from the language.
+ * @attr {string} numbering-system - Digits to display, such as `arab` or `deva`.
+ * @attr {string} amount - Number shown next to the label; digits of any system are accepted.
+ * @attr {string} currency - ISO 4217 code that formats the amount as money.
+ * @attr {string} unit - Intl unit, such as `kilometer`, that formats the amount.
+ * @attr {string} unit-system - `metric | imperial`; converts known units.
+ * @attr {string} date - Timestamp or ISO date shown next to the label.
+ * @attr {boolean} relative-date - Show the date relative to now.
+ * @attr {string} calendar - Calendar of the date, such as `islamic` or `buddhist`.
+ * @attr {string} time-zone - IANA time zone of the date.
+ * @attr {string} bidi - `auto | ltr | rtl`; direction of the isolated label.
+ * @attr {boolean} isolate - Isolate the label from the surrounding direction. Defaults to true.
+ * @attr {number} max-label-length - Shorten longer labels in the middle; the full name stays accessible.
+ * @attr {boolean} abbreviate - Use initials instead of middle truncation.
+ * @attr {string} pseudo-locale - `off | expand | mirror | full`; layout test mode.
+ * @attr {string} writing-mode - `horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr`.
+ * @attr {number} line-height - Line height; 0 picks one that fits the script.
+ * @fires {CustomEvent<{ open: boolean; previous: boolean; source: 'trigger' | 'method' | 'property' | 'hover' | 'focus' | 'hash' | 'outside' | 'keyboard' | 'reset' }>} war-before-toggle - Cancelable user or method request.
+ * @fires {CustomEvent<{ open: boolean; previous: boolean; source: 'trigger' | 'method' | 'property' | 'hover' | 'focus' | 'hash' | 'outside' | 'keyboard' | 'reset' }>} war-toggle-request - State request in controlled mode.
+ * @fires {CustomEvent<{ open: boolean; previous: boolean; source: 'trigger' | 'method' | 'property' | 'hover' | 'focus' | 'hash' | 'outside' | 'keyboard' | 'reset' }>} war-toggle - Completed change following motion.
+ * @fires {CustomEvent<{ key: string, action: string }>} war-key - A documented key was handled.
+ * @fires {CustomEvent<{ summary: string }>} war-change-summary - A change summary was produced.
+ * @fires {CustomEvent<{ key: string, move: 'previous' | 'next' }>} war-navigate - An arrow key asked to move to the previous or next item; horizontal arrows mirror in right-to-left text.
+ * @fires {CustomEvent<{ locale: string, previous: string, direction: 'ltr' | 'rtl' }>} war-locale-change - The language or writing direction changed.
+ */
+export class WarCollapse extends WarElement {
+  static override properties = {
+    open: { type: Boolean, reflect: true },
+    defaultOpen: { type: Boolean, attribute: 'default-open' },
+    controlled: { type: Boolean },
+    disabled: { type: Boolean, reflect: true },
+    duration: { type: Number },
+    easing: { type: String },
+    animation: { type: String },
+    lazy: { type: Boolean },
+    keepMounted: {
+      attribute: 'keep-mounted',
+      converter: (value: string | null) => value !== 'false',
+    },
+    loading: { type: Boolean },
+    label: { type: String },
+    header: { type: String },
+    subtitle: { type: String },
+    icon: { type: String },
+    iconPosition: { type: String, attribute: 'icon-position' },
+    openIcon: { type: String, attribute: 'open-icon' },
+    closeIcon: { type: String, attribute: 'close-icon' },
+    loadingIcon: { type: String, attribute: 'loading-icon' },
+    disabledReason: { type: String, attribute: 'disabled-reason' },
+    status: { type: String },
+    stickyHeader: { type: Boolean, attribute: 'sticky-header', reflect: true },
+    stickyOffset: { type: Number, attribute: 'sticky-offset' },
+    headingLevel: { type: Number, attribute: 'heading-level' },
+    triggerArea: { type: String, attribute: 'trigger-area' },
+    progress: { type: Number },
+    progressLabel: { type: String, attribute: 'progress-label' },
+    headerTooltip: { type: Boolean, attribute: 'header-tooltip' },
+    tooltipDelay: { type: Number, attribute: 'tooltip-delay' },
+    hint: { type: String },
+    trigger: { type: String },
+    enterDelay: { type: Number, attribute: 'enter-delay' },
+    leaveDelay: { type: Number, attribute: 'leave-delay' },
+    openOnFocus: { type: Boolean, attribute: 'open-on-focus' },
+    openOnHash: { type: Boolean, attribute: 'open-on-hash' },
+    closeOnOutside: { type: Boolean, attribute: 'close-on-outside' },
+    autoHeight: { type: Boolean, attribute: 'auto-height' },
+    announceLevel: { type: String, attribute: 'announce-level' },
+    textAlternative: { type: String, attribute: 'text-alternative' },
+    motion: { type: String },
+    size: { type: String, reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    keyHelp: { type: Boolean, attribute: 'key-help' },
+    tooltip: { type: String },
+    showOnFocus: {
+      attribute: 'show-on-focus',
+      converter: (value: string | null) => value !== 'false',
+    },
+    itemPosition: { type: Number, attribute: 'item-position' },
+    itemCount: { type: Number, attribute: 'item-count' },
+    accessibleLabel: { type: String, attribute: 'aria-label' },
+    labelledby: { type: String },
+    locale: { type: String },
+    formatLocale: { type: String, attribute: 'format-locale' },
+    numberingSystem: { type: String, attribute: 'numbering-system' },
+    amount: { converter: (value: string | null) => parseNumber(value) },
+    currency: { type: String },
+    unit: { type: String },
+    unitSystem: { type: String, attribute: 'unit-system' },
+    date: { type: String },
+    relativeDate: { type: Boolean, attribute: 'relative-date' },
+    calendar: { type: String },
+    timeZone: { type: String, attribute: 'time-zone' },
+    bidi: { type: String },
+    isolate: {
+      converter: (value: string | null) => value !== 'false',
+    },
+    maxLabelLength: { type: Number, attribute: 'max-label-length' },
+    abbreviate: { type: Boolean },
+    pseudoLocale: { type: String, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { type: String, attribute: 'writing-mode', reflect: true },
+    lineHeight: { type: Number, attribute: 'line-height' },
+    numberFormat: { attribute: false },
+    dateFormat: { attribute: false },
+    collator: { attribute: false },
+    messages: { attribute: false },
+    liveText: { state: true },
+    tooltipVisible: { state: true },
+    revealed: { state: true },
+    mounted: { state: true },
+  };
+
+  static override styles = [
+    WarElement.styles,
+    forcedColors,
+    reducedMotion,
+    css`
+      :host {
+        display: block;
+      }
+      :host([data-dir='rtl']) {
+        direction: rtl;
+      }
+      :host([data-dir='ltr']) {
+        direction: ltr;
+      }
+      button,
+      [part='panel'] {
+        writing-mode: var(--war-collapse-writing-mode, horizontal-tb);
+        line-height: var(--war-collapse-line-height, normal);
+      }
+      :host([writing-mode^='vertical']) button,
+      :host([writing-mode^='sideways']) button {
+        inline-size: auto;
+        block-size: 100%;
+        padding-block: var(--war-space-md, 0.75rem);
+        padding-inline: 0;
+      }
+      [part='label'] {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+        unicode-bidi: isolate;
+      }
+      [part='meta'] {
+        white-space: nowrap;
+        unicode-bidi: isolate;
+        font-variant-numeric: tabular-nums;
+      }
+      [part='indicator'] {
+        text-orientation: upright;
+      }
+      [part='pseudo'] {
+        font-size: 0.7em;
+        border: 1px dashed currentcolor;
+        padding-inline: 0.25em;
+      }
+      :host([hidden]),
+      [hidden] {
+        display: none;
+      }
+      [part='header'] {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--war-collapse-header-gap, var(--war-space-sm, 0.5rem));
+        border: var(--war-border-width, 1px) solid
+          var(--war-color-border, currentColor);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface, Canvas);
+      }
+      :host([sticky-header]) [part='header'] {
+        position: sticky;
+        inset-block-start: var(--war-collapse-sticky-offset, 0px);
+        z-index: var(--war-collapse-header-z-index, 1);
+      }
+      .heading,
+      .copy {
+        flex: 1 1 0;
+        min-inline-size: 0;
+      }
+      .heading.icon-only {
+        flex: 0 0 auto;
+      }
+      .icon-only.icon-start {
+        order: -1;
+      }
+      .copy.icon-only {
+        padding-inline: var(--war-space-sm, 0.5rem);
+        writing-mode: var(--war-collapse-writing-mode, horizontal-tb);
+        line-height: var(--war-collapse-line-height, normal);
+      }
+      .visually-hidden {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      button {
+        --war-collapse-min-size: 2.75rem;
+        inline-size: 100%;
+        border: 0;
+        border-radius: var(--war-radius-md);
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-sm, 0.5rem);
+        min-block-size: var(--war-collapse-min-size);
+        min-inline-size: min(100%, var(--war-collapse-min-size));
+        padding-inline: var(--war-space-md, 0.75rem);
+        cursor: pointer;
+      }
+      [data-trigger-area='header']:not([data-disabled]) {
+        cursor: pointer;
+      }
+      :host([size='sm']) button {
+        --war-collapse-min-size: 2rem;
+      }
+      :host([size='lg']) button {
+        --war-collapse-min-size: 3.25rem;
+      }
+      :host([touch-targets]) button,
+      :host([touch-targets][size='sm']) button {
+        --war-collapse-min-size: max(2.75rem, 44px);
+      }
+      @media (pointer: coarse) {
+        button {
+          --war-collapse-min-size: max(2.75rem, 44px);
+        }
+      }
+      button:focus-visible {
+        outline: var(--war-focus-ring-width, 2px) solid
+          var(--war-color-focus, Highlight);
+        outline-offset: 2px;
+      }
+      [part='alternative'] {
+        padding: var(--war-space-sm, 0.5rem);
+        border: var(--war-border-width, 1px) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        overflow-wrap: anywhere;
+        max-inline-size: 100%;
+      }
+      [part='alternative'] {
+        display: block;
+        margin-block-start: var(--war-space-xs, 0.25rem);
+      }
+      [part='panel'] {
+        border-inline-start: var(--war-border-width, 1px) solid transparent;
+      }
+      button:disabled {
+        color: var(--war-color-on-surface-subtle, inherit);
+        cursor: default;
+      }
+      .title,
+      .subtitle {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .subtitle,
+      .reason {
+        font-size: var(--war-font-size-sm, 0.875em);
+      }
+      .reason {
+        margin: 0;
+        padding: 0 var(--war-space-sm, 0.5rem) var(--war-space-xs, 0.25rem);
+        flex-basis: 100%;
+        overflow-wrap: anywhere;
+      }
+      [part='icon'] {
+        flex: 0 0 auto;
+        display: inline-grid;
+        place-items: center;
+        min-inline-size: 1em;
+      }
+      .chevron {
+        transition: transform 150ms ease;
+      }
+      [aria-expanded='true'] .chevron {
+        transform: rotate(180deg);
+      }
+      [part='actions'],
+      .extras,
+      [part='progress'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-collapse-actions-gap, var(--war-space-xs, 0.25rem));
+        max-inline-size: 100%;
+        min-inline-size: 0;
+      }
+      [part='status'],
+      [part='progress'] {
+        padding-inline: var(--war-space-xs, 0.25rem);
+        overflow-wrap: anywhere;
+      }
+      ::slotted([slot='actions']),
+      ::slotted([slot='header']) {
+        max-inline-size: 100%;
+      }
+      [part='status'] {
+        border: 1px solid currentColor;
+        border-radius: var(--war-radius-sm, 0.25rem);
+      }
+      progress {
+        max-inline-size: min(6rem, 100%);
+      }
+      [part='tooltip'] {
+        position: absolute;
+        z-index: 2;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        max-inline-size: min(28rem, 100%);
+        padding: var(--war-space-sm, 0.5rem);
+        border: 1px solid currentColor;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface, Canvas);
+        color: var(--war-color-on-surface, CanvasText);
+        overflow-wrap: anywhere;
+      }
+      [part='tooltip'] p {
+        margin: 0;
+      }
+      [part='content'] {
+        display: flow-root;
+        padding: var(--war-space-md, 0.75rem);
+        overflow-wrap: anywhere;
+      }
+      @media (forced-colors: active) {
+        [part='header'] {
+          border-color: ButtonText;
+        }
+        button:focus-visible {
+          outline: 2px solid Highlight;
+        }
+        button:disabled {
+          color: GrayText;
+          border-color: GrayText;
+        }
+        [part='panel'],
+        [part='tooltip'],
+        [part='alternative'] {
+          border-color: CanvasText;
+        }
+        [part='panel'] {
+          border-inline-start-color: CanvasText;
+        }
+      }
+    `,
+  ];
+
+  /** Expanded state. Set it explicitly for host-owned state. */
+  declare open: boolean | undefined;
+  /** Starting state when open has no explicit value. */
+  declare defaultOpen: boolean;
+  /** Emit requests without mutating open until the host commits the change. */
+  declare controlled: boolean;
+  /** Disable activation by user or method. */
+  declare disabled: boolean;
+  /** Motion duration in milliseconds. */
+  declare duration: number;
+  /** A CSS timing function supported by the browser. */
+  declare easing: string;
+  /** Motion preset. */
+  declare animation: 'height' | 'fade' | 'slide' | 'scale' | 'none';
+  /** Wait until the first opening before composing content. */
+  declare lazy: boolean;
+  /** Keep content composed after closing. Defaults to true. */
+  declare keepMounted: boolean;
+  /** Present the loading placeholder while open. */
+  declare loading: boolean;
+  /** Accessible trigger label. */
+  declare label: string;
+  /** Visible title. Falls back to label and then Details. */
+  declare header: string;
+  /** Optional supporting line beneath the title. */
+  declare subtitle: string;
+  /** Built-in decorative indicator. */
+  declare icon: 'plus' | 'chevron' | 'none';
+  /** Logical placement of the disclosure indicator. */
+  declare iconPosition: 'start' | 'end';
+  /** Plain-text expanded indicator. The open-icon slot takes precedence. */
+  declare openIcon: string;
+  /** Plain-text collapsed indicator. The close-icon slot takes precedence. */
+  declare closeIcon: string;
+  /** Plain-text loading indicator. The loading-icon slot takes precedence. */
+  declare loadingIcon: string;
+  /** Explanation shown while trigger activation is disabled. */
+  declare disabledReason: string;
+  /** Plain-text status or count shown in a badge. */
+  declare status: string;
+  /** Keep the header in view within its nearest scrolling ancestor. */
+  declare stickyHeader: boolean;
+  /** Header offset from logical block-start in CSS pixels. */
+  declare stickyOffset: number;
+  /** Heading level from 1 through 6. Use 0 to omit heading semantics. */
+  declare headingLevel: number;
+  /** Whether the header surface or only the disclosure indicator toggles. */
+  declare triggerArea: 'header' | 'icon';
+  /** Completion from 0 through 100. Omit to hide the native progress bar. */
+  declare progress: number | undefined;
+  /** Accessible name for the progress indicator. */
+  declare progressLabel: string;
+  /** Show full header text and hints when no tooltip text is specified. */
+  declare headerTooltip: boolean;
+  /** Delay before opening the header tooltip, in milliseconds. */
+  declare tooltipDelay: number;
+  /** Optional tooltip hint, also available to assistive technology. */
+  declare hint: string;
+  /** Activate additionally on mouse hover when set to hover. */
+  declare trigger: 'click' | 'hover';
+  declare enterDelay: number;
+  declare leaveDelay: number;
+  declare openOnFocus: boolean;
+  declare openOnHash: boolean;
+  declare closeOnOutside: boolean;
+  /** Recalculate the endpoint if content changes during height animation. */
+  declare autoHeight: boolean;
+  /** `off | brief | verbose`: how much of each change is announced. */
+  declare announceLevel: 'off' | 'brief' | 'verbose';
+  /** Expose the text form of the panel: `none | visible | assistive`. */
+  declare textAlternative: 'none' | 'visible' | 'assistive';
+  /** `auto` follows the system preference; `reduce` and `full` override it. */
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare size: 'sm' | 'md' | 'lg';
+  /** Guarantee a 44px minimum trigger size. */
+  declare touchTargets: boolean;
+  /** Add the key map to the trigger description. */
+  declare keyHelp: boolean;
+  /** Details shown on hover and focus. */
+  declare tooltip: string;
+  /** Show the tooltip when the trigger gains keyboard focus. */
+  declare showOnFocus: boolean;
+  /** 1-based position in a set (0 = none); exposes aria-posinset on the host. */
+  declare itemPosition: number;
+  declare itemCount: number;
+  /** Accessible name from the aria-label attribute. */
+  declare accessibleLabel: string;
+  /** Id of an element, in the same tree as the host, that names the trigger. */
+  declare labelledby: string;
+  /** Language and formats of this element; defaults to the page language. */
+  declare locale: string;
+  /** Locale of numbers and dates when it differs from the language. */
+  declare formatLocale: string;
+  /** Digits to display, such as `arab`; data stays a plain number. */
+  declare numberingSystem: string;
+  /** Number shown next to the label. */
+  declare amount: number | undefined;
+  declare currency: string;
+  declare unit: string;
+  /** Converts known units to `metric` or `imperial`. */
+  declare unitSystem: string;
+  /** Timestamp or ISO date shown next to the label. */
+  declare date: string | number;
+  declare relativeDate: boolean;
+  declare calendar: string;
+  declare timeZone: string;
+  declare bidi: 'auto' | 'ltr' | 'rtl';
+  declare isolate: boolean;
+  declare maxLabelLength: number;
+  declare abbreviate: boolean;
+  declare pseudoLocale: 'off' | 'expand' | 'mirror' | 'full';
+  declare writingMode:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  declare lineHeight: number;
+  /** Intl.NumberFormat options of the amount. */
+  declare numberFormat: Record<string, string | number | boolean>;
+  /** Intl.DateTimeFormat options of the date. */
+  declare dateFormat: Record<string, string | number | boolean>;
+  /** Intl.Collator options of sortLabels(). */
+  declare collator: Record<string, string | number | boolean>;
+  /** Message catalogs by language, such as `{ es: { collapseDetails: '…' } }`. */
+  declare messages: Record<string, Record<string, unknown>>;
+  declare private liveText: string;
+  declare private tooltipVisible: boolean;
+  declare private revealed: boolean;
+  declare private mounted: boolean;
+  private source: WarCollapseSource = 'property';
+  private running?: Animation;
+  private hoverTimer?: ReturnType<typeof setTimeout>;
+  private resizeObserver?: ResizeObserver;
+  private transition?: Promise<boolean>;
+  private beforeHeight = 0;
+  private outsidePointer?: number;
+  private readonly catalog = new Messages();
+  private readonly i18n = new CollapseText(this, this.catalog, () => ({
+    numberingSystem: this.numberingSystem,
+    pseudo: this.pseudoLocale,
+  }));
+  private langOwned = false;
+  private seenLocale?: { locale: string; direction: 'ltr' | 'rtl' };
+  private pending = new Map<string, string>();
+  private flushTimer?: ReturnType<typeof setTimeout>;
+  private tooltipTimers: Partial<
+    Record<'hover' | 'tooltip', ReturnType<typeof setTimeout>>
+  > = {};
+  private tooltipDismissed = false;
+  private tooltipOpenTimer?: ReturnType<typeof setTimeout>;
+  private positioned = false;
+  private warned = false;
+  private baseline?: ChangeSnapshot;
+  private summary = '';
+  private textObserver?: MutationObserver;
+  private tipState = { hover: false, tooltip: false, focus: false };
+
+  constructor() {
+    super();
+    this.defaultOpen = false;
+    this.controlled = false;
+    this.disabled = false;
+    this.duration = 200;
+    this.easing = 'ease';
+    this.animation = 'height';
+    this.lazy = false;
+    this.keepMounted = true;
+    this.loading = false;
+    this.label = '';
+    this.header = '';
+    this.subtitle = '';
+    this.icon = 'plus';
+    this.iconPosition = 'end';
+    this.openIcon = '';
+    this.closeIcon = '';
+    this.loadingIcon = '';
+    this.disabledReason = '';
+    this.status = '';
+    this.stickyHeader = false;
+    this.stickyOffset = 0;
+    this.headingLevel = 3;
+    this.triggerArea = 'header';
+    this.progressLabel = '';
+    this.headerTooltip = false;
+    this.tooltipDelay = 300;
+    this.hint = '';
+    this.trigger = 'click';
+    this.enterDelay = 100;
+    this.leaveDelay = 150;
+    this.openOnFocus = false;
+    this.openOnHash = false;
+    this.closeOnOutside = false;
+    this.autoHeight = true;
+    this.announceLevel = 'brief';
+    this.textAlternative = 'none';
+    this.motion = 'auto';
+    this.size = 'md';
+    this.touchTargets = false;
+    this.keyHelp = false;
+    this.tooltip = '';
+    this.showOnFocus = true;
+    this.accessibleLabel = '';
+    this.itemPosition = 0;
+    this.itemCount = 0;
+    this.labelledby = '';
+    this.locale = '';
+    this.formatLocale = '';
+    this.numberingSystem = '';
+    this.currency = '';
+    this.unit = '';
+    this.unitSystem = '';
+    this.date = '';
+    this.relativeDate = false;
+    this.calendar = '';
+    this.timeZone = '';
+    this.bidi = 'auto';
+    this.isolate = true;
+    this.maxLabelLength = 0;
+    this.abbreviate = false;
+    this.pseudoLocale = 'off';
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = 0;
+    this.numberFormat = {};
+    this.dateFormat = {};
+    this.collator = {};
+    this.messages = {};
+    this.liveText = '';
+    this.tooltipVisible = false;
+    this.revealed = false;
+    this.mounted = false;
+  }
+
+  /** Every key the component handles, for help screens. */
+  static readonly keymap: readonly WarCollapseKey[] = KEYMAP;
+
+  /** Native trigger, useful to host keyboard and focus adapters. */
+  get triggerButton(): HTMLButtonElement | null {
+    return this.shadowRoot?.querySelector('button') ?? null;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const view = this.ownerDocument.defaultView;
+    this.addEventListener('pointerenter', this.onPointerEnter);
+    this.addEventListener('pointerleave', this.onPointerLeave);
+    this.addEventListener('focusin', this.onFocus);
+    this.addEventListener('keydown', this.onKeydown);
+    const Observer = view?.MutationObserver;
+    if (Observer) {
+      this.textObserver = new Observer(() => {
+        if (this.textAlternative !== 'none') this.requestUpdate();
+      });
+      this.textObserver.observe(this, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+    view?.addEventListener('hashchange', this.onHash);
+    this.ownerDocument.addEventListener('pointerdown', this.onPointerDown);
+    this.ownerDocument.addEventListener('pointerup', this.onPointerUp);
+    this.disposables.add(() => {
+      this.removeEventListener('pointerenter', this.onPointerEnter);
+      this.removeEventListener('pointerleave', this.onPointerLeave);
+      this.removeEventListener('focusin', this.onFocus);
+      this.removeEventListener('keydown', this.onKeydown);
+      this.textObserver?.disconnect();
+      clearTimeout(this.flushTimer);
+      clearTimeout(this.tooltipTimers.hover);
+      clearTimeout(this.tooltipTimers.tooltip);
+      this.pending.clear();
+      view?.removeEventListener('hashchange', this.onHash);
+      this.ownerDocument.removeEventListener('pointerdown', this.onPointerDown);
+      this.ownerDocument.removeEventListener('pointerup', this.onPointerUp);
+      clearTimeout(this.hoverTimer);
+      clearTimeout(this.tooltipOpenTimer);
+      this.tooltipOpenTimer = undefined;
+      this.tipState = { hover: false, tooltip: false, focus: false };
+      this.tooltipDismissed = false;
+      this.tooltipVisible = false;
+      this.outsidePointer = undefined;
+      this.resizeObserver?.disconnect();
+      this.running?.cancel();
+      this.running = undefined;
+      this.revealed = this.open === true;
+    });
+    queueMicrotask(this.onHash);
+  }
+
+  /** Move focus to the trigger, the one stop of the disclosure. */
+  override focus(options?: FocusOptions): void {
+    const trigger = this.triggerButton;
+    if (trigger) trigger.focus(options);
+    else super.focus(options);
+  }
+
+  /** Name, state and position of the disclosure. */
+  getItemState(): WarCollapseItemState {
+    const position = this.itemPosition;
+    const size = this.itemCount;
+    const valid =
+      Number.isInteger(position) &&
+      Number.isInteger(size) &&
+      position >= 1 &&
+      position <= size;
+    return {
+      name: this.displayName,
+      expanded: this.open === true,
+      disabled: this.disabled === true,
+      position: valid ? position : null,
+      size: valid ? size : null,
+    };
+  }
+
+  /** Pointer-only actions that are enabled, with the key that does the same. */
+  get keyboardAlternatives(): readonly WarCollapseAlternative[] {
+    const list: WarCollapseAlternative[] = [
+      {
+        pointer: 'click',
+        key: 'Enter / Space',
+        description: this.i18n.message('collapseAltClick'),
+      },
+    ];
+    if (this.trigger === 'hover')
+      list.push({
+        pointer: 'hover',
+        key: 'Enter / Space',
+        description: this.i18n.message('collapseAltHover'),
+      });
+    if (this.closeOnOutside === true)
+      list.push({
+        pointer: 'outside click',
+        key: 'Escape',
+        description: this.i18n.message('collapseAltOutside'),
+      });
+    if (this.headerTooltip === true || copy(this.tooltip))
+      list.push({
+        pointer: 'tooltip hover',
+        key: 'Tab',
+        description: this.i18n.message('collapseAltTooltip'),
+      });
+    return list;
+  }
+
+  /** Writing direction in use: pseudo mirror, `dir`, the page or the language. */
+  get direction(): 'ltr' | 'rtl' {
+    if (this.pseudoLocale === 'mirror' || this.pseudoLocale === 'full')
+      return 'rtl';
+    if (this.getAttribute('dir')?.trim().toLowerCase() === 'auto')
+      return labelDirection(this.headerTitle) ?? this.i18n.direction;
+    return this.i18n.direction;
+  }
+
+  /** Replace or add messages for a language; returns the invalid keys with their problems. */
+  setMessages(
+    locale: string,
+    catalog: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    const rejected = this.catalog.register(locale, catalog);
+    this.requestUpdate();
+    return rejected;
+  }
+
+  /** Format a message template (plain, plural or select) in the current language. */
+  formatMessage(key: string, values?: Record<string, string | number>): string {
+    return this.i18n.message(key, values);
+  }
+
+  /** Plural category (`one`, `few`, …) of a count in the current language. */
+  pluralCategory(count: number): Intl.LDMLPluralRule {
+    return new Intl.PluralRules(this.i18n.locale).select(count);
+  }
+
+  /** Sort labels by the locale's rules; empty or missing labels go last. */
+  sortLabels(labels: readonly (string | null | undefined)[]): string[] {
+    let collator: Intl.Collator;
+    try {
+      collator = new Intl.Collator(this.i18n.locale, this.collator);
+    } catch {
+      collator = new Intl.Collator(this.i18n.locale);
+    }
+    const text = labels.map((label) =>
+      typeof label === 'string' ? label : '',
+    );
+    return text.sort((a, b) =>
+      a && b ? collator.compare(a, b) : Number(!a) - Number(!b),
+    );
+  }
+
+  /** The last summary produced by describeChanges(). */
+  get changeSummary(): string {
+    return this.summary;
+  }
+
+  /** The panel as text: name, state, position and content. */
+  describe(): string {
+    const text = this.contentText;
+    const content = text
+      ? this.i18n.message('collapseContent', {
+          text: text.length > 300 ? `${text.slice(0, 300)}…` : text,
+        })
+      : this.i18n.message('collapseEmpty');
+    return `${this.summaryText}. ${content}`;
+  }
+
+  /** Summarise what changed since the previous call and announce it. */
+  describeChanges(): string {
+    const now = this.snapshot();
+    const before = this.baseline ?? now;
+    this.baseline = now;
+    const parts: string[] = [];
+    const t = (key: string, values?: Record<string, string | number>) =>
+      this.i18n.message(key, values);
+    if (now.name !== before.name)
+      parts.push(t('collapseRenamed', { name: now.name }));
+    if (now.open !== before.open)
+      parts.push(
+        t('collapseNowState', {
+          state: t(now.open ? 'collapseStateOpen' : 'collapseStateClosed'),
+        }),
+      );
+    if (now.disabled !== before.disabled)
+      parts.push(t(now.disabled ? 'collapseDisabled' : 'collapseEnabled'));
+    if (now.loading !== before.loading)
+      parts.push(
+        t(now.loading ? 'collapseLoadingStarted' : 'collapseLoadingFinished'),
+      );
+    if (now.words !== before.words)
+      parts.push(
+        t(
+          now.words > before.words ? 'collapseMoreWords' : 'collapseFewerWords',
+          {
+            n: Math.abs(now.words - before.words),
+          },
+        ),
+      );
+    this.summary = parts.length
+      ? `${now.name}: ${parts.join('; ')}`
+      : t('collapseNoChanges');
+    this.requestUpdate();
+    this.emit('change-summary', { summary: this.summary });
+    this.announce(this.summary, 'summary');
+    return this.summary;
+  }
+
+  /** Queue a message for the single polite live region; bursts are grouped. */
+  announce(message: string, key = message): void {
+    if (this.announceLevel === 'off' || !message) return;
+    this.pending.set(key, message);
+    clearTimeout(this.flushTimer);
+    this.flushTimer = setTimeout(this.flush, 120);
+  }
+
+  private readonly flush = (): void => {
+    this.liveText = [...this.pending.values()].join('. ');
+    this.pending.clear();
+  };
+
+  private get numberLocale(): string {
+    return validLocale(this.formatLocale) ?? this.i18n.locale;
+  }
+
+  /** Formatted amount and date; `long` gives the spoken form. */
+  private metaText(long: boolean): string {
+    const amount = formatMeasure(this.amount, {
+      locale: this.numberLocale,
+      numberFormat: this.numberFormat ?? {},
+      numberingSystem: this.numberingSystem,
+      currency: this.currency,
+      unit: this.unit,
+      unitSystem: this.unitSystem,
+      long,
+    });
+    const when = formatWhen(parseDate(this.date), {
+      locale: this.numberLocale,
+      dateFormat: this.dateFormat ?? {},
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+      relative: this.relativeDate,
+      now: new Date(),
+    });
+    return [amount, when].filter(Boolean).join(long ? '. ' : ' · ');
+  }
+
+  private get headerTitle(): string {
+    return copy(this.header) || this.displayName;
+  }
+
+  /** Shorten the visible title while retaining the full accessible name. */
+  private shortenTitle(title: string): string {
+    const max = this.maxLabelLength;
+    if (!(max >= 2)) return title;
+    return this.abbreviate
+      ? abbreviateLabel(title, max, this.i18n.locale)
+      : truncateMiddle(title, max);
+  }
+
+  private renderName(shownTitle: string, title: string) {
+    const text =
+      shownTitle === title && !this.triggerName
+        ? this.i18n.visible('collapseDetails')
+        : shownTitle;
+    return this.isolate === false
+      ? text
+      : html`<bdi part="label" dir=${this.bidi}>${text}</bdi>`;
+  }
+
+  private get contentText(): string {
+    return (this.textContent ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  private get triggerName(): string {
+    const label = typeof this.label === 'string' ? this.label.trim() : '';
+    if (label) return label;
+    const own = this.accessibleLabel?.trim();
+    if (own) return own;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return (
+      (this.labelledby ?? '')
+        .split(/\s+/)
+        .map((id) => (id ? root.getElementById?.(id)?.textContent?.trim() : ''))
+        .filter(Boolean)
+        .join(' ') || copy(this.header)
+    );
+  }
+
+  private get displayName(): string {
+    return this.triggerName || this.i18n.message('collapseDetails');
+  }
+
+  private get stateText(): string {
+    return this.i18n.message(
+      this.open === true ? 'collapseStateOpen' : 'collapseStateClosed',
+    );
+  }
+
+  private get summaryText(): string {
+    const { position, size } = this.getItemState();
+    let text = `${this.displayName}, ${this.stateText}`;
+    if (position !== null)
+      text += `, ${this.i18n.message('collapsePosition', { position, size: size as number })}`;
+    return text;
+  }
+
+  private snapshot(): ChangeSnapshot {
+    const text = this.contentText;
+    return {
+      name: this.displayName,
+      open: this.open === true,
+      disabled: this.disabled === true,
+      loading: this.loading === true,
+      words: text ? text.split(' ').length : 0,
+    };
+  }
+
+  /** Request a change. Resolve true once the committed change finishes. */
+  toggle(open = this.open !== true): Promise<boolean> {
+    return this.request(open, 'method');
+  }
+
+  /** Restore the starting state. */
+  reset(): Promise<boolean> {
+    return this.request(this.defaultOpen === true, 'reset');
+  }
+
+  private async request(
+    open: boolean,
+    source: WarCollapseSource,
+  ): Promise<boolean> {
+    const previous = this.open === true;
+    if (
+      this.disabled === true ||
+      typeof open !== 'boolean' ||
+      open === previous
+    )
+      return false;
+    const detail: WarCollapseToggleDetail = { open, previous, source };
+    if (!this.emit('before-toggle', detail, { cancelable: true })) return false;
+    this.source = source;
+    if (this.controlled === true) {
+      this.emit('toggle-request', detail);
+      if (this.open !== open) {
+        this.source = 'property';
+        return false;
+      }
+    } else {
+      this.open = open;
+    }
+    if (!this.isConnected) return true;
+    await this.updateComplete;
+    return this.open === open && ((await this.transition) ?? true);
+  }
+
+  private readonly onKeydown = (event: KeyboardEvent): void => {
+    if (
+      event.isComposing ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
+    const onTrigger = event.composedPath()[0] === this.triggerButton;
+    if (onTrigger && (event.key === 'Enter' || event.key === ' ')) {
+      // A held key must not flicker the panel.
+      if (event.repeat) event.preventDefault();
+      else
+        this.emit('key', {
+          key: event.key === ' ' ? 'Space' : event.key,
+          action: 'toggle',
+        });
+      return;
+    }
+    const move = onTrigger ? arrowMove(event.key, this.direction) : undefined;
+    if (move) {
+      this.emit('navigate', { key: event.key, move });
+      return;
+    }
+    if (event.key !== 'Escape') return;
+    if (this.tooltipVisible) {
+      this.tooltipDismissed = true;
+      this.syncTooltip();
+      this.emit('key', { key: 'Escape', action: 'dismiss-tooltip' });
+      event.preventDefault();
+      event.stopPropagation();
+    } else if (this.open === true && this.disabled !== true) {
+      this.emit('key', { key: 'Escape', action: 'close' });
+      event.stopPropagation();
+      void this.request(false, 'keyboard');
+    }
+  };
+
+  private get usesHeaderTooltip(): boolean {
+    return this.headerTooltip === true && !copy(this.tooltip);
+  }
+
+  private syncTooltip(): void {
+    const { hover, tooltip, focus } = this.tipState;
+    if (!hover && !tooltip && !focus) this.tooltipDismissed = false;
+    const fullHeader = this.usesHeaderTooltip;
+    const hasContent = fullHeader
+      ? Boolean(copy(this.hint)) ||
+        this.shortenTitle(this.headerTitle) !== this.headerTitle ||
+        Array.from(
+          this.renderRoot.querySelectorAll<HTMLElement>('.title, .subtitle'),
+        ).some((item) => item.scrollWidth > item.clientWidth)
+      : Boolean(copy(this.tooltip));
+    const shouldShow =
+      (hover || tooltip || focus) && !this.tooltipDismissed && hasContent;
+    if (!shouldShow || !fullHeader) {
+      clearTimeout(this.tooltipOpenTimer);
+      this.tooltipOpenTimer = undefined;
+      this.tooltipVisible = shouldShow;
+    } else if (!this.tooltipVisible && this.tooltipOpenTimer === undefined) {
+      this.tooltipOpenTimer = setTimeout(
+        () => {
+          this.tooltipOpenTimer = undefined;
+          this.tooltipVisible = true;
+        },
+        clamp(this.tooltipDelay, 0, 3000, 300),
+      );
+    }
+  }
+
+  private tipEnter(part: 'hover' | 'tooltip', event?: PointerEvent): void {
+    if (event?.pointerType === 'touch') return;
+    clearTimeout(this.tooltipTimers.hover);
+    clearTimeout(this.tooltipTimers.tooltip);
+    this.tipState[part] = true;
+    this.tipState[part === 'tooltip' ? 'hover' : 'tooltip'] = false;
+    this.syncTooltip();
+  }
+
+  private tipLeave(part: 'hover' | 'tooltip'): void {
+    clearTimeout(this.tooltipTimers[part]);
+    // A short grace period lets the pointer travel onto the tooltip.
+    this.tooltipTimers[part] = setTimeout(() => {
+      this.tipState[part] = false;
+      this.syncTooltip();
+    }, 150);
+  }
+
+  private readonly onTriggerFocus = (): void => {
+    this.tipState.focus = this.showOnFocus !== false;
+    this.syncTooltip();
+  };
+
+  private readonly onTriggerBlur = (): void => {
+    this.tipState.focus = false;
+    this.syncTooltip();
+  };
+
+  private syncItem(): void {
+    const { position, size } = this.getItemState();
+    if (position !== null && size !== null) {
+      if (!this.hasAttribute('role') || this.positioned) {
+        this.setAttribute('role', 'listitem');
+        this.positioned = true;
+      }
+      this.setAttribute('aria-posinset', String(position));
+      this.setAttribute('aria-setsize', String(size));
+    } else if (this.positioned) {
+      this.removeAttribute('role');
+      this.removeAttribute('aria-posinset');
+      this.removeAttribute('aria-setsize');
+      this.positioned = false;
+    }
+  }
+
+  private readonly onTrigger = (): void => {
+    void this.request(this.open !== true, 'trigger');
+  };
+
+  private readonly onHeaderClick = (event: MouseEvent): void => {
+    if (
+      (this.triggerArea === 'icon' && this.icon !== 'none') ||
+      event.defaultPrevented
+    )
+      return;
+    for (const target of event.composedPath()) {
+      if (target === event.currentTarget) break;
+      if (
+        target instanceof Element &&
+        target.matches(
+          `${interactiveHeaderContent}, slot[name=actions], [part=actions], [part=tooltip]`,
+        )
+      )
+        return;
+    }
+    this.onTrigger();
+  };
+
+  private readonly onPointerEnter = (event: PointerEvent): void => {
+    clearTimeout(this.hoverTimer);
+    if (this.trigger === 'hover' && event.pointerType === 'mouse') {
+      this.hoverTimer = setTimeout(
+        () => {
+          void this.request(true, 'hover');
+        },
+        clamp(this.enterDelay, 0, 3000, 100),
+      );
+    }
+  };
+
+  private readonly onPointerLeave = (event: PointerEvent): void => {
+    clearTimeout(this.hoverTimer);
+    if (
+      this.trigger === 'hover' &&
+      event.pointerType === 'mouse' &&
+      !this.matches(':focus-within')
+    ) {
+      this.hoverTimer = setTimeout(
+        () => {
+          void this.request(false, 'hover');
+        },
+        clamp(this.leaveDelay, 0, 3000, 150),
+      );
+    }
+  };
+
+  private readonly onFocus = (event: FocusEvent): void => {
+    const path = event.composedPath();
+    if (
+      this.openOnFocus === true &&
+      (path.includes(this.triggerButton!) ||
+        !path.some(
+          (entry) =>
+            entry instanceof Element && entry.getAttribute('part') === 'header',
+        ))
+    )
+      void this.request(true, 'focus');
+  };
+
+  private readonly onHash = (): void => {
+    if (!this.isConnected || this.openOnHash !== true) return;
+    const hash = this.ownerDocument.defaultView?.location.hash.slice(1);
+    if (!hash) return;
+    let id: string;
+    try {
+      id = decodeURIComponent(hash);
+    } catch {
+      return;
+    }
+    const target = this.ownerDocument.getElementById(id);
+    if (id === this.id || (target && this.contains(target)))
+      void this.request(true, 'hash');
+  };
+
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    this.outsidePointer =
+      this.closeOnOutside === true && !event.composedPath().includes(this)
+        ? event.pointerId
+        : undefined;
+  };
+
+  private readonly onPointerUp = (event: PointerEvent): void => {
+    if (
+      this.outsidePointer !== undefined &&
+      this.outsidePointer === event.pointerId &&
+      !event.composedPath().includes(this)
+    ) {
+      void this.request(false, 'outside');
+    }
+    this.outsidePointer = undefined;
+  };
+
+  private get animationDuration(): number {
+    const reduce =
+      this.motion === 'reduce' ||
+      (this.motion !== 'full' &&
+        this.ownerDocument.defaultView?.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        ).matches);
+    return reduce || this.animation === 'none'
+      ? 0
+      : clamp(this.duration, 0, 5000, 200);
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (!this.hasUpdated && this.open === undefined)
+      this.open = this.defaultOpen === true;
+    else if (typeof this.open !== 'boolean')
+      this.open = changed.get('open') === true;
+    this.animation = enumOr(
+      this.animation,
+      ['height', 'fade', 'slide', 'scale', 'none'] as const,
+      'height',
+    );
+    this.trigger = enumOr(this.trigger, ['click', 'hover'] as const, 'click');
+    this.icon = enumOr(this.icon, ['plus', 'chevron', 'none'] as const, 'plus');
+    this.iconPosition = enumOr(
+      this.iconPosition,
+      ['start', 'end'] as const,
+      'end',
+    );
+    this.triggerArea = enumOr(
+      this.triggerArea,
+      ['header', 'icon'] as const,
+      'header',
+    );
+    this.announceLevel = enumOr(
+      this.announceLevel,
+      ['off', 'brief', 'verbose'] as const,
+      'brief',
+    );
+    this.textAlternative = enumOr(
+      this.textAlternative,
+      ['none', 'visible', 'assistive'] as const,
+      'none',
+    );
+    this.motion = enumOr(
+      this.motion,
+      ['auto', 'reduce', 'full'] as const,
+      'auto',
+    );
+    this.size = enumOr(this.size, ['sm', 'md', 'lg'] as const, 'md');
+    if (typeof this.tooltip !== 'string') this.tooltip = '';
+    this.pseudoLocale = enumOr(
+      this.pseudoLocale,
+      ['off', 'expand', 'mirror', 'full'] as const,
+      'off',
+    );
+    this.bidi = enumOr(this.bidi, ['auto', 'ltr', 'rtl'] as const, 'auto');
+    this.writingMode = enumOr(
+      this.writingMode,
+      [
+        'horizontal-tb',
+        'vertical-rl',
+        'vertical-lr',
+        'sideways-rl',
+        'sideways-lr',
+      ] as const,
+      'horizontal-tb',
+    );
+    if (changed.has('locale')) this.syncLang();
+    if (changed.has('messages'))
+      for (const [language, catalog] of Object.entries(this.messages ?? {}))
+        this.catalog.register(language, catalog);
+    this.setAttribute('data-dir', this.direction);
+    this.style.setProperty('--war-collapse-writing-mode', this.writingMode);
+    const height =
+      this.lineHeight > 0
+        ? clamp(this.lineHeight, 0.5, 4, 1.5)
+        : scriptLineHeight(this.i18n.locale);
+    if (height)
+      this.style.setProperty('--war-collapse-line-height', String(height));
+    else this.style.removeProperty('--war-collapse-line-height');
+    if (!this.warned && !this.triggerName && typeof this.label === 'string') {
+      this.warned = true;
+      devWarn(
+        'war-collapse',
+        'provide a label, aria-label or labelledby so the trigger has an accessible name.',
+      );
+    }
+    if (!this.hasUpdated || changed.has('open')) {
+      const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
+      this.beforeHeight = panel?.getBoundingClientRect().height ?? 0;
+      this.revealed =
+        this.open ||
+        !!(this.hasUpdated && this.animationDuration && panel?.animate);
+      this.mounted =
+        this.open || (this.keepMounted && (this.mounted || !this.lazy));
+      const active = this.shadowRoot?.activeElement;
+      const pageActive = this.ownerDocument.activeElement;
+      if (
+        !this.open &&
+        (panel?.contains(active ?? null) ||
+          (pageActive &&
+            [
+              ...((
+                panel?.querySelector(
+                  'slot:not([name])',
+                ) as HTMLSlotElement | null
+              )?.assignedElements() ?? []),
+            ].some((node) => node.contains(pageActive))))
+      ) {
+        this.triggerButton?.focus();
+      }
+    }
+  }
+
+  /** `locale` is the language of this element: it sets lang and refreshes at once. */
+  private syncLang(): void {
+    const locale = validLocale(this.locale);
+    if (locale) {
+      this.setAttribute('lang', locale);
+      this.langOwned = true;
+    } else if (this.langOwned) {
+      this.removeAttribute('lang');
+      this.langOwned = false;
+    }
+    this.i18n.refresh();
+  }
+
+  private reportLocale(): void {
+    const locale = this.i18n.locale;
+    const direction = this.direction;
+    const before = this.seenLocale;
+    this.seenLocale = { locale, direction };
+    if (!before || (before.locale === locale && before.direction === direction))
+      return;
+    this.emit('locale-change', { locale, previous: before.locale, direction });
+    let language = locale;
+    try {
+      language =
+        new Intl.DisplayNames(locale, { type: 'language' }).of(locale) ??
+        locale;
+    } catch {
+      // Keep the language tag.
+    }
+    this.announce(
+      this.i18n.message('collapseLocaleChanged', { language }),
+      'locale',
+    );
+  }
+
+  protected override firstUpdated(): void {
+    this.baseline = this.snapshot();
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    this.syncItem();
+    this.reportLocale();
+    if (
+      changed.has('tooltip') ||
+      changed.has('headerTooltip') ||
+      changed.has('hint') ||
+      changed.has('header') ||
+      changed.has('subtitle') ||
+      changed.has('label') ||
+      changed.has('maxLabelLength') ||
+      changed.has('abbreviate')
+    )
+      this.syncTooltip();
+    if (changed.has('loading') && changed.get('loading') !== undefined) {
+      if (this.announceLevel === 'verbose')
+        this.announce(
+          this.i18n.message(
+            this.loading ? 'loading' : 'collapseLoadingFinished',
+          ),
+          'loading',
+        );
+    }
+    const previous = changed.get('open');
+    if (typeof previous !== 'boolean' || previous === this.open) return;
+    const detail: WarCollapseToggleDetail = {
+      open: this.open === true,
+      previous,
+      source: this.source,
+    };
+    this.source = 'property';
+    this.announceState(detail.open);
+    this.transition = this.runMotion(detail);
+  }
+
+  private announceState(open: boolean): void {
+    if (this.announceLevel === 'off') return;
+    const t = (key: string, values?: Record<string, string | number>) =>
+      this.i18n.message(key, values);
+    let message = t(open ? 'collapseExpanded' : 'collapseCollapsed', {
+      name: this.displayName,
+    });
+    if (this.announceLevel === 'verbose') {
+      const { position, size } = this.getItemState();
+      if (position !== null)
+        message += `. ${t('collapsePosition', { position, size: size as number })}`;
+      if (open) message += `. ${t('collapseCloseHint')}`;
+    }
+    this.announce(message, 'state');
+  }
+
+  private async runMotion(detail: WarCollapseToggleDetail): Promise<boolean> {
+    this.resizeObserver?.disconnect();
+    this.running?.cancel();
+    this.running = undefined;
+    const duration = this.animationDuration;
+    const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
+    const content =
+      this.renderRoot.querySelector<HTMLElement>('[part=content]');
+    if (panel && content && panel.animate && duration) {
+      const from = this.beforeHeight;
+      const to = detail.open ? content.getBoundingClientRect().height : 0;
+      const keyframes = this.keyframes(from, to, detail.open);
+      let effect: Animation;
+      try {
+        effect = panel.animate(keyframes, { duration, easing: this.easing });
+      } catch {
+        effect = panel.animate(keyframes, { duration, easing: 'ease' });
+      }
+      this.running = effect;
+      if (detail.open && this.autoHeight && this.animation === 'height') {
+        const Observer = this.ownerDocument.defaultView?.ResizeObserver;
+        if (Observer) {
+          this.resizeObserver = new Observer(() => {
+            if (
+              this.running === effect &&
+              effect.effect instanceof KeyframeEffect
+            ) {
+              effect.effect.setKeyframes(
+                this.keyframes(
+                  from,
+                  content.getBoundingClientRect().height,
+                  true,
+                ),
+              );
+            }
+          });
+          this.resizeObserver.observe(content);
+        }
+      }
+      try {
+        await effect.finished;
+      } catch {
+        return false;
+      }
+      if (this.running !== effect) return false;
+      this.resizeObserver?.disconnect();
+      this.running = undefined;
+    }
+    if (this.open !== detail.open) return false;
+    this.revealed = detail.open;
+    if (!detail.open && !this.keepMounted) this.mounted = false;
+    await this.updateComplete;
+    if (!this.isConnected || this.open !== detail.open) return false;
+    this.emit('toggle', detail);
+    return true;
+  }
+
+  private keyframes(from: number, to: number, open: boolean): Keyframe[] {
+    const enter = open ? 0 : 1;
+    const exit = open ? 1 : 0;
+    const geometry = [
+      { height: `${from}px`, overflow: 'clip' },
+      { height: `${to}px`, overflow: 'clip' },
+    ];
+    if (this.animation === 'height') return geometry;
+    const transform =
+      this.animation === 'slide'
+        ? 'translateY(-0.5rem)'
+        : this.animation === 'scale'
+          ? 'scale(0.97)'
+          : 'none';
+    return [
+      { ...geometry[0], opacity: enter, transform: open ? transform : 'none' },
+      { ...geometry[1], opacity: exit, transform: open ? 'none' : transform },
+    ];
+  }
+
+  private renderIcon() {
+    const state = this.loading ? 'loading' : this.open ? 'open' : 'close';
+    const custom = copy(
+      this.loading
+        ? this.loadingIcon
+        : this.open
+          ? this.openIcon
+          : this.closeIcon,
+    );
+    const fallback = this.loading
+      ? '…'
+      : this.icon === 'chevron'
+        ? html`<svg
+            class="chevron"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            focusable="false"
+          >
+            <path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.5" />
+          </svg>`
+        : this.open
+          ? '−'
+          : '+';
+    return html`<span part="icon" aria-hidden="true">
+      <span part="indicator" aria-hidden="true">
+        <slot name=${`${state}-icon`}>${custom || fallback}</slot>
+      </span>
+    </span>`;
+  }
+
+  protected override render() {
+    const title = this.headerTitle;
+    const shownTitle = this.shortenTitle(title);
+    const meta = this.metaText(false);
+    const spokenMeta = this.metaText(true);
+    const details = html`
+      ${meta ? html`<span part="meta" aria-hidden="true">${meta}</span>` : nothing}
+      ${
+        this.pseudoLocale !== 'off'
+          ? html`<span part="pseudo" aria-hidden="true"
+              >${this.pseudoLocale}</span
+            >`
+          : nothing
+      }
+    `;
+    const subtitle = copy(this.subtitle);
+    const status = copy(this.status);
+    const reason = this.disabled === true ? copy(this.disabledReason) : '';
+    const hint = this.usesHeaderTooltip ? copy(this.hint) : '';
+    const tooltipText = copy(this.tooltip);
+    const level =
+      Number.isInteger(this.headingLevel) &&
+      this.headingLevel >= 0 &&
+      this.headingLevel <= 6
+        ? this.headingLevel
+        : 3;
+    const iconOnly = this.triggerArea === 'icon' && this.icon !== 'none';
+    const progress = Number.isFinite(this.progress)
+      ? clamp(this.progress, 0, 100)
+      : undefined;
+    const labelCopy = html`<span class=${iconOnly ? 'copy icon-only' : 'copy'}>
+      <span class="title" part="title"
+        >${this.renderName(shownTitle, title)}</span
+      >
+      ${subtitle ? html`<span class="subtitle" id="subtitle" part="subtitle">${subtitle}</span>` : nothing}
+    </span>`;
+    const icon = this.icon === 'none' ? nothing : this.renderIcon();
+    const describedBy = [
+      subtitle && 'subtitle',
+      status && 'status',
+      reason && 'disabled-reason',
+      hint && 'hint',
+      'description',
+      tooltipText && 'tooltip',
+      this.textAlternative !== 'none' ? 'alternative' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return html`
+      <div
+        part="header"
+        data-trigger-area=${iconOnly ? 'icon' : 'header'}
+        ?data-disabled=${this.disabled === true}
+        style=${this.stickyHeader ? `--war-collapse-sticky-offset:${clamp(this.stickyOffset, 0, 1000)}px` : nothing}
+        @click=${this.onHeaderClick}
+        @pointerenter=${(event: PointerEvent) => {
+          if (this.usesHeaderTooltip) this.tipEnter('hover', event);
+        }}
+        @pointerleave=${() => {
+          if (this.usesHeaderTooltip) this.tipLeave('hover');
+        }}
+      >
+        ${iconOnly ? html`${labelCopy}${details}` : nothing}
+        <div
+          class=${`heading ${iconOnly ? `icon-only icon-${this.iconPosition}` : ''}`}
+          role=${level ? 'heading' : nothing}
+          aria-level=${level || nothing}
+        >
+          <button
+            id="trigger"
+            type="button"
+            part="trigger base"
+            data-state=${this.open === true ? 'open' : 'closed'}
+            aria-label=${
+              iconOnly || shownTitle !== this.displayName || !this.triggerName
+                ? this.displayName
+                : nothing
+            }
+            aria-describedby=${describedBy || nothing}
+            aria-expanded=${String(this.open === true)}
+            aria-controls="panel"
+            ?disabled=${this.disabled === true}
+            @click=${this.onTrigger}
+            @pointerenter=${(event: PointerEvent) => {
+              if (!this.usesHeaderTooltip) this.tipEnter('hover', event);
+            }}
+            @pointerleave=${() => {
+              if (!this.usesHeaderTooltip) this.tipLeave('hover');
+            }}
+            @focus=${this.onTriggerFocus}
+            @blur=${this.onTriggerBlur}
+          >
+            ${this.iconPosition === 'start' ? icon : nothing}
+            ${iconOnly ? nothing : html`${labelCopy}${details}`}
+            ${this.iconPosition === 'end' ? icon : nothing}
+          </button>
+        </div>
+        <span class="extras"><slot name="header"></slot></span>
+        ${status ? html`<span part="status" id="status">${status}</span>` : nothing}
+        ${
+          progress === undefined
+            ? nothing
+            : html`<span part="progress">
+                <progress
+                  max="100"
+                  value=${progress}
+                  aria-label=${copy(this.progressLabel) || 'Progress'}
+                ></progress>
+                <span aria-hidden="true"
+                  >${new Intl.NumberFormat(this.numberLocale, { style: 'percent', maximumFractionDigits: 1 }).format(progress / 100)}</span
+                >
+              </span>`
+        }
+        <span part="actions"><slot name="actions"></slot></span>
+        ${reason ? html`<p id="disabled-reason" class="reason">${reason}</p>` : nothing}
+        ${hint ? html`<span id="hint" hidden>${hint}</span>` : nothing}
+        ${
+          this.usesHeaderTooltip || tooltipText
+            ? html`<div
+                id="tooltip"
+                part="tooltip"
+                role="tooltip"
+                aria-hidden=${this.usesHeaderTooltip ? 'true' : nothing}
+                ?hidden=${!this.tooltipVisible}
+                @pointerenter=${(event: PointerEvent) => this.tipEnter('tooltip', event)}
+                @pointerleave=${() => this.tipLeave('tooltip')}
+              >
+                ${
+                  tooltipText ||
+                  html`<p>${title}</p>
+                    ${subtitle ? html`<p>${subtitle}</p>` : nothing}
+                    ${hint ? html`<p>${hint}</p>` : nothing}`
+                }
+              </div>`
+            : nothing
+        }
+      </div>
+      <span id="description" part="description" class="visually-hidden"
+        >${this.summaryText}${spokenMeta ? `. ${spokenMeta}` : ''}${
+          this.keyHelp ? `. ${this.i18n.message('collapseKeyHelp')}` : ''
+        }</span
+      >
+      ${
+        this.textAlternative !== 'none'
+          ? html`<div
+              id="alternative"
+              part="alternative"
+              class=${this.textAlternative === 'assistive' ? 'visually-hidden' : ''}
+            >
+              ${this.describe()}
+            </div>`
+          : nothing
+      }
+      <div
+        id="panel"
+        part="panel"
+        role="region"
+        aria-labelledby="trigger"
+        ?hidden=${!this.revealed}
+        ?inert=${this.open !== true}
+        aria-busy=${String(this.loading === true)}
+      >
+        ${
+          this.mounted || this.revealed
+            ? html`<div part="content">
+                ${this.loading ? html`<div role="status"><slot name="loading">${this.i18n.visible('loading')}…</slot></div>` : html`<slot></slot>`}
+              </div>`
+            : nothing
+        }
+      </div>
+      <div
+        part="live"
+        class="visually-hidden"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        ${this.liveText}
+      </div>
+    `;
+  }
+}
+
+defineWarElement('collapse', WarCollapse);
+declare global {
+  interface HTMLElementTagNameMap {
+    'war-collapse': WarCollapse;
+  }
+  interface HTMLElementEventMap {
+    'war-before-toggle': CustomEvent<WarCollapseToggleDetail>;
+    'war-toggle-request': CustomEvent<WarCollapseToggleDetail>;
+    'war-toggle': CustomEvent<WarCollapseToggleDetail>;
+    'war-key': CustomEvent<{ key: string; action: string }>;
+    'war-change-summary': CustomEvent<{ summary: string }>;
+    'war-navigate': CustomEvent<{ key: string; move: 'previous' | 'next' }>;
+    'war-locale-change': CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>;
+  }
+}
