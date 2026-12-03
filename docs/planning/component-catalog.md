@@ -96,7 +96,7 @@
 | EPIC-CMP-074 | WarDashboardLayout | M07 | #85 |
 | EPIC-CMP-075 | WarGridSystem | M07 | Pending |
 | EPIC-CMP-076 | WarStack | M07 | Pending |
-| EPIC-CMP-077 | WarDivider | M07 | Pending |
+| EPIC-CMP-077 | WarDivider | M07 | #2569 |
 | EPIC-CMP-078 | WarScrollArea | M07 | Pending |
 | EPIC-CMP-079 | WarResizableBox | M07 | Pending |
 | EPIC-CMP-080 | WarMasonry | M07 | Pending |
@@ -113,11 +113,11 @@
 | EPIC-CMP-091 | WarAlert | M09 | Pending |
 | EPIC-CMP-092 | WarToast | M09 | Pending |
 | EPIC-CMP-093 | WarProgressBar | M09 | Pending |
-| EPIC-CMP-094 | WarSpinner | M09 | Pending |
+| EPIC-CMP-094 | WarSpinner | M09 | #1854 |
 | EPIC-CMP-095 | WarSkeleton | M09 | Pending |
-| EPIC-CMP-096 | WarBadge | M09 | Pending |
-| EPIC-CMP-097 | WarChip | M09 | Pending |
-| EPIC-CMP-098 | WarAvatar | M09 | Pending |
+| EPIC-CMP-096 | WarBadge | M09 | #2489 |
+| EPIC-CMP-097 | WarChip | M09 | #2519 |
+| EPIC-CMP-098 | WarAvatar | M09 | #2459 |
 | EPIC-CMP-099 | WarEmptyState | M09 | Pending |
 | EPIC-CMP-100 | WarResultPage | M09 | Pending |
 | EPIC-CMP-101 | WarTour | M09 | Pending |

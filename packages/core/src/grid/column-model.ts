@@ -3,6 +3,29 @@ import { GridConfigError, GridDisposedError } from './create-grid.js';
 /** Where a column change originated. */
 export type ColumnChangeSource = 'pointer' | 'api';
 
+/** Which edge a column is pinned to. `null` keeps it in the scrolling centre. */
+export type ColumnPinSide = 'left' | 'right' | null;
+
+export interface ColumnPinnedEvent {
+  readonly columnId: string;
+  readonly side: ColumnPinSide;
+  readonly previousSide: ColumnPinSide;
+  readonly source: ColumnChangeSource;
+}
+
+export interface ColumnVisibilityChangedEvent {
+  /** Ids whose visibility actually changed, in column order. */
+  readonly columnIds: readonly string[];
+  readonly visible: boolean;
+  readonly source: ColumnChangeSource;
+}
+
+export interface ColumnRegions {
+  readonly left: readonly string[];
+  readonly center: readonly string[];
+  readonly right: readonly string[];
+}
+
 export interface ColumnModelColumn {
   readonly id: string;
   /** Initial width in CSS pixels. Defaults to `defaultColumnDef.width` or 120. */
@@ -11,6 +34,10 @@ export interface ColumnModelColumn {
   readonly resizable?: boolean;
   /** Allow moving by drag or API. Defaults to `defaultColumnDef.movable`, then true. */
   readonly movable?: boolean;
+  /** Pin to the left or right edge. Defaults to not pinned. */
+  readonly pinned?: ColumnPinSide;
+  /** Start hidden. Hidden columns keep width, index and pin side. */
+  readonly hidden?: boolean;
 }
 
 export interface ColumnModelDefaults {
@@ -69,6 +96,10 @@ export interface ColumnModelOptions {
   /** Hint for renderers: animate cells into place after a move. Defaults to true. */
   readonly animateColumnMove?: boolean;
   readonly onColumnMoved?: (event: ColumnMovedEvent) => void;
+  readonly onColumnPinned?: (event: ColumnPinnedEvent) => void;
+  readonly onColumnVisibilityChanged?: (
+    event: ColumnVisibilityChangedEvent,
+  ) => void;
 }
 
 /** One pointer drag on a resize handle. */
@@ -108,6 +139,36 @@ export interface ColumnModel {
   moveColumn(columnId: string, toIndex: number): void;
   /** Starts a drag move, or returns null when the column cannot move. */
   startMove(columnId: string): ColumnMoveSession | null;
+  getColumnPinned(columnId: string): ColumnPinSide;
+  /**
+   * Pins a column to 'left' or 'right', or unpins it with null. Fires
+   * `columnPinned` with source 'api' unless the side is unchanged.
+   */
+  setColumnPinned(columnId: string, side: ColumnPinSide): void;
+  isColumnVisible(columnId: string): boolean;
+  /**
+   * Shows or hides several columns at once. Fires one `columnVisibilityChanged`
+   * event per call, listing only the ids that changed, and none when nothing
+   * changed. Hiding every column is allowed.
+   */
+  setColumnsVisible(columnIds: readonly string[], visible: boolean): void;
+  /** Number of visible columns, for aria-colcount and the empty state. */
+  getVisibleColumnCount(): number;
+  /**
+   * Where focus should go when `columnId` is hidden: the nearest visible
+   * column in display order (the next one first), or null when none remain.
+   */
+  getFocusFallback(columnId: string): string | null;
+  onColumnVisibilityChanged(
+    listener: (event: ColumnVisibilityChangedEvent) => void,
+  ): () => void;
+  /** Visible column ids per region, each in display order. */
+  getColumnRegions(): ColumnRegions;
+  /** Visible columns in visual order: left region, centre, then right. */
+  getDisplayOrder(): readonly string[];
+  /** 1-based aria-colindex among visible columns, or 0 when hidden. */
+  getAriaColIndex(columnId: string): number;
+  onColumnPinned(listener: (event: ColumnPinnedEvent) => void): () => void;
   onColumnMoved(listener: (event: ColumnMovedEvent) => void): () => void;
   onColumnResizeStart(
     listener: (event: ColumnResizeStartEvent) => void,
@@ -161,6 +222,8 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
   const widths = new Map<string, number>();
   const resizable = new Map<string, boolean>();
   const movable = new Map<string, boolean>();
+  const pinned = new Map<string, ColumnPinSide>();
+  const hidden = new Set<string>();
   let order: string[] = [];
   let suppressMove = options.suppressColumnMove ?? false;
   let animateMove = options.animateColumnMove ?? true;
@@ -179,6 +242,14 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
     widths.set(column.id, width);
     resizable.set(column.id, column.resizable ?? defaults.resizable ?? false);
     movable.set(column.id, column.movable ?? defaults.movable ?? true);
+    const pin = column.pinned ?? null;
+    if (pin !== null && pin !== 'left' && pin !== 'right')
+      throw new GridConfigError(
+        `${path}.pinned`,
+        "expected 'left', 'right' or null",
+      );
+    pinned.set(column.id, pin);
+    if (column.hidden ?? false) hidden.add(column.id);
     order.push(column.id);
   });
 
@@ -189,6 +260,13 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
     startListeners.add(options.onColumnResizeStart);
   if (options.onColumnResizing) resizingListeners.add(options.onColumnResizing);
   if (options.onColumnResized) resizedListeners.add(options.onColumnResized);
+  const pinnedListeners = new Set<(e: ColumnPinnedEvent) => void>();
+  if (options.onColumnPinned) pinnedListeners.add(options.onColumnPinned);
+  const visibilityListeners = new Set<
+    (e: ColumnVisibilityChangedEvent) => void
+  >();
+  if (options.onColumnVisibilityChanged)
+    visibilityListeners.add(options.onColumnVisibilityChanged);
   const movedListeners = new Set<(e: ColumnMovedEvent) => void>();
   if (options.onColumnMoved) movedListeners.add(options.onColumnMoved);
   let disposed = false;
@@ -217,6 +295,15 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
     };
   };
 
+  const regions = (): ColumnRegions => ({
+    left: order.filter((id) => !hidden.has(id) && pinned.get(id) === 'left'),
+    center: order.filter((id) => !hidden.has(id) && pinned.get(id) === null),
+    right: order.filter((id) => !hidden.has(id) && pinned.get(id) === 'right'),
+  });
+  const displayOrder = () => {
+    const r = regions();
+    return [...r.left, ...r.center, ...r.right];
+  };
   const canMove = (id: string) => !suppressMove && movable.get(id) === true;
   const relocate = (
     id: string,
@@ -302,6 +389,86 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
         },
       };
     },
+    getColumnPinned(id) {
+      live();
+      known(id);
+      return pinned.get(id)!;
+    },
+    setColumnPinned(id, side) {
+      live();
+      known(id);
+      if (side !== null && side !== 'left' && side !== 'right')
+        throw new GridConfigError('side', "expected 'left', 'right' or null");
+      const previousSide = pinned.get(id)!;
+      if (previousSide === side) return;
+      pinned.set(id, side);
+      emit(pinnedListeners, {
+        columnId: id,
+        side,
+        previousSide,
+        source: 'api',
+      });
+    },
+    getColumnRegions() {
+      live();
+      return regions();
+    },
+    getDisplayOrder() {
+      live();
+      return displayOrder();
+    },
+    getAriaColIndex(id) {
+      live();
+      known(id);
+      return displayOrder().indexOf(id) + 1;
+    },
+    isColumnVisible(id) {
+      live();
+      known(id);
+      return !hidden.has(id);
+    },
+    setColumnsVisible(ids, visible) {
+      live();
+      for (const id of ids) known(id);
+      const changed = order.filter(
+        (id) => ids.includes(id) && hidden.has(id) === visible,
+      );
+      if (changed.length === 0) return;
+      for (const id of changed) {
+        if (visible) hidden.delete(id);
+        else hidden.add(id);
+      }
+      emit(visibilityListeners, {
+        columnIds: changed,
+        visible,
+        source: 'api',
+      });
+    },
+    getVisibleColumnCount() {
+      live();
+      return order.length - hidden.size;
+    },
+    getFocusFallback(id) {
+      live();
+      known(id);
+      if (hidden.size === order.length) return null;
+      if (!hidden.has(id)) return id;
+      const full = [
+        ...order.filter((c) => pinned.get(c) === 'left'),
+        ...order.filter((c) => pinned.get(c) === null),
+        ...order.filter((c) => pinned.get(c) === 'right'),
+      ];
+      const at = full.indexOf(id);
+      const after = full.slice(at + 1).find((c) => !hidden.has(c));
+      const before = full
+        .slice(0, at)
+        .reverse()
+        .find((c) => !hidden.has(c));
+      return after ?? before ?? null;
+    },
+    onColumnVisibilityChanged: (listener) =>
+      subscribe(visibilityListeners, listener),
+    onColumnPinned: (listener) => subscribe(pinnedListeners, listener),
     onColumnMoved: (listener) => subscribe(movedListeners, listener),
     getColumnWidth(id) {
       live();
@@ -370,6 +537,8 @@ export function createColumnModel(options: ColumnModelOptions): ColumnModel {
       resizingListeners.clear();
       resizedListeners.clear();
       movedListeners.clear();
+      pinnedListeners.clear();
+      visibilityListeners.clear();
     },
   };
 }

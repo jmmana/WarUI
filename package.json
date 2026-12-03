@@ -12,9 +12,13 @@
     "test": "pnpm -r run test",
     "build": "pnpm -r run build",
     "format": "prettier --write .",
+    "progress": "node scripts/progress.mjs",
+    "progress:check": "node scripts/progress.mjs --check",
     "test:e2e": "playwright test",
     "generate": "pnpm --filter @warlockcode/warui run manifest && node --experimental-strip-types tools/wrapper-gen/generate.ts",
-    "generate:blazor-assets": "pnpm --filter @warlockcode/warui... run build && vite build --config tools/wrapper-gen/vite.blazor.config.ts"
+    "docs:spec": "node --experimental-strip-types tools/docs-spec/generate.ts",
+    "generate:blazor-assets": "pnpm --filter @warlockcode/warui... run build && vite build --config tools/wrapper-gen/vite.blazor.config.ts",
+    "prepare": "node tools/gen-barrels.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
