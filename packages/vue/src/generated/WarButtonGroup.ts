@@ -41,6 +41,18 @@ type NativeElement = HTMLElement & {
   sticky?: 'none' | 'top' | 'bottom';
   stickyOffset?: number;
   floating?: boolean;
+  mode?: 'action' | 'single' | 'multiple';
+  value?: unknown;
+  values?: unknown[] | undefined;
+  defaultValue?: unknown;
+  defaultValues?: unknown[] | undefined;
+  controlled?: boolean;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  indicator?: 'fill' | 'check' | 'slider' | 'none';
+  clearable?: boolean;
+  name?: string;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
 };
@@ -102,10 +114,52 @@ export const WarButtonGroup = defineComponent({
     sticky: { type: null as unknown as PropType<'none' | 'top' | 'bottom'> },
     stickyOffset: Number,
     floating: { type: Boolean, default: undefined },
+    mode: {
+      type: null as unknown as PropType<'action' | 'single' | 'multiple'>,
+    },
+    value: { type: null as unknown as PropType<unknown> },
+    values: { type: null as unknown as PropType<unknown[] | undefined> },
+    defaultValue: { type: null as unknown as PropType<unknown> },
+    defaultValues: { type: null as unknown as PropType<unknown[] | undefined> },
+    controlled: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    min: Number,
+    max: Number,
+    indicator: {
+      type: null as unknown as PropType<'fill' | 'check' | 'slider' | 'none'>,
+    },
+    clearable: { type: Boolean, default: undefined },
+    name: String,
     menuLabel: { type: null as unknown as PropType<string | undefined> },
     overflowLabel: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
+    'change-request': (
+      event: CustomEvent<{
+        value: unknown;
+        values: unknown[];
+        previous: unknown[];
+        source: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    change: (
+      event: CustomEvent<{
+        value: unknown;
+        values: unknown[];
+        previous: unknown[];
+        source: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    action: (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+      }>,
+    ) => event instanceof CustomEvent,
+    limit: (
+      event: CustomEvent<{ kind: string; limit: number; value: unknown }>,
+    ) => event instanceof CustomEvent,
     'menu-toggle': (event: CustomEvent<{ open: boolean; source: string }>) =>
       event instanceof CustomEvent,
     'overflow-change': (event: CustomEvent<{ count: number }>) =>
@@ -141,6 +195,20 @@ export const WarButtonGroup = defineComponent({
         if (props.stickyOffset !== undefined)
           node.stickyOffset = props.stickyOffset;
         if (props.floating !== undefined) node.floating = props.floating;
+        if (props.mode !== undefined) node.mode = props.mode;
+        if (props.value !== undefined) node.value = props.value;
+        if (props.values !== undefined) node.values = props.values;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
+        if (props.defaultValues !== undefined)
+          node.defaultValues = props.defaultValues;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.min !== undefined) node.min = props.min;
+        if (props.max !== undefined) node.max = props.max;
+        if (props.indicator !== undefined) node.indicator = props.indicator;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.name !== undefined) node.name = props.name;
         if (props.menuLabel !== undefined) node.menuLabel = props.menuLabel;
         if (props.overflowLabel !== undefined)
           node.overflowLabel = props.overflowLabel;
@@ -154,6 +222,40 @@ export const WarButtonGroup = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-change-request': (
+            event: CustomEvent<{
+              value: unknown;
+              values: unknown[];
+              previous: unknown[];
+              source: string;
+            }>,
+          ) => {
+            emit('change-request', event);
+          },
+          'on:war-change': (
+            event: CustomEvent<{
+              value: unknown;
+              values: unknown[];
+              previous: unknown[];
+              source: string;
+            }>,
+          ) => {
+            emit('change', event);
+          },
+          'on:war-action': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+            }>,
+          ) => {
+            emit('action', event);
+          },
+          'on:war-limit': (
+            event: CustomEvent<{ kind: string; limit: number; value: unknown }>,
+          ) => {
+            emit('limit', event);
+          },
           'on:war-menu-toggle': (
             event: CustomEvent<{ open: boolean; source: string }>,
           ) => {

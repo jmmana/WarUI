@@ -1,8 +1,21 @@
-import { css, html, type CSSResultGroup, type PropertyValues } from 'lit';
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { keyed } from 'lit/directives/keyed.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  TOAST_POSITIONS,
+  previewText,
+  showToast,
+  type WarCopyToastPosition,
+} from './copy-feedback.js';
 import {
   WAR_APPEARANCES,
   WAR_TONES,
@@ -17,9 +30,31 @@ const FORMATS = ['text', 'html', 'tsv', 'csv', 'image'] as const;
 const COPY_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const DEFAULT_MAX_LENGTH = 1_000_000;
 const DEFAULT_MAX_BYTES = 20 * 1024 * 1024;
+const DEFAULT_SUCCESS_DURATION = 2000;
+const ANIMATIONS = ['none', 'pulse', 'draw'] as const;
+/** Properties that define what is copied: changing one re-arms the feedback. */
+const SOURCE_PROPERTIES = [
+  'value',
+  'for',
+  'from',
+  'html',
+  'image',
+  'url',
+  'currentUrl',
+  'values',
+  'rows',
+  'format',
+] as const;
 
 export type WarCopyFormat = (typeof FORMATS)[number];
 export type WarCopySize = (typeof COPY_SIZES)[number];
+/** Feedback state: read-only `state`, CSS `:state(success|error)` and `data-state`. */
+export type WarCopyState = 'idle' | 'success' | 'error';
+export type WarCopyAnimation = (typeof ANIMATIONS)[number];
+export type { WarCopyToastPosition };
+export type WarCopyErrorMessages = Partial<
+  Record<WarCopyFailureReason, string>
+>;
 
 /** Which source supplied the content. */
 export type WarCopySource =
@@ -70,6 +105,17 @@ export interface WarCopySuccessDetail extends WarCopyDetail {
 export interface WarCopyErrorDetail {
   reason: WarCopyFailureReason;
   error?: unknown;
+  /** True when the manual selection prompt was opened because the clipboard was blocked. */
+  manual?: boolean;
+}
+
+export interface WarCopyStateDetail {
+  state: WarCopyState;
+}
+
+export interface WarCopyEmptyDetail {
+  /** True while `disable-when-empty` finds nothing to copy. */
+  empty: boolean;
 }
 
 export type WarCopyResult =
@@ -335,6 +381,19 @@ const passwordFields = (root: Element): Element[] =>
  * @attr {boolean} no-fallback - Never use the legacy execCommand path.
  * @attr {string} label - Accessible name for icon-only buttons and the default text (visible text is never overridden).
  * @attr {boolean} icon-only - Slotted content is an icon; the accessible name comes from `label`.
+ * @attr {number} success-duration - Milliseconds the success state (check icon, message) stays; 0 keeps it until `reset()`. Default 2000.
+ * @attr {string} success-message - Text of the tooltip after a copy (default: localized "Copied"). Also the default announcement.
+ * @attr {string} success-announcement - Text for the live region after a successful copy (default: `success-message`).
+ * @attr {boolean} no-manual-fallback - Do not open the select-and-press-Ctrl+C prompt when the clipboard is denied or unavailable.
+ * @attr {string} toast - Also show a stacked toast at `top|bottom` plus optional `-start|-end`.
+ * @attr {boolean} show-count - Show how many times this button copied successfully (this page view only).
+ * @attr {WarCopyAnimation} animation - `none | pulse | draw`; instant under `prefers-reduced-motion`.
+ * @attr {number} preview-length - Show up to this many characters of the copied text (0 = off).
+ * @attr {boolean} sensitive - Value is a secret: the preview is masked and the manual copy prompt never shows it. Implied for password sources.
+ * @attr {boolean} preview-mask - Mask the preview only (the manual prompt is unaffected; use `sensitive` for secrets).
+ * @attr {boolean} disable-when-empty - Block activation while the source is empty.
+ * @attr {string} disabled-reason - Text explaining why the button is blocked (default for empty: localized "Nothing to copy").
+ * @attr {boolean} show-reason - Show the reason visibly (it always describes the button for assistive technology).
  * @attr {boolean} loading - Pending state blocks activation (also set internally while copying, as aria-busy).
  * @attr {boolean} disabled - Remove from the tab order and block activation.
  * @attr {boolean} soft-disabled - Remain focusable but block activation.
@@ -344,16 +403,30 @@ const passwordFields = (root: Element): Element[] =>
  * @slot - Label (default: localized "Copy").
  * @slot start - Leading content such as an icon.
  * @slot end - Trailing content.
+ * @slot success - Icon shown during the success state (default: a check mark).
  * @fires {CustomEvent<WarCopyDetail>} war-copy - Cancelable, before anything is written.
  * @fires {CustomEvent<WarCopySuccessDetail>} war-copy-success - After a successful write.
  * @fires {CustomEvent<WarCopyErrorDetail>} war-copy-error - When copying failed or was canceled.
+ * @fires {CustomEvent<WarCopyStateDetail>} war-copy-state-change - When the read-only `state` changes (also `:state(success|error)` and `data-state`).
+ * @fires {CustomEvent<WarCopyEmptyDetail>} war-copy-empty-change - When `disable-when-empty` starts or stops finding nothing to copy.
  * @csspart base - Native button.
  * @csspart label - Label wrapper.
  * @csspart start - Leading content wrapper.
  * @csspart end - Trailing content wrapper.
+ * @csspart icon - Success check icon.
+ * @csspart spinner - Loading indicator.
+ * @csspart count - Copy counter.
+ * @csspart tooltip - Message next to the button.
+ * @csspart preview - Preview of the copied text.
+ * @csspart reason - Why the button is blocked.
+ * @csspart manual - Manual selection prompt (textarea).
  * @cssprop --war-copy-button-background - Custom background.
  * @cssprop --war-copy-button-foreground - Custom foreground.
  * @cssprop --war-copy-button-border - Custom border color.
+ * @cssprop --war-copy-toast-background - Toast background (toasts live in the page, not in the shadow root).
+ * @cssprop --war-copy-toast-foreground - Toast text color.
+ * @cssprop --war-copy-toast-radius - Toast corner radius.
+ * @cssprop --war-copy-button-animation-duration - Length of the pulse/draw animation.
  */
 export class WarCopyButton extends WarElement {
   static override properties = {
@@ -403,8 +476,36 @@ export class WarCopyButton extends WarElement {
     tone: { reflect: true },
     appearance: { reflect: true },
     size: { reflect: true },
+    successDuration: { type: Number, attribute: 'success-duration' },
+    successMessage: { attribute: 'success-message', reflect: true },
+    successAnnouncement: { attribute: 'success-announcement', reflect: true },
+    noManualFallback: {
+      type: Boolean,
+      attribute: 'no-manual-fallback',
+      reflect: true,
+    },
+    toast: { reflect: true },
+    showCount: { type: Boolean, attribute: 'show-count', reflect: true },
+    animation: { reflect: true },
+    previewLength: { type: Number, attribute: 'preview-length' },
+    sensitive: { type: Boolean, reflect: true },
+    previewMask: { type: Boolean, attribute: 'preview-mask', reflect: true },
+    disableWhenEmpty: {
+      type: Boolean,
+      attribute: 'disable-when-empty',
+      reflect: true,
+    },
+    disabledReason: { attribute: 'disabled-reason' },
+    showReason: { type: Boolean, attribute: 'show-reason', reflect: true },
+    error: { attribute: false },
     working: { state: true },
     announcement: { state: true },
+    count: { state: true },
+    tip: { state: true },
+    previewShown: { state: true },
+    manualText: { state: true },
+    isEmpty: { state: true },
+    drawn: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -461,6 +562,125 @@ export class WarCopyButton extends WarElement {
       [part='base'][aria-busy='true'] {
         cursor: progress;
       }
+      [part='base'] {
+        position: relative;
+      }
+      [part='spinner'] {
+        inline-size: 1em;
+        block-size: 1em;
+        border-radius: 50%;
+        background: currentColor;
+        animation: war-copy-fade 1.6s ease-in-out infinite;
+      }
+      [part='icon'] {
+        display: inline-flex;
+        inline-size: 1em;
+        block-size: 1em;
+      }
+      [part='icon'] svg {
+        inline-size: 100%;
+        block-size: 100%;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      :host([animation='pulse']) [part='icon'] {
+        animation: war-copy-pulse
+          var(
+            --war-copy-button-animation-duration,
+            var(--war-duration-slow, 0.4s)
+          )
+          ease-out;
+      }
+      :host([animation='draw']) [part='icon'] path {
+        stroke-dasharray: 24;
+        animation: war-copy-draw
+          var(
+            --war-copy-button-animation-duration,
+            var(--war-duration-slow, 0.4s)
+          )
+          ease-out;
+      }
+      @keyframes war-copy-fade {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      @keyframes war-copy-pulse {
+        50% {
+          transform: scale(1.35);
+        }
+      }
+      @keyframes war-copy-draw {
+        from {
+          stroke-dashoffset: 24;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='icon'],
+        [part='icon'] path,
+        [part='spinner'] {
+          animation: none !important;
+        }
+      }
+      [part='count'] {
+        font-variant-numeric: tabular-nums;
+        opacity: 0.85;
+      }
+      :host {
+        position: relative;
+      }
+      .pop {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 50%;
+        translate: -50% 0;
+        margin-block-start: var(--war-space-xs);
+        z-index: 1;
+        inline-size: max-content;
+        max-inline-size: min(20rem, 80vw);
+        pointer-events: none;
+      }
+      .pop:has([part='manual']) {
+        pointer-events: auto;
+      }
+      :host(:dir(rtl)) .pop {
+        translate: 50% 0;
+      }
+      [part='tooltip'] {
+        display: block;
+        box-sizing: border-box;
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-on-surface);
+        color: var(--war-color-surface);
+        font-size: var(--war-font-size-sm);
+        font-weight: normal;
+        overflow-wrap: anywhere;
+        text-align: start;
+      }
+      [part='preview'] {
+        display: block;
+        font-family: var(--war-font-mono, monospace);
+        opacity: 0.8;
+      }
+      [part='reason'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+      }
+      [part='reason'][hidden] {
+        display: none;
+      }
+      [part='manual'] {
+        display: block;
+        box-sizing: border-box;
+        inline-size: min(20rem, 80vw);
+        margin-block-start: var(--war-space-xs);
+        font: inherit;
+        color: initial;
+      }
       .visually-hidden {
         position: absolute;
         inline-size: 1px;
@@ -506,7 +726,28 @@ export class WarCopyButton extends WarElement {
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
   declare size: WarCopySize;
+  declare successDuration: number;
+  declare successMessage: string;
+  declare successAnnouncement: string;
+  declare noManualFallback: boolean;
+  declare toast: WarCopyToastPosition | undefined;
+  declare showCount: boolean;
+  declare animation: WarCopyAnimation;
+  declare previewLength: number;
+  declare sensitive: boolean;
+  declare previewMask: boolean;
+  declare disableWhenEmpty: boolean;
+  declare disabledReason: string;
+  declare showReason: boolean;
+  /** Reason of the last failure; undefined when idle or after a success. */
+  declare error: WarCopyFailureReason | undefined;
   declare private working: boolean;
+  declare private count: number;
+  declare private tip: string;
+  declare private previewShown: string;
+  declare private manualText: string;
+  declare private isEmpty: boolean;
+  declare private drawn: number;
   declare private announcement: string;
 
   /** List of values joined with `separator` (property only). */
@@ -521,14 +762,26 @@ export class WarCopyButton extends WarElement {
   transform: ((text: string) => Later<string>) | undefined;
   /** Per-instance clipboard; defaults to `navigator.clipboard`. Inject a mock in tests. */
   clipboard: WarClipboard | undefined;
+  /** Messages by failure reason, overriding the translated defaults (property only). */
+  errorMessages: WarCopyErrorMessages | undefined;
 
   private readonly i18n = new LocalizeController(this);
+
   private pending: Promise<WarCopyResult> | undefined;
   private controller: AbortController | undefined;
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
+  private flip = false;
+  private lastEmpty = false;
+  private removeToast: (() => void) | undefined;
 
   constructor() {
     super();
+    try {
+      this.internals = this.attachInternals();
+    } catch {
+      this.internals = undefined;
+    }
     this.value = '';
     this.from = 'auto';
     this.allowPassword = false;
@@ -561,14 +814,39 @@ export class WarCopyButton extends WarElement {
     this.size = 'md';
     this.working = false;
     this.announcement = '';
+    this.successDuration = DEFAULT_SUCCESS_DURATION;
+    this.successMessage = '';
+    this.successAnnouncement = '';
+    this.noManualFallback = false;
+    this.showCount = false;
+    this.animation = 'none';
+    this.previewLength = 0;
+    this.sensitive = false;
+    this.previewMask = false;
+    this.disableWhenEmpty = false;
+    this.disabledReason = '';
+    this.showReason = false;
+    this.count = 0;
+    this.tip = '';
+    this.previewShown = '';
+    this.manualText = '';
+    this.isEmpty = false;
+    this.drawn = 0;
   }
 
   override click(): void {
     this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (!this.hasAttribute('data-state'))
+      this.setAttribute('data-state', this.current);
+  }
+
   override disconnectedCallback(): void {
     clearTimeout(this.announceTimer);
+    this.clearFeedback();
     this.controller?.abort();
     super.disconnectedCallback();
   }
@@ -577,6 +855,14 @@ export class WarCopyButton extends WarElement {
     if (changed.has('size')) this.size = enumOr(this.size, COPY_SIZES, 'md');
     if (changed.has('format'))
       this.format = enumOr(this.format, FORMATS, 'text');
+    if (changed.has('animation'))
+      this.animation = enumOr(this.animation, ANIMATIONS, 'none');
+    if (changed.has('toast') && this.toast !== undefined)
+      this.toast = enumOr(this.toast, TOAST_POSITIONS, undefined);
+    if (changed.has('disabled') && this.disabled) this.reset();
+    if (this.state !== 'idle' && SOURCE_PROPERTIES.some((k) => changed.has(k)))
+      this.reset(); // the value changed: re-arm
+    if (this.disableWhenEmpty || this.isEmpty) this.checkEmpty();
     if (changed.has('tone') && this.tone !== undefined)
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && this.appearance !== undefined)
@@ -584,7 +870,92 @@ export class WarCopyButton extends WarElement {
   }
 
   private get blocked(): boolean {
-    return this.disabled || this.softDisabled || this.loading;
+    return this.disabled || this.softDisabled || this.loading || this.isEmpty;
+  }
+
+  /** Re-reads the source for `disable-when-empty` (also done on every update). */
+  private checkEmpty(): void {
+    let empty = false;
+    if (this.disableWhenEmpty && this.format !== 'image') {
+      if (!this.getValue && !this.copySelection) {
+        try {
+          const { raw } = this.read();
+          empty = !isThenable(raw) && !raw.trim() && !this.allowEmpty;
+        } catch (error) {
+          empty =
+            error instanceof CopyFailure && error.reason === 'missing-target';
+        }
+      }
+    } else if (this.disableWhenEmpty) {
+      empty = !this.image;
+    }
+    this.isEmpty = empty;
+    if (empty !== this.lastEmpty) {
+      this.lastEmpty = empty;
+      this.emit('copy-empty-change', { empty });
+    }
+  }
+
+  /**
+   * Returns the feedback to `idle`: clears the check icon, message, toast,
+   * preview, manual prompt and `error`. A copy that is still running keeps
+   * running and shows its own feedback when it ends. `{ count: true }` also
+   * zeroes the counter.
+   */
+  reset(options: { count?: boolean } = {}): void {
+    this.clearFeedback();
+    if (options.count) this.count = 0;
+    if (this.state !== 'idle') this.put('idle');
+    if (this.disableWhenEmpty) this.checkEmpty();
+  }
+
+  private clearFeedback(): void {
+    clearTimeout(this.feedbackTimer);
+    this.removeToast?.();
+    this.removeToast = undefined;
+    this.error = undefined;
+    this.tip = '';
+    this.previewShown = '';
+    this.manualText = '';
+  }
+
+  private current: WarCopyState = 'idle';
+  private internals: ElementInternals | undefined;
+  private manualDetail:
+    { detail: WarCopySuccessDetail; source: WarCopySource } | undefined;
+  private promptFocus = false;
+  private userInitiated = false;
+  private gesture = false;
+
+  /** Feedback state. Read-only: set it through `copy()` and `reset()`. */
+  get state(): WarCopyState {
+    return this.current;
+  }
+
+  private put(state: WarCopyState): void {
+    if (state === this.current) return;
+    const states = this.internals?.states;
+    try {
+      states?.delete(this.current);
+      if (state !== 'idle') states?.add(state);
+    } catch {
+      // CustomStateSet is not available everywhere; `data-state` is the fallback
+    }
+    this.current = state;
+    this.setAttribute('data-state', state); // styling hook, overwritten on every change
+    this.requestUpdate();
+    this.emit('copy-state-change', { state });
+  }
+
+  private setState(state: WarCopyState, lifetime: boolean): void {
+    this.put(state);
+    this.drawn += 1; // restarts the animation on rapid repeats
+    const duration = Number.isFinite(this.successDuration)
+      ? Math.max(0, this.successDuration)
+      : DEFAULT_SUCCESS_DURATION;
+    clearTimeout(this.feedbackTimer);
+    if (lifetime && duration > 0)
+      this.feedbackTimer = setTimeout(() => this.reset(), duration);
   }
 
   /**
@@ -596,8 +967,12 @@ export class WarCopyButton extends WarElement {
   copy(): Promise<WarCopyResult> {
     if (this.pending) return this.pending;
     if (this.blocked) return Promise.resolve({ ok: false, reason: 'disabled' });
+    this.gesture = this.userInitiated;
+    this.userInitiated = false;
     this.working = true;
     this.announcement = '';
+    this.clearFeedback();
+    if (this.state !== 'idle') this.put('idle');
     this.pending = this.run().finally(() => {
       this.pending = undefined;
       this.working = false;
@@ -629,30 +1004,111 @@ export class WarCopyButton extends WarElement {
             ...done,
           };
           this.emit('copy-success', success);
-          this.announce('copied');
+          this.succeed(success, plan.source);
           const result: WarCopyResult = { ok: true, ...success };
           return result;
         })
-        .catch((error: unknown) => this.fail(error));
+        .catch((error: unknown) => this.fail(error, plan));
     } catch (error) {
       return Promise.resolve(this.fail(error));
     }
   }
 
-  private fail(error: unknown): WarCopyResult {
+  private succeed(detail: WarCopySuccessDetail, source: WarCopySource): void {
+    this.count += 1;
+    this.tip = this.successMessage.trim() || this.i18n.message('copied');
+    this.previewShown =
+      source === 'image'
+        ? ''
+        : previewText(
+            detail.text,
+            this.previewLength,
+            this.previewMask || this.isSensitive(),
+          );
+    this.setState('success', true);
+    this.notify(this.tip);
+    this.say(this.successAnnouncement.trim() || this.tip);
+  }
+
+  /** Explicit `sensitive`, or a password source (always implied). */
+  private isSensitive(): boolean {
+    if (this.sensitive) return true;
+    try {
+      return !!this.for && isPasswordField(this.resolve(this.for));
+    } catch {
+      return false;
+    }
+  }
+
+  private fail(error: unknown, plan?: Plan): WarCopyResult {
     const failure =
       error instanceof CopyFailure ? error : new CopyFailure('source', error);
+    const blocked =
+      failure.reason === 'denied' || failure.reason === 'unsupported';
+    const manual =
+      blocked &&
+      !this.noManualFallback &&
+      typeof plan?.text === 'string' &&
+      plan.text !== '' &&
+      plan.source !== 'image' &&
+      !this.isSensitive();
     const detail: WarCopyErrorDetail = {
       reason: failure.reason,
       error: failure.cause,
+      manual,
     };
+    const message = this.errorMessage(failure.reason);
+    this.error = failure.reason;
+    this.tip = message;
+    this.previewShown = '';
+    this.manualText = manual ? (plan?.text as string) : '';
+    this.manualDetail =
+      manual && plan
+        ? {
+            source: plan.source,
+            detail: {
+              text: plan.text as string,
+              format: this.format,
+              source: plan.source,
+              language: this.language,
+              method: 'legacy',
+              degraded: false,
+            },
+          }
+        : undefined;
+    this.promptFocus = manual && this.gesture;
+    this.setState('error', !manual);
     this.emit('copy-error', detail);
-    this.announce('copyFailed');
+    this.notify(message);
+    this.say(message);
     return { ok: false, ...detail };
   }
 
-  private announce(key: 'copied' | 'copyFailed'): void {
-    this.announcement = this.i18n.message(key);
+  private errorMessage(reason: WarCopyFailureReason): string {
+    const custom = this.errorMessages?.[reason];
+    if (typeof custom === 'string' && custom.trim()) return custom;
+    const key =
+      reason === 'denied'
+        ? 'copyDenied'
+        : reason === 'unsupported'
+          ? 'copyUnsupported'
+          : reason === 'empty'
+            ? 'copyEmpty'
+            : 'copyFailed';
+    return this.i18n.message(key);
+  }
+
+  private notify(text: string): void {
+    this.removeToast?.();
+    this.removeToast = this.toast
+      ? showToast(this.ownerDocument, text, this.toast, this.successDuration)
+      : undefined;
+  }
+
+  private say(text: string): void {
+    // Alternate a trailing no-break space so an identical repeat still changes the live region.
+    this.flip = !this.flip;
+    this.announcement = this.flip ? text : `${text}\u00A0`;
     clearTimeout(this.announceTimer);
     this.announceTimer = setTimeout(() => (this.announcement = ''), 3000);
   }
@@ -681,15 +1137,12 @@ export class WarCopyButton extends WarElement {
     if (isThenable(finished)) {
       const settled = Promise.resolve(finished);
       settled.catch(() => undefined); // reported through write()
-      return {
-        source,
-        settled,
-        text: settled.then((f) => f.text),
-        html:
-          this.format === 'html'
-            ? settled.then((f) => f.html ?? '')
-            : undefined,
-      };
+      const text = settled.then((f) => f.text);
+      text.catch(() => undefined);
+      const rich =
+        this.format === 'html' ? settled.then((f) => f.html ?? '') : undefined;
+      rich?.catch(() => undefined);
+      return { source, settled, text, html: rich };
     }
     return {
       source,
@@ -1070,10 +1523,80 @@ export class WarCopyButton extends WarElement {
       event.stopImmediatePropagation();
       return;
     }
+    this.userInitiated = true; // a click or key press: the prompt may take focus
     void this.copy();
   };
 
   private readonly refreshSlot = (): void => this.requestUpdate();
+
+  override updated(changed: PropertyValues): void {
+    if (changed.has('manualText') && this.manualText) {
+      const field =
+        this.renderRoot.querySelector<HTMLTextAreaElement>('[part=manual]');
+      if (this.promptFocus) field?.focus();
+      field?.select();
+    }
+  }
+
+  private readonly handleManualKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    this.reset();
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
+  };
+
+  private readonly handleManualBlur = (): void => this.reset();
+
+  /** The user copied from the prompt: that counts as a successful copy. */
+  private readonly handleManualCopy = (): void => {
+    const manual = this.manualDetail;
+    if (!manual) return;
+    const field =
+      this.renderRoot.querySelector<HTMLTextAreaElement>('[part=manual]');
+    const hadFocus = this.shadowRoot?.activeElement === field;
+    this.clearFeedback();
+    this.manualDetail = undefined;
+    this.emit('copy-success', manual.detail);
+    this.succeed(manual.detail, manual.source);
+    if (hadFocus)
+      void this.updateComplete.then(() =>
+        this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(),
+      );
+  };
+
+  private get reasonText(): string {
+    if (this.isEmpty)
+      return this.disabledReason.trim() || this.i18n.message('copyEmpty');
+    return this.disabled || this.softDisabled ? this.disabledReason.trim() : '';
+  }
+
+  private renderPop() {
+    if (this.state === 'idle' || !this.tip) return nothing;
+    return html`<div class="pop">
+      <span part="tooltip" id="tip" aria-hidden="true"
+        >${this.tip}${
+          this.previewShown
+            ? html`<span part="preview">${this.previewShown}</span>`
+            : nothing
+        }</span
+      >
+      ${
+        this.manualText
+          ? html`<textarea
+              part="manual"
+              readonly
+              rows="2"
+              aria-label=${this.i18n.message('copyManual')}
+              aria-describedby="tip"
+              @copy=${this.handleManualCopy}
+              .value=${this.manualText}
+              @keydown=${this.handleManualKey}
+              @blur=${this.handleManualBlur}
+            ></textarea>`
+          : nothing
+      }
+    </div>`;
+  }
 
   override render() {
     const defaultText = this.i18n.message('copy');
@@ -1094,18 +1617,52 @@ export class WarCopyButton extends WarElement {
         type="button"
         ?disabled=${this.disabled}
         aria-busy=${this.loading || this.working ? 'true' : 'false'}
+        aria-describedby=${ifDefined(this.reasonText ? 'reason' : undefined)}
         aria-disabled=${String(this.blocked)}
         aria-label=${ifDefined(name)}
         @click=${this.handleClick}
       >
-        <span part="start"><slot name="start"></slot></span>
+        ${
+          this.loading || this.working
+            ? html`<span part="spinner" aria-hidden="true"></span>`
+            : nothing
+        }
+        <span part="start"
+          >${
+            this.state === 'success'
+              ? keyed(
+                  this.drawn,
+                  html`<span part="icon" aria-hidden="true"
+                    ><slot name="success"
+                      ><svg viewBox="0 0 24 24">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" /></svg></slot
+                  ></span>`,
+                )
+              : html`<slot name="start"></slot>`
+          }</span
+        >
         <span part="label"
           ><slot @slotchange=${this.refreshSlot}
             >${this.iconOnly ? '' : this.label.trim() || defaultText}</slot
           ></span
         >
+        ${
+          this.showCount && this.count > 0
+            ? html`<span part="count" aria-hidden="true"
+                >${this.count > 999 ? '999+' : this.count}</span
+              >`
+            : nothing
+        }
         <span part="end"><slot name="end"></slot></span>
       </button>
+      ${this.renderPop()}
+      ${
+        this.reasonText
+          ? html`<span id="reason" part="reason" ?hidden=${!this.showReason}
+              >${this.reasonText}</span
+            >`
+          : nothing
+      }
       <span class="visually-hidden" role="status" aria-live="polite"
         >${this.announcement}</span
       >`;
