@@ -81,9 +81,11 @@ test('COLL-A07-F01 arrow keys follow the direction and the trigger keeps its log
   keydown(el, 'ArrowRight');
   keydown(el, 'ArrowLeft');
   expect(moves).toEqual(['previous', 'next']);
-  const order = [...(el.shadowRoot?.querySelectorAll('button > *') ?? [])].map(
-    (n) => n.getAttribute('part'),
-  );
+  const order = [
+    ...(el.triggerButton?.querySelectorAll(
+      '[part~="label"], [part~="indicator"]',
+    ) ?? []),
+  ].map((node) => node.getAttribute('part'));
   expect(order).toEqual(['label', 'indicator']);
 });
 
@@ -112,8 +114,38 @@ test('COLL-A07-F02 translates every built-in text with fallbacks', async () => {
 
 test('COLL-A07-F02 loads the Spanish defaults', async () => {
   const el = await mount({ label: '', locale: 'es' });
-  await settle(el);
-  expect(part(el, 'trigger')?.textContent).toContain('Detalles');
+  await vi.waitFor(() => {
+    expect(part(el, 'trigger')?.textContent).toContain('Detalles');
+  });
+});
+
+test('keeps the full header tooltip and accessible name when locale settings shorten the title', async () => {
+  vi.useFakeTimers();
+  try {
+    const el = await mount({
+      header: 'Shipment schedule',
+      label: 'Shipping queue',
+      maxLabelLength: 7,
+      headerTooltip: true,
+      tooltipDelay: 20,
+      triggerArea: 'icon',
+      amount: 20,
+    });
+    expect(part(el, 'label')?.textContent).toBe('Shi…ule');
+    expect(part(el, 'trigger')?.getAttribute('aria-label')).toBe(
+      'Shipping queue',
+    );
+    expect(part(el, 'meta')?.textContent).toBe('20');
+    expect(part(el, 'tooltip')?.hidden).toBe(true);
+
+    el.triggerButton?.dispatchEvent(new FocusEvent('focus'));
+    await vi.advanceTimersByTimeAsync(20);
+    await el.updateComplete;
+    expect(part(el, 'tooltip')?.hidden).toBe(false);
+    expect(part(el, 'tooltip')?.textContent).toContain('Shipment schedule');
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test('COLL-A07-F03 formats amounts by locale, compact and with fallbacks', async () => {
