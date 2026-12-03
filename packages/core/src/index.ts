@@ -894,3 +894,12 @@ export {
   type NumberParseType,
   type NumberValueParserOptions,
 } from './grid/number-parse.js';
+export {
+  createCheckboxSelection,
+  type CheckboxCell,
+  type CheckboxColumn,
+  type CheckboxSelection,
+  type CheckboxSelectionOptions,
+  type SelectionCellContext,
+  type SelectionCellRenderer,
+} from './grid/checkbox-selection.js';
