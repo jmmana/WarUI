@@ -12,6 +12,7 @@ export const WAR_BACK_TO_TOP_REASONS = [
   'section',
   'jump',
   'container',
+  'responsive',
 ] as const;
 
 export type WarBackToTopReason = (typeof WAR_BACK_TO_TOP_REASONS)[number];
@@ -81,6 +82,8 @@ export interface AppearanceInput {
   /** `undefined` when no `show-in` rule is active. */
   inSection: boolean | undefined;
   jumped: boolean;
+  /** A responsive rule hides the button. */
+  hiddenByRule?: boolean;
 }
 
 /** Pure visibility decision; the first matching rule wins. */
@@ -92,6 +95,7 @@ export function decide(input: AppearanceInput): {
   if (input.manual !== undefined) {
     return { want: input.manual, reason: 'manual' };
   }
+  if (input.hiddenByRule) return { want: false, reason: 'responsive' };
   if (
     input.minPageRatio > 0 &&
     input.scrollHeight < input.client * input.minPageRatio
