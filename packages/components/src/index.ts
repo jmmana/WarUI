@@ -122,8 +122,13 @@ export {
   type WarFabVisibilityReason,
 } from './components/fab/war-fab.js';
 export {
+  CHIP_KEYMAP,
   WarChip,
   safeUrl,
+  type WarChipAnnounceLevel,
+  type WarChipKeyBinding,
+  type WarChipMotion,
+  type WarChipTextAlternative,
   type WarChipShape,
   type WarChipSize,
   type WarChipStatus,
@@ -193,6 +198,7 @@ export {
   type WarButtonGroupOverflowChange,
   type WarButtonGroupResponsiveChange,
 } from './components/button-group/war-button-group.js';
+
 export {
   WarCountdown,
   type WarCountdownAddDetail,

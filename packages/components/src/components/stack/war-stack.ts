@@ -1,0 +1,356 @@
+import { css, html, type PropertyValues } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+import { enumOr } from '../../base/variants.js';
+import {
+  EQUALIZE_MODES,
+  OVERFLOWS,
+  gapCss,
+  normalizeAxis,
+  normalizeGap,
+  normalizeLength,
+  normalizeRatio,
+  parseResponsive,
+  pickResponsive,
+  type WarStackAxis,
+  type WarStackEqualize,
+  type WarStackOverflow,
+} from './stack-geometry.js';
+
+const DEFAULT_GAP = 'md';
+
+/** Detail of `war-items-change`. */
+export interface WarStackItemsChangeDetail {
+  count: number;
+  previousCount: number;
+}
+
+const flag = {
+  fromAttribute: (value: string | null): boolean =>
+    value !== null && value.trim().toLowerCase() !== 'false',
+  toAttribute: (value: boolean): string | null => (value ? '' : null),
+};
+
+/**
+ * Flex stack that lays out its children along one axis with consistent gaps.
+ *
+ * The issue calls the axis `direction`; WarElement already uses `direction`
+ * for the text direction, so the axis is `axis` (attribute `axis`) and the
+ * inspection helper `getDirection()` is `getAxis()`.
+ *
+ * Accessibility: the stack adds no role, no tab stop and no text. Every
+ * `*-reverse` axis and `wrap-reverse` only change the visual order; the DOM
+ * order, and with it the reading and Tab order, never changes. Keep the
+ * source order meaningful and avoid reversing interactive content, because
+ * focus then moves against the visual order (WCAG 2.4.3, 1.3.2).
+ *
+ * Width and height constraints use logical properties (`inline-size`,
+ * `block-size`), so rows follow the writing direction and mirror in RTL.
+ * @tag war-stack
+ * @attr {string} axis - `column | row | column-reverse | row-reverse` (default `column`). Maps to the issue's `direction`.
+ * @attr {string} gap - `none | xs | sm | md | lg | xl | 2xl` or a CSS length (default `md`); a bare number means pixels.
+ * @attr {string} row-gap - Gap between lines; overrides `gap`.
+ * @attr {string} column-gap - Gap between items of a line; overrides `gap`.
+ * @attr {boolean} wrap - Items wrap onto more lines when space runs out (default false).
+ * @attr {boolean} wrap-reverse - With `wrap`, lines are stacked in reverse order (default false).
+ * @attr {string} responsive-axis - Axis per breakpoint, `base:column md:row` or JSON; keys base, sm (640), md (768), lg (1024), xl (1280).
+ * @attr {string} responsive-gap - Gap per breakpoint, same syntax as `responsive-axis`.
+ * @attr {number} viewport-width - Overrides the viewport width used for responsive values (simulation and tests).
+ * @attr {boolean} inline - Renders as an inline flex container (default false).
+ * @attr {boolean} full-width - Spans the full available inline size (default false).
+ * @attr {string} equalize - `none | width | height | both` (default `none`) gives children equal size.
+ * @attr {string} min-width - Minimum inline size.
+ * @attr {string} max-width - Maximum inline size.
+ * @attr {string} min-height - Minimum block size.
+ * @attr {string} max-height - Maximum block size.
+ * @attr {boolean} grow - Fills the remaining space of a flex parent (default false).
+ * @attr {string} overflow - `visible | hidden | clip | auto | scroll` (default `visible`).
+ * @attr {string} aspect-ratio - Box ratio such as `16/9`; `none` or empty clears it.
+ * @attr {boolean} divider - Draws a line between neighbouring items (basic; refined by the divider area).
+ * @fires {CustomEvent<{ count: number; previousCount: number }>} war-items-change - The number of visible items changed after children were added, removed or reordered.
+ * @slot - The stacked items.
+ * @csspart base - The flex container.
+ */
+export class WarStack extends WarElement {
+  static override properties = {
+    axis: { reflect: true },
+    gap: { reflect: true },
+    rowGap: { attribute: 'row-gap', reflect: true },
+    columnGap: { attribute: 'column-gap', reflect: true },
+    wrap: { converter: flag, reflect: true },
+    wrapReverse: { converter: flag, attribute: 'wrap-reverse', reflect: true },
+    responsiveAxis: { attribute: 'responsive-axis' },
+    responsiveGap: { attribute: 'responsive-gap' },
+    viewportWidth: { type: Number, attribute: 'viewport-width' },
+    inline: { converter: flag, reflect: true },
+    fullWidth: { converter: flag, attribute: 'full-width', reflect: true },
+    equalize: { reflect: true },
+    minWidth: { attribute: 'min-width' },
+    maxWidth: { attribute: 'max-width' },
+    minHeight: { attribute: 'min-height' },
+    maxHeight: { attribute: 'max-height' },
+    grow: { converter: flag, reflect: true },
+    overflow: { reflect: true },
+    aspectRatio: { attribute: 'aspect-ratio' },
+    divider: { converter: flag, reflect: true },
+    windowWidth: { state: true },
+    itemCount: { state: true },
+  };
+
+  static override styles = [
+    WarElement.styles,
+    css`
+      :host {
+        display: flex;
+        flex-direction: column;
+      }
+      :host([inline]) {
+        display: inline-flex;
+        vertical-align: middle;
+      }
+      :host([full-width]) {
+        inline-size: 100%;
+      }
+      :host([grow]) {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        min-block-size: 0;
+      }
+      :host([hidden]) {
+        display: none;
+      }
+      .base {
+        display: flex;
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        min-block-size: 0;
+        box-sizing: border-box;
+      }
+      :host([grow]) .base {
+        min-block-size: 0;
+      }
+      .equal-main ::slotted(*) {
+        flex: 1 1 0%;
+        min-inline-size: 0;
+      }
+      .equal-cross ::slotted(*) {
+        align-self: stretch;
+      }
+      .divider.column ::slotted(:not(:first-child)) {
+        border-block-start: 1px solid
+          var(--war-stack-divider-color, currentColor);
+      }
+      .divider.column-reverse ::slotted(:not(:first-child)) {
+        border-block-end: 1px solid var(--war-stack-divider-color, currentColor);
+      }
+      .divider.row ::slotted(:not(:first-child)) {
+        border-inline-start: 1px solid
+          var(--war-stack-divider-color, currentColor);
+      }
+      .divider.row-reverse ::slotted(:not(:first-child)) {
+        border-inline-end: 1px solid
+          var(--war-stack-divider-color, currentColor);
+      }
+      @media (forced-colors: active) {
+        .divider ::slotted(*) {
+          border-color: CanvasText;
+        }
+      }
+    `,
+  ];
+
+  declare axis: string;
+  declare gap: string | number | null;
+  declare rowGap: string | number | null;
+  declare columnGap: string | number | null;
+  declare wrap: boolean;
+  declare wrapReverse: boolean;
+  declare responsiveAxis:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
+  declare responsiveGap:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
+  declare viewportWidth: number | null;
+  declare inline: boolean;
+  declare fullWidth: boolean;
+  declare equalize: string;
+  declare minWidth: string | null;
+  declare maxWidth: string | null;
+  declare minHeight: string | null;
+  declare maxHeight: string | null;
+  declare grow: boolean;
+  declare overflow: string;
+  declare aspectRatio: string | null;
+  declare divider: boolean;
+  declare private windowWidth: number;
+  declare private itemCount: number;
+
+  constructor() {
+    super();
+    this.axis = 'column';
+    this.gap = DEFAULT_GAP;
+    this.rowGap = null;
+    this.columnGap = null;
+    this.wrap = false;
+    this.wrapReverse = false;
+    this.responsiveAxis = null;
+    this.responsiveGap = null;
+    this.viewportWidth = null;
+    this.inline = false;
+    this.fullWidth = false;
+    this.equalize = 'none';
+    this.minWidth = null;
+    this.maxWidth = null;
+    this.minHeight = null;
+    this.maxHeight = null;
+    this.grow = false;
+    this.overflow = 'visible';
+    this.aspectRatio = null;
+    this.divider = false;
+    this.windowWidth = 0;
+    this.itemCount = 0;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const view = this.ownerDocument.defaultView;
+    if (!view) return;
+    this.windowWidth = view.innerWidth;
+    const onResize = (): void => {
+      this.windowWidth = view.innerWidth;
+    };
+    view.addEventListener('resize', onResize);
+    this.disposables.add(() => view.removeEventListener('resize', onResize));
+    this.itemCount = this.getItemCount();
+  }
+
+  /** Number of items in the stack; children with `hidden` or `display: none` take no space and are not counted. */
+  getItemCount(): number {
+    let count = 0;
+    for (const child of Array.from(this.children)) {
+      if (child.hasAttribute('slot')) continue;
+      const style = (child as HTMLElement).style;
+      if (child.hasAttribute('hidden') || style?.display === 'none') continue;
+      count++;
+    }
+    return count;
+  }
+
+  /** Resolved axis after the responsive map and the fallback to `column`. Maps to the issue's `getDirection()`. */
+  getAxis(): WarStackAxis {
+    const width = this.effectiveWidth();
+    return (
+      pickResponsive(
+        parseResponsive(this.responsiveAxis),
+        width,
+        normalizeAxis,
+      ) ??
+      normalizeAxis(this.axis) ??
+      'column'
+    );
+  }
+
+  /** Resolved gap: a preset name or a CSS length. */
+  getGap(): string {
+    const width = this.effectiveWidth();
+    return (
+      pickResponsive(
+        parseResponsive(this.responsiveGap),
+        width,
+        normalizeGap,
+      ) ??
+      normalizeGap(this.gap) ??
+      DEFAULT_GAP
+    );
+  }
+
+  /** Resolved row and column gaps, after the `rowGap` and `columnGap` overrides. */
+  getGaps(): { row: string; column: string } {
+    const gap = this.getGap();
+    return {
+      row: normalizeGap(this.rowGap) ?? gap,
+      column: normalizeGap(this.columnGap) ?? gap,
+    };
+  }
+
+  private effectiveWidth(): number {
+    const forced = Number(this.viewportWidth);
+    return this.viewportWidth !== null &&
+      this.viewportWidth !== undefined &&
+      Number.isFinite(forced)
+      ? forced
+      : this.windowWidth;
+  }
+
+  private onSlotChange(): void {
+    const previousCount = this.itemCount;
+    const count = this.getItemCount();
+    this.itemCount = count;
+    if (count !== previousCount)
+      this.emit<WarStackItemsChangeDetail>('items-change', {
+        count,
+        previousCount,
+      });
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('equalize'))
+      this.equalize = enumOr(this.equalize, EQUALIZE_MODES, 'none');
+    if (changed.has('overflow'))
+      this.overflow = enumOr(this.overflow, OVERFLOWS, 'visible');
+  }
+
+  protected override render() {
+    const axis = this.getAxis();
+    const gaps = this.getGaps();
+    const equalize = this.equalize as WarStackEqualize;
+    const horizontal = axis.startsWith('row');
+    const equalMain =
+      equalize === 'both' || equalize === (horizontal ? 'width' : 'height');
+    const equalCross =
+      equalize === 'both' || equalize === (horizontal ? 'height' : 'width');
+    const wrapping = this.wrap === true;
+    const overflow = this.overflow as WarStackOverflow;
+    const classes = [
+      'base',
+      axis,
+      equalMain ? 'equal-main' : '',
+      equalCross ? 'equal-cross' : '',
+      this.divider ? 'divider' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const ratio = normalizeRatio(this.aspectRatio);
+    const styles: Record<string, string> = {
+      'flex-direction': axis,
+      'flex-wrap': wrapping
+        ? this.wrapReverse
+          ? 'wrap-reverse'
+          : 'wrap'
+        : 'nowrap',
+      'row-gap': gapCss(gaps.row),
+      'column-gap': gapCss(gaps.column),
+      overflow: enumOr(overflow, OVERFLOWS, 'visible'),
+      'min-inline-size': normalizeLength(this.minWidth) ?? '',
+      'max-inline-size': normalizeLength(this.maxWidth) ?? '',
+      'min-block-size': normalizeLength(this.minHeight) ?? '',
+      'max-block-size': normalizeLength(this.maxHeight) ?? '',
+      'aspect-ratio': ratio ?? '',
+    };
+    return html`<div part="base" class=${classes} style=${styleMap(styles)}>
+      <slot @slotchange=${() => this.onSlotChange()}></slot>
+    </div>`;
+  }
+}
+
+defineWarElement('stack', WarStack);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'war-stack': WarStack;
+  }
+}

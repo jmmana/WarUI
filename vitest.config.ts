@@ -3,10 +3,38 @@ import { defineConfig } from 'vitest/config';
 
 const packages = ['core', 'components', 'themes', 'react', 'angular', 'vue'];
 
+const themes = fileURLToPath(
+  new URL('./packages/themes/src/index.ts', import.meta.url),
+);
+
 const packageAliases: Record<string, Record<string, string>> = {
   components: {
+    '@warlockcode/warui-themes': themes,
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
+    ),
+  },
+  react: {
+    '@warlockcode/warui-core': fileURLToPath(
+      new URL('./packages/core/src/index.ts', import.meta.url),
+    ),
+    'react-dom/client': fileURLToPath(
+      new URL(
+        './node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/client.js',
+        import.meta.url,
+      ),
+    ),
+    'react-dom': fileURLToPath(
+      new URL(
+        './node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/index.js',
+        import.meta.url,
+      ),
+    ),
+    react: fileURLToPath(
+      new URL(
+        './node_modules/.pnpm/react@19.3.1/node_modules/react/index.js',
+        import.meta.url,
+      ),
     ),
   },
   angular: {
@@ -32,6 +60,7 @@ export default defineConfig({
       {
         resolve: {
           alias: {
+            '@warlockcode/warui-themes': themes,
             '@warlockcode/warui': fileURLToPath(
               new URL('./packages/components/src/index.ts', import.meta.url),
             ),
@@ -48,7 +77,10 @@ export default defineConfig({
         test: {
           name,
           environment: 'happy-dom',
-          include: [`packages/${name}/src/**/*.test.ts`],
+          include: [
+            `packages/${name}/src/**/*.test.ts`,
+            `packages/${name}/src/**/*.test.tsx`,
+          ],
         },
       })),
     ],
