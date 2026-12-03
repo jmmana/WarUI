@@ -72,7 +72,9 @@ test.describe('touchscreen', () => {
           output.textContent = String(Number(output.textContent) + 1);
         });
     });
-    await page.getByRole('button', { name: 'Save' }).tap();
+    const trigger = page.getByRole('button', { name: 'Save' });
+    await expect(trigger).toHaveAccessibleDescription('Save the current plan');
+    await trigger.tap();
     await expect(page.locator('output')).toHaveText('1');
     await expect(page.getByRole('tooltip')).toBeVisible();
     await page.getByRole('button', { name: 'Outside' }).tap();

@@ -881,9 +881,10 @@ export class WarTooltip extends WarElement {
       return;
     }
     const pointer = 'pointerType' in event ? event.pointerType : '';
-    const touch = pointer
-      ? pointer === 'touch'
-      : event.detail > 0 && Date.now() - this.#recentTouch < 750;
+    // WebKit may label the compatibility click as a mouse click after a touch pointerdown.
+    const touch =
+      pointer === 'touch' ||
+      (event.detail > 0 && Date.now() - this.#recentTouch < 750);
     if (this.#dismisses('activation') && this.#visible) {
       this.#dismiss('activation');
       return;
@@ -906,7 +907,10 @@ export class WarTooltip extends WarElement {
   };
 
   #pointerDown = (event: PointerEvent): void => {
-    if (event.pointerType !== 'touch') return;
+    if (event.pointerType !== 'touch') {
+      this.#recentTouch = -Infinity;
+      return;
+    }
     this.#recentTouch = Date.now();
     if (!this.#triggers('longpress') || (!event.isPrimary && this.#press))
       return;
@@ -945,6 +949,7 @@ export class WarTooltip extends WarElement {
   };
 
   #pointerCancel = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') this.#recentTouch = -Infinity;
     if (this.#press?.id === event.pointerId) this.#endPress(true);
   };
 

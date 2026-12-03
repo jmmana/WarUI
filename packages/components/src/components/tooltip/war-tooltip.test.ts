@@ -388,16 +388,20 @@ test('TOOL-A01-F12 default touch tap runs the native click once and can be switc
   button.addEventListener('click', actions);
   pointer(button, 'pointerdown', 'touch');
   expect(
-    pointer(button, 'click', 'touch', { cancelable: true, detail: 1 })
+    pointer(button, 'click', 'mouse', { cancelable: true, detail: 1 })
       .defaultPrevented,
   ).toBe(false);
   expect(actions).toHaveBeenCalledOnce();
   expect(tooltip.open).toBe(true);
   pointer(document.body, 'pointerdown', 'touch');
   expect(tooltip.open).toBe(false);
+  pointer(button, 'pointerdown', 'touch');
+  pointer(button, 'pointerdown', 'mouse');
+  pointer(button, 'click', 'mouse', { detail: 1 });
+  expect(tooltip.open).toBe(false);
   tooltip.touch = 'none';
   pointer(button, 'click', 'touch', { cancelable: true, detail: 1 });
-  expect(actions).toHaveBeenCalledTimes(2);
+  expect(actions).toHaveBeenCalledTimes(3);
   expect(tooltip.open).toBe(false);
 });
 

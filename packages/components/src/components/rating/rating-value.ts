@@ -1,0 +1,57 @@
+import { clamp } from '../../base/variants.js';
+
+export const DEFAULT_MAX = 5;
+const MAX_LIMIT = 100;
+
+/** Normalizes the scale size to an integer in `1..100`; anything invalid becomes 5. */
+export function normalizeMax(max: unknown): number {
+  const count = typeof max === 'number' ? Math.floor(max) : Number.NaN;
+  return Number.isFinite(count) && count >= 1
+    ? Math.min(count, MAX_LIMIT)
+    : DEFAULT_MAX;
+}
+
+/** Step size of the scale: `0.5` with half steps, `1` otherwise. */
+export function stepOf(allowHalf: boolean): number {
+  return allowHalf ? 0.5 : 1;
+}
+
+/**
+ * Coerces any input into a rating: snaps to the step (halves round up) and
+ * clamps into `0..max`. `null`, `undefined` and non-numeric input become `0`.
+ */
+export function normalizeValue(
+  value: unknown,
+  max: number,
+  allowHalf: boolean,
+): number {
+  const number =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value)
+        : Number.NaN;
+  if (!Number.isFinite(number)) return 0;
+  const step = stepOf(allowHalf);
+  return clamp(Math.round(number / step) * step, 0, max);
+}
+
+/** Returns the string entries of `tooltips`; non-strings become empty strings. */
+export function normalizeTooltips(tooltips: unknown): readonly string[] {
+  return Array.isArray(tooltips)
+    ? tooltips.map((entry: unknown) => (typeof entry === 'string' ? entry : ''))
+    : [];
+}
+
+/** Label of the step a value falls in (`3.5` uses the 4th label), or `''`. */
+export function tooltipFor(tooltips: readonly string[], value: number): string {
+  return value > 0 ? (tooltips[Math.ceil(value) - 1] ?? '') : '';
+}
+
+/** Parses attributes where only a missing attribute or `"false"` means off. */
+export const booleanAttribute = (value: string | null): boolean =>
+  value !== null && value !== 'false';
+
+/** Same as `booleanAttribute` but a missing attribute means on. */
+export const defaultOnAttribute = (value: string | null): boolean =>
+  value !== 'false';

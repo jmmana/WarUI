@@ -62,6 +62,51 @@ export function typeInto(el: WarDateTimePicker, value: string): void {
   );
 }
 
+/** Types characters into the active segment of a segments-mode picker, one key at a time. */
+export function typeSegments(el: WarDateTimePicker, text: string): void {
+  for (const char of text) {
+    el.shadowRoot
+      ?.querySelector('[part=segment][data-active]')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: char,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+  }
+}
+
+/** Sends one key to the segment of the given kind (or the input when freeText). */
+export function pressSegment(
+  el: WarDateTimePicker,
+  kind: string,
+  key: string,
+  init: KeyboardEventInit = {},
+): void {
+  const node =
+    el.shadowRoot?.querySelector(`[part=segment][data-kind="${kind}"]`) ??
+    el.shadowRoot?.querySelector('[part=input]');
+  node?.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    }),
+  );
+}
+
+/** Moves focus out of the field the way a user tabbing away does. */
+export function blurInput(el: WarDateTimePicker): void {
+  const input = el.shadowRoot?.querySelector('input[part=input]');
+  if (input) input.dispatchEvent(new FocusEvent('blur'));
+  else
+    el.shadowRoot
+      ?.querySelector('[part~=segments]')
+      ?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+}
+
 export interface Harness {
   readonly doc: Document;
   readonly el: WarDateTimePicker;
@@ -107,6 +152,16 @@ const EVENTS = [
   'variant-change',
   'open',
   'close',
+  'input-change',
+  'cleared',
+  'reverted',
+  'parse-error',
+  'parsed',
+  'paste',
+  'paste-rejected',
+  'segment-change',
+  'partial-change',
+  'announce',
 ];
 
 export function select(
