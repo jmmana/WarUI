@@ -75,4 +75,5 @@ it('tracks the emitted WarGrid public declaration surface', () => {
       [...declarations].sort(([left], [right]) => left.localeCompare(right)),
     ),
   ).toMatchSnapshot();
-});
+  // Emitting declarations builds a TypeScript program; it is slow on a busy host.
+}, 60_000);
