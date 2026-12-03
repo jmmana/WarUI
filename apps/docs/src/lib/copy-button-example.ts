@@ -104,3 +104,47 @@ export function choice(
     options: values.map((value) => ({ value, label: value })),
   };
 }
+
+export function toggle(
+  name: string,
+  label: string,
+  defaultValue: boolean,
+): Control {
+  return { name, label, type: 'checkbox', default: defaultValue };
+}
+
+export function textControl(
+  name: string,
+  label: string,
+  defaultValue: string,
+): Control {
+  return { name, label, type: 'text', default: defaultValue };
+}
+
+/** A container element for placing a copy button next to other content. */
+export function stage<K extends keyof HTMLElementTagNameMap>(
+  target: HTMLElement,
+  tag: K,
+  text: string,
+  style = '',
+): HTMLElementTagNameMap[K] {
+  const element = target.ownerDocument.createElement(tag);
+  element.textContent = text;
+  if (style) element.setAttribute('style', style);
+  target.append(element);
+  return element;
+}
+
+/** Appends a copy button (no status line) to `parent`. */
+export function plainButton(
+  parent: HTMLElement,
+  label: string,
+  attributes: readonly Attribute[] = [],
+): HTMLElement {
+  const element = parent.ownerDocument.createElement('war-copy-button');
+  element.textContent = label;
+  for (const [name, value] of attributes)
+    element.setAttribute(name, value === true ? '' : value);
+  parent.append(element);
+  return element;
+}
