@@ -567,6 +567,20 @@ export {
 export type { GridAggregator } from './grid/aggregation.js';
 
 export {
+  createClipboardCopy,
+  quoteTsv,
+  serializeRawValue,
+  type BeforeCopyResult,
+  type ClipboardCellContext,
+  type ClipboardConfig,
+  type ClipboardCopied,
+  type ClipboardCopy,
+  type ClipboardCopyOptions,
+  type ClipboardCopyResult,
+  type ClipboardPayload,
+  type ClipboardSelectionSource,
+} from './grid/clipboard-copy.js';
+export {
   createKeyboardRangeSelection,
   rangeKeyActions,
   type KeyboardRangeOptions,

@@ -4,3 +4,4 @@ export * from './model.js';
 export * from './zone.js';
 export * from './period.js';
 export * from './format.js';
+export * from './segments.js';

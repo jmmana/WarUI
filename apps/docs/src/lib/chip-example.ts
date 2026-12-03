@@ -70,6 +70,51 @@ export function row(doc: Document, ...children: HTMLElement[]): HTMLElement {
   return box;
 }
 
+/** Small text line used as a live readout under a demo. */
+export function readout(doc: Document, text = ''): HTMLElement {
+  const line = doc.createElement('p');
+  line.style.margin = 'var(--war-space-sm) 0 0';
+  line.style.fontSize = 'var(--war-font-size-sm)';
+  line.style.overflowWrap = 'anywhere';
+  line.textContent = text;
+  return line;
+}
+
+/** Ordered log whose `add` appends one line, newest last, keeping the last `limit`. */
+export function logOf(
+  doc: Document,
+  limit = 6,
+): { element: HTMLElement; add(text: string): void } {
+  const list = doc.createElement('ol');
+  list.style.margin = 'var(--war-space-sm) 0 0';
+  list.style.paddingInlineStart = 'var(--war-space-lg)';
+  list.style.fontSize = 'var(--war-font-size-sm)';
+  return {
+    element: list,
+    add(text) {
+      const item = doc.createElement('li');
+      item.textContent = text;
+      list.append(item);
+      while (list.children.length > limit) list.firstElementChild?.remove();
+    },
+  };
+}
+
+/** Dispatches a keydown on the chip's inner control, as a keyboard user would. */
+export function pressKey(chipElement: HTMLElement, key: string): void {
+  const inner = chipElement.shadowRoot?.querySelector<HTMLElement>(
+    '[part=remove], [part=control]',
+  );
+  (inner ?? chipElement).dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    }),
+  );
+}
+
 /** Element with a slot name and text, appended to a chip as slotted content. */
 export function slotted(
   doc: Document,

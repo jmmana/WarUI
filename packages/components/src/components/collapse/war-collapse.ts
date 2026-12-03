@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
+import { collapseGroupRequests } from './group-control.js';
 import { defineWarElement } from '../../base/registration.js';
 import { clamp, enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
@@ -18,6 +19,11 @@ import {
   validLocale,
 } from './collapse-locale.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
+
+const interactiveHeaderContent =
+  'a[href], button, input, select, textarea, summary, label, [tabindex], [contenteditable], [role], [data-collapse-action]';
+const copy = (value: unknown): string =>
+  typeof value === 'string' ? value.trim() : '';
 
 export type WarCollapseAnimation =
   'height' | 'fade' | 'slide' | 'scale' | 'none';
@@ -81,8 +87,20 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
  * Disclosure panel with a native trigger and optional animated content.
  * @tag war-collapse
  * @slot - Panel content.
+ * @slot header - Supplemental header markup, composed separately from the trigger.
+ * @slot actions - Independent controls at the logical end of the header.
+ * @slot open-icon - Decorative icon when expanded.
+ * @slot close-icon - Decorative icon when collapsed.
+ * @slot loading-icon - Decorative icon while loading.
  * @slot loading - Placeholder while the panel content is loading.
  * @csspart trigger - Native disclosure button.
+ * @csspart header - Header row.
+ * @csspart title - Header title.
+ * @csspart subtitle - Supporting text.
+ * @csspart icon - Decorative disclosure indicator.
+ * @csspart actions - Header actions container.
+ * @csspart status - Text status badge.
+ * @csspart progress - Progress indicator container.
  * @csspart panel - Controlled panel.
  * @csspart content - Inner content container.
  * @csspart tooltip - Hover and focus details.
@@ -100,6 +118,7 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
  * @attr {boolean} touch-targets - Guarantee a 44px minimum trigger size.
  * @attr {boolean} key-help - Add the key map to the trigger description.
  * @attr {string} tooltip - Details shown on hover and focus.
+ * @attr {boolean} header-tooltip - Show full header text and hints when no tooltip text is specified.
  * @attr {boolean} show-on-focus - Show the tooltip on keyboard focus. Defaults to true.
  * @attr {number} item-position - 1-based position inside a set.
  * @attr {number} item-count - Size of the set.
@@ -145,6 +164,24 @@ export class WarCollapse extends WarElement {
     },
     loading: { type: Boolean },
     label: { type: String },
+    header: { type: String },
+    subtitle: { type: String },
+    icon: { type: String },
+    iconPosition: { type: String, attribute: 'icon-position' },
+    openIcon: { type: String, attribute: 'open-icon' },
+    closeIcon: { type: String, attribute: 'close-icon' },
+    loadingIcon: { type: String, attribute: 'loading-icon' },
+    disabledReason: { type: String, attribute: 'disabled-reason' },
+    status: { type: String },
+    stickyHeader: { type: Boolean, attribute: 'sticky-header', reflect: true },
+    stickyOffset: { type: Number, attribute: 'sticky-offset' },
+    headingLevel: { type: Number, attribute: 'heading-level' },
+    triggerArea: { type: String, attribute: 'trigger-area' },
+    progress: { type: Number },
+    progressLabel: { type: String, attribute: 'progress-label' },
+    headerTooltip: { type: Boolean, attribute: 'header-tooltip' },
+    tooltipDelay: { type: Number, attribute: 'tooltip-delay' },
+    hint: { type: String },
     trigger: { type: String },
     enterDelay: { type: Number, attribute: 'enter-delay' },
     leaveDelay: { type: Number, attribute: 'leave-delay' },
@@ -204,6 +241,9 @@ export class WarCollapse extends WarElement {
     css`
       :host {
         display: block;
+        --war-collapse-trigger-border: var(--war-border-width, 1px) solid
+          var(--war-color-border);
+        --war-collapse-trigger-background: var(--war-color-surface);
       }
       :host([data-dir='rtl']) {
         direction: rtl;
@@ -246,6 +286,38 @@ export class WarCollapse extends WarElement {
       [hidden] {
         display: none;
       }
+      [part='header'] {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--war-collapse-header-gap, var(--war-space-sm, 0.5rem));
+        border: var(--war-border-width, 1px) solid
+          var(--war-color-border, currentColor);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface, Canvas);
+      }
+      :host([sticky-header]) [part='header'] {
+        position: sticky;
+        inset-block-start: var(--war-collapse-sticky-offset, 0px);
+        z-index: var(--war-collapse-header-z-index, 1);
+      }
+      .heading,
+      .copy {
+        flex: 1 1 0;
+        min-inline-size: 0;
+      }
+      .heading.icon-only {
+        flex: 0 0 auto;
+      }
+      .icon-only.icon-start {
+        order: -1;
+      }
+      .copy.icon-only {
+        padding-inline: var(--war-space-sm, 0.5rem);
+        writing-mode: var(--war-collapse-writing-mode, horizontal-tb);
+        line-height: var(--war-collapse-line-height, normal);
+      }
       .visually-hidden {
         position: absolute;
         inline-size: 1px;
@@ -257,18 +329,22 @@ export class WarCollapse extends WarElement {
       button {
         --war-collapse-min-size: 2.75rem;
         inline-size: 100%;
-        border: var(--war-border-width, 1px) solid var(--war-color-border);
+        border: var(--war-collapse-trigger-border, 0);
         border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
+        background: var(--war-collapse-trigger-background, transparent);
         color: inherit;
         font: inherit;
         text-align: start;
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: var(--war-space-sm, 0.5rem);
         min-block-size: var(--war-collapse-min-size);
+        min-inline-size: min(100%, var(--war-collapse-min-size));
         padding-inline: var(--war-space-md, 0.75rem);
+        cursor: pointer;
+      }
+      [data-trigger-area='header']:not([data-disabled]) {
+        cursor: pointer;
       }
       :host([size='sm']) button {
         --war-collapse-min-size: 2rem;
@@ -290,7 +366,6 @@ export class WarCollapse extends WarElement {
           var(--war-color-focus, Highlight);
         outline-offset: 2px;
       }
-      [part='tooltip'],
       [part='alternative'] {
         padding: var(--war-space-sm, 0.5rem);
         border: var(--war-border-width, 1px) solid var(--war-color-border);
@@ -298,10 +373,6 @@ export class WarCollapse extends WarElement {
         background: var(--war-color-surface);
         overflow-wrap: anywhere;
         max-inline-size: 100%;
-      }
-      [part='tooltip'] {
-        display: block;
-        margin-block-start: var(--war-space-xs, 0.25rem);
       }
       [part='alternative'] {
         display: block;
@@ -311,7 +382,79 @@ export class WarCollapse extends WarElement {
         border-inline-start: var(--war-border-width, 1px) solid transparent;
       }
       button:disabled {
+        color: var(--war-color-on-surface-subtle, inherit);
         cursor: default;
+      }
+      .title,
+      .subtitle {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .subtitle,
+      .reason {
+        font-size: var(--war-font-size-sm, 0.875em);
+      }
+      .reason {
+        margin: 0;
+        padding: 0 var(--war-space-sm, 0.5rem) var(--war-space-xs, 0.25rem);
+        flex-basis: 100%;
+        overflow-wrap: anywhere;
+      }
+      [part='icon'] {
+        flex: 0 0 auto;
+        display: inline-grid;
+        place-items: center;
+        min-inline-size: 1em;
+      }
+      .chevron {
+        transition: transform 150ms ease;
+      }
+      [aria-expanded='true'] .chevron {
+        transform: rotate(180deg);
+      }
+      [part='actions'],
+      .extras,
+      [part='progress'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-collapse-actions-gap, var(--war-space-xs, 0.25rem));
+        max-inline-size: 100%;
+        min-inline-size: 0;
+      }
+      [part='status'],
+      [part='progress'] {
+        padding-inline: var(--war-space-xs, 0.25rem);
+        overflow-wrap: anywhere;
+      }
+      ::slotted([slot='actions']),
+      ::slotted([slot='header']) {
+        max-inline-size: 100%;
+      }
+      [part='status'] {
+        border: 1px solid currentColor;
+        border-radius: var(--war-radius-sm, 0.25rem);
+      }
+      progress {
+        max-inline-size: min(6rem, 100%);
+      }
+      [part='tooltip'] {
+        position: absolute;
+        z-index: 2;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        max-inline-size: min(28rem, 100%);
+        padding: var(--war-space-sm, 0.5rem);
+        border: 1px solid currentColor;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface, Canvas);
+        color: var(--war-color-on-surface, CanvasText);
+        overflow-wrap: anywhere;
+      }
+      [part='tooltip'] p {
+        margin: 0;
       }
       [part='content'] {
         display: flow-root;
@@ -319,7 +462,7 @@ export class WarCollapse extends WarElement {
         overflow-wrap: anywhere;
       }
       @media (forced-colors: active) {
-        button {
+        [part='header'] {
           border-color: ButtonText;
         }
         button:focus-visible {
@@ -363,6 +506,42 @@ export class WarCollapse extends WarElement {
   declare loading: boolean;
   /** Accessible trigger label. */
   declare label: string;
+  /** Visible title. Falls back to label and then Details. */
+  declare header: string;
+  /** Optional supporting line beneath the title. */
+  declare subtitle: string;
+  /** Built-in decorative indicator. */
+  declare icon: 'plus' | 'chevron' | 'none';
+  /** Logical placement of the disclosure indicator. */
+  declare iconPosition: 'start' | 'end';
+  /** Plain-text expanded indicator. The open-icon slot takes precedence. */
+  declare openIcon: string;
+  /** Plain-text collapsed indicator. The close-icon slot takes precedence. */
+  declare closeIcon: string;
+  /** Plain-text loading indicator. The loading-icon slot takes precedence. */
+  declare loadingIcon: string;
+  /** Explanation shown while trigger activation is disabled. */
+  declare disabledReason: string;
+  /** Plain-text status or count shown in a badge. */
+  declare status: string;
+  /** Keep the header in view within its nearest scrolling ancestor. */
+  declare stickyHeader: boolean;
+  /** Header offset from logical block-start in CSS pixels. */
+  declare stickyOffset: number;
+  /** Heading level from 1 through 6. Use 0 to omit heading semantics. */
+  declare headingLevel: number;
+  /** Whether the header surface or only the disclosure indicator toggles. */
+  declare triggerArea: 'header' | 'icon';
+  /** Completion from 0 through 100. Omit to hide the native progress bar. */
+  declare progress: number | undefined;
+  /** Accessible name for the progress indicator. */
+  declare progressLabel: string;
+  /** Show full header text and hints when no tooltip text is specified. */
+  declare headerTooltip: boolean;
+  /** Delay before opening the header tooltip, in milliseconds. */
+  declare tooltipDelay: number;
+  /** Optional tooltip hint, also available to assistive technology. */
+  declare hint: string;
   /** Activate additionally on mouse hover when set to hover. */
   declare trigger: 'click' | 'hover';
   declare enterDelay: number;
@@ -455,7 +634,7 @@ export class WarCollapse extends WarElement {
     Record<'hover' | 'tooltip', ReturnType<typeof setTimeout>>
   > = {};
   private tooltipDismissed = false;
-  private tooltipHovered = false;
+  private tooltipOpenTimer?: ReturnType<typeof setTimeout>;
   private positioned = false;
   private warned = false;
   private baseline?: ChangeSnapshot;
@@ -475,6 +654,23 @@ export class WarCollapse extends WarElement {
     this.keepMounted = true;
     this.loading = false;
     this.label = '';
+    this.header = '';
+    this.subtitle = '';
+    this.icon = 'plus';
+    this.iconPosition = 'end';
+    this.openIcon = '';
+    this.closeIcon = '';
+    this.loadingIcon = '';
+    this.disabledReason = '';
+    this.status = '';
+    this.stickyHeader = false;
+    this.stickyOffset = 0;
+    this.headingLevel = 3;
+    this.triggerArea = 'header';
+    this.progressLabel = '';
+    this.headerTooltip = false;
+    this.tooltipDelay = 300;
+    this.hint = '';
     this.trigger = 'click';
     this.enterDelay = 100;
     this.leaveDelay = 150;
@@ -564,6 +760,11 @@ export class WarCollapse extends WarElement {
       this.ownerDocument.removeEventListener('pointerdown', this.onPointerDown);
       this.ownerDocument.removeEventListener('pointerup', this.onPointerUp);
       clearTimeout(this.hoverTimer);
+      clearTimeout(this.tooltipOpenTimer);
+      this.tooltipOpenTimer = undefined;
+      this.tipState = { hover: false, tooltip: false, focus: false };
+      this.tooltipDismissed = false;
+      this.tooltipVisible = false;
       this.outsidePointer = undefined;
       this.resizeObserver?.disconnect();
       this.running?.cancel();
@@ -587,14 +788,14 @@ export class WarCollapse extends WarElement {
     const valid =
       Number.isInteger(position) &&
       Number.isInteger(size) &&
-      (position) >= 1 &&
-      (position) <= (size);
+      position >= 1 &&
+      position <= size;
     return {
       name: this.displayName,
       expanded: this.open === true,
       disabled: this.disabled === true,
-      position: valid ? (position) : null,
-      size: valid ? (size) : null,
+      position: valid ? position : null,
+      size: valid ? size : null,
     };
   }
 
@@ -619,7 +820,7 @@ export class WarCollapse extends WarElement {
         key: 'Escape',
         description: this.i18n.message('collapseAltOutside'),
       });
-    if (this.tooltip.trim())
+    if (this.headerTooltip === true || copy(this.tooltip))
       list.push({
         pointer: 'tooltip hover',
         key: 'Tab',
@@ -633,7 +834,7 @@ export class WarCollapse extends WarElement {
     if (this.pseudoLocale === 'mirror' || this.pseudoLocale === 'full')
       return 'rtl';
     if (this.getAttribute('dir')?.trim().toLowerCase() === 'auto')
-      return labelDirection(this.displayName) ?? this.i18n.direction;
+      return labelDirection(this.headerTitle) ?? this.i18n.direction;
     return this.i18n.direction;
   }
 
@@ -665,7 +866,9 @@ export class WarCollapse extends WarElement {
     } catch {
       collator = new Intl.Collator(this.i18n.locale);
     }
-    const text = labels.map((label) => (typeof label === 'string' ? label : ''));
+    const text = labels.map((label) =>
+      typeof label === 'string' ? label : '',
+    );
     return text.sort((a, b) =>
       a && b ? collator.compare(a, b) : Number(!a) - Number(!b),
     );
@@ -767,22 +970,24 @@ export class WarCollapse extends WarElement {
     return [amount, when].filter(Boolean).join(long ? '. ' : ' · ');
   }
 
-  /** Label as shown: shortened in the middle or to initials when too long. */
-  private get shownName(): string {
-    const name = this.displayName;
-    const max = this.maxLabelLength;
-    if (!(max >= 2)) return name;
-    return this.abbreviate
-      ? abbreviateLabel(name, max, this.i18n.locale)
-      : truncateMiddle(name, max);
+  private get headerTitle(): string {
+    return copy(this.header) || this.displayName;
   }
 
-  private renderName() {
-    const shown = this.shownName;
+  /** Shorten the visible title while retaining the full accessible name. */
+  private shortenTitle(title: string): string {
+    const max = this.maxLabelLength;
+    if (!(max >= 2)) return title;
+    return this.abbreviate
+      ? abbreviateLabel(title, max, this.i18n.locale)
+      : truncateMiddle(title, max);
+  }
+
+  private renderName(shownTitle: string, title: string) {
     const text =
-      shown === this.displayName && !this.triggerName
+      shownTitle === title && !this.triggerName
         ? this.i18n.visible('collapseDetails')
-        : shown;
+        : shownTitle;
     return this.isolate === false
       ? text
       : html`<bdi part="label" dir=${this.bidi}>${text}</bdi>`;
@@ -798,11 +1003,13 @@ export class WarCollapse extends WarElement {
     const own = this.accessibleLabel?.trim();
     if (own) return own;
     const root = this.getRootNode() as Document | ShadowRoot;
-    return (this.labelledby ?? '')
-      .split(/\s+/)
-      .map((id) => (id ? root.getElementById?.(id)?.textContent?.trim() : ''))
-      .filter(Boolean)
-      .join(' ');
+    return (
+      (this.labelledby ?? '')
+        .split(/\s+/)
+        .map((id) => (id ? root.getElementById?.(id)?.textContent?.trim() : ''))
+        .filter(Boolean)
+        .join(' ') || copy(this.header)
+    );
   }
 
   private get displayName(): string {
@@ -857,6 +1064,7 @@ export class WarCollapse extends WarElement {
       return false;
     const detail: WarCollapseToggleDetail = { open, previous, source };
     if (!this.emit('before-toggle', detail, { cancelable: true })) return false;
+    if (collapseGroupRequests.get(this)?.(detail) === false) return false;
     this.source = source;
     if (this.controlled === true) {
       this.emit('toggle-request', detail);
@@ -902,6 +1110,7 @@ export class WarCollapse extends WarElement {
       this.tooltipDismissed = true;
       this.syncTooltip();
       this.emit('key', { key: 'Escape', action: 'dismiss-tooltip' });
+      event.preventDefault();
       event.stopPropagation();
     } else if (this.open === true && this.disabled !== true) {
       this.emit('key', { key: 'Escape', action: 'close' });
@@ -910,13 +1119,36 @@ export class WarCollapse extends WarElement {
     }
   };
 
+  private get usesHeaderTooltip(): boolean {
+    return this.headerTooltip === true && !copy(this.tooltip);
+  }
+
   private syncTooltip(): void {
     const { hover, tooltip, focus } = this.tipState;
     if (!hover && !tooltip && !focus) this.tooltipDismissed = false;
-    this.tooltipVisible =
-      (hover || tooltip || focus) &&
-      !this.tooltipDismissed &&
-      this.tooltip.trim() !== '';
+    const fullHeader = this.usesHeaderTooltip;
+    const hasContent = fullHeader
+      ? Boolean(copy(this.hint)) ||
+        this.shortenTitle(this.headerTitle) !== this.headerTitle ||
+        Array.from(
+          this.renderRoot.querySelectorAll<HTMLElement>('.title, .subtitle'),
+        ).some((item) => item.scrollWidth > item.clientWidth)
+      : Boolean(copy(this.tooltip));
+    const shouldShow =
+      (hover || tooltip || focus) && !this.tooltipDismissed && hasContent;
+    if (!shouldShow || !fullHeader) {
+      clearTimeout(this.tooltipOpenTimer);
+      this.tooltipOpenTimer = undefined;
+      this.tooltipVisible = shouldShow;
+    } else if (!this.tooltipVisible && this.tooltipOpenTimer === undefined) {
+      this.tooltipOpenTimer = setTimeout(
+        () => {
+          this.tooltipOpenTimer = undefined;
+          this.tooltipVisible = true;
+        },
+        clamp(this.tooltipDelay, 0, 3000, 300),
+      );
+    }
   }
 
   private tipEnter(part: 'hover' | 'tooltip', event?: PointerEvent): void {
@@ -924,7 +1156,7 @@ export class WarCollapse extends WarElement {
     clearTimeout(this.tooltipTimers.hover);
     clearTimeout(this.tooltipTimers.tooltip);
     this.tipState[part] = true;
-    if (part === 'tooltip') this.tipState.hover = false;
+    this.tipState[part === 'tooltip' ? 'hover' : 'tooltip'] = false;
     this.syncTooltip();
   }
 
@@ -968,6 +1200,25 @@ export class WarCollapse extends WarElement {
     void this.request(this.open !== true, 'trigger');
   };
 
+  private readonly onHeaderClick = (event: MouseEvent): void => {
+    if (
+      (this.triggerArea === 'icon' && this.icon !== 'none') ||
+      event.defaultPrevented
+    )
+      return;
+    for (const target of event.composedPath()) {
+      if (target === event.currentTarget) break;
+      if (
+        target instanceof Element &&
+        target.matches(
+          `${interactiveHeaderContent}, slot[name=actions], [part=actions], [part=tooltip]`,
+        )
+      )
+        return;
+    }
+    this.onTrigger();
+  };
+
   private readonly onPointerEnter = (event: PointerEvent): void => {
     clearTimeout(this.hoverTimer);
     if (this.trigger === 'hover' && event.pointerType === 'mouse') {
@@ -996,8 +1247,17 @@ export class WarCollapse extends WarElement {
     }
   };
 
-  private readonly onFocus = (): void => {
-    if (this.openOnFocus === true) void this.request(true, 'focus');
+  private readonly onFocus = (event: FocusEvent): void => {
+    const path = event.composedPath();
+    if (
+      this.openOnFocus === true &&
+      (path.includes(this.triggerButton!) ||
+        !path.some(
+          (entry) =>
+            entry instanceof Element && entry.getAttribute('part') === 'header',
+        ))
+    )
+      void this.request(true, 'focus');
   };
 
   private readonly onHash = (): void => {
@@ -1056,6 +1316,17 @@ export class WarCollapse extends WarElement {
       'height',
     );
     this.trigger = enumOr(this.trigger, ['click', 'hover'] as const, 'click');
+    this.icon = enumOr(this.icon, ['plus', 'chevron', 'none'] as const, 'plus');
+    this.iconPosition = enumOr(
+      this.iconPosition,
+      ['start', 'end'] as const,
+      'end',
+    );
+    this.triggerArea = enumOr(
+      this.triggerArea,
+      ['header', 'icon'] as const,
+      'header',
+    );
     this.announceLevel = enumOr(
       this.announceLevel,
       ['off', 'brief', 'verbose'] as const,
@@ -1100,7 +1371,8 @@ export class WarCollapse extends WarElement {
       this.lineHeight > 0
         ? clamp(this.lineHeight, 0.5, 4, 1.5)
         : scriptLineHeight(this.i18n.locale);
-    if (height) this.style.setProperty('--war-collapse-line-height', String(height));
+    if (height)
+      this.style.setProperty('--war-collapse-line-height', String(height));
     else this.style.removeProperty('--war-collapse-line-height');
     if (!this.warned && !this.triggerName && typeof this.label === 'string') {
       this.warned = true;
@@ -1122,7 +1394,14 @@ export class WarCollapse extends WarElement {
       if (
         !this.open &&
         (panel?.contains(active ?? null) ||
-          (pageActive && this.contains(pageActive)))
+          (pageActive &&
+            [
+              ...((
+                panel?.querySelector(
+                  'slot:not([name])',
+                ) as HTMLSlotElement | null
+              )?.assignedElements() ?? []),
+            ].some((node) => node.contains(pageActive))))
       ) {
         this.triggerButton?.focus();
       }
@@ -1153,7 +1432,8 @@ export class WarCollapse extends WarElement {
     let language = locale;
     try {
       language =
-        new Intl.DisplayNames(locale, { type: 'language' }).of(locale) ?? locale;
+        new Intl.DisplayNames(locale, { type: 'language' }).of(locale) ??
+        locale;
     } catch {
       // Keep the language tag.
     }
@@ -1170,7 +1450,17 @@ export class WarCollapse extends WarElement {
   protected override updated(changed: PropertyValues<this>): void {
     this.syncItem();
     this.reportLocale();
-    if (changed.has('tooltip')) this.syncTooltip();
+    if (
+      changed.has('tooltip') ||
+      changed.has('headerTooltip') ||
+      changed.has('hint') ||
+      changed.has('header') ||
+      changed.has('subtitle') ||
+      changed.has('label') ||
+      changed.has('maxLabelLength') ||
+      changed.has('abbreviate')
+    )
+      this.syncTooltip();
     if (changed.has('loading') && changed.get('loading') !== undefined) {
       if (this.announceLevel === 'verbose')
         this.announce(
@@ -1285,57 +1575,180 @@ export class WarCollapse extends WarElement {
     ];
   }
 
+  private renderIcon() {
+    const state = this.loading ? 'loading' : this.open ? 'open' : 'close';
+    const custom = copy(
+      this.loading
+        ? this.loadingIcon
+        : this.open
+          ? this.openIcon
+          : this.closeIcon,
+    );
+    const fallback = this.loading
+      ? '…'
+      : this.icon === 'chevron'
+        ? html`<svg
+            class="chevron"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            focusable="false"
+          >
+            <path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.5" />
+          </svg>`
+        : this.open
+          ? '−'
+          : '+';
+    return html`<span part="icon" aria-hidden="true">
+      <span part="indicator" aria-hidden="true">
+        <slot name=${`${state}-icon`}>${custom || fallback}</slot>
+      </span>
+    </span>`;
+  }
+
   protected override render() {
+    const title = this.headerTitle;
+    const shownTitle = this.shortenTitle(title);
+    const meta = this.metaText(false);
+    const spokenMeta = this.metaText(true);
+    const details = html`
+      ${meta ? html`<span part="meta" aria-hidden="true">${meta}</span>` : nothing}
+      ${
+        this.pseudoLocale !== 'off'
+          ? html`<span part="pseudo" aria-hidden="true"
+              >${this.pseudoLocale}</span
+            >`
+          : nothing
+      }
+    `;
+    const subtitle = copy(this.subtitle);
+    const status = copy(this.status);
+    const reason = this.disabled === true ? copy(this.disabledReason) : '';
+    const hint = this.usesHeaderTooltip ? copy(this.hint) : '';
+    const tooltipText = copy(this.tooltip);
+    const level =
+      Number.isInteger(this.headingLevel) &&
+      this.headingLevel >= 0 &&
+      this.headingLevel <= 6
+        ? this.headingLevel
+        : 3;
+    const iconOnly = this.triggerArea === 'icon' && this.icon !== 'none';
+    const progress = Number.isFinite(this.progress)
+      ? clamp(this.progress, 0, 100)
+      : undefined;
+    const labelCopy = html`<span class=${iconOnly ? 'copy icon-only' : 'copy'}>
+      <span class="title" part="title"
+        >${this.renderName(shownTitle, title)}</span
+      >
+      ${subtitle ? html`<span class="subtitle" id="subtitle" part="subtitle">${subtitle}</span>` : nothing}
+    </span>`;
+    const icon = this.icon === 'none' ? nothing : this.renderIcon();
     const describedBy = [
+      subtitle && 'subtitle',
+      status && 'status',
+      reason && 'disabled-reason',
+      hint && 'hint',
       'description',
-      this.tooltip.trim() ? 'tooltip' : '',
+      tooltipText && 'tooltip',
       this.textAlternative !== 'none' ? 'alternative' : '',
     ]
       .filter(Boolean)
       .join(' ');
     return html`
-      <button
-        id="trigger"
-        type="button"
-        part="trigger base"
-        data-state=${this.open === true ? 'open' : 'closed'}
-        aria-expanded=${String(this.open === true)}
-        aria-controls="panel"
-        aria-describedby=${describedBy}
-        aria-label=${this.shownName !== this.displayName ? this.displayName : nothing}
-        ?disabled=${this.disabled === true}
-        @click=${this.onTrigger}
-        @pointerenter=${(event: PointerEvent) => this.tipEnter('hover', event)}
-        @pointerleave=${() => this.tipLeave('hover')}
-        @focus=${this.onTriggerFocus}
-        @blur=${this.onTriggerBlur}
+      <div
+        part="header"
+        data-trigger-area=${iconOnly ? 'icon' : 'header'}
+        ?data-disabled=${this.disabled === true}
+        style=${this.stickyHeader ? `--war-collapse-sticky-offset:${clamp(this.stickyOffset, 0, 1000)}px` : nothing}
+        @click=${this.onHeaderClick}
+        @pointerenter=${(event: PointerEvent) => {
+          if (this.usesHeaderTooltip) this.tipEnter('hover', event);
+        }}
+        @pointerleave=${() => {
+          if (this.usesHeaderTooltip) this.tipLeave('hover');
+        }}
       >
-        ${this.renderName()}
-        ${this.metaText(false) ? html`<span part="meta" aria-hidden="true">${this.metaText(false)}</span>` : nothing}
-        ${this.pseudoLocale !== 'off' ? html`<span part="pseudo" aria-hidden="true">${this.pseudoLocale}</span>` : nothing}
-        <span part="indicator" aria-hidden="true">${this.open ? '−' : '+'}</span>
-      </button>
+        ${iconOnly ? html`${labelCopy}${details}` : nothing}
+        <div
+          class=${`heading ${iconOnly ? `icon-only icon-${this.iconPosition}` : ''}`}
+          role=${level ? 'heading' : nothing}
+          aria-level=${level || nothing}
+        >
+          <button
+            id="trigger"
+            type="button"
+            part="trigger base"
+            data-state=${this.open === true ? 'open' : 'closed'}
+            aria-label=${
+              iconOnly || shownTitle !== this.displayName || !this.triggerName
+                ? this.displayName
+                : nothing
+            }
+            aria-describedby=${describedBy || nothing}
+            aria-expanded=${String(this.open === true)}
+            aria-controls="panel"
+            ?disabled=${this.disabled === true}
+            @click=${this.onTrigger}
+            @pointerenter=${(event: PointerEvent) => {
+              if (!this.usesHeaderTooltip) this.tipEnter('hover', event);
+            }}
+            @pointerleave=${() => {
+              if (!this.usesHeaderTooltip) this.tipLeave('hover');
+            }}
+            @focus=${this.onTriggerFocus}
+            @blur=${this.onTriggerBlur}
+          >
+            ${this.iconPosition === 'start' ? icon : nothing}
+            ${iconOnly ? nothing : html`${labelCopy}${details}`}
+            ${this.iconPosition === 'end' ? icon : nothing}
+          </button>
+        </div>
+        <span class="extras"><slot name="header"></slot></span>
+        ${status ? html`<span part="status" id="status">${status}</span>` : nothing}
+        ${
+          progress === undefined
+            ? nothing
+            : html`<span part="progress">
+                <progress
+                  max="100"
+                  value=${progress}
+                  aria-label=${copy(this.progressLabel) || 'Progress'}
+                ></progress>
+                <span aria-hidden="true"
+                  >${new Intl.NumberFormat(this.numberLocale, { style: 'percent', maximumFractionDigits: 1 }).format(progress / 100)}</span
+                >
+              </span>`
+        }
+        <span part="actions"><slot name="actions"></slot></span>
+        ${reason ? html`<p id="disabled-reason" class="reason">${reason}</p>` : nothing}
+        ${hint ? html`<span id="hint" hidden>${hint}</span>` : nothing}
+        ${
+          this.usesHeaderTooltip || tooltipText
+            ? html`<div
+                id="tooltip"
+                part="tooltip"
+                role="tooltip"
+                aria-hidden=${this.usesHeaderTooltip ? 'true' : nothing}
+                ?hidden=${!this.tooltipVisible}
+                @pointerenter=${(event: PointerEvent) => this.tipEnter('tooltip', event)}
+                @pointerleave=${() => this.tipLeave('tooltip')}
+              >
+                ${
+                  tooltipText ||
+                  html`<p>${title}</p>
+                    ${subtitle ? html`<p>${subtitle}</p>` : nothing}
+                    ${hint ? html`<p>${hint}</p>` : nothing}`
+                }
+              </div>`
+            : nothing
+        }
+      </div>
       <span id="description" part="description" class="visually-hidden"
-        >${this.summaryText}${
-          this.metaText(true) ? `. ${this.metaText(true)}` : ''
-        }${
+        >${this.summaryText}${spokenMeta ? `. ${spokenMeta}` : ''}${
           this.keyHelp ? `. ${this.i18n.message('collapseKeyHelp')}` : ''
         }</span
       >
-      ${
-        this.tooltip.trim()
-          ? html`<span
-              id="tooltip"
-              part="tooltip"
-              role="tooltip"
-              ?hidden=${!this.tooltipVisible}
-              @pointerenter=${(event: PointerEvent) =>
-                this.tipEnter('tooltip', event)}
-              @pointerleave=${() => this.tipLeave('tooltip')}
-              >${this.tooltip}</span
-            >`
-          : nothing
-      }
       ${
         this.textAlternative !== 'none'
           ? html`<div
