@@ -895,6 +895,17 @@ export {
   type NumberValueParserOptions,
 } from './grid/number-parse.js';
 export {
+  createTreeColumn,
+  type TreeCellModel,
+  type TreeCellParams,
+  type TreeCellRenderer,
+  type TreeColumn,
+  type TreeColumnOptions,
+  type TreeGuide,
+  type TreeIconSet,
+  type TreeIcons,
+} from './grid/tree-column.js';
+export {
   createCellEditing,
   type CellEditState,
   type CellEditing,
