@@ -29,6 +29,63 @@ export function row(doc: Document, ...children: HTMLElement[]): HTMLElement {
   return box;
 }
 
+/** A token-styled region; with `theme` it becomes a `data-war-theme` scope. */
+export function region(
+  doc: Document,
+  theme: string | undefined,
+  ...children: HTMLElement[]
+): HTMLElement {
+  const box = doc.createElement('div');
+  if (theme && theme !== 'auto') box.setAttribute('data-war-theme', theme);
+  box.style.display = 'flex';
+  box.style.flexWrap = 'wrap';
+  box.style.alignItems = 'center';
+  box.style.gap = 'var(--war-space-sm)';
+  box.style.padding = 'var(--war-space-md)';
+  box.style.background = 'var(--war-color-surface)';
+  box.style.color = 'var(--war-color-on-surface)';
+  box.style.border = 'var(--war-border-width) solid var(--war-color-border-subtle)';
+  box.style.borderRadius = 'var(--war-radius-md)';
+  box.append(...children);
+  return box;
+}
+
+/** A preformatted, wrapping text block (results, exported tokens). */
+export function preformatted(doc: Document, content: string): HTMLElement {
+  const pre = doc.createElement('pre');
+  pre.textContent = content;
+  pre.style.whiteSpace = 'pre-wrap';
+  pre.style.maxInlineSize = '36rem';
+  pre.style.fontSize = 'var(--war-font-size-xs)';
+  pre.style.margin = '0';
+  return pre;
+}
+
+/** A token-styled status line that shows what a demo's events reported. */
+export function output(doc: Document, text = 'No event yet'): HTMLOutputElement {
+  const line = doc.createElement('output');
+  line.style.display = 'block';
+  line.style.marginBlockStart = 'var(--war-space-sm)';
+  line.style.fontSize = 'var(--war-font-size-sm)';
+  line.style.color = 'var(--war-color-on-surface)';
+  line.textContent = text;
+  return line;
+}
+
+/** A themed button that runs a demo action. */
+export function action(
+  doc: Document,
+  text: string,
+  run: () => void,
+): HTMLElement {
+  const control = doc.createElement('war-button');
+  control.setAttribute('size', 'sm');
+  control.setAttribute('variant', 'secondary');
+  control.textContent = text;
+  control.addEventListener('click', run);
+  return control;
+}
+
 /** A polite, labelled readout line (computed name, key log, tracker ...). */
 export function readout(doc: Document, text = ''): HTMLElement {
   const output = doc.createElement('output');

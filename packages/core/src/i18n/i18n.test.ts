@@ -214,3 +214,14 @@ test('base messages cover loading, remove and the overflow count in en and es', 
     '+99+ más',
   );
 });
+
+test('COLL-A07-F11 reports whether a language has its own text', async () => {
+  const messages = new Messages();
+  expect(messages.has('collapseDetails', 'en')).toBe(true);
+  expect(messages.has('collapseDetails', 'es')).toBe(false);
+  await messages.load('es');
+  expect(messages.has('collapseDetails', 'es')).toBe(true);
+  expect(messages.has('collapseDetails', 'fr')).toBe(false);
+  messages.register('fr', { collapseDetails: 'Détails' });
+  expect(messages.has('collapseDetails', 'fr')).toBe(true);
+});

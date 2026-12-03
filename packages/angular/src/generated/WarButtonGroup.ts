@@ -43,6 +43,39 @@ type NativeElement = HTMLElement & {
   sticky?: 'none' | 'top' | 'bottom';
   stickyOffset?: number;
   floating?: boolean;
+  mode?: 'action' | 'single' | 'multiple';
+  value?: unknown;
+  values?: unknown[] | undefined;
+  defaultValue?: unknown;
+  defaultValues?: unknown[] | undefined;
+  controlled?: boolean;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  indicator?: 'fill' | 'check' | 'slider' | 'none';
+  clearable?: boolean;
+  name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  disabledReason?: string | undefined;
+  loading?: boolean;
+  tooltipDelay?: number;
+  badgeMax?: number;
+  badgePosition?: 'end' | 'top-end' | 'top-start';
+  labelOverflow?: 'none' | 'ellipsis' | 'wrap';
+  confirmMode?: 'inline' | 'popover';
+  actionTimeout?: number;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  undoDuration?: number;
+  actionHandler?:
+    | ((detail: {
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        signal: AbortSignal;
+      }) => unknown)
+    | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
 };
@@ -55,6 +88,19 @@ type NativeElement = HTMLElement & {
   template: `
     <war-button-group
       #control
+      (war-select)="handleonSelect($event)"
+      (war-blocked)="handleonBlocked($event)"
+      (war-toggle)="handleonToggle($event)"
+      (war-loading-change)="handleonLoadingChange($event)"
+      (war-action-settled)="handleonActionSettled($event)"
+      (war-repeat)="handleonRepeat($event)"
+      (war-confirm)="handleonConfirm($event)"
+      (war-undo)="handleonUndo($event)"
+      (war-undo-expire)="handleonUndoExpire($event)"
+      (war-change-request)="handleonChangeRequest($event)"
+      (war-change)="handleonChange($event)"
+      (war-action)="handleonAction($event)"
+      (war-limit)="handleonLimit($event)"
       (war-menu-toggle)="handleonMenuToggle($event)"
       (war-overflow-change)="handleonOverflowChange($event)"
       (war-responsive-change)="handleonResponsiveChange($event)"
@@ -101,8 +147,147 @@ export class WarButtonGroup {
   readonly sticky = input<'none' | 'top' | 'bottom'>();
   readonly stickyOffset = input<number>();
   readonly floating = input<boolean>();
+  readonly mode = input<'action' | 'single' | 'multiple'>();
+  readonly value = input<unknown>();
+  readonly values = input<unknown[] | undefined>();
+  readonly defaultValue = input<unknown>();
+  readonly defaultValues = input<unknown[] | undefined>();
+  readonly controlled = input<boolean>();
+  readonly required = input<boolean>();
+  readonly min = input<number>();
+  readonly max = input<number>();
+  readonly indicator = input<'fill' | 'check' | 'slider' | 'none'>();
+  readonly clearable = input<boolean>();
+  readonly name = input<string>();
+  readonly disabled = input<boolean>();
+  readonly readOnly = input<boolean>();
+  readonly disabledReason = input<string | undefined>();
+  readonly loading = input<boolean>();
+  readonly tooltipDelay = input<number>();
+  readonly badgeMax = input<number>();
+  readonly badgePosition = input<'end' | 'top-end' | 'top-start'>();
+  readonly labelOverflow = input<'none' | 'ellipsis' | 'wrap'>();
+  readonly confirmMode = input<'inline' | 'popover'>();
+  readonly actionTimeout = input<number>();
+  readonly repeatDelay = input<number>();
+  readonly repeatInterval = input<number>();
+  readonly undoDuration = input<number>();
+  readonly actionHandler = input<
+    | ((detail: {
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        signal: AbortSignal;
+      }) => unknown)
+    | undefined
+  >();
   readonly menuLabel = input<string | undefined>();
   readonly overflowLabel = input<string | undefined>();
+  readonly select =
+    output<
+      CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        mode: string;
+      }>
+    >();
+  readonly blocked =
+    output<
+      CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        reason: string;
+      }>
+    >();
+  readonly toggle =
+    output<
+      CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        pressed: boolean;
+      }>
+    >();
+  readonly loadingChange =
+    output<
+      CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        loading: boolean;
+      }>
+    >();
+  readonly actionSettled =
+    output<
+      CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        status: string;
+        error?: unknown;
+      }>
+    >();
+  readonly repeat =
+    output<
+      CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        count: number;
+      }>
+    >();
+  readonly confirm =
+    output<
+      CustomEvent<{
+        state: string;
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+      }>
+    >();
+  readonly undo =
+    output<
+      CustomEvent<{ value: unknown; index: number; button: HTMLElement }>
+    >();
+  readonly undoExpire =
+    output<
+      CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        reason: string;
+      }>
+    >();
+  readonly changeRequest =
+    output<
+      CustomEvent<{
+        value: unknown;
+        values: unknown[];
+        previous: unknown[];
+        source: string;
+        index: number;
+        indices: number[];
+      }>
+    >();
+  readonly change =
+    output<
+      CustomEvent<{
+        value: unknown;
+        values: unknown[];
+        previous: unknown[];
+        source: string;
+        index: number;
+        indices: number[];
+      }>
+    >();
+  readonly action =
+    output<
+      CustomEvent<{ value: unknown; index: number; button: HTMLElement }>
+    >();
+  readonly limit =
+    output<CustomEvent<{ kind: string; limit: number; value: unknown }>>();
   readonly menuToggle =
     output<CustomEvent<{ open: boolean; source: string }>>();
   readonly overflowChange = output<CustomEvent<{ count: number }>>();
@@ -153,11 +338,208 @@ export class WarButtonGroup {
       if (stickyOffset !== undefined) control.stickyOffset = stickyOffset;
       const floating = this.floating();
       if (floating !== undefined) control.floating = floating;
+      const mode = this.mode();
+      if (mode !== undefined) control.mode = mode;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const values = this.values();
+      if (values !== undefined) control.values = values;
+      const defaultValue = this.defaultValue();
+      if (defaultValue !== undefined) control.defaultValue = defaultValue;
+      const defaultValues = this.defaultValues();
+      if (defaultValues !== undefined) control.defaultValues = defaultValues;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const min = this.min();
+      if (min !== undefined) control.min = min;
+      const max = this.max();
+      if (max !== undefined) control.max = max;
+      const indicator = this.indicator();
+      if (indicator !== undefined) control.indicator = indicator;
+      const clearable = this.clearable();
+      if (clearable !== undefined) control.clearable = clearable;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const disabled = this.disabled();
+      if (disabled !== undefined) control.disabled = disabled;
+      const readOnly = this.readOnly();
+      if (readOnly !== undefined) control.readOnly = readOnly;
+      const disabledReason = this.disabledReason();
+      if (disabledReason !== undefined) control.disabledReason = disabledReason;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const tooltipDelay = this.tooltipDelay();
+      if (tooltipDelay !== undefined) control.tooltipDelay = tooltipDelay;
+      const badgeMax = this.badgeMax();
+      if (badgeMax !== undefined) control.badgeMax = badgeMax;
+      const badgePosition = this.badgePosition();
+      if (badgePosition !== undefined) control.badgePosition = badgePosition;
+      const labelOverflow = this.labelOverflow();
+      if (labelOverflow !== undefined) control.labelOverflow = labelOverflow;
+      const confirmMode = this.confirmMode();
+      if (confirmMode !== undefined) control.confirmMode = confirmMode;
+      const actionTimeout = this.actionTimeout();
+      if (actionTimeout !== undefined) control.actionTimeout = actionTimeout;
+      const repeatDelay = this.repeatDelay();
+      if (repeatDelay !== undefined) control.repeatDelay = repeatDelay;
+      const repeatInterval = this.repeatInterval();
+      if (repeatInterval !== undefined) control.repeatInterval = repeatInterval;
+      const undoDuration = this.undoDuration();
+      if (undoDuration !== undefined) control.undoDuration = undoDuration;
+      const actionHandler = this.actionHandler();
+      if (actionHandler !== undefined) control.actionHandler = actionHandler;
       const menuLabel = this.menuLabel();
       if (menuLabel !== undefined) control.menuLabel = menuLabel;
       const overflowLabel = this.overflowLabel();
       if (overflowLabel !== undefined) control.overflowLabel = overflowLabel;
     });
+  }
+
+  protected handleonSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      mode: string;
+    }>;
+
+    this.select.emit(customEvent);
+  }
+
+  protected handleonBlocked(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      reason: string;
+    }>;
+
+    this.blocked.emit(customEvent);
+  }
+
+  protected handleonToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      pressed: boolean;
+    }>;
+
+    this.toggle.emit(customEvent);
+  }
+
+  protected handleonLoadingChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      loading: boolean;
+    }>;
+
+    this.loadingChange.emit(customEvent);
+  }
+
+  protected handleonActionSettled(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      status: string;
+      error?: unknown;
+    }>;
+
+    this.actionSettled.emit(customEvent);
+  }
+
+  protected handleonRepeat(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      count: number;
+    }>;
+
+    this.repeat.emit(customEvent);
+  }
+
+  protected handleonConfirm(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      state: string;
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+    }>;
+
+    this.confirm.emit(customEvent);
+  }
+
+  protected handleonUndo(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+    }>;
+
+    this.undo.emit(customEvent);
+  }
+
+  protected handleonUndoExpire(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      reason: string;
+    }>;
+
+    this.undoExpire.emit(customEvent);
+  }
+
+  protected handleonChangeRequest(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      values: unknown[];
+      previous: unknown[];
+      source: string;
+      index: number;
+      indices: number[];
+    }>;
+
+    this.changeRequest.emit(customEvent);
+  }
+
+  protected handleonChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      values: unknown[];
+      previous: unknown[];
+      source: string;
+      index: number;
+      indices: number[];
+    }>;
+
+    this.change.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+    }>;
+
+    this.action.emit(customEvent);
+  }
+
+  protected handleonLimit(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      kind: string;
+      limit: number;
+      value: unknown;
+    }>;
+
+    this.limit.emit(customEvent);
   }
 
   protected handleonMenuToggle(event: Event): void {
