@@ -17,7 +17,9 @@ import {
   leaveGroup,
   peersOf,
   sanitizeCount,
+  parseLineWidths,
   sanitizeLength,
+  sanitizeRatio,
   sanitizeMs,
   sharedPhase,
 } from './skeleton-loading.js';
@@ -35,6 +37,12 @@ const booleanText = {
   fromAttribute: (value: string | null): boolean =>
     value !== null && value.trim().toLowerCase() !== 'false',
   toAttribute: (value: boolean): string | null => (value ? '' : null),
+};
+
+const lineWidthsConverter = {
+  fromAttribute: (value: string | null): string[] => parseLineWidths(value),
+  toAttribute: (value: string[]): string | null =>
+    Array.isArray(value) && value.length ? value.join(',') : null,
 };
 
 const trueByDefault = {
@@ -56,10 +64,17 @@ const trueByDefault = {
  * @attr {string} width - CSS length of the placeholder; numbers mean pixels.
  * @attr {string} height - CSS length of the placeholder; numbers mean pixels. Also reserved as minimum height of the revealed content.
  * @attr {number} count - Number of repeated placeholder items, 1 to 50 (default 1).
+ * @attr {string} last-line-width - Width of the last line when `lines` is above 1 (default `70%`).
+ * @attr {string} line-height - CSS length of each text line (default `0.875em`).
+ * @attr {string} line-gap - CSS length between text lines (default follows `--war-skeleton-gap`).
+ * @attr {string} line-widths - Per-line widths as a JSON array or comma list; lines beyond it use the defaults.
+ * @attr {boolean} inline - Renders the placeholder inline with the surrounding text (default false).
+ * @attr {string} aspect-ratio - Aspect ratio of `rect` and `card` media such as `16/9`; `none` clears it.
  * @attr {string} animation - `wave | pulse | none` placeholder animation (default `wave`).
  * @attr {string} group - Skeletons that share a group name load and shimmer together.
  * @fires {CustomEvent<{ loading: boolean; previousLoading: boolean }>} war-loading-change - The `loading` state changed.
  * @slot - Content shown when loading is finished.
+ * @slot placeholder - Custom placeholder shapes shown while loading instead of the built-in variant.
  * @csspart placeholder - Container of the placeholder items.
  * @csspart item - One repeated placeholder item.
  * @csspart line - One text line.
@@ -69,6 +84,8 @@ const trueByDefault = {
  * @cssprop --war-skeleton-highlight - Shimmer highlight color.
  * @cssprop --war-skeleton-radius - Placeholder corner radius.
  * @cssprop --war-skeleton-gap - Space between lines and items.
+ * @cssprop --war-skeleton-line-height - Default height of a text line.
+ * @cssprop --war-skeleton-line-gap - Default space between text lines.
  */
 export class WarSkeleton extends WarElement {
   static override properties = {
@@ -82,6 +99,12 @@ export class WarSkeleton extends WarElement {
     width: { reflect: true },
     height: { reflect: true },
     count: { type: Number, reflect: true },
+    lastLineWidth: { attribute: 'last-line-width', reflect: true },
+    lineHeight: { attribute: 'line-height', reflect: true },
+    lineGap: { attribute: 'line-gap', reflect: true },
+    lineWidths: { converter: lineWidthsConverter, attribute: 'line-widths' },
+    inline: { converter: booleanText, reflect: true },
+    aspectRatio: { attribute: 'aspect-ratio', reflect: true },
     animation: { reflect: true },
     group: { reflect: true },
     shown: { state: true },
@@ -100,6 +123,18 @@ export class WarSkeleton extends WarElement {
         );
         --_radius: var(--war-skeleton-radius, var(--war-radius-sm, 0.25rem));
         --_gap: var(--war-skeleton-gap, var(--war-space-sm, 0.5rem));
+        --_lh: var(--war-skeleton-line-height, 0.875em);
+        --_lg: var(--war-skeleton-line-gap, var(--_gap));
+      }
+      :host([inline]) {
+        display: inline-block;
+        vertical-align: middle;
+      }
+      :host([inline]) .placeholder {
+        inline-size: var(--_w, 5em);
+      }
+      :host([inline]) .line {
+        block-size: var(--_h, var(--_lh));
       }
       :host([hidden]) {
         display: none;
@@ -121,7 +156,7 @@ export class WarSkeleton extends WarElement {
       }
       .body {
         display: grid;
-        gap: var(--_gap);
+        gap: var(--_lg);
       }
       .block {
         background-color: var(--_color);
@@ -130,19 +165,44 @@ export class WarSkeleton extends WarElement {
         overflow: hidden;
       }
       .line {
-        block-size: 0.875em;
-      }
-      .line:last-child:not(:only-child) {
-        inline-size: 60%;
+        block-size: var(--_lh);
       }
       .rect,
       .card .media {
         block-size: var(--_h, 6rem);
       }
+      .ratio.rect,
+      .card .ratio.media {
+        block-size: var(--_h, auto);
+        aspect-ratio: var(--_ar);
+      }
       .circle {
-        inline-size: var(--_h, 3rem);
-        block-size: var(--_h, 3rem);
+        inline-size: var(--_d, 3rem);
+        block-size: var(--_d, 3rem);
         border-radius: 50%;
+      }
+      ::slotted([slot='placeholder']) {
+        background: linear-gradient(
+          90deg,
+          var(--_color) 30%,
+          var(--_highlight) 50%,
+          var(--_color) 70%
+        );
+        background-size: 300% 100%;
+        border-radius: var(--_radius);
+        animation: war-skeleton-slot 1.6s linear infinite;
+        animation-delay: var(--_phase, 0s);
+      }
+      :host([animation='none']) ::slotted([slot='placeholder']),
+      :host([animation='pulse']) ::slotted([slot='placeholder']) {
+        background: var(--_color);
+        animation: none;
+      }
+      :host([animation='pulse']) ::slotted([slot='placeholder']) {
+        animation: war-skeleton-pulse 1.6s ease-in-out infinite;
+      }
+      :host([animated='false']) ::slotted([slot='placeholder']) {
+        animation: none;
       }
       .list-item .media {
         inline-size: 2.5rem;
@@ -197,6 +257,14 @@ export class WarSkeleton extends WarElement {
           transform: translateX(-100%);
         }
       }
+      @keyframes war-skeleton-slot {
+        from {
+          background-position: 100% 0;
+        }
+        to {
+          background-position: -100% 0;
+        }
+      }
       @keyframes war-skeleton-pulse {
         50% {
           opacity: 0.55;
@@ -213,6 +281,7 @@ export class WarSkeleton extends WarElement {
       @media (prefers-reduced-motion: reduce) {
         .block,
         .block::after,
+        ::slotted([slot='placeholder']),
         .content.reveal {
           animation: none !important;
         }
@@ -239,10 +308,16 @@ export class WarSkeleton extends WarElement {
   declare width: string | undefined;
   declare height: string | undefined;
   declare count: number;
+  declare lastLineWidth: string | undefined;
+  declare lineHeight: string | undefined;
+  declare lineGap: string | undefined;
+  declare lineWidths: string[] | undefined;
+  declare inline: boolean;
+  declare aspectRatio: string | undefined;
   declare animation: string;
   declare group: string | undefined;
-  private declare shown: boolean;
-  private declare revealing: boolean;
+  declare private shown: boolean;
+  declare private revealing: boolean;
 
   private delayTimer: ReturnType<typeof setTimeout> | undefined;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
@@ -261,6 +336,7 @@ export class WarSkeleton extends WarElement {
     this.variant = 'text';
     this.lines = 3;
     this.count = 1;
+    this.inline = false;
     this.animation = 'wave';
     this.shown = false;
     this.revealing = false;
@@ -426,15 +502,28 @@ export class WarSkeleton extends WarElement {
   private renderItem(
     variant: (typeof VARIANTS)[number],
     lines: number,
+    ratio: string | undefined,
   ): TemplateResult {
-    const bars = Array.from(
-      { length: lines },
-      () => html`<div class="block line" part="line"></div>`,
-    );
+    const widths = parseLineWidths(this.lineWidths);
+    const last = sanitizeLength(this.lastLineWidth) ?? '70%';
+    const bars = Array.from({ length: lines }, (_, index) => {
+      const own = widths[index];
+      const width =
+        own || (lines > 1 && index === lines - 1 ? last : undefined);
+      return html`<div
+        class="block line"
+        part="line"
+        style=${styleMap({ 'inline-size': width })}
+      ></div>`;
+    });
+    const media = ratio ? 'block media ratio' : 'block media';
     switch (variant) {
       case 'rect':
         return html`<div class="item" part="item">
-          <div class="block rect" part="media"></div>
+          <div
+            class=${ratio ? 'block rect ratio' : 'block rect'}
+            part="media"
+          ></div>
         </div>`;
       case 'circle':
         return html`<div class="item" part="item">
@@ -442,7 +531,7 @@ export class WarSkeleton extends WarElement {
         </div>`;
       case 'card':
         return html`<div class="item card" part="item">
-          <div class="block media" part="media"></div>
+          <div class=${media} part="media"></div>
           <div class="body">${bars}</div>
         </div>`;
       case 'list-item':
@@ -459,19 +548,24 @@ export class WarSkeleton extends WarElement {
 
   protected override render(): TemplateResult {
     const variant = enumOr(this.variant, VARIANTS, 'text');
-    const lines = sanitizeCount(this.lines, MAX_LINES, 3);
+    const lines = this.inline ? 1 : sanitizeCount(this.lines, MAX_LINES, 3);
     const count = sanitizeCount(this.count, MAX_COUNT);
     const width = sanitizeLength(this.width);
     const height = sanitizeLength(this.height);
     const animation = enumOr(this.animation, ANIMATIONS, 'wave');
     const grouped = Boolean(this.joinedGroup);
+    const ratio = sanitizeRatio(this.aspectRatio);
     const style = {
       '--_w': width,
       '--_h': height,
+      '--_d': width && height ? `min(${width}, ${height})` : (height ?? width),
+      '--_ar': ratio,
+      '--_lh': sanitizeLength(this.lineHeight),
+      '--_lg': sanitizeLength(this.lineGap),
       '--_phase': grouped ? sharedPhase() : undefined,
     };
     const items = Array.from({ length: count }, () =>
-      this.renderItem(variant, lines),
+      this.renderItem(variant, lines, ratio),
     );
     return html`
       <div
@@ -482,7 +576,15 @@ export class WarSkeleton extends WarElement {
         style=${styleMap(style)}
         ?hidden=${!this.shown}
       >
-        ${this.shown ? items : nothing}
+        ${
+          this.shown && !this.querySelector(':scope > [slot=placeholder]')
+            ? items
+            : nothing
+        }
+        <slot
+          name="placeholder"
+          @slotchange=${() => this.requestUpdate()}
+        ></slot>
       </div>
       <div
         class=${this.revealing ? 'content reveal' : 'content'}

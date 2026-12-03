@@ -20,6 +20,12 @@ type NativeElement = HTMLElement & {
   width?: string | undefined;
   height?: string | undefined;
   count?: number;
+  lastLineWidth?: string | undefined;
+  lineHeight?: string | undefined;
+  lineGap?: string | undefined;
+  lineWidths?: string[] | undefined;
+  inline?: boolean;
+  aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
 };
@@ -32,6 +38,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-skeleton #control (war-loading-change)="handleonLoadingChange($event)">
       <ng-content></ng-content>
+      <ng-content select="[slot='placeholder']"></ng-content>
     </war-skeleton>
   `,
 })
@@ -46,6 +53,12 @@ export class WarSkeleton {
   readonly width = input<string | undefined>();
   readonly height = input<string | undefined>();
   readonly count = input<number>();
+  readonly lastLineWidth = input<string | undefined>();
+  readonly lineHeight = input<string | undefined>();
+  readonly lineGap = input<string | undefined>();
+  readonly lineWidths = input<string[] | undefined>();
+  readonly inline = input<boolean>();
+  readonly aspectRatio = input<string | undefined>();
   readonly animation = input<string>();
   readonly group = input<string | undefined>();
   readonly loadingChange =
@@ -77,6 +90,18 @@ export class WarSkeleton {
       if (height !== undefined) control.height = height;
       const count = this.count();
       if (count !== undefined) control.count = count;
+      const lastLineWidth = this.lastLineWidth();
+      if (lastLineWidth !== undefined) control.lastLineWidth = lastLineWidth;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const lineGap = this.lineGap();
+      if (lineGap !== undefined) control.lineGap = lineGap;
+      const lineWidths = this.lineWidths();
+      if (lineWidths !== undefined) control.lineWidths = lineWidths;
+      const inline = this.inline();
+      if (inline !== undefined) control.inline = inline;
+      const aspectRatio = this.aspectRatio();
+      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
       const animation = this.animation();
       if (animation !== undefined) control.animation = animation;
       const group = this.group();

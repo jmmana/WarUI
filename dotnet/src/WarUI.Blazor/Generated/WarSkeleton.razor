@@ -4,4 +4,8 @@
 
 <war-skeleton @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (PlaceholderContent is not null)
+    {
+        <span slot="placeholder">@PlaceholderContent</span>
+    }
 </war-skeleton>
