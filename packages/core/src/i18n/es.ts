@@ -42,6 +42,7 @@ export const spanish = {
   statusError: 'error',
   statusInfo: 'información',
   statusInactive: 'inactivo',
+  moved: 'Movido',
   switchOn: 'Activado',
   switchOff: 'Desactivado',
   switchMixed: 'Mixto',
