@@ -30,6 +30,9 @@ public partial class WarRating : IAsyncDisposable
     [Parameter] public string? Icon { get; set; }
     [Parameter] public JsonElement? Tooltips { get; set; }
     [Parameter] public bool? ShowLabel { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public JsonElement? GetItemLabel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHoverChange { get; set; }
 
@@ -44,6 +47,8 @@ public partial class WarRating : IAsyncDisposable
         ["size"] = Size,
         ["icon"] = Icon,
         ["show-label"] = ShowLabel,
+        ["required"] = Required,
+        ["invalid"] = Invalid,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -75,6 +80,9 @@ public partial class WarRating : IAsyncDisposable
             ["icon"] = Icon,
             ["tooltips"] = Tooltips,
             ["showLabel"] = ShowLabel,
+            ["required"] = Required,
+            ["invalid"] = Invalid,
+            ["getItemLabel"] = GetItemLabel,
         });
     }
 

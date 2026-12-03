@@ -784,3 +784,448 @@ it('RATI-A01: a changed defaultValue applies only while the value was never set'
   await el.updateComplete;
   expect(el.getValue()).toBe(1);
 });
+
+// ---- A02 ----
+const lastDetail = (changes: { value: number }[]) => changes.at(-1)?.value;
+
+// F01
+it('RATI-A02-F01: supports a read-only aggregate next to an interactive rating', async () => {
+  const aggregate = await mount({
+    readonly: true,
+    allowHalf: true,
+    value: 4.5,
+  });
+  const input = await mount();
+  expect(aggregate.base().getAttribute('aria-readonly')).toBe('true');
+  expect(aggregate.base().getAttribute('aria-valuenow')).toBe('4.5');
+  await aggregate.click(1);
+  expect(aggregate.el.getValue()).toBe(4.5);
+  expect(aggregate.changes).toEqual([]);
+  expect(input.base().hasAttribute('aria-readonly')).toBe(false);
+  await input.click(3);
+  expect(input.el.getValue()).toBe(3);
+});
+it('RATI-A02-F01: emits war-change accurately on interactive selection', async () => {
+  const { changes, click } = await mount();
+  await click(4);
+  expect(changes).toEqual([{ value: 4, previousValue: 0 }]);
+});
+it('RATI-A02-F01: works across light and dark themes (theme tokens only)', () => {
+  expect(cssOf()).toContain('var(--war-color-primary');
+  expect(cssOf()).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+});
+
+// F02
+it('RATI-A02-F02: displays the matching sentiment label for each step', async () => {
+  const tooltips = ['Very Poor', 'Poor', 'Okay', 'Good', 'Excellent'];
+  const { el, base, click } = await mount({ tooltips, showLabel: true });
+  for (const [i, text] of tooltips.entries()) {
+    await click(i + 1);
+    expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe(text);
+    expect(base().getAttribute('aria-valuetext')).toBe(
+      `${i + 1} out of 5, ${text}`,
+    );
+  }
+});
+it('RATI-A02-F02: updates the label and war-change payload immediately', async () => {
+  const { el, changes, click } = await mount({
+    tooltips: ['a', 'b', 'c', 'd', 'e'],
+    showLabel: true,
+  });
+  await click(2);
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('b');
+  expect(lastDetail(changes)).toBe(2);
+  await click(5);
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('e');
+  expect(lastDetail(changes)).toBe(5);
+});
+it('RATI-A02-F02: keeps the unrated state 0 without a stale label and themed', async () => {
+  const { el, base } = await mount({ tooltips: ['a', 'b'], showLabel: true });
+  expect(base().getAttribute('aria-valuetext')).toBe('0 out of 5');
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('0');
+  expect(base().getAttribute('aria-valuenow')).toBe('0');
+});
+
+// F03
+it('RATI-A02-F03: renders heart icons in selected and unselected states', async () => {
+  const { el, items } = await mount({ icon: 'heart', value: 2 });
+  expect(el.getAttribute('icon')).toBe('heart');
+  const heart = items()[0]!.querySelector('.on path')!.getAttribute('d');
+  expect(heart).toContain('C5.4 15.1');
+  expect(items().map((i) => i.dataset.fill)).toEqual([
+    'full',
+    'full',
+    'none',
+    'none',
+    'none',
+  ]);
+});
+it('RATI-A02-F03: supports allowClear and war-change like stars', async () => {
+  const { el, changes, click } = await mount({ icon: 'heart', value: 3 });
+  await click(3);
+  expect(el.getValue()).toBe(0);
+  expect(changes).toEqual([{ value: 0, previousValue: 3 }]);
+  el.allowClear = false;
+  await el.updateComplete;
+  await click(3);
+  await click(3);
+  expect(el.getValue()).toBe(3);
+});
+it('RATI-A02-F03: supports a custom active color token and themes', () => {
+  expect(cssOf()).toContain('--war-rating-active');
+});
+it('RATI-A02-F03: labels hearts as "X out of 5" or with getItemLabel', async () => {
+  const { base, items, el } = await mount({ icon: 'heart', value: 2 });
+  expect(base().getAttribute('aria-valuetext')).toBe('2 out of 5');
+  expect(items()[3]!.dataset.label).toBe('4 out of 5');
+  el.getItemLabel = (s) => `${s} hearts`;
+  await el.updateComplete;
+  expect(items()[3]!.dataset.label).toBe('4 hearts');
+});
+
+// F04
+it('RATI-A02-F04: captures the selected value for form submission', async () => {
+  const setFormValue = vi.fn<(value: string | null) => void>();
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- restored below.
+  const original = HTMLElement.prototype.attachInternals;
+  HTMLElement.prototype.attachInternals = () =>
+    ({ setFormValue, setValidity: vi.fn() }) as unknown as ElementInternals;
+  const { el } = await mount();
+  HTMLElement.prototype.attachInternals = original;
+  el.setValue(4);
+  await el.updateComplete;
+  expect(setFormValue).toHaveBeenLastCalledWith('4');
+});
+it('RATI-A02-F04: reset and clear() return to the initial or 0 value', async () => {
+  const { el, click } = await mount({}, { 'default-value': '1' });
+  await click(4);
+  el.formResetCallback();
+  await el.updateComplete;
+  expect(el.getValue()).toBe(1);
+  el.clear();
+  await el.updateComplete;
+  expect(el.getValue()).toBe(0);
+});
+it('RATI-A02-F04: emits war-change on selection and on reset, not when already at default', async () => {
+  const { el, changes, click } = await mount();
+  await click(4);
+  el.formResetCallback();
+  await el.updateComplete;
+  expect(changes).toEqual([
+    { value: 4, previousValue: 0 },
+    { value: 0, previousValue: 4 },
+  ]);
+  el.formResetCallback();
+  el.clear();
+  await el.updateComplete;
+  expect(changes).toHaveLength(2);
+});
+it('RATI-A02-F04: stays keyboard accessible and labeled in a form', async () => {
+  const { base, key, el } = await mount({ label: 'Satisfaction' });
+  expect(base().getAttribute('aria-label')).toBe('Satisfaction');
+  expect(base().tabIndex).toBe(0);
+  await key('ArrowRight');
+  expect(el.getValue()).toBe(1);
+});
+
+// F05
+it('RATI-A02-F05: supports required and invalid properties and attributes', async () => {
+  const { el, base } = await mount({}, { required: '', invalid: '' });
+  expect(el.required).toBe(true);
+  expect(el.invalid).toBe(true);
+  expect(base().getAttribute('aria-required')).toBe('true');
+  el.required = false;
+  el.invalid = false;
+  await el.updateComplete;
+  expect(base().hasAttribute('aria-required')).toBe(false);
+});
+it('RATI-A02-F05: synchronizes aria-invalid with invalid and clears it on selection', async () => {
+  const { el, base, click } = await mount({ required: true, invalid: true });
+  expect(base().getAttribute('aria-invalid')).toBe('true');
+  expect(el.hasAttribute('invalid')).toBe(true);
+  await click(3);
+  expect(el.invalid).toBe(false);
+  expect(base().hasAttribute('aria-invalid')).toBe(false);
+});
+it('RATI-A02-F05: styles the invalid state with theme tokens', () => {
+  expect(cssOf()).toContain('data-invalid');
+  expect(cssOf()).toContain('--war-color-danger');
+});
+it('RATI-A02-F05: keeps aria-invalid when disabled', async () => {
+  const { base } = await mount({ invalid: true, disabled: true });
+  expect(base().getAttribute('aria-invalid')).toBe('true');
+  expect(base().getAttribute('aria-disabled')).toBe('true');
+});
+it('RATI-A02-F05: reports valueMissing through form validity when required and unrated', async () => {
+  const setValidity = vi.fn();
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- restored below.
+  const original = HTMLElement.prototype.attachInternals;
+  HTMLElement.prototype.attachInternals = () =>
+    ({ setFormValue: vi.fn(), setValidity }) as unknown as ElementInternals;
+  const { el } = await mount({ required: true });
+  HTMLElement.prototype.attachInternals = original;
+  expect(setValidity.mock.calls.at(-1)![0]).toEqual({ valueMissing: true });
+  el.setValue(2);
+  await el.updateComplete;
+  expect(setValidity.mock.calls.at(-1)![0]).toEqual({});
+});
+
+// F06
+it('RATI-A02-F06: renders sm, md and lg sizes side by side', async () => {
+  const sizes = ['sm', 'md', 'lg'] as const;
+  const mounted = await Promise.all(sizes.map((size) => mount({ size })));
+  expect(mounted.map((m) => m.base().dataset.size)).toEqual([...sizes]);
+  expect(cssOf()).toContain('--war-rating-size: 20px');
+  expect(cssOf()).toContain('--war-rating-size: 32px');
+});
+it('RATI-A02-F06: keeps selection and war-change independent per instance', async () => {
+  const a = await mount({ size: 'sm' });
+  const b = await mount({ size: 'lg' });
+  await a.click(2);
+  await b.click(5);
+  expect(a.el.getValue()).toBe(2);
+  expect(b.el.getValue()).toBe(5);
+  expect(a.changes).toHaveLength(1);
+  expect(b.changes).toHaveLength(1);
+});
+it('RATI-A02-F06: shrinks items inside a narrow container', () => {
+  expect(cssOf()).toContain('flex: 0 1 var(--war-rating-size)');
+  expect(cssOf()).toContain('max-inline-size: 100%');
+});
+it('RATI-A02-F06: keeps each group independently focusable', async () => {
+  const a = await mount({ size: 'sm' });
+  const b = await mount({ size: 'md' });
+  expect(a.base().tabIndex).toBe(0);
+  expect(b.base().tabIndex).toBe(0);
+  expect(a.base()).not.toBe(b.base());
+});
+
+// F07
+it('RATI-A02-F07: transitions across integer, half and 0 values', async () => {
+  const { el, changes } = await mount({ allowHalf: true });
+  for (const v of [2, 4.5, 1, 0, 1.5, 5, 0]) {
+    el.setValue(v);
+    await el.updateComplete;
+    expect(el.getValue()).toBe(v);
+  }
+  expect(changes.map((c) => c.value)).toEqual([2, 4.5, 1, 0, 1.5, 5, 0]);
+});
+it('RATI-A02-F07: leaves no stale hover preview after selection or clear', async () => {
+  const { el, items, click } = await mount();
+  items()[3]!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+  await el.updateComplete;
+  await click(2);
+  expect(items().map((i) => i.dataset.fill)).toEqual([
+    'full',
+    'full',
+    'none',
+    'none',
+    'none',
+  ]);
+  items()[4]!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+  await el.updateComplete;
+  el.clear();
+  await el.updateComplete;
+  expect(items().every((i) => i.dataset.fill === 'none')).toBe(true);
+});
+it('RATI-A02-F07: survives rapid 0, 2.5 and 5 switching without errors', async () => {
+  const { el } = await mount({ allowHalf: true });
+  expect(() => {
+    for (let i = 0; i < 20; i++) el.setValue([0, 2.5, 5][i % 3]);
+  }).not.toThrow();
+  await el.updateComplete;
+  expect(el.getValue()).toBe(2.5);
+});
+it('RATI-A02-F07: keeps aria-valuenow and a single tab stop accurate on transitions', async () => {
+  const { el, base } = await mount({ allowHalf: true });
+  for (const v of [3.5, 0, 5]) {
+    el.setValue(v);
+    await el.updateComplete;
+    expect(base().getAttribute('aria-valuenow')).toBe(String(v));
+    expect(base().tabIndex).toBe(0);
+  }
+});
+
+// F08
+it('RATI-A02-F08: uses getItemLabel(step, max, locale) when provided', async () => {
+  const getItemLabel = vi.fn((s: number, m: number) => `${s} of ${m} points`);
+  const { base, items } = await mount({ getItemLabel, value: 3 });
+  expect(getItemLabel).toHaveBeenCalledWith(2, 5, expect.any(String));
+  expect(items()[1]!.dataset.label).toBe('2 of 5 points');
+  expect(base().getAttribute('aria-valuetext')).toBe('3 of 5 points');
+});
+it('RATI-A02-F08: falls back to the localized default when omitted or empty', async () => {
+  const { el, base, items } = await mount({
+    value: 2,
+    getItemLabel: () => '  ',
+  });
+  expect(base().getAttribute('aria-valuetext')).toBe('2 out of 5');
+  expect(items()[0]!.dataset.label).toBe('1 out of 5');
+  el.getItemLabel = null;
+  await el.updateComplete;
+  expect(base().getAttribute('aria-valuetext')).toBe('2 out of 5');
+});
+it('RATI-A02-F08: updates immediately when getItemLabel or max changes', async () => {
+  const { el, items } = await mount({ value: 1 });
+  el.getItemLabel = (s, m) => `Level ${s}/${m}`;
+  await el.updateComplete;
+  expect(items()[4]!.dataset.label).toBe('Level 5/5');
+  el.max = 3;
+  await el.updateComplete;
+  expect(items()).toHaveLength(3);
+  expect(items()[2]!.dataset.label).toBe('Level 3/3');
+});
+it('RATI-A02-F08: catches a throwing getItemLabel without breaking render', async () => {
+  const { base, items } = await mount({
+    value: 2,
+    getItemLabel: () => {
+      throw new Error('boom');
+    },
+  });
+  expect(items()).toHaveLength(5);
+  expect(base().getAttribute('aria-valuetext')).toBe('2 out of 5');
+});
+
+// F09
+it('RATI-A02-F09: renders compactly inside cards and list rows without clipping', () => {
+  expect(cssOf()).toContain('display: inline-flex');
+  expect(cssOf()).toContain('vertical-align: middle');
+  expect(cssOf()).not.toMatch(/overflow:\s*hidden;\s*\n\s*clip/);
+});
+it('RATI-A02-F09: keeps item alignment and spacing with theme tokens', async () => {
+  const { items } = await mount({ size: 'sm' });
+  expect(items()).toHaveLength(5);
+  expect(cssOf()).toContain('aspect-ratio: 1');
+  expect(cssOf()).toContain('var(--war-space-xs');
+});
+it('RATI-A02-F09: emits war-change normally when interactive inside a container', async () => {
+  const card = document.createElement('div');
+  document.body.append(card);
+  const el = new WarRating();
+  el.size = 'sm';
+  card.append(el);
+  await el.updateComplete;
+  const seen: number[] = [];
+  card.addEventListener('war-change', (e) =>
+    seen.push((e as CustomEvent<{ value: number }>).detail.value),
+  );
+  el.shadowRoot!.querySelectorAll<HTMLElement>('.item')[1]!.click();
+  expect(seen).toEqual([2]);
+});
+it('RATI-A02-F09: stays keyboard-navigable and labeled in a narrow list column', async () => {
+  const { base, key, el } = await mount({ size: 'sm', label: 'Row rating' });
+  await key('End');
+  expect(el.getValue()).toBe(5);
+  expect(base().getAttribute('aria-label')).toBe('Row rating');
+});
+
+// F10
+it('RATI-A02-F10: selects ratings inside a scrollable container without errors', async () => {
+  const scroller = document.createElement('div');
+  scroller.style.overflow = 'auto';
+  document.body.append(scroller);
+  const el = new WarRating();
+  scroller.append(el);
+  await el.updateComplete;
+  scroller.scrollTop = 120;
+  expect(() =>
+    el.shadowRoot!.querySelectorAll<HTMLElement>('.item')[2]!.click(),
+  ).not.toThrow();
+  expect(el.getValue()).toBe(3);
+});
+it('RATI-A02-F10: keeps hover preview and keyboard focus accurate when scrolled', async () => {
+  const { el, items, base, key } = await mount();
+  items()[1]!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+  await el.updateComplete;
+  expect(items()[1]!.dataset.fill).toBe('full');
+  base().dispatchEvent(new MouseEvent('pointerleave'));
+  await el.updateComplete;
+  expect(items()[1]!.dataset.fill).toBe('none');
+  el.focus();
+  await key('ArrowRight');
+  expect(el.shadowRoot!.activeElement).toBe(base());
+});
+it('RATI-A02-F10: works with theme tokens and does not capture scrolling', () => {
+  expect(cssOf()).not.toContain('position: fixed');
+  expect(cssOf()).toContain('var(--war-color-primary');
+});
+it('RATI-A02-F10: shows a visible focus ring inside scroll containers', () => {
+  expect(cssOf()).toContain('.base:focus-visible');
+  expect(cssOf()).toContain('outline-offset');
+});
+
+// F11
+it('RATI-A02-F11: re-mounts cleanly across cycles without duplicate events', async () => {
+  const { el, changes, click } = await mount();
+  for (let i = 0; i < 3; i++) {
+    el.remove();
+    document.body.append(el);
+    await el.updateComplete;
+  }
+  await click(3);
+  expect(changes).toHaveLength(1);
+});
+it('RATI-A02-F11: preserves value, max, allowHalf, readonly and disabled on re-mount', async () => {
+  const { el } = await mount({
+    value: 2.5,
+    max: 7,
+    allowHalf: true,
+    readonly: true,
+    disabled: true,
+  });
+  el.remove();
+  document.body.append(el);
+  await el.updateComplete;
+  expect([
+    el.getValue(),
+    el.max,
+    el.allowHalf,
+    el.readonly,
+    el.disabled,
+  ]).toEqual([2.5, 7, true, true, true]);
+});
+it('RATI-A02-F11: emits accurate war-change after re-mounting', async () => {
+  const { el, changes, click } = await mount({ value: 1 });
+  el.remove();
+  document.body.append(el);
+  await el.updateComplete;
+  await click(4);
+  expect(changes).toEqual([{ value: 4, previousValue: 1 }]);
+});
+it('RATI-A02-F11: drops hover when unmounted while hovering and restores ARIA after', async () => {
+  const { el, items, base } = await mount({ value: 1 });
+  items()[3]!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+  await el.updateComplete;
+  el.remove();
+  document.body.append(el);
+  await el.updateComplete;
+  expect(items()[3]!.dataset.fill).toBe('none');
+  expect(base().getAttribute('role')).toBe('slider');
+  expect(base().tabIndex).toBe(0);
+  expect(base().getAttribute('aria-valuenow')).toBe('1');
+});
+
+// F12
+it('RATI-A02-F12: renders vector icons that stay crisp at any pixel density', async () => {
+  const { items } = await mount();
+  const svgEl = items()[0]!.querySelector('svg')!;
+  expect(svgEl.getAttribute('viewBox')).toBe('0 0 24 24');
+  expect(cssOf()).toContain('inline-size: 100%');
+});
+it('RATI-A02-F12: keeps colors in print preview', () => {
+  expect(cssOf()).toContain('print-color-adjust: exact');
+});
+it('RATI-A02-F12: works across themes with token colors and forced-colors fallback', () => {
+  expect(cssOf()).toContain('forced-colors: active');
+  expect(cssOf()).toContain('var(--war-color-border');
+});
+it('RATI-A02-F12: renders half values at 4.5 legibly with value text', async () => {
+  const { base, items, el } = await mount({
+    allowHalf: true,
+    value: 4.5,
+    showLabel: true,
+  });
+  expect(items()[4]!.dataset.fill).toBe('half');
+  expect(base().getAttribute('aria-valuetext')).toBe('4.5 out of 5');
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('4.5');
+});
