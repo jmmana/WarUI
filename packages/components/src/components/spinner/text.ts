@@ -48,7 +48,7 @@ export function resolveFrames(value: unknown): readonly string[] {
  * as the widest frame and never changes while the frames cycle.
  */
 export function renderText(ctx: SpinnerContext) {
-  return html`<span part="frames" class="frames" aria-hidden="true">
+  return html`<span part="frames indicator" class="frames" aria-hidden="true">
     ${ctx.frames.map(
       (frame, index) =>
         html`<span class="frame" ?data-active=${index === ctx.frame}

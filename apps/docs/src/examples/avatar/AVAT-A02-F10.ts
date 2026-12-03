@@ -21,7 +21,7 @@ export default avatarExample(
         row(
           doc,
           avatar(doc, '', [
-            ['label', 'Deleted user'],
+            ['alt', 'Deleted user'],
             ['size', 'xl'],
             ['placeholder', String(placeholder)],
           ]),
@@ -31,7 +31,7 @@ export default avatarExample(
   },
   (frame) =>
     avatarSource(frame, '', [
-      ['label', 'Deleted user'],
+      ['alt', 'Deleted user'],
       ['placeholder', 'silhouette'],
     ]),
 );

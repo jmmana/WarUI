@@ -6,7 +6,20 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import {
+  Messages,
+  detectDirection,
+  formatMessage,
+  formatNumber,
+  normalizeDigits,
+  resolveDirection,
+  validateMessage,
+  type Message,
+  type MessageValues,
+} from '@warlockcode/warui-core';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { LiveRegionController } from '../../controllers/live-region.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
@@ -29,6 +42,16 @@ const CHIP_VARIANTS = [
 ] as const;
 const CHIP_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const CHIP_SHAPES = ['rounded', 'pill'] as const satisfies readonly WarShape[];
+const CHIP_THEMES = ['light', 'dark', 'auto', 'high-contrast'] as const;
+const CHIP_DENSITIES = ['compact', 'normal', 'comfortable'] as const;
+/** Stable set of styling states, reflected in `data-state` and `:state()`. */
+const CHIP_STATES = [
+  'selected',
+  'disabled',
+  'readonly',
+  'invalid',
+  'empty',
+] as const;
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'] as const;
 const IMAGE_PROTOCOLS = ['http:', 'https:'] as const;
 
@@ -45,10 +68,95 @@ const STATUSES = {
 } as const satisfies Record<string, { tone: WarTone; glyph: string }>;
 const STATUS_NAMES = Object.keys(STATUSES) as WarChipStatus[];
 
+const ANNOUNCE_LEVELS = ['off', 'brief', 'verbose'] as const;
+const TEXT_ALTERNATIVES = ['hidden', 'visible', 'assistive'] as const;
+const MOTIONS = ['auto', 'reduce', 'full'] as const;
+/** Milliseconds during which announcements are grouped into one message. */
+const ANNOUNCE_GROUP_MS = 150;
+/** Most changes listed by `describeChanges()` before the rest is summarised. */
+const MAX_LISTED_CHANGES = 3;
+const VARIANT_NAMES: Record<string, string> = {
+  default: 'Chip',
+  filter: 'Filter chip',
+  choice: 'Choice chip',
+  input: 'Input chip',
+  suggestion: 'Suggestion chip',
+};
+
+let chipId = 0;
+
+/** Converter for boolean options that default to true and are turned off with `="false"`. */
+const defaultTrue = {
+  fromAttribute: (value: string | null): boolean => value !== 'false',
+};
+
+/** One key the chip answers, with the pointer action it replaces. */
+export interface WarChipKeyBinding {
+  /** `KeyboardEvent.key` values; `' '` is the space bar. */
+  readonly keys: readonly string[];
+  readonly action: 'activate' | 'remove' | 'dismiss' | 'focus';
+  /** Verb phrase used in help text, for example `removes the chip`. */
+  readonly description: string;
+  /** The pointer-only action this key makes unnecessary. */
+  readonly pointerAction: string;
+}
+
+/**
+ * Every key a `war-chip` responds to. Modified keys (Ctrl, Meta, Alt), held
+ * keys and IME composition are never handled, so browser and OS shortcuts keep
+ * working.
+ */
+export const CHIP_KEYMAP: readonly WarChipKeyBinding[] = [
+  {
+    keys: ['Enter', ' '],
+    action: 'activate',
+    description: 'activates the chip',
+    pointerAction: 'Click the chip',
+  },
+  {
+    keys: ['Backspace', 'Delete'],
+    action: 'remove',
+    description: 'removes the chip',
+    pointerAction: 'Click the remove button',
+  },
+  {
+    keys: ['Tab'],
+    action: 'focus',
+    description: 'moves focus to the chip and shows its details',
+    pointerAction: 'Hover the chip',
+  },
+  {
+    keys: ['Escape'],
+    action: 'dismiss',
+    description: 'hides the details',
+    pointerAction: 'Move the pointer away',
+  },
+];
+
+function keyName(key: string): string {
+  return key === ' ' ? 'Space' : key;
+}
+
+export type WarChipAnnounceLevel = (typeof ANNOUNCE_LEVELS)[number];
+export type WarChipTextAlternative = (typeof TEXT_ALTERNATIVES)[number];
+export type WarChipMotion = (typeof MOTIONS)[number];
+const CHIP_BIDI = ['isolate', 'plaintext', 'none'] as const;
+/** Messages shared by every chip: built-in catalogs plus `WarChip.setMessages`. */
+const chipMessages = new Messages();
+
+export type WarChipBidi = (typeof CHIP_BIDI)[number];
+/** Detail of the `war-localechange` event. */
+export interface WarChipLocaleChange {
+  locale: string;
+  direction: 'ltr' | 'rtl';
+}
 export type WarChipVariant = (typeof CHIP_VARIANTS)[number];
 export type WarChipSize = (typeof CHIP_SIZES)[number];
 export type WarChipShape = (typeof CHIP_SHAPES)[number];
 export type WarChipStatus = keyof typeof STATUSES;
+export type WarChipTheme = (typeof CHIP_THEMES)[number];
+export type WarChipDensity = (typeof CHIP_DENSITIES)[number];
+export type WarChipState = (typeof CHIP_STATES)[number];
 
 function resolveUrl(value: string, doc: Document): URL | undefined {
   for (const base of [doc.baseURI, 'http://localhost/']) {
@@ -92,29 +200,64 @@ export function safeUrl(
  * @attr {string} href - Render a link. Unsafe URLs such as `javascript:` are ignored.
  * @attr {string} target - Link target context; `_blank` marks the link as external.
  * @attr {string} rel - Link relationship.
- * @attr {string} external-label - Screen-reader text appended to external links (default `external link`).
+ * @attr {string} external-label - Screen-reader text appended to external links; overrides the translated `externalLink` message.
  * @attr {boolean} selectable - Toggle `selected` on activation (implied by `filter` and `choice`).
  * @attr {boolean} selected - Selected state.
  * @attr {boolean} required - A selected choice chip cannot be deselected by the user.
  * @attr {string} name - Group name; selecting a choice chip deselects the others with the same name (or its siblings when empty).
- * @attr {string} value - Value exposed in events; defaults to the label.
+ * @attr {string} value - String key exposed in events and submitted by forms; defaults to the label. A number is converted to text; an object set through the property moves to `data` and the label is used as the key.
+ * @prop {unknown} data - Any value (for example an object) carried by the chip and returned in event details as `data`. Not an attribute.
+ * @attr {boolean} disable-empty - Disable the chip while its `count` is 0.
+ * @attr {boolean} pinnable - Show a pin button; it emits `war-pin` and toggles `pinned`.
+ * @attr {boolean} pinned - Pinned state of a pinnable chip.
+ * @attr {string} pin-label - Accessible name prefix of the pin button (default `Pin`).
+ * @attr {string} unpin-label - Accessible name prefix of the pin button while pinned (default `Unpin`).
+ * @attr {boolean} menu - Show an actions button that opens the content of the `menu` slot. Without slotted content no button is shown.
+ * @attr {string} menu-label - Accessible name prefix of the actions button (default `Actions`).
  * @attr {WarChipStatus} status - `active | success | pending | warning | failed | error | info | inactive`; shows a glyph and text besides the colour. Unknown values are ignored.
  * @attr {boolean} invalid - Marks an input chip as invalid.
  * @attr {string} pattern - Regular expression the value must match, else the chip is invalid. A malformed pattern is ignored.
- * @attr {string} remove-label - Accessible name prefix of the remove button (default `Remove`).
+ * @attr {string} remove-label - Accessible name prefix of the remove button; overrides the translated `remove` message.
+ * @attr {string} locale - BCP 47 locale for texts, numbers and direction; defaults to the `lang` of the chip or the page. Invalid values fall back to the page language. Changing it re-renders without losing state and fires `war-localechange`.
+ * @attr {string} dir - Native `ltr | rtl | auto`; the layout mirrors with it. Without it the direction is inherited from the page, or derived from `locale` when that is set. `auto` follows the first strong letter of the label.
+ * @attr {string} numbering-system - Numbering system of the displayed count, for example `arab` or `deva`. Unsupported values fall back to the locale default; the `count` value stays a plain number.
+ * @attr {WarChipBidi} bidi - `isolate | plaintext | none`. `isolate` (default) detects the direction of the label itself and isolates it from its surroundings; the text is never altered.
+ * @prop {Intl.NumberFormatOptions} numberFormat - Options of the count formatting, for example `{ notation: 'compact' }`.
+ * @prop {Record<string, Message>} messages - Message overrides for this chip, by key (`remove`, `externalLink`, `items`, `status*`). Plural templates use `{ type: 'plural', argument, variants }`; invalid templates are ignored.
  * @attr {boolean} disabled - Remove from the tab order and block activation.
  * @attr {boolean} readonly - Keep the chip focusable and readable but block activation, selection and removal.
  * @attr {string} reason - Why the chip is disabled or read-only; shown as a tooltip and read by screen readers.
  * @attr {WarChipShape} shape - `rounded | pill`; invalid values fall back to `rounded`.
+ * @attr {string} aria-label - Explicit accessible name of the chip control; replaces the content-derived name.
+ * @attr {string} aria-labelledby - IDs (in the same tree as the chip) whose text names the chip; wins over `aria-label`.
+ * @attr {string} aria-describedby - IDs (in the same tree as the chip) whose text is added to the chip description.
+ * @attr {WarChipAnnounceLevel} announce-level - `off | brief | verbose`; how much the chip announces through the shared polite live region (default `off`, because toggle state is already spoken on focus).
+ * @attr {WarChipTextAlternative} text-alternative - `hidden | visible | assistive`; renders the full text form of the chip (see `describe()`), visibly or for assistive technology only, and links it by `aria-describedby`.
+ * @attr {string} tooltip - Details shown on hover and focus, dismissible with Escape and kept open while hovered.
+ * @attr {boolean} show-on-focus - Show the tooltip on focus (default true; `show-on-focus="false"` turns it off).
+ * @attr {boolean} show-on-hover - Show the tooltip on hover (default true; `show-on-hover="false"` turns it off).
+ * @attr {WarChipMotion} motion - `auto | reduce | full`; `auto` follows `prefers-reduced-motion`.
+ * @attr {boolean} touch-targets - Always give the chip and its remove button a 44 px target and let the label wrap, instead of only on coarse pointers.
+ * @attr {WarChipTheme} theme - `light | dark | auto | high-contrast`. Sets `data-war-theme` on the chip so the WarUI theme tokens apply to it; `auto` follows the nearest theme region or the system. Invalid values are ignored.
+ * @attr {WarChipDensity} density - `compact | normal | comfortable`. Sets `data-war-density` on the chip; independent of `size`. Without it the density is inherited from the page. Invalid values are ignored.
  * @slot - Rich content shown after the label.
+ * @slot label - Replaces the label text; the label text stays when the slot is empty.
  * @slot icon - Leading icon.
  * @slot avatar - Leading avatar, replaces the `avatar` attribute.
  * @slot secondary - Secondary line of text.
  * @slot trailing - Trailing icon or content, shown before the count.
- * @fires {CustomEvent<{variant:string,value:string}>} war-click - Cancelable event before a chip is activated.
- * @fires {CustomEvent<{selected:boolean,value:string}>} war-change - Cancelable event before the selected state changes.
- * @fires {CustomEvent<{value:string,label:string}>} war-remove - Cancelable event when an input chip asks to be removed.
- * @fires {CustomEvent<{value:string}>} war-suggest - A suggestion chip was activated.
+ * @slot menu - Menu items (for example buttons with `role="menuitem"` and a `data-action`) shown in a popup opened by the actions button.
+ * @fires {CustomEvent<{variant:string,value:string,data:unknown}>} war-click - Cancelable event before a chip is activated.
+ * @fires {CustomEvent<{selected:boolean,value:string,data:unknown}>} war-change - Cancelable event before the selected state changes.
+ * @fires {CustomEvent<{value:string,label:string,data:unknown}>} war-remove - Cancelable event when an input chip asks to be removed.
+ * @fires {CustomEvent<{value:string,data:unknown}>} war-suggest - A suggestion chip was activated.
+ * @fires {CustomEvent<{value:string,label:string,data:unknown,pinned:boolean}>} war-pin - Cancelable event before the pin button toggles `pinned`; `pinned` is the next state.
+ * @fires {CustomEvent<{open:boolean}>} war-menu-toggle - The actions menu opened or closed.
+ * @fires {CustomEvent<{action:string,value:string,data:unknown}>} war-menu-select - A menu item was chosen; `action` is its `data-action`, `value` attribute or text.
+ * @fires {CustomEvent<{component:string,action:string,variant:string}>} war-interaction - Plain, content-free report of a user interaction (`click`, `select`, `deselect`, `remove`, `pin`, `unpin`, `menu-open`, `menu-select`) so the host can measure itself. The library sends nothing anywhere; disabled chips report nothing.
+ * @fires {CustomEvent<{locale:string,direction:string}>} war-localechange - The effective locale or direction changed; fired once per change after the chip re-rendered.
+ * @fires {CustomEvent<{key:string,action:string,variant:string}>} war-key - A mapped key was handled (see `keymap`).
+ * @fires {CustomEvent<{message:string}>} war-announce - A message was sent to the live region.
  * @csspart base - Chip container.
  * @csspart control - Native button, link or span.
  * @csspart check - Check mark of a filter chip.
@@ -127,10 +270,31 @@ export function safeUrl(
  * @csspart trailing - Trailing content wrapper.
  * @csspart count - Count.
  * @csspart remove - Remove button.
+ * @csspart tooltip - Tooltip bubble.
+ * @csspart text-alternative - Text form of the chip.
+ * @csspart pin - Pin button.
+ * @csspart menu-button - Actions button.
+ * @csspart menu - Popup holding the `menu` slot.
  * @cssprop --war-chip-background - Custom background.
  * @cssprop --war-chip-foreground - Custom foreground.
  * @cssprop --war-chip-border - Custom border color.
  * @cssprop --war-chip-max-inline-size - Maximum width before the label is truncated.
+ * @cssprop --war-chip-radius - Corner radius (default `--war-radius-lg`).
+ * @cssprop --war-chip-border-width - Border width (default `--war-border-width`).
+ * @cssprop --war-chip-padding-inline - Inline padding of the control (default `--war-space-sm`).
+ * @cssprop --war-chip-gap - Gap between the pieces of the chip (default `--war-space-xs`).
+ * @cssprop --war-chip-min-block-size - Minimum block size (default from the density and size).
+ * @cssprop --war-chip-shadow - Elevation shadow (default `--war-elevation-none`).
+ * @cssprop --war-chip-font-family - Font family (default `--war-font-family`).
+ * @cssprop --war-chip-font-size - Base font size before scaling (default `--war-font-size-sm`, `--war-font-size-md` for `lg`).
+ * @cssprop --war-chip-font-weight - Font weight (default `--war-font-weight-normal`).
+ * @cssprop --war-chip-font-scale - Unitless multiplier of the font size (default 1).
+ * @cssprop --war-chip-number-variant - `font-variant-numeric` of the count (default `tabular-nums`).
+ * @state selected - The chip is selected; also `data-state` token `selected`.
+ * @state disabled - The chip or its group is disabled.
+ * @state readonly - The chip or its group is read-only.
+ * @state invalid - The chip is invalid.
+ * @state empty - The chip has no label and no content.
  */
 export class WarChip extends WarElement {
   static development = false;
@@ -141,7 +305,22 @@ export class WarChip extends WarElement {
     tone: { reflect: true },
     appearance: { reflect: true },
     avatar: { reflect: true },
-    count: { type: Number, reflect: true },
+    count: {
+      reflect: true,
+      converter: {
+        fromAttribute: (text: string | null): number | undefined =>
+          text === null ? undefined : Number(normalizeDigits(text.trim())),
+        toAttribute: (value: unknown): string | null =>
+          typeof value === 'number' || typeof value === 'string'
+            ? String(value)
+            : null,
+      },
+    },
+    locale: { reflect: true },
+    numberingSystem: { attribute: 'numbering-system', reflect: true },
+    bidi: { reflect: true },
+    numberFormat: { attribute: false },
+    messages: { attribute: false },
     countMax: { type: Number, attribute: 'count-max', reflect: true },
     clickable: { type: Boolean, reflect: true },
     href: { reflect: true },
@@ -161,10 +340,36 @@ export class WarChip extends WarElement {
     readonly: { type: Boolean, reflect: true },
     reason: { reflect: true },
     shape: { reflect: true },
+    data: { attribute: false },
+    disableEmpty: { type: Boolean, attribute: 'disable-empty', reflect: true },
+    pinnable: { type: Boolean, reflect: true },
+    pinned: { type: Boolean, reflect: true },
+    pinLabel: { attribute: 'pin-label' },
+    unpinLabel: { attribute: 'unpin-label' },
+    menu: { type: Boolean, reflect: true },
+    menuLabel: { attribute: 'menu-label' },
+    theme: { reflect: true },
+    density: { reflect: true },
     groupDisabled: { attribute: false },
     groupReadonly: { attribute: false },
     groupSelectable: { attribute: false },
+    groupDisableEmpty: { attribute: false },
+    rovingTabStop: { attribute: false },
     avatarFailed: { state: true },
+    ariaLabelText: { attribute: 'aria-label' },
+    ariaLabelledbyIds: { attribute: 'aria-labelledby' },
+    ariaDescribedbyIds: { attribute: 'aria-describedby' },
+    announceLevel: { attribute: 'announce-level', reflect: true },
+    textAlternative: { attribute: 'text-alternative', reflect: true },
+    tooltip: { reflect: true },
+    showOnFocus: { attribute: 'show-on-focus', converter: defaultTrue },
+    showOnHover: { attribute: 'show-on-hover', converter: defaultTrue },
+    motion: { reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    tooltipOpen: { state: true },
+    changeSummary: { state: true },
+    menuOpen: { state: true },
+    hasMenuContent: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -184,22 +389,31 @@ export class WarChip extends WarElement {
       [part='base'] {
         display: flex;
         align-items: center;
-        min-block-size: var(--war-control-block-size);
-        border: var(--war-border-width) solid
+        min-block-size: var(
+          --war-chip-min-block-size,
+          var(--war-control-block-size)
+        );
+        border: var(--war-chip-border-width, var(--war-border-width)) solid
           var(--war-chip-border, var(--war-chip-stroke));
-        border-radius: var(--war-radius-lg);
+        border-radius: var(--war-chip-radius, var(--war-radius-lg));
         background: var(--war-chip-background, var(--war-chip-fill));
         color: var(--war-chip-foreground, var(--war-chip-text));
-        font-size: var(--war-font-size-sm);
+        box-shadow: var(--war-chip-shadow, var(--war-elevation-none));
+        font-family: var(--war-chip-font-family, var(--war-font-family));
+        font-weight: var(--war-chip-font-weight, var(--war-font-weight-normal));
+        font-size: calc(
+          var(--war-chip-font-size, var(--war-font-size-sm)) *
+            var(--war-chip-font-scale, 1)
+        );
       }
       [part='control'] {
         display: flex;
         flex: 1 1 auto;
         align-items: center;
-        gap: var(--war-space-xs);
+        gap: var(--war-chip-gap, var(--war-space-xs));
         min-inline-size: 0;
         min-block-size: inherit;
-        padding-inline: var(--war-space-sm);
+        padding-inline: var(--war-chip-padding-inline, var(--war-space-sm));
         padding-block: 0;
         border: 0;
         border-radius: inherit;
@@ -225,16 +439,21 @@ export class WarChip extends WarElement {
         cursor: default;
       }
       :host([size='sm']) [part='base'] {
-        min-block-size: calc(
-          var(--war-control-block-size) - var(--war-space-sm)
+        /* Never below 1.5rem (24 CSS px), even in compact density. */
+        min-block-size: var(
+          --war-chip-min-block-size,
+          max(1.5rem, calc(var(--war-control-block-size) - var(--war-space-sm)))
         );
-        font-size: var(--war-font-size-sm);
       }
       :host([size='lg']) [part='base'] {
-        min-block-size: calc(
-          var(--war-control-block-size) + var(--war-space-xs)
+        min-block-size: var(
+          --war-chip-min-block-size,
+          calc(var(--war-control-block-size) + var(--war-space-xs))
         );
-        font-size: var(--war-font-size-md);
+        font-size: calc(
+          var(--war-chip-font-size, var(--war-font-size-md)) *
+            var(--war-chip-font-scale, 1)
+        );
       }
       [part='content'] {
         display: flex;
@@ -248,9 +467,16 @@ export class WarChip extends WarElement {
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      [part='label'][data-bidi='plaintext'] {
+        unicode-bidi: plaintext;
+      }
       [part='secondary'] {
         font-size: var(--war-font-size-xs, var(--war-font-size-sm));
         opacity: 0.8;
+      }
+      /* Directional icons opt in with data-war-mirror and flip in RTL. */
+      [part='base'][dir='rtl'] ::slotted([data-war-mirror]) {
+        transform: scaleX(-1);
       }
       [part='avatar'],
       [part='icon'],
@@ -283,7 +509,8 @@ export class WarChip extends WarElement {
         visibility: hidden;
       }
       [part='count'] {
-        font-variant-numeric: tabular-nums;
+        unicode-bidi: isolate;
+        font-variant-numeric: var(--war-chip-number-variant, tabular-nums);
         font-weight: var(--war-font-weight-semibold);
       }
       [part='remove'] {
@@ -298,11 +525,57 @@ export class WarChip extends WarElement {
         font: inherit;
         cursor: pointer;
       }
-      [part='remove']:hover {
+      [part='pin'],
+      [part='menu-button'] {
+        flex: none;
+        align-self: stretch;
+        padding-inline: var(--war-space-xs);
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='pin'][aria-pressed='true'] {
+        font-weight: var(--war-font-weight-semibold);
+      }
+      [part='remove']:hover,
+      [part='pin']:hover,
+      [part='menu-button']:hover {
         background: color-mix(in srgb, currentColor 12%, transparent);
       }
-      [part='remove']:disabled {
+      [part='remove']:disabled,
+      [part='pin']:disabled,
+      [part='menu-button']:disabled {
         cursor: default;
+      }
+      [part='base'] {
+        position: relative;
+      }
+      [part='menu'] {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        min-inline-size: max-content;
+        padding: var(--war-space-xs);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-lg);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+      [part='menu'][hidden] {
+        display: none;
+      }
+      [part='menu'][data-placement='top'] {
+        inset-block-start: auto;
+        inset-block-end: 100%;
+      }
+      [part='menu'][data-align='end'] {
+        inset-inline-start: auto;
+        inset-inline-end: 0;
       }
       .sr-only {
         position: absolute;
@@ -359,7 +632,74 @@ export class WarChip extends WarElement {
       }
       @media (pointer: coarse) {
         [part='base'] {
-          min-block-size: var(--war-control-block-size);
+          min-block-size: var(--war-touch-target-size, 2.75rem);
+        }
+        [part='remove'] {
+          min-inline-size: var(--war-touch-target-size, 2.75rem);
+        }
+      }
+      :host([touch-targets]) [part='base'] {
+        min-block-size: var(--war-touch-target-size, 2.75rem);
+      }
+      :host([touch-targets]) [part='remove'] {
+        min-inline-size: var(--war-touch-target-size, 2.75rem);
+      }
+      :host([touch-targets]) [part='label'],
+      :host([touch-targets]) [part='secondary'] {
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+      [part='control']:focus-visible,
+      [part='remove']:focus-visible {
+        outline: var(--war-focus-ring-width, var(--war-focus-width)) solid
+          var(--war-focus-ring-color, var(--war-color-focus-ring));
+        outline-offset: calc(var(--war-focus-width) * -1);
+      }
+      :host {
+        position: relative;
+      }
+      [part='control'],
+      [part='remove'] {
+        transition: background-color 0.15s ease;
+      }
+      [part='tooltip'] {
+        position: absolute;
+        z-index: 1;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        min-inline-size: max-content;
+        max-inline-size: min(20rem, 90vw);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-lg);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-sm);
+        overflow-wrap: anywhere;
+        white-space: normal;
+        transition: opacity 0.15s ease;
+      }
+      [part='tooltip'][hidden] {
+        display: none;
+      }
+      [part='text-alternative'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+        overflow-wrap: anywhere;
+      }
+      /* Motion override: reduce wins over the system preference, full ignores it. */
+      :host([motion='reduce']) *,
+      :host([motion='reduce']) *::before,
+      :host([motion='reduce']) *::after {
+        animation: none;
+        transition: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([motion='full'])) *,
+        :host(:not([motion='full'])) *::before,
+        :host(:not([motion='full'])) *::after {
+          animation: none;
+          transition: none;
         }
       }
       :host([disabled]) [part='base'],
@@ -375,12 +715,53 @@ export class WarChip extends WarElement {
       [part='base'][data-readonly] [part='control']:active {
         background: transparent;
       }
+      :host([data-war-theme='high-contrast']) {
+        --war-focus-ring-width: calc(var(--war-focus-width) * 2);
+      }
+      :host([data-war-theme='high-contrast']) [part='base'] {
+        border-width: calc(var(--war-border-width) * 2);
+      }
+      :host([data-war-theme='high-contrast'][selected]) [part='label'] {
+        text-decoration: underline;
+      }
+      :host([data-war-theme='high-contrast'][disabled]) [part='base'] {
+        border-style: dashed;
+      }
       @media (forced-colors: active) {
         [part='base'] {
-          border-color: currentColor;
+          border-color: ButtonText;
+          background: ButtonFace;
+          color: ButtonText;
+          forced-color-adjust: auto;
         }
         :host([selected]) [part='base'] {
           border-width: calc(var(--war-border-width) * 3);
+          background: Highlight;
+          color: HighlightText;
+          border-color: HighlightText;
+        }
+        :host([selected]:not([variant='filter'])) [part='control']::before {
+          content: '✓';
+          content: '✓' / '';
+        }
+        :host([data-invalid]) [part='base'] {
+          border-style: dashed;
+        }
+        :host([disabled]) [part='base'],
+        [part='base'][data-disabled] {
+          background: ButtonFace;
+          border-color: GrayText;
+          color: GrayText;
+        }
+        [part='control']:focus-visible,
+        [part='remove']:focus-visible {
+          outline-color: CanvasText;
+          outline-style: solid;
+        }
+        [part='tooltip'] {
+          background: Canvas;
+          border-color: CanvasText;
+          color: CanvasText;
         }
       }
     `,
@@ -398,7 +779,12 @@ export class WarChip extends WarElement {
   declare href: string | undefined;
   declare target: string | undefined;
   declare rel: string | undefined;
-  declare externalLabel: string;
+  declare externalLabel: string | undefined;
+  declare locale: string | undefined;
+  declare numberingSystem: string | undefined;
+  declare bidi: WarChipBidi;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare messages: Readonly<Record<string, Message>> | undefined;
   declare selectable: boolean;
   declare selected: boolean;
   declare required: boolean;
@@ -407,11 +793,30 @@ export class WarChip extends WarElement {
   declare status: WarChipStatus | undefined;
   declare invalid: boolean;
   declare pattern: string | undefined;
-  declare removeLabel: string;
+  declare removeLabel: string | undefined;
   declare disabled: boolean;
   declare readonly: boolean;
   declare reason: string | undefined;
   declare shape: WarChipShape;
+  declare data: unknown;
+  declare disableEmpty: boolean;
+  declare pinnable: boolean;
+  declare pinned: boolean;
+  declare pinLabel: string;
+  declare unpinLabel: string;
+  declare menu: boolean;
+  declare menuLabel: string;
+  /** Set by `war-chip-group`: disable chips whose count is 0. */
+  declare groupDisableEmpty: boolean;
+  /** Set by `war-chip-group` when roving: false removes the chip from the tab order. */
+  declare rovingTabStop: boolean;
+  declare private menuOpen: boolean;
+  declare private hasMenuContent: boolean;
+  declare theme: WarChipTheme | undefined;
+  declare density: WarChipDensity | undefined;
+  /** Scope attributes this chip wrote itself, so it never removes the page's own. */
+  private readonly managedScope = new Set<string>();
+  private internals: ElementInternals | undefined;
   /** Set by `war-chip-group`: the group is disabled. */
   declare groupDisabled: boolean;
   /** Set by `war-chip-group`: the group is read-only. */
@@ -419,22 +824,147 @@ export class WarChip extends WarElement {
   /** Set by `war-chip-group`: the group manages selection of this chip. */
   declare groupSelectable: boolean;
   declare private avatarFailed: boolean;
+  declare ariaLabelText: string | null | undefined;
+  declare ariaLabelledbyIds: string | null | undefined;
+  declare ariaDescribedbyIds: string | null | undefined;
+  declare announceLevel: WarChipAnnounceLevel;
+  declare textAlternative: WarChipTextAlternative;
+  declare tooltip: string | undefined;
+  declare showOnFocus: boolean;
+  declare showOnHover: boolean;
+  declare motion: WarChipMotion;
+  declare touchTargets: boolean;
+  declare private tooltipOpen: boolean;
+  /** Summary produced by the last `describeChanges()` call. */
+  declare changeSummary: string;
+
+  private readonly uid = ++chipId;
+  private live: LiveRegionController | undefined;
+  private announceQueue: string[] = [];
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipDismissed = false;
+  private hovered = false;
+  private baseline: Record<string, unknown> | undefined;
+  private static readonly instances = new Set<WarChip>();
+  private readonly i18n = new LocalizeController(this, chipMessages);
+  /** Valid entries of `messages`. */
+  private catalog: Readonly<Record<string, Message>> = {};
+  private loadedFor: string | undefined;
+  private announced: string | undefined;
+
+  /**
+   * Replaces or adds the built-in texts of every chip for a language, for
+   * example to translate the `remove` message. Invalid templates are skipped
+   * and returned by key; missing keys keep falling back to English.
+   */
+  static setMessages(
+    locale: string,
+    catalog: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    const rejected = chipMessages.register(locale, catalog);
+    for (const chip of WarChip.instances) chip.requestUpdate();
+    return rejected;
+  }
+
+  /** Adds message overrides to this chip only. */
+  setMessages(catalog: Readonly<Record<string, Message>>): void {
+    this.messages = { ...this.messages, ...catalog };
+  }
+
+  /** The locale in use: `locale` when valid, else the `lang` of the chip or the page. */
+  get effectiveLocale(): string {
+    return this.ownLocale ?? this.i18n.locale;
+  }
+
+  /**
+   * The writing direction in use: the `dir` attribute (`auto` follows the
+   * label), else the direction of `locale` when set, else the inherited one.
+   */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const explicit = this.getAttribute('dir')?.trim().toLowerCase();
+    if (explicit === 'ltr' || explicit === 'rtl') return explicit;
+    if (explicit === 'auto') {
+      const detected = detectDirection(this.label || this.textContent || '');
+      if (detected) return detected;
+    }
+    const own = this.ownLocale;
+    return own ? resolveDirection(own) : this.direction;
+  }
+
+  private get ownLocale(): string | undefined {
+    if (typeof this.locale !== 'string' || !this.locale.trim())
+      return undefined;
+    try {
+      return Intl.getCanonicalLocales(this.locale.trim())[0];
+    } catch {
+      return undefined;
+    }
+  }
+
+  private t(key: string, values?: MessageValues): string {
+    const own = Object.hasOwn(this.catalog, key)
+      ? this.catalog[key]
+      : undefined;
+    return own === undefined
+      ? chipMessages.format(key, this.effectiveLocale, values)
+      : formatMessage(own, this.effectiveLocale, values);
+  }
+
+  private formatCountText(value: number): string {
+    let locale = this.effectiveLocale;
+    if (this.numberingSystem) {
+      try {
+        locale = new Intl.Locale(locale, {
+          numberingSystem: this.numberingSystem,
+        }).toString();
+      } catch {
+        /* an invalid numbering system keeps the locale default */
+      }
+    }
+    try {
+      return formatNumber(value, locale, this.numberFormat ?? {});
+    } catch {
+      return formatNumber(value, locale);
+    }
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    WarChip.instances.add(this);
+    this.disposables.add(() => WarChip.instances.delete(this));
+    this.disposables.add(() => {
+      if (this.announceTimer !== undefined) this.flushAnnouncements();
+    });
+    this.addEventListener('click', this.handleMenuClick);
+    this.addEventListener('keydown', this.handleMenuKeydown);
+    this.disposables.add(() => {
+      this.removeEventListener('click', this.handleMenuClick);
+      this.removeEventListener('keydown', this.handleMenuKeydown);
+    });
+  }
 
   constructor() {
     super();
+    this.announceLevel = 'off';
+    this.textAlternative = 'hidden';
+    this.showOnFocus = true;
+    this.showOnHover = true;
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.tooltipOpen = false;
+    this.changeSummary = '';
     this.label = '';
     this.variant = 'default';
     this.size = 'md';
     this.countMax = 99;
     this.clickable = false;
-    this.externalLabel = 'external link';
+    this.bidi = 'isolate';
     this.selectable = false;
     this.selected = false;
     this.required = false;
     this.name = '';
     this.value = '';
     this.invalid = false;
-    this.removeLabel = 'Remove';
     this.disabled = false;
     this.readonly = false;
     this.shape = 'rounded';
@@ -442,6 +972,82 @@ export class WarChip extends WarElement {
     this.groupReadonly = false;
     this.groupSelectable = false;
     this.avatarFailed = false;
+    this.disableEmpty = false;
+    this.pinnable = false;
+    this.pinned = false;
+    this.pinLabel = 'Pin';
+    this.unpinLabel = 'Unpin';
+    this.menu = false;
+    this.menuLabel = 'Actions';
+    this.groupDisableEmpty = false;
+    this.rovingTabStop = true;
+    this.menuOpen = false;
+    this.hasMenuContent = false;
+    try {
+      this.internals = this.attachInternals();
+    } catch {
+      /* custom states are optional; `data-state` always works */
+    }
+  }
+
+  /** True when the chip has a focusable control (disabled chips and plain labels have none). */
+  get focusable(): boolean {
+    return this.focusTarget !== null;
+  }
+
+  private get focusTarget(): HTMLElement | null {
+    const candidates =
+      this.shadowRoot?.querySelectorAll<HTMLElement>(
+        '[part="control"], [part="remove"]',
+      ) ?? [];
+    for (const element of candidates) {
+      const usable =
+        (element.localName === 'button' &&
+          !(element as HTMLButtonElement).disabled) ||
+        (element.localName === 'a' &&
+          element.hasAttribute('href') &&
+          element.getAttribute('aria-disabled') !== 'true');
+      if (usable) return element;
+    }
+    return null;
+  }
+
+  /** The styling states that currently apply, in a stable order. */
+  get states(): WarChipState[] {
+    const active: Record<WarChipState, boolean> = {
+      selected: this.selected,
+      disabled: this.isDisabled,
+      readonly: this.isReadonly,
+      invalid: this.isInvalid,
+      empty: !this.label.trim() && !this.textContent?.trim(),
+    };
+    return CHIP_STATES.filter((state) => active[state]);
+  }
+
+  private syncScope(attribute: string, value: string | undefined): void {
+    if (value !== undefined) {
+      this.setAttribute(attribute, value);
+      this.managedScope.add(attribute);
+    } else if (this.managedScope.delete(attribute)) {
+      this.removeAttribute(attribute);
+    }
+  }
+
+  private syncStates(): void {
+    const states = this.states;
+    if (states.length) this.setAttribute('data-state', states.join(' '));
+    else this.removeAttribute('data-state');
+    const custom = (this.internals as unknown as { states?: Set<string> })
+      ?.states;
+    if (!custom) return;
+    for (const state of CHIP_STATES) {
+      try {
+        if (states.includes(state)) custom.add(state);
+        else custom.delete(state);
+      } catch {
+        /* older engines require a `--` prefix; ignore */
+      }
+    }
   }
 
   /** True when the chip toggles `selected` on activation. */
@@ -456,7 +1062,11 @@ export class WarChip extends WarElement {
 
   /** True when the chip or its group is disabled. */
   get isDisabled(): boolean {
-    return this.disabled || this.groupDisabled;
+    return (
+      this.disabled ||
+      this.groupDisabled ||
+      ((this.disableEmpty || this.groupDisableEmpty) && this.count === 0)
+    );
   }
 
   /** True when the chip or its group is read-only. */
@@ -494,9 +1104,306 @@ export class WarChip extends WarElement {
     return url.origin !== origin;
   }
 
+  /** The focusable native control; null for static or disabled chips. */
+  get focusableControl(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>(
+      'button[part="control"]:not(:disabled), a[part="control"][href]',
+    );
+  }
+
   override click(): void {
     this.renderRoot.querySelector<HTMLElement>('[part=control]')?.click();
   }
+
+  /** Focuses the chip's first operable element: the control, else the remove button. Disabled chips ignore it. */
+  override focus(options?: FocusOptions): void {
+    this.firstFocusable()?.focus(options);
+  }
+
+  private firstFocusable(): HTMLElement | null {
+    return (
+      this.renderRoot?.querySelector<HTMLElement>(
+        'button[part=control]:not(:disabled), a[part=control][href], span[part=control][tabindex="0"], [part=remove]:not(:disabled)',
+      ) ?? null
+    );
+  }
+
+  /** The accessible name: `aria-labelledby`, `aria-label`, `label`, status, then text content. */
+  get accessibleName(): string {
+    return (
+      this.textOfIds(this.ariaLabelledbyIds) ||
+      this.ariaLabelText?.trim() ||
+      this.label.trim() ||
+      this.status ||
+      (this.textContent ?? '').trim()
+    );
+  }
+
+  /** Short description linked by `aria-describedby`: purpose, actions and referenced text. */
+  get accessibleDescription(): string {
+    const parts: string[] = [];
+    if (this.variant !== 'default') parts.push(`${VARIANT_NAMES[this.variant]}.`);
+    for (const binding of this.keymap) {
+      if (binding.action === 'remove')
+        parts.push(`${this.keyLabel(binding)} ${binding.description}.`);
+    }
+    const referenced = this.textOfIds(this.ariaDescribedbyIds);
+    if (referenced) parts.push(referenced);
+    return parts.join(' ');
+  }
+
+  /**
+   * Full text form of the chip: kind, name, state and keys. It always matches
+   * the visual state because it is built from the same properties.
+   */
+  describe(): string {
+    const name = this.accessibleName;
+    const kind = VARIANT_NAMES[this.variant] ?? 'Chip';
+    const head = name ? `${kind} "${name}"` : kind;
+    const parts: string[] = [];
+    if (this.isSelectable) parts.push(this.selected ? 'selected' : 'not selected');
+    if (this.status) parts.push(`status ${this.status}`);
+    if (this.count !== undefined) parts.push(`count ${this.count}`);
+    if (this.safeHref !== undefined)
+      parts.push(`link to ${this.safeHref}${this.isExternal ? ` (${this.externalLabel})` : ''}`);
+    if (this.isInvalid) parts.push('invalid');
+    if (this.isDisabled) parts.push('disabled');
+    else if (this.isReadonly) parts.push('read-only');
+    if (this.reason && (this.isDisabled || this.isReadonly))
+      parts.push(this.reason);
+    if (this.tooltip) parts.push(`details: ${this.tooltip}`);
+    const state = parts.length ? `: ${parts.join(', ')}` : '';
+    const keys = this.keyHelp;
+    return `${head}${state}.${keys ? ` ${keys}` : ''}`;
+  }
+
+  /** The keys that apply to this chip in its current state (see `CHIP_KEYMAP`). */
+  get keymap(): readonly WarChipKeyBinding[] {
+    const operable = !this.isDisabled && !this.isReadonly;
+    return CHIP_KEYMAP.filter((binding) => {
+      switch (binding.action) {
+        case 'activate':
+          return this.interactive && operable;
+        case 'remove':
+          return this.variant === 'input' && operable;
+        default:
+          return Boolean(this.tooltip);
+      }
+    });
+  }
+
+  private keyLabel(binding: WarChipKeyBinding): string {
+    return binding.keys.map(keyName).join(' or ');
+  }
+
+  /** Help text listing every key, for help screens and descriptions. */
+  get keyHelp(): string {
+    return this.keymap
+      .map((binding) => `${this.keyLabel(binding)} ${binding.description}.`)
+      .join(' ');
+  }
+
+  /** Every pointer-only action with the keys that replace it. */
+  get keyboardAlternatives(): readonly {
+    pointerAction: string;
+    keys: readonly string[];
+    label: string;
+  }[] {
+    return this.keymap.map((binding) => ({
+      pointerAction: binding.pointerAction,
+      keys: binding.keys.map(keyName),
+      label: `${this.keyLabel(binding)} ${binding.description}`,
+    }));
+  }
+
+  /** Name, value, position and state of the chip, as exposed to assistive technology. */
+  get itemState(): {
+    name: string;
+    value: string;
+    position: number | undefined;
+    size: number | undefined;
+    role: string;
+    selected: boolean;
+    disabled: boolean;
+    readonly: boolean;
+  } {
+    const number = (name: string): number | undefined => {
+      const value = Number(this.getAttribute(name));
+      return Number.isInteger(value) && value > 0 ? value : undefined;
+    };
+    return {
+      name: this.accessibleName,
+      value: this.resolvedValue,
+      position: number('aria-posinset'),
+      size: number('aria-setsize'),
+      role: this.variant === 'choice' ? 'radio' : this.safeHref ? 'link' : this.interactive ? 'button' : 'text',
+      selected: this.selected,
+      disabled: this.isDisabled,
+      readonly: this.isReadonly,
+    };
+  }
+
+  private textOfIds(ids: string | null | undefined): string {
+    if (!ids) return '';
+    const root = this.getRootNode() as Partial<Document>;
+    if (typeof root.getElementById !== 'function') return '';
+    return ids
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  /** True when animations are off: `motion="reduce"`, or `auto` with the system preference. */
+  get isMotionReduced(): boolean {
+    if (this.motion === 'reduce') return true;
+    if (this.motion === 'full') return false;
+    const win = this.ownerDocument.defaultView;
+    return (
+      typeof win?.matchMedia === 'function' &&
+      win.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  private get position(): string {
+    const { position, size } = this.itemState;
+    return position && size ? `${position} of ${size}` : '';
+  }
+
+  /**
+   * Queues a message for the shared polite live region. Messages sent within
+   * 150 ms are grouped into one. Does nothing when `announce-level` is `off`.
+   */
+  announce(message: string): void {
+    const text = message.trim().replace(/\.$/, '');
+    if (!text || this.announceLevel === 'off') return;
+    this.announceQueue.push(text);
+    if (this.announceTimer !== undefined) clearTimeout(this.announceTimer);
+    this.announceTimer = setTimeout(
+      () => this.flushAnnouncements(),
+      ANNOUNCE_GROUP_MS,
+    );
+  }
+
+  private flushAnnouncements(): void {
+    if (this.announceTimer !== undefined) clearTimeout(this.announceTimer);
+    this.announceTimer = undefined;
+    const message = [...new Set(this.announceQueue)].join('. ');
+    this.announceQueue = [];
+    if (!message) return;
+    if (this.isConnected) {
+      this.live ??= new LiveRegionController(this, { debounce: 0 });
+      this.live.announce(message);
+    } else {
+      // A removed chip still has to be heard: use a one-shot region owner.
+      const ghost = new LiveRegionController(
+        {
+          ownerDocument: this.ownerDocument,
+          isConnected: true,
+          addController: () => undefined,
+        } as unknown as ConstructorParameters<typeof LiveRegionController>[0],
+        { debounce: 0 },
+      );
+      ghost.announce(message);
+      setTimeout(() => ghost.hostDisconnected(), 1000);
+    }
+    this.emit('announce', { message });
+  }
+
+  /** Announcement text for the current verbosity: `brief` is the message, `verbose` adds position and purpose. */
+  private verbose(message: string): string {
+    if (this.announceLevel !== 'verbose') return message;
+    return [message, this.position, this.accessibleDescription]
+      .filter(Boolean)
+      .join('. ');
+  }
+
+  private snapshot(): Record<string, string | number | boolean | undefined> {
+    return {
+      label: this.label,
+      selected: this.selected,
+      count: this.count,
+      status: this.status,
+      invalid: this.isInvalid,
+      disabled: this.isDisabled,
+      readonly: this.isReadonly,
+    };
+  }
+
+  /**
+   * Words for what changed since the last call (or since the chip first
+   * rendered), for users who cannot see the change. Also stored in
+   * `changeSummary` and announced politely unless `announce-level` is `off`
+   * or `options.announce` is false.
+   */
+  describeChanges(options: { announce?: boolean } = {}): string {
+    const now = this.snapshot();
+    const before = this.baseline ?? now;
+    const changes: string[] = [];
+    if (before.label !== now.label)
+      changes.push(`label changed from "${String(before.label)}" to "${String(now.label)}"`);
+    if (before.selected !== now.selected)
+      changes.push(now.selected ? 'now selected' : 'no longer selected');
+    if (before.count !== now.count) {
+      if (typeof before.count === 'number' && typeof now.count === 'number') {
+        const delta = now.count - before.count;
+        changes.push(
+          `count ${delta > 0 ? 'rose' : 'fell'} by ${Math.abs(delta)}, from ${before.count} to ${now.count}`,
+        );
+      } else {
+        changes.push(now.count === undefined ? 'count removed' : `count is now ${now.count}`);
+      }
+    }
+    if (before.status !== now.status)
+      changes.push(`status changed to ${String(now.status ?? 'none')}`);
+    if (before.invalid !== now.invalid)
+      changes.push(now.invalid ? 'now invalid' : 'no longer invalid');
+    if (before.disabled !== now.disabled)
+      changes.push(now.disabled ? 'now disabled' : 'enabled again');
+    if (before.readonly !== now.readonly)
+      changes.push(now.readonly ? 'now read-only' : 'editable again');
+    const listed = changes.slice(0, MAX_LISTED_CHANGES);
+    const more = changes.length - listed.length;
+    const summary = changes.length
+      ? `${this.accessibleName || 'Chip'}: ${listed.join('; ')}${more > 0 ? `; and ${more} more` : ''}.`
+      : 'No changes.';
+    this.baseline = now;
+    this.changeSummary = summary;
+    if (options.announce !== false) this.announce(summary);
+    return summary;
+  }
+
+  private syncTooltip(): void {
+    this.tooltipOpen =
+      Boolean(this.tooltip) &&
+      !this.tooltipDismissed &&
+      ((this.hovered && this.showOnHover) || (this.focused && this.showOnFocus));
+  }
+
+  private focused = false;
+
+  private readonly handlePointerEnter = (): void => {
+    this.hovered = true;
+    this.syncTooltip();
+  };
+
+  private readonly handlePointerLeave = (): void => {
+    this.hovered = false;
+    if (!this.focused) this.tooltipDismissed = false;
+    this.syncTooltip();
+  };
+
+  private readonly handleFocusIn = (): void => {
+    this.focused = true;
+    this.syncTooltip();
+  };
+
+  private readonly handleFocusOut = (): void => {
+    this.focused = false;
+    if (!this.hovered) this.tooltipDismissed = false;
+    this.syncTooltip();
+  };
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('variant'))
@@ -504,14 +1411,39 @@ export class WarChip extends WarElement {
     if (changed.has('size')) this.size = enumOr(this.size, CHIP_SIZES, 'md');
     if (changed.has('shape'))
       this.shape = enumOr(this.shape, CHIP_SHAPES, 'rounded');
+    if (changed.has('theme')) {
+      if (this.theme !== undefined)
+        this.theme = enumOr(this.theme, CHIP_THEMES, undefined);
+      this.syncScope(
+        'data-war-theme',
+        this.theme === 'auto' ? undefined : this.theme,
+      );
+    }
+    if (changed.has('density')) {
+      if (this.density !== undefined)
+        this.density = enumOr(this.density, CHIP_DENSITIES, undefined);
+      this.syncScope('data-war-density', this.density);
+    }
     if (changed.has('tone') && this.tone !== undefined)
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && this.appearance !== undefined)
       this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
     if (changed.has('status') && this.status !== undefined)
       this.status = enumOr(this.status, STATUS_NAMES, undefined);
+    if (changed.has('bidi'))
+      this.bidi = enumOr(this.bidi, CHIP_BIDI, 'isolate');
+    if (changed.has('messages')) {
+      const valid: Record<string, Message> = {};
+      const source = this.messages;
+      if (typeof source === 'object' && source !== null) {
+        for (const [key, message] of Object.entries(source)) {
+          if (validateMessage(message).length === 0) valid[key] = message;
+        }
+      }
+      this.catalog = valid;
+    }
     if (changed.has('count') && this.count !== undefined) {
-      const count = Number(this.count);
+      const count = Number(normalizeDigits(String(this.count).trim()));
       this.count =
         Number.isFinite(count) && Number.isInteger(count) && count >= 0
           ? count
@@ -522,17 +1454,85 @@ export class WarChip extends WarElement {
       this.countMax = Number.isFinite(max) && max >= 0 ? Math.floor(max) : 99;
     }
     if (changed.has('avatar')) this.avatarFailed = false;
+    if (changed.has('announceLevel'))
+      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'off');
+    if (changed.has('textAlternative'))
+      this.textAlternative = enumOr(
+        this.textAlternative,
+        TEXT_ALTERNATIVES,
+        'hidden',
+      );
+    if (changed.has('motion'))
+      this.motion = enumOr(this.motion, MOTIONS, 'auto');
+    if (
+      changed.has('tooltip') ||
+      changed.has('showOnFocus') ||
+      changed.has('showOnHover')
+    )
+      this.syncTooltip();
+    if (!this.hasUpdated) this.hasMenuContent = this.hasSlottedMenu();
+    if (changed.has('value')) {
+      const raw: unknown = this.value;
+      if (typeof raw === 'number' || typeof raw === 'bigint')
+        this.value = Number.isFinite(Number(raw)) ? String(raw) : '';
+      else if (raw !== null && typeof raw === 'object') {
+        this.data ??= raw;
+        this.value = '';
+      } else if (typeof raw !== 'string') this.value = '';
+    }
+    if (changed.has('menu') && !this.menu) this.setMenuOpen(false);
   }
+
+  private hasSlottedMenu(): boolean {
+    return [...this.children].some((child) => child.slot === 'menu');
+  }
+
+  override disconnectedCallback(): void {
+    this.ownerDocument.removeEventListener('click', this.handleOutsideClick);
+    this.menuOpen = false;
+    super.disconnectedCallback();
+  }
+
+  protected override firstUpdated(): void {
+    this.baseline = this.snapshot();
+    this.wasInvalid = this.isInvalid;
+  }
+
+  private wasInvalid: boolean | undefined;
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-invalid', this.isInvalid);
+    const invalid = this.isInvalid;
+    if (this.wasInvalid !== undefined && invalid && !this.wasInvalid)
+      this.announce(this.verbose(`${this.accessibleName} is invalid`));
+    this.wasInvalid = invalid;
+    if ((changed as PropertyValues).has('menuOpen')) {
+      this.ownerDocument.removeEventListener('click', this.handleOutsideClick);
+      if (this.menuOpen)
+        this.ownerDocument.addEventListener('click', this.handleOutsideClick);
+    }
+    if (
+      changed.has('menu') &&
+      this.menu &&
+      !this.hasMenuContent &&
+      !this.hasSlottedMenu()
+    ) {
+      devWarn(
+        'war-chip',
+        'the menu attribute needs content in the menu slot; no actions button is shown.',
+        WarChip.development || isDevMode(),
+      );
+    }
+    this.syncStates();
+    this.syncLocale();
     if (
       (changed.has('label') ||
         changed.has('clickable') ||
-        changed.has('variant')) &&
-      this.interactive &&
-      !this.label.trim() &&
-      !this.textContent?.trim()
+        changed.has('variant') ||
+        changed.has('ariaLabelText') ||
+        changed.has('ariaLabelledbyIds')) &&
+      (this.interactive || this.variant === 'input') &&
+      !this.accessibleName
     ) {
       devWarn(
         'war-chip',
@@ -540,6 +1540,29 @@ export class WarChip extends WarElement {
         WarChip.development || isDevMode(),
       );
     }
+  }
+
+  /** Loads the catalog of the locale in use and reports locale or direction changes once. */
+  private syncLocale(): void {
+    const locale = this.effectiveLocale;
+    const direction = this.resolvedDirection;
+    if (locale !== this.loadedFor) {
+      this.loadedFor = locale;
+      void chipMessages.load(locale).then(
+        () => {
+          if (this.isConnected && this.loadedFor === locale)
+            this.requestUpdate();
+        },
+        () => {
+          /* the English catalog stays available */
+        },
+      );
+    }
+    const key = `${locale}|${direction}`;
+    const previous = this.announced;
+    this.announced = key;
+    if (previous !== undefined && previous !== key)
+      this.emit<WarChipLocaleChange>('localechange', { locale, direction });
   }
 
   private get interactive(): boolean {
@@ -568,6 +1591,7 @@ export class WarChip extends WarElement {
   }
 
   private readonly handleClick = (event: MouseEvent): void => {
+    if (this.fromMenu(event)) return;
     if (this.isDisabled) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -583,44 +1607,266 @@ export class WarChip extends WarElement {
     if (
       !this.emit(
         'click',
-        { variant: this.variant, value },
+        { variant: this.variant, value, data: this.data },
         { cancelable: true },
       )
     ) {
       event.preventDefault();
       return;
     }
+    this.interact('click');
     if (this.isSelectable) {
       const next = !this.selected;
       if (!next && this.required && this.variant === 'choice') return;
-      if (!this.emit('change', { selected: next, value }, { cancelable: true }))
+      if (
+        !this.emit(
+          'change',
+          { selected: next, value, data: this.data },
+          { cancelable: true },
+        )
+      )
         return;
       this.selected = next;
+      this.interact(next ? 'select' : 'deselect');
       if (next && this.variant === 'choice') this.deselectPeers();
+      this.announce(
+        this.verbose(`${this.accessibleName} ${next ? 'selected' : 'not selected'}`),
+      );
     }
-    if (this.variant === 'suggestion') this.emit('suggest', { value });
+    if (this.variant === 'suggestion')
+      this.emit('suggest', { value, data: this.data });
   };
+
+  /** Reports a content-free interaction to the host; a throwing host listener never breaks the chip. */
+  private interact(action: string): void {
+    try {
+      this.emit('interaction', {
+        component: 'war-chip',
+        action,
+        variant: this.variant,
+      });
+    } catch {
+      /* host listener failed; the chip keeps working */
+    }
+  }
 
   private readonly handleRemove = (event: MouseEvent): void => {
     event.stopPropagation();
     this.requestRemove();
   };
 
+  /** The chip that should take focus when this one is removed: next, else previous. */
+  private neighbourChip(): WarChip | undefined {
+    const siblings = [...(this.parentElement?.children ?? [])].filter(
+      (node): node is WarChip =>
+        node instanceof WarChip &&
+        !node.hasAttribute('data-war-overflow') &&
+        node.firstFocusable() !== null,
+    );
+    const index = siblings.indexOf(this);
+    return siblings[index + 1] ?? siblings[index - 1];
+  }
+
   private requestRemove(): void {
     if (this.isDisabled || this.isReadonly) return;
-    this.emit(
+    const doc = this.ownerDocument;
+    const hadFocus = doc.activeElement === this;
+    const neighbour = hadFocus ? this.neighbourChip() : undefined;
+    const name = this.accessibleName;
+    const proceeded = this.emit(
       'remove',
-      { value: this.resolvedValue, label: this.label },
+      { value: this.resolvedValue, label: this.label, data: this.data },
       { cancelable: true },
+    );
+    if (!proceeded) return;
+    this.interact('remove');
+    this.announce(this.verbose(`${name} removed`));
+    if (!hadFocus || !neighbour) return;
+    // Never leave focus on a removed element: hand it to a neighbour once the
+    // consumer has removed the chip (synchronously or on the next task).
+    const restore = (): void => {
+      const active = doc.activeElement;
+      if (!this.isConnected && (!active || active === doc.body))
+        neighbour.focus();
+    };
+    queueMicrotask(restore);
+    setTimeout(restore, 0);
+  }
+
+  private readonly handlePin = (event: MouseEvent): void => {
+    event.stopPropagation();
+    if (this.isDisabled || this.isReadonly) return;
+    const next = !this.pinned;
+    const proceed = this.emit(
+      'pin',
+      {
+        value: this.resolvedValue,
+        label: this.label,
+        data: this.data,
+        pinned: next,
+      },
+      { cancelable: true },
+    );
+    if (!proceed) return;
+    this.pinned = next;
+    this.interact(next ? 'pin' : 'unpin');
+  };
+
+  private get menuButton(): HTMLElement | null {
+    return this.shadowRoot?.querySelector<HTMLElement>('[part="menu-button"]') ?? null;
+  }
+
+  private get menuItems(): HTMLElement[] {
+    return [...this.children].filter(
+      (item): item is HTMLElement =>
+        item instanceof HTMLElement &&
+        item.slot === 'menu' &&
+        !item.hasAttribute('disabled') &&
+        item.getAttribute('aria-disabled') !== 'true',
     );
   }
 
-  private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (
-      this.variant === 'input' &&
-      (event.key === 'Backspace' || event.key === 'Delete')
-    ) {
+  private setMenuOpen(open: boolean, focus: 'first' | 'last' | false = false): void {
+    if (this.menuOpen === open) return;
+    this.menuOpen = open;
+    this.emit('menu-toggle', { open });
+    if (open) {
+      this.interact('menu-open');
+      void this.updateComplete.then(() => {
+        this.positionMenu();
+        const items = this.menuItems;
+        if (focus !== false)
+          (focus === 'last' ? items.at(-1) : items[0])?.focus();
+      });
+    }
+  }
+
+  /** Flips the popup above the chip, or aligns it to the other edge, when it would leave the viewport. */
+  private positionMenu(): void {
+    const menu = this.shadowRoot?.querySelector<HTMLElement>('[part="menu"]');
+    const base = this.shadowRoot?.querySelector<HTMLElement>('[part="base"]');
+    const view = this.ownerDocument.defaultView;
+    if (!menu || !base || !view) return;
+    const popup = menu.getBoundingClientRect();
+    const anchor = base.getBoundingClientRect();
+    const below = view.innerHeight - anchor.bottom;
+    const flipUp = popup.height > below && anchor.top > below;
+    const overflowEnd =
+      this.direction === 'rtl'
+        ? popup.left < 0
+        : popup.right > view.innerWidth;
+    if (flipUp) menu.setAttribute('data-placement', 'top');
+    else menu.removeAttribute('data-placement');
+    if (overflowEnd) menu.setAttribute('data-align', 'end');
+    else menu.removeAttribute('data-align');
+  }
+
+  private readonly handleOutsideClick = (event: Event): void => {
+    if (!event.composedPath().includes(this)) this.setMenuOpen(false);
+  };
+
+  private readonly handleMenuButtonClick = (): void => {
+    if (this.isDisabled || this.isReadonly) return;
+    this.setMenuOpen(!this.menuOpen, 'first');
+  };
+
+  private readonly handleMenuButtonKeydown = (event: KeyboardEvent): void => {
+    if (this.isDisabled || this.isReadonly) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
+      this.setMenuOpen(true, event.key === 'ArrowUp' ? 'last' : 'first');
+    }
+  };
+
+  /** Listens on the host: slotted items are light DOM children, so the events reach it in every engine. */
+  private readonly handleMenuKeydown = (event: KeyboardEvent): void => {
+    const items = this.menuItems;
+    const path = event.composedPath();
+    const current = items.findIndex((item) => path.includes(item));
+    if (!this.menuOpen || current < 0) return;
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      this.setMenuOpen(false);
+      if (event.key === 'Escape') this.menuButton?.focus();
+      return;
+    }
+    let next: number;
+    if (event.key === 'ArrowDown') next = (current + 1) % items.length;
+    else if (event.key === 'ArrowUp')
+      next = (current <= 0 ? items.length : current) - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = items.length - 1;
+    else return;
+    event.preventDefault();
+    items[next]?.focus();
+  };
+
+  /** True for events that come from the actions button or its popup. */
+  private fromMenu(event: Event): boolean {
+    return event
+      .composedPath()
+      .some(
+        (node) =>
+          node instanceof HTMLElement &&
+          (node.getAttribute('part') === 'menu' ||
+            node.getAttribute('part') === 'menu-button'),
+      );
+  }
+
+  private readonly handleMenuClick = (event: MouseEvent): void => {
+    const item = this.menuItems.find((candidate) =>
+      event.composedPath().includes(candidate),
+    );
+    if (!item) return;
+    const action =
+      item.dataset.action ??
+      item.getAttribute('value') ??
+      (item.textContent?.trim() || '');
+    this.emit('menu-select', {
+      action,
+      value: this.resolvedValue,
+      data: this.data,
+    });
+    this.interact('menu-select');
+    this.setMenuOpen(false);
+    this.menuButton?.focus();
+  };
+
+  private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if (this.fromMenu(event)) return;
+    // Browser and OS shortcuts, IME composition and handled events are left alone.
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return;
+    const binding = this.keymap.find(
+      (item) => item.action !== 'focus' && item.keys.includes(event.key),
+    );
+    if (!binding) return;
+    const detail = {
+      key: event.key,
+      action: binding.action,
+      variant: this.variant,
+    };
+    if (binding.action === 'dismiss') {
+      if (!this.tooltipOpen) return;
+      this.tooltipDismissed = true;
+      this.syncTooltip();
+      event.stopPropagation();
+      this.emit('key', detail);
+    } else if (binding.action === 'activate') {
+      // The native button or link performs the action; only report it.
+      const target = event.target as HTMLElement | null;
+      if (!event.repeat && target?.getAttribute('part') === 'control')
+        this.emit('key', detail);
+    } else {
+      event.preventDefault();
+      if (event.repeat) return; // A held key removes one chip, not all.
+      this.emit('key', detail);
       this.requestRemove();
     }
   };
@@ -670,25 +1916,35 @@ export class WarChip extends WarElement {
 
   private renderContents() {
     const statusName = this.status;
-    const text = this.label || statusName || '';
+    const statusText = statusName
+      ? this.t(`status${statusName[0]?.toUpperCase()}${statusName.slice(1)}`)
+      : undefined;
+    const text = this.label || statusText || '';
     const showStatusText =
-      statusName !== undefined && this.label.toLowerCase() !== statusName;
+      statusName !== undefined &&
+      ![statusName, statusText?.toLowerCase()].includes(
+        this.label.toLowerCase(),
+      );
     const count = this.count;
     const shown =
       count === undefined
         ? undefined
         : count > this.countMax
-          ? `${this.countMax}+`
-          : String(count);
+          ? `${this.formatCountText(this.countMax)}+`
+          : this.formatCountText(count);
     return html`
       ${this.renderLeading()}
       <span part="content">
-        <span part="label" title=${ifDefined(text || undefined)}
+        <span
+          part="label"
+          title=${ifDefined(this.tooltip ? undefined : text || undefined)}
+          dir=${ifDefined(this.bidi === 'none' ? undefined : 'auto')}
+          data-bidi=${this.bidi}
           >${
             showStatusText && this.label
-              ? html`<span class="sr-only">${statusName}: </span>`
+              ? html`<span class="sr-only">${statusText}: </span>`
               : nothing
-          }${text}<slot></slot
+          }<slot name="label">${text}</slot><slot></slot
         ></span>
         <span part="secondary"><slot name="secondary"></slot></span>
       </span>
@@ -699,10 +1955,8 @@ export class WarChip extends WarElement {
           : nothing
       }
       ${
-        shown !== undefined
-          ? html`<span
-              part="count"
-              title=${ifDefined(shown !== String(count) ? String(count) : undefined)}
+        shown !== undefined && count !== undefined
+          ? html`<span part="count" title=${this.t('items', { count })}
               >${shown}</span
             >`
           : nothing
@@ -714,11 +1968,30 @@ export class WarChip extends WarElement {
     const href = this.safeHref;
     const contents = this.renderContents();
     const invalid = this.isInvalid;
+    const explicitName =
+      this.textOfIds(this.ariaLabelledbyIds) ||
+      this.ariaLabelText?.trim() ||
+      undefined;
+    const descId = `war-chip-${this.uid}-description`;
+    const tipId = `war-chip-${this.uid}-tooltip`;
+    const altId = `war-chip-${this.uid}-text`;
+    const description = this.accessibleDescription;
+    const showText = this.textAlternative !== 'hidden';
+    const describedBy =
+      [
+        showText ? altId : '',
+        description ? descId : '',
+        this.tooltip ? tipId : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined;
     let control;
     if (href !== undefined) {
       const external = this.isExternal;
       control = html`<a
         part="control"
+        aria-label=${ifDefined(explicitName)}
+        aria-describedby=${ifDefined(describedBy)}
         href=${ifDefined(this.isDisabled ? undefined : href)}
         target=${ifDefined(this.target)}
         rel=${ifDefined(
@@ -726,12 +1999,14 @@ export class WarChip extends WarElement {
             (this.target === '_blank' ? 'noopener noreferrer' : undefined),
         )}
         role=${ifDefined(this.isDisabled ? 'link' : undefined)}
-        tabindex=${ifDefined(this.isDisabled ? -1 : undefined)}
+        tabindex=${ifDefined(this.isDisabled || !this.rovingTabStop ? -1 : undefined)}
         aria-disabled=${ifDefined(this.isDisabled ? 'true' : undefined)}
         data-external=${ifDefined(external ? '' : undefined)}
         >${contents}${
           external
-            ? html`<span class="sr-only"> (${this.externalLabel})</span>`
+            ? html`<span class="sr-only">
+                (${this.externalLabel ?? this.t('externalLink')})</span
+              >`
             : nothing
         }</a
       >`;
@@ -741,6 +2016,9 @@ export class WarChip extends WarElement {
         part="control"
         type="button"
         role=${ifDefined(choice ? 'radio' : undefined)}
+        aria-label=${ifDefined(explicitName)}
+        aria-describedby=${ifDefined(describedBy)}
+        tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
         ?disabled=${this.isDisabled}
         aria-pressed=${ifDefined(this.isSelectable && !choice ? String(this.selected) : undefined)}
         aria-checked=${ifDefined(choice ? String(this.selected) : undefined)}
@@ -749,14 +2027,25 @@ export class WarChip extends WarElement {
         ${contents}
       </button>`;
     } else {
+      const labelled = Boolean(explicitName || describedBy);
       control = html`<span
         part="control"
+        role=${ifDefined(labelled ? 'group' : undefined)}
+        tabindex=${ifDefined(this.tooltip && !this.isDisabled ? 0 : undefined)}
+        aria-label=${ifDefined(explicitName)}
+        aria-describedby=${ifDefined(describedBy)}
         aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
         >${contents}</span
       >`;
     }
     return html`<span
       part="base"
+      @mouseenter=${this.handlePointerEnter}
+      @mouseleave=${this.handlePointerLeave}
+      @focusin=${this.handleFocusIn}
+      @focusout=${this.handleFocusOut}
+      dir=${this.resolvedDirection}
+      lang=${ifDefined(this.ownLocale)}
       title=${ifDefined(
         this.reason && (this.isDisabled || this.isReadonly)
           ? this.reason
@@ -774,14 +2063,86 @@ export class WarChip extends WarElement {
               part="remove"
               type="button"
               ?disabled=${this.isDisabled}
-              aria-label=${`${this.removeLabel} ${this.label}`.trim()}
+              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
+              aria-label=${`${this.removeLabel ?? this.t('remove')} ${this.label}`.trim()}
               @click=${this.handleRemove}
             >
               <span aria-hidden="true">✕</span>
             </button>`
           : nothing
       }
-    </span>`;
+      ${
+        this.pinnable && !this.isReadonly
+          ? html`<button
+              part="pin"
+              type="button"
+              ?disabled=${this.isDisabled}
+              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
+              aria-pressed=${String(this.pinned)}
+              aria-label=${`${this.pinned ? this.unpinLabel : this.pinLabel} ${this.label}`.trim()}
+              @click=${this.handlePin}
+            >
+              <span aria-hidden="true">${this.pinned ? '★' : '☆'}</span>
+            </button>`
+          : nothing
+      }
+      ${
+        this.menu && this.hasMenuContent && !this.isReadonly
+          ? html`<button
+              part="menu-button"
+              type="button"
+              ?disabled=${this.isDisabled}
+              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
+              aria-haspopup="menu"
+              aria-expanded=${this.menuOpen ? 'true' : 'false'}
+              aria-label=${`${this.menuLabel} ${this.label}`.trim()}
+              @click=${this.handleMenuButtonClick}
+              @keydown=${this.handleMenuButtonKeydown}
+            >
+              <span aria-hidden="true">⋯</span>
+            </button>`
+          : nothing
+      }
+      <div
+        part="menu"
+        role="menu"
+        aria-label=${`${this.menuLabel} ${this.label}`.trim()}
+        ?hidden=${!(this.menu && this.menuOpen)}
+      >
+        <slot
+          name="menu"
+          @slotchange=${() => {
+            this.hasMenuContent = this.hasSlottedMenu();
+          }}
+        ></slot>
+      </div>
+      ${
+        this.tooltip
+          ? html`<span
+              part="tooltip"
+              id=${tipId}
+              role="tooltip"
+              ?hidden=${!this.tooltipOpen}
+              >${this.tooltip}</span
+            >`
+          : nothing
+      }
+    </span>
+    ${
+      description
+        ? html`<span class="sr-only" id=${descId}>${description}</span>`
+        : nothing
+    }
+    ${
+      showText
+        ? html`<span
+            part="text-alternative"
+            id=${altId}
+            class=${this.textAlternative === 'assistive' ? 'sr-only' : ''}
+            >${this.describe()}</span
+          >`
+        : nothing
+    }`;
   }
 }
 

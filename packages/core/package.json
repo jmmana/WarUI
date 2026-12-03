@@ -22,9 +22,13 @@
   },
   "homepage": "https://github.com/jmmana/warui/tree/main/packages/core",
   "scripts": {
+    "prelint": "node ../../tools/gen-barrels.mjs",
     "lint": "eslint src",
+    "pretypecheck": "node ../../tools/gen-barrels.mjs",
     "typecheck": "tsc --project tsconfig.test.json --noEmit",
+    "pretest": "node ../../tools/gen-barrels.mjs",
     "test": "vitest run --config ../../vitest.config.ts --project core",
+    "prebuild": "node ../../tools/gen-barrels.mjs",
     "build": "tsc -b"
   }
 }
