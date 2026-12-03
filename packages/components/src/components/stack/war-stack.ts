@@ -6,15 +6,23 @@ import { enumOr } from '../../base/variants.js';
 import {
   EQUALIZE_MODES,
   OVERFLOWS,
+  alignCss,
   gapCss,
+  isEmptyItem,
+  normalizeAlign,
+  normalizeAlignContent,
+  normalizeJustify,
   normalizeAxis,
   normalizeGap,
   normalizeLength,
   normalizeRatio,
   parseResponsive,
   pickResponsive,
+  type WarStackAlign,
+  type WarStackAlignContent,
   type WarStackAxis,
   type WarStackEqualize,
+  type WarStackJustify,
   type WarStackOverflow,
 } from './stack-geometry.js';
 
@@ -45,6 +53,13 @@ const flag = {
  * source order meaningful and avoid reversing interactive content, because
  * focus then moves against the visual order (WCAG 2.4.3, 1.3.2).
  *
+ * A child can override the cross-axis alignment with the attribute
+ * `data-war-align-self="start|center|end|stretch|baseline"`. Placeholder
+ * children that render nothing (no content, no size) are hidden with the
+ * attribute `data-war-empty`, so they add neither a gap nor a focus stop;
+ * add `data-war-keep` to an empty child that must stay. `justify` and `align`
+ * use flex-start/flex-end, so they mirror in `dir="rtl"` and on reversed axes.
+ *
  * Width and height constraints use logical properties (`inline-size`,
  * `block-size`), so rows follow the writing direction and mirror in RTL.
  * @tag war-stack
@@ -67,6 +82,11 @@ const flag = {
  * @attr {boolean} grow - Fills the remaining space of a flex parent (default false).
  * @attr {string} overflow - `visible | hidden | clip | auto | scroll` (default `visible`).
  * @attr {string} aspect-ratio - Box ratio such as `16/9`; `none` or empty clears it.
+ * @attr {string} align - Cross-axis alignment `stretch | start | center | end | baseline` (default `stretch`).
+ * @attr {string} justify - Main-axis distribution `start | center | end | between | around | evenly` (default `start`).
+ * @attr {boolean} center - Centers the items on both axes; overrides `align` and `justify` while on (default false).
+ * @attr {string} align-content - Distribution of wrapped lines `stretch | start | center | end | between | around` (default `stretch`); no effect on a single line.
+ * @attr {string} responsive-align - `align` per breakpoint, `base:stretch md:center` or JSON.
  * @attr {boolean} divider - Draws a line between neighbouring items (basic; refined by the divider area).
  * @fires {CustomEvent<{ count: number; previousCount: number }>} war-items-change - The number of visible items changed after children were added, removed or reordered.
  * @slot - The stacked items.
@@ -93,6 +113,11 @@ export class WarStack extends WarElement {
     grow: { converter: flag, reflect: true },
     overflow: { reflect: true },
     aspectRatio: { attribute: 'aspect-ratio' },
+    align: { reflect: true },
+    justify: { reflect: true },
+    center: { converter: flag, reflect: true },
+    alignContent: { attribute: 'align-content', reflect: true },
+    responsiveAlign: { attribute: 'responsive-align' },
     divider: { converter: flag, reflect: true },
     windowWidth: { state: true },
     itemCount: { state: true },
@@ -129,6 +154,24 @@ export class WarStack extends WarElement {
       }
       :host([grow]) .base {
         min-block-size: 0;
+      }
+      ::slotted([data-war-empty]) {
+        display: none;
+      }
+      ::slotted([data-war-align-self='start' i]) {
+        align-self: flex-start;
+      }
+      ::slotted([data-war-align-self='center' i]) {
+        align-self: center;
+      }
+      ::slotted([data-war-align-self='end' i]) {
+        align-self: flex-end;
+      }
+      ::slotted([data-war-align-self='stretch' i]) {
+        align-self: stretch;
+      }
+      ::slotted([data-war-align-self='baseline' i]) {
+        align-self: baseline;
       }
       .equal-main ::slotted(*) {
         flex: 1 1 0%;
@@ -185,6 +228,14 @@ export class WarStack extends WarElement {
   declare grow: boolean;
   declare overflow: string;
   declare aspectRatio: string | null;
+  declare align: string;
+  declare justify: string;
+  declare center: boolean;
+  declare alignContent: string;
+  declare responsiveAlign:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
   declare divider: boolean;
   declare private windowWidth: number;
   declare private itemCount: number;
@@ -210,6 +261,11 @@ export class WarStack extends WarElement {
     this.grow = false;
     this.overflow = 'visible';
     this.aspectRatio = null;
+    this.align = 'stretch';
+    this.justify = 'start';
+    this.center = false;
+    this.alignContent = 'stretch';
+    this.responsiveAlign = null;
     this.divider = false;
     this.windowWidth = 0;
     this.itemCount = 0;
@@ -225,16 +281,26 @@ export class WarStack extends WarElement {
     };
     view.addEventListener('resize', onResize);
     this.disposables.add(() => view.removeEventListener('resize', onResize));
-    this.itemCount = this.getItemCount();
+    this.refreshItems(false);
+    const observer = new MutationObserver(() =>
+      queueMicrotask(() => this.refreshItems()),
+    );
+    observer.observe(this, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    this.disposables.add(() => observer.disconnect());
   }
 
-  /** Number of items in the stack; children with `hidden` or `display: none` take no space and are not counted. */
+  /** Number of items in the stack; children with `hidden`, `display: none` or no content take no space and are not counted. */
   getItemCount(): number {
     let count = 0;
     for (const child of Array.from(this.children)) {
       if (child.hasAttribute('slot')) continue;
       const style = (child as HTMLElement).style;
       if (child.hasAttribute('hidden') || style?.display === 'none') continue;
+      if (child.hasAttribute('data-war-empty')) continue;
       count++;
     }
     return count;
@@ -277,6 +343,31 @@ export class WarStack extends WarElement {
     };
   }
 
+  /** Resolved cross-axis alignment: `center` wins, then `responsiveAlign`, then `align`, then `stretch`. */
+  getAlign(): WarStackAlign {
+    if (this.center === true) return 'center';
+    return (
+      pickResponsive(
+        parseResponsive(this.responsiveAlign),
+        this.effectiveWidth(),
+        normalizeAlign,
+      ) ??
+      normalizeAlign(this.align) ??
+      'stretch'
+    );
+  }
+
+  /** Resolved main-axis justification: `center` wins, then `justify`, then `start`. */
+  getJustify(): WarStackJustify {
+    if (this.center === true) return 'center';
+    return normalizeJustify(this.justify) ?? 'start';
+  }
+
+  /** Resolved distribution of wrapped lines. */
+  getAlignContent(): WarStackAlignContent {
+    return normalizeAlignContent(this.alignContent) ?? 'stretch';
+  }
+
   private effectiveWidth(): number {
     const forced = Number(this.viewportWidth);
     return this.viewportWidth !== null &&
@@ -286,11 +377,18 @@ export class WarStack extends WarElement {
       : this.windowWidth;
   }
 
-  private onSlotChange(): void {
+  /** Marks placeholder children that render nothing and emits `war-items-change` when the count changed. */
+  private refreshItems(notify = true): void {
+    for (const child of Array.from(this.children)) {
+      if (child.hasAttribute('slot')) continue;
+      const empty = isEmptyItem(child);
+      if (empty !== child.hasAttribute('data-war-empty'))
+        child.toggleAttribute('data-war-empty', empty);
+    }
     const previousCount = this.itemCount;
     const count = this.getItemCount();
     this.itemCount = count;
-    if (count !== previousCount)
+    if (notify && count !== previousCount)
       this.emit<WarStackItemsChangeDetail>('items-change', {
         count,
         previousCount,
@@ -332,6 +430,9 @@ export class WarStack extends WarElement {
           ? 'wrap-reverse'
           : 'wrap'
         : 'nowrap',
+      'align-items': alignCss(this.getAlign()),
+      'justify-content': alignCss(this.getJustify()),
+      'align-content': alignCss(this.getAlignContent()),
       'row-gap': gapCss(gaps.row),
       'column-gap': gapCss(gaps.column),
       overflow: enumOr(overflow, OVERFLOWS, 'visible'),
@@ -342,7 +443,7 @@ export class WarStack extends WarElement {
       'aspect-ratio': ratio ?? '',
     };
     return html`<div part="base" class=${classes} style=${styleMap(styles)}>
-      <slot @slotchange=${() => this.onSlotChange()}></slot>
+      <slot @slotchange=${() => this.refreshItems()}></slot>
     </div>`;
   }
 }

@@ -54,6 +54,7 @@ export const english = {
   statusError: 'error',
   statusInfo: 'info',
   statusInactive: 'inactive',
+  moved: 'Moved',
   switchOn: 'On',
   switchOff: 'Off',
   switchMixed: 'Mixed',
