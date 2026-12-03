@@ -8,7 +8,7 @@ test('finds an example from the sidebar search and opens its deep link', async (
 }) => {
   await page.goto('/components/');
   const nav = page.getByRole('navigation', { name: 'Components and examples' });
-  await nav.getByRole('searchbox').fill('no matches');
+  await nav.getByRole('searchbox').fill('zzz-no-such-example');
   await expect(nav.getByText('No matching examples.')).toBeVisible();
   await nav.getByRole('searchbox').fill('fixture');
   await nav.getByRole('link', { name: 'Form-associated fixture' }).click();
