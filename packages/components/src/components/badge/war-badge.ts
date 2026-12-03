@@ -105,6 +105,149 @@ interface ChangeSnapshot {
 
 const NUMERIC = /^-?\d+$/;
 
+const FORMATS = ['cap', 'compact', 'locale'] as const;
+const DEFAULT_MAX_CHARS = 12;
+const MAX_CHARS_LIMIT = 64;
+const POP_MS = 250;
+const ELLIPSIS = '…';
+const COMPACT_UNITS = ['', 'k', 'M', 'B', 'T'] as const;
+
+/** Built-in icon glyphs for the `icon` attribute; any other text is rendered as given. */
+export const WAR_BADGE_ICONS = {
+  check: '✓',
+  warning: '!',
+  error: '✕',
+  info: 'i',
+  star: '★',
+} as const;
+
+export type WarBadgeFormat = (typeof FORMATS)[number];
+export type WarBadgeIcon = keyof typeof WAR_BADGE_ICONS;
+export type WarBadgeTrend = 'up' | 'down' | 'flat';
+
+/** Minimal observable contract accepted by `value` (no library required). */
+export interface WarBadgeSubscribable {
+  subscribe(observer: {
+    next(value: unknown): void;
+    error?(error: unknown): void;
+  }): { unsubscribe(): void } | (() => void) | void;
+}
+
+/** What `value` may hold: a number, a promise, an async iterable or an observable. */
+export type WarBadgeValue = unknown;
+
+/**
+ * Parses a count. Numbers and numeric strings are truncated to integers and
+ * negatives clamp to 0. Anything else (null, undefined, NaN, text) is `undefined`.
+ */
+export function parseCount(value: unknown): number | undefined {
+  let n: number;
+  if (typeof value === 'number') n = value;
+  else if (typeof value === 'string' && /^\s*-?\d+(?:\.\d+)?\s*$/.test(value))
+    n = Number(value);
+  else return undefined;
+  if (Number.isNaN(n)) return undefined;
+  if (n === Number.POSITIVE_INFINITY) return Number.MAX_SAFE_INTEGER;
+  if (n === Number.NEGATIVE_INFINITY) return 0;
+  return clamp(Math.trunc(n), 0, Number.MAX_SAFE_INTEGER);
+}
+
+/** Splits text into user-perceived characters (wide glyphs and emoji stay whole). */
+function graphemes(text: string): string[] {
+  const Segmenter = (
+    Intl as unknown as {
+      Segmenter?: new (
+        locale?: string,
+        options?: { granularity: 'grapheme' },
+      ) => { segment(input: string): Iterable<{ segment: string }> };
+    }
+  ).Segmenter;
+  if (Segmenter) {
+    return Array.from(
+      new Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
+      (part) => part.segment,
+    );
+  }
+  return Array.from(text);
+}
+
+/** Shortens text to `maxChars` characters, ending in an ellipsis. */
+export function truncate(text: string, maxChars: number): string {
+  const limit = clamp(
+    Math.trunc(maxChars),
+    1,
+    MAX_CHARS_LIMIT,
+    DEFAULT_MAX_CHARS,
+  );
+  const parts = graphemes(text);
+  if (parts.length <= limit) return text;
+  return parts.slice(0, limit - 1).join('') + ELLIPSIS;
+}
+
+/** Formats a count as `99+` (`cap`), `1.2k` (`compact`, truncates) or by locale. */
+export function formatCount(
+  n: number,
+  options: { max?: number; format?: string; locale?: string } = {},
+): string {
+  const format = enumOr(options.format, FORMATS, 'cap');
+  if (format === 'compact') {
+    if (n < 1000) return String(n);
+    const tier = Math.min(
+      Math.floor(Math.log10(n) / 3),
+      COMPACT_UNITS.length - 1,
+    );
+    const scaled = Math.floor((n / 1000 ** tier) * 10) / 10;
+    return `${scaled}${COMPACT_UNITS[tier]}`;
+  }
+  if (format === 'locale') {
+    try {
+      return new Intl.NumberFormat(options.locale || undefined).format(n);
+    } catch {
+      return String(n);
+    }
+  }
+  const max = Math.trunc(
+    clamp(options.max, 1, Number.MAX_SAFE_INTEGER, DEFAULT_MAX),
+  );
+  return n > max ? `${max}+` : String(n);
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { then?: unknown }).then === 'function'
+  );
+}
+
+function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { [Symbol.asyncIterator]?: unknown })[
+      Symbol.asyncIterator
+    ] === 'function'
+  );
+}
+
+function isSubscribable(value: unknown): value is WarBadgeSubscribable {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { subscribe?: unknown }).subscribe === 'function'
+  );
+}
+
+function isAsyncSource(value: unknown): boolean {
+  return isThenable(value) || isAsyncIterable(value) || isSubscribable(value);
+}
+
+interface ContentInfo {
+  display: string;
+  full: string;
+  count: number | undefined;
+}
+
 /** Status vocabulary: the tone and the non-colour glyph of each status. */
 const STATUSES = {
   online: { tone: 'success', glyph: '●' },
@@ -134,11 +277,18 @@ export type WarBadgeChangeReason =
   | 'reset'
   | 'clear'
   | 'aggregate'
-  | 'restore';
+  | 'restore'
+  | 'display';
 export interface WarBadgeChangeDetail {
   value: number;
   previous: number;
   reason: WarBadgeChangeReason;
+  /** Set with reason `display`: the parsed count, or `undefined` for text or nothing. */
+  count?: number | undefined;
+  /** Set with reason `display`: what is rendered. */
+  display?: string;
+  /** Set with reason `display`: the untruncated, uncapped value. */
+  full?: string;
 }
 export interface WarBadgeClickDetail {
   /** `link` for a badge with `href`, otherwise `button`. */
@@ -470,6 +620,21 @@ function forcedRules(prefix: string): string {
  * @attr {number} value - Counter value, an integer from 0 to `max`. Shown as the text. Invalid values are ignored; larger values are clamped and shown as `max+`. Changes made by the host emit no event.
  * @attr {number} max - Upper bound of `value` (1 to 1000000000, default 99).
  * @attr {boolean} hide-zero - Hides the badge while `value` is 0.
+ * @attr {number|string} count - Display count; invalid, `null` and negative values show nothing / 0, larger than `max` shows `99+`. Ignored while `text` or `value` is set.
+ * @attr {boolean} dot - Shows only a dot; the accessible name is `label` or `New`.
+ * @attr {boolean} show-zero - Shows a zero `count` instead of nothing.
+ * @attr {string} format - `cap | compact | locale`; invalid values fall back to `cap`.
+ * @attr {string} locale - BCP 47 tag used by `format="locale"`; defaults to the page language.
+ * @attr {boolean} animate - Pops when the shown count changes; instant under reduced motion, rapid changes are coalesced.
+ * @attr {boolean} hide-when-empty - Hides the badge (keeping its space) when there is nothing to show; `"false"` turns it off.
+ * @attr {number} max-chars - Longest content in characters before an ellipsis (1 to 64, default 12); the title holds the full value.
+ * @attr {string} suffix - Unit appended to a count, such as `%`; supply a translated string.
+ * @attr {string} delta - Change marker: a number, or `auto` for the difference from the previous count.
+ * @attr {string} fallback - Shown when an async `value` fails; default an en dash.
+ * @prop {WarBadgeValue} value - Besides a number, accepts a promise, async iterable or observable of counts; shows `…` and `aria-busy` until the first value.
+ * @fires {CustomEvent<{error:unknown}>} war-error - The async `value` source failed; the detail is the error.
+ * @csspart suffix - Unit of the count.
+ * @csspart delta - Change marker.
  * @attr {WarBadgeClearOn} clear-on - Marks the count as read: `none | click | focus | visible`. `click` and `focus` react to the host (the parent element), `visible` to the badge entering the viewport. Invalid values fall back to `none`.
  * @attr {string} tooltip - Details shown in a tooltip (`role="tooltip"`, linked by `aria-describedby`, at most 500 characters). Makes the badge focusable. Shown on hover (after `tooltip-delay`) and on focus, dismissed with Escape, kept open while hovered. Touch devices show it on focus only.
  * @attr {boolean} show-on-focus - Show the tooltip when the badge gains keyboard focus (default true; remove the attribute or set the `showOnFocus` property to `false` to open it with Enter or Space only).
@@ -484,7 +649,7 @@ function forcedRules(prefix: string): string {
  * @attr {number} column - Reserves a fixed inline size of that many characters (1 to 40) so badges in list or tree rows line up at the inline end.
  * @attr {string} persist-key - Remembers the cleared count in `localStorage` under this key and subtracts it from `value` when the page loads again. Storage is optional; failures are ignored. Nothing leaves the device.
  * @fires {CustomEvent<WarBadgeClickDetail>} war-click - Cancelable, before a link or button badge activates.
- * @fires {CustomEvent<WarBadgeChangeDetail>} war-change - The count changed through `increment()`, `decrement()`, `reset()`, `clear()`, `aggregate` or a restore.
+ * @fires {CustomEvent<WarBadgeChangeDetail>} war-change - The count changed through `increment()`, `decrement()`, `reset()`, `clear()`, `aggregate` or a restore. Counts set through `count` or an async `value` emit it with reason `display` and `{ count, display, full }`.
  * @fires {CustomEvent<WarBadgeDismissDetail>} war-dismiss - Cancelable, before the badge is hidden.
  * @fires {CustomEvent<WarBadgeInteractionDetail>} war-interaction - Plain report of a user interaction (`click`, `dismiss`, `restore`, `clear`, `tooltip`) for the host's own measurement. The library sends nothing anywhere. Order for one click: `war-click`, `war-interaction`, then `war-change` when `clear-on="click"` clears the count.
  * @fires war-announce - A message was sent to the live region (`detail.message`).
@@ -579,6 +744,25 @@ export class WarBadge extends WarElement {
     dismissLabel: { attribute: 'dismiss-label', reflect: true },
     value: { type: Number, reflect: true },
     max: { type: Number, reflect: true },
+    count: { reflect: false },
+    dot: { type: Boolean, reflect: true },
+    showZero: { type: Boolean, attribute: 'show-zero', reflect: true },
+    format: { reflect: true },
+    locale: { reflect: false },
+    animateChanges: { type: Boolean, attribute: 'animate', reflect: true },
+    hideWhenEmpty: {
+      attribute: 'hide-when-empty',
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value !== null && value !== 'false',
+      },
+    },
+    maxChars: { type: Number, attribute: 'max-chars' },
+    suffix: { reflect: false },
+    delta: { reflect: false },
+    fallback: { reflect: false },
+    asyncStatus: { state: true },
+    resolved: { state: true },
     hideZero: { type: Boolean, attribute: 'hide-zero', reflect: true },
     clearOn: { attribute: 'clear-on', reflect: true },
     tooltip: { reflect: true },
@@ -708,6 +892,41 @@ export class WarBadge extends WarElement {
       }
       [part='count'] {
         display: inline;
+      }
+      [part='suffix'],
+      [part='delta'] {
+        unicode-bidi: isolate;
+      }
+      [part='delta'] {
+        font-size: 0.85em;
+      }
+      :host([data-hidden]) {
+        visibility: hidden;
+      }
+      [part='base'][data-dot] [part='label'],
+      [part='base'][data-dot] [part='icon'],
+      [part='base'][data-dot] [part='suffix'],
+      [part='base'][data-dot] [part='delta'] {
+        display: none;
+      }
+      :host([data-pop]) [part='base'] {
+        animation: war-badge-pop var(--war-duration-slow, 250ms) ease-out;
+      }
+      @keyframes war-badge-pop {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.25);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([data-pop]) [part='base'] {
+          animation: none;
+        }
       }
       [part='dot'] {
         display: inline-block;
@@ -1180,6 +1399,29 @@ export class WarBadge extends WarElement {
   declare dismissLabel: string;
   declare value: number | undefined;
   declare max: number;
+  declare count: unknown;
+  declare dot: boolean;
+  declare showZero: boolean;
+  declare format: string;
+  declare locale: string | undefined;
+  /** Property of the `animate` attribute (`Element.animate` is taken by the DOM). */
+  declare animateChanges: boolean;
+  declare hideWhenEmpty: boolean;
+  declare maxChars: number;
+  declare suffix: string | undefined;
+  declare delta: unknown;
+  declare fallback: string;
+  declare private asyncStatus: 'idle' | 'loading' | 'ready' | 'error';
+  declare private resolved: unknown;
+  private asyncSource: unknown;
+  private asyncToken = 0;
+  private cancelAsync: (() => void) | undefined;
+  private lastCount: number | undefined;
+  private autoDelta: number | undefined;
+  private lastSignature: string | undefined;
+  private reportedCount: number | undefined;
+  private popTimer: ReturnType<typeof setTimeout> | undefined;
+  private ownRole = false;
   declare hideZero: boolean;
   declare clearOn: WarBadgeClearOn;
   declare tooltip: string;
@@ -1257,6 +1499,14 @@ export class WarBadge extends WarElement {
     this.dismissed = false;
     this.dismissLabel = 'Dismiss';
     this.max = DEFAULT_MAX;
+    this.showZero = false;
+    this.dot = false;
+    this.format = 'cap';
+    this.animateChanges = false;
+    this.hideWhenEmpty = false;
+    this.maxChars = DEFAULT_MAX_CHARS;
+    this.fallback = '\u2013';
+    this.asyncStatus = 'idle';
     this.hideZero = false;
     this.clearOn = 'none';
     this.tooltipDelay = DEFAULT_TOOLTIP_DELAY;
@@ -1418,6 +1668,20 @@ export class WarBadge extends WarElement {
         this.column = undefined;
       } else this.column = Math.min(Math.round(columns), MAX_COLUMN);
     }
+    if (changed.has('text') && typeof this.text !== 'string')
+      this.text = typeof this.text === 'number' ? String(this.text) : '';
+    if (changed.has('value')) {
+      if (isAsyncSource(this.value)) {
+        this.asyncSource = this.value;
+        this.value = undefined;
+        this.bindAsync();
+      } else if (this.asyncSource !== undefined) {
+        this.asyncSource = undefined;
+        this.unbindAsync();
+        this.asyncStatus = 'idle';
+        this.resolved = undefined;
+      }
+    }
     if (changed.has('max'))
       this.max = Math.round(clamp(Number(this.max), 1, MAX_COUNT, DEFAULT_MAX));
     if (this.value === null) this.value = undefined;
@@ -1459,11 +1723,19 @@ export class WarBadge extends WarElement {
       this.counterText !== undefined
     )
       this.scheduleAnnounce(!this.hasUpdated);
+    this.syncContent();
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.disposables.add(this.clearTimers);
+    this.disposables.add(() => this.unbindAsync());
+    this.disposables.add(() => {
+      if (this.popTimer !== undefined) clearTimeout(this.popTimer);
+      this.popTimer = undefined;
+      this.removeAttribute('data-pop');
+    });
+    if (this.hasUpdated && this.asyncSource !== undefined) this.bindAsync();
     if (this.hasUpdated) {
       this.syncAnchoring();
       this.syncIntegration();
@@ -1501,7 +1773,9 @@ export class WarBadge extends WarElement {
 
   /** True when there is nothing to show: no text, icon or status. */
   private get isEmpty(): boolean {
-    return !this.visibleText && this.icon === '' && !this.slottedIcon;
+    return (
+      this.dot || (!this.visibleText && this.icon === '' && !this.slottedIcon)
+    );
   }
 
   /** The states that currently apply, in the documented order. */
@@ -1593,10 +1867,257 @@ export class WarBadge extends WarElement {
     this.messageTimer = undefined;
   };
 
-  /** Text of the counter, or undefined when the badge has no `value`. */
+
+  private unbindAsync(): void {
+    this.asyncToken += 1;
+    const cancel = this.cancelAsync;
+    this.cancelAsync = undefined;
+    cancel?.();
+  }
+
+  /** Subscribes to an async `value`; stale or cancelled sources are ignored. */
+  private bindAsync(): void {
+    this.unbindAsync();
+    const source = this.asyncSource;
+    const token = this.asyncToken;
+    const live = (): boolean => token === this.asyncToken;
+    const succeed = (next: unknown): void => {
+      if (!live()) return;
+      this.resolved = next;
+      this.asyncStatus = 'ready';
+    };
+    const fail = (error: unknown): void => {
+      if (!live()) return;
+      this.asyncStatus = 'error';
+      this.emit('error', error);
+    };
+    this.asyncStatus = 'loading';
+    this.resolved = undefined;
+    if (isThenable(source)) {
+      source.then(succeed, fail);
+    } else if (isAsyncIterable(source)) {
+      const iterator = source[Symbol.asyncIterator]();
+      this.cancelAsync = () => {
+        void Promise.resolve(iterator.return?.()).catch(() => undefined);
+      };
+      void (async () => {
+        try {
+          for (;;) {
+            const step = await iterator.next();
+            if (!live() || step.done) return;
+            succeed(step.value);
+          }
+        } catch (error) {
+          fail(error);
+        }
+      })();
+    } else if (isSubscribable(source)) {
+      try {
+        const subscription = source.subscribe({ next: succeed, error: fail });
+        if (typeof subscription === 'function') this.cancelAsync = subscription;
+        else if (subscription && typeof subscription.unsubscribe === 'function')
+          this.cancelAsync = () => subscription.unsubscribe();
+      } catch (error) {
+        fail(error);
+      }
+    } else this.asyncStatus = 'idle';
+  }
+
+  private get isAsync(): boolean {
+    return this.asyncSource !== undefined;
+  }
+
+  private get language(): string | undefined {
+    return (
+      this.locale ||
+      this.lang ||
+      this.ownerDocument.documentElement.lang ||
+      undefined
+    );
+  }
+
+  private get maxCharsValue(): number {
+    return clamp(
+      Math.trunc(Number(this.maxChars)),
+      1,
+      MAX_CHARS_LIMIT,
+      DEFAULT_MAX_CHARS,
+    );
+  }
+
+  /** Display and full form of the count, formatted, capped and truncated. */
+  private get content(): ContentInfo {
+    const maxChars = this.maxCharsValue;
+    const options = { max: this.max, format: this.format, locale: this.language };
+    const none: ContentInfo = { display: '', full: '', count: undefined };
+    if (this.isAsync) {
+      if (this.asyncStatus === 'loading')
+        return { display: ELLIPSIS, full: ELLIPSIS, count: undefined };
+      if (this.asyncStatus === 'error') {
+        const fallback = String(this.fallback ?? '');
+        return {
+          display: truncate(fallback, maxChars),
+          full: fallback,
+          count: undefined,
+        };
+      }
+    }
+    if (this.value != null && !this.isAsync) {
+      const n = this.value;
+      const shown = this.overflow
+        ? `${this.max}+`
+        : this.format === 'cap'
+          ? String(n)
+          : formatCount(n, options);
+      return { display: truncate(shown, maxChars), full: String(n), count: n };
+    }
+    if (typeof this.text === 'string' && this.text.trim() !== '') return none;
+    const n = parseCount(this.isAsync ? this.resolved : this.count);
+    if (n === undefined || (n === 0 && !this.showZero)) return none;
+    return {
+      display: truncate(formatCount(n, options), maxChars),
+      full: String(n),
+      count: n,
+    };
+  }
+
+  private get suffixText(): string {
+    const suffix =
+      typeof this.suffix === 'string' ? this.suffix.trim().slice(0, 8) : '';
+    return suffix !== '' && this.content.display !== '' ? suffix : '';
+  }
+
+  private get deltaInfo():
+    | { trend: WarBadgeTrend; text: string; label: string }
+    | undefined {
+    let value: number | undefined;
+    if (this.delta === 'auto') value = this.autoDelta;
+    else if (this.delta !== undefined && this.delta !== null && this.delta !== '') {
+      const n = Number(this.delta);
+      value = Number.isFinite(n) ? Math.trunc(n) : undefined;
+    }
+    if (value === undefined) return undefined;
+    const trend: WarBadgeTrend = value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
+    const size = truncate(
+      formatCount(Math.min(Math.abs(value), Number.MAX_SAFE_INTEGER), {
+        max: this.max,
+        locale: this.language,
+        format: this.format === 'locale' ? 'locale' : 'compact',
+      }),
+      this.maxCharsValue,
+    );
+    const text =
+      trend === 'up'
+        ? `▲ +${size}`
+        : trend === 'down'
+          ? `▼ −${size}`
+          : '▬ 0';
+    const label =
+      trend === 'flat' ? 'no change' : `${trend === 'up' ? 'up' : 'down'} ${size}`;
+    return { trend, text, label };
+  }
+
+  /** True when the content features (count, dot, delta, async value) are in use. */
+  private get contentActive(): boolean {
+    return (
+      this.dot ||
+      this.isAsync ||
+      this.count != null ||
+      this.deltaInfo !== undefined
+    );
+  }
+
+  private get reducedMotion(): boolean {
+    return (
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches === true
+    );
+  }
+
+  /** Mirrors the content state on the host: hidden, busy, role and accessible name. */
+  private syncContent(): void {
+    const current = this.isAsync
+      ? parseCount(this.resolved)
+      : parseCount(this.value ?? this.count);
+    if (current !== this.lastCount) {
+      if (current !== undefined && this.lastCount !== undefined)
+        this.autoDelta = current - this.lastCount;
+      this.lastCount = current;
+    }
+    const hidden =
+      this.hideWhenEmpty &&
+      this.isEmpty &&
+      !this.dot &&
+      this.deltaInfo === undefined;
+    this.toggleAttribute('data-hidden', hidden);
+    if (this.isAsync && this.asyncStatus === 'loading')
+      this.setAttribute('aria-busy', 'true');
+    else if (!this.loading) this.removeAttribute('aria-busy');
+    const active = this.contentActive;
+    if (active && !this.hasAttribute('role')) {
+      this.setAttribute('role', 'status');
+      this.ownRole = true;
+    } else if (!active && this.ownRole) {
+      this.removeAttribute('role');
+      this.ownRole = false;
+    }
+    const info = this.content;
+    const delta = this.deltaInfo;
+    const name = [
+      this.dot && info.display === ''
+        ? this.label.trim() || 'New'
+        : this.label.trim(),
+      info.display === '' ? '' : `${info.full}${this.suffixText}`,
+      delta?.label ?? '',
+    ]
+      .filter((part) => part)
+      .join(' ');
+    if (active && name && !hidden) this.setAttribute('aria-label', name);
+    else if (this.contentLabelSet) this.removeAttribute('aria-label');
+    this.contentLabelSet = active && name !== '' && !hidden;
+  }
+
+  private contentLabelSet = false;
+
+  /** Reports a changed displayed count and plays the pop animation. */
+  private reportContentChange(): void {
+    if (this.value != null) {
+      this.lastSignature = undefined;
+      return;
+    }
+    const info = this.content;
+    const signature = `${info.display}|${this.deltaInfo?.text ?? ''}`;
+    if (this.lastSignature !== undefined && signature !== this.lastSignature) {
+      this.emit<WarBadgeChangeDetail>('change', {
+        value: info.count ?? 0,
+        previous: this.reportedCount ?? 0,
+        reason: 'display',
+        count: info.count,
+        display: info.display,
+        full: info.full,
+      });
+      this.pop();
+    }
+    this.lastSignature = signature;
+    this.reportedCount = info.count;
+  }
+
+  /** Plays the pop once; changes that arrive while it runs are coalesced into it. */
+  private pop(): void {
+    if (!this.animateChanges || this.reducedMotion) return;
+    if (this.popTimer !== undefined) return;
+    this.setAttribute('data-pop', '');
+    this.popTimer = setTimeout(() => {
+      this.popTimer = undefined;
+      this.removeAttribute('data-pop');
+    }, POP_MS);
+  }
+
+  /** Text of the counter, or undefined when the badge has no `value` or `count`. */
   private get counterText(): string | undefined {
-    if (this.value == null) return undefined;
-    return this.overflow ? `${this.max}+` : String(this.value);
+    const display = this.content.display;
+    return display === '' ? undefined : display;
   }
 
   private scheduleAnnounce(immediate: boolean): void {
@@ -1927,6 +2448,7 @@ export class WarBadge extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.reportContentChange();
     this.syncTheme();
     this.syncBaseVars();
     this.syncStates();
@@ -2212,6 +2734,13 @@ export class WarBadge extends WarElement {
     return isValidColor(value) ? value : undefined;
   }
 
+  /** Glyph of a built-in icon name; any other text is shown as given. */
+  private get iconGlyph(): string {
+    return Object.prototype.hasOwnProperty.call(WAR_BADGE_ICONS, this.icon)
+      ? WAR_BADGE_ICONS[this.icon as WarBadgeIcon]
+      : this.icon;
+  }
+
   private get statusName(): WarBadgeStatus | undefined {
     return this.status && this.status in STATUSES ? this.status : undefined;
   }
@@ -2287,6 +2816,14 @@ export class WarBadge extends WarElement {
     const showIcon = this.icon !== '' || this.slottedIcon;
     const empty = this.isEmpty;
     const counter = this.counterText;
+    const delta = this.deltaInfo;
+    const suffix = this.suffixText;
+    const asyncLoading = this.isAsync && this.asyncStatus === 'loading';
+    const info = this.content;
+    const fullTitle =
+      this.value == null && info.display !== '' && `${info.full}${suffix}` !== info.display
+        ? `${info.full}${suffix}`
+        : undefined;
     const text = this.slottedText || counter || this.text.trim() || status || '';
     const numeric = NUMERIC_TEXT.test(text);
     const stateText = [this.selected ? 'selected' : '', this.disabled ? 'disabled' : '']
@@ -2320,17 +2857,23 @@ export class WarBadge extends WarElement {
         ? html`<span part="status" aria-hidden="true">${definition.glyph}</span>`
         : nothing}
       <span part="icon" aria-hidden="true" ?hidden=${!showIcon}
-        ><slot name="icon" @slotchange=${this.handleSlot}>${this.icon}</slot></span
+        ><slot name="icon" @slotchange=${this.handleSlot}>${this.iconGlyph}</slot></span
       >
       <span
         part="label"
         aria-hidden=${ifDefined(replaced || valueLive ? 'true' : undefined)}
         ><span part=${ifDefined(numeric ? 'count' : undefined)}
           ><slot @slotchange=${this.handleSlot}>${counter ??
-          (this.text.trim() || status || nothing)}</slot
+          (truncate(this.text.trim(), this.maxCharsValue) ||
+            status ||
+            nothing)}</slot
           ></span
         ></span
-      >
+      >${suffix
+        ? html`<span part="suffix">${suffix}</span>`
+        : nothing}${delta
+        ? html`<span part="delta" aria-hidden="true">${delta.text}</span>`
+        : nothing}
       <span part="dot" aria-hidden="true" ?hidden=${!empty || this.slottedEmpty}></span>
       <span part="empty" ?hidden=${!empty || !this.slottedEmpty}
         ><slot name="empty" @slotchange=${this.handleSlot}></slot
@@ -2373,12 +2916,16 @@ export class WarBadge extends WarElement {
       )}
       aria-describedby=${ifDefined(baseDescribedBy)}
       title=${ifDefined(
-        visible && !replaced && !focusable && !slotTip ? visible : undefined,
+        fullTitle ??
+          (visible && !replaced && !focusable && !slotTip ? visible : undefined),
       )}
-      aria-busy=${ifDefined(this.loading ? 'true' : undefined)}
+      aria-busy=${ifDefined(this.loading || asyncLoading ? 'true' : undefined)}
       ?data-empty=${empty}
       ?data-selected=${this.selected}
-      ?data-loading=${this.loading}
+      ?data-loading=${this.loading || asyncLoading}
+      ?data-error=${this.isAsync && this.asyncStatus === 'error'}
+      ?data-dot=${this.dot}
+      data-trend=${ifDefined(delta?.trend)}
       ?data-interactive=${control || this.dismissible || focusable}
       ?data-clickable=${control && !this.disabled}
       ?data-disabled=${this.disabled}
