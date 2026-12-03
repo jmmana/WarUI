@@ -220,6 +220,8 @@ export { WarCollapse, type WarCollapseAlternative, type WarCollapseAnimation, ty
 export {
   WarButtonGroup,
   type WarButtonGroupAction,
+  type WarButtonGroupActionContext,
+  type WarButtonGroupActionSettled,
   type WarButtonGroupChange,
   type WarButtonGroupChangeSource,
   type WarButtonGroupLimit,
