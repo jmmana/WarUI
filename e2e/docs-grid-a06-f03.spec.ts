@@ -25,8 +25,8 @@ test('increasing row overscan adds more rendered rows', async ({ page }) => {
 
   // Raise to overscan=15 via the slider
   const slider = page.getByLabel('Row overscan');
+  // fill() already fires `input`; a second dispatchEvent crashes Firefox's content process.
   await slider.fill('15');
-  await slider.dispatchEvent('input');
 
   const after = await readout.textContent();
   const afterCount = Number(after?.match(/Rows rendered: (\d+)/)?.[1]);
@@ -37,7 +37,6 @@ test('increasing row overscan adds more rendered rows', async ({ page }) => {
 test('setting overscan to 0 renders only the visible rows', async ({ page }) => {
   const slider = page.getByLabel('Row overscan');
   await slider.fill('0');
-  await slider.dispatchEvent('input');
 
   const readout = page.getByRole('status', { name: 'Overscan readout' });
   await expect(readout).toContainText('overscan 0 × 2 = 0 extra');
