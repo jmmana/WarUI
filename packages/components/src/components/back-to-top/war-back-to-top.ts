@@ -1,4 +1,10 @@
-import { css, html, type CSSResultGroup, type PropertyValues } from 'lit';
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
@@ -9,10 +15,6 @@ import {
   clamp,
   enumOr,
   toneStyles,
-  type WarAppearance,
-  type WarShape,
-  type WarSize,
-  type WarTone,
 } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -32,6 +34,21 @@ import {
   type MotionScroller,
   type WarBackToTopScrollStatus,
 } from './scroll-motion.js';
+import {
+  AvoidWatcher,
+  ICONS,
+  MODES,
+  POSITIONS,
+  avoidShift,
+  milestoneFor,
+  parseRules,
+  progressRatio,
+  resolveResponsive,
+  type WarBackToTopIcon,
+  type WarBackToTopMode,
+  type WarBackToTopPosition,
+  type WarBackToTopResponsiveRule,
+} from './placement.js';
 
 const TRANSITIONS = ['fade', 'slide', 'scale', 'none'] as const;
 const FOOTER_BEHAVIORS = ['lift', 'hide'] as const;
@@ -57,7 +74,14 @@ export type WarBackToTopHashMode = (typeof HASH_MODES)[number];
 export type WarBackToTopHashHistory = (typeof HASH_HISTORIES)[number];
 export type WarBackToTopRestoreMode = (typeof RESTORE_MODES)[number];
 export type WarBackToTopDynamicHeight = (typeof DYNAMIC_HEIGHTS)[number];
-export type { WarBackToTopReason, WarBackToTopScrollStatus };
+export type {
+  WarBackToTopIcon,
+  WarBackToTopMode,
+  WarBackToTopPosition,
+  WarBackToTopReason,
+  WarBackToTopResponsiveRule,
+  WarBackToTopScrollStatus,
+};
 
 export interface WarBackToTopVisibilityDetail {
   visible: boolean;
@@ -134,19 +158,41 @@ interface Metrics {
  * @attr {WarAppearance} appearance - `filled | outlined | soft`. Invalid values are ignored.
  * @attr {WarSize} size - `xs | sm | md | lg | xl` (default `md`).
  * @attr {WarShape} shape - `circle | rounded | square | pill` (default `circle`).
+ * @attr {WarBackToTopPosition} position - Where the fixed button sits: `bottom-end` (default), `bottom-start`, `top-end`, `top-start`, centred `bottom` or `top`, or vertically centred `start` or `end`. Logical, so it mirrors in RTL. Invalid values use the default.
+ * @attr {number} offset - Distance in pixels from the viewport edges (0-1000). Without it `--war-back-to-top-offset` applies.
+ * @attr {string} avoid - CSS selector list of fixed elements (chat widgets, cookie bars, bottom navigation) the button must not cover. It moves clear of them and follows them when they appear, resize or move. Ignored for centred `start`/`end` and in inline mode.
+ * @attr {WarBackToTopMode} mode - `fixed` (default, pinned to the viewport) or `inline` (in the normal flow, for example inside a footer). Hidden when printed.
+ * @attr {WarBackToTopIcon} icon - `arrow` (default), `chevron` or `none`. `none` without a visible label falls back to the arrow so the button is never empty.
+ * @attr {boolean} show-label - Shows the `label` text next to the icon. Long labels are truncated with an ellipsis (`--war-back-to-top-label-max`).
+ * @attr {boolean} expand-on-hover - Compact icon that expands to icon plus label on hover or keyboard focus. Devices without hover keep the compact form.
+ * @attr {boolean} progress - Draws a ring around the button showing the scroll progress (0 on pages that do not scroll).
+ * @attr {boolean} show-percent - Shows the rounded percentage read inside the button (replaces the icon) and announces 25, 50, 75 and 100 percent politely while the button is shown.
+ * @attr {boolean} announce-milestones - Set `announce-milestones="false"` to keep `show-percent` silent for screen readers.
+ * @attr {boolean} safe-area - Keeps the button clear of device safe areas (notches, home bar). `safe-area="false"` turns it off (default on).
+ * @attr {number} z-index - Stacking order (integer). Without it `--war-back-to-top-z-index` applies. A transformed ancestor creates its own stacking context; use `mode="inline"` or move the button out of it.
+ * @attr {number} elevation - Shadow depth from 0 (none, default) to 5.
+ * @attr {string} responsive - JSON array of rules `{minWidth?, maxWidth?, size?, position?, hidden?}` in CSS pixels; every matching rule applies in order. Hidden by a rule gives reason `responsive`; the `visible` override still wins.
  * @attr {string} data-state - Read-only `shown | hidden`, maintained by the component.
  * @slot - Icon (decorative, hidden from assistive technology); default is an arrow.
- * @fires {CustomEvent<WarBackToTopVisibilityDetail>} war-visibility-change - Shown or hidden; at most once per animation frame.
- * @fires {CustomEvent<WarBackToTopScrollDetail>} war-scroll-to-top - Cancelable, before scrolling.
- * @fires {CustomEvent<WarBackToTopScrollResult>} war-scroll-end - After a scroll started: `completed`, `interrupted`, `superseded` or `removed`.
+ * @fires {CustomEvent<{ visible: boolean; reason: 'threshold' | 'top' | 'scroll-up' | 'scroll-down' | 'manual' | 'page-length' | 'footer' | 'section' | 'jump' | 'container' | 'responsive'; position: number }>} war-visibility-change - Shown or hidden; at most once per animation frame.
+ * @fires {CustomEvent<{ behavior: 'smooth' | 'auto'; container: Element | null; trigger: 'user' | 'api'; direction: 'up' | 'down'; top: number; target: Element | null; durationMs: number }>} war-scroll-to-top - Cancelable, before scrolling.
+ * @fires {CustomEvent<{ status: 'completed' | 'interrupted' | 'superseded' | 'removed' | 'canceled' | 'unavailable'; top: number; trigger: 'user' | 'api' }>} war-scroll-end - After a scroll started: `completed`, `interrupted`, `superseded` or `removed`.
  * @csspart base - Native button.
  * @csspart icon - Decorative icon wrapper.
+ * @csspart label - Visible label text.
+ * @csspart percent - Percentage text of `show-percent`.
+ * @csspart ring - Progress ring.
+ * @csspart status - Visually hidden live region.
  * @cssprop --war-back-to-top-background - Custom background.
  * @cssprop --war-back-to-top-foreground - Custom foreground.
  * @cssprop --war-back-to-top-border - Custom border color.
  * @cssprop --war-back-to-top-offset - Distance from the viewport edges.
  * @cssprop --war-back-to-top-duration - Transition duration.
  * @cssprop --war-back-to-top-z-index - Stacking order.
+ * @cssprop --war-back-to-top-label-max - Widest the visible label may grow (default 12ch).
+ * @cssprop --war-back-to-top-ring-width - Progress ring thickness (default 3px).
+ * @cssprop --war-back-to-top-shadow - Custom shadow overriding `elevation`.
+ * @cssprop --war-back-to-top-blur - Backdrop blur radius (default 0px).
  */
 export class WarBackToTop extends WarElement {
   static override properties = {
@@ -188,12 +234,42 @@ export class WarBackToTop extends WarElement {
     restoreScroll: { attribute: 'restore-scroll' },
     scrollDirection: { attribute: 'scroll-direction', reflect: true },
     dynamicHeight: { attribute: 'dynamic-height' },
+    position: { reflect: true },
+    offset: { type: Number },
+    avoid: {},
+    mode: { reflect: true },
+    icon: { reflect: true },
+    showLabel: { type: Boolean, attribute: 'show-label', reflect: true },
+    expandOnHover: {
+      type: Boolean,
+      attribute: 'expand-on-hover',
+      reflect: true,
+    },
+    progress: { type: Boolean, reflect: true },
+    showPercent: { type: Boolean, attribute: 'show-percent' },
+    announceMilestones: {
+      attribute: 'announce-milestones',
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
+    safeArea: {
+      attribute: 'safe-area',
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
+    zIndex: { type: Number, attribute: 'z-index' },
+    elevation: { type: Number, reflect: true },
+    responsive: {
+      converter: {
+        fromAttribute: (value: string | null) => parseRules(value),
+      },
+    },
     label: { reflect: true },
     tone: { reflect: true },
     appearance: { reflect: true },
     size: { reflect: true },
     shape: { reflect: true },
     lift: { state: true },
+    ratio: { state: true },
+    announcement: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -202,24 +278,91 @@ export class WarBackToTop extends WarElement {
       :host {
         display: inline-block;
         position: fixed;
-        inset-inline-end: var(--war-back-to-top-offset, var(--war-space-lg));
-        inset-block-end: var(--war-back-to-top-offset, var(--war-space-lg));
-        z-index: var(--war-back-to-top-z-index, 10);
         --war-back-to-top-fill: var(--war-color-primary);
         --war-back-to-top-text: var(--war-color-on-primary);
         --war-back-to-top-stroke: var(--war-color-primary);
         --war-back-to-top-box: var(--war-control-block-size);
+        --war-back-to-top-gap: var(
+          --war-back-to-top-edge,
+          var(--war-back-to-top-offset, var(--war-space-lg))
+        );
+        --war-back-to-top-safe-top: env(safe-area-inset-top, 0px);
+        --war-back-to-top-safe-bottom: env(safe-area-inset-bottom, 0px);
+        --war-back-to-top-safe-inline: max(
+          env(safe-area-inset-left, 0px),
+          env(safe-area-inset-right, 0px)
+        );
+        --war-back-to-top-x: calc(
+          var(--war-back-to-top-gap) + var(--war-back-to-top-safe-inline)
+        );
+        --war-back-to-top-y-start: calc(
+          var(--war-back-to-top-gap) + var(--war-back-to-top-safe-top)
+        );
+        --war-back-to-top-y-end: calc(
+          var(--war-back-to-top-gap) + var(--war-back-to-top-safe-bottom)
+        );
+        inset: auto;
+        inset-inline-end: var(--war-back-to-top-x);
+        inset-block-end: var(--war-back-to-top-y-end);
+        z-index: var(
+          --war-back-to-top-layer,
+          var(--war-back-to-top-z-index, 10)
+        );
       }
-      :host([size='xs']) {
+      :host([data-safe-area='off']) {
+        --war-back-to-top-safe-top: 0px;
+        --war-back-to-top-safe-bottom: 0px;
+        --war-back-to-top-safe-inline: 0px;
+      }
+      :host([mode='inline']) {
+        position: relative;
+        inset: auto !important;
+        z-index: auto;
+        margin: 0 !important;
+        translate: none;
+      }
+      :host([data-position='bottom-start']) {
+        inset-inline: var(--war-back-to-top-x) auto;
+      }
+      :host([data-position='top-end']) {
+        inset-block: var(--war-back-to-top-y-start) auto;
+      }
+      :host([data-position='top-start']) {
+        inset-inline: var(--war-back-to-top-x) auto;
+        inset-block: var(--war-back-to-top-y-start) auto;
+      }
+      :host([data-position='bottom']),
+      :host([data-position='top']) {
+        inset-inline: var(--war-back-to-top-safe-inline);
+        margin-inline: auto;
+        inline-size: fit-content;
+      }
+      :host([data-position='top']) {
+        inset-block: var(--war-back-to-top-y-start) auto;
+      }
+      :host([data-position='start']),
+      :host([data-position='end']) {
+        inset-block: var(--war-back-to-top-safe-top)
+          var(--war-back-to-top-safe-bottom);
+        margin-block: auto;
+        block-size: fit-content;
+      }
+      :host([data-position='start']) {
+        inset-inline: var(--war-back-to-top-x) auto;
+      }
+      :host([data-position='end']) {
+        inset-inline: auto var(--war-back-to-top-x);
+      }
+      :host([data-size='xs']) {
         --war-back-to-top-box: calc(var(--war-control-block-size) * 0.75);
       }
-      :host([size='sm']) {
+      :host([data-size='sm']) {
         --war-back-to-top-box: calc(var(--war-control-block-size) * 0.875);
       }
-      :host([size='lg']) {
+      :host([data-size='lg']) {
         --war-back-to-top-box: calc(var(--war-control-block-size) * 1.25);
       }
-      :host([size='xl']) {
+      :host([data-size='xl']) {
         --war-back-to-top-box: calc(var(--war-control-block-size) * 1.5);
       }
       ${toneStyles('back-to-top')}
@@ -250,6 +393,126 @@ export class WarBackToTop extends WarElement {
           scale var(--war-back-to-top-duration, var(--war-duration-fast)),
           visibility 0s linear
             var(--war-back-to-top-duration, var(--war-duration-fast));
+      }
+      [part='base']::after {
+        content: '';
+        position: absolute;
+        inset-inline-start: 50%;
+        inset-block-start: 50%;
+        inline-size: max(100%, 2.75rem);
+        block-size: max(100%, 2.75rem);
+        translate: -50% -50%;
+      }
+      :host([dir='rtl']) [part='base']::after,
+      :host(:dir(rtl)) [part='base']::after {
+        translate: 50% -50%;
+      }
+      :host([show-label]) [part='base'],
+      :host([expand-on-hover]) [part='base'] {
+        inline-size: auto;
+        min-inline-size: var(--war-back-to-top-box);
+        border-radius: var(--war-radius-full);
+        padding-inline: calc(var(--war-back-to-top-box) * 0.28);
+      }
+      :host([show-label][shape='rounded']) [part='base'],
+      :host([expand-on-hover][shape='rounded']) [part='base'] {
+        border-radius: var(--war-radius-md);
+      }
+      :host([show-label][shape='square']) [part='base'],
+      :host([expand-on-hover][shape='square']) [part='base'] {
+        border-radius: 0;
+      }
+      [part='label'] {
+        display: inline-block;
+        max-inline-size: var(--war-back-to-top-label-max, 12ch);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      [part='icon'] + [part='label'],
+      [part='percent'] + [part='label'] {
+        margin-inline-start: 0.5em;
+      }
+      :host([expand-on-hover]:not([show-label])) [part='label'] {
+        max-inline-size: 0;
+        margin-inline-start: 0;
+        opacity: 0;
+        transition:
+          max-inline-size
+            var(--war-back-to-top-duration, var(--war-duration-fast)),
+          margin var(--war-back-to-top-duration, var(--war-duration-fast)),
+          opacity var(--war-back-to-top-duration, var(--war-duration-fast));
+      }
+      [part='percent'] {
+        font-size: 0.75em;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      [part='ring'] {
+        position: absolute;
+        inset: calc(-1.5 * var(--war-back-to-top-ring-width, 3px));
+        inline-size: calc(100% + 3 * var(--war-back-to-top-ring-width, 3px));
+        block-size: calc(100% + 3 * var(--war-back-to-top-ring-width, 3px));
+        rotate: -90deg;
+        overflow: visible;
+        pointer-events: none;
+      }
+      [part='ring'] circle {
+        fill: none;
+        stroke-width: var(--war-back-to-top-ring-width, 3px);
+        vector-effect: non-scaling-stroke;
+      }
+      .track {
+        stroke: var(--war-back-to-top-stroke);
+        opacity: 0.25;
+      }
+      .bar {
+        stroke: var(--war-back-to-top-stroke);
+        stroke-linecap: round;
+        stroke-dasharray: 100;
+        transition: stroke-dashoffset var(--war-back-to-top-duration, 150ms);
+      }
+      .sr {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      :host([elevation='1']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 1px 2px oklch(0 0 0 / 0.25)
+        );
+      }
+      :host([elevation='2']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 2px 6px oklch(0 0 0 / 0.28)
+        );
+      }
+      :host([elevation='3']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 4px 12px oklch(0 0 0 / 0.3)
+        );
+      }
+      :host([elevation='4']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 8px 20px oklch(0 0 0 / 0.32)
+        );
+      }
+      :host([elevation='5']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 12px 28px oklch(0 0 0 / 0.35)
+        );
+      }
+      [part='base'] {
+        backdrop-filter: blur(var(--war-back-to-top-blur, 0px));
       }
       :host([data-state='shown']) [part='base'] {
         opacity: 1;
@@ -290,8 +553,40 @@ export class WarBackToTop extends WarElement {
         stroke-linecap: round;
         stroke-linejoin: round;
       }
-      @media (prefers-reduced-motion: reduce) {
+      @media (hover: hover) {
+        :host([expand-on-hover]:not([show-label]))
+          [part='base']:is(:hover, :focus-visible)
+          [part='label'] {
+          max-inline-size: var(--war-back-to-top-label-max, 12ch);
+          margin-inline-start: 0.5em;
+          opacity: 1;
+        }
+      }
+      @media print {
+        :host {
+          display: none;
+        }
+      }
+      @media (forced-colors: active) {
         [part='base'] {
+          border-color: ButtonText;
+          background: ButtonFace;
+          color: ButtonText;
+          box-shadow: none;
+          backdrop-filter: none;
+        }
+        .track {
+          stroke: GrayText;
+          opacity: 1;
+        }
+        .bar {
+          stroke: Highlight;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='base'],
+        .bar,
+        [part='label'] {
           transition: none;
         }
         :host([transition]:not([data-state='shown'])) [part='base'] {
@@ -302,21 +597,62 @@ export class WarBackToTop extends WarElement {
     `,
   ];
 
+  declare position:
+    | 'bottom-end'
+    | 'bottom-start'
+    | 'top-end'
+    | 'top-start'
+    | 'bottom'
+    | 'top'
+    | 'start'
+    | 'end';
+  declare offset: number | undefined;
+  declare avoid: string | undefined;
+  declare mode: 'fixed' | 'inline';
+  declare icon: 'arrow' | 'chevron' | 'none';
+  declare showLabel: boolean;
+  declare expandOnHover: boolean;
+  declare progress: boolean;
+  declare showPercent: boolean;
+  declare announceMilestones: boolean;
+  declare safeArea: boolean;
+  declare zIndex: number | undefined;
+  declare elevation: number;
+  declare responsive:
+    | Array<{
+        minWidth?: number;
+        maxWidth?: number;
+        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        position?:
+          | 'bottom-end'
+          | 'bottom-start'
+          | 'top-end'
+          | 'top-start'
+          | 'bottom'
+          | 'top'
+          | 'start'
+          | 'end';
+        hidden?: boolean;
+      }>
+    | string
+    | undefined;
+  declare private ratio: number;
+  declare private announcement: string;
   declare container: string | Element | null | undefined;
   declare threshold: string | number;
   declare showOnUp: boolean;
   declare upTolerancePx: number;
   declare delayMs: number;
-  declare transition: WarBackToTopTransition;
+  declare transition: 'fade' | 'slide' | 'scale' | 'none';
   declare visible: boolean | undefined;
   declare minPageRatio: number;
   declare avoidFooter: string | undefined;
   declare footerOffsetPx: number;
-  declare footerBehavior: WarBackToTopFooterBehavior;
+  declare footerBehavior: 'lift' | 'hide';
   declare showIn: string | undefined;
   declare showOnJump: boolean;
-  declare viewportMode: WarBackToTopViewportMode;
-  declare scrollBehavior: WarBackToTopScrollBehavior;
+  declare viewportMode: 'layout' | 'visual' | 'stable';
+  declare scrollBehavior: 'smooth' | 'auto';
   declare durationMs: number;
   declare easing: string;
   declare adaptiveDuration: boolean;
@@ -327,17 +663,24 @@ export class WarBackToTop extends WarElement {
   declare target: string | Element | null | undefined;
   declare offsetPx: number;
   declare focusTarget: string | undefined;
-  declare hashMode: WarBackToTopHashMode;
-  declare hashHistory: WarBackToTopHashHistory;
+  declare hashMode: 'keep' | 'clear' | 'set';
+  declare hashHistory: 'replace' | 'push';
   declare scrollAncestors: boolean;
-  declare restoreScroll: WarBackToTopRestoreMode;
-  declare scrollDirection: WarBackToTopDirection;
-  declare dynamicHeight: WarBackToTopDynamicHeight;
+  declare restoreScroll: 'auto' | 'off';
+  declare scrollDirection: 'up' | 'down';
+  declare dynamicHeight: 'fixed' | 'follow';
   declare label: string;
-  declare tone: WarTone | undefined;
-  declare appearance: WarAppearance | undefined;
-  declare size: WarSize;
-  declare shape: WarShape;
+  declare tone:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
+  declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  declare shape: 'circle' | 'rounded' | 'square' | 'pill';
   declare private lift: number;
 
   private readonly localize = new LocalizeController(this);
@@ -351,6 +694,10 @@ export class WarBackToTop extends WarElement {
   private jumped = false;
   private stableHeight = 0;
   private active: Motion | undefined;
+  private ruleHidden = false;
+  private milestone = 0;
+  private layerSet = false;
+  private readonly avoider = new AvoidWatcher(() => this.schedule());
 
   constructor() {
     super();
@@ -383,6 +730,18 @@ export class WarBackToTop extends WarElement {
     this.size = 'md';
     this.shape = 'circle';
     this.lift = 0;
+    this.position = 'bottom-end';
+    this.mode = 'fixed';
+    this.icon = 'arrow';
+    this.showLabel = false;
+    this.expandOnHover = false;
+    this.progress = false;
+    this.showPercent = false;
+    this.announceMilestones = true;
+    this.safeArea = true;
+    this.elevation = 0;
+    this.ratio = 0;
+    this.announcement = '';
   }
 
   /** Read-only: whether the button is currently shown. */
@@ -465,13 +824,98 @@ export class WarBackToTop extends WarElement {
     if (changed.has('dynamicHeight'))
       this.dynamicHeight = enumOr(this.dynamicHeight, DYNAMIC_HEIGHTS, 'fixed');
     if (changed.has('easing')) this.easing = normalizeEasing(this.easing);
+    if (changed.has('position'))
+      this.position = enumOr(this.position, POSITIONS, 'bottom-end');
+    if (changed.has('mode')) this.mode = enumOr(this.mode, MODES, 'fixed');
+    if (changed.has('icon')) this.icon = enumOr(this.icon, ICONS, 'arrow');
+    if (changed.has('elevation'))
+      this.elevation = Math.round(clamp(this.elevation, 0, 5, 0));
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     if (!this.unbind || changed.has('container') || changed.has('showOnJump')) {
       this.bind();
     }
+    if (changed.has('avoid'))
+      this.avoider.watch(this.ownerDocument, this.avoid ?? '', this);
     if (changed.size > 0) this.evaluate();
+  }
+
+  /** Mirrors placement settings (and the responsive rules for the current width) onto the host. */
+  private syncLayout(): void {
+    const width = this.view?.innerWidth ?? 0;
+    const rule = resolveResponsive(parseRules(this.responsive), width);
+    this.ruleHidden = rule.hidden;
+    this.setAttribute('data-size', rule.size ?? this.size);
+    this.setAttribute('data-position', rule.position ?? this.position);
+    if (this.safeArea) this.removeAttribute('data-safe-area');
+    else this.setAttribute('data-safe-area', 'off');
+    const edge =
+      typeof this.offset === 'number' && Number.isFinite(this.offset)
+        ? `${clamp(this.offset, 0, 1000)}px`
+        : undefined;
+    if (edge) this.style.setProperty('--war-back-to-top-edge', edge);
+    else this.style.removeProperty('--war-back-to-top-edge');
+    const layer =
+      typeof this.zIndex === 'number' && Number.isFinite(this.zIndex)
+        ? Math.trunc(this.zIndex)
+        : undefined;
+    if (layer !== undefined) {
+      this.style.setProperty('--war-back-to-top-layer', String(layer));
+      this.layerSet = true;
+    } else if (this.layerSet) {
+      this.style.removeProperty('--war-back-to-top-layer');
+      this.layerSet = false;
+    }
+  }
+
+  /** Vertical edge the button hugs, or null when it is centred on the side. */
+  private get edge(): 'top' | 'bottom' | null {
+    const position = this.getAttribute('data-position') ?? this.position;
+    if (position.startsWith('top')) return 'top';
+    if (position.startsWith('bottom')) return 'bottom';
+    return null;
+  }
+
+  private avoidLift(): number {
+    const edge = this.edge;
+    const view = this.view;
+    const base = this.renderRoot.querySelector('[part=base]');
+    if (!edge || !view || !base || this.mode === 'inline' || !this.avoid)
+      return 0;
+    const others = this.avoider
+      .elements(this.ownerDocument, this.avoid)
+      .filter((el) => el !== this && !this.contains(el) && !this.isHidden(el))
+      .map((el) => el.getBoundingClientRect());
+    const height =
+      this.ownerDocument.documentElement.clientHeight || view.innerHeight;
+    const shift = avoidShift(
+      edge,
+      base.getBoundingClientRect(),
+      others,
+      height,
+    );
+    return edge === 'bottom' ? shift : -shift;
+  }
+
+  private trackProgress(top: number, range: number): void {
+    if (!this.progress && !this.showPercent) return;
+    const ratio = progressRatio(top, range);
+    if (ratio !== this.ratio) this.ratio = ratio;
+    const percent = Math.round(ratio * 100);
+    const mark = milestoneFor(percent);
+    const quiet = this.ruleHidden || this.visible === false;
+    if (
+      mark > this.milestone &&
+      this.showPercent &&
+      this.announceMilestones &&
+      !quiet
+    ) {
+      this.announcement = this.localize.message('readingProgress', {
+        percent: mark,
+      });
+    }
+    this.milestone = mark;
   }
 
   private get view(): Window | null {
@@ -549,10 +993,12 @@ export class WarBackToTop extends WarElement {
       this.frame = undefined;
       clearTimeout(this.delayTimer);
       this.delayTimer = undefined;
+      this.avoider.stop();
       this.disposables.delete(this.unbind as () => void);
       this.unbind = undefined;
     };
     this.disposables.add(this.unbind);
+    this.avoider.watch(doc, this.avoid ?? '', this);
   }
 
   private readonly handleLoad = (): void => {
@@ -641,6 +1087,7 @@ export class WarBackToTop extends WarElement {
 
   private evaluate(skipDelay = false): void {
     if (!this.isConnected) return;
+    this.syncLayout();
     const m = this.metrics();
     const range = m ? Math.max(0, m.scrollHeight - m.client) : 0;
     const top = m
@@ -654,6 +1101,7 @@ export class WarBackToTop extends WarElement {
       clamp(this.upTolerancePx, 0, 200, 8),
     );
     if (away <= 0) this.jumped = false;
+    this.trackProgress(m ? position : 0, range);
 
     let overlap = 0;
     const footer = m ? this.queryAll(this.avoidFooter)[0] : undefined;
@@ -686,8 +1134,12 @@ export class WarBackToTop extends WarElement {
             })
           : undefined,
       jumped: this.showOnJump && this.jumped,
+      hiddenByRule: this.ruleHidden,
     });
-    const lift = behavior === 'lift' ? Math.round(overlap) : 0;
+    const footerLift =
+      behavior === 'lift' && this.edge === 'bottom' ? Math.round(overlap) : 0;
+    const avoided = this.avoidLift();
+    const lift = avoided < 0 ? avoided : Math.max(footerLift, avoided);
     if (lift !== this.lift) this.lift = lift;
 
     clearTimeout(this.delayTimer);
@@ -947,21 +1399,55 @@ export class WarBackToTop extends WarElement {
       this.localize.message(
         this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
       );
+    const text = this.showLabel || this.expandOnHover;
+    const percent = Math.round(this.ratio * 100);
+    const iconless = this.icon === 'none' && this.showLabel;
+    const arrow =
+      this.icon === 'chevron' ? 'M6 15l6-6 6 6' : 'M12 19V5M5 12l7-7 7 7';
     return html`<button
-      part="base"
-      type="button"
-      aria-label=${name}
-      style=${ifDefined(
-        this.lift ? `--war-back-to-top-lift: ${this.lift}px` : undefined,
-      )}
-      @click=${this.handleClick}
-    >
-      <span part="icon" aria-hidden="true"
-        ><slot
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 19V5M5 12l7-7 7 7" /></svg></slot
-      ></span>
-    </button>`;
+        part="base"
+        type="button"
+        aria-label=${name}
+        style=${ifDefined(
+          this.lift ? `--war-back-to-top-lift: ${this.lift}px` : undefined,
+        )}
+        @click=${this.handleClick}
+      >
+        ${
+          this.progress
+            ? html`<svg part="ring" viewBox="0 0 36 36" aria-hidden="true">
+                <circle class="track" cx="18" cy="18" r="17" />
+                <circle
+                  class="bar"
+                  cx="18"
+                  cy="18"
+                  r="17"
+                  pathLength="100"
+                  stroke-dashoffset=${100 - this.ratio * 100}
+                />
+              </svg>`
+            : nothing
+        }
+        ${
+          this.showPercent
+            ? html`<span part="percent" aria-hidden="true">${percent}%</span>`
+            : iconless
+              ? nothing
+              : html`<span part="icon" aria-hidden="true"
+                  ><slot
+                    ><svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d=${arrow} /></svg></slot
+                ></span>`
+        }
+        ${
+          text
+            ? html`<span part="label" aria-hidden="true">${name}</span>`
+            : nothing
+        }
+      </button>
+      <span part="status" class="sr" role="status" aria-live="polite"
+        >${this.announcement}</span
+      >`;
   }
 }
 

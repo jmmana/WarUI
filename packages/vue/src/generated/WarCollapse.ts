@@ -19,6 +19,24 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   loading?: boolean;
   label?: string;
+  header?: string;
+  subtitle?: string;
+  icon?: 'plus' | 'chevron' | 'none';
+  iconPosition?: 'start' | 'end';
+  openIcon?: string;
+  closeIcon?: string;
+  loadingIcon?: string;
+  disabledReason?: string;
+  status?: string;
+  stickyHeader?: boolean;
+  stickyOffset?: number;
+  headingLevel?: number;
+  triggerArea?: 'header' | 'icon';
+  progress?: number | undefined;
+  progressLabel?: string;
+  headerTooltip?: boolean;
+  tooltipDelay?: number;
+  hint?: string;
   trigger?: 'click' | 'hover';
   enterDelay?: number;
   leaveDelay?: number;
@@ -86,6 +104,24 @@ export const WarCollapse = defineComponent({
     keepMounted: { type: Boolean, default: undefined },
     loading: { type: Boolean, default: undefined },
     label: String,
+    header: String,
+    subtitle: String,
+    icon: { type: null as unknown as PropType<'plus' | 'chevron' | 'none'> },
+    iconPosition: { type: null as unknown as PropType<'start' | 'end'> },
+    openIcon: String,
+    closeIcon: String,
+    loadingIcon: String,
+    disabledReason: String,
+    status: String,
+    stickyHeader: { type: Boolean, default: undefined },
+    stickyOffset: Number,
+    headingLevel: Number,
+    triggerArea: { type: null as unknown as PropType<'header' | 'icon'> },
+    progress: { type: null as unknown as PropType<number | undefined> },
+    progressLabel: String,
+    headerTooltip: { type: Boolean, default: undefined },
+    tooltipDelay: Number,
+    hint: String,
     trigger: { type: null as unknown as PropType<'click' | 'hover'> },
     enterDelay: Number,
     leaveDelay: Number,
@@ -241,6 +277,34 @@ export const WarCollapse = defineComponent({
           node.keepMounted = props.keepMounted;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.label !== undefined) node.label = props.label;
+        if (props.header !== undefined) node.header = props.header;
+        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.iconPosition !== undefined)
+          node.iconPosition = props.iconPosition;
+        if (props.openIcon !== undefined) node.openIcon = props.openIcon;
+        if (props.closeIcon !== undefined) node.closeIcon = props.closeIcon;
+        if (props.loadingIcon !== undefined)
+          node.loadingIcon = props.loadingIcon;
+        if (props.disabledReason !== undefined)
+          node.disabledReason = props.disabledReason;
+        if (props.status !== undefined) node.status = props.status;
+        if (props.stickyHeader !== undefined)
+          node.stickyHeader = props.stickyHeader;
+        if (props.stickyOffset !== undefined)
+          node.stickyOffset = props.stickyOffset;
+        if (props.headingLevel !== undefined)
+          node.headingLevel = props.headingLevel;
+        if (props.triggerArea !== undefined)
+          node.triggerArea = props.triggerArea;
+        if (props.progress !== undefined) node.progress = props.progress;
+        if (props.progressLabel !== undefined)
+          node.progressLabel = props.progressLabel;
+        if (props.headerTooltip !== undefined)
+          node.headerTooltip = props.headerTooltip;
+        if (props.tooltipDelay !== undefined)
+          node.tooltipDelay = props.tooltipDelay;
+        if (props.hint !== undefined) node.hint = props.hint;
         if (props.trigger !== undefined) node.trigger = props.trigger;
         if (props.enterDelay !== undefined) node.enterDelay = props.enterDelay;
         if (props.leaveDelay !== undefined) node.leaveDelay = props.leaveDelay;
@@ -388,6 +452,41 @@ export const WarCollapse = defineComponent({
         },
         [
           ...(slots.default?.() ?? []),
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
+          slots['actions']
+            ? h(
+                'span',
+                { slot: 'actions', style: 'display: contents' },
+                slots['actions']?.(),
+              )
+            : null,
+          slots['open-icon']
+            ? h(
+                'span',
+                { slot: 'open-icon', style: 'display: contents' },
+                slots['open-icon']?.(),
+              )
+            : null,
+          slots['close-icon']
+            ? h(
+                'span',
+                { slot: 'close-icon', style: 'display: contents' },
+                slots['close-icon']?.(),
+              )
+            : null,
+          slots['loading-icon']
+            ? h(
+                'span',
+                { slot: 'loading-icon', style: 'display: contents' },
+                slots['loading-icon']?.(),
+              )
+            : null,
           slots['loading']
             ? h(
                 'span',
