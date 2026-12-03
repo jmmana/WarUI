@@ -1628,6 +1628,27 @@ Remap an action with `keymap.extendSelection`, for example `{ jumpDown:
 lists actions for a help dialog. `onAnnounce` receives a debounced polite
 message such as "B2 to B40, 39 rows selected".
 
+## Checkbox selection column (GRID-A11-F04)
+
+`createCheckboxSelection({ checkboxSelection, selectOnRowClick,
+checkboxColumnPinned, checkboxColumnWidth, renderSelectionCell, nonSelectable,
+getRowLabel, getRowKeys, isRowSelectable })` adds a leading selection column on
+top of multi-row selection. `getColumn()` returns `{ id, width, pinned, header }`
+or `undefined` while off. The width is clamped to at least 24.
+
+`toggleCheckbox(key, event)` toggles only that row, and Shift selects the range
+from the anchor (F03 rules). `rowClick(key, event)` does nothing unless
+`selectOnRowClick` is true, and then follows modifier selection. `getCell(key)`
+returns `kind` (`checkbox`, `disabled` or `none`), `checked` and the name
+`Select row: <label>`. A non-selectable row gets a disabled checkbox, or none
+with `nonSelectable: 'none'`.
+
+`renderCell(element, key)` writes a native checkbox input, or the element
+returned by `renderSelectionCell({ rowKey, checked, disabled, label, document })`.
+A custom non-input element receives `role="checkbox"`, `aria-checked` and
+`aria-label` and toggles on click and Space. Controls use `tabindex="-1"`, so
+they are reached through grid navigation. Pinned renderers use
+`position: sticky` on the column.
 ## Inline cell editing (GRID-A14-F01)
 
 `createCellEditing(api, { editMode: 'cell', columns, onCellValueChanged,
