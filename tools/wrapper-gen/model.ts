@@ -19,6 +19,8 @@ export interface ElementModel {
   events: EventModel[];
   slots: string[];
   formAssociated: boolean;
+  nativeModule?: string;
+  eventMap?: string;
 }
 
 interface Field {
@@ -101,6 +103,13 @@ export function readElements(manifest: Manifest): ElementModel[] {
         {
           name: upperCamel(tag),
           tag,
+          ...(tag === 'war-empty-state'
+            ? {
+                nativeModule:
+                  '@warlockcode/warui/components/empty-state/war-empty-state',
+                eventMap: 'WarEmptyStateEventMap',
+              }
+            : {}),
           properties,
           slots: (declaration.slots ?? []).map((slot) => slot.name),
           events: (declaration.events ?? [])
@@ -115,4 +124,9 @@ export function readElements(manifest: Manifest): ElementModel[] {
       ];
     }),
   );
+}
+
+export function nativeTypeImport(element: ElementModel): string {
+  if (!element.nativeModule) return '';
+  return `import type { ${element.name} as NativeElement${element.eventMap ? `, ${element.eventMap}` : ''} } from ${JSON.stringify(element.nativeModule)};\n`;
 }

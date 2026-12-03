@@ -1,3 +1,4 @@
+import type { WarEmptyState } from '@warlockcode/warui';
 import type { Control, Example } from './examples.js';
 import { defineElementExample } from './element-example.js';
 
@@ -20,8 +21,9 @@ export function emptyStateExample(
   attributes: Readonly<Record<string, string>> = {},
   markup = '',
   configure?: (
-    element: HTMLElement,
+    element: WarEmptyState,
     value: string | boolean | number | undefined,
+    result: HTMLElement,
   ) => void,
 ): Example {
   const defaults = Object.entries({
@@ -45,12 +47,12 @@ export function emptyStateExample(
           element.append(template.content);
         }
         const value = values[control.name] ?? control.default;
-        if (configure) configure(element, value);
-        else element.setAttribute(control.name, String(value));
-        const result = target.ownerDocument.createElement('output');
+        const result = target.ownerDocument.createElement('p');
         element.addEventListener('war-action', (event) => {
           result.textContent = event.detail.action;
         });
+        if (configure) configure(element, value, result);
+        else element.setAttribute(control.name, String(value));
         target.append(element, result);
       },
     },

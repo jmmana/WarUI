@@ -9,3 +9,7 @@ export {
   type WarGridProps,
   type WarGridRef,
 } from './war-grid.js';
+export {
+  WarEmptyState,
+  type WarEmptyStateProps,
+} from './generated/WarEmptyState.js';

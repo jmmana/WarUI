@@ -24,6 +24,7 @@
     "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json"
   },
   "peerDependencies": {
+    "@warlockcode/warui": "workspace:*",
     "@angular/core": "^22.0.0",
     "@angular/common": "^22.0.0",
     "@angular/forms": "^22.0.0"
