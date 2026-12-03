@@ -4,6 +4,26 @@
 
 <war-collapse @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (HeaderContent is not null)
+    {
+        <span slot="header">@HeaderContent</span>
+    }
+    @if (ActionsContent is not null)
+    {
+        <span slot="actions">@ActionsContent</span>
+    }
+    @if (OpenIconContent is not null)
+    {
+        <span slot="open-icon">@OpenIconContent</span>
+    }
+    @if (CloseIconContent is not null)
+    {
+        <span slot="close-icon">@CloseIconContent</span>
+    }
+    @if (LoadingIconContent is not null)
+    {
+        <span slot="loading-icon">@LoadingIconContent</span>
+    }
     @if (LoadingContent is not null)
     {
         <span slot="loading">@LoadingContent</span>

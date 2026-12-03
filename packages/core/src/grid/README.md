@@ -1659,6 +1659,28 @@ clears the anchor. Renderers pass `shiftKey` in the click modifiers, announce
 the resulting count in a polite status region, and prevent text selection on
 Shift mousedown.
 
+## Copy range to clipboard (GRID-A12-F08)
+
+`createClipboardCopy(api, { selection, clipboard: { enabled, includeHeaders,
+serializeCell }, valueMode, formatCell, onBeforeCopy, onCopy })` copies the
+selected range as `text/plain` TSV and `text/html` table. `selection` is any
+object with `getSelectedRanges()`, such as a range selection controller.
+`copySelection()` resolves to `{ ok, cancelled, message, plain, html }` and
+`handleKeydown(event)` handles Ctrl/Cmd+C.
+
+Raw mode serializes typed values: dates as ISO text, numbers and booleans as
+text, null as empty. Formatted mode uses `formatCell`, and `serializeCell`
+overrides both. TSV fields containing a tab, line break or quote are wrapped
+in quotes with embedded quotes doubled. Rows are joined with `\n` and there is
+no trailing newline, so one cell copies as its bare text. HTML is escaped.
+
+`onBeforeCopy(payload)` may return `false` to cancel or `{ plain, html }` to
+change the payload. A selection of several ranges is copied only when the
+ranges together form one rectangle, otherwise the copy is blocked with a
+message. Announce `message` ("Copied 12 rows by 4 columns") in a polite live
+region and list `getShortcuts()` in the help dialog. Copying very large
+ranges is not optimized here.
+
 ## Keyboard range selection (GRID-A12-F02)
 
 `createKeyboardRangeSelection(api, { rangeSelection: { keyboard }, keymap:
