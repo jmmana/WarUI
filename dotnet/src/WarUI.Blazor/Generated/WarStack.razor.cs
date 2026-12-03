@@ -37,6 +37,11 @@ public partial class WarStack : IAsyncDisposable
     [Parameter] public bool? Grow { get; set; }
     [Parameter] public string? Overflow { get; set; }
     [Parameter] public JsonElement? AspectRatio { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public string? Justify { get; set; }
+    [Parameter] public bool? Center { get; set; }
+    [Parameter] public string? AlignContent { get; set; }
+    [Parameter] public JsonElement? ResponsiveAlign { get; set; }
     [Parameter] public bool? Divider { get; set; }
     [Parameter] public EventCallback<WarStackItemsChangeDetail> OnItemsChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -51,6 +56,10 @@ public partial class WarStack : IAsyncDisposable
         ["equalize"] = Equalize,
         ["grow"] = Grow,
         ["overflow"] = Overflow,
+        ["align"] = Align,
+        ["justify"] = Justify,
+        ["center"] = Center,
+        ["align-content"] = AlignContent,
         ["divider"] = Divider,
     };
 
@@ -88,6 +97,11 @@ public partial class WarStack : IAsyncDisposable
             ["grow"] = Grow,
             ["overflow"] = Overflow,
             ["aspectRatio"] = AspectRatio,
+            ["align"] = Align,
+            ["justify"] = Justify,
+            ["center"] = Center,
+            ["alignContent"] = AlignContent,
+            ["responsiveAlign"] = ResponsiveAlign,
             ["divider"] = Divider,
         });
     }

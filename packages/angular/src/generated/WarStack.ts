@@ -35,6 +35,14 @@ type NativeElement = HTMLElement & {
   grow?: boolean;
   overflow?: string;
   aspectRatio?: string | null;
+  align?: string;
+  justify?: string;
+  center?: boolean;
+  alignContent?: string;
+  responsiveAlign?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
   divider?: boolean;
 };
 
@@ -77,6 +85,15 @@ export class WarStack {
   readonly grow = input<boolean>();
   readonly overflow = input<string>();
   readonly aspectRatio = input<string | null>();
+  readonly align = input<string>();
+  readonly justify = input<string>();
+  readonly center = input<boolean>();
+  readonly alignContent = input<string>();
+  readonly responsiveAlign = input<
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null
+  >();
   readonly divider = input<boolean>();
   readonly itemsChange =
     output<CustomEvent<{ count: number; previousCount: number }>>();
@@ -125,6 +142,17 @@ export class WarStack {
       if (overflow !== undefined) control.overflow = overflow;
       const aspectRatio = this.aspectRatio();
       if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const justify = this.justify();
+      if (justify !== undefined) control.justify = justify;
+      const center = this.center();
+      if (center !== undefined) control.center = center;
+      const alignContent = this.alignContent();
+      if (alignContent !== undefined) control.alignContent = alignContent;
+      const responsiveAlign = this.responsiveAlign();
+      if (responsiveAlign !== undefined)
+        control.responsiveAlign = responsiveAlign;
       const divider = this.divider();
       if (divider !== undefined) control.divider = divider;
     });
