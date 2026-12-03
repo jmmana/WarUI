@@ -36,6 +36,7 @@ public partial class WarSkeleton : IAsyncDisposable
     [Parameter] public string? AspectRatio { get; set; }
     [Parameter] public string? Animation { get; set; }
     [Parameter] public string? Group { get; set; }
+    [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public EventCallback<WarSkeletonLoadingChangeDetail> OnLoadingChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? PlaceholderContent { get; set; }
@@ -59,6 +60,7 @@ public partial class WarSkeleton : IAsyncDisposable
         ["aspect-ratio"] = AspectRatio,
         ["animation"] = Animation,
         ["group"] = Group,
+        ["keep-mounted"] = KeepMounted,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -94,6 +96,7 @@ public partial class WarSkeleton : IAsyncDisposable
             ["aspectRatio"] = AspectRatio,
             ["animation"] = Animation,
             ["group"] = Group,
+            ["keepMounted"] = KeepMounted,
         });
     }
 
