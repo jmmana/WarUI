@@ -26,3 +26,37 @@ The visual properties use the shared `tone`, `appearance`, `size` and `shape`
 vocabulary. Unknown values fall back to the default display. Listen to the
 bubbling, composed `war-action` event for the action name and source
 (`user` or `connection`). Application code performs the requested action.
+
+## A02 · Layout and sizing (#2591)
+
+| Feature | Public surface | Behaviour |
+| --- | --- | --- |
+| EMPT-A02-F01 | `variant="page"` | Center the message in a viewport-relative area. |
+| EMPT-A02-F02 | `variant="inline"` | Use compact spacing in an inline card or panel. |
+| EMPT-A02-F03 | `for="table"` | Use compact spacing inside a native table cell. The application owns the row, cell and column span. |
+| EMPT-A02-F04 | `layout="horizontal"` | Position art at inline-start, respecting inherited direction. |
+| EMPT-A02-F05 | `size` | Scale art, typography and padding. |
+| EMPT-A02-F06 | `align` | Choose logical `start`, `center` or `end` alignment. |
+| EMPT-A02-F07 | `appearance`, `tone` | Choose plain (omit appearance), dashed (`outlined`), tinted (`soft`) or solid (`filled`). |
+| EMPT-A02-F08 | `max-width` | Override the text width with a value between 12 and 100 characters. |
+| EMPT-A02-F09 | `sticky`, `sticky-offset` | Stick within the containing scroller with an optional block-start offset in pixels. |
+| EMPT-A02-F10 | `responsive` | Use the component width to adapt horizontal layout and stack actions. |
+| EMPT-A02-F11 | `loading`, `delay` | Suppress empty copy immediately. Show a decorative skeleton after the delay in milliseconds. |
+| EMPT-A02-F12 | `transition`, `filled` | Show populated default-slot content when filled. Opt into a fade with reduced-motion support. |
+
+## A03 · Actions and guidance (#2592)
+
+| Feature | Public surface | Behaviour |
+| --- | --- | --- |
+| EMPT-A03-F01 | `canCreate`, `createDenied`, `createReason` | The host supplies permission and an optional explanation. |
+| EMPT-A03-F02 | `importEnabled` | Offer keyboard-accessible file selection, dropping and sample data. Selected files are passed to the host. |
+| EMPT-A03-F03 | `filterCount`, `clearFilters()` | Display the current filter count and request selection reset. |
+| EMPT-A03-F04 | `suggestions` | Present host-supplied alternatives and emit the selected value. |
+| EMPT-A03-F05 | `steps` | Identify completed and outstanding steps in a list. |
+| EMPT-A03-F06 | `helpLinks` | Show safe help destinations and mark external links. |
+| EMPT-A03-F07 | `media` | Insert native video controls only when the tutorial is opened. |
+| EMPT-A03-F08 | `support`, `actionContext` | Raise a support action for the host to handle with its context. |
+| EMPT-A03-F09 | `dismissible`, `persistKey`, `resetDismissal()` | Dismiss locally with optional browser storage. |
+| EMPT-A03-F10 | `retryIn` | Emit one automatic retry after a millisecond delay, unless the user retries first. |
+| EMPT-A03-F11 | `undo` | Offer an undo action for a millisecond window. The host performs the reversal. |
+| EMPT-A03-F12 | `war-action`, `actionContext` | Update local action state first, then emit typed action, source and optional context. |
