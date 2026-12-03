@@ -48,6 +48,23 @@ type NativeElement = HTMLElement & {
   checked?: boolean;
   checkable?: boolean;
   disabled?: boolean;
+  name?: string;
+  href?: string;
+  target?: '_self' | '_blank';
+  rovingTabindex?: boolean;
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  favouritable?: boolean;
+  favourited?: boolean;
+  pending?: boolean;
+  reorderable?: boolean;
+  longPressDelay?: number;
+  doubleActivateDelay?: number;
+  focusRing?: 'auto' | 'always';
+  contextActions?: Array<{
+    id: string;
+    label: string;
+    disabled?: boolean;
+  }>;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -123,6 +140,29 @@ export const WarCard = defineComponent({
     checked: { type: Boolean, default: undefined },
     checkable: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
+    name: String,
+    href: String,
+    target: { type: null as unknown as PropType<'_self' | '_blank'> },
+    rovingTabindex: { type: Boolean, default: undefined },
+    orientation: {
+      type: null as unknown as PropType<'both' | 'horizontal' | 'vertical'>,
+    },
+    favouritable: { type: Boolean, default: undefined },
+    favourited: { type: Boolean, default: undefined },
+    pending: { type: Boolean, default: undefined },
+    reorderable: { type: Boolean, default: undefined },
+    longPressDelay: Number,
+    doubleActivateDelay: Number,
+    focusRing: { type: null as unknown as PropType<'auto' | 'always'> },
+    contextActions: {
+      type: null as unknown as PropType<
+        Array<{
+          id: string;
+          label: string;
+          disabled?: boolean;
+        }>
+      >,
+    },
     readOnly: { type: Boolean, default: undefined },
     surface: { type: null as unknown as PropType<'solid' | 'glass'> },
     blurRadius: String,
@@ -139,6 +179,32 @@ export const WarCard = defineComponent({
   },
   emits: {
     'expand-change': (event: CustomEvent<{ expanded: boolean }>) =>
+      event instanceof CustomEvent,
+    activate: (
+      event: CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>,
+    ) => event instanceof CustomEvent,
+    'double-activate': (
+      event: CustomEvent<{ source: 'pointer' | 'keyboard' }>,
+    ) => event instanceof CustomEvent,
+    'select-change': (
+      event: CustomEvent<{ selected: boolean; name: string }>,
+    ) => event instanceof CustomEvent,
+    'favourite-change': (event: CustomEvent<{ favourited: boolean }>) =>
+      event instanceof CustomEvent,
+    'drag-start': (event: CustomEvent<{ index: number }>) =>
+      event instanceof CustomEvent,
+    drop: (
+      event: CustomEvent<{
+        from: number;
+        to: number;
+        source: 'pointer' | 'keyboard';
+      }>,
+    ) => event instanceof CustomEvent,
+    'long-press': (event: CustomEvent<{ x: number; y: number }>) =>
+      event instanceof CustomEvent,
+    'context-menu-change': (event: CustomEvent<{ open: boolean }>) =>
+      event instanceof CustomEvent,
+    'context-action': (event: CustomEvent<{ id: string }>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -200,6 +266,26 @@ export const WarCard = defineComponent({
         if (props.checked !== undefined) node.checked = props.checked;
         if (props.checkable !== undefined) node.checkable = props.checkable;
         if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.href !== undefined) node.href = props.href;
+        if (props.target !== undefined) node.target = props.target;
+        if (props.rovingTabindex !== undefined)
+          node.rovingTabindex = props.rovingTabindex;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.favouritable !== undefined)
+          node.favouritable = props.favouritable;
+        if (props.favourited !== undefined) node.favourited = props.favourited;
+        if (props.pending !== undefined) node.pending = props.pending;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.longPressDelay !== undefined)
+          node.longPressDelay = props.longPressDelay;
+        if (props.doubleActivateDelay !== undefined)
+          node.doubleActivateDelay = props.doubleActivateDelay;
+        if (props.focusRing !== undefined) node.focusRing = props.focusRing;
+        if (props.contextActions !== undefined)
+          node.contextActions = props.contextActions;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.surface !== undefined) node.surface = props.surface;
         if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
@@ -224,6 +310,54 @@ export const WarCard = defineComponent({
             event: CustomEvent<{ expanded: boolean }>,
           ) => {
             emit('expand-change', event);
+          },
+          'on:war-activate': (
+            event: CustomEvent<{
+              source: 'pointer' | 'keyboard';
+              href: string;
+            }>,
+          ) => {
+            emit('activate', event);
+          },
+          'on:war-double-activate': (
+            event: CustomEvent<{ source: 'pointer' | 'keyboard' }>,
+          ) => {
+            emit('double-activate', event);
+          },
+          'on:war-select-change': (
+            event: CustomEvent<{ selected: boolean; name: string }>,
+          ) => {
+            emit('select-change', event);
+          },
+          'on:war-favourite-change': (
+            event: CustomEvent<{ favourited: boolean }>,
+          ) => {
+            emit('favourite-change', event);
+          },
+          'on:war-drag-start': (event: CustomEvent<{ index: number }>) => {
+            emit('drag-start', event);
+          },
+          'on:war-drop': (
+            event: CustomEvent<{
+              from: number;
+              to: number;
+              source: 'pointer' | 'keyboard';
+            }>,
+          ) => {
+            emit('drop', event);
+          },
+          'on:war-long-press': (
+            event: CustomEvent<{ x: number; y: number }>,
+          ) => {
+            emit('long-press', event);
+          },
+          'on:war-context-menu-change': (
+            event: CustomEvent<{ open: boolean }>,
+          ) => {
+            emit('context-menu-change', event);
+          },
+          'on:war-context-action': (event: CustomEvent<{ id: string }>) => {
+            emit('context-action', event);
           },
         },
         [
@@ -310,6 +444,13 @@ export const WarCard = defineComponent({
                 'span',
                 { slot: 'empty', style: 'display: contents' },
                 slots['empty']?.(),
+              )
+            : null,
+          slots['context-menu']
+            ? h(
+                'span',
+                { slot: 'context-menu', style: 'display: contents' },
+                slots['context-menu']?.(),
               )
             : null,
         ],

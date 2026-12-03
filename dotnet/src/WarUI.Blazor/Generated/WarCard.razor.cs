@@ -9,6 +9,12 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarCardExpandChangeDetail([property: JsonPropertyName("expanded")] bool Expanded);
+public sealed record WarCardSelectChangeDetail([property: JsonPropertyName("selected")] bool Selected, [property: JsonPropertyName("name")] string Name);
+public sealed record WarCardFavouriteChangeDetail([property: JsonPropertyName("favourited")] bool Favourited);
+public sealed record WarCardDragStartDetail([property: JsonPropertyName("index")] double Index);
+public sealed record WarCardLongPressDetail([property: JsonPropertyName("x")] double X, [property: JsonPropertyName("y")] double Y);
+public sealed record WarCardContextMenuChangeDetail([property: JsonPropertyName("open")] bool Open);
+public sealed record WarCardContextActionDetail([property: JsonPropertyName("id")] string Id);
 
 public partial class WarCard : IAsyncDisposable
 {
@@ -58,6 +64,19 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public bool? Checked { get; set; }
     [Parameter] public bool? Checkable { get; set; }
     [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string? Target { get; set; }
+    [Parameter] public bool? RovingTabindex { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public bool? Favouritable { get; set; }
+    [Parameter] public bool? Favourited { get; set; }
+    [Parameter] public bool? Pending { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public double? LongPressDelay { get; set; }
+    [Parameter] public double? DoubleActivateDelay { get; set; }
+    [Parameter] public string? FocusRing { get; set; }
+    [Parameter] public JsonElement? ContextActions { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public string? Surface { get; set; }
     [Parameter] public string? BlurRadius { get; set; }
@@ -66,6 +85,15 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public string? LightDirection { get; set; }
     [Parameter] public string? PrintVariant { get; set; }
     [Parameter] public EventCallback<WarCardExpandChangeDetail> OnExpandChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActivate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDoubleActivate { get; set; }
+    [Parameter] public EventCallback<WarCardSelectChangeDetail> OnSelectChange { get; set; }
+    [Parameter] public EventCallback<WarCardFavouriteChangeDetail> OnFavouriteChange { get; set; }
+    [Parameter] public EventCallback<WarCardDragStartDetail> OnDragStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDrop { get; set; }
+    [Parameter] public EventCallback<WarCardLongPressDetail> OnLongPress { get; set; }
+    [Parameter] public EventCallback<WarCardContextMenuChangeDetail> OnContextMenuChange { get; set; }
+    [Parameter] public EventCallback<WarCardContextActionDetail> OnContextAction { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? MediaContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -79,6 +107,7 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public RenderFragment? OverlayBottomEndContent { get; set; }
     [Parameter] public RenderFragment? SkeletonContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? ContextMenuContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -122,6 +151,18 @@ public partial class WarCard : IAsyncDisposable
         ["checked"] = Checked,
         ["checkable"] = Checkable,
         ["disabled"] = Disabled,
+        ["name"] = Name,
+        ["href"] = Href,
+        ["target"] = Target,
+        ["roving-tabindex"] = RovingTabindex,
+        ["orientation"] = Orientation,
+        ["favouritable"] = Favouritable,
+        ["favourited"] = Favourited,
+        ["pending"] = Pending,
+        ["reorderable"] = Reorderable,
+        ["long-press-delay"] = LongPressDelay,
+        ["double-activate-delay"] = DoubleActivateDelay,
+        ["focus-ring"] = FocusRing,
         ["read-only"] = ReadOnly,
         ["surface"] = Surface,
         ["blur-radius"] = BlurRadius,
@@ -140,6 +181,15 @@ public partial class WarCard : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-expand-change"] = nameof(ReceiveOnExpandChange),
+                ["war-activate"] = nameof(ReceiveOnActivate),
+                ["war-double-activate"] = nameof(ReceiveOnDoubleActivate),
+                ["war-select-change"] = nameof(ReceiveOnSelectChange),
+                ["war-favourite-change"] = nameof(ReceiveOnFavouriteChange),
+                ["war-drag-start"] = nameof(ReceiveOnDragStart),
+                ["war-drop"] = nameof(ReceiveOnDrop),
+                ["war-long-press"] = nameof(ReceiveOnLongPress),
+                ["war-context-menu-change"] = nameof(ReceiveOnContextMenuChange),
+                ["war-context-action"] = nameof(ReceiveOnContextAction),
             });
         }
 
@@ -186,6 +236,19 @@ public partial class WarCard : IAsyncDisposable
             ["checked"] = Checked,
             ["checkable"] = Checkable,
             ["disabled"] = Disabled,
+            ["name"] = Name,
+            ["href"] = Href,
+            ["target"] = Target,
+            ["rovingTabindex"] = RovingTabindex,
+            ["orientation"] = Orientation,
+            ["favouritable"] = Favouritable,
+            ["favourited"] = Favourited,
+            ["pending"] = Pending,
+            ["reorderable"] = Reorderable,
+            ["longPressDelay"] = LongPressDelay,
+            ["doubleActivateDelay"] = DoubleActivateDelay,
+            ["focusRing"] = FocusRing,
+            ["contextActions"] = ContextActions,
             ["readOnly"] = ReadOnly,
             ["surface"] = Surface,
             ["blurRadius"] = BlurRadius,
@@ -200,6 +263,60 @@ public partial class WarCard : IAsyncDisposable
     public async Task ReceiveOnExpandChange(WarCardExpandChangeDetail detail)
     {
         await OnExpandChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActivate(JsonElement detail)
+    {
+        await OnActivate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDoubleActivate(JsonElement detail)
+    {
+        await OnDoubleActivate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectChange(WarCardSelectChangeDetail detail)
+    {
+        await OnSelectChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFavouriteChange(WarCardFavouriteChangeDetail detail)
+    {
+        await OnFavouriteChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDragStart(WarCardDragStartDetail detail)
+    {
+        await OnDragStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDrop(JsonElement detail)
+    {
+        await OnDrop.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLongPress(WarCardLongPressDetail detail)
+    {
+        await OnLongPress.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContextMenuChange(WarCardContextMenuChangeDetail detail)
+    {
+        await OnContextMenuChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContextAction(WarCardContextActionDetail detail)
+    {
+        await OnContextAction.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

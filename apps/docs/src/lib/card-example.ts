@@ -32,6 +32,8 @@ export interface CardExampleConfig {
   markup?: string;
   /** Maps control values to attributes; boolean true sets an empty attribute, false/'' removes it. */
   apply?: (card: HTMLElement, values: Record<string, Value>) => void;
+  /** Builds a group of cards instead of one; the source shows a single card of the group. */
+  group?: (card: HTMLElement, values: Record<string, Value>) => HTMLElement;
 }
 
 /** One live example of WarCard: a card built from attributes, markup and the control values. */
@@ -64,7 +66,7 @@ export function cardExample(config: CardExampleConfig): Example {
         const current = { ...defaults, ...values };
         if (config.apply) config.apply(card, current);
         else fill(card, current);
-        target.append(card);
+        target.append(config.group ? config.group(card, current) : card);
       },
     },
     (frame) =>

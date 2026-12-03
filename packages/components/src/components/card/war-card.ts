@@ -1,6 +1,7 @@
 import {
   css,
   html,
+  type PropertyDeclaration,
   nothing,
   type CSSResultGroup,
   type TemplateResult,
@@ -11,6 +12,13 @@ import { WarElement } from '../../base/war-element.js';
 import { enumOr, WAR_SHAPES } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { parseRatio, scanSlots, type CardSlotName } from './card-regions.js';
+import {
+  dropIndex,
+  fromNestedControl,
+  groupOf,
+  interactionStyles,
+  safeHref,
+} from './card-interaction.js';
 import {
   ACCENT_POSITIONS,
   APPEARANCES,
@@ -71,8 +79,20 @@ let counter = 0;
  * @attr {string} shape - Shared corner treatment (`rounded`, `square`, `pill`, `circle`); `radius` wins.
  * @attr {string} accent - Accent strip tone (`primary`, `success`...); empty or `none` turns it off.
  * @attr {string} accent-position - Accent edge: `start` (default), `end`, `top` or `bottom`.
- * @attr {boolean} selected - Selected state (exposed as `aria-selected`).
- * @attr {boolean} selectable - Exposes the card as an option so an unselected card reports `aria-selected="false"`.
+ * @attr {boolean} selected - Selected state; exposed as `aria-pressed` (button) or `aria-checked` (radio when `name` is set).
+ * @attr {boolean} selectable - Clicking or pressing Enter/Space toggles `selected`. Standalone cards are exposed as a toggle button, cards with a `name` as radios (wrap them in `role="radiogroup"`).
+ * @attr {string} name - Group name: only one selectable card per name is selected, and name groups share roving focus and exclusive expansion.
+ * @attr {string} href - Turns the card into a link (role `link`); unsafe schemes such as `javascript:` are ignored.
+ * @attr {string} target - `_self` (default) or `_blank` for `href`.
+ * @attr {boolean} roving-tabindex - Only one card of the group is in the tab order; arrow keys, Home and End move focus.
+ * @attr {string} orientation - Arrow keys used by the roving group and the drop indicator: `both` (default), `horizontal` or `vertical`.
+ * @attr {boolean} favouritable - Shows the favourite toggle in the header.
+ * @attr {boolean} favourited - Favourite state.
+ * @attr {boolean} pending - An action started from the card is running: shows a spinner, sets `aria-busy` and ignores activation.
+ * @attr {boolean} reorderable - Cards of the same parent can be reordered by dragging or with Alt+Arrow keys.
+ * @attr {number} long-press-delay - Milliseconds a touch or pen press must last to count as a long press (default 500, 0 turns it off).
+ * @attr {number} double-activate-delay - Milliseconds within which a second activation is a double activation (default 0 = off).
+ * @attr {string} focus-ring - `auto` (default, keyboard focus only) or `always`.
  * @attr {boolean} checked - Checked state (exposed as `aria-checked`).
  * @attr {boolean} checkable - Exposes the card as a checkbox so an unchecked card reports `aria-checked="false"`.
  * @attr {boolean} disabled - Dims the card, ignores activation and removes it from the tab order.
@@ -96,7 +116,17 @@ let counter = 0;
  * @slot overlay-bottom-end - Overlay in the bottom end corner.
  * @slot skeleton - Custom loading placeholder.
  * @slot empty - Custom empty state.
+ * @slot context-menu - Extra items of the context menu (buttons).
  * @fires {CustomEvent<{expanded:boolean}>} war-expand-change - The user expanded or collapsed the body.
+ * @fires {CustomEvent<{source:'pointer'|'keyboard';href:string}>} war-activate - Cancelable. The card was clicked or activated with Enter or Space.
+ * @fires {CustomEvent<{source:'pointer'|'keyboard'}>} war-double-activate - A second activation within `double-activate-delay`, or Shift+Enter.
+ * @fires {CustomEvent<{selected:boolean;name:string}>} war-select-change - Cancelable. The user (or the group) changed `selected`.
+ * @fires {CustomEvent<{favourited:boolean}>} war-favourite-change - Cancelable. The user toggled the favourite control.
+ * @fires {CustomEvent<{index:number}>} war-drag-start - A reorderable card was picked up.
+ * @fires {CustomEvent<{from:number;to:number;source:'pointer'|'keyboard'}>} war-drop - Cancelable. A card is dropped at a new index; unless canceled the card is moved in the DOM.
+ * @fires {CustomEvent<{x:number;y:number}>} war-long-press - A touch or pen press lasted `long-press-delay`.
+ * @fires {CustomEvent<{open:boolean}>} war-context-menu-change - The context menu opened or closed.
+ * @fires {CustomEvent<{id:string}>} war-context-action - A context action was chosen.
  * @csspart base - Card surface.
  * @csspart media - Media region.
  * @csspart header - Header region.
@@ -110,6 +140,11 @@ let counter = 0;
  * @csspart overlay - Overlay layer.
  * @csspart skeleton - Loading placeholder.
  * @csspart empty - Empty state.
+ * @csspart favourite - Favourite toggle.
+ * @csspart spinner - Pending indicator.
+ * @csspart drop-indicator - Line marking where a dragged card will land.
+ * @csspart context-menu - Context menu.
+ * @csspart context-item - Item of the context menu.
  * @cssprop --war-card-background - Surface colour; inherited by nested cards unless overridden.
  * @cssprop --war-card-nested-background - Surface colour of nested cards.
  * @cssprop --war-card-border-color - Border colour.
@@ -123,6 +158,11 @@ let counter = 0;
  * @cssprop --war-card-accent-color - Colour of the accent strip.
  * @cssprop --war-card-accent-width - Thickness of the accent strip.
  * @cssprop --war-card-selected-color - Colour of the selected outline.
+ * @cssprop --war-card-focus-ring-color - Colour of the keyboard focus ring.
+ * @cssprop --war-card-focus-ring-width - Width of the keyboard focus ring.
+ * @cssprop --war-card-focus-ring-offset - Offset of the keyboard focus ring.
+ * @cssprop --war-card-favourite-color - Colour of the favourite toggle.
+ * @cssprop --war-card-drop-color - Colour of the drop indicator.
  */
 export class WarCard extends WarElement {
   static override properties = {
@@ -172,6 +212,23 @@ export class WarCard extends WarElement {
     checked: { type: Boolean, reflect: true },
     checkable: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    name: { reflect: true },
+    href: { reflect: true },
+    target: { reflect: true },
+    rovingTabindex: { type: Boolean, attribute: 'roving-tabindex', reflect: true },
+    orientation: { reflect: true },
+    favouritable: { type: Boolean, reflect: true },
+    favourited: { type: Boolean, reflect: true },
+    pending: { type: Boolean, reflect: true },
+    reorderable: { type: Boolean, reflect: true },
+    longPressDelay: { type: Number, attribute: 'long-press-delay' },
+    doubleActivateDelay: { type: Number, attribute: 'double-activate-delay' },
+    focusRing: { attribute: 'focus-ring', reflect: true },
+    contextActions: { attribute: false },
+    menu: { state: true },
+    announcement: { state: true },
+    dropEdge: { state: true },
+    dragging: { state: true },
     readOnly: { type: Boolean, attribute: 'read-only', reflect: true },
     surface: { reflect: true },
     blurRadius: { attribute: 'blur-radius', reflect: true },
@@ -186,6 +243,7 @@ export class WarCard extends WarElement {
   static override styles: CSSResultGroup = [
     WarElement.styles,
     surfaceStyles,
+    interactionStyles,
     css`
       :host {
         display: block;
@@ -431,6 +489,27 @@ export class WarCard extends WarElement {
   declare checked: boolean;
   declare checkable: boolean;
   declare disabled: boolean;
+  declare name: string;
+  declare href: string;
+  declare target: '_self' | '_blank';
+  declare rovingTabindex: boolean;
+  declare orientation: 'both' | 'horizontal' | 'vertical';
+  declare favouritable: boolean;
+  declare favourited: boolean;
+  declare pending: boolean;
+  declare reorderable: boolean;
+  declare longPressDelay: number;
+  declare doubleActivateDelay: number;
+  declare focusRing: 'auto' | 'always';
+  declare contextActions: Array<{
+    id: string;
+    label: string;
+    disabled?: boolean;
+  }>;
+  declare private menu: { left: number; top: number } | undefined;
+  declare private announcement: string;
+  declare private dropEdge: '' | 'before' | 'after';
+  declare private dragging: boolean;
   declare readOnly: boolean;
   declare surface: 'solid' | 'glass';
   declare blurRadius: string;
@@ -488,6 +567,23 @@ export class WarCard extends WarElement {
     this.checked = false;
     this.checkable = false;
     this.disabled = false;
+    this.name = '';
+    this.href = '';
+    this.target = '_self';
+    this.rovingTabindex = false;
+    this.orientation = 'both';
+    this.favouritable = false;
+    this.favourited = false;
+    this.pending = false;
+    this.reorderable = false;
+    this.longPressDelay = 500;
+    this.doubleActivateDelay = 0;
+    this.focusRing = 'auto';
+    this.contextActions = [];
+    this.menu = undefined;
+    this.announcement = '';
+    this.dropEdge = '';
+    this.dragging = false;
     this.readOnly = false;
     this.surface = 'solid';
     this.blurRadius = '';
@@ -499,37 +595,530 @@ export class WarCard extends WarElement {
     this.nested = false;
   }
 
+  private static dragSource: WarCard | undefined;
   private autoTab = false;
+  private autoDrag = false;
+  private static stamp = 0;
+  private selectedAt = 0;
+  private initialized = false;
+  private current = false;
+  private peers: WarCard[] = [];
+  private viaKey = false;
+  private suppressClick = false;
+  private lastActivate = -Infinity;
+  private pressTimer: ReturnType<typeof setTimeout> | undefined;
+  private pressX = 0;
+  private pressY = 0;
+  private outside?: (event: Event) => void;
+
+  private get busy(): boolean {
+    return this.loading || this.pending;
+  }
+  private get blocked(): boolean {
+    return this.disabled || this.busy;
+  }
+  /** A card that reacts to click and keyboard activation. */
+  private get actionable(): boolean {
+    return this.interactive || this.selectable || this.href !== '';
+  }
+  private get linkTarget(): string {
+    return this.href === '' ? '' : safeHref(this.href);
+  }
+
   private readonly guard = (event: Event): void => {
-    if (!this.disabled) return;
+    if (!this.blocked) return;
     if (event instanceof KeyboardEvent && event.key === 'Tab') return;
+    if (!this.disabled) {
+      // A busy card still allows focus movement; only activation is ignored.
+      const press =
+        event instanceof KeyboardEvent
+          ? event.key === 'Enter' || event.key === ' '
+          : event.type === 'click' || event.type === 'pointerdown';
+      if (!press) return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
   };
-  private readonly activate = (event: KeyboardEvent): void => {
-    if (event.target !== this || !this.interactive || this.disabled) return;
-    if (event.key !== 'Enter' && event.key !== ' ') return;
+  private readonly onKey = (event: KeyboardEvent): void => {
+    if (event.target !== this || this.disabled) return;
+    const key = event.key;
+    if (event.altKey && this.reorderable && this.reorderKey(event)) return;
+    if ((key === 'ContextMenu' || (key === 'F10' && event.shiftKey)) && this.hasContext()) {
+      event.preventDefault();
+      this.openMenu(undefined, undefined);
+      return;
+    }
+    if (
+      this.actionable &&
+      !this.busy &&
+      (key === 'Enter' || (key === ' ' && !this.linkTarget))
+    ) {
+      event.preventDefault();
+      if (key === 'Enter' && event.shiftKey) {
+        this.emit('double-activate', { source: 'keyboard' });
+        return;
+      }
+      this.viaKey = true;
+      try {
+        this.click();
+      } finally {
+        this.viaKey = false;
+      }
+      return;
+    }
+    this.rove(event);
+  };
+  private readonly onClick = (event: MouseEvent): void => {
+    if (!this.actionable || this.blocked) return;
+    if (event.defaultPrevented || fromNestedControl(event, this)) return;
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    const newTab =
+      !this.viaKey && (event.ctrlKey || event.metaKey || event.shiftKey);
+    this.activateCard(this.viaKey ? 'keyboard' : 'pointer', newTab);
+  };
+  private readonly onAuxClick = (event: MouseEvent): void => {
+    if (event.button !== 1 || !this.actionable || this.blocked) return;
+    if (!this.linkTarget || fromNestedControl(event, this)) return;
+    this.navigate(this.linkTarget, true);
+  };
+  private readonly onFocus = (): void => {
+    if (!this.rovingTabindex) return;
+    for (const peer of groupOf(this)) peer.current = peer === this;
+    this.refreshGroup();
+  };
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    this.suppressClick = false;
+    this.cancelPress();
+    if (
+      this.blocked ||
+      event.button > 0 ||
+      event.pointerType === 'mouse' ||
+      this.longPressDelay <= 0 ||
+      fromNestedControl(event, this)
+    )
+      return;
+    this.pressX = event.clientX;
+    this.pressY = event.clientY;
+    this.pressTimer = setTimeout(() => {
+      this.pressTimer = undefined;
+      this.suppressClick = true;
+      this.emit('long-press', { x: this.pressX, y: this.pressY });
+      if (this.hasContext()) this.openMenu(this.pressX, this.pressY);
+    }, this.longPressDelay);
+  };
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    if (
+      this.pressTimer &&
+      Math.hypot(event.clientX - this.pressX, event.clientY - this.pressY) > 10
+    )
+      this.cancelPress();
+  };
+  private readonly cancelPress = (): void => {
+    clearTimeout(this.pressTimer);
+    this.pressTimer = undefined;
+  };
+  private readonly onContextMenu = (event: MouseEvent): void => {
+    if (this.blocked || !this.hasContext() || fromNestedControl(event, this))
+      return;
     event.preventDefault();
-    this.click();
+    this.openMenu(event.clientX, event.clientY);
+  };
+  private readonly onDragStart = (event: DragEvent): void => {
+    if (event.target !== this) return;
+    if (!this.reorderable || this.disabled || this.readOnly) {
+      event.preventDefault();
+      return;
+    }
+    this.cancelPress();
+    WarCard.dragSource = this;
+    this.dragging = true;
+    this.setAttribute('data-dragging', '');
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', '');
+    }
+    const list = this.siblings();
+    this.emit('drag-start', { index: list.indexOf(this) });
+    this.announcement = this.i18n.message('cardPickedUp', {
+      title: this.displayName(),
+      position: list.indexOf(this) + 1,
+      total: list.length,
+    });
+  };
+  private readonly onDragOver = (event: DragEvent): void => {
+    const source = WarCard.dragSource;
+    if (!source || !this.canDropOn(source)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    this.dropEdge = this.edgeOf(event);
+  };
+  private readonly onDragLeave = (): void => {
+    this.dropEdge = '';
+  };
+  private readonly onDrop = (event: DragEvent): void => {
+    const source = WarCard.dragSource;
+    if (!source || !this.canDropOn(source)) return;
+    event.preventDefault();
+    const edge = this.dropEdge || this.edgeOf(event);
+    this.dropEdge = '';
+    const list = this.siblings();
+    const others = list.filter((card) => card !== source);
+    const to = dropIndex(others.indexOf(this), edge);
+    const from = list.indexOf(source);
+    source.finishDrag();
+    source.moveTo(from, to, 'pointer');
+  };
+  private readonly onDragEnd = (): void => {
+    this.finishDrag();
   };
 
-  protected override updated(): void {
-    const focusable = this.interactive && !this.disabled;
-    if (focusable && !this.hasAttribute('tabindex')) {
-      this.setAttribute('tabindex', '0');
-      this.autoTab = true;
-    } else if (!focusable && this.autoTab) {
-      this.removeAttribute('tabindex');
-      this.autoTab = false;
-      if (this.disabled) this.blur();
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: PropertyDeclaration,
+  ): void {
+    if (name === 'selected') this.selectedAt = ++WarCard.stamp;
+    super.requestUpdate(name, oldValue, options);
+  }
+
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    // The most recently selected card of a named group wins.
+    if (changed.has('selected') && this.selected && this.selectable && this.name)
+      for (const peer of groupOf(this))
+        if (peer !== this && peer.selectable && peer.selected && peer.selectedAt < this.selectedAt) {
+          peer.selected = false;
+          if (peer.initialized)
+            peer.emit('select-change', { selected: false, name: peer.name });
+        }
+    if (changed.has('expanded') && this.expanded && this.collapsible && this.name && !this.selectable)
+      for (const peer of groupOf(this))
+        if (peer !== this && peer.collapsible && !peer.selectable && peer.expanded) {
+          peer.expanded = false;
+          peer.emit('expand-change', { expanded: false });
+        }
+    this.applyTab();
+    if (this.rovingTabindex) this.refreshGroup();
+    const drag = this.reorderable && !this.disabled && !this.readOnly;
+    if (drag) {
+      this.setAttribute('draggable', 'true');
+      this.autoDrag = true;
+    } else if (this.autoDrag) {
+      this.removeAttribute('draggable');
+      this.autoDrag = false;
     }
+    this.initialized = true;
+  }
+
+  private applyTab(): void {
+    if (this.disabled && this.ownerDocument.activeElement === this) this.blur();
+    if (!this.actionable || this.disabled) {
+      if (this.autoTab) {
+        this.removeAttribute('tabindex');
+        this.autoTab = false;
+      }
+      return;
+    }
+    if (this.hasAttribute('tabindex') && !this.autoTab) return;
+    const value = this.rovingTabindex && !this.isTabStop() ? '-1' : '0';
+    if (this.getAttribute('tabindex') !== value)
+      this.setAttribute('tabindex', value);
+    this.autoTab = true;
+  }
+
+  private rovers(): WarCard[] {
+    return groupOf(this).filter(
+      (peer) => peer.rovingTabindex && peer.actionable && !peer.disabled,
+    );
+  }
+  private isTabStop(): boolean {
+    const list = this.rovers();
+    return (
+      (list.find((peer) => peer.current) ??
+        list.find((peer) => peer.selected) ??
+        list[0]) === this
+    );
+  }
+  private refreshGroup(): void {
+    this.peers = groupOf(this);
+    for (const peer of this.peers) peer.applyTab();
+  }
+
+  private rove(event: KeyboardEvent): void {
+    if (
+      !this.rovingTabindex ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return;
+    const rtl = this.direction === 'rtl';
+    const horizontal = this.orientation !== 'vertical';
+    const vertical = this.orientation !== 'horizontal';
+    let step = 0;
+    let edge = '';
+    switch (event.key) {
+      case 'ArrowRight':
+        if (horizontal) step = rtl ? -1 : 1;
+        break;
+      case 'ArrowLeft':
+        if (horizontal) step = rtl ? 1 : -1;
+        break;
+      case 'ArrowDown':
+        if (vertical) step = 1;
+        break;
+      case 'ArrowUp':
+        if (vertical) step = -1;
+        break;
+      case 'Home':
+        edge = 'first';
+        break;
+      case 'End':
+        edge = 'last';
+        break;
+    }
+    if (!step && !edge) return;
+    const list = this.rovers();
+    const index = list.indexOf(this);
+    if (index < 0) return;
+    event.preventDefault();
+    const next =
+      edge === 'first'
+        ? list[0]
+        : edge === 'last'
+          ? list[list.length - 1]
+          : list[(index + step + list.length) % list.length];
+    if (!next || next === this) return;
+    next.focus();
+    if (next.selectable && next.name) next.userSelect(true);
+  }
+
+  private activateCard(source: 'pointer' | 'keyboard', newTab: boolean): void {
+    const now = Date.now();
+    if (
+      this.doubleActivateDelay > 0 &&
+      now - this.lastActivate <= this.doubleActivateDelay
+    ) {
+      this.lastActivate = -Infinity;
+      this.emit('double-activate', { source });
+      return;
+    }
+    this.lastActivate = now;
+    if (!this.emit('activate', { source, href: this.href }, { cancelable: true }))
+      return;
+    if (this.selectable && !(this.name && this.selected))
+      this.userSelect(!this.selected);
+    const url = this.linkTarget;
+    if (url) this.navigate(url, newTab || this.target === '_blank');
+  }
+
+  /** Navigates to a link card's URL; separated so applications and tests can intercept it. */
+  protected navigate(url: string, newTab: boolean): void {
+    const view = this.ownerDocument.defaultView;
+    if (!view) return;
+    if (newTab) view.open(url, '_blank', 'noopener,noreferrer');
+    else view.location.assign(url);
+  }
+
+  private userSelect(next: boolean): void {
+    if (this.readOnly || this.selected === next) return;
+    this.selected = next;
+    if (!this.emit('select-change', { selected: next, name: this.name }, { cancelable: true })) {
+      this.selected = !next;
+      return;
+    }
+    if (!this.name) {
+      const group = groupOf(this).filter((peer) => peer.selectable);
+      this.announcement = this.i18n.message('cardSelectedCount', {
+        count: group.filter((peer) => peer.selected).length,
+        total: group.length,
+      });
+    }
+  }
+
+  private toggleFavourite(): void {
+    if (this.readOnly || this.disabled) return;
+    this.favourited = !this.favourited;
+    if (!this.emit('favourite-change', { favourited: this.favourited }, { cancelable: true }))
+      this.favourited = !this.favourited;
+  }
+
+  /** Keeps the card pending while `task` runs, whether it resolves or rejects. */
+  async runPending<T>(task: () => Promise<T>): Promise<T> {
+    this.pending = true;
+    try {
+      return await task();
+    } finally {
+      this.pending = false;
+    }
+  }
+
+  private displayName(): string {
+    return this.label || this.heading || this.i18n.message('cardUntitled');
+  }
+
+  // Reordering
+  private siblings(): WarCard[] {
+    return [...(this.parentElement?.children ?? [])].filter(
+      (child): child is WarCard => child instanceof WarCard && child.reorderable,
+    );
+  }
+  private canDropOn(source: WarCard): boolean {
+    return (
+      source !== this &&
+      this.reorderable &&
+      !this.disabled &&
+      source.parentElement === this.parentElement
+    );
+  }
+  private edgeOf(event: DragEvent): 'before' | 'after' {
+    const rect = this.getBoundingClientRect();
+    const first =
+      this.orientation === 'horizontal'
+        ? this.direction === 'rtl'
+          ? event.clientX >= rect.left + rect.width / 2
+          : event.clientX < rect.left + rect.width / 2
+        : event.clientY < rect.top + rect.height / 2;
+    return first ? 'before' : 'after';
+  }
+  private finishDrag(): void {
+    WarCard.dragSource = undefined;
+    this.dragging = false;
+    this.removeAttribute('data-dragging');
+    for (const card of this.siblings()) card.dropEdge = '';
+  }
+  private reorderKey(event: KeyboardEvent): boolean {
+    const rtl = this.direction === 'rtl';
+    const steps: Record<string, number> = {
+      ArrowUp: -1,
+      ArrowDown: 1,
+      ArrowLeft: rtl ? 1 : -1,
+      ArrowRight: rtl ? -1 : 1,
+    };
+    const step = steps[event.key];
+    if (!step) return false;
+    event.preventDefault();
+    const from = this.siblings().indexOf(this);
+    this.moveTo(from, from + step, 'keyboard');
+    return true;
+  }
+  private moveTo(from: number, to: number, source: 'pointer' | 'keyboard'): void {
+    const list = this.siblings();
+    if (from < 0 || to < 0 || to >= list.length || from === to) return;
+    if (!this.emit('drop', { from, to, source }, { cancelable: true })) return;
+    const others = list.filter((card) => card !== this);
+    const ref = others[to];
+    if (ref) ref.before(this);
+    else others[others.length - 1]?.after(this);
+    if (source === 'keyboard') this.focus();
+    this.announcement = this.i18n.message(
+      source === 'keyboard' ? 'cardMoved' : 'cardDropped',
+      { title: this.displayName(), position: to + 1, total: list.length },
+    );
+  }
+
+  // Context menu
+  private hasContext(): boolean {
+    return this.contextActions.length > 0 || this.present.has('context-menu');
+  }
+  private openMenu(x: number | undefined, y: number | undefined): void {
+    const rect = this.getBoundingClientRect();
+    this.menu = {
+      left: x === undefined ? 16 : Math.max(0, x - rect.left),
+      top: y === undefined ? 16 : Math.max(0, y - rect.top),
+    };
+    this.outside = (event: Event): void => {
+      if (!event.composedPath().includes(this)) this.closeMenu(false);
+    };
+    this.ownerDocument.addEventListener('pointerdown', this.outside, true);
+    this.emit('context-menu-change', { open: true });
+    void this.updateComplete.then(() => this.menuItems()[0]?.focus());
+  }
+  private closeMenu(restoreFocus: boolean): void {
+    if (!this.menu) return;
+    this.menu = undefined;
+    if (this.outside)
+      this.ownerDocument.removeEventListener('pointerdown', this.outside, true);
+    this.outside = undefined;
+    this.emit('context-menu-change', { open: false });
+    if (restoreFocus) this.focus();
+  }
+  private menuItems(): HTMLElement[] {
+    const root = this.shadowRoot;
+    const own = [
+      ...(root?.querySelectorAll<HTMLElement>('[part~="context-item"]:not(:disabled)') ?? []),
+    ];
+    const slot = root?.querySelector<HTMLSlotElement>('slot[name="context-menu"]');
+    return [...own, ...((slot?.assignedElements({ flatten: true }) ?? []) as HTMLElement[])];
+  }
+  private onMenuKey(event: KeyboardEvent): void {
+    const items = this.menuItems();
+    const index = items.indexOf(
+      (event.composedPath().find((node) => items.includes(node as HTMLElement)) ??
+        null) as HTMLElement,
+    );
+    let next: HTMLElement | undefined;
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeMenu(true);
+        return;
+      case 'Tab':
+        this.closeMenu(false);
+        return;
+      case 'ArrowDown':
+        next = items[(index + 1) % items.length];
+        break;
+      case 'ArrowUp':
+        next = items[(index - 1 + items.length) % items.length];
+        break;
+      case 'Home':
+        next = items[0];
+        break;
+      case 'End':
+        next = items[items.length - 1];
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    next?.focus();
+  }
+  private onMenuClick(event: MouseEvent): void {
+    const menu = event.currentTarget as HTMLElement;
+    const target = event.composedPath().find(
+      (node) => node instanceof HTMLElement && node !== menu && (node.hasAttribute('data-action') || node.parentElement === this),
+    ) as HTMLElement | undefined;
+    if (!target) return;
+    const id = target.getAttribute('data-action');
+    if (id !== null && !(target as HTMLButtonElement).disabled)
+      this.emit('context-action', { id });
+    this.closeMenu(true);
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
       this.addEventListener(type, this.guard, true);
-    this.addEventListener('keydown', this.activate);
+    this.addEventListener('keydown', this.onKey);
+    this.addEventListener('click', this.onClick);
+    this.addEventListener('auxclick', this.onAuxClick);
+    this.addEventListener('focus', this.onFocus);
+    this.addEventListener('pointerdown', this.onPointerDown);
+    this.addEventListener('pointermove', this.onPointerMove);
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
+      this.addEventListener(type, this.cancelPress);
+    this.addEventListener('contextmenu', this.onContextMenu);
+    this.addEventListener('dragstart', this.onDragStart);
+    this.addEventListener('dragover', this.onDragOver);
+    this.addEventListener('dragleave', this.onDragLeave);
+    this.addEventListener('drop', this.onDrop);
+    this.addEventListener('dragend', this.onDragEnd);
     this.scan();
     this.nested = !!this.parentElement?.closest('war-card');
     this.observer = new MutationObserver(() => this.scan());
@@ -539,9 +1128,27 @@ export class WarCard extends WarElement {
   override disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    this.cancelPress();
+    if (this.menu) this.closeMenu(false);
     for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
       this.removeEventListener(type, this.guard, true);
-    this.removeEventListener('keydown', this.activate);
+    this.removeEventListener('keydown', this.onKey);
+    this.removeEventListener('click', this.onClick);
+    this.removeEventListener('auxclick', this.onAuxClick);
+    this.removeEventListener('focus', this.onFocus);
+    this.removeEventListener('pointerdown', this.onPointerDown);
+    this.removeEventListener('pointermove', this.onPointerMove);
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
+      this.removeEventListener(type, this.cancelPress);
+    this.removeEventListener('contextmenu', this.onContextMenu);
+    this.removeEventListener('dragstart', this.onDragStart);
+    this.removeEventListener('dragover', this.onDragOver);
+    this.removeEventListener('dragleave', this.onDragLeave);
+    this.removeEventListener('drop', this.onDrop);
+    this.removeEventListener('dragend', this.onDragEnd);
+    const peers = this.peers.filter((peer) => peer !== this && peer.isConnected);
+    this.peers = [];
+    for (const peer of peers) peer.applyTab();
     super.disconnectedCallback();
   }
 
@@ -595,7 +1202,10 @@ export class WarCard extends WarElement {
     const hasMedia = has('media');
     const toggleable = this.collapsible && hasBodyContent && !loading;
     const headerPresent =
-      customHeader || !!(title || subtitle || metaInHeader) || toggleable;
+      customHeader ||
+      !!(title || subtitle || metaInHeader) ||
+      toggleable ||
+      this.favouritable;
     const isEmpty =
       !loading &&
       !hasBodyContent &&
@@ -639,12 +1249,25 @@ export class WarCard extends WarElement {
     ]
       .filter(Boolean)
       .join(';');
+    // A native-like role per interaction. `option` needs a listbox parent, so
+    // selection is a toggle button (radio inside a named group). Cards with
+    // nested actions stay a plain group: a button or link may not contain controls.
+    const selection = this.selected || this.selectable;
     const role =
       this.checked || this.checkable
         ? 'checkbox'
-        : this.selected || this.selectable
-          ? 'option'
-          : undefined;
+        : selection
+          ? this.name
+            ? 'radio'
+            : 'button'
+          : has('actions')
+            ? undefined
+            : this.linkTarget
+              ? 'link'
+              : this.interactive
+                ? 'button'
+                : undefined;
+    const hasContext = this.hasContext();
     const bodyOpen = !this.collapsible || this.expanded;
 
     // Regions in visual order; dividers sit between consecutive present regions.
@@ -754,6 +1377,22 @@ export class WarCard extends WarElement {
               }
             </div>
             ${
+              this.favouritable
+                ? html`<button
+                    type="button"
+                    part="favourite"
+                    aria-label=${this.i18n.message(
+                      this.favourited ? 'cardUnfavourite' : 'cardFavourite',
+                    )}
+                    ?data-on=${this.favourited}
+                    ?disabled=${this.disabled}
+                    @click=${() => this.toggleFavourite()}
+                  >
+                    <span aria-hidden="true">${this.favourited ? '★' : '☆'}</span>
+                  </button>`
+                : nothing
+            }
+            ${
               toggleable
                 ? html`<button
                     type="button"
@@ -860,8 +1499,30 @@ export class WarCard extends WarElement {
         data-read-only=${ifDefined(this.readOnly ? '' : undefined)}
         style=${ifDefined(styles || undefined)}
         role=${ifDefined(role)}
-        aria-selected=${ifDefined(role === 'option' ? String(this.selected) : undefined)}
-        aria-checked=${ifDefined(role === 'checkbox' ? String(this.checked) : undefined)}
+        aria-pressed=${ifDefined(
+          role === 'button' && selection ? String(this.selected) : undefined,
+        )}
+        aria-checked=${ifDefined(
+          role === 'checkbox'
+            ? String(this.checked)
+            : role === 'radio'
+              ? String(this.selected)
+              : undefined,
+        )}
+        aria-haspopup=${ifDefined(
+          hasContext && (role === 'button' || role === 'link')
+            ? 'menu'
+            : undefined,
+        )}
+        aria-grabbed=${ifDefined(
+          this.reorderable ? String(this.dragging) : undefined,
+        )}
+        aria-keyshortcuts=${ifDefined(
+          this.reorderable
+            ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight'
+            : undefined,
+        )}
+        ?data-pending=${this.pending}
         aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
         ?data-nested=${this.nested}
         aria-label=${ifDefined(name)}
@@ -869,14 +1530,55 @@ export class WarCard extends WarElement {
         aria-describedby=${ifDefined(
           hasBodyContent && !loading ? `${this.uid}-body` : undefined,
         )}
-        aria-busy=${loading ? 'true' : 'false'}
+        aria-busy=${loading || this.pending ? 'true' : 'false'}
       >
         ${mediaFirst ? mediaTemplate : nothing}${content}${
           mediaFirst ? nothing : mediaTemplate
-        }${surfaceOverlay}
+        }${surfaceOverlay}${
+          this.pending ? html`<div part="spinner" aria-hidden="true"></div>` : nothing
+        }
       </article>
+      ${
+        this.dropEdge
+          ? html`<div
+              part="drop-indicator"
+              data-edge=${this.dropEdge}
+              data-axis=${this.orientation === 'horizontal' ? 'horizontal' : 'vertical'}
+            ></div>`
+          : nothing
+      }
+      ${
+        this.menu
+          ? html`<div
+              part="context-menu"
+              role="menu"
+              aria-label=${this.i18n.message('cardContextMenu')}
+              style=${`left:${this.menu.left}px;top:${this.menu.top}px`}
+              @keydown=${(event: KeyboardEvent) => this.onMenuKey(event)}
+              @click=${(event: MouseEvent) => this.onMenuClick(event)}
+            >
+              ${this.contextActions.map(
+                (action) =>
+                  html`<button
+                    type="button"
+                    part="context-item"
+                    role="menuitem"
+                    data-action=${action.id}
+                    ?disabled=${action.disabled}
+                  >
+                    ${action.label}
+                  </button>`,
+              )}
+              <slot name="context-menu"></slot>
+            </div>`
+          : nothing
+      }
       <span class="sr-only" role="status"
-        >${loading ? this.i18n.message('cardLoading') : ''}</span
+        >${
+          loading || this.pending
+            ? this.i18n.message('cardLoading')
+            : this.announcement
+        }</span
       >`;
   }
 }

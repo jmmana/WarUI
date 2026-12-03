@@ -8,6 +8,7 @@ export const CARD_REGION_SLOTS = [
   'badge',
   'empty',
   'skeleton',
+  'context-menu',
   'overlay-top-start',
   'overlay-top-end',
   'overlay-bottom-start',

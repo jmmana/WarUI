@@ -52,4 +52,8 @@
     {
         <span slot="empty">@EmptyContent</span>
     }
+    @if (ContextMenuContent is not null)
+    {
+        <span slot="context-menu">@ContextMenuContent</span>
+    }
 </war-card>

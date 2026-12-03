@@ -68,8 +68,8 @@ const elevationRules = unsafeCSS(
       (n) => `
       article { --_s${n}: ${shadow(n)}; }
       article[data-elevation='${n}'] { box-shadow: var(--_s${n}); }
-      :host([interactive]:not([disabled])) article[data-hover-elevation='${n}']:hover { box-shadow: var(--_s${n}); }
-      :host([interactive]:not([disabled]):focus-within) article[data-focus-elevation='${n}'] { box-shadow: var(--_s${n}); }`,
+      :host(:is([interactive], [selectable], [href]):not([disabled])) article[data-hover-elevation='${n}']:hover { box-shadow: var(--_s${n}); }
+      :host(:is([interactive], [selectable], [href]):not([disabled]):focus-within) article[data-focus-elevation='${n}'] { box-shadow: var(--_s${n}); }`,
     )
     .join('\n'),
 );
@@ -176,15 +176,24 @@ export const surfaceStyles: CSSResult = css`
       var(--war-color-surface)
     );
   }
-  :host([interactive]:not([disabled])) {
+  :host(:is([interactive], [selectable], [href]):not([disabled])) {
     cursor: pointer;
   }
-  :host(:focus-visible) {
-    outline: 2px solid var(--war-color-focus-ring);
-    outline-offset: 2px;
+  :host(:focus-visible),
+  :host([focus-ring='always']:focus) {
+    outline: var(--war-card-focus-ring-width, 2px) solid
+      var(--war-card-focus-ring-color, var(--war-color-focus-ring));
+    outline-offset: var(--war-card-focus-ring-offset, 2px);
+  }
+  @supports not selector(:focus-visible) {
+    :host(:focus) {
+      outline: var(--war-card-focus-ring-width, 2px) solid
+        var(--war-card-focus-ring-color, var(--war-color-focus-ring));
+      outline-offset: var(--war-card-focus-ring-offset, 2px);
+    }
   }
   @media (hover: hover) {
-    :host([interactive]:not([disabled])) article:hover {
+    :host(:is([interactive], [selectable], [href]):not([disabled])) article:hover {
       background-color: color-mix(
         in oklab,
         var(--war-card-background, var(--_surface, var(--war-color-surface))),
@@ -192,7 +201,7 @@ export const surfaceStyles: CSSResult = css`
       );
     }
   }
-  :host([interactive]:not([disabled])) article:active {
+  :host(:is([interactive], [selectable], [href]):not([disabled])) article:active {
     background-color: color-mix(
       in oklab,
       var(--war-card-background, var(--_surface, var(--war-color-surface))),
@@ -200,7 +209,9 @@ export const surfaceStyles: CSSResult = css`
     );
   }
   :host([disabled]) {
-    pointer-events: none;
+    cursor: default;
+    -webkit-user-select: text;
+    user-select: text;
   }
   :host([disabled]) article {
     opacity: 0.6;

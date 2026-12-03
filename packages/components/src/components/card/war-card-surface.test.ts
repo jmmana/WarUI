@@ -105,7 +105,7 @@ test('CARD-A02-F03: hover raises the elevation when configured', async () => {
   const el = await add({ interactive: '', 'hover-elevation': '4' });
   expect(base(el).dataset.hoverElevation).toBe('4');
   expect(css()).toContain(
-    ":host([interactive]:not([disabled])) article[data-hover-elevation='4']:hover",
+    ":host(:is([interactive], [selectable], [href]):not([disabled])) article[data-hover-elevation='4']:hover",
   );
 });
 test('CARD-A02-F03: focus raises the elevation when configured', async () => {
@@ -223,24 +223,25 @@ test('CARD-A02-F06: selected state works with all surface variants', async () =>
     expect(base(el).hasAttribute('data-selected')).toBe(true);
   }
 });
-test('CARD-A02-F06: selected state can be controlled externally and is exposed via aria-selected / aria-checked', async () => {
+test('CARD-A02-F06: selected state can be controlled externally and is exposed via aria-pressed / aria-checked', async () => {
   const el = await add({ selectable: '' });
-  expect(base(el).getAttribute('role')).toBe('option');
-  expect(base(el).getAttribute('aria-selected')).toBe('false');
+  // role=option needs a listbox parent; a standalone selectable card is a toggle button.
+  expect(base(el).getAttribute('role')).toBe('button');
+  expect(base(el).getAttribute('aria-pressed')).toBe('false');
   el.selected = true;
   await el.updateComplete;
-  expect(base(el).getAttribute('aria-selected')).toBe('true');
+  expect(base(el).getAttribute('aria-pressed')).toBe('true');
   const box = await add({ checked: '' });
   expect(base(box).getAttribute('role')).toBe('checkbox');
   expect(base(box).getAttribute('aria-checked')).toBe('true');
   const plain = await add();
-  expect(base(plain).hasAttribute('aria-selected')).toBe(false);
+  expect(base(plain).hasAttribute('aria-pressed')).toBe(false);
 });
 test('CARD-A02-F06: selected with accent and rapid changes stay consistent', async () => {
   const el = await add({ selectable: '', accent: 'info' });
   for (let i = 0; i < 5; i++) el.selected = !el.selected;
   await el.updateComplete;
-  expect(base(el).getAttribute('aria-selected')).toBe('true');
+  expect(base(el).getAttribute('aria-pressed')).toBe('true');
   expect(base(el).dataset.accent).toBe('info');
 });
 
@@ -267,7 +268,8 @@ test('CARD-A02-F07: disabled cards ignore pointer and keyboard activation', asyn
   );
   expect(clicks).toBe(0);
   expect(keys).toBe(0);
-  expect(css()).toContain(':host([disabled]) {\n    pointer-events: none');
+  // A03-F12: no pointer-events:none, so the text stays selectable.
+  expect(rule(':host([disabled]) {')).not.toContain('pointer-events');
 });
 test('CARD-A02-F07: read-only cards stay navigable and activatable', async () => {
   const el = await add({ 'read-only': '', interactive: '' });
@@ -306,14 +308,14 @@ test('CARD-A02-F07: disabled is exposed via aria-disabled and the card leaves th
 // F08
 test('CARD-A02-F08: hover state is visible on pointer devices', () => {
   expect(css()).toMatch(
-    /@media \(hover: hover\)\s*\{\s*:host\(\[interactive\]:not\(\[disabled\]\)\) article:hover/,
+    /@media \(hover: hover\)\s*\{\s*:host\(:is\(\[interactive\], \[selectable\], \[href\]\):not\(\[disabled\]\)\) article:hover/,
   );
 });
 test('CARD-A02-F08: active state is visible while the pointer is down', () => {
-  expect(rule(':host([interactive]:not([disabled])) article:active')).toContain(
+  expect(rule(':host(:is([interactive], [selectable], [href]):not([disabled])) article:active')).toContain(
     'background-color: color-mix',
   );
-  expect(rule(':host([interactive]:not([disabled])) article:active')).toContain(
+  expect(rule(':host(:is([interactive], [selectable], [href]):not([disabled])) article:active')).toContain(
     '12%',
   );
 });

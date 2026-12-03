@@ -49,6 +49,23 @@ type NativeElement = HTMLElement & {
   checked?: boolean;
   checkable?: boolean;
   disabled?: boolean;
+  name?: string;
+  href?: string;
+  target?: '_self' | '_blank';
+  rovingTabindex?: boolean;
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  favouritable?: boolean;
+  favourited?: boolean;
+  pending?: boolean;
+  reorderable?: boolean;
+  longPressDelay?: number;
+  doubleActivateDelay?: number;
+  focusRing?: 'auto' | 'always';
+  contextActions?: Array<{
+    id: string;
+    label: string;
+    disabled?: boolean;
+  }>;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -100,6 +117,19 @@ export interface WarCardProps extends Omit<
   | 'checked'
   | 'checkable'
   | 'disabled'
+  | 'name'
+  | 'href'
+  | 'target'
+  | 'rovingTabindex'
+  | 'orientation'
+  | 'favouritable'
+  | 'favourited'
+  | 'pending'
+  | 'reorderable'
+  | 'longPressDelay'
+  | 'doubleActivateDelay'
+  | 'focusRing'
+  | 'contextActions'
   | 'readOnly'
   | 'surface'
   | 'blurRadius'
@@ -108,6 +138,15 @@ export interface WarCardProps extends Omit<
   | 'lightDirection'
   | 'printVariant'
   | 'onExpandChange'
+  | 'onActivate'
+  | 'onDoubleActivate'
+  | 'onSelectChange'
+  | 'onFavouriteChange'
+  | 'onDragStart'
+  | 'onDrop'
+  | 'onLongPress'
+  | 'onContextMenuChange'
+  | 'onContextAction'
 > {
   heading?: string;
   subtitle?: string;
@@ -149,6 +188,23 @@ export interface WarCardProps extends Omit<
   checked?: boolean;
   checkable?: boolean;
   disabled?: boolean;
+  name?: string;
+  href?: string;
+  target?: '_self' | '_blank';
+  rovingTabindex?: boolean;
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  favouritable?: boolean;
+  favourited?: boolean;
+  pending?: boolean;
+  reorderable?: boolean;
+  longPressDelay?: number;
+  doubleActivateDelay?: number;
+  focusRing?: 'auto' | 'always';
+  contextActions?: Array<{
+    id: string;
+    label: string;
+    disabled?: boolean;
+  }>;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -157,6 +213,27 @@ export interface WarCardProps extends Omit<
   lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
   printVariant?: 'simplified' | 'preserve';
   onExpandChange?: (event: CustomEvent<{ expanded: boolean }>) => void;
+  onActivate?: (
+    event: CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>,
+  ) => void;
+  onDoubleActivate?: (
+    event: CustomEvent<{ source: 'pointer' | 'keyboard' }>,
+  ) => void;
+  onSelectChange?: (
+    event: CustomEvent<{ selected: boolean; name: string }>,
+  ) => void;
+  onFavouriteChange?: (event: CustomEvent<{ favourited: boolean }>) => void;
+  onDragStart?: (event: CustomEvent<{ index: number }>) => void;
+  onDrop?: (
+    event: CustomEvent<{
+      from: number;
+      to: number;
+      source: 'pointer' | 'keyboard';
+    }>,
+  ) => void;
+  onLongPress?: (event: CustomEvent<{ x: number; y: number }>) => void;
+  onContextMenuChange?: (event: CustomEvent<{ open: boolean }>) => void;
+  onContextAction?: (event: CustomEvent<{ id: string }>) => void;
 }
 
 export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
@@ -201,6 +278,19 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     checked,
     checkable,
     disabled,
+    name,
+    href,
+    target,
+    rovingTabindex,
+    orientation,
+    favouritable,
+    favourited,
+    pending,
+    reorderable,
+    longPressDelay,
+    doubleActivateDelay,
+    focusRing,
+    contextActions,
     readOnly,
     surface,
     blurRadius,
@@ -209,6 +299,15 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     lightDirection,
     printVariant,
     onExpandChange,
+    onActivate,
+    onDoubleActivate,
+    onSelectChange,
+    onFavouriteChange,
+    onDragStart,
+    onDrop,
+    onLongPress,
+    onContextMenuChange,
+    onContextAction,
     ...attributes
   },
   ref,
@@ -260,6 +359,20 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (checked !== undefined) node.checked = checked;
     if (checkable !== undefined) node.checkable = checkable;
     if (disabled !== undefined) node.disabled = disabled;
+    if (name !== undefined) node.name = name;
+    if (href !== undefined) node.href = href;
+    if (target !== undefined) node.target = target;
+    if (rovingTabindex !== undefined) node.rovingTabindex = rovingTabindex;
+    if (orientation !== undefined) node.orientation = orientation;
+    if (favouritable !== undefined) node.favouritable = favouritable;
+    if (favourited !== undefined) node.favourited = favourited;
+    if (pending !== undefined) node.pending = pending;
+    if (reorderable !== undefined) node.reorderable = reorderable;
+    if (longPressDelay !== undefined) node.longPressDelay = longPressDelay;
+    if (doubleActivateDelay !== undefined)
+      node.doubleActivateDelay = doubleActivateDelay;
+    if (focusRing !== undefined) node.focusRing = focusRing;
+    if (contextActions !== undefined) node.contextActions = contextActions;
     if (readOnly !== undefined) node.readOnly = readOnly;
     if (surface !== undefined) node.surface = surface;
     if (blurRadius !== undefined) node.blurRadius = blurRadius;
@@ -271,8 +384,68 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
       onExpandChange?.(event as CustomEvent<{ expanded: boolean }>);
     };
     node.addEventListener('war-expand-change', handleonExpandChange);
+    const handleonActivate = (event: Event) => {
+      onActivate?.(
+        event as CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>,
+      );
+    };
+    node.addEventListener('war-activate', handleonActivate);
+    const handleonDoubleActivate = (event: Event) => {
+      onDoubleActivate?.(
+        event as CustomEvent<{ source: 'pointer' | 'keyboard' }>,
+      );
+    };
+    node.addEventListener('war-double-activate', handleonDoubleActivate);
+    const handleonSelectChange = (event: Event) => {
+      onSelectChange?.(
+        event as CustomEvent<{ selected: boolean; name: string }>,
+      );
+    };
+    node.addEventListener('war-select-change', handleonSelectChange);
+    const handleonFavouriteChange = (event: Event) => {
+      onFavouriteChange?.(event as CustomEvent<{ favourited: boolean }>);
+    };
+    node.addEventListener('war-favourite-change', handleonFavouriteChange);
+    const handleonDragStart = (event: Event) => {
+      onDragStart?.(event as CustomEvent<{ index: number }>);
+    };
+    node.addEventListener('war-drag-start', handleonDragStart);
+    const handleonDrop = (event: Event) => {
+      onDrop?.(
+        event as CustomEvent<{
+          from: number;
+          to: number;
+          source: 'pointer' | 'keyboard';
+        }>,
+      );
+    };
+    node.addEventListener('war-drop', handleonDrop);
+    const handleonLongPress = (event: Event) => {
+      onLongPress?.(event as CustomEvent<{ x: number; y: number }>);
+    };
+    node.addEventListener('war-long-press', handleonLongPress);
+    const handleonContextMenuChange = (event: Event) => {
+      onContextMenuChange?.(event as CustomEvent<{ open: boolean }>);
+    };
+    node.addEventListener('war-context-menu-change', handleonContextMenuChange);
+    const handleonContextAction = (event: Event) => {
+      onContextAction?.(event as CustomEvent<{ id: string }>);
+    };
+    node.addEventListener('war-context-action', handleonContextAction);
     return () => {
       node.removeEventListener('war-expand-change', handleonExpandChange);
+      node.removeEventListener('war-activate', handleonActivate);
+      node.removeEventListener('war-double-activate', handleonDoubleActivate);
+      node.removeEventListener('war-select-change', handleonSelectChange);
+      node.removeEventListener('war-favourite-change', handleonFavouriteChange);
+      node.removeEventListener('war-drag-start', handleonDragStart);
+      node.removeEventListener('war-drop', handleonDrop);
+      node.removeEventListener('war-long-press', handleonLongPress);
+      node.removeEventListener(
+        'war-context-menu-change',
+        handleonContextMenuChange,
+      );
+      node.removeEventListener('war-context-action', handleonContextAction);
     };
   });
 
