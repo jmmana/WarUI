@@ -30,6 +30,24 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Header { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? IconPosition { get; set; }
+    [Parameter] public string? OpenIcon { get; set; }
+    [Parameter] public string? CloseIcon { get; set; }
+    [Parameter] public string? LoadingIcon { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public bool? StickyHeader { get; set; }
+    [Parameter] public double? StickyOffset { get; set; }
+    [Parameter] public double? HeadingLevel { get; set; }
+    [Parameter] public string? TriggerArea { get; set; }
+    [Parameter] public JsonElement? Progress { get; set; }
+    [Parameter] public string? ProgressLabel { get; set; }
+    [Parameter] public bool? HeaderTooltip { get; set; }
+    [Parameter] public double? TooltipDelay { get; set; }
+    [Parameter] public string? Hint { get; set; }
     [Parameter] public string? Trigger { get; set; }
     [Parameter] public double? EnterDelay { get; set; }
     [Parameter] public double? LeaveDelay { get; set; }
@@ -79,6 +97,11 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnNavigate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? ActionsContent { get; set; }
+    [Parameter] public RenderFragment? OpenIconContent { get; set; }
+    [Parameter] public RenderFragment? CloseIconContent { get; set; }
+    [Parameter] public RenderFragment? LoadingIconContent { get; set; }
     [Parameter] public RenderFragment? LoadingContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -93,6 +116,23 @@ public partial class WarCollapse : IAsyncDisposable
         ["keep-mounted"] = KeepMounted,
         ["loading"] = Loading,
         ["label"] = Label,
+        ["header"] = Header,
+        ["subtitle"] = Subtitle,
+        ["icon"] = Icon,
+        ["icon-position"] = IconPosition,
+        ["open-icon"] = OpenIcon,
+        ["close-icon"] = CloseIcon,
+        ["loading-icon"] = LoadingIcon,
+        ["disabled-reason"] = DisabledReason,
+        ["status"] = Status,
+        ["sticky-header"] = StickyHeader,
+        ["sticky-offset"] = StickyOffset,
+        ["heading-level"] = HeadingLevel,
+        ["trigger-area"] = TriggerArea,
+        ["progress-label"] = ProgressLabel,
+        ["header-tooltip"] = HeaderTooltip,
+        ["tooltip-delay"] = TooltipDelay,
+        ["hint"] = Hint,
         ["trigger"] = Trigger,
         ["enter-delay"] = EnterDelay,
         ["leave-delay"] = LeaveDelay,
@@ -161,6 +201,24 @@ public partial class WarCollapse : IAsyncDisposable
             ["keepMounted"] = KeepMounted,
             ["loading"] = Loading,
             ["label"] = Label,
+            ["header"] = Header,
+            ["subtitle"] = Subtitle,
+            ["icon"] = Icon,
+            ["iconPosition"] = IconPosition,
+            ["openIcon"] = OpenIcon,
+            ["closeIcon"] = CloseIcon,
+            ["loadingIcon"] = LoadingIcon,
+            ["disabledReason"] = DisabledReason,
+            ["status"] = Status,
+            ["stickyHeader"] = StickyHeader,
+            ["stickyOffset"] = StickyOffset,
+            ["headingLevel"] = HeadingLevel,
+            ["triggerArea"] = TriggerArea,
+            ["progress"] = Progress,
+            ["progressLabel"] = ProgressLabel,
+            ["headerTooltip"] = HeaderTooltip,
+            ["tooltipDelay"] = TooltipDelay,
+            ["hint"] = Hint,
             ["trigger"] = Trigger,
             ["enterDelay"] = EnterDelay,
             ["leaveDelay"] = LeaveDelay,
