@@ -1,8 +1,16 @@
+import { readdirSync } from 'node:fs';
 import type { ElementModel } from './model.ts';
 
-/** Tags whose wrappers are committed. Each component PR adds its own tag here. */
-export const defaultTags: readonly string[] = ['war-button', 'war-fixture', 'war-button-group', 'war-back-to-top'];
-export const defaultTags: readonly string[] = ['war-button', 'war-fixture', 'war-button-group', 'war-collapse'];
+/**
+ * Tags whose wrappers are committed. Each component PR adds an empty file named
+ * after its tag in `tools/wrapper-gen/tags/` (one file per tag, so PRs never
+ * touch the same line).
+ */
+export const defaultTags: readonly string[] = readdirSync(
+  new URL('./tags/', import.meta.url),
+)
+  .filter((name) => name.startsWith('war-'))
+  .sort();
 
 /** Reads `--only a,b` or `--only=a,b` (repeatable); returns undefined when absent. */
 export function parseOnly(argv: readonly string[]): string[] | undefined {

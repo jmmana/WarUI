@@ -1,5 +1,6 @@
 import { formatNumber, pluralRules } from './formatters.js';
 import { resolveLocale } from './locale.js';
+import { componentEnglish } from './messages.generated.js';
 
 type Variants = Readonly<Record<string, Message> & { other: Message }>;
 export type Message =
@@ -13,32 +14,10 @@ export type MessageCatalog = Readonly<Record<string, Message>>;
 export type MessageValues = Readonly<Record<string, string | number>>;
 
 export const english = {
+  ...componentEnglish,
   close: 'Close',
   copy: 'Copy',
   copied: 'Copied',
-  collapseDetails: 'Details',
-  collapseStateOpen: 'expanded',
-  collapseStateClosed: 'collapsed',
-  collapseExpanded: '{name} expanded',
-  collapseCollapsed: '{name} collapsed',
-  collapsePosition: '{position} of {size}',
-  collapseCloseHint: 'Press Escape to close',
-  collapseKeyHelp: 'Enter or Space toggles the panel. Escape closes it.',
-  collapseContent: 'Content: {text}',
-  collapseEmpty: 'No content',
-  collapseNoChanges: 'No changes since the last summary',
-  collapseRenamed: 'renamed to {name}',
-  collapseNowState: 'now {state}',
-  collapseDisabled: 'now disabled',
-  collapseEnabled: 'now enabled',
-  collapseLoadingStarted: 'loading started',
-  collapseLoadingFinished: 'loading finished',
-  collapseMoreWords: '{n} more words',
-  collapseFewerWords: '{n} fewer words',
-  collapseAltClick: 'Press Enter or Space on the trigger',
-  collapseAltHover: 'Press Enter or Space on the trigger instead of hovering',
-  collapseAltOutside: 'Press Escape to close',
-  collapseAltTooltip: 'Move focus to the trigger to see the details',
   copyFailed: 'Copy failed',
   backToTop: 'Back to top',
   moreActions: 'More actions',
@@ -47,6 +26,15 @@ export const english = {
   selectionMin: 'Select at least {n}',
   selectionMax: 'You can select up to {n}',
   selectionRequired: 'Select an option',
+  readOnly: 'Read only',
+  actionFailed: '{label} failed',
+  actionBusy: '{label} in progress',
+  confirmQuestion: 'Are you sure?',
+  confirmYes: 'Confirm',
+  confirmNo: 'Cancel',
+  undoAction: 'Undo',
+  undoDone: '{label} done',
+  opensNewTab: 'opens in a new tab',
   backToBottom: 'Back to bottom',
   readingProgress: '{percent}% read',
   copyDenied: 'Permission to use the clipboard was denied',
@@ -76,6 +64,11 @@ export const english = {
     argument: 'count',
     variants: { one: '# item selected', other: '# items selected' },
   },
+  passwordField: 'Password',
+  passwordShow: 'Show password',
+  passwordHide: 'Hide password',
+  passwordClear: 'Clear password',
+  passwordCapsLock: 'Caps Lock is on',
 } satisfies MessageCatalog;
 
 function own<T>(
@@ -220,6 +213,17 @@ export class Messages {
     }
     this.overrides.set(code, accepted);
     return rejected;
+  }
+
+  /** Whether a language has its own text for a key, without the English fallback. */
+  has(key: string, locale: string): boolean {
+    const code = language(resolveLocale(locale));
+    const overrides = this.overrides.get(code);
+    const catalog = this.loaded.get(code);
+    return (
+      (overrides !== undefined && own(overrides, key) !== undefined) ||
+      (catalog !== undefined && own(catalog, key) !== undefined)
+    );
   }
 
   format(key: string, locale: string, values: MessageValues = {}): string {
