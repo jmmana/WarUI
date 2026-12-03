@@ -34,6 +34,29 @@ type NativeElement = HTMLElement & {
   skeletonLines?: number;
   empty?: string;
   emptyAlign?: 'center' | 'stretch';
+  variant?: 'filled' | 'outlined' | 'soft' | 'elevated';
+  appearance?: 'filled' | 'outlined' | 'soft';
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  elevation?: string;
+  hoverElevation?: string;
+  focusElevation?: string;
+  interactive?: boolean;
+  radius?: string;
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  accent?: string;
+  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
+  selected?: boolean;
+  selectable?: boolean;
+  checked?: boolean;
+  checkable?: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
+  surface?: 'solid' | 'glass';
+  blurRadius?: string;
+  gradient?: boolean;
+  surfaceTone?: string;
+  lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
+  printVariant?: 'simplified' | 'preserve';
 };
 
 @Component({
@@ -86,6 +109,33 @@ export class WarCard {
   readonly skeletonLines = input<number>();
   readonly empty = input<string>();
   readonly emptyAlign = input<'center' | 'stretch'>();
+  readonly variant = input<'filled' | 'outlined' | 'soft' | 'elevated'>();
+  readonly appearance = input<'filled' | 'outlined' | 'soft'>();
+  readonly tone = input<
+    'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
+  >();
+  readonly elevation = input<string>();
+  readonly hoverElevation = input<string>();
+  readonly focusElevation = input<string>();
+  readonly interactive = input<boolean>();
+  readonly radius = input<string>();
+  readonly shape = input<'circle' | 'rounded' | 'square' | 'pill'>();
+  readonly accent = input<string>();
+  readonly accentPosition = input<'start' | 'end' | 'top' | 'bottom'>();
+  readonly selected = input<boolean>();
+  readonly selectable = input<boolean>();
+  readonly checked = input<boolean>();
+  readonly checkable = input<boolean>();
+  readonly disabled = input<boolean>();
+  readonly readOnly = input<boolean>();
+  readonly surface = input<'solid' | 'glass'>();
+  readonly blurRadius = input<string>();
+  readonly gradient = input<boolean>();
+  readonly surfaceTone = input<string>();
+  readonly lightDirection = input<
+    'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end'
+  >();
+  readonly printVariant = input<'simplified' | 'preserve'>();
   readonly expandChange = output<CustomEvent<{ expanded: boolean }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -145,6 +195,52 @@ export class WarCard {
       if (empty !== undefined) control.empty = empty;
       const emptyAlign = this.emptyAlign();
       if (emptyAlign !== undefined) control.emptyAlign = emptyAlign;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const tone = this.tone();
+      if (tone !== undefined) control.tone = tone;
+      const elevation = this.elevation();
+      if (elevation !== undefined) control.elevation = elevation;
+      const hoverElevation = this.hoverElevation();
+      if (hoverElevation !== undefined) control.hoverElevation = hoverElevation;
+      const focusElevation = this.focusElevation();
+      if (focusElevation !== undefined) control.focusElevation = focusElevation;
+      const interactive = this.interactive();
+      if (interactive !== undefined) control.interactive = interactive;
+      const radius = this.radius();
+      if (radius !== undefined) control.radius = radius;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const accent = this.accent();
+      if (accent !== undefined) control.accent = accent;
+      const accentPosition = this.accentPosition();
+      if (accentPosition !== undefined) control.accentPosition = accentPosition;
+      const selected = this.selected();
+      if (selected !== undefined) control.selected = selected;
+      const selectable = this.selectable();
+      if (selectable !== undefined) control.selectable = selectable;
+      const checked = this.checked();
+      if (checked !== undefined) control.checked = checked;
+      const checkable = this.checkable();
+      if (checkable !== undefined) control.checkable = checkable;
+      const disabled = this.disabled();
+      if (disabled !== undefined) control.disabled = disabled;
+      const readOnly = this.readOnly();
+      if (readOnly !== undefined) control.readOnly = readOnly;
+      const surface = this.surface();
+      if (surface !== undefined) control.surface = surface;
+      const blurRadius = this.blurRadius();
+      if (blurRadius !== undefined) control.blurRadius = blurRadius;
+      const gradient = this.gradient();
+      if (gradient !== undefined) control.gradient = gradient;
+      const surfaceTone = this.surfaceTone();
+      if (surfaceTone !== undefined) control.surfaceTone = surfaceTone;
+      const lightDirection = this.lightDirection();
+      if (lightDirection !== undefined) control.lightDirection = lightDirection;
+      const printVariant = this.printVariant();
+      if (printVariant !== undefined) control.printVariant = printVariant;
     });
   }
 

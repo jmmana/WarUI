@@ -8,9 +8,20 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { enumOr } from '../../base/variants.js';
+import { enumOr, WAR_SHAPES } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { parseRatio, scanSlots, type CardSlotName } from './card-regions.js';
+import {
+  ACCENT_POSITIONS,
+  APPEARANCES,
+  LIGHTS,
+  VARIANTS,
+  blurOf,
+  levelOf,
+  radiusOf,
+  surfaceStyles,
+  toneOf,
+} from './card-surface.js';
 
 const MEDIA_POSITIONS = ['top', 'start', 'end', 'bottom'] as const;
 const OVERLAY_POSITIONS = [
@@ -49,6 +60,29 @@ let counter = 0;
  * @attr {number} skeleton-lines - Number of skeleton body lines (default 3).
  * @attr {string} empty - Message shown when the card has no meaningful content.
  * @attr {string} empty-align - Empty state layout: `center` (default) or `stretch`.
+ * @attr {string} variant - Surface treatment: `filled` (default), `outlined`, `soft` or `elevated`.
+ * @attr {string} appearance - Shared fill treatment (`filled`, `outlined`, `soft`); used when `variant` is not set.
+ * @attr {string} tone - Shared tone used by the soft variant, the gradient and the accent default.
+ * @attr {string} elevation - Resting elevation: 0-5 or `none`, `low`, `medium`, `high`. The elevated variant defaults to 2.
+ * @attr {string} hover-elevation - Elevation while the pointer hovers an interactive card.
+ * @attr {string} focus-elevation - Elevation while an interactive card has focus.
+ * @attr {boolean} interactive - Makes the card focusable and adds hover, press and elevation feedback.
+ * @attr {string} radius - Corner radius: `none`, `sm`, `md`, `lg`, `xl`, `full` or a CSS length.
+ * @attr {string} shape - Shared corner treatment (`rounded`, `square`, `pill`, `circle`); `radius` wins.
+ * @attr {string} accent - Accent strip tone (`primary`, `success`...); empty or `none` turns it off.
+ * @attr {string} accent-position - Accent edge: `start` (default), `end`, `top` or `bottom`.
+ * @attr {boolean} selected - Selected state (exposed as `aria-selected`).
+ * @attr {boolean} selectable - Exposes the card as an option so an unselected card reports `aria-selected="false"`.
+ * @attr {boolean} checked - Checked state (exposed as `aria-checked`).
+ * @attr {boolean} checkable - Exposes the card as a checkbox so an unchecked card reports `aria-checked="false"`.
+ * @attr {boolean} disabled - Dims the card, ignores activation and removes it from the tab order.
+ * @attr {boolean} read-only - Marks the card read-only; navigation stays possible.
+ * @attr {string} surface - `solid` (default) or `glass` (translucent with backdrop blur).
+ * @attr {string} blur-radius - Backdrop blur of the glass surface: a number of pixels or a CSS length.
+ * @attr {boolean} gradient - Token based gradient from the surface to the tone container.
+ * @attr {string} surface-tone - Tone of the gradient and soft surface; falls back to `tone`.
+ * @attr {string} light-direction - Shadow light source: `top` (default), `bottom`, `start`, `end`, `top-start` or `top-end`.
+ * @attr {string} print-variant - `simplified` (default) flattens shadows, blur and gradients when printing; `preserve` keeps them.
  * @slot header - Custom header; replaces title, subtitle and meta.
  * @slot media - Image, video or custom media.
  * @slot - Body fallback when the `body` slot is not used.
@@ -85,6 +119,10 @@ let counter = 0;
  * @cssprop --war-card-divider-width - Width of dividers; `0` turns them off for all descendants.
  * @cssprop --war-card-divider-color - Colour of dividers.
  * @cssprop --war-card-media-ratio - Aspect ratio of the media.
+ * @cssprop --war-card-shadow-1 - Shadow of elevation 1; levels 1-5 each have their own property.
+ * @cssprop --war-card-accent-color - Colour of the accent strip.
+ * @cssprop --war-card-accent-width - Thickness of the accent strip.
+ * @cssprop --war-card-selected-color - Colour of the selected outline.
  */
 export class WarCard extends WarElement {
   static override properties = {
@@ -118,12 +156,36 @@ export class WarCard extends WarElement {
     skeletonLines: { type: Number, attribute: 'skeleton-lines' },
     empty: { type: String },
     emptyAlign: { attribute: 'empty-align', reflect: true },
+    variant: { reflect: true },
+    appearance: { reflect: true },
+    tone: { reflect: true },
+    elevation: { reflect: true },
+    hoverElevation: { attribute: 'hover-elevation', reflect: true },
+    focusElevation: { attribute: 'focus-elevation', reflect: true },
+    interactive: { type: Boolean, reflect: true },
+    radius: { reflect: true },
+    shape: { reflect: true },
+    accent: { reflect: true },
+    accentPosition: { attribute: 'accent-position', reflect: true },
+    selected: { type: Boolean, reflect: true },
+    selectable: { type: Boolean, reflect: true },
+    checked: { type: Boolean, reflect: true },
+    checkable: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    readOnly: { type: Boolean, attribute: 'read-only', reflect: true },
+    surface: { reflect: true },
+    blurRadius: { attribute: 'blur-radius', reflect: true },
+    gradient: { type: Boolean, reflect: true },
+    surfaceTone: { attribute: 'surface-tone', reflect: true },
+    lightDirection: { attribute: 'light-direction', reflect: true },
+    printVariant: { attribute: 'print-variant', reflect: true },
     present: { state: true },
     nested: { state: true },
   };
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
+    surfaceStyles,
     css`
       :host {
         display: block;
@@ -135,10 +197,16 @@ export class WarCard extends WarElement {
         position: relative;
         height: 100%;
         overflow: hidden;
-        background: var(--war-card-background, var(--war-color-surface));
+        background: var(
+          --war-card-background,
+          var(--_surface, var(--war-color-surface))
+        );
         border: 1px solid
           var(--war-card-border-color, var(--war-color-border-subtle));
-        border-radius: var(--war-card-radius, var(--war-radius-md));
+        border-radius: var(
+          --war-card-radius,
+          var(--_radius, var(--war-radius-md))
+        );
       }
       article[data-media='start'],
       article[data-media='end'] {
@@ -147,7 +215,7 @@ export class WarCard extends WarElement {
       article[data-nested] {
         background: var(
           --war-card-nested-background,
-          var(--war-card-background, var(--war-color-surface))
+          var(--war-card-background, var(--_surface, var(--war-color-surface)))
         );
       }
       .content {
@@ -346,6 +414,31 @@ export class WarCard extends WarElement {
   declare skeletonLines: number;
   declare empty: string;
   declare emptyAlign: 'center' | 'stretch';
+  declare variant: 'filled' | 'outlined' | 'soft' | 'elevated';
+  declare appearance: 'filled' | 'outlined' | 'soft';
+  declare tone:
+    'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  declare elevation: string;
+  declare hoverElevation: string;
+  declare focusElevation: string;
+  declare interactive: boolean;
+  declare radius: string;
+  declare shape: 'circle' | 'rounded' | 'square' | 'pill';
+  declare accent: string;
+  declare accentPosition: 'start' | 'end' | 'top' | 'bottom';
+  declare selected: boolean;
+  declare selectable: boolean;
+  declare checked: boolean;
+  declare checkable: boolean;
+  declare disabled: boolean;
+  declare readOnly: boolean;
+  declare surface: 'solid' | 'glass';
+  declare blurRadius: string;
+  declare gradient: boolean;
+  declare surfaceTone: string;
+  declare lightDirection:
+    'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
+  declare printVariant: 'simplified' | 'preserve';
   declare private present: ReadonlySet<CardSlotName>;
   declare private nested: boolean;
 
@@ -379,12 +472,64 @@ export class WarCard extends WarElement {
     this.skeletonLines = 3;
     this.empty = '';
     this.emptyAlign = 'center';
+    this.variant = 'filled';
+    this.appearance = 'filled';
+    this.tone = 'primary';
+    this.elevation = '';
+    this.hoverElevation = '';
+    this.focusElevation = '';
+    this.interactive = false;
+    this.radius = '';
+    this.shape = 'rounded';
+    this.accent = '';
+    this.accentPosition = 'start';
+    this.selected = false;
+    this.selectable = false;
+    this.checked = false;
+    this.checkable = false;
+    this.disabled = false;
+    this.readOnly = false;
+    this.surface = 'solid';
+    this.blurRadius = '';
+    this.gradient = false;
+    this.surfaceTone = '';
+    this.lightDirection = 'top';
+    this.printVariant = 'simplified';
     this.present = new Set();
     this.nested = false;
   }
 
+  private autoTab = false;
+  private readonly guard = (event: Event): void => {
+    if (!this.disabled) return;
+    if (event instanceof KeyboardEvent && event.key === 'Tab') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  private readonly activate = (event: KeyboardEvent): void => {
+    if (event.target !== this || !this.interactive || this.disabled) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.click();
+  };
+
+  protected override updated(): void {
+    const focusable = this.interactive && !this.disabled;
+    if (focusable && !this.hasAttribute('tabindex')) {
+      this.setAttribute('tabindex', '0');
+      this.autoTab = true;
+    } else if (!focusable && this.autoTab) {
+      this.removeAttribute('tabindex');
+      this.autoTab = false;
+      if (this.disabled) this.blur();
+    }
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
+    for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
+      this.addEventListener(type, this.guard, true);
+    this.addEventListener('keydown', this.activate);
     this.scan();
     this.nested = !!this.parentElement?.closest('war-card');
     this.observer = new MutationObserver(() => this.scan());
@@ -394,6 +539,9 @@ export class WarCard extends WarElement {
   override disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
+      this.removeEventListener(type, this.guard, true);
+    this.removeEventListener('keydown', this.activate);
     super.disconnectedCallback();
   }
 
@@ -455,6 +603,48 @@ export class WarCard extends WarElement {
       !hasFooterContent &&
       !hasActions &&
       (has('empty') || this.empty !== '');
+    const variant = enumOr(
+      this.variant,
+      VARIANTS,
+      enumOr(this.appearance, APPEARANCES, 'filled'),
+    );
+    const resting = levelOf(this.elevation, variant === 'elevated' ? 2 : 0);
+    const hoverLevel =
+      this.hoverElevation === ''
+        ? undefined
+        : levelOf(this.hoverElevation, resting);
+    const focusLevel =
+      this.focusElevation === ''
+        ? undefined
+        : levelOf(this.focusElevation, resting);
+    const shape = enumOr(this.shape, WAR_SHAPES, 'rounded');
+    const radius =
+      radiusOf(this.radius) ??
+      (shape === 'square'
+        ? '0'
+        : shape === 'rounded'
+          ? undefined
+          : 'var(--war-radius-full)');
+    const tone = toneOf(this.surfaceTone) || toneOf(this.tone) || 'primary';
+    const accent = this.accent.trim().toLowerCase();
+    const accentTone =
+      accent && accent !== 'none' ? toneOf(accent) || 'primary' : '';
+    const blur = blurOf(this.blurRadius);
+    const styles = [
+      radius && `--_radius:${radius}`,
+      `--_tone:var(--war-color-${tone}-container)`,
+      `--_on-tone:var(--war-color-on-${tone}-container)`,
+      accentTone && `--_accent:var(--war-color-${accentTone})`,
+      blur && `--_blur:${blur}`,
+    ]
+      .filter(Boolean)
+      .join(';');
+    const role =
+      this.checked || this.checkable
+        ? 'checkbox'
+        : this.selected || this.selectable
+          ? 'option'
+          : undefined;
     const bodyOpen = !this.collapsible || this.expanded;
 
     // Regions in visual order; dividers sit between consecutive present regions.
@@ -657,6 +847,22 @@ export class WarCard extends WarElement {
     return html`<article
         part="base"
         data-media=${mediaPosition}
+        data-variant=${variant}
+        data-elevation=${resting}
+        data-hover-elevation=${ifDefined(hoverLevel)}
+        data-focus-elevation=${ifDefined(focusLevel)}
+        data-light=${enumOr(this.lightDirection, LIGHTS, 'top')}
+        data-surface=${this.surface === 'glass' ? 'glass' : 'solid'}
+        ?data-gradient=${this.gradient}
+        ?data-selected=${this.selected || this.checked}
+        data-accent=${ifDefined(accentTone || undefined)}
+        data-accent-position=${enumOr(this.accentPosition, ACCENT_POSITIONS, 'start')}
+        data-read-only=${ifDefined(this.readOnly ? '' : undefined)}
+        style=${ifDefined(styles || undefined)}
+        role=${ifDefined(role)}
+        aria-selected=${ifDefined(role === 'option' ? String(this.selected) : undefined)}
+        aria-checked=${ifDefined(role === 'checkbox' ? String(this.checked) : undefined)}
+        aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
         ?data-nested=${this.nested}
         aria-label=${ifDefined(name)}
         aria-labelledby=${ifDefined(labelledBy)}

@@ -11,7 +11,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
-import { reducedMotion } from '../../base/styles.js';
+import { LiveRegionController } from '../../controllers/live-region.js';
 import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr, toneStyles } from '../../base/variants.js';
 import { isValidColor } from '../badge/war-badge.js';
@@ -86,18 +86,44 @@ const ROLE_MARKS = {
 } as const;
 const ROLE_MARK_NAMES = Object.keys(ROLE_MARKS) as WarAvatarRoleMark[];
 const DEFAULT_TOOLTIP_DELAY = 400;
+const STATUSES = {
+  online: { text: 'Online', glyph: '●' },
+  away: { text: 'Away', glyph: '◐' },
+  busy: { text: 'Busy', glyph: '■' },
+  offline: { text: 'Offline', glyph: '○' },
+} as const satisfies Record<string, { text: string; glyph: string }>;
+const STATUS_NAMES = Object.keys(STATUSES) as WarAvatarStatus[];
+const TEXT_ALTERNATIVES = ['sr-only', 'visible', 'hidden'] as const;
+const ANNOUNCE_LEVELS = ['off', 'brief', 'verbose'] as const;
+const MOTIONS = ['auto', 'reduce', 'full'] as const;
+/** Changes within this window are announced as one message. */
+const GROUP_MS = 150;
 
 export type WarAvatarState = 'idle' | 'loading' | 'loaded' | 'error';
 export type WarAvatarPlaceholder = (typeof PLACEHOLDERS)[number];
 export type WarAvatarFallbackKind = 'initials' | 'icon';
 export type WarAvatarErrorReason =
-  | 'load'
-  | 'cached'
-  | 'invalid-src'
-  | 'resolver'
-  | 'sprite';
+  'load' | 'cached' | 'invalid-src' | 'resolver' | 'sprite';
 export type WarAvatarSize = (typeof AVATAR_SIZES)[number];
 export type WarAvatarShape = (typeof AVATAR_SHAPES)[number];
+export type WarAvatarStatus = keyof typeof STATUSES;
+export type WarAvatarTextAlternative = (typeof TEXT_ALTERNATIVES)[number];
+export type WarAvatarAnnounceLevel = (typeof ANNOUNCE_LEVELS)[number];
+export type WarAvatarMotion = (typeof MOTIONS)[number];
+
+/** One documented key of the avatar. */
+export interface WarAvatarKeyBinding {
+  key: string;
+  action: 'activate' | 'dismiss';
+  description: string;
+}
+
+/** A pointer action and the keyboard path that does the same. */
+export interface WarAvatarKeyboardAlternative {
+  pointer: 'click' | 'hover';
+  keys: readonly string[];
+  label: string;
+}
 export type WarAvatarRing = (typeof AVATAR_RINGS)[number];
 export type WarAvatarCorner = (typeof AVATAR_CORNERS)[number];
 export type WarAvatarInitialsCase = (typeof AVATAR_CASES)[number];
@@ -152,6 +178,59 @@ export interface WarAvatarEventMap {
   'war-click': CustomEvent<WarAvatarClickDetail>;
   'war-select': CustomEvent<WarAvatarSelectDetail>;
 }
+
+type Display = 'image' | 'initials' | 'placeholder';
+
+interface Snapshot {
+  name: string;
+  display: Display;
+  initials: string;
+  status: WarAvatarStatus | undefined;
+  selected: boolean;
+}
+
+function displayText(snapshot: Snapshot): string {
+  return snapshot.display === 'image'
+    ? 'the image'
+    : snapshot.display === 'initials'
+      ? `initials ${snapshot.initials}`
+      : 'a placeholder';
+}
+
+function changesBetween(prev: Snapshot, next: Snapshot): string[] {
+  const changes: string[] = [];
+  if (prev.name !== next.name)
+    changes.push(next.name ? `Name changed to ${next.name}` : 'Name removed');
+  if (prev.display !== next.display || prev.initials !== next.initials) {
+    if (prev.display !== next.display || next.display === 'initials')
+      changes.push(`Now showing ${displayText(next)}`);
+  }
+  if (prev.status !== next.status) {
+    changes.push(
+      next.status === undefined
+        ? 'Status removed'
+        : prev.status === undefined
+          ? `Status is now ${STATUSES[next.status].text}`
+          : `Status changed from ${STATUSES[prev.status].text} to ${STATUSES[next.status].text}`,
+    );
+  }
+  if (prev.selected !== next.selected)
+    changes.push(next.selected ? 'Selected' : 'No longer selected');
+  return changes;
+}
+
+function summarize(changes: readonly string[]): string {
+  if (!changes.length) return 'No changes.';
+  const shown = changes.slice(0, 3).join('. ');
+  const rest = changes.length - 3;
+  return rest > 0
+    ? `${shown}. And ${rest} more change${rest > 1 ? 's' : ''}.`
+    : `${shown}.`;
+}
+
+const defaultOn = {
+  fromAttribute: (value: string | null): boolean => value !== 'false',
+};
 
 let avatarId = 0;
 
@@ -258,6 +337,16 @@ function parseCustomSize(value: unknown): number | undefined {
  * @attr {boolean} selected - Selected state, shown with a check overlay.
  * @attr {boolean} tooltip - Shows the name in a tooltip on hover or focus (not on touch). Empty names show none.
  * @attr {number} tooltip-delay - Milliseconds before the tooltip opens (0 to 5000, default 400).
+ * @attr {string} accessible-label - Explicit accessible name; wins over `alt` and `name`.
+ * @attr {string} description - Extra text appended to the description read by screen readers.
+ * @attr {WarAvatarStatus} status - `online | away | busy | offline`; shown as a glyph and as text, never only as colour. Unknown values are ignored.
+ * @attr {WarAvatarTextAlternative} text-alternative - `sr-only | visible | hidden`: where the text form of the image, initials and status is exposed.
+ * @attr {boolean} decorative - Hide a static avatar from assistive technology (interactive avatars stay exposed).
+ * @attr {string} tooltip-text - Details shown in the tooltip instead of the name; also opens on keyboard focus and is linked as a description.
+ * @attr {boolean} show-on-focus - Show the tooltip on keyboard focus (default true, `show-on-focus="false"` turns it off).
+ * @attr {WarAvatarAnnounceLevel} announce-level - `off | brief | verbose`: how much of a change is announced in the polite live region (default `brief`).
+ * @attr {WarAvatarMotion} motion - `auto | reduce | full`: `auto` follows `prefers-reduced-motion`.
+ * @attr {boolean} touch-targets - Enlarge the hit area of interactive avatars to 44 CSS pixels (default true, `touch-targets="false"` turns it off).
  * @attr {boolean} bordered - Draws a ring around the avatar. The ring never changes the layout size.
  * @attr {string} ring-color - Custom ring colour; invalid colours are ignored.
  * @attr {WarAvatarRing} ring - `solid | gradient`; `gradient` draws a story ring from design tokens. Unknown values are ignored.
@@ -280,6 +369,8 @@ function parseCustomSize(value: unknown): number | undefined {
  * @fires {CustomEvent<{src:string,reason:string}>} war-error - The image could not be used.
  * @fires {CustomEvent<{kind:string}>} war-fallback - A fallback became visible (`initials | icon`).
  * @fires {CustomEvent<{state:string,previous:string}>} war-status-change - The load state changed.
+ * @fires {CustomEvent<{source:'pointer'|'keyboard'}>} war-activate - Cancelable event when an interactive avatar is activated, before `war-click`.
+ * @fires {CustomEvent<{key:string,action:string}>} war-key - A key of the key map was handled.
  * @fires {CustomEvent<WarAvatarClickDetail>} war-click - The avatar was clicked or activated by keyboard; cancel it to stop navigation and selection. Disabled avatars stay silent.
  * @fires {CustomEvent<WarAvatarSelectDetail>} war-select - A selectable avatar is about to toggle; cancel it to keep the state.
  * @csspart frame - Sized wrapper of the picture and the mark.
@@ -300,17 +391,46 @@ function parseCustomSize(value: unknown): number | undefined {
  * @csspart icon - Fallback icon wrapper.
  * @csspart check - The check overlay of a selected avatar.
  * @csspart tooltip - The tooltip bubble.
+ * @csspart status - Status glyph.
+ * @csspart description - Text alternative.
  * @cssprop --war-avatar-size - Width and height (set by `size`).
  * @cssprop --war-avatar-radius - Corner radius; circle by default (set by `shape`).
  * @cssprop --war-avatar-background - Fallback background.
  * @cssprop --war-avatar-foreground - Fallback text and icon colour.
  * @cssprop --war-avatar-font-size - Initials size.
+ * @cssprop --war-touch-target-size - Minimum hit area of interactive avatars (default 2.75rem).
  * @cssprop --war-avatar-ring-width - Ring width (default twice the border width).
  */
 export class WarAvatar extends WarElement {
   static development = false;
   /** Milliseconds a resolved URL stays cached. */
   static resolverTtl = RESOLVER_TTL_MS;
+
+  /** Every key the avatar responds to, for help screens. */
+  static readonly keymap: readonly WarAvatarKeyBinding[] = [
+    { key: 'Enter', action: 'activate', description: 'Activate the avatar.' },
+    { key: 'Space', action: 'activate', description: 'Activate the avatar.' },
+    {
+      key: 'Escape',
+      action: 'dismiss',
+      description: 'Dismiss the tooltip without moving focus.',
+    },
+  ];
+
+  /** Keyboard path for every pointer action. */
+  static readonly keyboardAlternatives: readonly WarAvatarKeyboardAlternative[] =
+    [
+      {
+        pointer: 'click',
+        keys: ['Enter', 'Space'],
+        label: 'Activate the avatar',
+      },
+      {
+        pointer: 'hover',
+        keys: ['Tab'],
+        label: 'Focus the avatar to show its details',
+      },
+    ];
 
   static override properties = {
     src: { reflect: true },
@@ -324,7 +444,11 @@ export class WarAvatar extends WarElement {
     srcset: { reflect: true },
     sizes: { reflect: true },
     lazy: { type: Boolean, reflect: true },
-    colorFromName: { type: Boolean, attribute: 'color-from-name', reflect: true },
+    colorFromName: {
+      type: Boolean,
+      attribute: 'color-from-name',
+      reflect: true,
+    },
     palette: { attribute: false },
     resolver: { attribute: false },
     identity: { reflect: true },
@@ -351,6 +475,15 @@ export class WarAvatar extends WarElement {
     selectable: { type: Boolean, reflect: true },
     selected: { type: Boolean, reflect: true },
     tooltip: { type: Boolean, reflect: true },
+    tooltipText: { attribute: 'tooltip-text', reflect: true },
+    accessibleLabel: { attribute: 'accessible-label', reflect: true },
+    description: { reflect: true },
+    textAlternative: { attribute: 'text-alternative', reflect: true },
+    decorative: { type: Boolean, reflect: true },
+    showOnFocus: { attribute: 'show-on-focus', converter: defaultOn },
+    announceLevel: { attribute: 'announce-level', reflect: true },
+    motion: { reflect: true },
+    touchTargets: { attribute: 'touch-targets', converter: defaultOn },
     bordered: { type: Boolean, reflect: true },
     ringColor: { attribute: 'ring-color', reflect: true },
     ring: { reflect: true },
@@ -382,7 +515,6 @@ export class WarAvatar extends WarElement {
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
-    reducedMotion,
     css`
       :host {
         display: inline-block;
@@ -639,7 +771,9 @@ export class WarAvatar extends WarElement {
         border-radius: var(--war-radius-full);
         background: var(--war-color-primary);
         color: var(--war-color-on-primary);
-        font-size: calc(var(--war-avatar-size, var(--war-control-block-size)) * 0.26);
+        font-size: calc(
+          var(--war-avatar-size, var(--war-control-block-size)) * 0.26
+        );
         line-height: 1;
         pointer-events: none;
       }
@@ -666,6 +800,51 @@ export class WarAvatar extends WarElement {
       :host(:dir(rtl)) [part='tooltip'] {
         transform: translateX(50%);
       }
+      .frame[data-touch-target]::after {
+        content: '';
+        position: absolute;
+        inset: min(
+          0px,
+          calc((100% - var(--war-touch-target-size, 2.75rem)) / 2)
+        );
+      }
+      [part='status'] {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: max(0.75rem, 35%);
+        block-size: max(0.75rem, 35%);
+        border: var(--war-border-width) solid var(--war-color-surface);
+        border-radius: var(--war-radius-full);
+        background: var(--war-color-neutral);
+        color: var(--war-color-on-neutral);
+        font-size: max(
+          0.5rem,
+          calc(var(--war-avatar-size, var(--war-control-block-size)) * 0.2)
+        );
+        line-height: 1;
+        pointer-events: none;
+      }
+      [part='status'][data-status='online'] {
+        background: var(--war-color-success);
+        color: var(--war-color-on-success);
+        animation: war-avatar-status-pulse 3s ease-in-out infinite;
+      }
+      [part='status'][data-status='away'] {
+        background: var(--war-color-warning);
+        color: var(--war-color-on-warning);
+      }
+      [part='status'][data-status='busy'] {
+        background: var(--war-color-danger);
+        color: var(--war-color-on-danger);
+      }
+      @keyframes war-avatar-status-pulse {
+        0%,
+        100% {
+          opacity: 1;
       .frame {
         --war-avatar-gap: var(--war-space-2xs);
         --war-avatar-ring-w: var(
@@ -907,8 +1086,39 @@ export class WarAvatar extends WarElement {
         [part='image'] {
           transition: none;
         }
-        [part='placeholder'] {
-          animation: none;
+        50% {
+          opacity: 0.7;
+        }
+      }
+      [part='tooltip'][hidden] {
+        display: none;
+      }
+      [part='description'] {
+        font-size: var(--war-font-size-sm);
+        overflow-wrap: anywhere;
+      }
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      :host([motion='reduce']) *,
+      :host([motion='reduce']) *::before,
+      :host([motion='reduce']) *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([motion='full'])) *,
+        :host(:not([motion='full'])) *::before,
+        :host(:not([motion='full'])) *::after {
+          transition: none !important;
+          animation: none !important;
         }
       }
       @media (forced-colors: active) {
@@ -924,6 +1134,7 @@ export class WarAvatar extends WarElement {
           border-color: GrayText;
         }
         [part='check'],
+        [part='status'],
         [part='tooltip'] {
           background: Canvas;
           color: CanvasText;
@@ -977,6 +1188,15 @@ export class WarAvatar extends WarElement {
   declare selected: boolean;
   declare tooltip: boolean;
   declare tooltipDelay: number;
+  declare tooltipText: string | undefined;
+  declare accessibleLabel: string | undefined;
+  declare description: string | undefined;
+  declare textAlternative: WarAvatarTextAlternative;
+  declare decorative: boolean;
+  declare showOnFocus: boolean;
+  declare announceLevel: WarAvatarAnnounceLevel;
+  declare motion: WarAvatarMotion;
+  declare touchTargets: boolean;
   declare bordered: boolean;
   declare ringColor: string | undefined;
   declare ring: WarAvatarRing | undefined;
@@ -1012,7 +1232,15 @@ export class WarAvatar extends WarElement {
   private timerDirty = false;
   private readonly handledClicks = new WeakSet<Event>();
   private readonly tipId = `war-avatar-tip-${++avatarId}`;
+  private readonly descId = `war-avatar-desc-${avatarId}`;
+  private readonly keysId = `war-avatar-keys-${avatarId}`;
   private tipTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly live = new LiveRegionController(this, { debounce: 0 });
+  private announced: Snapshot | undefined;
+  private described: Snapshot | undefined;
+  private groupTimer: ReturnType<typeof setTimeout> | undefined;
+  private hovered = false;
+  private focused = false;
 
   constructor() {
     super();
@@ -1034,6 +1262,12 @@ export class WarAvatar extends WarElement {
     this.anonymous = false;
     this.failedTiles = new Set();
     this.tipOpen = false;
+    this.textAlternative = 'sr-only';
+    this.decorative = false;
+    this.showOnFocus = true;
+    this.announceLevel = 'brief';
+    this.motion = 'auto';
+    this.touchTargets = true;
     this.bordered = false;
     this.seen = false;
     this.statusPosition = 'bottom-end';
@@ -1075,6 +1309,140 @@ export class WarAvatar extends WarElement {
     return this.interactive ? 'button' : 'static';
   }
 
+  /** True when motion is reduced, by the attribute or by the system preference. */
+  get reducedMotion(): boolean {
+    if (this.motion === 'reduce') return true;
+    if (this.motion === 'full') return false;
+    return (
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false
+    );
+  }
+
+  /** Computed accessible name: `accessible-label`, then `alt`, then `name`. */
+  get computedName(): string {
+    return this.accessibleName;
+  }
+
+  /** What is drawn: the image, the initials or a placeholder. */
+  get display(): Display {
+    if (this.tiles.length && !this.anonymous) return 'image';
+    const kind = this.fallbackKind();
+    return kind === 'initials'
+      ? 'initials'
+      : kind === 'icon'
+        ? 'placeholder'
+        : 'image';
+  }
+
+  /** Help text listing every key, for help screens. */
+  get keymapHelp(): string {
+    return WarAvatar.keymap
+      .map(({ key, description }) => `${key}: ${description}`)
+      .join(' ');
+  }
+
+  /** Keyboard path for every pointer action. */
+  get keyboardAlternatives(): readonly WarAvatarKeyboardAlternative[] {
+    return WarAvatar.keyboardAlternatives;
+  }
+
+  /** Summary of the image, initials and status as one readable text. */
+  describe(): string {
+    const snapshot = this.snapshot();
+    const parts: string[] = [
+      snapshot.display === 'image'
+        ? 'Showing the image.'
+        : snapshot.display === 'initials'
+          ? `Showing initials ${snapshot.initials}.`
+          : 'No image or initials.',
+    ];
+    if (snapshot.status)
+      parts.push(`Status: ${STATUSES[snapshot.status].text}.`);
+    if (snapshot.selected) parts.push('Selected.');
+    const extra = this.description?.trim();
+    if (extra) parts.push(extra);
+    return parts.join(' ');
+  }
+
+  /** What changed since the last call to `describeChanges()` (or since the first render). */
+  get changeSummary(): string {
+    return summarize(
+      this.described ? changesBetween(this.described, this.snapshot()) : [],
+    );
+  }
+
+  /** Returns the change summary, announces it politely and starts a new baseline. */
+  describeChanges(): string {
+    const summary = this.changeSummary;
+    this.described = this.snapshot();
+    if (this.announceLevel !== 'off') this.live.announce(summary);
+    return summary;
+  }
+
+  /** Sends a message through the polite live region (ignored when `announce-level` is `off`). */
+  announce(message: string): void {
+    if (this.announceLevel === 'off' || !message) return;
+    this.live.announce(message);
+  }
+
+  /** Focuses the control; avatars that cannot take focus ignore the call. */
+  override focus(options?: FocusOptions): void {
+    const base = this.renderRoot?.querySelector<HTMLElement>('[part=base]');
+    if (!base) return;
+    if (
+      base.matches('a[href], button') ||
+      (base.hasAttribute('tabindex') && base.tabIndex >= 0)
+    )
+      base.focus(options);
+  }
+
+  private snapshot(): Snapshot {
+    return {
+      name: this.baseName,
+      display: this.display,
+      initials: this.initialsText(),
+      status: this.status,
+      selected: this.selected,
+    };
+  }
+
+  private get tipText(): string {
+    return this.tooltipText?.trim() || (this.tooltip ? this.cleanName : '');
+  }
+
+  /** A static avatar with a tooltip must be reachable by keyboard. */
+  private get focusableStatic(): boolean {
+    return (
+      this.interaction === 'static' &&
+      !this.decorative &&
+      !this.rowMode &&
+      !this.hostRoleExternal &&
+      this.tipText !== ''
+    );
+  }
+
+  private queueAnnouncement(): void {
+    if (this.announceLevel === 'off') return;
+    if (this.groupTimer !== undefined) clearTimeout(this.groupTimer);
+    this.groupTimer = setTimeout(() => {
+      this.groupTimer = undefined;
+      const previous = this.announced;
+      const current = this.snapshot();
+      this.announced = current;
+      if (!previous) return;
+      const changes = changesBetween(previous, current);
+      if (!changes.length || this.announceLevel === 'off') return;
+      const summary = summarize(changes);
+      this.live.announce(
+        this.announceLevel === 'verbose'
+          ? `${summary} ${this.describe()}`
+          : summary,
+      );
+    }, GROUP_MS);
+  }
+
   /**
    * Reloads the picture: clears the failure and resolver caches and starts
    * again. Safe at any time, also before the element is connected.
@@ -1103,7 +1471,11 @@ export class WarAvatar extends WarElement {
         this.emit(type, detail);
       } catch (error) {
         if (WarAvatar.development || isDevMode()) {
-          devWarn('war-avatar', `a war-${type} listener threw: ${String(error)}`, true);
+          devWarn(
+            'war-avatar',
+            `a war-${type} listener threw: ${String(error)}`,
+            true,
+          );
         }
       }
     }
@@ -1112,18 +1484,20 @@ export class WarAvatar extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('pointerenter', this.handlePointerEnter);
-    this.addEventListener('pointerleave', this.hideTip);
+    this.addEventListener('pointerleave', this.handlePointerLeave);
     this.addEventListener('focusin', this.handleFocusIn);
-    this.addEventListener('focusout', this.hideTip);
+    this.addEventListener('focusout', this.handleFocusOut);
     this.addEventListener('keydown', this.handleKeydown);
     this.disposables.add(() => {
       this.stopTimer();
       this.removeEventListener('pointerenter', this.handlePointerEnter);
-      this.removeEventListener('pointerleave', this.hideTip);
+      this.removeEventListener('pointerleave', this.handlePointerLeave);
       this.removeEventListener('focusin', this.handleFocusIn);
-      this.removeEventListener('focusout', this.hideTip);
+      this.removeEventListener('focusout', this.handleFocusOut);
       this.removeEventListener('keydown', this.handleKeydown);
       clearTimeout(this.tipTimer);
+      if (this.groupTimer !== undefined) clearTimeout(this.groupTimer);
+      this.groupTimer = undefined;
     });
   }
 
@@ -1133,12 +1507,17 @@ export class WarAvatar extends WarElement {
   }
 
   private sourceKey(): string | undefined {
-    return this.src?.trim() || this.resolvedSrc || this.srcset?.trim() || undefined;
+    return (
+      this.src?.trim() || this.resolvedSrc || this.srcset?.trim() || undefined
+    );
   }
 
   private fail(src: string, reason: WarAvatarErrorReason): void {
     this.phase = 'error';
-    this.pending.push(['error', { src, reason } satisfies WarAvatarErrorDetail]);
+    this.pending.push([
+      'error',
+      { src, reason } satisfies WarAvatarErrorDetail,
+    ]);
   }
 
   /** Decides the state for the current inputs. Runs before render so no frame shows a wrong layer. */
@@ -1175,7 +1554,9 @@ export class WarAvatar extends WarElement {
     if (this.resolver && identity) {
       this.phase = 'loading';
       const resolver = this.resolver;
-      void resolveCached(resolver, identity, { ttl: WarAvatar.resolverTtl }).then(
+      void resolveCached(resolver, identity, {
+        ttl: WarAvatar.resolverTtl,
+      }).then(
         (url) => {
           if (token !== this.token) return;
           if (!url) {
@@ -1197,10 +1578,7 @@ export class WarAvatar extends WarElement {
 
   private useSource(src: string | undefined, srcset: string | undefined): void {
     const key = src || srcset || '';
-    if (
-      (src && !isSafeImageSource(src)) ||
-      (srcset && !isSafeSrcset(srcset))
-    ) {
+    if ((src && !isSafeImageSource(src)) || (srcset && !isSafeSrcset(srcset))) {
       this.fail(key, 'invalid-src');
       return;
     }
@@ -1272,6 +1650,18 @@ export class WarAvatar extends WarElement {
         DEFAULT_TOOLTIP_DELAY,
       );
     if (changed.has('selected')) this.selected = Boolean(this.selected);
+    if (changed.has('status') && this.status !== undefined)
+      this.status = enumOr(this.status, STATUS_NAMES, undefined);
+    if (changed.has('textAlternative'))
+      this.textAlternative = enumOr(
+        this.textAlternative,
+        TEXT_ALTERNATIVES,
+        'sr-only',
+      );
+    if (changed.has('announceLevel'))
+      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'brief');
+    if (changed.has('motion'))
+      this.motion = enumOr(this.motion, MOTIONS, 'auto');
     const hard =
       changed.has('src') ||
       changed.has('srcset') ||
@@ -1286,9 +1676,19 @@ export class WarAvatar extends WarElement {
     const label = this.accessibleName;
     const row = this.rowMode;
     this.toggleAttribute('data-row', row);
+    this.removeAttribute('aria-description');
     if (this.hostRoleExternal) {
       // A parent (for example a group) owns the host role; the inner frame
       // carries the image role and the name instead.
+    } else if (this.focusableStatic) {
+      // The focusable inner element carries the role, the name and the description.
+      this.removeAttribute('role');
+      this.removeAttribute('aria-label');
+      this.removeAttribute('aria-hidden');
+    } else if (this.decorative && this.interaction === 'static') {
+      this.removeAttribute('role');
+      this.removeAttribute('aria-label');
+      this.setAttribute('aria-hidden', 'true');
     } else if (this.interaction !== 'static') {
       // Links and buttons carry their own role and name on the inner element.
       this.removeAttribute('role');
@@ -1302,6 +1702,8 @@ export class WarAvatar extends WarElement {
       this.setAttribute('role', 'img');
       this.setAttribute('aria-label', label);
       this.removeAttribute('aria-hidden');
+      if (this.textAlternative !== 'hidden')
+        this.setAttribute('aria-description', this.describe());
     } else {
       this.removeAttribute('role');
       this.removeAttribute('aria-label');
@@ -1311,7 +1713,12 @@ export class WarAvatar extends WarElement {
 
   /** Moves to another tile of the already loaded sheet without reloading it. */
   private moveSprite(): boolean {
-    if (this.phase !== 'loaded' || !this.activeSprite || this.src?.trim() || this.srcset?.trim()) {
+    if (
+      this.phase !== 'loaded' ||
+      !this.activeSprite ||
+      this.src?.trim() ||
+      this.srcset?.trim()
+    ) {
       return false;
     }
     const tile = resolveSprite(this.sprite, this.index);
@@ -1390,7 +1797,12 @@ export class WarAvatar extends WarElement {
         WarAvatar.development || isDevMode(),
       );
     }
-    if (!this.tooltip || !this.cleanName) this.closeTip();
+    if (!this.tipText) this.closeTip();
+    const current = this.snapshot();
+    this.described ??= current;
+    if (!this.announced) this.announced = current;
+    else if (changesBetween(this.announced, current).length)
+      this.queueAnnouncement();
   }
 
   /** True when something else (such as a group) gave the host its own role. */
@@ -1458,7 +1870,11 @@ export class WarAvatar extends WarElement {
     if (this.anonymous) {
       return this.anonymousLabel?.trim() || DEFAULT_ANONYMOUS_LABEL;
     }
-    let base = this.alt?.trim() || this.name?.trim() || '';
+    let base =
+      this.accessibleLabel?.trim() ||
+      this.alt?.trim() ||
+      this.name?.trim() ||
+      '';
     if (!base && this.tiles.length) {
       base = this.tiles
         .map((tile) => tile.name || tile.text)
@@ -1508,7 +1924,7 @@ export class WarAvatar extends WarElement {
   }
 
   private openTip(immediate: boolean): void {
-    if (!this.tooltip || !this.cleanName) return;
+    if (!this.tipText) return;
     clearTimeout(this.tipTimer);
     const delay = immediate ? 0 : this.tooltipDelay;
     if (delay === 0) {
@@ -1522,21 +1938,45 @@ export class WarAvatar extends WarElement {
 
   private readonly handlePointerEnter = (event: Event): void => {
     if ((event as PointerEvent).pointerType === 'touch') return;
+    this.hovered = true;
     this.openTip(false);
   };
 
   private readonly handleFocusIn = (): void => {
-    this.openTip(false);
+    this.focused = true;
+    if (this.showOnFocus) this.openTip(false);
   };
 
-  private readonly hideTip = (): void => {
-    this.closeTip();
+  private readonly handlePointerLeave = (): void => {
+    this.hovered = false;
+    if (!this.focused) this.closeTip();
+  };
+
+  private readonly handleFocusOut = (): void => {
+    this.focused = false;
+    if (!this.hovered) this.closeTip();
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.tipOpen) {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      if (!this.tipOpen) return;
       this.closeTip();
+      this.emit('key', { key: 'Escape', action: 'dismiss' });
       event.stopPropagation();
+      return;
+    }
+    if (this.interaction === 'static' || this.disabled) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      // Held keys must not repeat the action.
+      if (event.repeat) {
+        event.preventDefault();
+        return;
+      }
+      this.emit('key', {
+        key: event.key === ' ' ? 'Space' : 'Enter',
+        action: 'activate',
+      });
     }
   };
 
@@ -1551,6 +1991,14 @@ export class WarAvatar extends WarElement {
       event.preventDefault();
       event.stopPropagation();
       return;
+    }
+    if (this.interaction !== 'static') {
+      // A keyboard-triggered click has no pointer position (`detail` is 0).
+      const source = event.detail === 0 ? 'keyboard' : 'pointer';
+      if (!this.emit('activate', { source }, { cancelable: true })) {
+        event.preventDefault();
+        return;
+      }
     }
     const href = this.interaction === 'link' ? this.safeHref : undefined;
     const proceed = this.emit<WarAvatarClickDetail>(
@@ -1580,6 +2028,8 @@ export class WarAvatar extends WarElement {
       );
       if (allowed) this.selected = selected;
     }
+    if (this.interaction !== 'static' && this.announceLevel === 'verbose')
+      this.live.announce(`${this.accessibleName || 'Avatar'} activated.`);
   };
 
   private readonly handleLoad = (event: Event): void => {
@@ -1593,7 +2043,8 @@ export class WarAvatar extends WarElement {
 
   private readonly handleError = (event: Event): void => {
     const image = event.target as HTMLImageElement;
-    const src = image.currentSrc || image.getAttribute('src') || this.sourceKey() || '';
+    const src =
+      image.currentSrc || image.getAttribute('src') || this.sourceKey() || '';
     const key = this.sourceKey();
     if (key) recordFailure(key);
     this.fail(src, 'load');
@@ -1635,7 +2086,10 @@ export class WarAvatar extends WarElement {
 
   private renderFallback(kind: WarAvatarFallbackKind) {
     if (kind === 'initials') {
-      return html`<span part="initials" data-case=${this.initialsCase} aria-hidden="true"
+      return html`<span
+        part="initials"
+        data-case=${this.initialsCase}
+        aria-hidden="true"
         >${this.initialsText()}</span
       >`;
     }
@@ -1648,9 +2102,11 @@ export class WarAvatar extends WarElement {
     const custom = this.fallbackIcon?.trim();
     return html`<span part="icon" aria-hidden="true"
       ><slot name="icon"
-        >${custom
-          ? html`<span>${custom}</span>`
-          : svg`<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"></path></svg>`}</slot
+        >${
+          custom
+            ? html`<span>${custom}</span>`
+            : svg`<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"></path></svg>`
+        }</slot
       ></span
     >`;
   }
@@ -1661,19 +2117,21 @@ export class WarAvatar extends WarElement {
       ${this.tiles.map((tile, index) => {
         const showImage = tile.src && !this.failedTiles.has(index);
         return html`<span part="tile"
-          >${tile.text}${showImage
-            ? html`<img
-                alt=""
-                decoding="async"
-                loading=${this.lazy ? 'lazy' : 'eager'}
-                src=${ifDefined(tile.src)}
-                crossorigin=${ifDefined(resolveCrossOrigin(this.crossOrigin))}
-                referrerpolicy=${resolveReferrerPolicy(this.referrerPolicy)}
-                @error=${() => {
-                  this.failedTiles = new Set([...this.failedTiles, index]);
-                }}
-              />`
-            : nothing}</span
+          >${tile.text}${
+            showImage
+              ? html`<img
+                  alt=""
+                  decoding="async"
+                  loading=${this.lazy ? 'lazy' : 'eager'}
+                  src=${ifDefined(tile.src)}
+                  crossorigin=${ifDefined(resolveCrossOrigin(this.crossOrigin))}
+                  referrerpolicy=${resolveReferrerPolicy(this.referrerPolicy)}
+                  @error=${() => {
+                    this.failedTiles = new Set([...this.failedTiles, index]);
+                  }}
+                />`
+              : nothing
+          }</span
         >`;
       })}
     </span>`;
@@ -1684,9 +2142,11 @@ export class WarAvatar extends WarElement {
     if (this.anonymous || kind === 'person') return nothing;
     return html`<span part="mark" data-kind=${kind} aria-hidden="true"
       ><slot name="mark"
-        >${kind === 'bot'
-          ? svg`<svg viewBox="0 0 24 24" focusable="false"><path fill-rule="evenodd" d="M11 3h2v2h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4zM9 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM15 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"></path></svg>`
-          : svg`<svg viewBox="0 0 24 24" focusable="false"><path fill-rule="evenodd" d="M11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2H2zM19 11h3v2h-3zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"></path></svg>`}</slot
+        >${
+          kind === 'bot'
+            ? svg`<svg viewBox="0 0 24 24" focusable="false"><path fill-rule="evenodd" d="M11 3h2v2h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4zM9 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM15 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"></path></svg>`
+            : svg`<svg viewBox="0 0 24 24" focusable="false"><path fill-rule="evenodd" d="M11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2H2zM19 11h3v2h-3zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"></path></svg>`
+        }</slot
       ></span
     >`;
   }
@@ -1708,7 +2168,11 @@ export class WarAvatar extends WarElement {
         : nothing;
     }
     if (!mark && !this.slottedMark)
-      return html`<slot name="mark" hidden @slotchange=${this.handleSlot}></slot>`;
+      return html`<slot
+        name="mark"
+        hidden
+        @slotchange=${this.handleSlot}
+      ></slot>`;
     return html`<span
       part="mark"
       aria-hidden="true"
@@ -1743,7 +2207,11 @@ export class WarAvatar extends WarElement {
 
   private renderOverlay() {
     if (this.disabled)
-      return html`<slot name="overlay" hidden @slotchange=${this.handleSlot}></slot>`;
+      return html`<slot
+        name="overlay"
+        hidden
+        @slotchange=${this.handleSlot}
+      ></slot>`;
     return html`<span part="overlay" ?hidden=${!this.hasOverlay}
       ><slot name="overlay" @slotchange=${this.handleSlot}
         ><span aria-hidden="true">${(this.overlay ?? '').trim()}</span></slot
@@ -1758,11 +2226,15 @@ export class WarAvatar extends WarElement {
       : this.label?.trim() || '';
     const subtitle = this.anonymous ? '' : this.subtitle?.trim() || '';
     return html`<span part="text"
-      >${label
-        ? html`<span part="label" title=${label}>${label}</span>`
-        : nothing}${subtitle
-        ? html`<span part="subtitle" title=${subtitle}>${subtitle}</span>`
-        : nothing}</span
+      >${
+        label
+          ? html`<span part="label" title=${label}>${label}</span>`
+          : nothing
+      }${
+        subtitle
+          ? html`<span part="subtitle" title=${subtitle}>${subtitle}</span>`
+          : nothing
+      }</span
     >`;
   }
 
@@ -1807,7 +2279,6 @@ export class WarAvatar extends WarElement {
             '--war-avatar-text': color.foreground,
           }
         : {};
-    const name = this.cleanName;
     const label = this.accessibleName || undefined;
     const interaction = this.interaction;
     const staticRow = row && interaction === 'static';
@@ -1819,16 +2290,44 @@ export class WarAvatar extends WarElement {
     const padding = this.padding ?? (this.fit === 'contain' ? 'sm' : undefined);
     const frameStyle = { '--war-avatar-ring-custom': ringColor };
     const face = this.renderFace(kind);
-    const tip =
-      this.tooltip && this.tipOpen && name
+    const tipText = this.tipText;
+    const detailTip = Boolean(this.tooltipText?.trim());
+    // A tooltip with its own text is linked as a description, so it stays in the DOM.
+    const tip = !tipText
+      ? nothing
+      : detailTip
         ? html`<span
             part="tooltip"
             id=${this.tipId}
             role="tooltip"
-            aria-hidden="true"
-            >${name}</span
+            ?hidden=${!this.tipOpen}
+            >${tipText}</span
           >`
-        : nothing;
+        : this.tipOpen
+          ? html`<span
+              part="tooltip"
+              id=${this.tipId}
+              role="tooltip"
+              aria-hidden="true"
+              >${tipText}</span
+            >`
+          : nothing;
+    const mode = this.textAlternative;
+    const decorativeStatic = this.decorative && interaction === 'static';
+    const showDescription = mode !== 'hidden' && !decorativeStatic;
+    const describedBy =
+      [
+        showDescription ? this.descId : '',
+        detailTip ? this.tipId : '',
+        interaction !== 'static' && this.announceLevel === 'verbose'
+          ? this.keysId
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined;
+    const focusableStatic = this.focusableStatic;
+    const touch =
+      this.touchTargets && (interaction !== 'static' || focusableStatic);
     const disabled = this.disabled ? 'true' : undefined;
     const tabindex = this.disabled ? '-1' : undefined;
     let base;
@@ -1845,6 +2344,7 @@ export class WarAvatar extends WarElement {
         target=${ifDefined(target || undefined)}
         rel=${ifDefined(target === '_blank' ? 'noopener noreferrer' : undefined)}
         aria-label=${ifDefined(label)}
+        aria-describedby=${ifDefined(describedBy)}
         aria-disabled=${ifDefined(disabled)}
         tabindex=${ifDefined(tabindex)}
         @click=${this.handleClick}
@@ -1862,6 +2362,7 @@ export class WarAvatar extends WarElement {
         aria-pressed=${ifDefined(
           this.selectable ? (this.selected ? 'true' : 'false') : undefined,
         )}
+        aria-describedby=${ifDefined(describedBy)}
         aria-disabled=${ifDefined(disabled)}
         tabindex=${ifDefined(tabindex)}
         @click=${this.handleClick}
@@ -1869,22 +2370,26 @@ export class WarAvatar extends WarElement {
         ${face}
       </button>`;
     } else {
-      const inner = this.hostRoleExternal && !row;
+      const inner = (this.hostRoleExternal || focusableStatic) && !row;
+      const hidden = decorativeStatic || (inner && !label);
       base = html`<span
         part="base"
         style=${styleMap(style)}
         ?data-sprite=${sprite}
         data-fit=${this.fit}
         data-padding=${ifDefined(padding)}
-        role=${ifDefined(inner && label ? 'img' : undefined)}
-        aria-label=${ifDefined(inner ? label : undefined)}
-        aria-hidden=${ifDefined(inner && !label ? 'true' : undefined)}
+        role=${ifDefined(inner && label && !decorativeStatic ? 'img' : undefined)}
+        aria-label=${ifDefined(inner && !decorativeStatic ? label : undefined)}
+        aria-describedby=${ifDefined(inner && label ? describedBy : undefined)}
+        aria-hidden=${ifDefined(hidden && inner ? 'true' : undefined)}
+        tabindex=${ifDefined(focusableStatic ? '0' : undefined)}
         >${face}</span
       >`;
     }
     return html`<span
         class="frame"
         part="frame"
+        ?data-touch-target=${touch}
         data-elevation=${this.elevation}
         ?data-ring=${ring !== undefined}
         style=${styleMap(frameStyle)}
@@ -1892,17 +2397,34 @@ export class WarAvatar extends WarElement {
         aria-label=${ifDefined(staticRow && alt ? alt : undefined)}
         aria-hidden=${ifDefined(staticRow && !alt ? 'true' : undefined)}
       >
-        ${ring
-          ? html`<span
-              part="ring"
-              aria-hidden="true"
-              data-ring=${ring}
-              ?data-seen=${ring === 'gradient' && this.seen}
-            ></span>`
-          : nothing}
+        ${
+          ring
+            ? html`<span
+                part="ring"
+                aria-hidden="true"
+                data-ring=${ring}
+                ?data-seen=${ring === 'gradient' && this.seen}
+              ></span>`
+            : nothing
+        }
         ${base}${this.renderMark()}${this.renderRoleMark()}${this.renderStatus()}${this.renderBadge()}${this.renderOverlay()}${tip}
       </span>
-      ${this.renderText()}`;
+      ${this.renderText()}${
+        showDescription && (label || this.status || this.description)
+          ? html`<span
+              id=${this.descId}
+              part="description"
+              class=${mode === 'sr-only' ? 'sr-only' : ''}
+              >${this.describe()}</span
+            >`
+          : nothing
+      }${
+        interaction !== 'static' && this.announceLevel === 'verbose'
+          ? html`<span id=${this.keysId} class="sr-only"
+              >${this.keymapHelp}</span
+            >`
+          : nothing
+      }`;
   }
 }
 
