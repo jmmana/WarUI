@@ -1628,6 +1628,46 @@ Remap an action with `keymap.extendSelection`, for example `{ jumpDown:
 lists actions for a help dialog. `onAnnounce` receives a debounced polite
 message such as "B2 to B40, 39 rows selected".
 
+## Checkbox selection column (GRID-A11-F04)
+
+`createCheckboxSelection({ checkboxSelection, selectOnRowClick,
+checkboxColumnPinned, checkboxColumnWidth, renderSelectionCell, nonSelectable,
+getRowLabel, getRowKeys, isRowSelectable })` adds a leading selection column on
+top of multi-row selection. `getColumn()` returns `{ id, width, pinned, header }`
+or `undefined` while off. The width is clamped to at least 24.
+
+`toggleCheckbox(key, event)` toggles only that row, and Shift selects the range
+from the anchor (F03 rules). `rowClick(key, event)` does nothing unless
+`selectOnRowClick` is true, and then follows modifier selection. `getCell(key)`
+returns `kind` (`checkbox`, `disabled` or `none`), `checked` and the name
+`Select row: <label>`. A non-selectable row gets a disabled checkbox, or none
+with `nonSelectable: 'none'`.
+
+`renderCell(element, key)` writes a native checkbox input, or the element
+returned by `renderSelectionCell({ rowKey, checked, disabled, label, document })`.
+A custom non-input element receives `role="checkbox"`, `aria-checked` and
+`aria-label` and toggles on click and Space. Controls use `tabindex="-1"`, so
+they are reached through grid navigation. Pinned renderers use
+`position: sticky` on the column.
+## Inline cell editing (GRID-A14-F01)
+
+`createCellEditing(api, { editMode: 'cell', columns, onCellValueChanged,
+onEditingChanged })` edits one cell at a time. `columns[].editable` defaults to
+false, and only columns bound to a top-level `field` can be edited.
+`startEditing(rowId, colId)` returns false for a non-editable cell and throws
+`GridConfigError` for an unknown row or column. Starting another edit commits
+the running one. `stopEditing(cancel?)` commits or cancels and does nothing
+when idle. `setEditorValue(text)` updates the editor text, and number cells
+parse it (invalid input keeps the editor open and `stopEditing` returns false).
+`isEditing()`, `getEditingCell()` and `getState()` (`idle`, `editing`,
+`committing`) read the state.
+
+`onCellValueChanged({ rowId, columnId, oldValue, newValue })` fires only when
+the value changed. Removing the edited row cancels the edit. Renderers open the
+editor on double-click, Enter or F2, name it with `getEditorLabel` (header and
+row id), commit on Enter or blur, cancel on Escape, return focus to the cell and
+announce "Editing <column>" in a polite live region.
+
 ## Safe rendering by default (GRID-A07-F26)
 
 Every built-in renderer, formatter result and tooltip is written with
@@ -1936,6 +1976,27 @@ is thrown. `beforeToggle` lets a host commit or cancel an open editor first.
 `getAnnouncement()` returns text such as "Pivot mode on, 6 summary rows" for a
 polite live region. Render the toggle as a `role="switch"` with `aria-checked`
 and keep focus on it.
+## Tree column with indentation and toggle icons (GRID-A17-F03)
+
+`createTreeColumn(treeData, { treeColumn, columns, treeIndent, treeIcons,
+showTreeLines, leafIndentPlaceholder, treeCellRenderer, direction })` designates
+one column of a `createTreeData` tree as the tree column. Indent is
+`(level - 1) * treeIndent` pixels (default 20), written as
+`padding-inline-start`, so RTL mirrors it. `treeIcons` is `'chevron'`,
+`'plus-minus'`, `'triangle'` or `{ expanded, collapsed, leaf? }`. Icons swap with
+the expanded state, flip in RTL and are `aria-hidden`. Leaf rows reserve the
+toggle width (`leafIndentPlaceholder`, default true) so text aligns with siblings.
+
+`showTreeLines` adds guides: a through line for ancestors with later siblings, a
+tee for a row with later siblings and an elbow for the last child.
+`getCellModel(rowId)` exposes `level`, `indent`, `guides` and `icon`.
+`treeCellRenderer(params, container)` receives `level`, `expanded`,
+`hasChildren`, `indent`, `data` and `text`. A throw falls back to the default.
+`setTreeColumn` moves the tree to another column, and a hidden tree column falls
+back to the first visible one (`setHiddenColumns`). The text truncates with an
+ellipsis next to the indent. Set `aria-expanded` from `getAriaExpanded(rowId)` on
+the row. The toggle is not a tab stop: operate it with `toggle(rowId)` from row
+keyboard commands.
 
 ## Accessible error indicators (GRID-A15-F03)
 
