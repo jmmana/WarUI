@@ -903,17 +903,6 @@ export {
   type CellValueChanged,
   type EditingCell,
 } from './grid/cell-editing.js';
-
-} from './grid/number-parse.js';
-export {
-  createCheckboxSelection,
-  type CheckboxCell,
-  type CheckboxColumn,
-  type CheckboxSelection,
-  type CheckboxSelectionOptions,
-  type SelectionCellContext,
-  type SelectionCellRenderer,
-} from './grid/checkbox-selection.js';
 export {
   createCheckboxSelection,
   type CheckboxCell,
