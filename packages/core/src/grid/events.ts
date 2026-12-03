@@ -1,4 +1,5 @@
 import type { GridGroupExpansion } from './grouping.js';
+import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
@@ -27,6 +28,13 @@ export interface GridEventMap extends LifecycleEvents {
     readonly groupBy: readonly string[];
   };
   'export:warning': { readonly code: 'empty-selection' };
+  'export:non-finite': { readonly columnId: string };
+  'export:xlsx-warning': {
+    readonly code: XlsxWarning;
+    readonly columnId?: string;
+  };
+  exportError: { readonly columnId: string; readonly error: unknown };
+  'export:duplicate-columns': { readonly columnIds: readonly string[] };
   'batch:committed': BatchInfo;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
