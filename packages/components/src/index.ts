@@ -234,3 +234,11 @@ export {
   type WarAvatarGroupSelectionMode,
   type WarAvatarGroupSpacing,
 } from './components/avatar/war-avatar-group.js';
+export {
+  WarSwitch,
+  type WarSwitchCause,
+  type WarSwitchChangeDetail,
+  type WarSwitchResolveMode,
+  type WarSwitchState,
+  type WarSwitchStep,
+} from './components/switch/war-switch.js';
