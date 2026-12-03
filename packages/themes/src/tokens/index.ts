@@ -1,15 +1,36 @@
+import { badgeTokens } from './badge.js';
+import { contrastRatio } from './color.js';
 import { themes } from './palette.js';
 
 export { themes };
+export { badgeTokens, fontScale, type BadgeToken } from './badge.js';
+export {
+  createTheme,
+  type BrandInput,
+  type BrandTheme,
+  type ContrastCheck,
+} from './brand.js';
+export { contrastRatio } from './color.js';
+export {
+  colorScale,
+  definePalette,
+  paletteTokens,
+  palettes,
+  type ColorPalette,
+  type PaletteKind,
+  type PaletteName,
+} from './palettes.js';
 
 export const scales = {
   'font-family': 'system-ui, sans-serif',
+  'font-size-xs': '0.75rem',
   'font-size-sm': '0.875rem',
   'font-size-md': '1rem',
   'font-size-lg': '1.25rem',
   'font-weight-normal': '400',
   'font-weight-semibold': '600',
   'line-height-normal': '1.5',
+  'space-2xs': '0.125rem',
   'space-xs': '0.25rem',
   'space-sm': '0.5rem',
   'space-md': '0.75rem',
@@ -18,6 +39,12 @@ export const scales = {
   'radius-sm': '0.25rem',
   'radius-md': '0.5rem',
   'radius-lg': '0.75rem',
+  'radius-full': '9999px',
+  'indicator-size-xs': '0.5rem',
+  'indicator-size-sm': '0.75rem',
+  'indicator-size-md': '1rem',
+  'indicator-size-lg': '1.5rem',
+  'indicator-size-xl': '2rem',
   'border-width': '1px',
   'focus-width': '2px',
   'elevation-none': 'none',
@@ -60,4 +87,77 @@ export function cssVar<Name extends TokenName>(
   name: Name,
 ): `var(--war-${Name})` {
   return `var(--war-${name})`;
+}
+
+/**
+ * Exports the tokens of one theme as plain CSS custom properties for design
+ * tools. `scope` is the selector (default `:root`); unknown themes throw.
+ */
+export function exportTokens(
+  theme: keyof typeof themes = 'light',
+  scope = ':root',
+  options: ExportOptions = {},
+): string {
+  const colors = (themes as Record<string, Record<string, string>>)[theme];
+  if (!colors) throw new RangeError(`Unknown theme: ${String(theme)}`);
+  if (!/^[\w\s.#:\[\]="'>*-]+$/.test(scope))
+    throw new TypeError(`Invalid scope selector: ${scope}`);
+  const lines = [
+    ...Object.entries(scales),
+    ...Object.entries(densities.normal),
+  ].map(([name, value]) => `  --war-${name}: ${value};`);
+  lines.push(
+    ...Object.entries(colors).map(
+      ([name, value]) => `  --war-color-${name}: ${value};`,
+    ),
+  );
+  if (options.components)
+    lines.push(
+      ...badgeTokens
+        .filter((token) => token.default !== '')
+        .map((token) => `  ${token.name}: ${token.default};`),
+    );
+  const body = `${scope} {\n${lines.join('\n')}\n}\n`;
+  if (!options.contrast) return body;
+  const report = contrastReport(theme).map(
+    (row) =>
+      ` * ${row.name}: ${row.ratio.toFixed(2)}:1 (needs ${row.required}:1) ${row.pass ? 'pass' : 'FAIL'}`,
+  );
+  return `/* Contrast of the ${theme} theme\n${report.join('\n')}\n */\n${body}`;
+}
+
+export interface ExportOptions {
+  /** Also export the documented `--war-badge-*` defaults. */
+  components?: boolean;
+  /** Prepend a comment with the contrast ratio of every colour pair. */
+  contrast?: boolean;
+}
+
+const CONTRAST_TONES = ['primary', 'secondary', 'neutral', 'danger', 'warning', 'success', 'info'] as const;
+
+/** Contrast of every `on-*` text colour over its background, plus text over the surface. */
+export function contrastReport(
+  theme: keyof typeof themes = 'light',
+): { name: string; ratio: number; required: number; pass: boolean }[] {
+  const colors = (themes as Record<string, Record<string, string>>)[theme];
+  if (!colors) throw new RangeError(`Unknown theme: ${String(theme)}`);
+  const strict = theme === 'high-contrast';
+  const required = strict ? 7 : 4.5;
+  const pairs: [string, string, string][] = [
+    ['on-surface on surface', 'on-surface', 'surface'],
+    ...CONTRAST_TONES.flatMap((tone): [string, string, string][] => [
+      [`on-${tone} on ${tone}`, `on-${tone}`, tone],
+    ]),
+    ...CONTRAST_TONES.filter((tone) => `${tone}-container` in colors).map(
+      (tone): [string, string, string] => [
+        `on-${tone}-container on ${tone}-container`,
+        `on-${tone}-container`,
+        `${tone}-container`,
+      ],
+    ),
+  ];
+  return pairs.map(([name, foreground, background]) => {
+    const ratio = contrastRatio(colors[foreground] ?? '', colors[background] ?? '') ?? 0;
+    return { name, ratio, required, pass: ratio >= required };
+  });
 }

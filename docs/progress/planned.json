@@ -1,0 +1,824 @@
+[
+ {
+  "component": "WarGrid",
+  "family": "Data & Grids",
+  "epic": 11,
+  "planned": 1185
+ },
+ {
+  "component": "WarTreeGrid",
+  "family": "Data & Grids",
+  "epic": 56,
+  "planned": 289
+ },
+ {
+  "component": "WarPivotGrid",
+  "family": "Data & Grids",
+  "epic": 57,
+  "planned": 294
+ },
+ {
+  "component": "WarSpreadsheet",
+  "family": "Data & Grids",
+  "epic": 318,
+  "planned": 800
+ },
+ {
+  "component": "WarPropertyGrid",
+  "family": "Data & Grids",
+  "epic": 305,
+  "planned": 782
+ },
+ {
+  "component": "WarDataList",
+  "family": "Data & Grids",
+  "epic": 58,
+  "planned": 291
+ },
+ {
+  "component": "WarDataView",
+  "family": "Data & Grids",
+  "epic": 1543,
+  "planned": 291
+ },
+ {
+  "component": "WarVirtualScroller",
+  "family": "Data & Grids",
+  "epic": 1574,
+  "planned": 288
+ },
+ {
+  "component": "WarQueryBuilder",
+  "family": "Data & Grids",
+  "epic": 15,
+  "planned": 754
+ },
+ {
+  "component": "WarDataPager",
+  "family": "Data & Grids",
+  "epic": 2559,
+  "planned": 108
+ },
+ {
+  "component": "WarButton",
+  "family": "Buttons & Triggers",
+  "epic": 63,
+  "planned": 290
+ },
+ {
+  "component": "WarIconButton",
+  "family": "Buttons & Triggers",
+  "epic": 2619,
+  "planned": 108
+ },
+ {
+  "component": "WarToggleButton",
+  "family": "Buttons & Triggers",
+  "epic": 2025,
+  "planned": 108
+ },
+ {
+  "component": "WarButtonGroup",
+  "family": "Buttons & Triggers",
+  "epic": 2499,
+  "planned": 108
+ },
+ {
+  "component": "WarSplitButton",
+  "family": "Buttons & Triggers",
+  "epic": 1818,
+  "planned": 108
+ },
+ {
+  "component": "WarDropdownButton",
+  "family": "Buttons & Triggers",
+  "epic": 2579,
+  "planned": 108
+ },
+ {
+  "component": "WarFAB",
+  "family": "Buttons & Triggers",
+  "epic": 2599,
+  "planned": 108
+ },
+ {
+  "component": "WarSpeedDial",
+  "family": "Buttons & Triggers",
+  "epic": 2005,
+  "planned": 108
+ },
+ {
+  "component": "WarCopyButton",
+  "family": "Buttons & Triggers",
+  "epic": 2539,
+  "planned": 108
+ },
+ {
+  "component": "WarTextBox",
+  "family": "Form Inputs",
+  "epic": 64,
+  "planned": 291
+ },
+ {
+  "component": "WarTextArea",
+  "family": "Form Inputs",
+  "epic": 68,
+  "planned": 132
+ },
+ {
+  "component": "WarPasswordInput",
+  "family": "Form Inputs",
+  "epic": 2645,
+  "planned": 108
+ },
+ {
+  "component": "WarNumericTextBox",
+  "family": "Form Inputs",
+  "epic": 62,
+  "planned": 132
+ },
+ {
+  "component": "WarMaskedInput",
+  "family": "Form Inputs",
+  "epic": 2092,
+  "planned": 132
+ },
+ {
+  "component": "WarCurrencyInput",
+  "family": "Form Inputs",
+  "epic": 1924,
+  "planned": 132
+ },
+ {
+  "component": "WarSearchBox",
+  "family": "Form Inputs",
+  "epic": 2299,
+  "planned": 132
+ },
+ {
+  "component": "WarPinInput",
+  "family": "Form Inputs",
+  "epic": 2656,
+  "planned": 108
+ },
+ {
+  "component": "WarInPlaceEditor",
+  "family": "Form Inputs",
+  "epic": 1993,
+  "planned": 132
+ },
+ {
+  "component": "WarSlider",
+  "family": "Form Inputs",
+  "epic": 67,
+  "planned": 132
+ },
+ {
+  "component": "WarRangeSlider",
+  "family": "Form Inputs",
+  "epic": 2252,
+  "planned": 132
+ },
+ {
+  "component": "WarRating",
+  "family": "Form Inputs",
+  "epic": 2264,
+  "planned": 108
+ },
+ {
+  "component": "WarColorPicker",
+  "family": "Form Inputs",
+  "epic": 1115,
+  "planned": 289
+ },
+ {
+  "component": "WarSignaturePad",
+  "family": "Form Inputs",
+  "epic": 2326,
+  "planned": 132
+ },
+ {
+  "component": "WarInputGroup",
+  "family": "Form Inputs",
+  "epic": 2056,
+  "planned": 132
+ },
+ {
+  "component": "WarForm",
+  "family": "Form Inputs",
+  "epic": 81,
+  "planned": 735
+ },
+ {
+  "component": "WarCheckbox",
+  "family": "Selection & Pickers",
+  "epic": 13,
+  "planned": 132
+ },
+ {
+  "component": "WarTriStateCheckbox",
+  "family": "Selection & Pickers",
+  "epic": 2035,
+  "planned": 108
+ },
+ {
+  "component": "WarCheckboxGroup",
+  "family": "Selection & Pickers",
+  "epic": 2509,
+  "planned": 108
+ },
+ {
+  "component": "WarRadioGroup",
+  "family": "Selection & Pickers",
+  "epic": 66,
+  "planned": 132
+ },
+ {
+  "component": "WarSwitch",
+  "family": "Selection & Pickers",
+  "epic": 65,
+  "planned": 132
+ },
+ {
+  "component": "WarSelect",
+  "family": "Selection & Pickers",
+  "epic": 313,
+  "planned": 770
+ },
+ {
+  "component": "WarComboBox",
+  "family": "Selection & Pickers",
+  "epic": 12,
+  "planned": 290
+ },
+ {
+  "component": "WarMultiSelect",
+  "family": "Selection & Pickers",
+  "epic": 59,
+  "planned": 672
+ },
+ {
+  "component": "WarAutoComplete",
+  "family": "Selection & Pickers",
+  "epic": 60,
+  "planned": 671
+ },
+ {
+  "component": "WarCascadingSelect",
+  "family": "Selection & Pickers",
+  "epic": 1910,
+  "planned": 132
+ },
+ {
+  "component": "WarTransferList",
+  "family": "Selection & Pickers",
+  "epic": 1136,
+  "planned": 267
+ },
+ {
+  "component": "WarListBox",
+  "family": "Selection & Pickers",
+  "epic": 2080,
+  "planned": 132
+ },
+ {
+  "component": "WarDatePicker",
+  "family": "Date & Time",
+  "epic": 61,
+  "planned": 756
+ },
+ {
+  "component": "WarDateRangePicker",
+  "family": "Date & Time",
+  "epic": 272,
+  "planned": 700
+ },
+ {
+  "component": "WarTimePicker",
+  "family": "Date & Time",
+  "epic": 1131,
+  "planned": 292
+ },
+ {
+  "component": "WarDateTimePicker",
+  "family": "Date & Time",
+  "epic": 276,
+  "planned": 777
+ },
+ {
+  "component": "WarCalendar",
+  "family": "Date & Time",
+  "epic": 240,
+  "planned": 769
+ },
+ {
+  "component": "WarMonthYearPicker",
+  "family": "Date & Time",
+  "epic": 1053,
+  "planned": 745
+ },
+ {
+  "component": "WarClock",
+  "family": "Date & Time",
+  "epic": 1050,
+  "planned": 758
+ },
+ {
+  "component": "WarCountdown",
+  "family": "Date & Time",
+  "epic": 2549,
+  "planned": 108
+ },
+ {
+  "component": "WarAppBar",
+  "family": "Navigation",
+  "epic": 1756,
+  "planned": 132
+ },
+ {
+  "component": "WarSidebar",
+  "family": "Navigation",
+  "epic": 2312,
+  "planned": 132
+ },
+ {
+  "component": "WarMenuBar",
+  "family": "Navigation",
+  "epic": 90,
+  "planned": 132
+ },
+ {
+  "component": "WarContextMenu",
+  "family": "Navigation",
+  "epic": 1785,
+  "planned": 132
+ },
+ {
+  "component": "WarMegaMenu",
+  "family": "Navigation",
+  "epic": 2104,
+  "planned": 132
+ },
+ {
+  "component": "WarBreadcrumb",
+  "family": "Navigation",
+  "epic": 1886,
+  "planned": 132
+ },
+ {
+  "component": "WarTabs",
+  "family": "Navigation",
+  "epic": 89,
+  "planned": 132
+ },
+ {
+  "component": "WarStepper",
+  "family": "Navigation",
+  "epic": 1127,
+  "planned": 291
+ },
+ {
+  "component": "WarPagination",
+  "family": "Navigation",
+  "epic": 1124,
+  "planned": 272
+ },
+ {
+  "component": "WarTreeView",
+  "family": "Navigation",
+  "epic": 323,
+  "planned": 737
+ },
+ {
+  "component": "WarAnchor",
+  "family": "Navigation",
+  "epic": 2374,
+  "planned": 108
+ },
+ {
+  "component": "WarCommandPalette",
+  "family": "Navigation",
+  "epic": 251,
+  "planned": 747
+ },
+ {
+  "component": "WarBackToTop",
+  "family": "Navigation",
+  "epic": 2469,
+  "planned": 108
+ },
+ {
+  "component": "WarCard",
+  "family": "Layout & Surfaces",
+  "epic": 1720,
+  "planned": 132
+ },
+ {
+  "component": "WarAccordion",
+  "family": "Layout & Surfaces",
+  "epic": 1112,
+  "planned": 269
+ },
+ {
+  "component": "WarCollapse",
+  "family": "Layout & Surfaces",
+  "epic": 2529,
+  "planned": 108
+ },
+ {
+  "component": "WarSplitter",
+  "family": "Layout & Surfaces",
+  "epic": 2349,
+  "planned": 132
+ },
+ {
+  "component": "WarDockManager",
+  "family": "Layout & Surfaces",
+  "epic": 287,
+  "planned": 703
+ },
+ {
+  "component": "WarDashboardLayout",
+  "family": "Layout & Surfaces",
+  "epic": 85,
+  "planned": 751
+ },
+ {
+  "component": "WarGridSystem",
+  "family": "Layout & Surfaces",
+  "epic": 2609,
+  "planned": 108
+ },
+ {
+  "component": "WarStack",
+  "family": "Layout & Surfaces",
+  "epic": 2015,
+  "planned": 108
+ },
+ {
+  "component": "WarDivider",
+  "family": "Layout & Surfaces",
+  "epic": 2569,
+  "planned": 108
+ },
+ {
+  "component": "WarScrollArea",
+  "family": "Layout & Surfaces",
+  "epic": 1808,
+  "planned": 108
+ },
+ {
+  "component": "WarResizableBox",
+  "family": "Layout & Surfaces",
+  "epic": 2233,
+  "planned": 107
+ },
+ {
+  "component": "WarMasonry",
+  "family": "Layout & Surfaces",
+  "epic": 1655,
+  "planned": 121
+ },
+ {
+  "component": "WarModal",
+  "family": "Overlays & Dialogs",
+  "epic": 88,
+  "planned": 132
+ },
+ {
+  "component": "WarAlertDialog",
+  "family": "Overlays & Dialogs",
+  "epic": 1735,
+  "planned": 108
+ },
+ {
+  "component": "WarDrawer",
+  "family": "Overlays & Dialogs",
+  "epic": 1119,
+  "planned": 294
+ },
+ {
+  "component": "WarWindow",
+  "family": "Overlays & Dialogs",
+  "epic": 2704,
+  "planned": 132
+ },
+ {
+  "component": "WarPopover",
+  "family": "Overlays & Dialogs",
+  "epic": 2197,
+  "planned": 132
+ },
+ {
+  "component": "WarTooltip",
+  "family": "Overlays & Dialogs",
+  "epic": 91,
+  "planned": 132
+ },
+ {
+  "component": "WarDropdown",
+  "family": "Overlays & Dialogs",
+  "epic": 1936,
+  "planned": 132
+ },
+ {
+  "component": "WarLightbox",
+  "family": "Overlays & Dialogs",
+  "epic": 2068,
+  "planned": 132
+ },
+ {
+  "component": "WarBottomSheet",
+  "family": "Overlays & Dialogs",
+  "epic": 1832,
+  "planned": 132
+ },
+ {
+  "component": "WarBackdrop",
+  "family": "Overlays & Dialogs",
+  "epic": 2479,
+  "planned": 108
+ },
+ {
+  "component": "WarAlert",
+  "family": "Feedback & Indicators",
+  "epic": 1688,
+  "planned": 132
+ },
+ {
+  "component": "WarToast",
+  "family": "Feedback & Indicators",
+  "epic": 1134,
+  "planned": 289
+ },
+ {
+  "component": "WarProgressBar",
+  "family": "Feedback & Indicators",
+  "epic": 2209,
+  "planned": 132
+ },
+ {
+  "component": "WarSpinner",
+  "family": "Feedback & Indicators",
+  "epic": 1854,
+  "planned": 108
+ },
+ {
+  "component": "WarSkeleton",
+  "family": "Feedback & Indicators",
+  "epic": 2126,
+  "planned": 108
+ },
+ {
+  "component": "WarBadge",
+  "family": "Feedback & Indicators",
+  "epic": 2489,
+  "planned": 108
+ },
+ {
+  "component": "WarChip",
+  "family": "Feedback & Indicators",
+  "epic": 2519,
+  "planned": 108
+ },
+ {
+  "component": "WarAvatar",
+  "family": "Feedback & Indicators",
+  "epic": 2459,
+  "planned": 108
+ },
+ {
+  "component": "WarEmptyState",
+  "family": "Feedback & Indicators",
+  "epic": 2589,
+  "planned": 108
+ },
+ {
+  "component": "WarResultPage",
+  "family": "Feedback & Indicators",
+  "epic": 2116,
+  "planned": 108
+ },
+ {
+  "component": "WarTour",
+  "family": "Feedback & Indicators",
+  "epic": 2439,
+  "planned": 132
+ },
+ {
+  "component": "WarLineChart",
+  "family": "Charts & Data Viz",
+  "epic": 598,
+  "planned": 738
+ },
+ {
+  "component": "WarBarChart",
+  "family": "Charts & Data Viz",
+  "epic": 587,
+  "planned": 761
+ },
+ {
+  "component": "WarPieChart",
+  "family": "Charts & Data Viz",
+  "epic": 2185,
+  "planned": 132
+ },
+ {
+  "component": "WarScatterChart",
+  "family": "Charts & Data Viz",
+  "epic": 2287,
+  "planned": 132
+ },
+ {
+  "component": "WarRadarChart",
+  "family": "Charts & Data Viz",
+  "epic": 2221,
+  "planned": 132
+ },
+ {
+  "component": "WarHeatmap",
+  "family": "Charts & Data Viz",
+  "epic": 75,
+  "planned": 132
+ },
+ {
+  "component": "WarTreemap",
+  "family": "Charts & Data Viz",
+  "epic": 2452,
+  "planned": 132
+ },
+ {
+  "component": "WarSunburst",
+  "family": "Charts & Data Viz",
+  "epic": 2361,
+  "planned": 132
+ },
+ {
+  "component": "WarSankeyDiagram",
+  "family": "Charts & Data Viz",
+  "epic": 2274,
+  "planned": 132
+ },
+ {
+  "component": "WarFunnelChart",
+  "family": "Charts & Data Viz",
+  "epic": 1959,
+  "planned": 132
+ },
+ {
+  "component": "WarGauge",
+  "family": "Charts & Data Viz",
+  "epic": 1667,
+  "planned": 111
+ },
+ {
+  "component": "WarSparkline",
+  "family": "Charts & Data Viz",
+  "epic": 1844,
+  "planned": 108
+ },
+ {
+  "component": "WarCandlestickChart",
+  "family": "Charts & Data Viz",
+  "epic": 1898,
+  "planned": 132
+ },
+ {
+  "component": "WarGeoMap",
+  "family": "Charts & Data Viz",
+  "epic": 609,
+  "planned": 791
+ },
+ {
+  "component": "WarOrgChart",
+  "family": "Charts & Data Viz",
+  "epic": 2172,
+  "planned": 132
+ },
+ {
+  "component": "WarWordCloud",
+  "family": "Charts & Data Viz",
+  "epic": 2045,
+  "planned": 108
+ },
+ {
+  "component": "WarScheduler",
+  "family": "Enterprise Productivity",
+  "epic": 86,
+  "planned": 787
+ },
+ {
+  "component": "WarGanttChart",
+  "family": "Enterprise Productivity",
+  "epic": 79,
+  "planned": 791
+ },
+ {
+  "component": "WarKanbanBoard",
+  "family": "Enterprise Productivity",
+  "epic": 83,
+  "planned": 783
+ },
+ {
+  "component": "WarTimeline",
+  "family": "Enterprise Productivity",
+  "epic": 78,
+  "planned": 132
+ },
+ {
+  "component": "WarDiagram",
+  "family": "Enterprise Productivity",
+  "epic": 84,
+  "planned": 795
+ },
+ {
+  "component": "WarWorkflowDesigner",
+  "family": "Enterprise Productivity",
+  "epic": 80,
+  "planned": 735
+ },
+ {
+  "component": "WarMindMap",
+  "family": "Enterprise Productivity",
+  "epic": 763,
+  "planned": 761
+ },
+ {
+  "component": "WarRichTextEditor",
+  "family": "Enterprise Productivity",
+  "epic": 801,
+  "planned": 437
+ },
+ {
+  "component": "WarMarkdownEditor",
+  "family": "Enterprise Productivity",
+  "epic": 1200,
+  "planned": 520
+ },
+ {
+  "component": "WarCodeEditor",
+  "family": "Enterprise Productivity",
+  "epic": 1190,
+  "planned": 728
+ },
+ {
+  "component": "WarFileUploader",
+  "family": "Media & Documents",
+  "epic": 73,
+  "planned": 132
+ },
+ {
+  "component": "WarFileManager",
+  "family": "Media & Documents",
+  "epic": 87,
+  "planned": 748
+ },
+ {
+  "component": "WarImageViewer",
+  "family": "Media & Documents",
+  "epic": 14,
+  "planned": 132
+ },
+ {
+  "component": "WarImageComparer",
+  "family": "Media & Documents",
+  "epic": 69,
+  "planned": 132
+ },
+ {
+  "component": "WarImageEditor",
+  "family": "Media & Documents",
+  "epic": 70,
+  "planned": 757
+ },
+ {
+  "component": "WarCarousel",
+  "family": "Media & Documents",
+  "epic": 1768,
+  "planned": 132
+ },
+ {
+  "component": "WarVideoPlayer",
+  "family": "Media & Documents",
+  "epic": 1211,
+  "planned": 792
+ },
+ {
+  "component": "WarAudioPlayer",
+  "family": "Media & Documents",
+  "epic": 1708,
+  "planned": 132
+ },
+ {
+  "component": "WarPDFViewer",
+  "family": "Media & Documents",
+  "epic": 71,
+  "planned": 767
+ },
+ {
+  "component": "WarDocumentViewer",
+  "family": "Media & Documents",
+  "epic": 72,
+  "planned": 697
+ }
+]

@@ -2,6 +2,8 @@ export interface GridGroupingOptions {
   readonly groupBy: readonly string[];
   readonly showChildCount?: boolean;
   readonly indentPerLevel?: number;
+  readonly defaultExpanded?: boolean | number;
+  readonly aggregateOnlyVisibleLevels?: boolean;
   readonly panel?: {
     readonly visible?: boolean;
     readonly placeholderText?: string;
@@ -66,4 +68,50 @@ export function createGroupReader<TRow>(
       cache = undefined;
     },
   };
+}
+
+/** Ordered grouping keys from the root to a group. */
+export type GridGroupPath = readonly unknown[];
+
+export interface GridGroupExpansion {
+  readonly path: GridGroupPath;
+  readonly expanded: boolean;
+}
+
+/** @internal */
+export function sameGroupPath(
+  left: GridGroupPath,
+  right: GridGroupPath,
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (key, index) => key === right[index] || Object.is(key, right[index]),
+    )
+  );
+}
+
+/** @internal */
+export function findGroup<TRow>(
+  groups: readonly GridRowGroup<TRow>[],
+  path: GridGroupPath,
+): GridRowGroup<TRow> | undefined {
+  let siblings = groups;
+  let group: GridRowGroup<TRow> | undefined;
+  for (const key of path) {
+    group = siblings.find(
+      (entry) => entry.key === key || Object.is(entry.key, key),
+    );
+    if (!group) return undefined;
+    siblings = group.children ?? [];
+  }
+  return group;
+}
+
+/** @internal */
+export function hasGroupPath<TRow>(
+  groups: readonly GridRowGroup<TRow>[],
+  path: GridGroupPath,
+): boolean {
+  return findGroup(groups, path) !== undefined;
 }

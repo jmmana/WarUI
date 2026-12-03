@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createGrid } from './create-grid.js';
 import type { Intent, RenderFrame, RendererAdapter } from './renderer.js';
+import { renderGridCellText } from './renderer.js';
 
 const rows = [
   { id: 'a', price: 6 },
@@ -106,4 +107,29 @@ it('isolates a failing renderer and aborts its signal on detach', async () => {
   expect(debug.frames.at(-1)?.rows[0]?.selected).toBe(true);
   api.detachRenderer(bad);
   expect(signal?.aborted).toBe(true);
+});
+
+it('writes formatter output as literal text and does not use object toString', async () => {
+  const table = document.createElement('table');
+  const cell = table.insertRow().insertCell();
+  const api = createGrid({
+    ...options,
+    columns: [
+      { ...columns[0], valueFormatter: (value) => `<b>${String(value)}</b>` },
+    ],
+  });
+  await api.attachRenderer({
+    role: 'grid',
+    render(frame) {
+      renderGridCellText(cell, frame.rows[0]?.cells[0]);
+    },
+  });
+  expect(cell.textContent).toBe('<b>6</b>');
+  expect(cell.children).toHaveLength(0);
+  expect(cell.dir).toBe('auto');
+  expect(cell.style.unicodeBidi).toBe('isolate');
+  const toString = vi.fn(() => '<b>not called</b>');
+  renderGridCellText(cell, { toString });
+  expect(toString).not.toHaveBeenCalled();
+  expect(cell.textContent).toBe('{}');
 });

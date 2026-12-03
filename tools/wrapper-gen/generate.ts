@@ -2,6 +2,7 @@ import { renderBlazor } from './blazor.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { analyzeFixture } from './fixture-manifest.ts';
 import { readElements, type Manifest } from './model.ts';
+import { defaultTags, parseOnly, selectElements } from './select.ts';
 import { angularOutput, reactOutput, vueOutput } from './output.ts';
 
 const manifestPath = new URL(
@@ -21,10 +22,10 @@ const target = new URL('../../packages/react/src/generated/', import.meta.url);
 const publicManifest = JSON.parse(
   await readFile(manifestPath, 'utf8'),
 ) as Manifest;
-const elements = [
-  ...readElements(publicManifest),
-  ...readElements(analyzeFixture()),
-];
+const elements = selectElements(
+  [...readElements(publicManifest), ...readElements(analyzeFixture())],
+  parseOnly(process.argv.slice(2)) ?? defaultTags,
+);
 
 await Promise.all([
   mkdir(target, { recursive: true }),
