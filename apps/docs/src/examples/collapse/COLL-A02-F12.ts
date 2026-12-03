@@ -11,7 +11,7 @@ export default collapseExample(
   },
   {},
   (panel, value) => {
-    panel.tooltip = true;
+    panel.headerTooltip = true;
     panel.hint = String(value);
     panel.tooltipDelay = 100;
   },
