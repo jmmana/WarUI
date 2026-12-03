@@ -20,10 +20,15 @@ public partial class WarButton : IAsyncDisposable
 
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
     [Parameter] public bool? FullWidth { get; set; }
     [Parameter] public bool? IconOnly { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? LabelWhileLoading { get; set; }
+    [Parameter] public string? LoadingText { get; set; }
+    [Parameter] public bool? PreserveWidth { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? SoftDisabled { get; set; }
     [Parameter] public string? Href { get; set; }
@@ -45,10 +50,15 @@ public partial class WarButton : IAsyncDisposable
     {
         ["variant"] = Variant,
         ["size"] = Size,
+        ["tone"] = Tone,
+        ["appearance"] = Appearance,
         ["full-width"] = FullWidth,
         ["icon-only"] = IconOnly,
         ["label"] = Label,
         ["loading"] = Loading,
+        ["label-while-loading"] = LabelWhileLoading,
+        ["loading-text"] = LoadingText,
+        ["preserve-width"] = PreserveWidth,
         ["disabled"] = Disabled,
         ["soft-disabled"] = SoftDisabled,
         ["href"] = Href,
@@ -77,10 +87,15 @@ public partial class WarButton : IAsyncDisposable
         {
             ["variant"] = Variant,
             ["size"] = Size,
+            ["tone"] = Tone,
+            ["appearance"] = Appearance,
             ["fullWidth"] = FullWidth,
             ["iconOnly"] = IconOnly,
             ["label"] = Label,
             ["loading"] = Loading,
+            ["labelWhileLoading"] = LabelWhileLoading,
+            ["loadingText"] = LoadingText,
+            ["preserveWidth"] = PreserveWidth,
             ["disabled"] = Disabled,
             ["softDisabled"] = SoftDisabled,
             ["href"] = Href,
