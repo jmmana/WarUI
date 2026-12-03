@@ -21,6 +21,24 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   loading?: boolean;
   label?: string;
+  header?: string;
+  subtitle?: string;
+  icon?: 'plus' | 'chevron' | 'none';
+  iconPosition?: 'start' | 'end';
+  openIcon?: string;
+  closeIcon?: string;
+  loadingIcon?: string;
+  disabledReason?: string;
+  status?: string;
+  stickyHeader?: boolean;
+  stickyOffset?: number;
+  headingLevel?: number;
+  triggerArea?: 'header' | 'icon';
+  progress?: number | undefined;
+  progressLabel?: string;
+  headerTooltip?: boolean;
+  tooltipDelay?: number;
+  hint?: string;
   trigger?: 'click' | 'hover';
   enterDelay?: number;
   leaveDelay?: number;
@@ -86,6 +104,11 @@ type NativeElement = HTMLElement & {
       (war-locale-change)="handleonLocaleChange($event)"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='actions']"></ng-content>
+      <ng-content select="[slot='open-icon']"></ng-content>
+      <ng-content select="[slot='close-icon']"></ng-content>
+      <ng-content select="[slot='loading-icon']"></ng-content>
       <ng-content select="[slot='loading']"></ng-content>
     </war-collapse>
   `,
@@ -102,6 +125,24 @@ export class WarCollapse {
   readonly keepMounted = input<boolean>();
   readonly loading = input<boolean>();
   readonly label = input<string>();
+  readonly header = input<string>();
+  readonly subtitle = input<string>();
+  readonly icon = input<'plus' | 'chevron' | 'none'>();
+  readonly iconPosition = input<'start' | 'end'>();
+  readonly openIcon = input<string>();
+  readonly closeIcon = input<string>();
+  readonly loadingIcon = input<string>();
+  readonly disabledReason = input<string>();
+  readonly status = input<string>();
+  readonly stickyHeader = input<boolean>();
+  readonly stickyOffset = input<number>();
+  readonly headingLevel = input<number>();
+  readonly triggerArea = input<'header' | 'icon'>();
+  readonly progress = input<number | undefined>();
+  readonly progressLabel = input<string>();
+  readonly headerTooltip = input<boolean>();
+  readonly tooltipDelay = input<number>();
+  readonly hint = input<string>();
   readonly trigger = input<'click' | 'hover'>();
   readonly enterDelay = input<number>();
   readonly leaveDelay = input<number>();
@@ -241,6 +282,42 @@ export class WarCollapse {
       if (loading !== undefined) control.loading = loading;
       const label = this.label();
       if (label !== undefined) control.label = label;
+      const header = this.header();
+      if (header !== undefined) control.header = header;
+      const subtitle = this.subtitle();
+      if (subtitle !== undefined) control.subtitle = subtitle;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const iconPosition = this.iconPosition();
+      if (iconPosition !== undefined) control.iconPosition = iconPosition;
+      const openIcon = this.openIcon();
+      if (openIcon !== undefined) control.openIcon = openIcon;
+      const closeIcon = this.closeIcon();
+      if (closeIcon !== undefined) control.closeIcon = closeIcon;
+      const loadingIcon = this.loadingIcon();
+      if (loadingIcon !== undefined) control.loadingIcon = loadingIcon;
+      const disabledReason = this.disabledReason();
+      if (disabledReason !== undefined) control.disabledReason = disabledReason;
+      const status = this.status();
+      if (status !== undefined) control.status = status;
+      const stickyHeader = this.stickyHeader();
+      if (stickyHeader !== undefined) control.stickyHeader = stickyHeader;
+      const stickyOffset = this.stickyOffset();
+      if (stickyOffset !== undefined) control.stickyOffset = stickyOffset;
+      const headingLevel = this.headingLevel();
+      if (headingLevel !== undefined) control.headingLevel = headingLevel;
+      const triggerArea = this.triggerArea();
+      if (triggerArea !== undefined) control.triggerArea = triggerArea;
+      const progress = this.progress();
+      if (progress !== undefined) control.progress = progress;
+      const progressLabel = this.progressLabel();
+      if (progressLabel !== undefined) control.progressLabel = progressLabel;
+      const headerTooltip = this.headerTooltip();
+      if (headerTooltip !== undefined) control.headerTooltip = headerTooltip;
+      const tooltipDelay = this.tooltipDelay();
+      if (tooltipDelay !== undefined) control.tooltipDelay = tooltipDelay;
+      const hint = this.hint();
+      if (hint !== undefined) control.hint = hint;
       const trigger = this.trigger();
       if (trigger !== undefined) control.trigger = trigger;
       const enterDelay = this.enterDelay();

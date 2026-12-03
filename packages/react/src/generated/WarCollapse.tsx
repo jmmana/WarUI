@@ -20,6 +20,24 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   loading?: boolean;
   label?: string;
+  header?: string;
+  subtitle?: string;
+  icon?: 'plus' | 'chevron' | 'none';
+  iconPosition?: 'start' | 'end';
+  openIcon?: string;
+  closeIcon?: string;
+  loadingIcon?: string;
+  disabledReason?: string;
+  status?: string;
+  stickyHeader?: boolean;
+  stickyOffset?: number;
+  headingLevel?: number;
+  triggerArea?: 'header' | 'icon';
+  progress?: number | undefined;
+  progressLabel?: string;
+  headerTooltip?: boolean;
+  tooltipDelay?: number;
+  hint?: string;
   trigger?: 'click' | 'hover';
   enterDelay?: number;
   leaveDelay?: number;
@@ -81,6 +99,24 @@ export interface WarCollapseProps extends Omit<
   | 'keepMounted'
   | 'loading'
   | 'label'
+  | 'header'
+  | 'subtitle'
+  | 'icon'
+  | 'iconPosition'
+  | 'openIcon'
+  | 'closeIcon'
+  | 'loadingIcon'
+  | 'disabledReason'
+  | 'status'
+  | 'stickyHeader'
+  | 'stickyOffset'
+  | 'headingLevel'
+  | 'triggerArea'
+  | 'progress'
+  | 'progressLabel'
+  | 'headerTooltip'
+  | 'tooltipDelay'
+  | 'hint'
   | 'trigger'
   | 'enterDelay'
   | 'leaveDelay'
@@ -141,6 +177,24 @@ export interface WarCollapseProps extends Omit<
   keepMounted?: boolean;
   loading?: boolean;
   label?: string;
+  header?: string;
+  subtitle?: string;
+  icon?: 'plus' | 'chevron' | 'none';
+  iconPosition?: 'start' | 'end';
+  openIcon?: string;
+  closeIcon?: string;
+  loadingIcon?: string;
+  disabledReason?: string;
+  status?: string;
+  stickyHeader?: boolean;
+  stickyOffset?: number;
+  headingLevel?: number;
+  triggerArea?: 'header' | 'icon';
+  progress?: number | undefined;
+  progressLabel?: string;
+  headerTooltip?: boolean;
+  tooltipDelay?: number;
+  hint?: string;
   trigger?: 'click' | 'hover';
   enterDelay?: number;
   leaveDelay?: number;
@@ -263,6 +317,24 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       keepMounted,
       loading,
       label,
+      header,
+      subtitle,
+      icon,
+      iconPosition,
+      openIcon,
+      closeIcon,
+      loadingIcon,
+      disabledReason,
+      status,
+      stickyHeader,
+      stickyOffset,
+      headingLevel,
+      triggerArea,
+      progress,
+      progressLabel,
+      headerTooltip,
+      tooltipDelay,
+      hint,
       trigger,
       enterDelay,
       leaveDelay,
@@ -332,6 +404,24 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (loading !== undefined) node.loading = loading;
       if (label !== undefined) node.label = label;
+      if (header !== undefined) node.header = header;
+      if (subtitle !== undefined) node.subtitle = subtitle;
+      if (icon !== undefined) node.icon = icon;
+      if (iconPosition !== undefined) node.iconPosition = iconPosition;
+      if (openIcon !== undefined) node.openIcon = openIcon;
+      if (closeIcon !== undefined) node.closeIcon = closeIcon;
+      if (loadingIcon !== undefined) node.loadingIcon = loadingIcon;
+      if (disabledReason !== undefined) node.disabledReason = disabledReason;
+      if (status !== undefined) node.status = status;
+      if (stickyHeader !== undefined) node.stickyHeader = stickyHeader;
+      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
+      if (headingLevel !== undefined) node.headingLevel = headingLevel;
+      if (triggerArea !== undefined) node.triggerArea = triggerArea;
+      if (progress !== undefined) node.progress = progress;
+      if (progressLabel !== undefined) node.progressLabel = progressLabel;
+      if (headerTooltip !== undefined) node.headerTooltip = headerTooltip;
+      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
+      if (hint !== undefined) node.hint = hint;
       if (trigger !== undefined) node.trigger = trigger;
       if (enterDelay !== undefined) node.enterDelay = enterDelay;
       if (leaveDelay !== undefined) node.leaveDelay = leaveDelay;
