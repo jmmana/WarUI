@@ -28,6 +28,7 @@ export const spanish = {
     'Pulsa Enter o Espacio en el disparador en lugar de pasar el cursor',
   collapseAltOutside: 'Pulsa Escape para cerrar',
   collapseAltTooltip: 'Lleva el foco al disparador para ver los detalles',
+  collapseLocaleChanged: 'Idioma cambiado a {language}',
   copyFailed: 'Error al copiar',
   backToTop: 'Volver arriba',
   moreActions: 'Más acciones',
