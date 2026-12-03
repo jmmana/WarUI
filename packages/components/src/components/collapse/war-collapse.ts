@@ -3,7 +3,20 @@ import { defineWarElement } from '../../base/registration.js';
 import { clamp, enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
+import { Messages } from '@warlockcode/warui-core';
+import {
+  abbreviateLabel,
+  arrowMove,
+  CollapseText,
+  formatMeasure,
+  formatWhen,
+  labelDirection,
+  parseDate,
+  parseNumber,
+  scriptLineHeight,
+  truncateMiddle,
+  validLocale,
+} from './collapse-locale.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 
 export type WarCollapseAnimation =
@@ -22,6 +35,7 @@ export type WarCollapseAnnounceLevel = 'off' | 'brief' | 'verbose';
 export type WarCollapseTextAlternative = 'none' | 'visible' | 'assistive';
 export type WarCollapseMotion = 'auto' | 'reduce' | 'full';
 export type WarCollapseSize = 'sm' | 'md' | 'lg';
+export type { WarCollapsePseudo } from './collapse-locale.js';
 /** One documented key, published for help screens. */
 export interface WarCollapseKey {
   key: string;
@@ -75,6 +89,10 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
  * @csspart description - Visually hidden description linked to the trigger.
  * @csspart alternative - Text alternative of the panel state.
  * @csspart live - Single polite live region.
+ * @csspart label - Isolated trigger label.
+ * @csspart meta - Formatted amount and date.
+ * @csspart indicator - Open and closed indicator.
+ * @csspart pseudo - Marker of the pseudo-locale test mode.
  * @attr {string} announce-level - `off | brief | verbose`; how much is announced.
  * @attr {string} text-alternative - `none | visible | assistive`.
  * @attr {string} motion - `auto | reduce | full`; auto follows the system preference.
@@ -85,11 +103,31 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
  * @attr {boolean} show-on-focus - Show the tooltip on keyboard focus. Defaults to true.
  * @attr {number} item-position - 1-based position inside a set.
  * @attr {number} item-count - Size of the set.
+ * @attr {string} locale - Language and formats of this element; defaults to the page language.
+ * @attr {string} format-locale - Locale for numbers and dates when it differs from the language.
+ * @attr {string} numbering-system - Digits to display, such as `arab` or `deva`.
+ * @attr {string} amount - Number shown next to the label; digits of any system are accepted.
+ * @attr {string} currency - ISO 4217 code that formats the amount as money.
+ * @attr {string} unit - Intl unit, such as `kilometer`, that formats the amount.
+ * @attr {string} unit-system - `metric | imperial`; converts known units.
+ * @attr {string} date - Timestamp or ISO date shown next to the label.
+ * @attr {boolean} relative-date - Show the date relative to now.
+ * @attr {string} calendar - Calendar of the date, such as `islamic` or `buddhist`.
+ * @attr {string} time-zone - IANA time zone of the date.
+ * @attr {string} bidi - `auto | ltr | rtl`; direction of the isolated label.
+ * @attr {boolean} isolate - Isolate the label from the surrounding direction. Defaults to true.
+ * @attr {number} max-label-length - Shorten longer labels in the middle; the full name stays accessible.
+ * @attr {boolean} abbreviate - Use initials instead of middle truncation.
+ * @attr {string} pseudo-locale - `off | expand | mirror | full`; layout test mode.
+ * @attr {string} writing-mode - `horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr`.
+ * @attr {number} line-height - Line height; 0 picks one that fits the script.
  * @fires {CustomEvent<{ open: boolean; previous: boolean; source: 'trigger' | 'method' | 'property' | 'hover' | 'focus' | 'hash' | 'outside' | 'keyboard' | 'reset' }>} war-before-toggle - Cancelable user or method request.
  * @fires {CustomEvent<{ open: boolean; previous: boolean; source: 'trigger' | 'method' | 'property' | 'hover' | 'focus' | 'hash' | 'outside' | 'keyboard' | 'reset' }>} war-toggle-request - State request in controlled mode.
  * @fires {CustomEvent<{ open: boolean; previous: boolean; source: 'trigger' | 'method' | 'property' | 'hover' | 'focus' | 'hash' | 'outside' | 'keyboard' | 'reset' }>} war-toggle - Completed change following motion.
  * @fires {CustomEvent<{ key: string, action: string }>} war-key - A documented key was handled.
  * @fires {CustomEvent<{ summary: string }>} war-change-summary - A change summary was produced.
+ * @fires {CustomEvent<{ key: string, move: 'previous' | 'next' }>} war-navigate - An arrow key asked to move to the previous or next item; horizontal arrows mirror in right-to-left text.
+ * @fires {CustomEvent<{ locale: string, previous: string, direction: 'ltr' | 'rtl' }>} war-locale-change - The language or writing direction changed.
  */
 export class WarCollapse extends WarElement {
   static override properties = {
@@ -129,6 +167,30 @@ export class WarCollapse extends WarElement {
     itemCount: { type: Number, attribute: 'item-count' },
     accessibleLabel: { type: String, attribute: 'aria-label' },
     labelledby: { type: String },
+    locale: { type: String },
+    formatLocale: { type: String, attribute: 'format-locale' },
+    numberingSystem: { type: String, attribute: 'numbering-system' },
+    amount: { converter: (value: string | null) => parseNumber(value) },
+    currency: { type: String },
+    unit: { type: String },
+    unitSystem: { type: String, attribute: 'unit-system' },
+    date: { type: String },
+    relativeDate: { type: Boolean, attribute: 'relative-date' },
+    calendar: { type: String },
+    timeZone: { type: String, attribute: 'time-zone' },
+    bidi: { type: String },
+    isolate: {
+      converter: (value: string | null) => value !== 'false',
+    },
+    maxLabelLength: { type: Number, attribute: 'max-label-length' },
+    abbreviate: { type: Boolean },
+    pseudoLocale: { type: String, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { type: String, attribute: 'writing-mode', reflect: true },
+    lineHeight: { type: Number, attribute: 'line-height' },
+    numberFormat: { attribute: false },
+    dateFormat: { attribute: false },
+    collator: { attribute: false },
+    messages: { attribute: false },
     liveText: { state: true },
     tooltipVisible: { state: true },
     revealed: { state: true },
@@ -142,6 +204,43 @@ export class WarCollapse extends WarElement {
     css`
       :host {
         display: block;
+      }
+      :host([data-dir='rtl']) {
+        direction: rtl;
+      }
+      :host([data-dir='ltr']) {
+        direction: ltr;
+      }
+      button,
+      [part='panel'] {
+        writing-mode: var(--war-collapse-writing-mode, horizontal-tb);
+        line-height: var(--war-collapse-line-height, normal);
+      }
+      :host([writing-mode^='vertical']) button,
+      :host([writing-mode^='sideways']) button {
+        inline-size: auto;
+        block-size: 100%;
+        padding-block: var(--war-space-md, 0.75rem);
+        padding-inline: 0;
+      }
+      [part='label'] {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+        unicode-bidi: isolate;
+      }
+      [part='meta'] {
+        white-space: nowrap;
+        unicode-bidi: isolate;
+        font-variant-numeric: tabular-nums;
+      }
+      [part='indicator'] {
+        text-orientation: upright;
+      }
+      [part='pseudo'] {
+        font-size: 0.7em;
+        border: 1px dashed currentcolor;
+        padding-inline: 0.25em;
       }
       :host([hidden]),
       [hidden] {
@@ -295,6 +394,43 @@ export class WarCollapse extends WarElement {
   declare accessibleLabel: string;
   /** Id of an element, in the same tree as the host, that names the trigger. */
   declare labelledby: string;
+  /** Language and formats of this element; defaults to the page language. */
+  declare locale: string;
+  /** Locale of numbers and dates when it differs from the language. */
+  declare formatLocale: string;
+  /** Digits to display, such as `arab`; data stays a plain number. */
+  declare numberingSystem: string;
+  /** Number shown next to the label. */
+  declare amount: number | undefined;
+  declare currency: string;
+  declare unit: string;
+  /** Converts known units to `metric` or `imperial`. */
+  declare unitSystem: string;
+  /** Timestamp or ISO date shown next to the label. */
+  declare date: string | number;
+  declare relativeDate: boolean;
+  declare calendar: string;
+  declare timeZone: string;
+  declare bidi: 'auto' | 'ltr' | 'rtl';
+  declare isolate: boolean;
+  declare maxLabelLength: number;
+  declare abbreviate: boolean;
+  declare pseudoLocale: 'off' | 'expand' | 'mirror' | 'full';
+  declare writingMode:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  declare lineHeight: number;
+  /** Intl.NumberFormat options of the amount. */
+  declare numberFormat: Record<string, string | number | boolean>;
+  /** Intl.DateTimeFormat options of the date. */
+  declare dateFormat: Record<string, string | number | boolean>;
+  /** Intl.Collator options of sortLabels(). */
+  declare collator: Record<string, string | number | boolean>;
+  /** Message catalogs by language, such as `{ es: { collapseDetails: '…' } }`. */
+  declare messages: Record<string, Record<string, unknown>>;
   declare private liveText: string;
   declare private tooltipVisible: boolean;
   declare private revealed: boolean;
@@ -306,7 +442,13 @@ export class WarCollapse extends WarElement {
   private transition?: Promise<boolean>;
   private beforeHeight = 0;
   private outsidePointer?: number;
-  private readonly i18n = new LocalizeController(this);
+  private readonly catalog = new Messages();
+  private readonly i18n = new CollapseText(this, this.catalog, () => ({
+    numberingSystem: this.numberingSystem,
+    pseudo: this.pseudoLocale,
+  }));
+  private langOwned = false;
+  private seenLocale?: { locale: string; direction: 'ltr' | 'rtl' };
   private pending = new Map<string, string>();
   private flushTimer?: ReturnType<typeof setTimeout>;
   private tooltipTimers: Partial<
@@ -352,6 +494,27 @@ export class WarCollapse extends WarElement {
     this.itemPosition = 0;
     this.itemCount = 0;
     this.labelledby = '';
+    this.locale = '';
+    this.formatLocale = '';
+    this.numberingSystem = '';
+    this.currency = '';
+    this.unit = '';
+    this.unitSystem = '';
+    this.date = '';
+    this.relativeDate = false;
+    this.calendar = '';
+    this.timeZone = '';
+    this.bidi = 'auto';
+    this.isolate = true;
+    this.maxLabelLength = 0;
+    this.abbreviate = false;
+    this.pseudoLocale = 'off';
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = 0;
+    this.numberFormat = {};
+    this.dateFormat = {};
+    this.collator = {};
+    this.messages = {};
     this.liveText = '';
     this.tooltipVisible = false;
     this.revealed = false;
@@ -465,6 +628,49 @@ export class WarCollapse extends WarElement {
     return list;
   }
 
+  /** Writing direction in use: pseudo mirror, `dir`, the page or the language. */
+  get direction(): 'ltr' | 'rtl' {
+    if (this.pseudoLocale === 'mirror' || this.pseudoLocale === 'full')
+      return 'rtl';
+    if (this.getAttribute('dir')?.trim().toLowerCase() === 'auto')
+      return labelDirection(this.displayName) ?? this.i18n.direction;
+    return this.i18n.direction;
+  }
+
+  /** Replace or add messages for a language; returns the invalid keys with their problems. */
+  setMessages(
+    locale: string,
+    catalog: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    const rejected = this.catalog.register(locale, catalog);
+    this.requestUpdate();
+    return rejected;
+  }
+
+  /** Format a message template (plain, plural or select) in the current language. */
+  formatMessage(key: string, values?: Record<string, string | number>): string {
+    return this.i18n.message(key, values);
+  }
+
+  /** Plural category (`one`, `few`, …) of a count in the current language. */
+  pluralCategory(count: number): Intl.LDMLPluralRule {
+    return new Intl.PluralRules(this.i18n.locale).select(count);
+  }
+
+  /** Sort labels by the locale's rules; empty or missing labels go last. */
+  sortLabels(labels: readonly (string | null | undefined)[]): string[] {
+    let collator: Intl.Collator;
+    try {
+      collator = new Intl.Collator(this.i18n.locale, this.collator);
+    } catch {
+      collator = new Intl.Collator(this.i18n.locale);
+    }
+    const text = labels.map((label) => (typeof label === 'string' ? label : ''));
+    return text.sort((a, b) =>
+      a && b ? collator.compare(a, b) : Number(!a) - Number(!b),
+    );
+  }
+
   /** The last summary produced by describeChanges(). */
   get changeSummary(): string {
     return this.summary;
@@ -533,6 +739,54 @@ export class WarCollapse extends WarElement {
     this.liveText = [...this.pending.values()].join('. ');
     this.pending.clear();
   };
+
+  private get numberLocale(): string {
+    return validLocale(this.formatLocale) ?? this.i18n.locale;
+  }
+
+  /** Formatted amount and date; `long` gives the spoken form. */
+  private metaText(long: boolean): string {
+    const amount = formatMeasure(this.amount, {
+      locale: this.numberLocale,
+      numberFormat: this.numberFormat ?? {},
+      numberingSystem: this.numberingSystem,
+      currency: this.currency,
+      unit: this.unit,
+      unitSystem: this.unitSystem,
+      long,
+    });
+    const when = formatWhen(parseDate(this.date), {
+      locale: this.numberLocale,
+      dateFormat: this.dateFormat ?? {},
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+      relative: this.relativeDate,
+      now: new Date(),
+    });
+    return [amount, when].filter(Boolean).join(long ? '. ' : ' · ');
+  }
+
+  /** Label as shown: shortened in the middle or to initials when too long. */
+  private get shownName(): string {
+    const name = this.displayName;
+    const max = this.maxLabelLength;
+    if (!(max >= 2)) return name;
+    return this.abbreviate
+      ? abbreviateLabel(name, max, this.i18n.locale)
+      : truncateMiddle(name, max);
+  }
+
+  private renderName() {
+    const shown = this.shownName;
+    const text =
+      shown === this.displayName && !this.triggerName
+        ? this.i18n.visible('collapseDetails')
+        : shown;
+    return this.isolate === false
+      ? text
+      : html`<bdi part="label" dir=${this.bidi}>${text}</bdi>`;
+  }
 
   private get contentText(): string {
     return (this.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -636,6 +890,11 @@ export class WarCollapse extends WarElement {
           key: event.key === ' ' ? 'Space' : event.key,
           action: 'toggle',
         });
+      return;
+    }
+    const move = onTrigger ? arrowMove(event.key, this.direction) : undefined;
+    if (move) {
+      this.emit('navigate', { key: event.key, move });
       return;
     }
     if (event.key !== 'Escape') return;
@@ -814,6 +1073,35 @@ export class WarCollapse extends WarElement {
     );
     this.size = enumOr(this.size, ['sm', 'md', 'lg'] as const, 'md');
     if (typeof this.tooltip !== 'string') this.tooltip = '';
+    this.pseudoLocale = enumOr(
+      this.pseudoLocale,
+      ['off', 'expand', 'mirror', 'full'] as const,
+      'off',
+    );
+    this.bidi = enumOr(this.bidi, ['auto', 'ltr', 'rtl'] as const, 'auto');
+    this.writingMode = enumOr(
+      this.writingMode,
+      [
+        'horizontal-tb',
+        'vertical-rl',
+        'vertical-lr',
+        'sideways-rl',
+        'sideways-lr',
+      ] as const,
+      'horizontal-tb',
+    );
+    if (changed.has('locale')) this.syncLang();
+    if (changed.has('messages'))
+      for (const [language, catalog] of Object.entries(this.messages ?? {}))
+        this.catalog.register(language, catalog);
+    this.setAttribute('data-dir', this.direction);
+    this.style.setProperty('--war-collapse-writing-mode', this.writingMode);
+    const height =
+      this.lineHeight > 0
+        ? clamp(this.lineHeight, 0.5, 4, 1.5)
+        : scriptLineHeight(this.i18n.locale);
+    if (height) this.style.setProperty('--war-collapse-line-height', String(height));
+    else this.style.removeProperty('--war-collapse-line-height');
     if (!this.warned && !this.triggerName && typeof this.label === 'string') {
       this.warned = true;
       devWarn(
@@ -841,12 +1129,47 @@ export class WarCollapse extends WarElement {
     }
   }
 
+  /** `locale` is the language of this element: it sets lang and refreshes at once. */
+  private syncLang(): void {
+    const locale = validLocale(this.locale);
+    if (locale) {
+      this.setAttribute('lang', locale);
+      this.langOwned = true;
+    } else if (this.langOwned) {
+      this.removeAttribute('lang');
+      this.langOwned = false;
+    }
+    this.i18n.refresh();
+  }
+
+  private reportLocale(): void {
+    const locale = this.i18n.locale;
+    const direction = this.direction;
+    const before = this.seenLocale;
+    this.seenLocale = { locale, direction };
+    if (!before || (before.locale === locale && before.direction === direction))
+      return;
+    this.emit('locale-change', { locale, previous: before.locale, direction });
+    let language = locale;
+    try {
+      language =
+        new Intl.DisplayNames(locale, { type: 'language' }).of(locale) ?? locale;
+    } catch {
+      // Keep the language tag.
+    }
+    this.announce(
+      this.i18n.message('collapseLocaleChanged', { language }),
+      'locale',
+    );
+  }
+
   protected override firstUpdated(): void {
     this.baseline = this.snapshot();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     this.syncItem();
+    this.reportLocale();
     if (changed.has('tooltip')) this.syncTooltip();
     if (changed.has('loading') && changed.get('loading') !== undefined) {
       if (this.announceLevel === 'verbose')
@@ -979,6 +1302,7 @@ export class WarCollapse extends WarElement {
         aria-expanded=${String(this.open === true)}
         aria-controls="panel"
         aria-describedby=${describedBy}
+        aria-label=${this.shownName !== this.displayName ? this.displayName : nothing}
         ?disabled=${this.disabled === true}
         @click=${this.onTrigger}
         @pointerenter=${(event: PointerEvent) => this.tipEnter('hover', event)}
@@ -986,11 +1310,15 @@ export class WarCollapse extends WarElement {
         @focus=${this.onTriggerFocus}
         @blur=${this.onTriggerBlur}
       >
-        ${this.displayName}
-        <span aria-hidden="true">${this.open ? '−' : '+'}</span>
+        ${this.renderName()}
+        ${this.metaText(false) ? html`<span part="meta" aria-hidden="true">${this.metaText(false)}</span>` : nothing}
+        ${this.pseudoLocale !== 'off' ? html`<span part="pseudo" aria-hidden="true">${this.pseudoLocale}</span>` : nothing}
+        <span part="indicator" aria-hidden="true">${this.open ? '−' : '+'}</span>
       </button>
       <span id="description" part="description" class="visually-hidden"
         >${this.summaryText}${
+          this.metaText(true) ? `. ${this.metaText(true)}` : ''
+        }${
           this.keyHelp ? `. ${this.i18n.message('collapseKeyHelp')}` : ''
         }</span
       >
@@ -1031,7 +1359,7 @@ export class WarCollapse extends WarElement {
         ${
           this.mounted || this.revealed
             ? html`<div part="content">
-                ${this.loading ? html`<div role="status"><slot name="loading">${this.i18n.message('loading')}…</slot></div>` : html`<slot></slot>`}
+                ${this.loading ? html`<div role="status"><slot name="loading">${this.i18n.visible('loading')}…</slot></div>` : html`<slot></slot>`}
               </div>`
             : nothing
         }
@@ -1060,5 +1388,11 @@ declare global {
     'war-toggle': CustomEvent<WarCollapseToggleDetail>;
     'war-key': CustomEvent<{ key: string; action: string }>;
     'war-change-summary': CustomEvent<{ summary: string }>;
+    'war-navigate': CustomEvent<{ key: string; move: 'previous' | 'next' }>;
+    'war-locale-change': CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>;
   }
 }
