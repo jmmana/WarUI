@@ -70,7 +70,11 @@ export {
   type WarBackToTopFooterBehavior,
   type WarBackToTopHashHistory,
   type WarBackToTopHashMode,
+  type WarBackToTopIcon,
+  type WarBackToTopMode,
+  type WarBackToTopPosition,
   type WarBackToTopReason,
+  type WarBackToTopResponsiveRule,
   type WarBackToTopRestoreMode,
   type WarBackToTopScrollBehavior,
   type WarBackToTopScrollDetail,
@@ -206,6 +210,18 @@ export {
   type WarSpriteIconSet,
   type WarSvgIconSet,
 } from './components/icon-button/war-icon-button.js';
+  WarCountdown,
+  type WarCountdownAddDetail,
+  type WarCountdownClock,
+  type WarCountdownDirection,
+  type WarCountdownRepeat,
+  type WarCountdownState,
+  type WarCountdownStateDetail,
+  type WarCountdownTargetDetail,
+  type WarCountdownTargetValue,
+  type WarCountdownTickDetail,
+  type WarCountdownWorkCalendar,
+} from './components/countdown/war-countdown.js';
 export { WarPasswordInput, type WarPasswordVisibilityDetail } from './components/password-input/war-password-input.js';
 export {
   WarAvatarGroup,
