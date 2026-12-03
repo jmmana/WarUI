@@ -211,14 +211,6 @@ export {
   type WarAvatarGroupSpacing,
 } from './components/avatar/war-avatar-group.js';
 export {
-  WarBackdrop,
-  WAR_BACKDROP_LAYERS,
-  type WarBackdropCause,
-  type WarBackdropEventDetail,
-  type WarBackdropImageLoader,
-  type WarBackdropLayer,
-  type WarBackdropState,
-} from './components/backdrop/war-backdrop.js';
   WarSwitch,
   type WarSwitchCause,
   type WarSwitchChangeDetail,
