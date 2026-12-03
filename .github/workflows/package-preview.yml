@@ -97,7 +97,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#ui-v}"
           for package in warui-core warui-themes warui warui-react warui-angular warui-vue; do
-            npm publish "dist/warlockcode-${package}-${version}.tgz" --access public --tag next
+            npm publish "./dist/warlockcode-${package}-${version}.tgz" --access public --tag next
           done
 
   publish-nuget:
