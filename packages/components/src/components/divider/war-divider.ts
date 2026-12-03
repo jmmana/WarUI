@@ -6,6 +6,19 @@ import { WarElement } from '../../base/war-element.js';
 import { syncDecorative } from '../../base/decorative.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { clamp, enumOr } from '../../base/variants.js';
+import {
+  BREAKPOINTS,
+  CONTEXTS,
+  CONTEXT_PRESETS,
+  isBreakpoint,
+  keyboardValue,
+  parseResponsive,
+  resizeLimits,
+  resolveResponsive,
+  type ResponsiveRule,
+  type WarDividerBreakpoint,
+  type WarDividerContext,
+} from './divider-contexts.js';
 import { devWarn } from '../../base/dev-warn.js';
 
 const ANNOUNCE_LEVELS = ['off', 'minimal', 'verbose'] as const;
@@ -115,6 +128,12 @@ export type WarDividerSpacing = (typeof SPACINGS)[number];
 export type WarDividerCap = 'butt' | 'round';
 export type WarDividerPattern = 'none' | 'wavy' | 'zigzag' | 'unread';
 export type WarDividerAlign = 'start' | 'center' | 'end';
+export type WarDividerSelfAlign = 'start' | 'center' | 'end' | 'stretch';
+export type WarDividerVariant = 'line' | 'text';
+export type { WarDividerBreakpoint, WarDividerContext };
+
+const VARIANTS = ['line', 'text'] as const;
+const SELF_ALIGNS = ['start', 'center', 'end', 'stretch'] as const;
 
 /** Parses `thin | medium | thick` or a non-negative number with optional `px`; returns CSS or undefined. */
 export function parseThickness(value: unknown): string | undefined {
@@ -170,6 +189,21 @@ export function parseLength(value: unknown): string | undefined {
  * @attr {string} density - `compact | normal | comfortable`; scopes the density (mirrors `data-war-density`). Invalid values inherit.
  * @attr {string} size - `sm | md | lg`; scales the label text. Invalid values fall back to `md`.
  * @attr {string} data-state - Reflected state: space separated `empty | labelled | collapsed | expanded`; also exposed as `:state()`.
+ * @attr {WarDividerContext} for - Layout context preset: `list | menu | toolbar | section | form | table`. `list` hides the divider after the last item, `menu` and `toolbar` also hide it at the edges, `toolbar` is vertical, `table` is decorative (`role="none"`). Context spacing applies while `spacing` is `none`. Invalid values are ignored.
+ * @attr {WarDividerBreakpoint} hide-below - Hides the divider below `sm | md | lg | xl` (640, 768, 1024, 1280 px). Invalid values are ignored.
+ * @attr {string} responsive - Orientation rules by breakpoint, for example `vertical md:horizontal`. The unprefixed entry is the base rule; invalid entries are ignored.
+ * @attr {boolean} resizable - Turns the divider into a focusable splitter handle (`role="separator"` with `aria-valuenow`); arrows, Page keys, Home and End change the value, dragging works with pointer and touch.
+ * @attr {number} value - Resizable position between `min` and `max`; defaults to the middle and is clamped.
+ * @attr {number} min - Resizable lower limit, default 0.
+ * @attr {number} max - Resizable upper limit, default 100.
+ * @attr {number} step - Resizable keyboard step, default 1.
+ * @attr {WarDividerVariant} variant - `line | text`; `text` draws the decorative text token `--war-divider-text` instead of a line. Invalid values fall back to `line`.
+ * @attr {WarDividerSelfAlign} self-align - Alignment of the divider as a flex or grid child: `start | center | end | stretch`. Invalid values are ignored.
+ * @fires {CustomEvent<{value:number}>} war-resize-start - A resizable drag started.
+ * @fires {CustomEvent<{value:number}>} war-resize - The resizable value changed by keyboard or drag.
+ * @fires {CustomEvent<{value:number}>} war-resize-end - A resizable drag ended.
+ * @cssprop --war-divider-text - Content of the `text` variant, for example `'* * *'`.
+ * @cssprop --war-divider-text-spacing - Letter spacing of the `text` variant.
  * @attr {boolean} decorative - Hides the line from assistive tools (`role=none`, `aria-hidden`). Default false: a labelled or plain divider is exposed as a separator.
  * @attr {string} print-mode - `auto | hide | black`; `hide` omits the line in print, `black` prints it in black.
  * @attr {string} surface - `auto | strong`; `strong` uses the stronger border token for busy surfaces.
@@ -252,6 +286,16 @@ export class WarDivider extends WarElement {
     collapsible: { type: Boolean, reflect: true },
     expanded: { type: Boolean, reflect: true },
     maxLines: { attribute: 'max-lines', reflect: true },
+    for: { reflect: true },
+    hideBelow: { attribute: 'hide-below', reflect: true },
+    responsive: { reflect: true },
+    resizable: { type: Boolean, reflect: true },
+    value: { type: Number },
+    min: { type: Number },
+    max: { type: Number },
+    step: { type: Number },
+    variant: { reflect: true },
+    selfAlign: { attribute: 'self-align', reflect: true },
     announceLevel: { attribute: 'announce-level', reflect: true },
     textAlternative: { attribute: 'text-alternative', reflect: true },
     motion: { reflect: true },
@@ -567,6 +611,60 @@ export class WarDivider extends WarElement {
           transition: none;
         }
       }
+      :host([self-align='start']) {
+        align-self: start;
+        justify-self: start;
+      }
+      :host([self-align='center']) {
+        align-self: center;
+        justify-self: center;
+      }
+      :host([self-align='end']) {
+        align-self: end;
+        justify-self: end;
+      }
+      :host([self-align='stretch']) {
+        align-self: stretch;
+        justify-self: stretch;
+      }
+      :host([variant='text']:not([orientation='vertical'])) [part='line'] {
+        border: 0;
+        block-size: auto;
+        text-align: center;
+        line-height: 1;
+        color: var(--war-divider-line);
+        letter-spacing: var(--war-divider-text-spacing, 0.5em);
+      }
+      :host([variant='text']:not([orientation='vertical'])) [part='line']::before {
+        content: var(--war-divider-text, '•••');
+      }
+      :host([resizable]) {
+        position: relative;
+        touch-action: none;
+        cursor: row-resize;
+      }
+      :host([resizable][orientation='vertical']) {
+        cursor: col-resize;
+      }
+      :host([resizable])::after {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        inset-block: calc(var(--war-space-md) * -1);
+      }
+      :host([resizable][orientation='vertical'])::after {
+        inset-block: 0;
+        inset-inline: calc(var(--war-space-md) * -1);
+      }
+      :host([for='list']:last-child),
+      :host([for='menu']:first-child),
+      :host([for='menu']:last-child),
+      :host([for='toolbar']:first-child),
+      :host([for='toolbar']:last-child),
+      :host([data-redundant]),
+      :host([data-hidden]) {
+        display: none !important;
+      }
       :host([motion='reduce']) .chevron {
         transition: none;
       }
@@ -639,6 +737,9 @@ export class WarDivider extends WarElement {
         [part='line'] {
           border-color: CanvasText;
         }
+        :host([variant='text']) [part='line'] {
+          color: CanvasText;
+        }
         :host([tone='danger'][line-style='solid']) [part='line'] {
           border-block-start-style: double;
           border-inline-start-style: double;
@@ -669,6 +770,13 @@ export class WarDivider extends WarElement {
       @media print {
         :host([draw-in]) [part='line'] {
           clip-path: none;
+        }
+        :host([for='section']) {
+          break-inside: avoid;
+          break-after: avoid;
+        }
+        :host([resizable])::after {
+          display: none;
         }
       }
     `,
@@ -737,9 +845,34 @@ export class WarDivider extends WarElement {
   private lastLoading = false;
   declare pixelRatio: number;
   private observer: IntersectionObserver | undefined;
+  declare for: string | undefined;
+  declare hideBelow: string | undefined;
+  declare responsive: string | undefined;
+  declare resizable: boolean;
+  declare value: number | undefined;
+  declare min: number | undefined;
+  declare max: number | undefined;
+  declare step: number | undefined;
+  declare variant: string;
+  declare selfAlign: string | undefined;
+  private autoRole = false;
+  private autoTabindex = false;
+  private baseOrientation: string | undefined;
+  private queries = new Map<number, MediaQueryList>();
+  private queryKey = '';
+  private drag:
+    | { pointer: number; start: number; origin: number; size: number }
+    | undefined;
 
   constructor() {
     super();
+    this.resizable = false;
+    this.variant = 'line';
+    this.addEventListener('keydown', this.onResizeKey);
+    this.addEventListener('pointerdown', this.onPointerDown);
+    this.addEventListener('pointermove', this.onPointerMove);
+    this.addEventListener('pointerup', this.onPointerEnd);
+    this.addEventListener('pointercancel', this.onPointerEnd);
     this.orientation = 'horizontal';
     this.lineStyle = 'solid';
     this.align = 'center';
@@ -773,6 +906,9 @@ export class WarDivider extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.autoRole = !this.hasAttribute('role');
+    if (this.autoRole) this.setAttribute('role', 'separator');
+    this.autoTabindex = !this.hasAttribute('tabindex');
     this.disposables.add(() => {
       clearTimeout(this.queueTimer);
       this.queueTimer = undefined;
@@ -786,8 +922,193 @@ export class WarDivider extends WarElement {
     }
     this.pixelRatio = this.ownerDocument.defaultView?.devicePixelRatio || 1;
     this.disposables.add(() => this.stopObserving());
+    this.disposables.add(() => this.closeQueries());
+    this.queryKey = '';
+    this.requestUpdate();
     this.disposables.add(() => this.siblingObserver?.disconnect());
   }
+
+  /** Resolved layout context, or undefined when `for` is unset or invalid. */
+  get resolvedContext(): WarDividerContext | undefined {
+    return enumOr(this.for, CONTEXTS, undefined);
+  }
+
+  /** Resolved breakpoint of `hide-below`, or undefined when invalid. */
+  get resolvedHideBelow(): WarDividerBreakpoint | undefined {
+    return isBreakpoint(this.hideBelow) ? this.hideBelow : undefined;
+  }
+
+  /** Resolved `self-align`, or undefined when invalid. */
+  get resolvedSelfAlign(): WarDividerSelfAlign | undefined {
+    return enumOr(this.selfAlign, SELF_ALIGNS, undefined);
+  }
+
+  /** Resolved variant; invalid values fall back to `line`. */
+  get resolvedVariant(): WarDividerVariant {
+    return enumOr(this.variant, VARIANTS, 'line');
+  }
+
+  /** Whether the divider is currently hidden by `hide-below`. */
+  get hiddenByBreakpoint(): boolean {
+    const bp = this.resolvedHideBelow;
+    return bp !== undefined && !this.matchesMin(BREAKPOINTS[bp]);
+  }
+
+  /** Resizable limits after validation. */
+  get limits() {
+    return resizeLimits(this.min, this.max, this.step);
+  }
+
+  /** Resizable value, clamped into the limits; defaults to the middle. */
+  get resolvedValue(): number {
+    const { min, max } = this.limits;
+    const fallback = (min + max) / 2;
+    return clamp(this.value, min, max, fallback);
+  }
+
+  private matchesMin(min: number): boolean {
+    return this.queries.get(min)?.matches ?? true;
+  }
+
+  private rules(): ResponsiveRule[] {
+    return parseResponsive(this.responsive);
+  }
+
+  private closeQueries(): void {
+    for (const query of this.queries.values())
+      query.removeEventListener?.('change', this.onViewport);
+    this.queries.clear();
+  }
+
+  private onViewport = (): void => {
+    this.requestUpdate();
+  };
+
+  /** One media query per distinct minimum width, shared by hide-below and responsive. */
+  private syncQueries(): void {
+    const mins = new Set<number>();
+    const bp = this.resolvedHideBelow;
+    if (bp) mins.add(BREAKPOINTS[bp]);
+    for (const rule of this.rules()) if (rule.min > 0) mins.add(rule.min);
+    const key = [...mins].sort((a, b) => a - b).join(',');
+    if (key === this.queryKey) return;
+    this.queryKey = key;
+    this.closeQueries();
+    const win = this.ownerDocument.defaultView;
+    for (const min of mins) {
+      const query = win?.matchMedia?.(`(min-width: ${min}px)`);
+      if (!query) continue;
+      query.addEventListener?.('change', this.onViewport);
+      this.queries.set(min, query);
+    }
+  }
+
+  private applyOrientation(changed: PropertyValues<this>): void {
+    const preset = this.resolvedContext
+      ? CONTEXT_PRESETS[this.resolvedContext]
+      : undefined;
+    const rules = this.rules();
+    const responsive = resolveResponsive(rules, (min) => this.matchesMin(min));
+    if (responsive) {
+      this.baseOrientation ??= this.orientation;
+      this.orientation = responsive;
+    } else if (this.baseOrientation !== undefined) {
+      this.orientation = this.baseOrientation;
+      this.baseOrientation = undefined;
+    } else if (changed.has('for') && preset?.orientation) {
+      this.orientation = preset.orientation;
+    } else if (
+      changed.has('for') &&
+      changed.get('for') === 'toolbar' &&
+      this.orientation === 'vertical'
+    ) {
+      this.orientation = 'horizontal';
+    }
+  }
+
+  /** True when the layout context makes the divider purely decorative (`for="table"`). */
+  private get contextDecorative(): boolean {
+    const preset = this.resolvedContext
+      ? CONTEXT_PRESETS[this.resolvedContext]
+      : undefined;
+    return !this.resizable && preset?.role === 'none';
+  }
+
+  private applyRole(): void {
+    const decorative = this.contextDecorative;
+    if (this.autoRole) this.setAttribute('role', decorative ? 'none' : 'separator');
+    if (decorative) this.removeAttribute('aria-orientation');
+    else this.setAttribute('aria-orientation', this.resolvedOrientation);
+    if (this.resizable) {
+      const { min, max } = this.limits;
+      this.setAttribute('aria-valuenow', String(this.resolvedValue));
+      this.setAttribute('aria-valuemin', String(min));
+      this.setAttribute('aria-valuemax', String(max));
+      if (this.autoTabindex) this.setAttribute('tabindex', '0');
+    } else {
+      for (const name of ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'])
+        this.removeAttribute(name);
+      if (this.autoTabindex) this.removeAttribute('tabindex');
+    }
+  }
+
+  private setValue(value: number): void {
+    if (value === this.resolvedValue) return;
+    this.value = value;
+    this.setAttribute('aria-valuenow', String(value));
+    this.emit('resize', { value });
+  }
+
+  private onResizeKey = (event: KeyboardEvent): void => {
+    if (!this.resizable || event.target !== this) return;
+    const next = keyboardValue(
+      event.key,
+      this.resolvedValue,
+      this.limits,
+      this.resolvedOrientation === 'vertical',
+      this.direction === 'rtl',
+    );
+    if (next === undefined) return;
+    event.preventDefault();
+    this.setValue(next);
+  };
+
+  private onPointerDown = (event: PointerEvent): void => {
+    if (!this.resizable || (event.button ?? 0) !== 0) return;
+    const vertical = this.resolvedOrientation === 'vertical';
+    const rect = this.parentElement?.getBoundingClientRect();
+    const size = (vertical ? rect?.width : rect?.height) ?? 0;
+    if (!(size > 0)) return;
+    event.preventDefault();
+    this.setPointerCapture?.(event.pointerId);
+    this.drag = {
+      pointer: event.pointerId,
+      start: vertical ? event.clientX : event.clientY,
+      origin: this.resolvedValue,
+      size,
+    };
+    this.emit('resize-start', { value: this.resolvedValue });
+  };
+
+  private onPointerMove = (event: PointerEvent): void => {
+    const drag = this.drag;
+    if (!drag || event.pointerId !== drag.pointer) return;
+    const vertical = this.resolvedOrientation === 'vertical';
+    const { min, max } = this.limits;
+    let delta = (vertical ? event.clientX : event.clientY) - drag.start;
+    if (vertical && this.direction === 'rtl') delta = -delta;
+    this.setValue(
+      clamp(drag.origin + (delta / drag.size) * (max - min), min, max),
+    );
+  };
+
+  private onPointerEnd = (event: PointerEvent): void => {
+    const drag = this.drag;
+    if (!drag || event.pointerId !== drag.pointer) return;
+    this.drag = undefined;
+    this.releasePointerCapture?.(event.pointerId);
+    this.emit('resize-end', { value: this.resolvedValue });
+  };
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
@@ -969,7 +1290,7 @@ export class WarDivider extends WarElement {
   }
 
   private resolveName(): string {
-    if (this.decorative) {
+    if (this.decorative || this.contextDecorative) {
       this.nameStripped = true;
       this.lastWritten = null;
       return '';
@@ -990,18 +1311,21 @@ export class WarDivider extends WarElement {
   private syncSemantics(): void {
     const name = this.resolveName();
     const items = this.visibleItems.length > 0;
+    const decorative = this.decorative || this.contextDecorative;
     this.resolvedName = name;
-    syncDecorative(this, this.decorative, {
+    const authorRole = this.autoRole ? null : this.getAttribute('role');
+    syncDecorative(this, decorative, {
       role: items ? 'list' : 'separator',
       label: name,
     });
-    if (!this.decorative) this.lastWritten = name || null;
-    if (!this.decorative && !items)
+    if (authorRole) this.setAttribute('role', authorRole);
+    if (!decorative) this.lastWritten = name || null;
+    if (!decorative && !items)
       this.setAttribute('aria-orientation', this.resolvedOrientation);
     else this.removeAttribute('aria-orientation');
-    if (this.decorative) this.removeAttribute('aria-description');
+    if (decorative) this.removeAttribute('aria-description');
     else this.setAttribute('aria-description', this.describe());
-    if (!this.decorative && name === '' && !this.hasSlotted) {
+    if (!decorative && name === '' && !this.hasSlotted) {
       if (!this.warnedName) {
         this.warnedName = true;
         devWarn(
@@ -1256,8 +1580,25 @@ export class WarDivider extends WarElement {
     this.announce(`${this.action ?? 'Action'} activated.`);
   };
 
-  protected override willUpdate(): void {
+  protected override willUpdate(changed: PropertyValues<this>): void {
     this.hadFocus = (this.shadowRoot?.activeElement ?? null) !== null;
+    this.syncQueries();
+    this.applyOrientation(changed);
+    this.applyRole();
+    this.toggleAttribute('data-hidden', this.hiddenByBreakpoint);
+  }
+
+  /** Hides a menu divider that directly follows another unlabelled menu divider (empty group). */
+  private syncRedundant(): void {
+    const previous = this.previousElementSibling;
+    const redundant =
+      this.resolvedContext === 'menu' &&
+      !this.labelled &&
+      previous instanceof WarDivider &&
+      previous.resolvedContext === 'menu' &&
+      !previous.labelled &&
+      !previous.hasAttribute('data-hidden');
+    this.toggleAttribute('data-redundant', redundant);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -1265,6 +1606,7 @@ export class WarDivider extends WarElement {
     this.syncScope('data-war-theme', this.theme, THEMES);
     this.syncScope('data-war-density', this.density, DENSITIES);
     this.syncState();
+    this.syncRedundant();
     this.syncSemantics();
     this.syncEmptyRule();
     if (this.hadFocus && (this.shadowRoot?.activeElement ?? null) === null)
@@ -1339,7 +1681,15 @@ export class WarDivider extends WarElement {
   private renderDivider() {
     const spacing = enumOr(this.spacing, SPACINGS, 'none');
     const inset = enumOr(this.inset, INSETS, 'none');
-    const gap = spacing === 'none' ? '0' : `var(--war-space-${spacing})`;
+    const contextSpacing = this.resolvedContext
+      ? CONTEXT_PRESETS[this.resolvedContext].spacing
+      : undefined;
+    const gap =
+      spacing !== 'none'
+        ? `var(--war-space-${spacing})`
+        : contextSpacing
+          ? `var(--war-space-${contextSpacing})`
+          : '0';
     const hostVars: Record<string, string> = { '--war-divider-gap': gap };
     if (inset !== 'none') {
       hostVars['--war-divider-inset-start'] = 'var(--war-space-xl)';
