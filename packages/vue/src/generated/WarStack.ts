@@ -33,6 +33,14 @@ type NativeElement = HTMLElement & {
   grow?: boolean;
   overflow?: string;
   aspectRatio?: string | null;
+  align?: string;
+  justify?: string;
+  center?: boolean;
+  alignContent?: string;
+  responsiveAlign?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
   divider?: boolean;
 };
 
@@ -71,6 +79,17 @@ export const WarStack = defineComponent({
     grow: { type: Boolean, default: undefined },
     overflow: String,
     aspectRatio: { type: null as unknown as PropType<string | null> },
+    align: String,
+    justify: String,
+    center: { type: Boolean, default: undefined },
+    alignContent: String,
+    responsiveAlign: {
+      type: null as unknown as PropType<
+        | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+        | string
+        | null
+      >,
+    },
     divider: { type: Boolean, default: undefined },
   },
   emits: {
@@ -108,6 +127,13 @@ export const WarStack = defineComponent({
         if (props.overflow !== undefined) node.overflow = props.overflow;
         if (props.aspectRatio !== undefined)
           node.aspectRatio = props.aspectRatio;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.justify !== undefined) node.justify = props.justify;
+        if (props.center !== undefined) node.center = props.center;
+        if (props.alignContent !== undefined)
+          node.alignContent = props.alignContent;
+        if (props.responsiveAlign !== undefined)
+          node.responsiveAlign = props.responsiveAlign;
         if (props.divider !== undefined) node.divider = props.divider;
       },
       { flush: 'post' },

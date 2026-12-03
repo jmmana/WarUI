@@ -59,6 +59,7 @@ export const english = {
   pinCharacter: 'Character {n} of {total}',
   pinReveal: 'Show code',
   pinIncomplete: 'Enter all {total} characters.',
+  moved: 'Moved',
   switchOn: 'On',
   switchOff: 'Off',
   switchMixed: 'Mixed',

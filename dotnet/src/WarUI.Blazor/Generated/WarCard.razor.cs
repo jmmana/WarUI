@@ -42,6 +42,29 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public double? SkeletonLines { get; set; }
     [Parameter] public string? Empty { get; set; }
     [Parameter] public string? EmptyAlign { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Elevation { get; set; }
+    [Parameter] public string? HoverElevation { get; set; }
+    [Parameter] public string? FocusElevation { get; set; }
+    [Parameter] public bool? Interactive { get; set; }
+    [Parameter] public string? Radius { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Accent { get; set; }
+    [Parameter] public string? AccentPosition { get; set; }
+    [Parameter] public bool? Selected { get; set; }
+    [Parameter] public bool? Selectable { get; set; }
+    [Parameter] public bool? Checked { get; set; }
+    [Parameter] public bool? Checkable { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? Surface { get; set; }
+    [Parameter] public string? BlurRadius { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public string? SurfaceTone { get; set; }
+    [Parameter] public string? LightDirection { get; set; }
+    [Parameter] public string? PrintVariant { get; set; }
     [Parameter] public EventCallback<WarCardExpandChangeDetail> OnExpandChange { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? MediaContent { get; set; }
@@ -83,6 +106,29 @@ public partial class WarCard : IAsyncDisposable
         ["skeleton-lines"] = SkeletonLines,
         ["empty"] = Empty,
         ["empty-align"] = EmptyAlign,
+        ["variant"] = Variant,
+        ["appearance"] = Appearance,
+        ["tone"] = Tone,
+        ["elevation"] = Elevation,
+        ["hover-elevation"] = HoverElevation,
+        ["focus-elevation"] = FocusElevation,
+        ["interactive"] = Interactive,
+        ["radius"] = Radius,
+        ["shape"] = Shape,
+        ["accent"] = Accent,
+        ["accent-position"] = AccentPosition,
+        ["selected"] = Selected,
+        ["selectable"] = Selectable,
+        ["checked"] = Checked,
+        ["checkable"] = Checkable,
+        ["disabled"] = Disabled,
+        ["read-only"] = ReadOnly,
+        ["surface"] = Surface,
+        ["blur-radius"] = BlurRadius,
+        ["gradient"] = Gradient,
+        ["surface-tone"] = SurfaceTone,
+        ["light-direction"] = LightDirection,
+        ["print-variant"] = PrintVariant,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -124,6 +170,29 @@ public partial class WarCard : IAsyncDisposable
             ["skeletonLines"] = SkeletonLines,
             ["empty"] = Empty,
             ["emptyAlign"] = EmptyAlign,
+            ["variant"] = Variant,
+            ["appearance"] = Appearance,
+            ["tone"] = Tone,
+            ["elevation"] = Elevation,
+            ["hoverElevation"] = HoverElevation,
+            ["focusElevation"] = FocusElevation,
+            ["interactive"] = Interactive,
+            ["radius"] = Radius,
+            ["shape"] = Shape,
+            ["accent"] = Accent,
+            ["accentPosition"] = AccentPosition,
+            ["selected"] = Selected,
+            ["selectable"] = Selectable,
+            ["checked"] = Checked,
+            ["checkable"] = Checkable,
+            ["disabled"] = Disabled,
+            ["readOnly"] = ReadOnly,
+            ["surface"] = Surface,
+            ["blurRadius"] = BlurRadius,
+            ["gradient"] = Gradient,
+            ["surfaceTone"] = SurfaceTone,
+            ["lightDirection"] = LightDirection,
+            ["printVariant"] = PrintVariant,
         });
     }
 

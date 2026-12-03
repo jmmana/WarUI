@@ -19,10 +19,7 @@ import {
   clamp,
   enumOr,
   toneStyles,
-  type WarAppearance,
-  type WarShape,
   type WarSize,
-  type WarTone,
 } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
@@ -38,10 +35,16 @@ import {
   type PhysicalDirection,
   type WarFabAction,
   type WarFabActionItem,
-  type WarFabDialDirection,
-  type WarFabDialLayout,
 } from './fab-dial.js';
 import { dialStyles } from './fab-dial-styles.js';
+import { placementStyles } from './fab-placement-styles.js';
+import { FabPlacement } from './fab-placement-controller.js';
+import {
+  FAB_MODES,
+  FAB_POSITIONS,
+  FAB_SNAPS,
+  parseResponsive,
+} from './fab-placement.js';
 
 const FAB_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const FAB_COLORS = ['primary', 'secondary', 'surface', 'tonal'] as const;
@@ -58,6 +61,7 @@ const DEFAULT_BADGE_MAX = 99;
 const DEFAULT_STAGGER_MS = 40;
 const MAX_STAGGER_MS = 500;
 const TYPEAHEAD_RESET_MS = 500;
+const MOVE_SHORTCUTS = 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight';
 const ARROWS: Record<PhysicalDirection, string> = {
   up: 'ArrowUp',
   down: 'ArrowDown',
@@ -74,6 +78,14 @@ const OPPOSITE: Record<PhysicalDirection, PhysicalDirection> = {
 export type WarFabSize = (typeof FAB_SIZES)[number];
 export type WarFabColor = (typeof FAB_COLORS)[number];
 export type WarFabTooltipPlacement = (typeof TOOLTIP_PLACEMENTS)[number];
+
+export type {
+  WarFabMode,
+  WarFabPosition,
+  WarFabResponsiveRule,
+  WarFabSnap,
+} from './fab-placement.js';
+export type { WarFabVisibilityReason } from './fab-placement-controller.js';
 
 export type {
   WarFabAction,
@@ -112,6 +124,29 @@ export interface WarFabActionDetail {
 /** Detail of the cancelable `war-click` event. */
 export interface WarFabClickDetail {
   href: string | undefined;
+}
+
+/** Detail of `war-visibility-change`: the FAB was hidden or shown by a placement rule. */
+export interface WarFabVisibilityChangeDetail {
+  visible: boolean;
+  reason: 'scroll' | 'route' | 'responsive' | 'embedded';
+}
+
+/** Detail of `war-collapse-change`: the extended label collapsed or expanded while scrolling. */
+export interface WarFabCollapseChangeDetail {
+  collapsed: boolean;
+}
+
+/** Detail of `war-avoid-change`: extra bottom offset (px) applied to clear footers and bars. */
+export interface WarFabAvoidChangeDetail {
+  inset: number;
+}
+
+/** Detail of `war-move`: the FAB was dragged or moved with the keyboard (px from the area's top-left). */
+export interface WarFabMoveDetail {
+  x: number;
+  y: number;
+  reason: 'drag' | 'keyboard';
 }
 
 /** Parses the `badge` attribute: `dot`, or a positive integer shown as a count (`99+` above `max`). */
@@ -173,12 +208,37 @@ let nextId = 0;
  * @attr {string} href - Render a link instead of a button.
  * @attr {string} target - Link target context.
  * @attr {string} rel - Link relationship.
+ * @attr {WarFabPosition} position - Places the FAB: `top-start | top | top-end | start | end | bottom-start | bottom | bottom-end`. Without it the FAB stays in the page flow. `start`/`end` follow the writing direction.
+ * @attr {string} offset - Distance from the edges in px: one number, or `x y` (default 16).
+ * @attr {WarFabMode} mode - `fixed` (to the viewport, default) or `anchored` (inside the nearest positioned ancestor).
+ * @attr {boolean} hide-on-scroll - Slide away while scrolling down and return on scroll up or at the top. Never hides while focused or on short pages.
+ * @attr {number} scroll-threshold - Scroll travel in px before the direction counts (default 10).
+ * @attr {string} scroll-target - Selector of a scrolling container to watch instead of the page.
+ * @attr {boolean} collapse-on-scroll - Collapse an `extended` label while scrolling and expand it when idle.
+ * @attr {number} collapse-delay - Idle time in ms before expanding again (0 to 5000, default 300).
+ * @attr {string} avoid - `auto` (footers and `[data-war-avoid]`) or a selector list; bottom positions lift above matching elements.
+ * @attr {string} group - Name of a stack: FABs of the same group and position stack instead of overlapping.
+ * @attr {number} priority - Stacking priority inside a group; higher sits closest to the corner (default 0).
+ * @attr {number} group-gap - Space in px between stacked FABs (default 12).
+ * @attr {string} show-in - Rules as data: route patterns (`/docs/**`, `*` one segment, `:id`), section selectors (`#hero`) or `!` exclusions.
+ * @attr {string} route - Current route used by `show-in` instead of `location.pathname` (for routers).
+ * @attr {string} responsive - JSON list of rules `{minWidth, maxWidth, position, offset, size, extended, hidden}`; later matches win.
+ * @attr {boolean} movable - Let users drag the FAB (snapping per `snap`); `Alt`+arrows move it from the keyboard.
+ * @attr {string} snap - Where a dragged FAB settles: `edge` (default), `corner` or `none`.
+ * @attr {string} persist-key - Remember a dragged position in `localStorage` under this key (letters, digits, `.:_-`).
+ * @attr {number} z-index - Layer of a positioned FAB; defaults to `--war-z-fab` (900), below modal layers.
+ * @attr {boolean} safe-area - Honour device safe areas and lift above the on-screen keyboard (default true; `safe-area="false"` disables).
+ * @attr {string} print-hidden - `all` (default: hide when printing and when embedded in a frame), `print` or `false`.
  * @slot - Custom content (avatar, image) that replaces the icon.
  * @slot icon - Icon markup; falls back to the `icon` attribute.
  * @slot active-icon - Icon markup shown while `active`; falls back to `active-icon`.
- * @fires {CustomEvent<WarFabClickDetail>} war-click - Cancelable event before activation.
- * @fires {CustomEvent<WarFabOpenChangeDetail>} war-open-change - Cancelable request to open or close the dial.
- * @fires {CustomEvent<WarFabActionDetail>} war-action - Cancelable event when an enabled action is chosen; cancelling keeps the dial open.
+ * @fires {CustomEvent<{ href: string | undefined }>} war-click - Cancelable event before activation.
+ * @fires {CustomEvent<{ open: boolean, reason: 'click' | 'hover' | 'focus' | 'blur' | 'keyboard' | 'escape' | 'select' | 'backdrop' | 'outside' }>} war-open-change - Cancelable request to open or close the dial.
+ * @fires {CustomEvent<{ id: string, label: string, action: Record<string, unknown> }>} war-action - Cancelable event when an enabled action is chosen; cancelling keeps the dial open.
+ * @fires {CustomEvent<{ visible: boolean, reason: 'scroll' | 'route' | 'responsive' | 'embedded' }>} war-visibility-change - The FAB was hidden or shown by scroll, route, responsive or embedded rules.
+ * @fires {CustomEvent<{ collapsed: boolean }>} war-collapse-change - The extended label collapsed or expanded on scroll.
+ * @fires {CustomEvent<{ inset: number }>} war-avoid-change - The offset used to clear obstacles changed.
+ * @fires {CustomEvent<{ x: number, y: number, reason: 'drag' | 'keyboard' }>} war-move - The FAB was dragged or moved by keyboard.
  * @csspart base - Native control.
  * @csspart icon - Icon wrapper.
  * @csspart active-icon - Active icon wrapper.
@@ -202,6 +262,10 @@ let nextId = 0;
  * @cssprop --war-fab-label-max-inline-size - Longest label before it is clipped with an ellipsis.
  * @cssprop --war-fab-backdrop - Backdrop colour.
  * @cssprop --war-fab-z-index - Stacking order while open (default 1000).
+ * @cssprop --war-fab-offset-x - Inline distance from the edge (default 16px; `offset` wins).
+ * @cssprop --war-fab-offset-y - Block distance from the edge (default 16px; `offset` wins).
+ * @cssprop --war-z-fab - Layer token of a positioned FAB (default 900).
+ * @cssprop --war-safe-area-inset-top - Safe area override (also right, bottom, left); defaults to `env(safe-area-inset-*)`.
  * @cssprop --war-fab-action-size - Action button diameter (default 44px).
  * @cssprop --war-fab-action-gap - Space between actions.
  * @cssprop --war-fab-action-background - Action background.
@@ -259,6 +323,36 @@ export class WarFab extends WarElement {
       attribute: 'close-on-select',
       converter: { fromAttribute: (value: string | null) => value !== 'false' },
     },
+    position: {},
+    offset: {},
+    mode: {},
+    hideOnScroll: { type: Boolean, attribute: 'hide-on-scroll' },
+    scrollThreshold: { type: Number, attribute: 'scroll-threshold' },
+    scrollTarget: { attribute: 'scroll-target' },
+    collapseOnScroll: { type: Boolean, attribute: 'collapse-on-scroll' },
+    collapseDelay: { type: Number, attribute: 'collapse-delay' },
+    avoid: {},
+    group: {},
+    priority: { type: Number },
+    groupGap: { type: Number, attribute: 'group-gap' },
+    showIn: { attribute: 'show-in' },
+    route: {},
+    responsive: {
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null ? undefined : parseResponsive(value),
+      },
+    },
+    movable: { type: Boolean },
+    snap: {},
+    persistKey: { attribute: 'persist-key' },
+    zIndex: { type: Number, attribute: 'z-index' },
+    safeArea: {
+      attribute: 'safe-area',
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
+    printHidden: { attribute: 'print-hidden' },
+    announcement: { state: true },
     slotted: { state: true },
     tooltipOpen: { state: true },
     path: { state: true },
@@ -596,17 +690,25 @@ export class WarFab extends WarElement {
       }
     `,
     dialStyles,
+    placementStyles,
   ];
 
   declare icon: string;
   declare label: string;
   declare extended: boolean;
-  declare size: WarFabSize;
+  declare size: 'sm' | 'md' | 'lg';
   declare sizePx: number | undefined;
-  declare shape: WarShape;
-  declare color: WarFabColor;
-  declare tone: WarTone | undefined;
-  declare appearance: WarAppearance | undefined;
+  declare shape: 'circle' | 'rounded' | 'square' | 'pill';
+  declare color: 'primary' | 'secondary' | 'surface' | 'tonal';
+  declare tone:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
   declare elevation: number;
   declare loading: boolean;
   declare badge: string | undefined;
@@ -616,7 +718,7 @@ export class WarFab extends WarElement {
   declare indeterminate: boolean;
   declare tooltip: string | undefined;
   declare tooltipDelay: number;
-  declare tooltipPlacement: WarFabTooltipPlacement;
+  declare tooltipPlacement: 'top' | 'bottom' | 'start' | 'end';
   declare activeIcon: string;
   declare active: boolean;
   declare disabled: boolean;
@@ -626,24 +728,64 @@ export class WarFab extends WarElement {
   declare rel: string | undefined;
   declare open: boolean;
   declare controlled: boolean;
-  declare actions: readonly WarFabAction[] | undefined;
-  declare dialDirection: WarFabDialDirection;
+  declare actions: readonly object[] | undefined;
+  declare dialDirection:
+    | 'up'
+    | 'down'
+    | 'left'
+    | 'right'
+    | 'start'
+    | 'end'
+    | 'auto';
   declare trigger: string;
   declare showLabels: string;
   declare stagger: number;
   declare backdrop: boolean;
   declare menu: boolean;
-  declare layout: WarFabDialLayout;
+  declare layout: 'linear' | 'radial';
   declare angle: number | undefined;
   declare arc: number;
   declare radius: number | undefined;
   declare closeOnSelect: boolean;
+  declare position:
+    | 'top-start'
+    | 'top'
+    | 'top-end'
+    | 'start'
+    | 'end'
+    | 'bottom-start'
+    | 'bottom'
+    | 'bottom-end'
+    | undefined;
+  declare offset: string | number | undefined;
+  declare mode: 'fixed' | 'anchored';
+  declare hideOnScroll: boolean;
+  declare scrollThreshold: number;
+  declare scrollTarget: string | undefined;
+  declare collapseOnScroll: boolean;
+  declare collapseDelay: number;
+  declare avoid: string | undefined;
+  declare group: string | undefined;
+  declare priority: number;
+  declare groupGap: number;
+  declare showIn: string | readonly string[] | undefined;
+  declare route: string | undefined;
+  declare responsive: readonly object[] | undefined;
+  declare movable: boolean;
+  declare snap: 'edge' | 'corner' | 'none';
+  declare persistKey: string | undefined;
+  declare zIndex: number | undefined;
+  declare safeArea: boolean;
+  declare printHidden: string | undefined;
+  declare private announcement: string;
   declare private slotted: ReadonlySet<string>;
   declare private tooltipOpen: boolean;
   declare private path: readonly string[];
   declare private autoDirection: 'up' | 'down';
 
   private readonly localize = new LocalizeController(this);
+  private readonly placement = new FabPlacement(this);
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly uid = `war-fab-${++nextId}`;
   private showTimer: ReturnType<typeof setTimeout> | undefined;
   private pressTimer: ReturnType<typeof setTimeout> | undefined;
@@ -676,6 +818,17 @@ export class WarFab extends WarElement {
     this.active = false;
     this.disabled = false;
     this.softDisabled = false;
+    this.mode = 'fixed';
+    this.hideOnScroll = false;
+    this.scrollThreshold = 10;
+    this.collapseOnScroll = false;
+    this.collapseDelay = 300;
+    this.priority = 0;
+    this.groupGap = 12;
+    this.movable = false;
+    this.snap = 'edge';
+    this.safeArea = true;
+    this.announcement = '';
     this.slotted = new Set();
     this.tooltipOpen = false;
     this.open = false;
@@ -708,6 +861,38 @@ export class WarFab extends WarElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.listenOutside(false);
+  }
+
+  /** True when no placement rule (scroll, route, responsive, embedded) hides the FAB. */
+  get shown(): boolean {
+    return this.placement.shown;
+  }
+
+  /** True while an `extended` label is collapsed because the page is scrolling. */
+  get collapsed(): boolean {
+    return this.placement.collapsed;
+  }
+
+  /** Re-evaluates routes, sections, obstacles and the viewport (call after a router navigation). */
+  refreshPlacement(): void {
+    this.placement.refresh();
+  }
+
+  /** Returns a dragged or keyboard-moved FAB to its `position`. */
+  resetPosition(): void {
+    this.placement.reset();
+  }
+
+  /** @internal Fires a placement event; used by the placement controller. */
+  emitPlacement(name: string, detail: object): void {
+    this.emit(name, detail);
+  }
+
+  /** @internal Announces a localized message through the live region. */
+  announce(key: 'moved'): void {
+    this.announcement = this.localize.message(key);
+    clearTimeout(this.announceTimer);
+    this.announceTimer = setTimeout(() => (this.announcement = ''), 1000);
   }
 
   /** Opens the dial without firing `war-open-change` (also in controlled mode). */
@@ -824,6 +1009,11 @@ export class WarFab extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('mode')) this.mode = enumOr(this.mode, FAB_MODES, 'fixed');
+    if (changed.has('snap')) this.snap = enumOr(this.snap, FAB_SNAPS, 'edge');
+    if (changed.has('position') && this.position !== undefined)
+      this.position = enumOr(this.position, FAB_POSITIONS, undefined);
+    this.placement.update(changed);
     if (changed.has('size')) this.size = enumOr(this.size, FAB_SIZES, 'md');
     if (changed.has('shape'))
       this.shape = enumOr(this.shape, WAR_SHAPES, 'circle');
@@ -855,6 +1045,7 @@ export class WarFab extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.placement.afterRender();
     if (changed.has('open')) this.listenOutside(this.open);
     const focus = this.pendingFocus;
     this.pendingFocus = undefined;
@@ -875,6 +1066,7 @@ export class WarFab extends WarElement {
   }
 
   private clearTimers(): void {
+    clearTimeout(this.announceTimer);
     clearTimeout(this.showTimer);
     clearTimeout(this.pressTimer);
     clearTimeout(this.hideTimer);
@@ -1362,6 +1554,8 @@ export class WarFab extends WarElement {
         }
       : undefined;
     const label = this.label.trim();
+    const effective = this.placement.effective;
+    const extended = (effective.extended ?? this.extended) && !this.placement.collapsed;
     const badge = parseBadge(
       this.badge,
       clamp(this.badgeMax, 1, 999, DEFAULT_BADGE_MAX),
@@ -1376,6 +1570,8 @@ export class WarFab extends WarElement {
       '--war-fab-hover': `var(--war-fab-e${Math.min(elevation + 1, MAX_ELEVATION)})`,
       '--war-fab-press': `var(--war-fab-e${Math.max(elevation - 1, 0)})`,
     };
+    if (effective.size)
+      styles['--war-fab-size'] = `${{ sm: 40, md: 56, lg: 96 }[effective.size]}px`;
     if (typeof this.sizePx === 'number' && Number.isFinite(this.sizePx))
       styles['--war-fab-size'] =
         `${clamp(this.sizePx, MIN_SIZE_PX, MAX_SIZE_PX)}px`;
@@ -1411,7 +1607,7 @@ export class WarFab extends WarElement {
           ? html`<span
               part="label"
               aria-hidden="true"
-              ?data-collapsed=${!this.extended}
+              ?data-collapsed=${!extended}
               >${label}</span
             >`
           : nothing
@@ -1449,7 +1645,8 @@ export class WarFab extends WarElement {
             aria-disabled=${blocked}
             aria-label=${ifDefined(label || undefined)}
             aria-describedby=${ifDefined(describedBy)}
-            ?data-extended=${this.extended}
+            aria-keyshortcuts=${ifDefined(this.movable ? MOVE_SHORTCUTS : undefined)}
+            ?data-extended=${extended}
             ?data-active=${this.active || open}
             aria-expanded=${ifDefined(popup?.expanded)}
             aria-haspopup=${ifDefined(popup?.haspopup)}
@@ -1477,7 +1674,8 @@ export class WarFab extends WarElement {
             aria-disabled=${blocked}
             aria-label=${ifDefined(label || undefined)}
             aria-describedby=${ifDefined(describedBy)}
-            ?data-extended=${this.extended}
+            aria-keyshortcuts=${ifDefined(this.movable ? MOVE_SHORTCUTS : undefined)}
+            ?data-extended=${extended}
             ?data-active=${this.active || open}
             aria-expanded=${ifDefined(popup?.expanded)}
             aria-haspopup=${ifDefined(popup?.haspopup)}
@@ -1507,6 +1705,13 @@ export class WarFab extends WarElement {
         : nothing
     }
     ${base}
+    ${
+      this.movable
+        ? html`<span class="sr-only" role="status" aria-live="polite"
+            >${this.announcement}</span
+          >`
+        : nothing
+    }
     ${this.hasActions ? this.renderList(this.items, 0, open, label) : nothing}
     ${
       description

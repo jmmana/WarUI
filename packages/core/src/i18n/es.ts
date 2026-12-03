@@ -47,6 +47,7 @@ export const spanish = {
   pinCharacter: 'Carácter {n} de {total}',
   pinReveal: 'Mostrar código',
   pinIncomplete: 'Introduce los {total} caracteres.',
+  moved: 'Movido',
   switchOn: 'Activado',
   switchOff: 'Desactivado',
   switchMixed: 'Mixto',
