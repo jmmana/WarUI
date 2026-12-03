@@ -62,7 +62,7 @@ type NativeElement = HTMLElement & {
   removeLabel?: string | undefined;
   removable?: boolean;
   removeKeys?: string[];
-  undo?: number;
+  undoWindow?: number;
   undoLabel?: string;
   removedLabel?: string;
   error?: string | undefined;
@@ -88,12 +88,12 @@ type NativeElement = HTMLElement & {
   ariaLabelText?: string | null | undefined;
   ariaLabelledbyIds?: string | null | undefined;
   ariaDescribedbyIds?: string | null | undefined;
-  announceLevel?: WarChipAnnounceLevel;
-  textAlternative?: WarChipTextAlternative;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
   showOnFocus?: boolean;
   showOnHover?: boolean;
-  motion?: WarChipMotion;
+  motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
 };
@@ -129,7 +129,7 @@ export interface WarChipProps extends Omit<
   | 'removeLabel'
   | 'removable'
   | 'removeKeys'
-  | 'undo'
+  | 'undoWindow'
   | 'undoLabel'
   | 'removedLabel'
   | 'error'
@@ -230,7 +230,7 @@ export interface WarChipProps extends Omit<
   removeLabel?: string | undefined;
   removable?: boolean;
   removeKeys?: string[];
-  undo?: number;
+  undoWindow?: number;
   undoLabel?: string;
   removedLabel?: string;
   error?: string | undefined;
@@ -256,12 +256,12 @@ export interface WarChipProps extends Omit<
   ariaLabelText?: string | null | undefined;
   ariaLabelledbyIds?: string | null | undefined;
   ariaDescribedbyIds?: string | null | undefined;
-  announceLevel?: WarChipAnnounceLevel;
-  textAlternative?: WarChipTextAlternative;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
   showOnFocus?: boolean;
   showOnHover?: boolean;
-  motion?: WarChipMotion;
+  motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
   onClick?: (
@@ -331,7 +331,7 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     removeLabel,
     removable,
     removeKeys,
-    undo,
+    undoWindow,
     undoLabel,
     removedLabel,
     error,
@@ -417,7 +417,7 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (removeLabel !== undefined) node.removeLabel = removeLabel;
     if (removable !== undefined) node.removable = removable;
     if (removeKeys !== undefined) node.removeKeys = removeKeys;
-    if (undo !== undefined) node.undo = undo;
+    if (undoWindow !== undefined) node.undoWindow = undoWindow;
     if (undoLabel !== undefined) node.undoLabel = undoLabel;
     if (removedLabel !== undefined) node.removedLabel = removedLabel;
     if (error !== undefined) node.error = error;

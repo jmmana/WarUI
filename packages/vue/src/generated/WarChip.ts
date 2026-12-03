@@ -61,7 +61,7 @@ type NativeElement = HTMLElement & {
   removeLabel?: string | undefined;
   removable?: boolean;
   removeKeys?: string[];
-  undo?: number;
+  undoWindow?: number;
   undoLabel?: string;
   removedLabel?: string;
   error?: string | undefined;
@@ -87,12 +87,12 @@ type NativeElement = HTMLElement & {
   ariaLabelText?: string | null | undefined;
   ariaLabelledbyIds?: string | null | undefined;
   ariaDescribedbyIds?: string | null | undefined;
-  announceLevel?: WarChipAnnounceLevel;
-  textAlternative?: WarChipTextAlternative;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
   showOnFocus?: boolean;
   showOnHover?: boolean;
-  motion?: WarChipMotion;
+  motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
 };
@@ -176,7 +176,7 @@ export const WarChip = defineComponent({
     removeLabel: { type: null as unknown as PropType<string | undefined> },
     removable: { type: Boolean, default: undefined },
     removeKeys: { type: null as unknown as PropType<string[]> },
-    undo: Number,
+    undoWindow: Number,
     undoLabel: String,
     removedLabel: String,
     error: { type: null as unknown as PropType<string | undefined> },
@@ -216,14 +216,16 @@ export const WarChip = defineComponent({
     ariaDescribedbyIds: {
       type: null as unknown as PropType<string | null | undefined>,
     },
-    announceLevel: { type: null as unknown as PropType<WarChipAnnounceLevel> },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
     textAlternative: {
-      type: null as unknown as PropType<WarChipTextAlternative>,
+      type: null as unknown as PropType<'hidden' | 'visible' | 'assistive'>,
     },
     tooltip: { type: null as unknown as PropType<string | undefined> },
     showOnFocus: { type: Boolean, default: undefined },
     showOnHover: { type: Boolean, default: undefined },
-    motion: { type: null as unknown as PropType<WarChipMotion> },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     touchTargets: { type: Boolean, default: undefined },
     changeSummary: String,
   },
@@ -310,7 +312,7 @@ export const WarChip = defineComponent({
           node.removeLabel = props.removeLabel;
         if (props.removable !== undefined) node.removable = props.removable;
         if (props.removeKeys !== undefined) node.removeKeys = props.removeKeys;
-        if (props.undo !== undefined) node.undo = props.undo;
+        if (props.undoWindow !== undefined) node.undoWindow = props.undoWindow;
         if (props.undoLabel !== undefined) node.undoLabel = props.undoLabel;
         if (props.removedLabel !== undefined)
           node.removedLabel = props.removedLabel;

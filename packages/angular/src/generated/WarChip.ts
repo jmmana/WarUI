@@ -63,7 +63,7 @@ type NativeElement = HTMLElement & {
   removeLabel?: string | undefined;
   removable?: boolean;
   removeKeys?: string[];
-  undo?: number;
+  undoWindow?: number;
   undoLabel?: string;
   removedLabel?: string;
   error?: string | undefined;
@@ -89,12 +89,12 @@ type NativeElement = HTMLElement & {
   ariaLabelText?: string | null | undefined;
   ariaLabelledbyIds?: string | null | undefined;
   ariaDescribedbyIds?: string | null | undefined;
-  announceLevel?: WarChipAnnounceLevel;
-  textAlternative?: WarChipTextAlternative;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
   showOnFocus?: boolean;
   showOnHover?: boolean;
-  motion?: WarChipMotion;
+  motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
 };
@@ -192,7 +192,7 @@ export class WarChip {
   readonly removeLabel = input<string | undefined>();
   readonly removable = input<boolean>();
   readonly removeKeys = input<string[]>();
-  readonly undo = input<number>();
+  readonly undoWindow = input<number>();
   readonly undoLabel = input<string>();
   readonly removedLabel = input<string>();
   readonly error = input<string | undefined>();
@@ -220,12 +220,12 @@ export class WarChip {
   readonly ariaLabelText = input<string | null | undefined>();
   readonly ariaLabelledbyIds = input<string | null | undefined>();
   readonly ariaDescribedbyIds = input<string | null | undefined>();
-  readonly announceLevel = input<WarChipAnnounceLevel>();
-  readonly textAlternative = input<WarChipTextAlternative>();
+  readonly announceLevel = input<'off' | 'brief' | 'verbose'>();
+  readonly textAlternative = input<'hidden' | 'visible' | 'assistive'>();
   readonly tooltip = input<string | undefined>();
   readonly showOnFocus = input<boolean>();
   readonly showOnHover = input<boolean>();
-  readonly motion = input<WarChipMotion>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<boolean>();
   readonly changeSummary = input<string>();
   readonly click =
@@ -324,8 +324,8 @@ export class WarChip {
       if (removable !== undefined) control.removable = removable;
       const removeKeys = this.removeKeys();
       if (removeKeys !== undefined) control.removeKeys = removeKeys;
-      const undo = this.undo();
-      if (undo !== undefined) control.undo = undo;
+      const undoWindow = this.undoWindow();
+      if (undoWindow !== undefined) control.undoWindow = undoWindow;
       const undoLabel = this.undoLabel();
       if (undoLabel !== undefined) control.undoLabel = undoLabel;
       const removedLabel = this.removedLabel();

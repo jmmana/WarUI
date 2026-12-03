@@ -611,7 +611,7 @@ test('A02-F02 removing the focused chip moves focus to the next chip, else the p
 
 test('A02-F03 undo keeps the chip for the window, restores it and expires', async () => {
   vi.useFakeTimers();
-  const chip = await add({ label: 'Ada', removable: '', undo: '3000' });
+  const chip = await add({ label: 'Ada', removable: '', 'undo-window': '3000' });
   const undone = vi.fn();
   const removed = vi.fn();
   chip.addEventListener('war-undo', undone);
@@ -638,7 +638,7 @@ test('A02-F03 undo keeps the chip for the window, restores it and expires', asyn
 
 test('A02-F03 Ctrl+Z undoes a pending removal from the keyboard', async () => {
   vi.useFakeTimers();
-  const chip = await add({ label: 'Ada', removable: '', undo: '3000' });
+  const chip = await add({ label: 'Ada', removable: '', 'undo-window': '3000' });
   keydown(chip, { key: 'Backspace' });
   await chip.updateComplete;
   keydown(chip, { key: 'z', ctrlKey: true });

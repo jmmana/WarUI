@@ -16,7 +16,7 @@ export default chipExample(
       'Remove Ada, then press Undo within the time to bring it back; wait and it disappears for good.',
     controls: [
       {
-        name: 'undo',
+        name: 'undo-window',
         label: 'Undo time (ms)',
         type: 'number',
         default: 4000,
@@ -24,7 +24,7 @@ export default chipExample(
         max: 20000,
       },
     ],
-    render(target, { undo }) {
+    render(target, { 'undo-window': undo }) {
       const doc = target.ownerDocument;
       const box = row(
         doc,
@@ -32,7 +32,7 @@ export default chipExample(
           chip(doc, '', [
             ['label', label],
             ['removable', true],
-            ['undo', String(undo)],
+            ['undo-window', String(undo)],
           ]),
         ),
       );
@@ -44,6 +44,6 @@ export default chipExample(
     chipSource(frame, '', [
       ['label', 'Ada'],
       ['removable', true],
-      ['undo', '4000'],
+      ['undo-window', '4000'],
     ]),
 );

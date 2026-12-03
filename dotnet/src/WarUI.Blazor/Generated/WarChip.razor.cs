@@ -53,7 +53,7 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? RemoveLabel { get; set; }
     [Parameter] public bool? Removable { get; set; }
     [Parameter] public JsonElement? RemoveKeys { get; set; }
-    [Parameter] public double? Undo { get; set; }
+    [Parameter] public double? UndoWindow { get; set; }
     [Parameter] public string? UndoLabel { get; set; }
     [Parameter] public string? RemovedLabel { get; set; }
     [Parameter] public string? Error { get; set; }
@@ -79,12 +79,12 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public JsonElement? AriaLabelText { get; set; }
     [Parameter] public JsonElement? AriaLabelledbyIds { get; set; }
     [Parameter] public JsonElement? AriaDescribedbyIds { get; set; }
-    [Parameter] public JsonElement? AnnounceLevel { get; set; }
-    [Parameter] public JsonElement? TextAlternative { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
     [Parameter] public string? Tooltip { get; set; }
     [Parameter] public bool? ShowOnFocus { get; set; }
     [Parameter] public bool? ShowOnHover { get; set; }
-    [Parameter] public JsonElement? Motion { get; set; }
+    [Parameter] public string? Motion { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public string? ChangeSummary { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
@@ -135,7 +135,7 @@ public partial class WarChip : IAsyncDisposable
         ["pattern"] = Pattern,
         ["remove-label"] = RemoveLabel,
         ["removable"] = Removable,
-        ["undo"] = Undo,
+        ["undo-window"] = UndoWindow,
         ["undo-label"] = UndoLabel,
         ["removed-label"] = RemovedLabel,
         ["error"] = Error,
@@ -152,9 +152,12 @@ public partial class WarChip : IAsyncDisposable
         ["menu-label"] = MenuLabel,
         ["theme"] = Theme,
         ["density"] = Density,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
         ["tooltip"] = Tooltip,
         ["show-on-focus"] = ShowOnFocus,
         ["show-on-hover"] = ShowOnHover,
+        ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
         ["changeSummary"] = ChangeSummary,
     };
@@ -215,7 +218,7 @@ public partial class WarChip : IAsyncDisposable
             ["removeLabel"] = RemoveLabel,
             ["removable"] = Removable,
             ["removeKeys"] = RemoveKeys,
-            ["undo"] = Undo,
+            ["undoWindow"] = UndoWindow,
             ["undoLabel"] = UndoLabel,
             ["removedLabel"] = RemovedLabel,
             ["error"] = Error,
