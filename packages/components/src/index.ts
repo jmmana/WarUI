@@ -70,7 +70,11 @@ export {
   type WarBackToTopFooterBehavior,
   type WarBackToTopHashHistory,
   type WarBackToTopHashMode,
+  type WarBackToTopIcon,
+  type WarBackToTopMode,
+  type WarBackToTopPosition,
   type WarBackToTopReason,
+  type WarBackToTopResponsiveRule,
   type WarBackToTopRestoreMode,
   type WarBackToTopScrollBehavior,
   type WarBackToTopScrollDetail,
@@ -180,6 +184,19 @@ export {
   type WarButtonGroupOverflowChange,
   type WarButtonGroupResponsiveChange,
 } from './components/button-group/war-button-group.js';
+export {
+  WarCountdown,
+  type WarCountdownAddDetail,
+  type WarCountdownClock,
+  type WarCountdownDirection,
+  type WarCountdownRepeat,
+  type WarCountdownState,
+  type WarCountdownStateDetail,
+  type WarCountdownTargetDetail,
+  type WarCountdownTargetValue,
+  type WarCountdownTickDetail,
+  type WarCountdownWorkCalendar,
+} from './components/countdown/war-countdown.js';
 export { WarPasswordInput, type WarPasswordVisibilityDetail } from './components/password-input/war-password-input.js';
 export {
   WarAvatarGroup,
@@ -194,3 +211,10 @@ export {
   type WarToggleHistoryEntry,
   type WarToggleSource,
 } from './components/toggle-button/war-toggle-button.js';
+  WarSwitch,
+  type WarSwitchCause,
+  type WarSwitchChangeDetail,
+  type WarSwitchResolveMode,
+  type WarSwitchState,
+  type WarSwitchStep,
+} from './components/switch/war-switch.js';
