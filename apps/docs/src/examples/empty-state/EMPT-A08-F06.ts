@@ -29,19 +29,22 @@ export default frameworkExample(
       reset.textContent = 'Reset form';
       form.append(label, reset);
       target.append(form);
-      const view = await native(target);
-      view.type = 'no-results';
+      // Listeners are attached before the async upgrade so an early edit is not lost.
       const output = panel(target, 'Dirty state');
+      let view: Awaited<ReturnType<typeof native>> | undefined;
       function sync(dirty: boolean) {
-        view.query = field.value;
+        if (view) view.query = field.value;
         output.value = dirty ? 'Dirty' : 'Clean';
       }
       form.addEventListener('input', () => sync(true));
       form.addEventListener('reset', () => queueMicrotask(() => sync(false)));
+      sync(false);
+      view = await native(target);
+      view.type = 'no-results';
+      view.query = field.value;
       view.addEventListener('war-action', ({ detail }) => {
         if (detail.action === 'clear-filters') form.reset();
       });
-      sync(false);
     },
   },
   {

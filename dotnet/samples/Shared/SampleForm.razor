@@ -10,12 +10,11 @@
         <WarButton IconOnly="true" Label="More options"><span aria-hidden="true">⋯</span></WarButton>
         <output aria-label="Submitted value"></output>
     </form>
+    <WarEmptyState Type="@FirstUse" Title="@emptyTitle" OnAction="HandleEmptyAction">
+        <BodyContent><p>Supporting content from a render fragment.</p></BodyContent>
+    </WarEmptyState>
+    <output aria-label="Blazor model">@emptyTitle</output>
 </main>
-
-<WarEmptyState Type="@FirstUse" Title="@emptyTitle" OnAction="HandleEmptyAction">
-    <BodyContent><p>Supporting content from a render fragment.</p></BodyContent>
-</WarEmptyState>
-<output aria-label="Blazor model">@emptyTitle</output>
 
 @code {
     private static readonly JsonElement FirstUse = JsonSerializer.SerializeToElement("first-use");
