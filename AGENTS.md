@@ -38,6 +38,7 @@ The README has a table with every component, its planned features and how many a
 
 ## Shared files: never edit them
 
-Component PRs must not touch `packages/components/src/index.ts` or `tools/wrapper-gen/select.ts`; they caused a conflict on every merge.
+Component PRs must not touch `packages/components/src/index.ts`, `tools/wrapper-gen/select.ts` or the i18n `catalog.ts` and `es.ts`; they caused a conflict on every merge.
 - Public exports: put them in `packages/components/src/components/<name>/exports.ts`. `tools/gen-barrels.mjs` collects them into a gitignored barrel (it runs before lint, typecheck, test and build, and on `pnpm install`).
+- Translations: put `export const en` and `export const es` in `packages/core/src/i18n/messages/<name>.ts`; the same generator merges them.
 - Wrapper generation: add an empty file named after the tag, such as `tools/wrapper-gen/tags/war-chip`.
