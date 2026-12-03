@@ -903,17 +903,6 @@ export {
   type CellValueChanged,
   type EditingCell,
 } from './grid/cell-editing.js';
-
-} from './grid/number-parse.js';
-export {
-  createClassRules,
-  type ClassRuleColumn,
-  type ClassRuleParams,
-  type ClassRulePredicate,
-  type ClassRules,
-  type ClassRulesOptions,
-  type ClassSpec,
-} from './grid/class-rules.js';
 export {
   createClassRules,
   type ClassRuleColumn,
