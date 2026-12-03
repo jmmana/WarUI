@@ -53,44 +53,6 @@ export {
   type OverlayOptions,
 } from './controllers/overlay/overlay-controller.js';
 export {
-  WarButton,
-  type WarButtonSize,
-  type WarButtonType,
-  type WarButtonVariant,
-} from './components/button/war-button.js';
-export {
-  WarSpinner,
-  type WarSpinnerArtworkMotion,
-  type WarSpinnerBarLayout,
-  type WarSpinnerDotMotion,
-  type WarSpinnerImageMotion,
-  type WarSpinnerLabelPosition,
-  type WarSpinnerEscalateDetail,
-  type WarSpinnerLifecycleDetail,
-  type WarSpinnerOutcome,
-  type WarSpinnerRetryDetail,
-  type WarSpinnerSettled,
-  type WarSpinnerStageChangeDetail,
-  type WarSpinnerType,
-} from './components/spinner/war-spinner.js';
-export {
-  WarSpinnerService,
-  warSpinnerService,
-  type WarSpinnerTarget,
-} from './components/spinner/spinner-service.js';
-export {
-  clearPersisted as clearWarSpinnerPersisted,
-  type WarSpinnerEscalationStep,
-  type WarSpinnerEtaEstimator,
-  type WarSpinnerProgressSample,
-  type WarSpinnerStage,
-  type WarSpinnerTask,
-  type WarSpinnerTaskSummary,
-} from './components/spinner/spinner-control.js';
-export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
-export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
-export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
-export {
   WarCalendar,
   type RegionContent,
   type RegionName,
@@ -100,6 +62,24 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export * from './components.generated.js';
+export {
+  WarBackToTop,
+  type WarBackToTopDirection,
+  type WarBackToTopDynamicHeight,
+  type WarBackToTopFooterBehavior,
+  type WarBackToTopHashHistory,
+  type WarBackToTopHashMode,
+  type WarBackToTopReason,
+  type WarBackToTopRestoreMode,
+  type WarBackToTopScrollBehavior,
+  type WarBackToTopScrollDetail,
+  type WarBackToTopScrollResult,
+  type WarBackToTopScrollStatus,
+  type WarBackToTopTransition,
+  type WarBackToTopViewportMode,
+  type WarBackToTopVisibilityDetail,
+} from './components/back-to-top/war-back-to-top.js';
 export {
   WarBadge,
   contrastRatio,
@@ -112,6 +92,22 @@ export {
   type WarBadgeStatus,
   type WarBadgeVariant,
 } from './components/badge/war-badge.js';
+export {
+  WarFab,
+  parseBadge,
+  type WarFabAction,
+  type WarFabActionDetail,
+  type WarFabClickDetail,
+  type WarFabColor,
+  type WarFabDialDirection,
+  type WarFabDialLayout,
+  type WarFabDialTrigger,
+  type WarFabLabelMode,
+  type WarFabOpenChangeDetail,
+  type WarFabOpenReason,
+  type WarFabSize,
+  type WarFabTooltipPlacement,
+} from './components/fab/war-fab.js';
 export {
   WarChip,
   safeUrl,
@@ -126,29 +122,68 @@ export {
 } from './components/chip/war-chip-group.js';
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
 export {
+  WarAvatar,
+  initialsOf,
+  type WarAvatarClickDetail,
+  type WarAvatarErrorDetail,
+  type WarAvatarErrorReason,
+  type WarAvatarFallbackKind,
+  type WarAvatarPlaceholder,
+  type WarAvatarSelectDetail,
+  type WarAvatarShape,
+  type WarAvatarSize,
+  type WarAvatarState,
+} from './components/avatar/war-avatar.js';
+export {
+  colorFromName,
+  getInitials,
+  parseFocalPoint,
+  type AvatarColor,
+  type WarAvatarCrossOrigin,
+  type WarAvatarReferrerPolicy,
+  type WarAvatarResolver,
+} from './components/avatar/avatar-helpers.js';
+export {
+  WarDivider,
+  parseLength,
+  parseThickness,
+  type WarDividerAlign,
+  type WarDividerItem,
+  type WarDividerCap,
+  type WarDividerGradient,
+  type WarDividerInset,
+  type WarDividerLineStyle,
+  type WarDividerOrientation,
+  type WarDividerPattern,
+  type WarDividerSpacing,
+} from './components/divider/war-divider.js';
+export {
+  inspectDivider,
+  type WarDividerSnapshot,
+} from './components/divider/testing.js';
+export {
   WarEmptyState,
-  warEmptyStateTokens,
-  warEmptyStateReferenceStates,
-  type WarEmptyStateClock,
-  type WarEmptyStateContent,
-  type WarEmptyStateDataMessage,
-  type WarEmptyStateEventName,
-  type WarEmptyStatePerf,
-  type WarEmptyStateProducer,
-  type WarEmptyStateSampling,
   type WarEmptyStateActionDetail,
-  type WarEmptyStateBinding,
-  type WarEmptyStateDataState,
-  type WarEmptyStateEventMap,
-  type WarEmptyStateInteractionDetail,
-  type WarEmptyStateVisibilityDetail,
-  type WarEmptyStatePreset,
-  type WarEmptyStateLink,
-  type WarEmptyStateStep,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
-export type {
-  WarEmptyStateMessage,
-  WarEmptyStateMessages,
-  WarEmptyStateMessageKey,
-} from './components/empty-state/empty-state-messages.js';
+export { WarCollapse, type WarCollapseAlternative, type WarCollapseAnimation, type WarCollapseAnnounceLevel, type WarCollapseItemState, type WarCollapseKey, type WarCollapseMotion, type WarCollapseSize, type WarCollapseSource, type WarCollapseTextAlternative, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
+export {
+  WarButtonGroup,
+  type WarButtonGroupAction,
+  type WarButtonGroupActionContext,
+  type WarButtonGroupActionSettled,
+  type WarButtonGroupChange,
+  type WarButtonGroupChangeSource,
+  type WarButtonGroupLimit,
+  type WarButtonGroupMenu,
+  type WarButtonGroupMenuToggle,
+  type WarButtonGroupOverflowChange,
+  type WarButtonGroupResponsiveChange,
+} from './components/button-group/war-button-group.js';
+export { WarPasswordInput, type WarPasswordVisibilityDetail } from './components/password-input/war-password-input.js';
+export {
+  WarAvatarGroup,
+  type WarAvatarGroupLayout,
+  type WarAvatarGroupSelectionMode,
+  type WarAvatarGroupSpacing,
+} from './components/avatar/war-avatar-group.js';
