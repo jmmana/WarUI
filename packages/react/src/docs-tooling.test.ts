@@ -25,6 +25,7 @@ const elements = [
   'war-collapse',
   'war-fixture',
   'war-divider',
+  'war-password-input',
 ].map(model);
 
 test('the package exposes per-component entry points and a side-effect glob', () => {
@@ -58,6 +59,7 @@ test('wrapper-gen generates the allowlist by default and only the requested tags
     'war-chip',
     'war-collapse',
     'war-fixture',
+    'war-password-input',
   ];
   expect(defaultTags).toEqual(expected);
   expect(selectElements(elements, defaultTags).map((e) => e.tag)).toEqual(

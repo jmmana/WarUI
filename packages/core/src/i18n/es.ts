@@ -77,4 +77,9 @@ export const spanish = {
       other: '# elementos seleccionados',
     },
   },
+  passwordField: 'Contraseña',
+  passwordShow: 'Mostrar contraseña',
+  passwordHide: 'Ocultar contraseña',
+  passwordClear: 'Borrar contraseña',
+  passwordCapsLock: 'Bloq Mayús está activado',
 } satisfies MessageCatalog;
