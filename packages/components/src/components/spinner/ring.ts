@@ -3,6 +3,8 @@ import type { SpinnerContext } from './spinner-shared.js';
 
 const MAX_RADIUS = 44;
 const AT_FULL = 100;
+/** Stroke used when nothing is set; `--war-spinner-stroke-width` replaces it. */
+const DEFAULT_STROKE = 8;
 
 /** Radius that keeps the whole stroke inside the 100 x 100 box, even when it is very thick. */
 export function ringRadius(strokeWidth: number): number {
@@ -14,6 +16,7 @@ export const ringStyles = css`
     inline-size: var(--war-spinner-size);
     block-size: var(--war-spinner-size);
     aspect-ratio: 1;
+    flex: none;
     overflow: visible;
     fill: none;
     stroke-width: 8;
@@ -26,7 +29,10 @@ export const ringStyles = css`
   .ring .track {
     stroke: var(
       --war-spinner-track,
-      var(--war-spinner-variant-track, var(--war-color-border-subtle))
+      var(
+        --war-spinner-track-color,
+        var(--war-spinner-variant-track, var(--war-color-border-subtle))
+      )
     );
   }
   .ring .arc {
@@ -46,7 +52,10 @@ export const ringStyles = css`
     animation-play-state: var(--war-spinner-play-state, running);
   }
   .ring .segment {
-    stroke: var(--war-spinner-track, var(--war-color-border-subtle));
+    stroke: var(
+      --war-spinner-track,
+      var(--war-spinner-track-color, var(--war-color-border-subtle))
+    );
     stroke-linecap: butt;
     transition: stroke var(--war-spinner-transition, var(--war-duration-slow))
       ease-out;
@@ -80,7 +89,11 @@ export const ringStyles = css`
 
 /** Stroke width is in viewBox units, so it scales with the spinner size. */
 function strokeStyle(ctx: SpinnerContext): string {
-  return `stroke-width: ${ctx.strokeWidth}; --war-spinner-cap: ${ctx.strokeCap}`;
+  const width =
+    ctx.strokeWidth === DEFAULT_STROKE
+      ? `var(--war-spinner-stroke-width, ${DEFAULT_STROKE})`
+      : String(ctx.strokeWidth);
+  return `stroke-width: ${width}; --war-spinner-cap: ${ctx.strokeCap}`;
 }
 
 /** Ring: indeterminate arc, determinate progress ring or segmented ring. */
@@ -99,7 +112,7 @@ export function renderRing(ctx: SpinnerContext) {
     .join(' ');
   const radius = ringRadius(ctx.strokeWidth);
   return html`<svg
-    part="ring"
+    part="ring indicator"
     class=${determinate ? 'ring' : 'ring turning'}
     style=${strokeStyle(ctx)}
     viewBox="0 0 100 100"
@@ -117,6 +130,7 @@ export function renderRing(ctx: SpinnerContext) {
         ></circle>`
       : nothing}
     <circle
+      part="progress-arc"
       class=${arcClass}
       cx="50"
       cy="50"
@@ -132,7 +146,7 @@ function renderSegments(ctx: SpinnerContext) {
   const arc = Math.max(step - ctx.segmentGap, 0.5);
   const radius = ringRadius(ctx.strokeWidth);
   return html`<svg
-    part="ring"
+    part="ring indicator"
     class="ring"
     style=${strokeStyle(ctx)}
     viewBox="0 0 100 100"
