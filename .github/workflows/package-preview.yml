@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   javascript-and-blazor:
-    if: github.event_name != 'release' || (github.event.release.prerelease && startsWith(github.ref_name, 'ui-v'))
+    if: github.event_name != 'release' || startsWith(github.ref_name, 'ui-v')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -36,14 +36,21 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: pnpm install --frozen-lockfile
-      - name: Apply prerelease version
+      - name: Apply release version
         if: github.event_name == 'release'
+        env:
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           node --input-type=module <<'JS'
           import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
           const version = process.env.GITHUB_REF_NAME.slice('ui-v'.length);
-          if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-alpha\.(0|[1-9][0-9]*)$/.test(version)) {
-            throw new Error('Expected ui-vMAJOR.MINOR.PATCH-alpha.NUMBER');
+          const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+          const match = versionPattern.exec(version);
+          if (!match || match[4]?.split('.').some(part => /^0\d+$/.test(part))) {
+            throw new Error('Expected a SemVer release tag such as ui-v1.2.3 or ui-v1.2.3-rc.1');
+          }
+          if (Boolean(match[4]) !== (process.env.IS_PRERELEASE === 'true')) {
+            throw new Error('The GitHub prerelease flag must match the release tag version');
           }
           for (const name of readdirSync('packages')) {
             const path = `packages/${name}/package.json`;
@@ -93,15 +100,17 @@ jobs:
         with:
           name: warui-npm-preview
           path: dist/
-      - name: Publish npm prerelease in dependency order
+      - name: Publish npm packages in dependency order
         run: |
           version="${GITHUB_REF_NAME#ui-v}"
+          tag=latest
+          if [[ "$version" == *-* ]]; then tag=next; fi
           for package in warui-core warui-themes warui warui-react warui-angular warui-vue; do
-            npm publish "./dist/warlockcode-${package}-${version}.tgz" --access public --tag next
+            npm publish "./dist/warlockcode-${package}-${version}.tgz" --access public --tag "$tag"
           done
 
   publish-nuget:
-    if: github.event_name == 'release' && github.repository == 'jmmana/WarUI'
+    if: github.event_name == 'release' && github.event.release.prerelease && github.repository == 'jmmana/WarUI'
     needs: javascript-and-blazor
     runs-on: ubuntu-latest
     timeout-minutes: 15
