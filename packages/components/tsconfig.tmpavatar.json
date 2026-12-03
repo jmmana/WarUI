@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/components/avatar/**/*.ts",
+    "src/components/chip/war-chip.ts",
+    "src/base/**/*.ts"
+  ]
+}

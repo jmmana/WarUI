@@ -90,10 +90,10 @@ test('F03 shows a trailing slot and a capped count', async () => {
   chip.count = 1500;
   await chip.updateComplete;
   expect(part(chip, 'count')?.textContent).toBe('99+');
-  expect(part(chip, 'count')?.getAttribute('title')).toBe('1500');
+  expect(part(chip, 'count')?.getAttribute('title')).toBe('1,500 items');
   chip.countMax = 9999;
   await chip.updateComplete;
-  expect(part(chip, 'count')?.textContent).toBe('1500');
+  expect(part(chip, 'count')?.textContent).toBe('1,500');
 });
 
 test('F03 ignores invalid counts and can be hidden', async () => {
