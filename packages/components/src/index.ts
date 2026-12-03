@@ -210,7 +210,6 @@ export {
   type WarAvatarGroupSelectionMode,
   type WarAvatarGroupSpacing,
 } from './components/avatar/war-avatar-group.js';
-} from './components/avatar/war-avatar-group.js';
 export {
   WarSwitch,
   type WarSwitchCause,
