@@ -1,0 +1,42 @@
+name: Stage WarUI npm alpha
+
+on:
+  push:
+    branches: [chatgpt/175-npm-stage-alpha]
+    paths: [.github/workflows/stage-npm-alpha.yml]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  stage:
+    if: github.repository == 'jmmana/WarUI' && github.ref == 'refs/heads/chatgpt/175-npm-stage-alpha'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: warui-npm-preview
+          run-id: 46988688574
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Verify all six prerelease tarballs
+        run: |
+          for package in warui-core warui-themes warui warui-react warui-angular warui-vue; do
+            tar -xOf "./dist/warlockcode-${package}-0.1.0-alpha.1.tgz" package/package.json |
+              jq -e --arg name "@warlockcode/$package" '.name == $name and .version == "0.1.0-alpha.1"' >/dev/null
+          done
+      - name: Stage the alpha for maintainer approval
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo 'NPM_STAGE_TOKEN is missing'; exit 1; }
+          for package in warui-core warui-themes warui warui-react warui-angular warui-vue; do
+            npm stage publish "./dist/warlockcode-${package}-0.1.0-alpha.1.tgz" --access public --tag next
+          done
