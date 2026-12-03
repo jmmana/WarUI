@@ -8,6 +8,10 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   DateTimeModel,
+  SegmentEditor,
+  type SegmentKind,
+  type SegmentWrap,
+  type TwoDigitYearOptions,
   addUnits,
   dayPeriods,
   analyzeFormat,
@@ -241,6 +245,57 @@ export class WarDateTimePicker extends WarElement {
     allowTyping: { type: Boolean, attribute: 'allow-typing' },
     ariaLabels: { attribute: false },
     fiscalYearLabel: { attribute: 'fiscal-year-label' },
+    inputMode: { attribute: 'input-mode' },
+    formatHint: { attribute: 'format-hint' },
+    showFormatHint: { type: Boolean, attribute: 'show-format-hint' },
+    hintPosition: { attribute: 'hint-position' },
+    clearButtonVisibility: { attribute: 'clear-button-visibility' },
+    clearButtonLabel: { attribute: 'clear-button-label' },
+    autoAdvance: { type: Boolean, attribute: 'auto-advance' },
+    tabNavigatesSegments: {
+      type: Boolean,
+      attribute: 'tab-navigates-segments',
+    },
+    separatorAdvances: { type: Boolean, attribute: 'separator-advances' },
+    segmentWrap: { attribute: 'segment-wrap' },
+    pageStep: { attribute: false },
+    snapTypedToStep: { attribute: 'snap-typed-to-step' },
+    clearAllShortcut: { attribute: 'clear-all-shortcut' },
+    allowPartialOnBlur: { type: Boolean, attribute: 'allow-partial-on-blur' },
+    parseFormats: { attribute: false },
+    parse: { attribute: false },
+    twoDigitYear: { attribute: 'two-digit-year' },
+    twoDigitYearPivot: { type: Number, attribute: 'two-digit-year-pivot' },
+    yearWindow: { attribute: false },
+    pasteMode: { attribute: 'paste-mode' },
+    inputEditable: { type: Boolean, attribute: 'input-editable' },
+    openOnInputClick: { type: Boolean, attribute: 'open-on-input-click' },
+    openOnKey: { type: Boolean, attribute: 'open-on-key' },
+    commitTriggers: {
+      attribute: 'commit-triggers',
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null
+            ? undefined
+            : value
+                .split(',')
+                .map((s) => s.trim())
+                .filter((s) => s !== ''),
+        toAttribute: (value: unknown) =>
+          Array.isArray(value) ? value.join(',') : null,
+      },
+    },
+    invalidOnBlur: { attribute: 'invalid-on-blur' },
+    errorMessage: { attribute: 'error-message' },
+    escapeReverts: { type: Boolean, attribute: 'escape-reverts' },
+    inputModeHint: { attribute: 'input-mode-hint' },
+    autocomplete: {},
+    announce: { type: Boolean },
+    announcementMessages: { attribute: false },
+    liveRegionPoliteness: { attribute: 'live-region-politeness' },
+    announceVerbosity: { attribute: 'announce-verbosity' },
+    live: { state: true },
+    segTick: { state: true },
     tick: { state: true },
     editing: { state: true },
     view: { state: true },
@@ -292,6 +347,45 @@ export class WarDateTimePicker extends WarElement {
         color: inherit;
         font: inherit;
         cursor: pointer;
+      }
+      [part~='segments'] {
+        display: inline-flex;
+        flex: 1;
+        align-items: center;
+      }
+      [part='segment'] {
+        padding: 0 1px;
+        border-radius: var(--war-radius-md);
+        outline: none;
+        font-variant-numeric: tabular-nums;
+      }
+      [part='segment'][data-empty] {
+        color: var(--war-color-on-disabled);
+      }
+      [part='segment']:focus {
+        background: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+      }
+      [part='hint'] {
+        font-size: var(--war-font-size-sm);
+      }
+      [part='error'] {
+        color: var(--war-color-danger);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='live'] {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      [part='clear'][data-visibility='hoverOrFocus'] {
+        opacity: 0;
+      }
+      [part='base']:hover [part='clear'],
+      [part='base']:focus-within [part='clear'] {
+        opacity: 1;
       }
       [part='popup'] {
         position: fixed;
@@ -506,6 +600,50 @@ export class WarDateTimePicker extends WarElement {
   declare showModeSwitcher: boolean | undefined;
   declare coerceOnModeChange: 'truncate' | 'clear' | 'keep';
   declare allowTyping: boolean;
+  declare inputMode: 'freeText' | 'segments';
+  declare formatHint: string | undefined;
+  declare showFormatHint: boolean;
+  declare hintPosition: 'below' | 'inline-suffix';
+  declare clearButtonVisibility: 'always' | 'hasValue' | 'hoverOrFocus';
+  declare clearButtonLabel: string | undefined;
+  declare autoAdvance: boolean;
+  declare tabNavigatesSegments: boolean;
+  declare separatorAdvances: boolean;
+  declare segmentWrap: SegmentWrap;
+  declare pageStep: Partial<Record<SegmentKind, number>> | undefined;
+  declare snapTypedToStep: 'nearest' | 'floor' | 'none';
+  declare clearAllShortcut: 'ctrl-backspace' | 'none';
+  declare allowPartialOnBlur: boolean;
+  declare parseFormats: string[] | undefined;
+  declare parse:
+    | ((
+        text: string,
+        context: { mode: PickerMode; format: string; locale?: string },
+      ) => Date | number | null | undefined)
+    | undefined;
+  declare twoDigitYear: 'pivot' | 'window' | 'reject';
+  declare twoDigitYearPivot: number;
+  declare yearWindow: { past?: number; future?: number } | undefined;
+  declare pasteMode: 'parse' | 'insert' | 'disabled';
+  declare inputEditable: boolean;
+  declare openOnInputClick: boolean;
+  declare openOnKey: boolean;
+  declare commitTriggers: ('blur' | 'enter' | 'complete')[] | undefined;
+  declare invalidOnBlur: 'revert' | 'keep' | 'clear';
+  declare errorMessage: string | undefined;
+  declare escapeReverts: boolean;
+  declare inputModeHint: 'numeric' | 'text' | 'none' | undefined;
+  declare autocomplete: string;
+  declare announce: boolean;
+  declare announcementMessages:
+    | Partial<
+        Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
+      >
+    | undefined;
+  declare liveRegionPoliteness: 'polite' | 'assertive';
+  declare announceVerbosity: 'minimal' | 'full';
+  declare private live: string;
+  declare private segTick: number;
   declare fiscalYearLabel: 'start-year' | 'end-year';
   declare ariaLabels:
     | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
@@ -568,6 +706,31 @@ export class WarDateTimePicker extends WarElement {
     this.coerceOnModeChange = 'truncate';
     this.allowTyping = true;
     this.fiscalYearLabel = 'start-year';
+    this.inputMode = 'freeText';
+    this.showFormatHint = false;
+    this.hintPosition = 'below';
+    this.clearButtonVisibility = 'hasValue';
+    this.autoAdvance = true;
+    this.tabNavigatesSegments = false;
+    this.separatorAdvances = true;
+    this.segmentWrap = 'wrap';
+    this.snapTypedToStep = 'floor';
+    this.clearAllShortcut = 'ctrl-backspace';
+    this.allowPartialOnBlur = false;
+    this.twoDigitYear = 'pivot';
+    this.twoDigitYearPivot = 70;
+    this.pasteMode = 'parse';
+    this.inputEditable = true;
+    this.openOnInputClick = false;
+    this.openOnKey = true;
+    this.invalidOnBlur = 'keep';
+    this.escapeReverts = true;
+    this.autocomplete = 'off';
+    this.announce = false;
+    this.liveRegionPoliteness = 'polite';
+    this.announceVerbosity = 'full';
+    this.live = '';
+    this.segTick = 0;
     this.view = 'day';
     this.cursor = 0;
     this.draft = undefined;
@@ -592,7 +755,9 @@ export class WarDateTimePicker extends WarElement {
   }
 
   getInputText(): string {
-    return this.api('getInputText').inputText;
+    const model = this.api('getInputText');
+    if (this.segmented) return this.ensureEditor()?.text() ?? model.inputText;
+    return model.inputText;
   }
 
   setValue(
@@ -659,6 +824,12 @@ export class WarDateTimePicker extends WarElement {
   }
 
   override focus(options?: FocusOptions): void {
+    if (this.segmented) {
+      this.renderRoot
+        .querySelector<HTMLElement>('[part~=segment][tabindex="0"]')
+        ?.focus(options);
+      return;
+    }
     this.input?.focus(options);
   }
 
@@ -717,12 +888,16 @@ export class WarDateTimePicker extends WarElement {
       epochUnit: this.epochUnit,
       overlap: this.overlap,
       precision,
-      precisionMode: this.precisionMode,
-      minuteStep: this.minuteStep,
+      precisionMode:
+        this.snapTypedToStep === 'nearest' && this.precisionMode === undefined
+          ? 'round'
+          : this.precisionMode,
+      minuteStep: this.snapTypedToStep === 'none' ? undefined : this.minuteStep,
       min: this.min,
       max: this.max,
-      outOfRange: this.outOfRange,
-      commitOn: this.commitOn,
+      outOfRange:
+        this.outOfRange === ('invalid' as never) ? 'reject' : this.outOfRange,
+      commitOn: this.commitTriggers ? 'explicit' : this.commitOn,
       adapter: this.adapter,
       parseValue: this.parseValue,
       serializeValue: this.serializeValue,
@@ -976,6 +1151,12 @@ export class WarDateTimePicker extends WarElement {
   protected override updated(): void {
     this.syncForm();
     this.syncOverlays();
+    if (this.pendingSegmentFocus) {
+      this.pendingSegmentFocus = false;
+      this.renderRoot
+        .querySelector<HTMLElement>('[part~=segment][data-active]')
+        ?.focus();
+    }
     if (this.pendingFocus) {
       this.pendingFocus = false;
       this.renderRoot
@@ -1063,6 +1244,20 @@ export class WarDateTimePicker extends WarElement {
       fiscalYearStartMonth: this.fiscalYearStartMonth,
       weekStartsOn: system.weekStartsOn,
       minimalDaysInFirstWeek: system.minimalDaysInFirstWeek,
+      twoDigitYear: this.twoDigitYearOptions,
+    };
+  }
+
+  private get twoDigitYearOptions(): TwoDigitYearOptions {
+    return {
+      strategy: this.twoDigitYear,
+      pivot: this.twoDigitYearPivot,
+      ...(this.yearWindow?.past === undefined
+        ? {}
+        : { past: this.yearWindow.past }),
+      ...(this.yearWindow?.future === undefined
+        ? {}
+        : { future: this.yearWindow.future }),
     };
   }
 
@@ -1220,17 +1415,52 @@ export class WarDateTimePicker extends WarElement {
       );
   }
 
+  /** The pattern that matched the last typed or pasted text (`hook`, `iso`, or a pattern). */
+  parsedWith: string | undefined;
+
   private parseText(
     text: string,
   ): { wall: number } | { reason: InvalidReason } | 'empty' {
     const trimmed = text.trim();
     if (trimmed === '') return 'empty';
-    let parts: ParsedParts | undefined = parseTokens(
-      trimmed,
+    this.parsedWith = undefined;
+    if (this.parse) {
+      const out = this.parse(trimmed, {
+        mode: this.mode,
+        format: this.effectiveFormat,
+        ...(this.locale === undefined ? {} : { locale: this.locale }),
+      });
+      if (out !== undefined && out !== null) {
+        const ms = out instanceof Date ? out.getTime() : out;
+        if (Number.isFinite(ms)) {
+          this.parsedWith = 'hook';
+          const wall = this.model ? this.model.toWall(ms) : ms;
+          return {
+            wall: representative(
+              this.mode,
+              wall,
+              this.periodValue,
+              this.periodOptions,
+            ),
+          };
+        }
+      }
+    }
+    let parts: ParsedParts | undefined;
+    for (const pattern of [
       this.effectiveFormat,
-      this.formatOptions,
-    );
-    if (parts === undefined && !this.strictFormat) parts = isoParts(trimmed);
+      ...(this.parseFormats ?? []),
+    ]) {
+      parts = parseTokens(trimmed, pattern, this.formatOptions);
+      if (parts !== undefined) {
+        this.parsedWith = pattern;
+        break;
+      }
+    }
+    if (parts === undefined && !this.strictFormat) {
+      parts = isoParts(trimmed);
+      if (parts !== undefined) this.parsedWith = 'iso';
+    }
     if (parts === undefined) return { reason: 'unparseable' };
     const wall = this.wallFromParts(parts);
     if (wall === 'bad') return { reason: 'unparseable' };
@@ -1353,64 +1583,468 @@ export class WarDateTimePicker extends WarElement {
     return model.input(ms, text === undefined ? { source } : { source, text });
   }
 
+  private triggers(): readonly string[] | undefined {
+    return this.commitTriggers;
+  }
+
+  /** Applies typed or pasted text. Returns true when it became (or cleared) the value. */
   private applyText(
     text: string,
     source: DateTimeChangeSource,
     final: boolean,
-  ): void {
+  ): boolean {
     const model = this.api('input');
     const parsed = this.parseText(text);
     if (parsed === 'empty') {
       if (final || model.ms !== null) model.input(null, { source, text });
-    } else if ('reason' in parsed) {
-      if (final) model.inputInvalid(text, parsed.reason);
-    } else this.applyWall(parsed.wall, source, text);
+      return true;
+    }
+    if ('reason' in parsed) {
+      if (final) {
+        model.inputInvalid(text, parsed.reason);
+        this.emit('parse-error', { text, reason: parsed.reason });
+        this.say('error', { text });
+      }
+      return false;
+    }
+    this.applyWall(parsed.wall, source, text);
+    if (this.parsedWith !== undefined)
+      this.emit('parsed', { text, format: this.parsedWith });
+    return true;
+  }
+
+  /** Inserts text the way a paste does; false when it was rejected. */
+  pasteText(text: string): boolean {
+    if (this.locked || !this.model || this.pasteMode === 'disabled') {
+      this.emit('paste-rejected', { text, reason: 'disabled' });
+      return false;
+    }
+    const parsed = this.parseText(text);
+    if (parsed === 'empty' || 'reason' in parsed) {
+      this.emit('paste-rejected', {
+        text,
+        reason: parsed === 'empty' ? 'empty' : parsed.reason,
+      });
+      this.say('error', { text });
+      return false;
+    }
+    this.applyWall(parsed.wall, 'typing', text);
+    this.model.commit();
+    this.emit('paste', { text, format: this.parsedWith });
+    this.editing = undefined;
+    this.syncEditor();
+    this.refresh();
+    return true;
+  }
+
+  private readonly onPaste = (event: ClipboardEvent): void => {
+    if (this.pasteMode === 'insert' && this.inputMode !== 'segments') return;
+    event.preventDefault();
+    const text = event.clipboardData?.getData('text') ?? '';
+    if (this.pasteMode === 'insert') {
+      for (const c of text) this.typeSegmentChar(c);
+      return;
+    }
+    this.pasteText(text);
+  };
+
+  // ---- announcements ----------------------------------------------------------------------
+
+  private say(
+    kind: 'segment' | 'commit' | 'error' | 'cleared' | 'reverted',
+    context: Record<string, string> = {},
+  ): void {
+    if (!this.announce) return;
+    const defaults: Record<string, string> = {
+      segment: this.announceVerbosity === 'full' ? '{name} {value}' : '{value}',
+      commit:
+        this.announceVerbosity === 'full' ? 'Value set to {text}' : '{text}',
+      error: 'Invalid date: {text}',
+      cleared: 'Value cleared',
+      reverted: 'Edits reverted',
+    };
+    const template = this.announcementMessages?.[kind] ?? defaults[kind] ?? '';
+    const message = template.replace(
+      /\{(\w+)\}/g,
+      (_, key: string) => context[key] ?? '',
+    );
+    this.live = message;
+    this.emit('announce', { kind, message });
+  }
+
+  // ---- segments -----------------------------------------------------------------------------
+
+  private editor: SegmentEditor | undefined;
+  private editorPattern = '';
+  private segDirty = false;
+
+  private get segmented(): boolean {
+    return this.inputMode === 'segments' && !this.native;
+  }
+
+  private ensureEditor(): SegmentEditor | undefined {
+    if (!this.segmented) return undefined;
+    const options = {
+      ...(this.locale === undefined ? {} : { locale: this.locale }),
+      autoAdvance: this.autoAdvance,
+      segmentWrap: this.segmentWrap,
+      minuteStep: this.minuteStep ?? 1,
+      secondStep: this.secondStep,
+      ...(this.pageStep === undefined ? {} : { pageStep: this.pageStep }),
+      expandYear: (yy: number) =>
+        parseTokens(String(yy).padStart(2, '0'), 'yy', {
+          twoDigitYear: this.twoDigitYearOptions,
+        })?.year,
+      bounds: this.wallBounds(),
+      reference: () => this.selectedWall() ?? this.nowWall(),
+    };
+    if (!this.editor || this.editorPattern !== this.effectiveFormat) {
+      this.editorPattern = this.effectiveFormat;
+      this.editor = new SegmentEditor(this.effectiveFormat, options);
+      this.segDirty = false;
+      this.syncEditor();
+    } else this.editor.configure(options);
+    return this.editor;
+  }
+
+  private wallBounds(): { min?: number; max?: number } {
+    const limits = this.model?.limits ?? {};
+    return {
+      ...(limits.min === undefined || !this.model
+        ? {}
+        : { min: this.model.toWall(limits.min) }),
+      ...(limits.max === undefined || !this.model
+        ? {}
+        : { max: this.model.toWall(limits.max) }),
+    };
+  }
+
+  /** Reloads the segments from the committed value (drops a partial entry). */
+  private syncEditor(): void {
+    if (!this.editor) return;
+    const active = this.editor.active;
+    this.editor.load(this.selectedWall() ?? null);
+    this.editor.active = active;
+    this.segDirty = false;
+  }
+
+  /** The current partial entry, e.g. `{ month: 3, day: 14, year: null }`. */
+  get partialState(): Record<string, number | null> {
+    return this.ensureEditor()?.partial() ?? {};
+  }
+
+  get isComplete(): boolean {
+    return this.ensureEditor()?.complete ?? this.model?.ms !== null;
+  }
+
+  /** The kind of the focused segment, e.g. `month`. */
+  get activeSegment(): string | undefined {
+    const e = this.editor;
+    return e?.activeSegment?.kind;
+  }
+
+  /** Focuses a segment by kind. */
+  focusSegment(kind: SegmentKind): boolean {
+    const e = this.ensureEditor();
+    if (!e || !e.focusKind(kind)) return false;
+    this.segTick++;
+    this.pendingSegmentFocus = true;
+    return true;
+  }
+
+  private pendingSegmentFocus = false;
+
+  private segmentName(kind: SegmentKind | undefined): string {
+    const names: Record<string, string> = {
+      year: 'Year',
+      month: 'Month',
+      monthName: 'Month',
+      day: 'Day',
+      hour: 'Hour',
+      minute: 'Minute',
+      second: 'Second',
+      millisecond: 'Millisecond',
+      period: 'AM/PM',
+      quarter: 'Quarter',
+      week: 'Week',
+      weekYear: 'Week year',
+    };
+    return kind ? (names[kind] ?? kind) : '';
+  }
+
+  /** After a segment edit: apply a complete entry, report a partial one. */
+  private afterSegmentEdit(source: DateTimeChangeSource): void {
+    const e = this.editor;
+    const model = this.model;
+    if (!e || !model) return;
+    this.segDirty = true;
+    const text = e.text();
+    this.emit('input-change', { text });
+    this.emit('partial-change', { partial: e.partial(), complete: e.complete });
+    if (e.empty && model.ms !== null) {
+      model.input(null, { source, text: '' });
+    } else if (e.complete) {
+      const wall = this.wallFromParts(e.parts());
+      if (wall !== 'bad' && wall !== undefined) {
+        this.applyWall(wall, source, text);
+        const t = this.triggers();
+        if (t === undefined || t.includes('complete')) model.commit();
+      } else model.inputInvalid(text, 'impossible-date');
+    }
+    this.refresh();
+    this.segTick++;
+  }
+
+  private typeSegmentChar(char: string): void {
+    const e = this.ensureEditor();
+    if (!e || this.locked || !this.inputEditable || !this.allowTyping) return;
+    const before = e.active;
+    const out = e.type(char);
+    if (out.advanced || e.active !== before) this.pendingSegmentFocus = true;
+    if (out.changed) {
+      const kind = e.segments[before]?.kind;
+      this.emit('segment-change', { segment: kind, partial: e.partial() });
+      this.say('segment', {
+        name: this.segmentName(kind),
+        value: e.segmentText(before),
+      });
+      this.afterSegmentEdit('typing');
+    } else this.segTick++;
+  }
+
+  private readonly onSegmentKey = (event: KeyboardEvent): void => {
+    const e = this.ensureEditor();
+    if (!e || this.disabled) return;
+    const index = Number((event.currentTarget as HTMLElement).dataset['index']);
+    if (!Number.isNaN(index) && e.active !== index) e.focus(index);
+    const key = event.key;
+    const stop = (): void => event.preventDefault();
+    if (event.altKey && key === 'ArrowDown' && this.openOnKey) {
+      stop();
+      this.show();
+      return;
+    }
+    if (key === 'Tab') {
+      if (this.tabNavigatesSegments && e.move(event.shiftKey ? -1 : 1)) {
+        stop();
+        this.pendingSegmentFocus = true;
+        this.segTick++;
+      }
+      return;
+    }
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const forward = (key === 'ArrowRight') !== this.rtlSign() < 0;
+      stop();
+      if (e.move(forward ? 1 : -1)) this.pendingSegmentFocus = true;
+      this.segTick++;
+      return;
+    }
+    if (
+      key === 'ArrowUp' ||
+      key === 'ArrowDown' ||
+      key === 'PageUp' ||
+      key === 'PageDown'
+    ) {
+      stop();
+      if (this.locked) return;
+      const page = key.startsWith('Page');
+      const up = key === 'ArrowUp' || key === 'PageUp';
+      const kind = e.segments[e.active]?.kind;
+      if (e.step(up ? 1 : -1, page)) {
+        this.emit('segment-change', { segment: kind, partial: e.partial() });
+        this.say('segment', {
+          name: this.segmentName(kind),
+          value: e.segmentText(e.active),
+        });
+        this.afterSegmentEdit('selection');
+      } else this.segTick++;
+      return;
+    }
+    if (key === 'Backspace' || key === 'Delete') {
+      stop();
+      if (this.locked) return;
+      if (
+        key === 'Backspace' &&
+        event.ctrlKey &&
+        this.clearAllShortcut === 'ctrl-backspace'
+      ) {
+        e.clearAll();
+        this.pendingSegmentFocus = true;
+        this.afterSegmentEdit('typing');
+        return;
+      }
+      const kind = e.segments[e.active]?.kind;
+      const result = e.backspace();
+      if (result === 'cleared') {
+        this.emit('segment-change', { segment: kind, partial: e.partial() });
+        this.afterSegmentEdit('typing');
+      } else if (result === 'moved') {
+        this.pendingSegmentFocus = true;
+        this.segTick++;
+      }
+      return;
+    }
+    if (key === 'Enter') {
+      stop();
+      this.commitSegments();
+      return;
+    }
+    if (key === 'Escape') {
+      if (this.escapeReverts && this.segDirty) {
+        stop();
+        this.revertEdits();
+      }
+      return;
+    }
+    if (key.length === 1 && !event.ctrlKey && !event.metaKey) {
+      stop();
+      if (/\d|\p{L}/u.test(key) || !this.separatorAdvances)
+        this.typeSegmentChar(key);
+      else if (this.separatorAdvances) this.typeSegmentChar(key);
+    }
+  };
+
+  private commitSegments(): void {
+    const model = this.model;
+    const e = this.editor;
+    if (!model || !e) return;
+    const t = this.triggers();
+    if (t === undefined || t.includes('enter')) {
+      if (model.commit())
+        this.say('commit', { text: this.formatMs(model.displayMs) });
+    }
+    this.refresh();
+  }
+
+  private readonly onSegmentBlur = (event: FocusEvent): void => {
+    const group = event.currentTarget as HTMLElement | null;
+    const next = event.relatedTarget as Node | null;
+    if (group && next && group.contains(next)) return;
+    this.handleBlur();
+  };
+
+  private revertEdits(): void {
+    const model = this.model;
+    if (!model) return;
+    model.revert();
+    this.editing = undefined;
+    this.syncEditor();
+    this.emit('reverted', { value: model.getValue() });
+    this.say('reverted');
+    this.refresh();
+  }
+
+  private handleBlur(): void {
+    const model = this.model;
+    if (this.locked || !model) return;
+    const t = this.triggers();
+    const text = this.segmented ? this.editor?.text() : this.editing;
+    if (
+      this.segmented &&
+      this.editor &&
+      this.segDirty &&
+      !this.editor.complete
+    ) {
+      if (this.editor.empty) {
+        model.input(null, { source: 'typing', text: '' });
+      } else if (this.allowPartialOnBlur) {
+        this.refresh();
+        return;
+      } else this.invalidBlur(text ?? '');
+    } else if (!this.segmented && text !== undefined) {
+      const ok = this.applyText(text, 'typing', true);
+      if (!ok) this.invalidBlur(text);
+    }
+    if (t === undefined || t.includes('blur')) {
+      if (model.commit())
+        this.say('commit', { text: this.formatMs(model.displayMs) });
+    }
+    this.editing = undefined;
+    if (model.invalid === undefined || this.invalidOnBlur !== 'keep')
+      this.syncEditor();
+    this.refresh();
+  }
+
+  private invalidBlur(text: string): void {
+    const model = this.model;
+    if (!model) return;
+    if (this.invalidOnBlur === 'revert') {
+      model.revert();
+      this.editing = undefined;
+      this.emit('reverted', { value: model.getValue() });
+    } else if (this.invalidOnBlur === 'clear') {
+      model.clear();
+      this.editing = undefined;
+      this.say('cleared');
+    } else if (this.segmented) {
+      model.inputInvalid(text, 'unparseable');
+      this.emit('parse-error', { text, reason: 'unparseable' });
+      this.say('error', { text });
+    }
   }
 
   private readonly onInput = (event: Event): void => {
-    if (this.locked || !this.model) return;
+    if (this.locked || !this.model || !this.inputEditable || !this.allowTyping)
+      return;
     const text = (event.target as HTMLInputElement).value;
     this.editing = text;
-    this.applyText(text, 'typing', false);
+    this.emit('input-change', { text });
+    const ok = this.applyText(text, 'typing', false);
+    const t = this.triggers();
+    if (ok && t?.includes('complete') && this.parseText(text) !== 'empty')
+      this.model.commit();
     this.refresh();
   };
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
     const model = this.model;
-    if (this.locked || !model) return;
-    if (event.key === 'Enter') {
-      const text = this.editing;
-      if (text !== undefined) this.applyText(text, 'typing', true);
-      model.commit();
-      this.editing = undefined;
-      this.refresh();
-    } else if (event.key === 'Escape') {
-      model.revert();
-      this.editing = undefined;
-      this.refresh();
-    } else if (
-      event.key === 'ArrowDown' &&
-      event.altKey &&
-      this.display === 'popup'
-    ) {
+    if (this.disabled || !model) return;
+    const editable = !this.locked && this.inputEditable && this.allowTyping;
+    const opens =
+      !this.readonly &&
+      this.display === 'popup' &&
+      this.openOnKey &&
+      (event.key === 'ArrowDown' && event.altKey
+        ? true
+        : !editable && (event.key === 'Enter' || event.key === ' '));
+    if (opens) {
       event.preventDefault();
       this.show();
+      return;
+    }
+    if (this.locked || !editable) return;
+    if (event.key === 'Enter') {
+      const text = this.editing;
+      if (text !== undefined && !this.applyText(text, 'typing', true))
+        this.invalidBlur(text);
+      const t = this.triggers();
+      if (t === undefined || t.includes('enter')) {
+        if (model.commit())
+          this.say('commit', { text: this.formatMs(model.displayMs) });
+      }
+      this.editing = undefined;
+      this.refresh();
+    } else if (event.key === 'Escape' && this.escapeReverts) {
+      this.revertEdits();
     }
   };
 
   private readonly onBlur = (): void => {
-    const model = this.model;
-    if (this.locked || !model) return;
-    const text = this.editing;
-    if (text !== undefined) this.applyText(text, 'typing', true);
-    model.commit();
-    this.editing = undefined;
-    this.refresh();
+    this.handleBlur();
+  };
+
+  private readonly onInputClick = (): void => {
+    if (this.openOnInputClick && !this.readonly && !this.disabled) this.show();
   };
 
   private readonly onClear = (): void => {
     this.clear();
-    this.input?.focus();
+    this.emit('cleared', {});
+    this.say('cleared');
+    if (this.segmented) {
+      this.syncEditor();
+      this.pendingSegmentFocus = true;
+    } else this.input?.focus();
   };
 
   private readonly onNativeChange = (event: Event): void => {
@@ -2092,6 +2726,77 @@ export class WarDateTimePicker extends WarElement {
     return formatTokens(this.model.toWall(ms), pattern);
   }
 
+  private autoPlaceholder(): string {
+    return this.effectiveFormat
+      .replace(/'([^']*)'/g, '$1')
+      .replace(/\{q\}/g, 'q');
+  }
+
+  private hintText(): string {
+    return this.formatHint ?? `Format: ${this.autoPlaceholder().toUpperCase()}`;
+  }
+
+  private renderSegments(invalid: boolean, describedBy: string | undefined) {
+    const e = this.ensureEditor();
+    if (!e) return nothing;
+    const editable = !this.locked && this.inputEditable && this.allowTyping;
+    const activeIndex = e.editable().includes(e.active)
+      ? e.active
+      : (e.editable()[0] ?? 0);
+    return html`<div
+      part="input segments"
+      role="group"
+      aria-label=${ifDefined(this.label || undefined)}
+      aria-describedby=${ifDefined(describedBy)}
+      aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+      data-segment-count=${e.editable().length}
+      @paste=${this.onPaste}
+      @focusout=${this.onSegmentBlur}
+      @click=${this.onInputClick}
+    >
+      ${e.segments.map((s, i) => {
+        if (s.literal)
+          return html`<span part="separator" aria-hidden="true"
+            >${s.token}</span
+          >`;
+        const value = s.kind ? e.values[s.kind] : undefined;
+        const text = e.segmentText(i);
+        const active = i === activeIndex;
+        const tabbable = this.tabNavigatesSegments || active;
+        const month = s.kind === 'month' || s.kind === 'monthName';
+        const aria =
+          s.kind === 'period' ? (value === undefined ? 'Empty' : text) : text;
+        return html`<span
+          part="segment"
+          role="spinbutton"
+          data-index=${i}
+          data-kind=${ifDefined(s.kind)}
+          ?data-active=${active}
+          ?data-empty=${value === undefined}
+          tabindex=${tabbable && !this.disabled ? '0' : '-1'}
+          aria-label=${this.segmentName(s.kind)}
+          aria-valuemin=${s.min}
+          aria-valuemax=${s.max}
+          aria-valuenow=${ifDefined(value)}
+          aria-valuetext=${aria}
+          aria-readonly=${ifDefined(editable ? undefined : 'true')}
+          aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
+          @keydown=${this.onSegmentKey}
+          @focus=${() => {
+            if (e.active !== i) {
+              e.focus(i);
+              this.segTick++;
+            }
+          }}
+          @mousedown=${() => {
+            e.focus(i);
+          }}
+          >${month && s.kind === 'month' ? text : text}</span
+        >`;
+      })}
+    </div>`;
+  }
+
   override render() {
     const model = this.model;
     const invalid = model?.validity.badInput === true;
@@ -2102,66 +2807,106 @@ export class WarDateTimePicker extends WarElement {
       this.editing ??
       model?.invalid?.text ??
       this.formatMs(model?.displayMs ?? null);
-    const field = this.native
-      ? html`<input
-          part="input"
-          type=${this.nativeType()}
-          aria-label=${ifDefined(this.label || undefined)}
-          aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
-          .value=${this.nativeValue(model?.displayMs ?? null)}
-          ?disabled=${this.disabled}
-          ?readonly=${this.readonly}
-          @change=${this.onNativeChange}
-        />`
-      : html`<input
-          part="input"
-          type="text"
-          autocomplete="off"
-          aria-label=${ifDefined(this.label || undefined)}
-          aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
-          aria-required=${ifDefined(this.required ? 'true' : undefined)}
-          aria-haspopup=${ifDefined(popup ? 'dialog' : undefined)}
-          placeholder=${this.placeholder}
-          .value=${text}
-          ?disabled=${this.disabled}
-          ?readonly=${this.readonly || !this.allowTyping}
-          @input=${this.onInput}
-          @keydown=${this.onKeydown}
-          @blur=${this.onBlur}
-        />`;
+    const hintId = `${this.id || this.uid}-hint`;
+    const errorId = `${this.id || this.uid}-error`;
+    const showError = invalid && this.errorMessage !== undefined;
+    const describedBy =
+      [this.showFormatHint ? hintId : '', showError ? errorId : '']
+        .filter((s) => s !== '')
+        .join(' ') || undefined;
+    const field = this.segmented
+      ? this.renderSegments(invalid, describedBy)
+      : this.native
+        ? html`<input
+            part="input"
+            type=${this.nativeType()}
+            aria-label=${ifDefined(this.label || undefined)}
+            aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+            .value=${this.nativeValue(model?.displayMs ?? null)}
+            ?disabled=${this.disabled}
+            ?readonly=${this.readonly}
+            @change=${this.onNativeChange}
+          />`
+        : html`<input
+            part="input"
+            type="text"
+            aria-label=${ifDefined(this.label || undefined)}
+            aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+            aria-required=${ifDefined(this.required ? 'true' : undefined)}
+            aria-haspopup=${ifDefined(popup ? 'dialog' : undefined)}
+            autocomplete=${this.autocomplete}
+            inputmode=${ifDefined(this.inputModeHint)}
+            enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
+            aria-describedby=${ifDefined(describedBy)}
+            placeholder=${this.placeholder === 'auto' ? this.autoPlaceholder() : this.placeholder}
+            .value=${text}
+            ?disabled=${this.disabled}
+            ?readonly=${this.readonly || !this.allowTyping || !this.inputEditable}
+            @input=${this.onInput}
+            @keydown=${this.onKeydown}
+            @blur=${this.onBlur}
+            @paste=${this.onPaste}
+            @click=${this.onInputClick}
+          />`;
+    const hint = this.showFormatHint
+      ? html`<div part="hint" id=${hintId} data-position=${this.hintPosition}>
+          ${this.hintText()}
+        </div>`
+      : nothing;
+    const error = showError
+      ? html`<div part="error" id=${errorId} role="alert">
+          ${this.errorMessage}
+        </div>`
+      : nothing;
+    const live = this.announce
+      ? html`<div
+          part="live"
+          role="status"
+          aria-live=${this.liveRegionPoliteness}
+          aria-atomic="true"
+        >
+          ${this.live}
+        </div>`
+      : nothing;
     const input = html`<div part="base" ?data-invalid=${invalid}>
-      ${field}
-      ${
-        this.clearable && model && !model.isEmpty && !this.locked
-          ? html`<button
-              part="clear"
-              type="button"
-              aria-label=${this.ariaLabels?.clear ?? 'Clear'}
-              @click=${this.onClear}
-            >
-              ×
-            </button>`
-          : nothing
-      }
-      ${
-        popup && !this.native
-          ? html`<button
-              part="trigger"
-              type="button"
-              aria-label=${this.ariaLabels?.trigger ?? 'Open calendar'}
-              aria-haspopup="dialog"
-              aria-expanded=${this.open ? 'true' : 'false'}
-              aria-controls=${panelId}
-              ?disabled=${this.disabled || this.readonly}
-              @click=${() => {
-                this.toggle();
-              }}
-            >
-              ▾
-            </button>`
-          : nothing
-      }
-    </div>`;
+        ${field}
+        ${
+          this.clearable &&
+          model &&
+          !this.locked &&
+          (this.clearButtonVisibility === 'always' || !model.isEmpty)
+            ? html`<button
+                part="clear"
+                type="button"
+                data-visibility=${this.clearButtonVisibility}
+                aria-label=${this.clearButtonLabel ?? this.ariaLabels?.clear ?? 'Clear'}
+                @click=${this.onClear}
+              >
+                ×
+              </button>`
+            : nothing
+        }
+        ${
+          popup && !this.native
+            ? html`<button
+                part="trigger"
+                type="button"
+                aria-label=${this.ariaLabels?.trigger ?? 'Open calendar'}
+                aria-haspopup="dialog"
+                aria-expanded=${this.open ? 'true' : 'false'}
+                aria-controls=${panelId}
+                ?disabled=${this.disabled || this.readonly}
+                @click=${() => {
+                  this.toggle();
+                }}
+              >
+                ▾
+              </button>`
+            : nothing
+        }
+        ${this.hintPosition === 'inline-suffix' ? hint : nothing}
+      </div>
+      ${this.hintPosition === 'below' ? hint : nothing} ${error} ${live}`;
     if (!popup)
       return html`<div
         part="inline"
