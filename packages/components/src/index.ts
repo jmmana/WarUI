@@ -113,8 +113,13 @@ export {
   type WarFabTooltipPlacement,
 } from './components/fab/war-fab.js';
 export {
+  CHIP_KEYMAP,
   WarChip,
   safeUrl,
+  type WarChipAnnounceLevel,
+  type WarChipKeyBinding,
+  type WarChipMotion,
+  type WarChipTextAlternative,
   type WarChipShape,
   type WarChipSize,
   type WarChipStatus,
@@ -184,6 +189,7 @@ export {
   type WarButtonGroupOverflowChange,
   type WarButtonGroupResponsiveChange,
 } from './components/button-group/war-button-group.js';
+
 export {
   WarCountdown,
   type WarCountdownAddDetail,
@@ -214,3 +220,10 @@ export {
   type WarPageSource,
   type WarPagerState,
 } from './components/data-pager/war-data-pager.js';
+  WarSwitch,
+  type WarSwitchCause,
+  type WarSwitchChangeDetail,
+  type WarSwitchResolveMode,
+  type WarSwitchState,
+  type WarSwitchStep,
+} from './components/switch/war-switch.js';
