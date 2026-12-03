@@ -7,7 +7,10 @@ import {
   type TemplateResult,
 } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WAR_SIZES, clamp, enumOr } from '../../base/variants.js';
@@ -20,6 +23,14 @@ import {
   parseRoleMode,
   type WarSpinnerRoleMode,
 } from './spinner-a11y.js';
+import {
+  createFormatter,
+  hasOverride,
+  interpolate,
+  resolveStrings,
+  type WarSpinnerI18n,
+  type WarSpinnerStrings,
+} from './spinner-i18n.js';
 import { barsStyles, renderBars } from './bars.js';
 import { dotsStyles, renderDots } from './dots.js';
 import { imageStyles, renderImage } from './image.js';
@@ -35,6 +46,7 @@ import {
   parseLength,
   parseNumberList,
   type SpinnerContext,
+  type ValueFormatter,
 } from './spinner-shared.js';
 import { renderText, resolveFrames, textStyles } from './text.js';
 import {
@@ -139,6 +151,7 @@ const attributeUnlessFalse = {
   toAttribute: (value: unknown) => (value ? '' : 'false'),
 };
 
+export type { WarSpinnerI18n, WarSpinnerStrings } from './spinner-i18n.js';
 export type WarSpinnerType = (typeof TYPES)[number];
 export type WarSpinnerDotMotion = (typeof DOT_MOTIONS)[number];
 export type WarSpinnerBarLayout = (typeof BAR_LAYOUTS)[number];
@@ -210,6 +223,17 @@ export interface WarSpinnerRetryDetail {
  * @attr {WarSpinnerColor} color - Semantic tone: `primary | neutral | success | warning | danger | current`. Wins over `variant`; `current` follows the text colour of the parent, so a spinner in a button matches the button label. Unknown values are ignored. Never carries meaning on its own.
  * @attr {WarSpinnerTheme} theme - `auto | light | dark` (default `auto`). `auto` follows an ancestor `data-war-theme`, `data-theme` or `.dark` / `.light` class (also when it changes later) and then `prefers-color-scheme`; `light` and `dark` force one scheme for this instance.
  * @attr {string} label-placement - `bottom | end | top | start` side of the visible label, mirrored in `dir="rtl"`. Wins over a side given by `label-position`; an empty label leaves no label and no gap.
+ * @attr {string} locale - BCP 47 tag for the built-in strings and number formats (`es`, `ar-SA-u-nu-arab`). Order: `locale`, `i18n.locale`, `WarUIConfig.locale`, the nearest `lang` ancestor, `en`. Regional tags use their base dictionary (`es-MX` uses `es`); unknown tags fall back to the next source. Changes of `lang` and `dir` on the page are observed while mounted and never reset `value` or `spinning`.
+ * @attr {string} dir - Native `ltr | rtl | auto`. `auto` takes the direction of the locale script; `start` and `end` label placements mirror in `rtl` with logical CSS only.
+ * @prop {WarSpinnerI18n} i18n - Partial override of the built-in strings (`loadingLabel`, `progressLabel`, `progressValueText` with `{value}`, `completedLabel`, `cancelLabel`, `countOfTotal`, `stepOfTotal` with `{current}` and `{total}`, `slowHint`, `progressRoleDescription`, `statusRoleDescription`). Keys that are left out keep their built-in text. A `label`, `cancel-label` or `completion-text` that still has its English default is localized.
+ * @attr {string} numbering-system - Numeral script of the readouts (`latn`, `arab`, `arabext`, `deva`, `thai`); `-u-nu-` locale extensions also work. An unsupported value falls back to `latn`. `aria-valuenow` always stays a Latin number.
+ * @prop {Intl.NumberFormatOptions} formatOptions - Options given to `Intl.NumberFormat(locale, formatOptions)` for readouts (compact notation, fraction digits, `useGrouping`). Invalid values are ignored. Plain numbers keep up to two decimals and no grouping by default.
+ * @attr {boolean} isolate-bidi - Wraps the visible label in `<bdi>` so Latin tokens and punctuation inside right-to-left text keep their order (default true); `isolate-bidi="false"` turns it off.
+ * @attr {number} current-step - Current step, with `total-steps`. Without a non-zero `value` the progress is `Math.round(current-step / total-steps * 100)`, never NaN; the readout is `Step 3 of 8` in the active locale.
+ * @attr {number} total-steps - Number of steps. Zero or negative gives 0 percent; a larger `current-step` counts as complete.
+ * @attr {number} show-elapsed-after-ms - Milliseconds of continuous `spinning` after which a polite `aria-live` hint appears; the timer is cleared when spinning stops or the element is removed.
+ * @attr {string} slow-hint-label - Text of that hint (default: the localized `slowHint`).
+ * @attr {boolean} localize-role - Also sets `aria-roledescription` from `i18n` (`progressRoleDescription` / `statusRoleDescription`) for the built-in language. It is always set when `i18n` supplies one; `role="none"` removes it.
  * @attr {string} scrim - `dim | blur | clear` treatment of the overlay backdrop (default `dim`). `blur` becomes a plain dimmed surface under `prefers-reduced-transparency` and `forced-colors`; `clear` removes the backdrop and shows only the centred spinner.
  * @attr {boolean} show-card - Wraps the spinner and label of `overlay` and `fullscreen` in an elevated card (`--war-spinner-card-radius`, `--war-spinner-card-padding`).
  * @attr {string} print-mode - `hide | as-is` (default `hide`): spinners and overlays are not printed. The space of an inline spinner is kept, so printed content does not shift.
@@ -466,6 +490,18 @@ export class WarSpinner extends WarElement {
     motionReduced: { state: true },
     cancelDelay: { type: Number, attribute: 'cancel-delay' },
     cancelLabel: { attribute: 'cancel-label' },
+    locale: {},
+    i18n: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    formatOptions: { attribute: false },
+    isolateBidi: { attribute: 'isolate-bidi', converter: attributeUnlessFalse },
+    currentStep: { type: Number, attribute: 'current-step' },
+    totalSteps: { type: Number, attribute: 'total-steps' },
+    showElapsedAfterMs: { type: Number, attribute: 'show-elapsed-after-ms' },
+    slowHintLabel: { attribute: 'slow-hint-label' },
+    localizeRole: { attribute: 'localize-role', converter: attributeOnUnlessFalse },
+    localeStamp: { state: true },
+    slowHintShown: { state: true },
     presented: { state: true },
     holdCount: { state: true },
     cancelReady: { state: true },
@@ -683,6 +719,18 @@ export class WarSpinner extends WarElement {
         overflow-wrap: anywhere;
         text-align: start;
         unicode-bidi: plaintext;
+        font-variant-numeric: tabular-nums;
+      }
+      .label,
+      .message {
+        line-height: 1.35;
+      }
+      .label:is(:lang(ar), :lang(he), :lang(ja), :lang(zh), :lang(ko)),
+      .message:is(:lang(ar), :lang(he), :lang(ja), :lang(zh), :lang(ko)) {
+        line-height: 1.55;
+      }
+      .label bdi {
+        unicode-bidi: isolate;
       }
       .unit.top .label,
       .unit.bottom .label {
@@ -826,6 +874,13 @@ export class WarSpinner extends WarElement {
         border: var(--war-border-width) solid var(--war-color-border-subtle);
         border-radius: var(--war-radius-md);
         cursor: pointer;
+      }
+      .cancel {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        max-inline-size: 100%;
+        margin-inline-start: var(--war-space-xs);
+        overflow-wrap: anywhere;
       }
       :host([data-idle]:not([data-layer])) {
         display: none !important;
@@ -1123,6 +1178,18 @@ export class WarSpinner extends WarElement {
   static development = false;
   declare cancelDelay: number | undefined;
   declare cancelLabel: string;
+  declare locale: string | undefined;
+  declare i18n: WarSpinnerI18n | undefined;
+  declare numberingSystem: string | undefined;
+  declare formatOptions: Intl.NumberFormatOptions | undefined;
+  declare isolateBidi: boolean;
+  declare currentStep: number | undefined;
+  declare totalSteps: number | undefined;
+  declare showElapsedAfterMs: number | undefined;
+  declare slowHintLabel: string | undefined;
+  declare localizeRole: boolean;
+  declare private localeStamp: number;
+  declare private slowHintShown: boolean;
   declare private presented: boolean;
   declare private holdCount: number;
   declare private cancelReady: boolean;
@@ -1197,6 +1264,10 @@ export class WarSpinner extends WarElement {
     this.announcement = '';
     this.motionReduced = false;
     this.cancelLabel = 'Cancel';
+    this.isolateBidi = true;
+    this.localizeRole = false;
+    this.localeStamp = 0;
+    this.slowHintShown = false;
     this.presented = false;
     this.holdCount = 0;
     this.cancelReady = false;
@@ -1268,8 +1339,86 @@ export class WarSpinner extends WarElement {
   get resolvedKind(): WarSpinnerType | 'artwork' | 'image' {
     if (this.artwork) return 'artwork';
     if (this.src && !this.imageFailed) return 'image';
-    if (this.determinate || this.segmentCount > 0) return 'ring';
+    if (this.progressive || this.segmentCount > 0) return 'ring';
     return enumOr(this.type, TYPES, 'ring');
+  }
+
+  /** Locale used for the strings and numbers (see the `locale` attribute). */
+  get resolvedLocale(): string {
+    const config = WarUIConfig.get();
+    return resolveLocale(this.locale, this.i18n?.locale, [
+      config.locale ?? '',
+      closestAttribute(this, 'lang') ?? '',
+    ]);
+  }
+
+  /** Direction the label layout follows: `ltr` or `rtl`. */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const own = this.getAttribute('dir')?.trim().toLowerCase();
+    if (own === 'ltr' || own === 'rtl') return own;
+    if (own === 'auto') return resolveDirection(this.resolvedLocale, 'auto');
+    const inherited = closestAttribute(
+      this,
+      'dir',
+      (value) => value === 'ltr' || value === 'rtl',
+      false,
+    );
+    return inherited === 'rtl' ? 'rtl' : 'ltr';
+  }
+
+  /** Built-in strings of the resolved locale with the `i18n` overrides on top. */
+  get strings(): WarSpinnerStrings {
+    return resolveStrings(
+      this.resolvedLocale,
+      WarUIConfig.get().i18n,
+      this.i18n,
+    );
+  }
+
+  private get formatter(): ValueFormatter {
+    return createFormatter(
+      this.resolvedLocale,
+      this.numberingSystem,
+      this.formatOptions,
+    );
+  }
+
+  /** True when `total-steps` is a number, so the progress comes from the steps. */
+  private get stepActive(): boolean {
+    return (
+      this.segmentCount === 0 &&
+      typeof this.totalSteps === 'number' &&
+      Number.isFinite(this.totalSteps)
+    );
+  }
+
+  /** Whole percent of `current-step` in `total-steps`, or undefined without steps or with a non-zero `value`. */
+  private get stepPercent(): number | undefined {
+    if (!this.stepActive || this.value !== 0) return undefined;
+    const total = this.totalSteps as number;
+    const current = Number.isFinite(this.currentStep)
+      ? (this.currentStep as number)
+      : 0;
+    if (total <= 0) return 0;
+    return Math.round(Math.min(1, Math.max(0, current / total)) * 100);
+  }
+
+  /** `Step 3 of 8` in the active locale and numeral script. */
+  get stepText(): string {
+    const total = Math.max(0, Math.round(this.totalSteps ?? 0));
+    const raw = Number.isFinite(this.currentStep)
+      ? Math.round(this.currentStep as number)
+      : 0;
+    const formatter = this.formatter;
+    return interpolate(this.strings.stepOfTotal, {
+      current: formatter.number(Math.min(Math.max(0, raw), total)),
+      total: formatter.number(total),
+    });
+  }
+
+  /** Progress from a known amount of work: determinate or counted in steps. */
+  private get progressive(): boolean {
+    return this.determinate || this.stepActive;
   }
 
   private get segmentCount(): number {
@@ -1279,7 +1428,7 @@ export class WarSpinner extends WarElement {
   /** True when the amount of work is known, so the semantics are progress. */
   get isProgress(): boolean {
     return (
-      this.determinate ||
+      this.progressive ||
       this.segmentCount > 0 ||
       (this.revealProgress && this.resolvedKind === 'image')
     );
@@ -1294,6 +1443,8 @@ export class WarSpinner extends WarElement {
   /** Value clamped to the range; invalid values count as the minimum. */
   get resolvedValue(): number {
     const { min, max } = this.range;
+    const steps = this.stepPercent;
+    if (steps !== undefined) return min + ((max - min) * steps) / 100;
     return this.segmentCount > 0
       ? boundedInt(this.activeSegments, 0, this.segmentCount, 0)
       : clamp(this.value, min, max, min);
@@ -1302,20 +1453,43 @@ export class WarSpinner extends WarElement {
   /** Progress as a fraction from 0 to 1. */
   get fraction(): number {
     const { min, max } = this.range;
+    const steps = this.stepPercent;
+    if (steps !== undefined) return steps / 100;
     return this.segmentCount > 0
       ? this.resolvedValue / this.segmentCount
       : fractionOf(this.value, min, max);
   }
 
-  /** Readable value text: the progress label and `aria-valuetext`. */
+  /** Readable value text: the visible readout, formatted for the locale. */
   get valueText(): string {
     const segmented = this.segmentCount > 0;
+    const format = this.valueFormat?.trim();
+    if (!format && this.stepActive) return this.stepText;
     const { min, max } = segmented
       ? { min: 0, max: this.segmentCount }
       : this.range;
-    const format =
-      this.valueFormat?.trim() || (segmented ? '{value}/{max}' : 'percent');
-    return formatValue(format, this.resolvedValue, min, max);
+    return formatValue(
+      format || (segmented ? '{value}/{max}' : 'percent'),
+      this.resolvedValue,
+      min,
+      max,
+      this.formatter,
+    );
+  }
+
+  /** Spoken value text: `aria-valuetext` and the milestone announcements. */
+  get ariaValueText(): string {
+    if (this.valueFormat?.trim()) return this.valueText;
+    const strings = this.strings;
+    if (this.segmentCount > 0) {
+      const formatter = this.formatter;
+      return interpolate(strings.countOfTotal, {
+        current: formatter.number(this.resolvedValue),
+        total: formatter.number(this.segmentCount),
+      });
+    }
+    if (this.stepActive) return this.stepText;
+    return interpolate(strings.progressValueText, { value: this.valueText });
   }
 
   private get resolvedTransition(): number {
@@ -1383,6 +1557,10 @@ export class WarSpinner extends WarElement {
     this.unwatchTheme = watchTheme(this.ownerDocument, () => this.syncTheme());
     this.syncTheme();
     this.watchMotion();
+    this.unwatchLocale?.();
+    this.unwatchLocale = watchLocale(this, this.handleLocaleChange);
+    this.unwatchConfig?.();
+    this.unwatchConfig = WarUIConfig.subscribe(this.handleLocaleChange);
     this.syncService();
     if (typeof MutationObserver === 'function') {
       this.childObserver ??= new MutationObserver(() => {
@@ -1397,10 +1575,24 @@ export class WarSpinner extends WarElement {
       this.syncSchedule();
       this.armOutcome();
       this.armTaskTimers();
+      this.syncSlowHint();
     }
   }
 
+  private unwatchLocale: (() => void) | undefined;
+  private unwatchConfig: (() => void) | undefined;
+
+  /** `lang` or `dir` changed somewhere above: render again, nothing else is reset. */
+  private readonly handleLocaleChange = (): void => {
+    this.localeStamp += 1;
+  };
+
   override disconnectedCallback(): void {
+    this.unwatchLocale?.();
+    this.unwatchLocale = undefined;
+    this.unwatchConfig?.();
+    this.unwatchConfig = undefined;
+    this.slowHintShown = false;
     this.unwatchTheme?.();
     this.unwatchTheme = undefined;
     this.unwatchMotion();
@@ -1870,6 +2062,31 @@ export class WarSpinner extends WarElement {
       });
   }
 
+  /** Reveals the slow-operation hint once `spinning` has lasted `show-elapsed-after-ms`. */
+  private syncSlowHint(changed?: PropertyValues): void {
+    const after = this.showElapsedAfterMs;
+    const enabled =
+      typeof after === 'number' &&
+      Number.isFinite(after) &&
+      after >= 0 &&
+      this.spinning &&
+      this.presented &&
+      this.isConnected;
+    if (!enabled) {
+      this.clearTimer('slow-hint');
+      if (this.slowHintShown) this.slowHintShown = false;
+      return;
+    }
+    if (this.slowHintShown) {
+      if (changed?.has('showElapsedAfterMs')) this.slowHintShown = false;
+      else return;
+    }
+    if (!this.timers.has('slow-hint') || changed?.has('showElapsedAfterMs'))
+      this.setTimer('slow-hint', after, () => {
+        this.slowHintShown = true;
+      });
+  }
+
   private readonly handleCancel = (): void => {
     if (!this.cancelVisible || this.cancelSent) return;
     this.cancelSent = true;
@@ -1940,7 +2157,7 @@ export class WarSpinner extends WarElement {
     const complete = (): void => {
       if (this.completionSpoken) return;
       this.completionSpoken = true;
-      this.announcer.sayNow(this.completionText || 'Complete');
+      this.announcer.sayNow(this.completionMessage);
     };
     if (!this.presented) {
       this.announcer.cancelStart();
@@ -1953,7 +2170,10 @@ export class WarSpinner extends WarElement {
       this.startSpoken = true;
       this.completionSpoken = false;
       this.milestoneSpoken = 0;
-      this.announcer.scheduleStart(this.labelText || 'Loading', interval);
+      this.announcer.scheduleStart(
+        this.labelText || this.strings.loadingLabel,
+        interval,
+      );
     }
     if (!this.isProgress || this.completionSpoken) return;
     const percent = this.fraction * 100;
@@ -1964,7 +2184,7 @@ export class WarSpinner extends WarElement {
     const step = milestoneFor(percent);
     if (step > this.milestoneSpoken) {
       this.milestoneSpoken = step;
-      this.announcer.say(this.valueText, interval);
+      this.announcer.say(this.ariaValueText, interval);
     }
   }
 
@@ -2302,6 +2522,7 @@ export class WarSpinner extends WarElement {
     this.syncCover();
     this.syncCancel(changed);
     this.syncFocus(changed);
+    this.syncSlowHint(changed);
     this.listenForEscape(this.cancelVisible);
     this.syncAnnounce();
     this.warnUsage();
@@ -2400,7 +2621,7 @@ export class WarSpinner extends WarElement {
     ];
     if (mode === 'progressbar' && !this.isProgress && !this.stageInfo) {
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.labelText || 'Progress');
+      this.setAttribute('aria-label', this.progressName);
       this.setAttribute('aria-valuemin', String(this.range.min));
       this.setAttribute('aria-valuemax', String(this.range.max));
       strip(['aria-valuenow', 'aria-valuetext']);
@@ -2421,8 +2642,40 @@ export class WarSpinner extends WarElement {
     if (this.getAttribute('role') !== 'status' || !this.isProgress)
       this.setAttribute(
         'aria-valuetext',
-        formatValueText(template, this.resolvedValue, min, max),
+        formatValueText(
+          template,
+          this.resolvedValue,
+          min,
+          max,
+          this.formatter,
+        ),
       );
+  }
+
+  private roleDescriptionSet = false;
+
+  /** Sets `aria-roledescription` from `i18n` without touching the role itself. */
+  private syncRoleDescription(): void {
+    const role = this.getAttribute('role');
+    const key =
+      role === 'progressbar'
+        ? 'progressRoleDescription'
+        : role === 'status'
+          ? 'statusRoleDescription'
+          : undefined;
+    const text =
+      key !== undefined &&
+      (this.localizeRole ||
+        hasOverride(key, WarUIConfig.get().i18n, this.i18n))
+        ? this.strings[key].trim()
+        : '';
+    if (text !== '') {
+      this.setAttribute('aria-roledescription', text);
+      this.roleDescriptionSet = true;
+    } else if (this.roleDescriptionSet) {
+      this.removeAttribute('aria-roledescription');
+      this.roleDescriptionSet = false;
+    }
   }
 
   private writeSemantics(): void {
@@ -2430,19 +2683,14 @@ export class WarSpinner extends WarElement {
     if (this.isProgress) {
       const segmented = this.segmentCount > 0;
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.labelText || 'Progress');
+      this.setAttribute('aria-label', this.progressName);
       this.setAttribute('aria-valuemin', String(segmented ? 0 : this.range.min));
       this.setAttribute(
         'aria-valuemax',
         String(segmented ? this.segmentCount : this.range.max),
       );
       this.setAttribute('aria-valuenow', String(this.resolvedValue));
-      this.setAttribute(
-        'aria-valuetext',
-        segmented && !this.valueFormat?.trim()
-          ? `${this.resolvedValue} of ${this.segmentCount}`
-          : this.valueText,
-      );
+      this.setAttribute('aria-valuetext', this.ariaValueText);
     } else {
       this.setAttribute('role', 'status');
       for (const name of [
@@ -2457,10 +2705,10 @@ export class WarSpinner extends WarElement {
     const stage = this.stageInfo;
     if (stage) {
       const text = this.isProgress
-        ? `${stage.text}: ${this.valueText}`
+        ? `${stage.text}: ${this.ariaValueText}`
         : stage.text;
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.labelText || 'Progress');
+      this.setAttribute('aria-label', this.progressName);
       if (!this.isProgress) {
         this.setAttribute('aria-valuemin', '1');
         this.setAttribute('aria-valuemax', String(stage.total));
@@ -2502,13 +2750,40 @@ export class WarSpinner extends WarElement {
       ])
         this.removeAttribute(name);
     }
+    this.syncRoleDescription();
   }
 
-  /** Label with the paused state spelled out. */
+  /** `completion-text` with its English default localized. */
+  private get completionMessage(): string {
+    const text = (this.completionText ?? '').trim();
+    return text === '' || text === 'Complete'
+      ? this.strings.completedLabel
+      : this.completionText;
+  }
+
+  /** Cancel button text with its English default localized. */
+  private get cancelText(): string {
+    const text = (this.cancelLabel ?? '').trim();
+    return text === '' || text === 'Cancel'
+      ? this.strings.cancelLabel
+      : this.cancelLabel;
+  }
+
+  /** Label with the paused state spelled out; the English default `Loading` is localized. */
   private get labelText(): string {
-    const label = (this.label ?? '').trim();
+    const raw = (this.label ?? '').trim();
+    const label = raw === 'Loading' ? this.strings.loadingLabel : raw;
     const state = this.paused ? (this.pausedText ?? '').trim() : '';
     return state ? (label ? `${label} (${state})` : state) : label;
+  }
+
+  /** Accessible name of a progress bar; the default `Loading` becomes the localized progress label. */
+  private get progressName(): string {
+    const raw = (this.label ?? '').trim();
+    if (raw !== 'Loading') return this.labelText || this.strings.progressLabel;
+    const state = this.paused ? (this.pausedText ?? '').trim() : '';
+    const label = this.strings.progressLabel;
+    return state ? `${label} (${state})` : label;
   }
 
   private get messages(): { polite: string; assertive: string } {
@@ -2645,7 +2920,7 @@ export class WarSpinner extends WarElement {
       track: this.track !== false,
       trackOpacity: clamp(this.trackOpacity, 0, 1, 1),
       breathe: this.breathe,
-      fraction: this.determinate || this.segmentCount > 0 ? this.fraction : undefined,
+      fraction: this.progressive || this.segmentCount > 0 ? this.fraction : undefined,
       segments: this.segmentCount,
       activeSegments: this.resolvedValue,
       segmentGap: clamp(this.segmentGap, 0, 30, 8),
@@ -2755,6 +3030,18 @@ export class WarSpinner extends WarElement {
     const marked = this.resolvedOutcome !== undefined;
     const messages = this.messages;
     const eta = this.etaFormat?.trim() ? this.eta : undefined;
+    const hintAfter =
+      typeof this.showElapsedAfterMs === 'number' &&
+      Number.isFinite(this.showElapsedAfterMs)
+        ? this.showElapsedAfterMs
+        : undefined;
+    const config = WarUIConfig.get();
+    const explicitLocale =
+      this.locale?.trim() || this.i18n?.locale?.trim() || config.locale?.trim();
+    const autoDirection =
+      this.getAttribute('dir')?.trim().toLowerCase() === 'auto'
+        ? this.resolvedDirection
+        : undefined;
     const extras = html`${this.hasLiveRegions
       ? html`<span
             part="message"
@@ -2788,21 +3075,37 @@ export class WarSpinner extends WarElement {
           type="button"
           aria-disabled=${String(this.cancelSent)}
           @click=${this.handleCancel}
-          >${this.cancelLabel || 'Cancel'}</button
+          >${this.cancelText}</button
+        >`
+      : nothing}${hintAfter !== undefined
+      ? html`<span
+          part="hint"
+          class="message hint"
+          role="status"
+          aria-live="polite"
+          >${this.slowHintShown && this.spinning && this.presented
+            ? this.slowHintLabel?.trim() || this.strings.slowHint
+            : ''}</span
         >`
       : nothing}`;
+    const content = this.isolateBidi
+      ? html`<bdi>${labelText}</bdi>`
+      : labelText;
     const named =
       side !== undefined && labelText !== ''
         ? html`<span
             part="label"
             class="label"
             aria-hidden=${this.isProgress ? 'true' : nothing}
-            >${labelText}</span
+            >${content}</span
           >`
         : this.isProgress
           ? nothing
-          : html`<span part="label" class="sr-only">${labelText}</span>`;
-    const unit = html`<span class=${`unit ${side ?? ''}`.trim()}
+          : html`<span part="label" class="sr-only">${content}</span>`;
+    const unit = html`<span
+      class=${`unit ${side ?? ''}`.trim()}
+      dir=${autoDirection ?? nothing}
+      lang=${explicitLocale || nothing}
       ><span
         part="base"
         class="stage"

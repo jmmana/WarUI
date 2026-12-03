@@ -120,7 +120,7 @@ test('accessibility: a visually hidden polite live region announces the result',
   el.value = '';
   await el.copy();
   await el.updateComplete;
-  expect(live.textContent?.trim()).toBe('Copy failed');
+  expect(live.textContent?.trim()).toBe('Nothing to copy');
   expect(live.className).toContain('visually-hidden');
 });
 
