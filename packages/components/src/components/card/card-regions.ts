@@ -2,6 +2,8 @@
 export const CARD_REGION_SLOTS = [
   'header',
   'media',
+  'media-replacement',
+  'leading',
   'body',
   'footer',
   'actions',

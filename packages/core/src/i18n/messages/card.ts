@@ -10,6 +10,11 @@ export const en = {
   cardDropped: 'Dropped {title} at position {position} of {total}',
   cardContextMenu: 'Card actions',
   cardUntitled: 'Card',
+  cardMediaLoading: 'Loading media',
+  cardMediaFailed: 'Media failed to load',
+  cardShowMore: 'Show more',
+  cardShowLess: 'Show less',
+  cardBodyScroll: 'Scrollable content',
 };
 
 export const es = {
@@ -24,4 +29,9 @@ export const es = {
   cardDropped: '{title} soltada en la posición {position} de {total}',
   cardContextMenu: 'Acciones de la tarjeta',
   cardUntitled: 'Tarjeta',
+  cardMediaLoading: 'Cargando contenido multimedia',
+  cardMediaFailed: 'No se pudo cargar el contenido multimedia',
+  cardShowMore: 'Mostrar más',
+  cardShowLess: 'Mostrar menos',
+  cardBodyScroll: 'Contenido desplazable',
 };

@@ -22,6 +22,53 @@ type NativeElement = HTMLElement & {
   mediaRatio?: string;
   mediaDecorative?: boolean;
   mediaLabel?: string;
+  mediaSrc?: string;
+  mediaSrcset?: string;
+  mediaSizes?: string;
+  mediaAlt?: string;
+  mediaKind?: 'image' | 'video';
+  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
+  objectPosition?: string;
+  lazyMedia?: boolean;
+  poster?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  mediaLoop?: boolean;
+  mediaControls?: boolean;
+  playOnHover?: boolean;
+  mediaTracks?: Array<{
+    src: string;
+    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+    srclang?: string;
+    label?: string;
+    default?: boolean;
+  }>;
+  titleLines?: number;
+  bodyLines?: number;
+  lineClamp?: number;
+  clampTitle?: boolean;
+  clampExpandable?: boolean;
+  bodyColumns?: number;
+  columnGap?: string;
+  icon?: string;
+  avatar?: string;
+  avatarLabel?: string;
+  mediaHideBelow?: number;
+  mediaReplaceBelow?: number;
+  mediaWidth?: string;
+  stackBelow?: number;
+  align?: 'start' | 'center' | 'end' | '';
+  headerAlign?: 'start' | 'center' | 'end' | '';
+  contentAlign?: 'start' | 'center' | 'end' | '';
+  footerAlign?: 'start' | 'center' | 'end' | '';
+  actionsAlign?: 'start' | 'center' | 'end' | '';
+  verticalAlign?: 'start' | 'center' | 'end' | '';
+  minWidth?: string;
+  maxWidth?: string;
+  minHeight?: string;
+  maxHeight?: string;
+  maxBodyHeight?: string;
+  bodyScroll?: boolean;
   badge?: string;
   badgeLabel?: string;
   overlayPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
@@ -94,9 +141,14 @@ type NativeElement = HTMLElement & {
       (war-long-press)="handleonLongPress($event)"
       (war-context-menu-change)="handleonContextMenuChange($event)"
       (war-context-action)="handleonContextAction($event)"
+      (war-media-load)="handleonMediaLoad($event)"
+      (war-media-error)="handleonMediaError($event)"
+      (war-autoplay-blocked)="handleonAutoplayBlocked($event)"
     >
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='media']"></ng-content>
+      <ng-content select="[slot='media-replacement']"></ng-content>
+      <ng-content select="[slot='leading']"></ng-content>
       <ng-content></ng-content>
       <ng-content select="[slot='body']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
@@ -125,6 +177,58 @@ export class WarCard {
   readonly mediaRatio = input<string>();
   readonly mediaDecorative = input<boolean>();
   readonly mediaLabel = input<string>();
+  readonly mediaSrc = input<string>();
+  readonly mediaSrcset = input<string>();
+  readonly mediaSizes = input<string>();
+  readonly mediaAlt = input<string>();
+  readonly mediaKind = input<'image' | 'video'>();
+  readonly objectFit = input<
+    'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | ''
+  >();
+  readonly objectPosition = input<string>();
+  readonly lazyMedia = input<boolean>();
+  readonly poster = input<string>();
+  readonly autoplay = input<boolean>();
+  readonly muted = input<boolean>();
+  readonly mediaLoop = input<boolean>();
+  readonly mediaControls = input<boolean>();
+  readonly playOnHover = input<boolean>();
+  readonly mediaTracks = input<
+    Array<{
+      src: string;
+      kind?:
+        'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+      srclang?: string;
+      label?: string;
+      default?: boolean;
+    }>
+  >();
+  readonly titleLines = input<number>();
+  readonly bodyLines = input<number>();
+  readonly lineClamp = input<number>();
+  readonly clampTitle = input<boolean>();
+  readonly clampExpandable = input<boolean>();
+  readonly bodyColumns = input<number>();
+  readonly columnGap = input<string>();
+  readonly icon = input<string>();
+  readonly avatar = input<string>();
+  readonly avatarLabel = input<string>();
+  readonly mediaHideBelow = input<number>();
+  readonly mediaReplaceBelow = input<number>();
+  readonly mediaWidth = input<string>();
+  readonly stackBelow = input<number>();
+  readonly align = input<'start' | 'center' | 'end' | ''>();
+  readonly headerAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly contentAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly footerAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly actionsAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly verticalAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly minWidth = input<string>();
+  readonly maxWidth = input<string>();
+  readonly minHeight = input<string>();
+  readonly maxHeight = input<string>();
+  readonly maxBodyHeight = input<string>();
+  readonly bodyScroll = input<boolean>();
   readonly badge = input<string>();
   readonly badgeLabel = input<string>();
   readonly overlayPosition = input<
@@ -201,6 +305,10 @@ export class WarCard {
   readonly longPress = output<CustomEvent<{ x: number; y: number }>>();
   readonly contextMenuChange = output<CustomEvent<{ open: boolean }>>();
   readonly contextAction = output<CustomEvent<{ id: string }>>();
+  readonly mediaLoad = output<CustomEvent<{ src: string }>>();
+  readonly mediaError = output<CustomEvent<{ src: string }>>();
+  readonly autoplayBlocked =
+    output<CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -233,6 +341,90 @@ export class WarCard {
         control.mediaDecorative = mediaDecorative;
       const mediaLabel = this.mediaLabel();
       if (mediaLabel !== undefined) control.mediaLabel = mediaLabel;
+      const mediaSrc = this.mediaSrc();
+      if (mediaSrc !== undefined) control.mediaSrc = mediaSrc;
+      const mediaSrcset = this.mediaSrcset();
+      if (mediaSrcset !== undefined) control.mediaSrcset = mediaSrcset;
+      const mediaSizes = this.mediaSizes();
+      if (mediaSizes !== undefined) control.mediaSizes = mediaSizes;
+      const mediaAlt = this.mediaAlt();
+      if (mediaAlt !== undefined) control.mediaAlt = mediaAlt;
+      const mediaKind = this.mediaKind();
+      if (mediaKind !== undefined) control.mediaKind = mediaKind;
+      const objectFit = this.objectFit();
+      if (objectFit !== undefined) control.objectFit = objectFit;
+      const objectPosition = this.objectPosition();
+      if (objectPosition !== undefined) control.objectPosition = objectPosition;
+      const lazyMedia = this.lazyMedia();
+      if (lazyMedia !== undefined) control.lazyMedia = lazyMedia;
+      const poster = this.poster();
+      if (poster !== undefined) control.poster = poster;
+      const autoplay = this.autoplay();
+      if (autoplay !== undefined) control.autoplay = autoplay;
+      const muted = this.muted();
+      if (muted !== undefined) control.muted = muted;
+      const mediaLoop = this.mediaLoop();
+      if (mediaLoop !== undefined) control.mediaLoop = mediaLoop;
+      const mediaControls = this.mediaControls();
+      if (mediaControls !== undefined) control.mediaControls = mediaControls;
+      const playOnHover = this.playOnHover();
+      if (playOnHover !== undefined) control.playOnHover = playOnHover;
+      const mediaTracks = this.mediaTracks();
+      if (mediaTracks !== undefined) control.mediaTracks = mediaTracks;
+      const titleLines = this.titleLines();
+      if (titleLines !== undefined) control.titleLines = titleLines;
+      const bodyLines = this.bodyLines();
+      if (bodyLines !== undefined) control.bodyLines = bodyLines;
+      const lineClamp = this.lineClamp();
+      if (lineClamp !== undefined) control.lineClamp = lineClamp;
+      const clampTitle = this.clampTitle();
+      if (clampTitle !== undefined) control.clampTitle = clampTitle;
+      const clampExpandable = this.clampExpandable();
+      if (clampExpandable !== undefined)
+        control.clampExpandable = clampExpandable;
+      const bodyColumns = this.bodyColumns();
+      if (bodyColumns !== undefined) control.bodyColumns = bodyColumns;
+      const columnGap = this.columnGap();
+      if (columnGap !== undefined) control.columnGap = columnGap;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const avatar = this.avatar();
+      if (avatar !== undefined) control.avatar = avatar;
+      const avatarLabel = this.avatarLabel();
+      if (avatarLabel !== undefined) control.avatarLabel = avatarLabel;
+      const mediaHideBelow = this.mediaHideBelow();
+      if (mediaHideBelow !== undefined) control.mediaHideBelow = mediaHideBelow;
+      const mediaReplaceBelow = this.mediaReplaceBelow();
+      if (mediaReplaceBelow !== undefined)
+        control.mediaReplaceBelow = mediaReplaceBelow;
+      const mediaWidth = this.mediaWidth();
+      if (mediaWidth !== undefined) control.mediaWidth = mediaWidth;
+      const stackBelow = this.stackBelow();
+      if (stackBelow !== undefined) control.stackBelow = stackBelow;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const headerAlign = this.headerAlign();
+      if (headerAlign !== undefined) control.headerAlign = headerAlign;
+      const contentAlign = this.contentAlign();
+      if (contentAlign !== undefined) control.contentAlign = contentAlign;
+      const footerAlign = this.footerAlign();
+      if (footerAlign !== undefined) control.footerAlign = footerAlign;
+      const actionsAlign = this.actionsAlign();
+      if (actionsAlign !== undefined) control.actionsAlign = actionsAlign;
+      const verticalAlign = this.verticalAlign();
+      if (verticalAlign !== undefined) control.verticalAlign = verticalAlign;
+      const minWidth = this.minWidth();
+      if (minWidth !== undefined) control.minWidth = minWidth;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
+      const minHeight = this.minHeight();
+      if (minHeight !== undefined) control.minHeight = minHeight;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const maxBodyHeight = this.maxBodyHeight();
+      if (maxBodyHeight !== undefined) control.maxBodyHeight = maxBodyHeight;
+      const bodyScroll = this.bodyScroll();
+      if (bodyScroll !== undefined) control.bodyScroll = bodyScroll;
       const badge = this.badge();
       if (badge !== undefined) control.badge = badge;
       const badgeLabel = this.badgeLabel();
@@ -405,5 +597,25 @@ export class WarCard {
     const customEvent = event as CustomEvent<{ id: string }>;
 
     this.contextAction.emit(customEvent);
+  }
+
+  protected handleonMediaLoad(event: Event): void {
+    const customEvent = event as CustomEvent<{ src: string }>;
+
+    this.mediaLoad.emit(customEvent);
+  }
+
+  protected handleonMediaError(event: Event): void {
+    const customEvent = event as CustomEvent<{ src: string }>;
+
+    this.mediaError.emit(customEvent);
+  }
+
+  protected handleonAutoplayBlocked(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      reason: 'blocked' | 'reduced-motion';
+    }>;
+
+    this.autoplayBlocked.emit(customEvent);
   }
 }

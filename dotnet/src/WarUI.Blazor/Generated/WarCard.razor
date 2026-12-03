@@ -11,6 +11,14 @@
     {
         <span slot="media">@MediaContent</span>
     }
+    @if (MediaReplacementContent is not null)
+    {
+        <span slot="media-replacement">@MediaReplacementContent</span>
+    }
+    @if (LeadingContent is not null)
+    {
+        <span slot="leading">@LeadingContent</span>
+    }
     @ChildContent
     @if (BodyContent is not null)
     {
