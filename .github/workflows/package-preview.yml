@@ -110,7 +110,7 @@ jobs:
           done
 
   publish-nuget:
-    if: github.event_name == 'release' && github.event.release.prerelease && github.repository == 'jmmana/WarUI'
+    if: github.event_name == 'release' && github.repository == 'jmmana/WarUI'
     needs: javascript-and-blazor
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -129,7 +129,7 @@ jobs:
         id: login
         with:
           user: jmmana
-      - name: Publish NuGet prerelease
+      - name: Publish NuGet package
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push 'dist/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
