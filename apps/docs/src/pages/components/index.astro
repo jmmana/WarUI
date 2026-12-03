@@ -1,0 +1,71 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import {
+  STATUS_LABEL,
+  componentPath,
+  componentStatus,
+  components,
+  examplesByComponent,
+  families,
+  gridTotals,
+  slugOf,
+} from '../../lib/portal.js';
+
+const note = (name: string) => {
+  if (name === 'WarGrid') return `${gridTotals.shipped} of ${gridTotals.total} features shipped`;
+  const count = examplesByComponent.get(slugOf(name))?.length ?? 0;
+  return count ? `${count} live example${count === 1 ? '' : 's'}` : 'Specified in the backlog';
+};
+---
+<Docs title="Components" description="Every WarUI component, grouped by family, with its real shipping status.">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Catalog</p>
+      <h1>Components</h1>
+      <p>{components.length} components in {families.length} families. Status comes from shipped live examples: <strong>Available</strong> components are ready to use, <strong>In progress</strong> ones already have working features, and <strong>Planned</strong> ones are specified but have no code yet.</p>
+    </div>
+  </div>
+  <div class="chips" role="group" aria-label="Filter components by status">
+    {['all', 'available', 'progress', 'planned'].map((status) => (
+      <button type="button" class="chip" data-filter={status} aria-pressed={status === 'all' ? 'true' : 'false'}>
+        {status === 'all' ? 'All' : STATUS_LABEL[status as 'available']}
+      </button>
+    ))}
+  </div>
+  {families.map((family) => (
+    <section class="family" id={family.id.toLowerCase()} aria-labelledby={`h-${family.id}`}>
+      <h2 id={`h-${family.id}`}>{family.name} <small>{family.id} · {family.count}</small></h2>
+      <div class="cards">
+        {components.filter((component) => component.family === family.id).map((component) => {
+          const status = componentStatus(component.name);
+          return (
+            <a class:list={['card', status, { flagship: component.name === 'WarGrid' }]} data-status={status}
+              href={componentPath(slugOf(component.name))}>
+              <span class="top"><span class="name">{component.name}</span><span class={`pill s-${status}`}>{STATUS_LABEL[status]}</span></span>
+              {component.name === 'WarGrid' && (
+                <span class="meter" aria-hidden="true"><i style={`width:${(gridTotals.shipped / gridTotals.total) * 100}%`}></i></span>
+              )}
+              <span class="note">{note(component.name)}</span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  ))}
+</Docs>
+
+<script>
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      const filter = chip.dataset.filter;
+      for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
+      for (const card of document.querySelectorAll<HTMLElement>('.card[data-status]')) {
+        card.hidden = filter !== 'all' && card.dataset.status !== filter;
+      }
+      for (const section of document.querySelectorAll<HTMLElement>('section.family')) {
+        section.hidden = ![...section.querySelectorAll<HTMLElement>('.card')].some((card) => !card.hidden);
+      }
+    });
+  }
+</script>

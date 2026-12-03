@@ -1,5 +1,11 @@
 export type GridCapability =
-  'core' | 'row-model' | 'lifecycle' | 'history' | 'validation' | 'selection';
+  | 'core'
+  | 'row-model'
+  | 'lifecycle'
+  | 'history'
+  | 'validation'
+  | 'selection'
+  | 'export';
 
 export type CapabilityProvider =
   | { readonly capability: 'history'; undo: () => void }
@@ -17,7 +23,12 @@ export class CapabilityMissingError extends Error {
 
 /** @internal */
 export function createGridCapabilities() {
-  const builtIn: readonly GridCapability[] = ['core', 'row-model', 'lifecycle'];
+  const builtIn: readonly GridCapability[] = [
+    'core',
+    'row-model',
+    'lifecycle',
+    'export',
+  ];
   const providers = new Map<GridCapability, Set<CapabilityProvider>>();
 
   return {

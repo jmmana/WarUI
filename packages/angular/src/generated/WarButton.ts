@@ -15,10 +15,22 @@ import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 type NativeElement = HTMLElement & {
   variant?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
   size?: 'sm' | 'md' | 'lg';
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   fullWidth?: boolean;
   iconOnly?: boolean;
   label?: string;
   loading?: boolean;
+  labelWhileLoading?: string | undefined;
+  loadingText?: string | undefined;
+  preserveWidth?: boolean;
   disabled?: boolean;
   softDisabled?: boolean;
   href?: string | undefined;
@@ -58,10 +70,23 @@ export class WarButton implements ControlValueAccessor {
     'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link'
   >();
   readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly tone = input<
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined
+  >();
+  readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
   readonly fullWidth = input<boolean>();
   readonly iconOnly = input<boolean>();
   readonly label = input<string>();
   readonly loading = input<boolean>();
+  readonly labelWhileLoading = input<string | undefined>();
+  readonly loadingText = input<string | undefined>();
+  readonly preserveWidth = input<boolean>();
   readonly disabled = input<boolean>();
   readonly softDisabled = input<boolean>();
   readonly href = input<string | undefined>();
@@ -83,6 +108,10 @@ export class WarButton implements ControlValueAccessor {
       if (variant !== undefined) control.variant = variant;
       const size = this.size();
       if (size !== undefined) control.size = size;
+      const tone = this.tone();
+      if (tone !== undefined) control.tone = tone;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
       const fullWidth = this.fullWidth();
       if (fullWidth !== undefined) control.fullWidth = fullWidth;
       const iconOnly = this.iconOnly();
@@ -91,6 +120,13 @@ export class WarButton implements ControlValueAccessor {
       if (label !== undefined) control.label = label;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
+      const labelWhileLoading = this.labelWhileLoading();
+      if (labelWhileLoading !== undefined)
+        control.labelWhileLoading = labelWhileLoading;
+      const loadingText = this.loadingText();
+      if (loadingText !== undefined) control.loadingText = loadingText;
+      const preserveWidth = this.preserveWidth();
+      if (preserveWidth !== undefined) control.preserveWidth = preserveWidth;
       const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const softDisabled = this.softDisabled();

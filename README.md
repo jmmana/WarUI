@@ -2,337 +2,287 @@
 
 <img src="docs/assets/warui-banner.svg" alt="WarUI — Enterprise power. Open-source freedom." width="100%">
 
-# The enterprise UI suite you'd normally pay for.<br>Free. Forever. Every framework.
+# Every UI component you need. Free. Forever.
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-7C3AED?style=for-the-badge)](LICENSE)
-[![Paywalls](https://img.shields.io/badge/Premium%20tier-none.%20ever.-22D3EE?style=for-the-badge)](#-the-warui-promise)
-[![Stage](https://img.shields.io/badge/Stage-Building%20in%20public-F59E0B?style=for-the-badge)](#-where-we-are-right-now)
-[![Stars](https://img.shields.io/github/stars/jmmana/warui?style=for-the-badge&color=A78BFA)](https://github.com/jmmana/warui/stargazers)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-7C3AED)](LICENSE)
+![Stage](https://img.shields.io/badge/Stage-Building%20in%20public-F59E0B)
+[![CI](https://github.com/jmmana/warui/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/warui/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/jmmana/warui?style=flat)](https://github.com/jmmana/warui/stargazers)
+[![Issues](https://img.shields.io/github/issues/jmmana/warui)](https://github.com/jmmana/warui/issues)
 
-**137 components · 12 families · React · Angular · Blazor · JavaScript · TypeScript**<br>
-**One live, interactive example for every single feature.**
+**137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
 
-[Why WarUI](#-why-warui) · [WarGrid](#-wargrid--the-flagship) · [Components](#-137-components-12-families) · [Website](https://warui.warlockcode.com/) · [Live demos](https://jmmana.github.io/warui/) · [Roadmap](#-roadmap) · [Contribute](#-shape-it-with-us)
-
-</div>
-
----
-
-> [!IMPORTANT]
-> **WarUI is being built in public.** The foundations are done (monorepo, Lit 3 core, themes, CI, docs portal) and components are landing every day, **but nothing is published to npm or NuGet yet.**
-> 🌐 **[warui.warlockcode.com](https://warui.warlockcode.com/)** · 👉 **[See the live examples](https://jmmana.github.io/warui/)** — they are the real components, built from `main`.
-> Everything not listed in the live portal is still a plan. **Best moment to join:** the API and the feature list are still open to your input.
-
----
-
-## ⚡ Why WarUI
-
-You've seen it before. The data grid looks great in the demo. Then you need **row grouping**, **pivoting**, **Excel export** or **range selection**, and you hit a wall:
-
-<div align="center">
-
-### 🔒 *"This feature is available in the Enterprise edition."*
+[Website](https://warui.warlockcode.com) · [Live examples](https://jmmana.github.io/warui/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
 
 </div>
 
-WarUI exists to delete that sentence from your life.
-
-| | Typical commercial UI suite | **WarUI** |
-|---|---|---|
-| 💸 **Price** | Per-developer, per-year licenses | **$0. Apache 2.0. Forever.** |
-| 🧮 **Grouping · pivot · Excel export · ranges** | Often enterprise-tier only | **Included. Every feature, every user.** |
-| 🧩 **Frameworks** | Often a separate product per framework | **React, Angular, Blazor, JS and TS from one shared design** |
-| 📡 **Telemetry and AI** | Varies | **Never mandatory. Never.** |
-| 📚 **Docs** | A few curated demos | **One live, tested example per feature** |
-| 📊 **Benchmarks** | Marketing numbers | **Reproducible protocol, raw data, losses included** |
-
 ---
 
-## 🛡 The WarUI promise
+## Why WarUI
 
-These are non-negotiable and written into our [engineering policy](docs/planning/foundation-policy.md):
+Powerful UI should not be locked behind a licence key. WarUI is an open-source project by **WarlockCode** to build the complete component suite that data-intensive applications need: grids, charts, schedulers, editors, forms, pickers, navigation and more, with every feature free for every user.
 
-1. **No premium tier.** No "Pro", no "Enterprise", no feature flags tied to a license key.
-2. **No mandatory telemetry, cloud service or AI.** Your data never leaves your app unless *you* send it.
-3. **Every supported feature ships with a live example, API reference and tests.** If it isn't demonstrated, it isn't supported.
-4. **Honest benchmarks.** Hardware, versions, datasets and configuration are published. So are the scenarios where we lose.
-5. **Accessibility is a requirement, not a backlog item.** Keyboard-first, screen-reader-tested, RTL and i18n from day one.
-6. **Architecture before code.** Decisions are recorded as ADRs and approved in the open.
+| Our promise | What it means |
+| --- | --- |
+| **No premium tier** | No "Pro" or "Enterprise" editions, no licence keys, no feature flags |
+| **No required telemetry, cloud or AI** | Your data stays in your app. Any AI feature is optional and off by default |
+| **One live example per feature** | If a capability has no running, tested example on the docs portal, it is not supported |
+| **Accessibility from day one** | Keyboard, screen readers, high contrast, right-to-left and i18n are part of "done" |
+| **Honest numbers** | Hardware, versions, data and settings are published with every benchmark |
+| **Decisions in the open** | Architecture choices are recorded as ADRs and discussed in public issues |
 
----
+> [!NOTE]
+> **WarUI is being built in public.** The foundations are done (monorepo, framework-free core, themes, CI, docs portal) and components land every day. **Nothing is published to npm or NuGet yet.** Follow the [progress table](#progress-by-component) to see exactly what exists.
 
-## 🏆 WarGrid — the flagship
+## How it is built
 
-The grid is where commercial suites hide their best features. So that's where we're starting.
-
-**Minimum bar:** full functional parity with every [UI-Grid](https://ui-grid.info/) tutorial.
-**Actual goal:** go far beyond it, studying the best ideas across the ecosystem and building them independently.
-
-<div align="center">
-
-### 🎯 Target: **500+ features. 500+ live examples.** One per feature.
-
-</div>
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**📦 Data at any scale**
-- Local, windowed-remote and streaming data
-- Typed, versioned query AST → SQL, LINQ, OData, GraphQL
-- Row **and** column virtualization (2D)
-- Cancellation, backpressure, reconnect, cell flashing
-
-**📊 BI built in, not bolted on**
-- Multi-level grouping with drag-and-drop zone
-- Aggregations, subtotals, grand totals
-- **Pivot mode**, tree data, master-detail
-- In-cell sparklines and range charts
-
-**🧮 Spreadsheet superpowers**
-- Range selection with live sum/avg/count status bar
-- Fill handle, typed clipboard, undo/redo
-- **Formulas** with dependency graph and cycle detection (no `eval`, ever)
-
-</td>
-<td width="50%" valign="top">
-
-**✏️ Editing you can trust**
-- Cell, row, modal and batch editing
-- Sync/async validation, optimistic updates, rollback
-- Conflict detection and recovery
-
-**🔍 Filtering that doesn't fight you**
-- Global search with highlighting, fuzzy search
-- Excel-style distinct-value menus
-- Nested AND/OR logic and a visual query builder
-
-**🎨 Yours to shape**
-- Design tokens, light/dark, compact/comfortable density
-- Pinning, spanning, grouped headers, column chooser
-- Command palette and a keyboard shortcut API
-- CSV / JSON / **XLSX** / PDF export and versioned saved views
-
-</td>
-</tr>
-</table>
-
-<details>
-<summary><b>🧪 The benchmark gauntlet WarGrid will be measured against</b></summary>
-
-<br>
-
-| Scenario | Rows | Columns |
-|---|---:|---:|
-| Standard | 10,000 | 20 |
-| Enterprise | 100,000 | 100 |
-| Large | 1,000,000 | 50 |
-| Wide | 10,000 | 500 |
-| Remote | 10,000,000+ (bounded loaded window) | 100 |
-| Streaming | Variable | 50 |
-
-We'll measure initial render, p50/p95 sort, filter, group and edit latency, frame time, memory, bundle size, streaming throughput and framework interop overhead.
-**No benchmarks have been run yet, and we won't publish a number we can't reproduce.** [Full protocol →](docs/product/wargrid-blueprint.md#benchmark-protocol)
-
-</details>
-
-[Full blueprint](docs/product/wargrid-blueprint.md) · [UI-Grid parity baseline](docs/product/wargrid-baseline.md) · [WarGrid epic #11](https://github.com/jmmana/warui/issues/11)
-
----
-
-## 🧱 137 components, 12 families
-
-One design system, one accessibility standard and one theming model across the whole suite.
-
-<details>
-<summary><b>📊 M01 · Data & Grids</b> (10)</summary>
-
-WarGrid · WarTreeGrid · WarPivotGrid · WarSpreadsheet · WarPropertyGrid · WarDataList · WarDataView · WarVirtualScroller · WarQueryBuilder · WarDataPager
-</details>
-
-<details>
-<summary><b>🔘 M02 · Buttons & Triggers</b> (9)</summary>
-
-WarButton · WarIconButton · WarToggleButton · WarButtonGroup · WarSplitButton · WarDropdownButton · WarFAB · WarSpeedDial · WarCopyButton
-</details>
-
-<details>
-<summary><b>⌨️ M03 · Form Inputs</b> (16)</summary>
-
-WarTextBox · WarTextArea · WarPasswordInput · WarNumericTextBox · WarMaskedInput · WarCurrencyInput · WarSearchBox · WarPinInput · WarInPlaceEditor · WarSlider · WarRangeSlider · WarRating · WarColorPicker · WarSignaturePad · WarInputGroup · WarForm
-</details>
-
-<details>
-<summary><b>☑️ M04 · Selection & Pickers</b> (12)</summary>
-
-WarCheckbox · WarTriStateCheckbox · WarCheckboxGroup · WarRadioGroup · WarSwitch · WarSelect · WarComboBox · WarMultiSelect · WarAutoComplete · WarCascadingSelect · WarTransferList · WarListBox
-</details>
-
-<details>
-<summary><b>📅 M05 · Date & Time</b> (8)</summary>
-
-WarDatePicker · WarDateRangePicker · WarTimePicker · WarDateTimePicker · WarCalendar · WarMonthYearPicker · WarClock · WarCountdown
-</details>
-
-<details>
-<summary><b>🧭 M06 · Navigation</b> (13)</summary>
-
-WarAppBar · WarSidebar · WarMenuBar · WarContextMenu · WarMegaMenu · WarBreadcrumb · WarTabs · WarStepper · WarPagination · WarTreeView · WarAnchor · WarCommandPalette · WarBackToTop
-</details>
-
-<details>
-<summary><b>🗂 M07 · Layout & Surfaces</b> (12)</summary>
-
-WarCard · WarAccordion · WarCollapse · WarSplitter · WarDockManager · WarDashboardLayout · WarGridSystem · WarStack · WarDivider · WarScrollArea · WarResizableBox · WarMasonry
-</details>
-
-<details>
-<summary><b>🪟 M08 · Overlays & Dialogs</b> (10)</summary>
-
-WarModal · WarAlertDialog · WarDrawer · WarWindow · WarPopover · WarTooltip · WarDropdown · WarLightbox · WarBottomSheet · WarBackdrop
-</details>
-
-<details>
-<summary><b>🔔 M09 · Feedback & Indicators</b> (11)</summary>
-
-WarAlert · WarToast · WarProgressBar · WarSpinner · WarSkeleton · WarBadge · WarChip · WarAvatar · WarEmptyState · WarResultPage · WarTour
-</details>
-
-<details>
-<summary><b>📈 M10 · Charts & Data Viz</b> (16)</summary>
-
-WarLineChart · WarBarChart · WarPieChart · WarScatterChart · WarRadarChart · WarHeatmap · WarTreemap · WarSunburst · WarSankeyDiagram · WarFunnelChart · WarGauge · WarSparkline · WarCandlestickChart · WarGeoMap · WarOrgChart · WarWordCloud
-</details>
-
-<details>
-<summary><b>🏭 M11 · Enterprise Productivity</b> (10)</summary>
-
-WarScheduler · WarGanttChart · WarKanbanBoard · WarTimeline · WarDiagram · WarWorkflowDesigner · WarMindMap · WarRichTextEditor · WarMarkdownEditor · WarCodeEditor
-</details>
-
-<details>
-<summary><b>🖼 M12 · Media & Documents</b> (10)</summary>
-
-WarFileUploader · WarFileManager · WarImageViewer · WarImageComparer · WarImageEditor · WarCarousel · WarVideoPlayer · WarAudioPlayer · WarPDFViewer · WarDocumentViewer
-</details>
-
-[Canonical catalog →](docs/planning/component-catalog.md) · [Milestones →](docs/planning/milestones.md)
-
----
-
-## 🧬 One design, every framework
-
-The stack is decided ([ADR-001](https://github.com/jmmana/warui/issues/212)): **TypeScript (strict) + Lit 3 Web Components** in a framework-free core, with **wrappers generated from the Custom Elements Manifest** for React, Angular and Vue, plus a native **Blazor** package (.NET 10).
+TypeScript (strict) with **Lit 3 Web Components** over a framework-free core. Wrappers for **React, Angular and Vue are generated** from the Custom Elements Manifest, and Blazor gets a native .NET package. The stack is fixed by [ADR-001](https://github.com/jmmana/warui/issues/212).
 
 ```mermaid
 flowchart TB
-    CORE["🧠 @warlockcode/warui-core<br/>framework-free logic"] --> WC["🧩 @warlockcode/warui<br/>Lit 3 Web Components"]
-    TH["🎨 @warlockcode/warui-themes<br/>design tokens"] --> WC
-    WC --> R["⚛️ React"]
-    WC --> A["🅰️ Angular"]
-    WC --> V["💚 Vue"]
-    WC --> B["🟣 Blazor · WarUI.Blazor"]
-    WC --> J["🌐 Plain JS / TS"]
+    CORE["@warlockcode/warui-core<br/>framework-free logic"] --> WC["@warlockcode/warui<br/>Lit 3 Web Components"]
+    TH["@warlockcode/warui-themes<br/>design tokens"] --> WC
+    WC --> R["React"]
+    WC --> A["Angular"]
+    WC --> V["Vue"]
+    WC --> B["Blazor · WarUI.Blazor"]
+    WC --> J["Plain JS / TS"]
 ```
 
-Web Components work everywhere today, and the generated wrappers give each framework a typed, native-feeling API.
+| Target | Status |
+| --- | --- |
+| Web Components (plain JS / TS) | In development |
+| React · Angular · Vue | Generated wrappers, in development |
+| Blazor (.NET 10) | In development |
 
----
+## The ecosystem
 
-## 🎮 Learn by clicking, not by reading
+**137 components in 12 families.** [Canonical catalog](docs/planning/component-catalog.md) · [Milestones](docs/planning/milestones.md)
 
-**[The live portal](https://jmmana.github.io/warui/)** follows one rule: **every feature gets its own live example.**
+| Milestone | Family | Components | Epic range |
+|---|---|---:|---|
+| M00 | Architecture & Engineering Foundation | 0 | Shared governance and architecture |
+| M01 | Data & Grids | 10 | EPIC-CMP-001 – EPIC-CMP-010 |
+| M02 | Buttons & Triggers | 9 | EPIC-CMP-011 – EPIC-CMP-019 |
+| M03 | Form Inputs | 16 | EPIC-CMP-020 – EPIC-CMP-035 |
+| M04 | Selection & Pickers | 12 | EPIC-CMP-036 – EPIC-CMP-047 |
+| M05 | Date & Time | 8 | EPIC-CMP-048 – EPIC-CMP-055 |
+| M06 | Navigation | 13 | EPIC-CMP-056 – EPIC-CMP-068 |
+| M07 | Layout & Surfaces | 12 | EPIC-CMP-069 – EPIC-CMP-080 |
+| M08 | Overlays & Dialogs | 10 | EPIC-CMP-081 – EPIC-CMP-090 |
+| M09 | Feedback & Indicators | 11 | EPIC-CMP-091 – EPIC-CMP-101 |
+| M10 | Charts & Data Viz | 16 | EPIC-CMP-102 – EPIC-CMP-117 |
+| M11 | Enterprise Productivity | 10 | EPIC-CMP-118 – EPIC-CMP-127 |
+| M12 | Media & Documents | 10 | EPIC-CMP-128 – EPIC-CMP-137 |
 
+Families are milestones, not a release order: components ship incrementally.
+
+## Progress by component
+
+<!-- progress:start (generated by scripts/progress.mjs; do not edit by hand) -->
+A feature counts as developed when its live example is on the docs portal. Run `pnpm progress` in a PR that adds a feature; each component has its own row, so PRs for different components do not conflict. The overall total is on the [docs portal](https://warui.warlockcode.com).
+
+| Component | Family | Epic | Features | Developed | Progress |
+| --- | --- | --- | ---: | ---: | --- |
+| WarGrid | Data & Grids | [#11](https://github.com/jmmana/warui/issues/11) | 1185 | 129 | █░░░░░░░░░ 10.9% |
+| WarTreeGrid | Data & Grids | [#56](https://github.com/jmmana/warui/issues/56) | 289 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPivotGrid | Data & Grids | [#57](https://github.com/jmmana/warui/issues/57) | 294 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSpreadsheet | Data & Grids | [#318](https://github.com/jmmana/warui/issues/318) | 800 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPropertyGrid | Data & Grids | [#305](https://github.com/jmmana/warui/issues/305) | 782 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDataList | Data & Grids | [#58](https://github.com/jmmana/warui/issues/58) | 291 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDataView | Data & Grids | [#1543](https://github.com/jmmana/warui/issues/1543) | 291 | 0 | ░░░░░░░░░░ 0.0% |
+| WarVirtualScroller | Data & Grids | [#1574](https://github.com/jmmana/warui/issues/1574) | 288 | 0 | ░░░░░░░░░░ 0.0% |
+| WarQueryBuilder | Data & Grids | [#15](https://github.com/jmmana/warui/issues/15) | 754 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDataPager | Data & Grids | [#2559](https://github.com/jmmana/warui/issues/2559) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarButton | Buttons & Triggers | [#63](https://github.com/jmmana/warui/issues/63) | 290 | 10 | ░░░░░░░░░░ 3.4% |
+| WarIconButton | Buttons & Triggers | [#2619](https://github.com/jmmana/warui/issues/2619) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarToggleButton | Buttons & Triggers | [#2025](https://github.com/jmmana/warui/issues/2025) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarButtonGroup | Buttons & Triggers | [#2499](https://github.com/jmmana/warui/issues/2499) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSplitButton | Buttons & Triggers | [#1818](https://github.com/jmmana/warui/issues/1818) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDropdownButton | Buttons & Triggers | [#2579](https://github.com/jmmana/warui/issues/2579) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarFAB | Buttons & Triggers | [#2599](https://github.com/jmmana/warui/issues/2599) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSpeedDial | Buttons & Triggers | [#2005](https://github.com/jmmana/warui/issues/2005) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCopyButton | Buttons & Triggers | [#2539](https://github.com/jmmana/warui/issues/2539) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTextBox | Form Inputs | [#64](https://github.com/jmmana/warui/issues/64) | 291 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPasswordInput | Form Inputs | [#2645](https://github.com/jmmana/warui/issues/2645) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarNumericTextBox | Form Inputs | [#62](https://github.com/jmmana/warui/issues/62) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarMaskedInput | Form Inputs | [#2092](https://github.com/jmmana/warui/issues/2092) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCurrencyInput | Form Inputs | [#1924](https://github.com/jmmana/warui/issues/1924) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSearchBox | Form Inputs | [#2299](https://github.com/jmmana/warui/issues/2299) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPinInput | Form Inputs | [#2656](https://github.com/jmmana/warui/issues/2656) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarInPlaceEditor | Form Inputs | [#1993](https://github.com/jmmana/warui/issues/1993) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSlider | Form Inputs | [#67](https://github.com/jmmana/warui/issues/67) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarRangeSlider | Form Inputs | [#2252](https://github.com/jmmana/warui/issues/2252) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarRating | Form Inputs | [#2264](https://github.com/jmmana/warui/issues/2264) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarColorPicker | Form Inputs | [#1115](https://github.com/jmmana/warui/issues/1115) | 289 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarInputGroup | Form Inputs | [#2056](https://github.com/jmmana/warui/issues/2056) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCheckbox | Selection & Pickers | [#13](https://github.com/jmmana/warui/issues/13) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTriStateCheckbox | Selection & Pickers | [#2035](https://github.com/jmmana/warui/issues/2035) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCheckboxGroup | Selection & Pickers | [#2509](https://github.com/jmmana/warui/issues/2509) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarRadioGroup | Selection & Pickers | [#66](https://github.com/jmmana/warui/issues/66) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSwitch | Selection & Pickers | [#65](https://github.com/jmmana/warui/issues/65) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSelect | Selection & Pickers | [#313](https://github.com/jmmana/warui/issues/313) | 770 | 0 | ░░░░░░░░░░ 0.0% |
+| WarComboBox | Selection & Pickers | [#12](https://github.com/jmmana/warui/issues/12) | 290 | 0 | ░░░░░░░░░░ 0.0% |
+| WarMultiSelect | Selection & Pickers | [#59](https://github.com/jmmana/warui/issues/59) | 672 | 0 | ░░░░░░░░░░ 0.0% |
+| WarAutoComplete | Selection & Pickers | [#60](https://github.com/jmmana/warui/issues/60) | 671 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 0 | ░░░░░░░░░░ 0.0% |
+| WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 52 | █░░░░░░░░░ 6.7% |
+| WarCalendar | Date & Time | [#240](https://github.com/jmmana/warui/issues/240) | 769 | 3 | ░░░░░░░░░░ 0.4% |
+| WarMonthYearPicker | Date & Time | [#1053](https://github.com/jmmana/warui/issues/1053) | 745 | 0 | ░░░░░░░░░░ 0.0% |
+| WarClock | Date & Time | [#1050](https://github.com/jmmana/warui/issues/1050) | 758 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCountdown | Date & Time | [#2549](https://github.com/jmmana/warui/issues/2549) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarAppBar | Navigation | [#1756](https://github.com/jmmana/warui/issues/1756) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSidebar | Navigation | [#2312](https://github.com/jmmana/warui/issues/2312) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarMenuBar | Navigation | [#90](https://github.com/jmmana/warui/issues/90) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarContextMenu | Navigation | [#1785](https://github.com/jmmana/warui/issues/1785) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarMegaMenu | Navigation | [#2104](https://github.com/jmmana/warui/issues/2104) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarBreadcrumb | Navigation | [#1886](https://github.com/jmmana/warui/issues/1886) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTabs | Navigation | [#89](https://github.com/jmmana/warui/issues/89) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarStepper | Navigation | [#1127](https://github.com/jmmana/warui/issues/1127) | 291 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPagination | Navigation | [#1124](https://github.com/jmmana/warui/issues/1124) | 272 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 0 | ░░░░░░░░░░ 0.0% |
+| WarAnchor | Navigation | [#2374](https://github.com/jmmana/warui/issues/2374) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCommandPalette | Navigation | [#251](https://github.com/jmmana/warui/issues/251) | 747 | 0 | ░░░░░░░░░░ 0.0% |
+| WarBackToTop | Navigation | [#2469](https://github.com/jmmana/warui/issues/2469) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCard | Layout & Surfaces | [#1720](https://github.com/jmmana/warui/issues/1720) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarAccordion | Layout & Surfaces | [#1112](https://github.com/jmmana/warui/issues/1112) | 269 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCollapse | Layout & Surfaces | [#2529](https://github.com/jmmana/warui/issues/2529) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSplitter | Layout & Surfaces | [#2349](https://github.com/jmmana/warui/issues/2349) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDockManager | Layout & Surfaces | [#287](https://github.com/jmmana/warui/issues/287) | 703 | 4 | ░░░░░░░░░░ 0.6% |
+| WarDashboardLayout | Layout & Surfaces | [#85](https://github.com/jmmana/warui/issues/85) | 751 | 3 | ░░░░░░░░░░ 0.4% |
+| WarGridSystem | Layout & Surfaces | [#2609](https://github.com/jmmana/warui/issues/2609) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarStack | Layout & Surfaces | [#2015](https://github.com/jmmana/warui/issues/2015) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDivider | Layout & Surfaces | [#2569](https://github.com/jmmana/warui/issues/2569) | 108 | 48 | ████░░░░░░ 44.4% |
+| WarScrollArea | Layout & Surfaces | [#1808](https://github.com/jmmana/warui/issues/1808) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarResizableBox | Layout & Surfaces | [#2233](https://github.com/jmmana/warui/issues/2233) | 107 | 0 | ░░░░░░░░░░ 0.0% |
+| WarMasonry | Layout & Surfaces | [#1655](https://github.com/jmmana/warui/issues/1655) | 121 | 0 | ░░░░░░░░░░ 0.0% |
+| WarModal | Overlays & Dialogs | [#88](https://github.com/jmmana/warui/issues/88) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarAlertDialog | Overlays & Dialogs | [#1735](https://github.com/jmmana/warui/issues/1735) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDrawer | Overlays & Dialogs | [#1119](https://github.com/jmmana/warui/issues/1119) | 294 | 0 | ░░░░░░░░░░ 0.0% |
+| WarWindow | Overlays & Dialogs | [#2704](https://github.com/jmmana/warui/issues/2704) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPopover | Overlays & Dialogs | [#2197](https://github.com/jmmana/warui/issues/2197) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTooltip | Overlays & Dialogs | [#91](https://github.com/jmmana/warui/issues/91) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDropdown | Overlays & Dialogs | [#1936](https://github.com/jmmana/warui/issues/1936) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarLightbox | Overlays & Dialogs | [#2068](https://github.com/jmmana/warui/issues/2068) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarBottomSheet | Overlays & Dialogs | [#1832](https://github.com/jmmana/warui/issues/1832) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarBackdrop | Overlays & Dialogs | [#2479](https://github.com/jmmana/warui/issues/2479) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarAlert | Feedback & Indicators | [#1688](https://github.com/jmmana/warui/issues/1688) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarToast | Feedback & Indicators | [#1134](https://github.com/jmmana/warui/issues/1134) | 289 | 0 | ░░░░░░░░░░ 0.0% |
+| WarProgressBar | Feedback & Indicators | [#2209](https://github.com/jmmana/warui/issues/2209) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSpinner | Feedback & Indicators | [#1854](https://github.com/jmmana/warui/issues/1854) | 108 | 29 | ███░░░░░░░ 26.9% |
+| WarSkeleton | Feedback & Indicators | [#2126](https://github.com/jmmana/warui/issues/2126) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarBadge | Feedback & Indicators | [#2489](https://github.com/jmmana/warui/issues/2489) | 108 | 35 | ███░░░░░░░ 32.4% |
+| WarChip | Feedback & Indicators | [#2519](https://github.com/jmmana/warui/issues/2519) | 108 | 30 | ███░░░░░░░ 27.8% |
+| WarAvatar | Feedback & Indicators | [#2459](https://github.com/jmmana/warui/issues/2459) | 108 | 11 | █░░░░░░░░░ 10.2% |
+| WarEmptyState | Feedback & Indicators | [#2589](https://github.com/jmmana/warui/issues/2589) | 108 | 12 | █░░░░░░░░░ 11.1% |
+| WarResultPage | Feedback & Indicators | [#2116](https://github.com/jmmana/warui/issues/2116) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 0 | ░░░░░░░░░░ 0.0% |
+| WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarScatterChart | Charts & Data Viz | [#2287](https://github.com/jmmana/warui/issues/2287) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarRadarChart | Charts & Data Viz | [#2221](https://github.com/jmmana/warui/issues/2221) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarHeatmap | Charts & Data Viz | [#75](https://github.com/jmmana/warui/issues/75) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTreemap | Charts & Data Viz | [#2452](https://github.com/jmmana/warui/issues/2452) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSunburst | Charts & Data Viz | [#2361](https://github.com/jmmana/warui/issues/2361) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSankeyDiagram | Charts & Data Viz | [#2274](https://github.com/jmmana/warui/issues/2274) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarFunnelChart | Charts & Data Viz | [#1959](https://github.com/jmmana/warui/issues/1959) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarGauge | Charts & Data Viz | [#1667](https://github.com/jmmana/warui/issues/1667) | 111 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSparkline | Charts & Data Viz | [#1844](https://github.com/jmmana/warui/issues/1844) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCandlestickChart | Charts & Data Viz | [#1898](https://github.com/jmmana/warui/issues/1898) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarGeoMap | Charts & Data Viz | [#609](https://github.com/jmmana/warui/issues/609) | 791 | 0 | ░░░░░░░░░░ 0.0% |
+| WarOrgChart | Charts & Data Viz | [#2172](https://github.com/jmmana/warui/issues/2172) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarWordCloud | Charts & Data Viz | [#2045](https://github.com/jmmana/warui/issues/2045) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarScheduler | Enterprise Productivity | [#86](https://github.com/jmmana/warui/issues/86) | 787 | 0 | ░░░░░░░░░░ 0.0% |
+| WarGanttChart | Enterprise Productivity | [#79](https://github.com/jmmana/warui/issues/79) | 791 | 0 | ░░░░░░░░░░ 0.0% |
+| WarKanbanBoard | Enterprise Productivity | [#83](https://github.com/jmmana/warui/issues/83) | 783 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTimeline | Enterprise Productivity | [#78](https://github.com/jmmana/warui/issues/78) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDiagram | Enterprise Productivity | [#84](https://github.com/jmmana/warui/issues/84) | 795 | 0 | ░░░░░░░░░░ 0.0% |
+| WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 0 | ░░░░░░░░░░ 0.0% |
+| WarMindMap | Enterprise Productivity | [#763](https://github.com/jmmana/warui/issues/763) | 761 | 0 | ░░░░░░░░░░ 0.0% |
+| WarRichTextEditor | Enterprise Productivity | [#801](https://github.com/jmmana/warui/issues/801) | 437 | 0 | ░░░░░░░░░░ 0.0% |
+| WarMarkdownEditor | Enterprise Productivity | [#1200](https://github.com/jmmana/warui/issues/1200) | 520 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCodeEditor | Enterprise Productivity | [#1190](https://github.com/jmmana/warui/issues/1190) | 728 | 0 | ░░░░░░░░░░ 0.0% |
+| WarFileUploader | Media & Documents | [#73](https://github.com/jmmana/warui/issues/73) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarFileManager | Media & Documents | [#87](https://github.com/jmmana/warui/issues/87) | 748 | 0 | ░░░░░░░░░░ 0.0% |
+| WarImageViewer | Media & Documents | [#14](https://github.com/jmmana/warui/issues/14) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarImageComparer | Media & Documents | [#69](https://github.com/jmmana/warui/issues/69) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarImageEditor | Media & Documents | [#70](https://github.com/jmmana/warui/issues/70) | 757 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCarousel | Media & Documents | [#1768](https://github.com/jmmana/warui/issues/1768) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarVideoPlayer | Media & Documents | [#1211](https://github.com/jmmana/warui/issues/1211) | 792 | 0 | ░░░░░░░░░░ 0.0% |
+| WarAudioPlayer | Media & Documents | [#1708](https://github.com/jmmana/warui/issues/1708) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPDFViewer | Media & Documents | [#71](https://github.com/jmmana/warui/issues/71) | 767 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDocumentViewer | Media & Documents | [#72](https://github.com/jmmana/warui/issues/72) | 697 | 0 | ░░░░░░░░░░ 0.0% |
+<!-- progress:end -->
+
+## WarGrid — our flagship
+
+The most complete data grid we can build, and free. More than 1,000 specified features, each with its own live example.
+
+| Area | What it covers |
+| --- | --- |
+| Data | Local, windowed remote and streaming sources; typed query AST and backend adapters |
+| Rendering | Row and column virtualization, pinned regions, variable sizes |
+| Shaping | Sorting, filtering and search, grouping, aggregation, pivoting, tree data, master-detail |
+| Spreadsheet | Range selection, fill handle, clipboard, formulas, undo and redo |
+| Editing | Cell, row, form and batch editing; validation and optimistic updates |
+| Interoperability | CSV, JSON, XLSX and PDF export, saved views and versioned state |
+| Experience | Keyboard navigation, accessibility, right-to-left, theming, custom renderers and plugins |
+| Intelligence | Optional, structured AI commands, off by default |
+
+[Blueprint](docs/product/wargrid-blueprint.md) · [Epic #11](https://github.com/jmmana/warui/issues/11) · [Benchmark plan](https://github.com/jmmana/warui/issues/42)
+
+Performance targets are hypotheses until independently measured.
+
+## Learn by doing
+
+The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (also on [GitHub Pages](https://jmmana.github.io/warui/)) shows every shipped feature with a live example, controls you can change, source for each framework, the API reference and the expected behaviour. Every example links to its issue, so you can follow a feature from idea to release.
+
+## Roadmap
+
+| Step | Outcome |
+| --- | --- |
+| Foundations | Monorepo, core, themes, CI, docs portal, accepted ADR-001. **Done** |
+| Pilot components | Button, calendar, pickers, grid core. **In progress** |
+| First package | Divider, Badge, Spinner, Avatar and Chip on npm and NuGet |
+| Wave by family | Inputs, selection, navigation, overlays, feedback, charts |
+| WarGrid 1.0 | The full grid, benchmarked in public |
+
+[Live backlog](https://github.com/jmmana/warui/issues) · [Engineering policy](docs/planning/foundation-policy.md)
+
+## Join the project
+
+- ⭐ **Star the repo.** It is the clearest signal that a free, complete UI suite is wanted.
+- Pick an issue from a [component epic](docs/planning/component-catalog.md), comment that you are taking it, and open one PR per area.
+- Open an issue for a requirement, a defect or an architecture proposal.
+- Read [AGENTS.md](AGENTS.md) before contributing or using coding agents; it covers conventions, the token policy and the PR checklist.
+
+## Developing WarUI
+
+Node.js 22 and the exact pnpm version in the root `package.json`.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run lint
+pnpm run typecheck
+pnpm run test
+pnpm run build
+pnpm run progress   # refresh the progress table before committing a feature
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│ Search 500+ grid examples...       [React v]  [Light/Dark] [RTL] │
-├──────────────────────┬───────────────────────────────────────────┤
-│ > Data binding       │  ┌─────────────────────────────────────┐  │
-│ v Grouping           │  │        LIVE INTERACTIVE DEMO        │  │
-│   - Single level     │  └─────────────────────────────────────┘  │
-│   - Multi level   <  │  Controls: [x] subtotals [ ] collapse all │
-│   - Drag-to-group    │  ───────────────────────────────────────  │
-│   - Custom aggregate │  </> Source | API | Expected behavior     │
-│ > Pivot              │  Deep link | Reset                        │
-└──────────────────────┴───────────────────────────────────────────┘
-```
 
-- **Framework switcher:** the same example in React, Angular, Blazor, JS and TS
-- **Live controls:** toggle options and watch the component react
-- **Copy-ready source**, API reference and expected behavior for every example
-- **Deep links:** share the exact example that answers your question
-- **Honest status badges:** planned, experimental and stable are clearly marked
+## Contributors
 
----
+- [Juan Manuel (@jmmana)](https://github.com/jmmana): creator and maintainer
+- [María Alejandra (@Alejagop12)](https://github.com/Alejagop12): contributor
 
-## 🗺 Roadmap
+## License
 
-```mermaid
-flowchart LR
-    G0["G0<br/>Foundation"]:::now --> G1["G1<br/>Requirements"] --> G2["G2<br/>Architecture<br/>& ADRs"] --> G3["G3<br/>API · a11y ·<br/>security · perf"] --> G4["G4<br/>Ready backlog"] --> G5["G5<br/>Build"] --> G6["G6<br/>Release"]
-    classDef now fill:#7C3AED,color:#fff,stroke:#22D3EE,stroke-width:3px
-```
-
-| Release | What lands |
-|---|---|
-| **Alpha 1** | Core, rendering, 2D virtualization, selection, columns |
-| **Alpha 2** | Sorting, filtering, query AST, data modes |
-| **Alpha 3** | Native React, Angular, Blazor and JS/TS adapters |
-| **Beta 1** | Editing, clipboard, export, saved state |
-| **Beta 2** | Grouping, aggregation, tree data, master-detail |
-| **v1.0** | Stable, documented, validated WarGrid |
-| **v1.x** | Pivot, formulas, fill handle, sparklines, advanced streaming |
-| **v2.x** | Optional AI-assisted exploration and analytics |
-
-No dates and no guaranteed features until the backlog is reviewed. [Live backlog →](https://github.com/jmmana/warui/issues) · [Backlog index →](docs/planning/backlog-index.md)
-
----
-
-## 📍 Where we are right now
-
-- [x] Apache 2.0 license, governance and engineering gates
-- [x] 137-component catalog, blueprint and UI-Grid parity baseline
-- [x] Stack decided (ADR-001) and **all 16 foundation issues done**: monorepo, core, themes, CI, Playwright, docs portal
-- [x] **Live portal** on GitHub Pages with the first working examples
-- [x] Feature catalogs written for the first 25+ components (hundreds of features each, one live example per feature)
-- [ ] **In progress:** WarGrid, WarCalendar, WarSelect / MultiSelect / AutoComplete, WarCheckbox, WarKanban and more
-- [ ] First npm and NuGet release (needs maintainer gate G6)
-
-## 🤝 Shape it with us
-
-The code is open and moving fast, and the API is still soft enough that **your feedback changes it**:
-
-| You are… | Help us with… |
-|---|---|
-| 🧑‍💻 **A frontend engineer** | Challenge architecture proposals and API contracts |
-| ♿ **An accessibility expert** | Review keyboard and screen-reader requirements before they harden |
-| 📊 **A heavy grid user** | Tell us the feature your current grid charges extra for |
-| ⚙️ **A .NET / Blazor developer** | Stress-test the interop and `IQueryable` translation design |
-| 🌍 **A polyglot** | Help us get i18n and RTL right from the start |
-
-1. ⭐ **Star the repo.** It's the clearest signal that the world wants a truly free enterprise UI suite.
-2. 💬 **Open an issue** with a requirement, architecture proposal or competitive insight.
-3. 📖 **Read [AGENTS.md](AGENTS.md)** before contributing, whether you're human or AI-assisted.
-
-<div align="center">
-
-[![Star History Chart](https://api.star-history.com/svg?repos=jmmana/warui&type=Date)](https://star-history.com/#jmmana/warui&Date)
-
-</div>
-
----
-
-## 💜 Contributors
-
-- [Juan Manuel (@jmmana)](https://github.com/jmmana): creator and repository owner
-- [María Alejandra (@Alejagop12)](https://github.com/Alejagop12): project contributor
-
-## 📜 License
-
-[Apache License 2.0](LICENSE). Every feature, for every user, forever. No asterisks.
-
-<div align="center">
-<br>
-<sub>Built in the open by <b>WarlockCode</b>. If you've ever hit an enterprise paywall halfway through a project, this one's for you.</sub>
-</div>
+[Apache License 2.0](LICENSE). WarUI is built to stay free and open source.

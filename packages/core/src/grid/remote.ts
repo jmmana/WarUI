@@ -37,6 +37,46 @@ export interface EndOfDataReached {
 
 export type EvictionPolicy = 'lru' | 'distance';
 
+/** Why a request was aborted. */
+export type CancelReason =
+  | 'outOfRange'
+  | 'modelChanged'
+  | 'evicted'
+  | 'destroyed'
+  | 'manual'
+  | 'superseded';
+
+export interface RequestCancelled {
+  readonly requestId: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+  readonly reason: CancelReason;
+}
+
+/** `visible` refetches the viewport and marks the rest stale, `all` refetches every loaded block, `purge` clears the cache. */
+export type RefreshMode = 'visible' | 'all' | 'purge';
+
+/** What a refreshing row shows: its old values or a placeholder. */
+export type RefreshDisplay = 'staleWhileRevalidate' | 'placeholders';
+
+export interface RefreshOptions {
+  /** Defaults to 'visible'. */
+  readonly mode?: RefreshMode;
+  /** Defaults to the `refreshDisplay` grid option. */
+  readonly display?: RefreshDisplay;
+}
+
+export interface InvalidateOptions {
+  readonly display?: RefreshDisplay;
+}
+
+export interface RemoteRefreshed {
+  readonly mode: RefreshMode;
+  readonly display: RefreshDisplay;
+  /** Number of coalesced refreshRemote calls. */
+  readonly calls: number;
+}
+
 /** Where a remembered focus position resolves to after a reload. */
 export interface RemoteFocusRestore {
   readonly index: number;
@@ -61,6 +101,8 @@ export interface CacheBlockInfo extends BlockInfo {
   /** Logical access counter. Larger means more recent. */
   readonly lastAccess: number;
   readonly protected: boolean;
+  /** True when the block was invalidated and has not been refetched yet. */
+  readonly stale: boolean;
 }
 
 export interface CacheState {
@@ -71,6 +113,10 @@ export interface CacheState {
 }
 
 export interface RemoteSource<TRow extends object> {
+  /** Optional: maps a group path to the row range [startIndex, endIndex) it covers. */
+  groupRange?(
+    path: readonly string[],
+  ): { startIndex: number; endIndex: number } | undefined;
   fetchWindow(
     request: WindowRequest,
   ): WindowResult<TRow> | PromiseLike<WindowResult<TRow>>;
@@ -182,6 +228,8 @@ export function createRemote<TRow extends object>(
     protectBlock?: (info: BlockInfo) => boolean;
     evicted?: (payload: BlockEvicted) => void;
     getId?: (row: TRow, index: number) => string | undefined;
+    cancelled?: (payload: RequestCancelled) => void;
+    cancelOutOfRange?: boolean;
   },
 ) {
   const cache = new Map<number, TRow>();
@@ -223,7 +271,18 @@ export function createRemote<TRow extends object>(
   }
   const inflight = new Set<number>();
   const failedIdx = new Set<number>();
-  const controllers = new Set<AbortController>();
+  interface Pending {
+    readonly requestId: number;
+    readonly start: number;
+    readonly end: number;
+    readonly block: number | undefined;
+    cancel(reason: CancelReason): void;
+  }
+  const active = new Set<Pending>();
+  let suppressCancel = false;
+  function cancelActive(reason: CancelReason): void {
+    for (const p of [...active]) p.cancel(reason);
+  }
   let total: number | undefined;
   let countKind: CountKind = 'unknown';
   let countRequest = 0;
@@ -246,6 +305,49 @@ export function createRemote<TRow extends object>(
   let viewStart = -1;
   let viewEnd = -1;
   let warnedLimit = false;
+  let staleRanges: [number, number][] = [];
+  function staleIn(start: number, end: number): boolean {
+    return staleRanges.some(([a, b]) => a < end && b > start);
+  }
+  function markStale(start: number, end: number): void {
+    staleRanges.push([start, end]);
+  }
+  function clearStale(start: number, end: number): void {
+    const next: [number, number][] = [];
+    for (const [a, b] of staleRanges) {
+      if (end <= a || start >= b) next.push([a, b]);
+      else {
+        if (a < start) next.push([a, start]);
+        if (b > end) next.push([end, b]);
+      }
+    }
+    staleRanges = next;
+  }
+  function supersede(): void {
+    cancelActive('superseded');
+    generation++;
+    inflight.clear();
+    blockInflight.clear();
+    pending = 0;
+    deferred = undefined;
+    wanted = -1;
+  }
+  function drop(start: number, end: number): void {
+    let from = start;
+    let to = end;
+    if (blockSize !== undefined) {
+      for (const b of [...blocksDone]) {
+        const info = blockInfo(b);
+        if (info.startIndex < end && info.endIndex > start) {
+          blocksDone.delete(b);
+          access.delete(b);
+          from = Math.min(from, info.startIndex);
+          to = Math.max(to, info.endIndex);
+        }
+      }
+    }
+    for (const i of [...cache.keys()]) if (i >= from && i < to) dropRow(i);
+  }
   const policy: EvictionPolicy = hooks.evictionPolicy ?? 'lru';
   const blockInfo = (b: number): BlockInfo => {
     const size = blockSize as number;
@@ -297,7 +399,29 @@ export function createRemote<TRow extends object>(
     const gen = generation;
     const requestId = ++nextId;
     const controller = new AbortController();
-    controllers.add(controller);
+    let done = false;
+    const entry: Pending = {
+      requestId,
+      start,
+      end,
+      block,
+      cancel(reason) {
+        if (done) return;
+        done = true;
+        active.delete(entry);
+        controller.abort();
+        for (let i = start; i < end; i++) inflight.delete(i);
+        if (block !== undefined) blockInflight.delete(block);
+        pending = Math.max(0, pending - 1);
+        hooks.cancelled?.({
+          requestId,
+          startIndex: start,
+          endIndex: end,
+          reason,
+        });
+      },
+    };
+    active.add(entry);
     for (let i = start; i < end; i++) {
       inflight.add(i);
       failedIdx.delete(i);
@@ -305,7 +429,9 @@ export function createRemote<TRow extends object>(
     pending++;
     if (block !== undefined) blockInflight.add(block);
     const release = (): boolean => {
-      controllers.delete(controller);
+      if (done) return false;
+      done = true;
+      active.delete(entry);
       if (gen !== generation) return false;
       if (block !== undefined) blockInflight.delete(block);
       for (let i = start; i < end; i++) inflight.delete(i);
@@ -313,6 +439,11 @@ export function createRemote<TRow extends object>(
       return true;
     };
     const fail = (error: unknown) => {
+      if (done) return;
+      if ((error as { name?: unknown } | null)?.name === 'AbortError') {
+        release();
+        return;
+      }
       if (!release()) return;
       for (let i = start; i < end; i++) failedIdx.add(i);
       wanted = -1;
@@ -320,6 +451,7 @@ export function createRemote<TRow extends object>(
       hooks.failed({ requestId, startIndex: start, endIndex: end, error });
     };
     const succeed = (result: WindowResult<TRow>) => {
+      if (done) return;
       try {
         if (!result || !Array.isArray(result.rows))
           throw new TypeError(
@@ -367,6 +499,8 @@ export function createRemote<TRow extends object>(
           for (const key of [...cache.keys()]) if (key >= now) dropRow(key);
         if (now !== undefined && now !== before)
           hooks.countChanged({ previous: before, next: now, kind: nowKind });
+        clearStale(start, end);
+        for (let i = start + rows.length; i < end; i++) dropRow(i);
         let stored = 0;
         rows.forEach((row, i) => {
           if (total !== undefined && start + i >= total) return;
@@ -469,13 +603,31 @@ export function createRemote<TRow extends object>(
       return;
     }
     for (let b = first; b <= last; b++) {
-      if (!blocksDone.has(b) && !blockInflight.has(b))
+      if (
+        (!blocksDone.has(b) || staleIn(b * size, (b + 1) * size)) &&
+        !blockInflight.has(b)
+      )
         load(b * size, (b + 1) * size);
     }
   }
 
   return {
+    cancelAll(reason: CancelReason): void {
+      cancelActive(reason);
+      deferred = undefined;
+      wanted = -1;
+    },
     request(start: number, end: number): void {
+      if (hooks.cancelOutOfRange !== false && !suppressCancel && !cursorMode) {
+        for (const p of [...active])
+          if (
+            (p.end <= start || p.start >= end) &&
+            !(p.block === 0 && !modeKnown)
+          )
+            p.cancel('outOfRange');
+      }
+      viewStart = start;
+      viewEnd = end;
       if (blockSize !== undefined) {
         viewStart = start;
         viewEnd = end;
@@ -501,7 +653,7 @@ export function createRemote<TRow extends object>(
       const runs: [number, number][] = [];
       let run: number | undefined;
       for (let i = start; i < limit; i++) {
-        if (!cache.has(i) && !inflight.has(i)) {
+        if ((!cache.has(i) || staleIn(i, i + 1)) && !inflight.has(i)) {
           run ??= i;
         } else if (run !== undefined) {
           runs.push([run, i]);
@@ -527,16 +679,82 @@ export function createRemote<TRow extends object>(
       return data === undefined ? undefined : { id, index, data };
     },
     idAt: (index: number): string | undefined => idAt.get(index),
+    purge(): void {
+      const keptTotal = total;
+      const keptKind = countKind;
+      const vs = viewStart;
+      const ve = viewEnd;
+      this.reset('superseded');
+      total = keptTotal;
+      countKind = keptKind;
+      if (vs >= 0) this.request(vs, ve);
+    },
+    refresh(mode: RefreshMode, display: RefreshDisplay): void {
+      if (mode === 'purge' || cursorMode) {
+        this.purge();
+        return;
+      }
+      const vs = viewStart;
+      const ve = viewEnd;
+      const loaded: [number, number][] = [];
+      if (mode === 'all') {
+        if (blockSize !== undefined) {
+          for (const b of blocksDone) {
+            const info = blockInfo(b);
+            loaded.push([info.startIndex, info.endIndex]);
+          }
+        } else {
+          const keys = [...cache.keys()].sort((a, b) => a - b);
+          let runStart: number | undefined;
+          let previous = 0;
+          for (const key of keys) {
+            if (runStart === undefined) runStart = key;
+            else if (key !== previous + 1) {
+              loaded.push([runStart, previous + 1]);
+              runStart = key;
+            }
+            previous = key;
+          }
+          if (runStart !== undefined) loaded.push([runStart, previous + 1]);
+        }
+      }
+      supersede();
+      suppressCancel = true;
+      markStale(0, Infinity);
+      if (display === 'placeholders') drop(0, Infinity);
+      for (const [s, e] of loaded) {
+        if (blockSize !== undefined) requestBlocks(s, e);
+        else this.request(s, e);
+      }
+      viewStart = vs;
+      viewEnd = ve;
+      if (vs >= 0) this.request(vs, ve);
+      suppressCancel = false;
+    },
+    invalidate(start: number, end: number, display: RefreshDisplay): void {
+      if (end <= start) return;
+      for (const i of inflight) {
+        if (i >= start && i < end) {
+          supersede();
+          break;
+        }
+      }
+      markStale(start, end);
+      if (display === 'placeholders') drop(start, end);
+      const vs = viewStart;
+      const ve = viewEnd;
+      if (vs >= 0) this.request(vs, ve);
+    },
     total: (): number | undefined => total,
     kind: (): CountKind => countKind,
     loading: (): boolean => pending > 0,
     loadedEnd: (): number => highest,
     loadState: (index: number): 'loading' | 'loaded' | 'error' =>
       cache.has(index) ? 'loaded' : failedIdx.has(index) ? 'error' : 'loading',
-    reset(): void {
+    reset(reason: CancelReason = 'manual'): void {
+      cancelActive(reason);
+      suppressCancel = false;
       generation++;
-      for (const controller of controllers) controller.abort();
-      controllers.clear();
       cache.clear();
       ids.clear();
       idAt.clear();
@@ -556,6 +774,7 @@ export function createRemote<TRow extends object>(
       highest = 0;
       deferred = undefined;
       access.clear();
+      staleRanges = [];
       modeKnown = false;
       viewStart = -1;
       viewEnd = -1;
@@ -570,6 +789,7 @@ export function createRemote<TRow extends object>(
             state: blocksDone.has(b) ? 'loaded' : 'loading',
             lastAccess: access.get(b) ?? 0,
             protected: isProtected(b),
+            stale: staleIn(b * blockSize, (b + 1) * blockSize),
           });
       }
       return {

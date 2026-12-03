@@ -2,89 +2,208 @@
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
 import { examples, frameworks, type Framework } from '../../../lib/examples.js';
+import {
+  STATUS_LABEL,
+  areaByCode,
+  componentBySlug,
+  examplesByComponent,
+  featurePath,
+  featureStatus,
+  href,
+  shippedGrid,
+  specById,
+  specs,
+  type Spec,
+} from '../../../lib/portal.js';
+
+type Example = (typeof examples)[number];
 
 export function getStaticPaths() {
-  return examples.map((example) => ({
+  const shipped = examples.map((example) => ({
     params: { component: example.component, feature: example.featureId },
-    props: { example },
+    props: { example, spec: example.component === 'grid' ? specById.get(example.featureId) : undefined },
   }));
+  // Every specified WarGrid feature gets a page; unshipped ones show their specification.
+  const planned = specs
+    .filter((spec) => !shippedGrid.has(spec.id))
+    .map((spec) => ({ params: { component: 'grid', feature: spec.id }, props: { example: undefined, spec } }));
+  return [...shipped, ...planned];
 }
-const { example } = Astro.props as { example: (typeof examples)[number] };
-const api = example.api ?? apiRows(example.element);
+
+const { example, spec } = Astro.props as { example?: Example; spec?: Spec };
+const { component } = Astro.params as { component: string };
+const id = example?.featureId ?? spec?.id ?? '';
+const title = example?.title ?? spec?.title ?? id;
+const shipped = Boolean(example);
+const api = example ? (example.api ?? apiRows(example.element)) : [];
 const sources = Object.entries(frameworks) as [Framework, string][];
+const componentName = componentBySlug.get(component)?.name ?? (component === 'fixture' ? 'Test fixtures' : component);
+const area = spec ? areaByCode.get(spec.area) : undefined;
+
+const sequence: { id: string; title: string; path: string }[] =
+  component === 'grid' && spec
+    ? specs.filter((item) => item.area === spec.area).map((item) => ({ id: item.id, title: item.title, path: featurePath('grid', item.id) }))
+    : (examplesByComponent.get(component) ?? []).map((item) => ({ id: item.featureId, title: item.title, path: item.path }));
+const index = sequence.findIndex((item) => item.id === id);
+const prev = index > 0 ? sequence[index - 1] : undefined;
+const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : undefined;
 ---
-<Docs title={example.title}>
-  <h1>{example.title}</h1>
-  <p class="status">{example.status ?? 'experimental'}</p>
-  <p>{example.description}</p>
-  <section aria-labelledby="preview">
-    <h2 id="preview">Live example</h2>
-    <div class="demo" data-demo={example.path} aria-live="polite"></div>
-    <form data-controls hidden={example.controls.length === 0}>
-      <fieldset>
-        <legend>Example controls</legend>
-        {example.controls.map((control) => (
-          <label>
-            {control.label}
-            {control.type === 'checkbox'
-              ? <input name={control.name} type="checkbox" checked={control.default} />
-              : control.type === 'select'
-              ? <select name={control.name}>
-                  {control.options.map((option) => (
-                    <option value={option.value} selected={control.default === option.value}>{option.label}</option>
-                  ))}
-                </select>
-              : control.type === 'number'
-              ? <input name={control.name} type="number" value={control.default} min={control.min} max={control.max} />
-              : <input name={control.name} type="text" value={control.default} />}
-          </label>
-        ))}
-      </fieldset>
-      <button type="reset">Reset example</button>
-    </form>
-  </section>
-  <section aria-labelledby="expected">
-    <h2 id="expected">Expected behavior</h2>
-    <p>{example.expectedBehavior}</p>
-  </section>
-  <section aria-labelledby="source">
-    <h2 id="source">Source</h2>
-    <div role="tablist" aria-label="Framework" data-source-tabs>
-      {sources.map(([id, label], index) => (
-        <button type="button" role="tab" id={`tab-${id}`} aria-selected={index === 0}
-          aria-controls={`panel-${id}`} tabindex={index === 0 ? 0 : -1}>{label}</button>
-      ))}
+<Docs title={title} component={component} current={id} description={example?.description ?? spec?.summary}>
+  <article class="feature">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href={href('/components/')}>Components</a><span aria-hidden="true">/</span>
+      <a href={href(`/components/${component}/`)}>{componentName}</a>
+      {area && <><span aria-hidden="true">/</span><span>{area.code} {area.title}</span></>}
+    </nav>
+    <h1>{title}</h1>
+    <div class="feature-meta">
+      {spec && <span class="tag">{spec.id}</span>}
+      {spec && <span class="tag">{spec.priority}</span>}
+      {spec?.scope && <span class="tag">{spec.scope}</span>}
+      <span class={`pill s-${shipped ? 'shipped' : 'planned'}`}>{shipped ? STATUS_LABEL.shipped : STATUS_LABEL.planned}</span>
+      {example && <span class="tag status">{example.status ?? 'experimental'}</span>}
     </div>
-    {sources.map(([id], index) => (
-      <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`}
-        tabindex="0" hidden={index !== 0}>
-        <pre tabindex="0"><code>{example.sources[id]}</code></pre>
+    <p class="summary">{example?.description ?? spec?.summary}</p>
+    {!shipped && (
+      <p class="notice"><strong>Planned.</strong> This page shows the specification from issue <a href={`https://github.com/jmmana/warui/issues/${spec?.issue}`}>#{spec?.issue}</a>. The live example, source for every framework and the API reference replace it when the feature ships.</p>
+    )}
+
+    <section aria-labelledby="preview">
+      <h2 id="preview">Live example</h2>
+      <div class="stage">
+        {example ? (
+          <>
+            <div class="demo" data-demo={example.path} data-module={example.module} aria-live="polite"></div>
+            <form data-controls hidden={example.controls.length === 0}>
+              <fieldset>
+                <legend>Example controls</legend>
+                {example.controls.map((control) => (
+                  <label>
+                    {control.label}
+                    {control.type === 'checkbox'
+                      ? <input name={control.name} type="checkbox" checked={control.default} />
+                      : control.type === 'select'
+                      ? <select name={control.name}>
+                          {control.options.map((option) => (
+                            <option value={option.value} selected={control.default === option.value}>{option.label}</option>
+                          ))}
+                        </select>
+                      : control.type === 'number'
+                      ? <input name={control.name} type="number" value={control.default} min={control.min} max={control.max} />
+                      : <input name={control.name} type="text" value={control.default} />}
+                  </label>
+                ))}
+              </fieldset>
+              <button type="reset">Reset example</button>
+            </form>
+          </>
+        ) : (
+          <p class="placeholder">{spec?.liveExample || 'The live example appears here when this feature ships.'}</p>
+        )}
       </div>
-    ))}
-    <button type="button" data-copy>Copy source</button>
-    <p data-copy-status aria-live="polite"></p>
-  </section>
-  {api.length > 0 && (
-    <section aria-labelledby="api">
-      <h2 id="api">API reference</h2>
-      <table>
-        <caption>{example.element ? `${example.element} manifest` : `${example.featureId} API`}</caption>
-        <thead><tr><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
-        <tbody>{api.map((item) => (
-          <tr><td>{item.kind}</td><th scope="row"><code>{item.name}</code></th>
-            <td>{item.type ?? '—'}</td><td>{item.description ?? '—'}</td></tr>
-        ))}</tbody>
-      </table>
     </section>
-  )}
+
+    <section aria-labelledby="expected">
+      <h2 id="expected">Expected behavior</h2>
+      <p class="expected">{example?.expectedBehavior ?? spec?.expected ?? 'Not specified yet.'}</p>
+    </section>
+
+    {example && (
+      <section aria-labelledby="source">
+        <h2 id="source">Source</h2>
+        <div role="tablist" aria-label="Framework" data-source-tabs>
+          {sources.map(([key, label], position) => (
+            <button type="button" role="tab" id={`tab-${key}`} aria-selected={position === 0}
+              aria-controls={`panel-${key}`} tabindex={position === 0 ? 0 : -1}>{label}</button>
+          ))}
+        </div>
+        {sources.map(([key], position) => (
+          <div role="tabpanel" id={`panel-${key}`} aria-labelledby={`tab-${key}`} tabindex="0" hidden={position !== 0}>
+            <pre class="code" tabindex="0"><code>{example.sources[key]}</code></pre>
+          </div>
+        ))}
+        <div class="copy-row">
+          <button type="button" data-copy>Copy source</button>
+          <p data-copy-status aria-live="polite"></p>
+        </div>
+      </section>
+    )}
+
+    {api.length > 0 ? (
+      <section aria-labelledby="api">
+        <h2 id="api">API reference</h2>
+        <div class="table-wrap">
+          <table>
+            <caption>{example?.element ? `${example.element} manifest` : `${id} API`}</caption>
+            <thead><tr><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+            <tbody>{api.map((item) => (
+              <tr><td>{item.kind}</td><th scope="row"><code>{item.name}</code></th>
+                <td>{item.type ?? '—'}</td><td>{item.description ?? '—'}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </section>
+    ) : spec && spec.api.length > 0 && (
+      <section aria-labelledby="api">
+        <h2 id="api">Planned API surface</h2>
+        <div class="api-chips">{spec.api.map((name) => <code>{name}</code>)}</div>
+      </section>
+    )}
+
+    {spec && spec.criteria.length > 0 && (
+      <section aria-labelledby="criteria">
+        <h2 id="criteria">Acceptance criteria</h2>
+        <ul class="criteria">
+          {spec.criteria.map((item) => (
+            <li><span class:list={['ck', { on: shipped }]} aria-hidden="true">{shipped ? '✓' : ''}</span><span>{item}<span class="sr-only">{shipped ? ' (met)' : ' (pending)'}</span></span></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {(prev || next) && (
+      <nav class="pager" aria-label="Previous and next feature">
+        {prev ? <a href={prev.path}><small>Previous</small><span class="t">{prev.title}</span></a> : <span></span>}
+        {next ? <a class="next" href={next.path}><small>Next</small><span class="t">{next.title}</span></a> : <span></span>}
+      </nav>
+    )}
+  </article>
+
+  <Fragment slot="rail">
+    <div>
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#preview">Live example</a></li>
+        <li><a href="#expected">Expected behavior</a></li>
+        {example && <li><a href="#source">Source</a></li>}
+        {(api.length > 0 || (spec?.api.length ?? 0) > 0) && <li><a href="#api">API</a></li>}
+        {spec && spec.criteria.length > 0 && <li><a href="#criteria">Acceptance criteria</a></li>}
+      </ul>
+    </div>
+    {spec?.scenario && <div><h2>Scenario</h2><blockquote>{spec.scenario}</blockquote></div>}
+    {spec && spec.deps.length > 0 && (
+      <div>
+        <h2>Depends on</h2>
+        <ul>
+          {spec.deps.map((dep) => (
+            <li><a href={featurePath('grid', dep)}><span class:list={['dot', featureStatus(dep)]} aria-hidden="true"></span> {specById.get(dep)?.title ?? dep}</a></li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </Fragment>
 </Docs>
 
 <script>
-  import { examples } from '../../../lib/examples.js';
+  import type { Example } from '../../../lib/examples.js';
 
+  // Load only this page's example (see #1542): bundling every example into every page grew without bound.
+  const loaders = import.meta.glob<{ default: Example }>('../../../examples/*/*.ts');
   const demo = document.querySelector<HTMLElement>('[data-demo]');
   const form = document.querySelector<HTMLFormElement>('[data-controls]');
-  const example = examples.find((entry) => entry.path === demo?.dataset.demo);
+  const loader = demo?.dataset.module ? loaders[`../../${demo.dataset.module}`] : undefined;
+  void (async () => {
+  const example = loader ? (await loader()).default : undefined;
   if (demo && form && example) {
     const update = async (reset = false) => {
       const data = new FormData(form);
@@ -106,6 +225,8 @@ const sources = Object.entries(frameworks) as [Framework, string][];
     form.addEventListener('reset', () => void update(true));
     void update();
   }
+
+  })();
 
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-source-tabs] [role=tab]')];
   function select(next: HTMLButtonElement, focus = false): void {
@@ -150,16 +271,3 @@ const sources = Object.entries(frameworks) as [Framework, string][];
     );
   });
 </script>
-
-<style>
-  .status { display: inline-block; border: var(--war-border-width) solid var(--war-color-border); border-radius: var(--war-radius-sm); padding-inline: var(--war-space-sm); text-transform: capitalize; }
-  section { margin-block: var(--war-space-xl); }
-  .demo { border: var(--war-border-width) solid var(--war-color-border); border-radius: var(--war-radius-md); padding: var(--war-space-lg); }
-  fieldset { display: flex; flex-wrap: wrap; gap: var(--war-space-md); border: 0; margin-inline: 0; padding-inline: 0; }
-  legend, caption { text-align: start; font-weight: var(--war-font-weight-semibold); }
-  [data-source-tabs] { display: flex; flex-wrap: wrap; gap: var(--war-space-xs); }
-  [aria-selected="true"] { color: var(--war-color-on-primary); background: var(--war-color-primary); }
-  pre { padding: var(--war-space-md); overflow: auto; border: var(--war-border-width) solid var(--war-color-border); }
-  table { border-collapse: collapse; }
-  td, th { padding: var(--war-space-sm); text-align: start; vertical-align: top; border-block-end: var(--war-border-width) solid var(--war-color-border); }
-</style>
