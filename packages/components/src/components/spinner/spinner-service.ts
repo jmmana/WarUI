@@ -1,6 +1,8 @@
 /** Minimal surface the service needs from a spinner. */
 export interface WarSpinnerTarget {
   active: boolean;
+  /** Whether the spinner is asked to show, when that differs from `active` (overlay and wrapper modes use `loading`). */
+  readonly requested?: boolean;
   show(reason?: string): Promise<void>;
   hide(reason?: string): Promise<void>;
 }
@@ -53,7 +55,9 @@ export class WarSpinnerService {
   /** The state last requested for a name, or the state of its first spinner. */
   isActive(name: string = DEFAULT_SPINNER_NAME): boolean {
     const first = this.targets.get(name)?.values().next().value;
-    return first ? first.active : (this.desired.get(name) ?? false);
+    return first
+      ? (first.requested ?? first.active)
+      : (this.desired.get(name) ?? false);
   }
 
   private apply(name: string, active: boolean, reason: string): boolean {
@@ -61,7 +65,7 @@ export class WarSpinnerService {
     const set = this.targets.get(name);
     if (!set || set.size === 0) return false;
     for (const target of set) {
-      if (target.active === active) continue;
+      if ((target.requested ?? target.active) === active) continue;
       void (active ? target.show(reason) : target.hide(reason));
     }
     return true;

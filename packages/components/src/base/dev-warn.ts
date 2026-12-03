@@ -10,6 +10,12 @@ export function setDevMode(enabled: boolean): void {
   developmentMode = enabled;
 }
 
+/**
+ * Switches for automated test suites. Set `WarUITestMode.silentWarnings = true`
+ * to keep `devWarn` quiet even when development mode is on.
+ */
+export const WarUITestMode = { silentWarnings: false };
+
 /** Returns whether development warnings are globally enabled. */
 export function isDevMode(): boolean {
   return developmentMode;
@@ -32,5 +38,5 @@ export function devWarn(
   msg: string,
   enabled: boolean = developmentMode,
 ): void {
-  if (enabled) console.warn(`[${tag}] ${msg}`);
+  if (enabled && !WarUITestMode.silentWarnings) console.warn(`[${tag}] ${msg}`);
 }
