@@ -19,6 +19,12 @@ type NativeElement = HTMLElement & {
   width?: string | undefined;
   height?: string | undefined;
   count?: number;
+  lastLineWidth?: string | undefined;
+  lineHeight?: string | undefined;
+  lineGap?: string | undefined;
+  lineWidths?: string[] | undefined;
+  inline?: boolean;
+  aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
 };
@@ -35,6 +41,12 @@ export interface WarSkeletonProps extends Omit<
   | 'width'
   | 'height'
   | 'count'
+  | 'lastLineWidth'
+  | 'lineHeight'
+  | 'lineGap'
+  | 'lineWidths'
+  | 'inline'
+  | 'aspectRatio'
   | 'animation'
   | 'group'
   | 'onLoadingChange'
@@ -49,6 +61,12 @@ export interface WarSkeletonProps extends Omit<
   width?: string | undefined;
   height?: string | undefined;
   count?: number;
+  lastLineWidth?: string | undefined;
+  lineHeight?: string | undefined;
+  lineGap?: string | undefined;
+  lineWidths?: string[] | undefined;
+  inline?: boolean;
+  aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
   onLoadingChange?: (
@@ -69,6 +87,12 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       width,
       height,
       count,
+      lastLineWidth,
+      lineHeight,
+      lineGap,
+      lineWidths,
+      inline,
+      aspectRatio,
       animation,
       group,
       onLoadingChange,
@@ -92,6 +116,12 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       if (width !== undefined) node.width = width;
       if (height !== undefined) node.height = height;
       if (count !== undefined) node.count = count;
+      if (lastLineWidth !== undefined) node.lastLineWidth = lastLineWidth;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lineGap !== undefined) node.lineGap = lineGap;
+      if (lineWidths !== undefined) node.lineWidths = lineWidths;
+      if (inline !== undefined) node.inline = inline;
+      if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (animation !== undefined) node.animation = animation;
       if (group !== undefined) node.group = group;
       const handleonLoadingChange = (event: Event) => {
