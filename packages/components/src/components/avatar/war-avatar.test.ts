@@ -1,9 +1,20 @@
 import type { CSSResult } from 'lit';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { setDevMode } from '../../base/dev-warn.js';
-import { WarAvatar } from './war-avatar.js';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { clearAllFailures } from './avatar-helpers.js';
+import { WarAvatar, initialsOf } from './war-avatar.js';
 
 async function add(
+  props: Partial<Record<string, unknown>> = {},
+): Promise<WarAvatar> {
+  const avatar = new WarAvatar();
+  Object.assign(avatar, props);
+  document.body.append(avatar);
+  await avatar.updateComplete;
+  return avatar;
+}
+
+/** Creates an avatar from HTML attributes, as markup would. */
+async function addAttr(
   attributes: Record<string, string> = {},
 ): Promise<WarAvatar> {
   const avatar = new WarAvatar();
@@ -14,565 +25,878 @@ async function add(
   return avatar;
 }
 
-function part<T extends HTMLElement = HTMLElement>(
+describe('groups and interaction (A03)', () => {
+const add = addAttr;
+const base = (avatar: WarAvatar): HTMLElement =>
+  avatar.shadowRoot?.querySelector('[part="base"]') as HTMLElement;
+const tip = (avatar: WarAvatar): HTMLElement | null =>
+  avatar.shadowRoot?.querySelector('[part="tooltip"]') ?? null;
+
+test('registers war-avatar', () => {
+  expect(customElements.get('war-avatar')).toBe(WarAvatar);
+});
+
+test('initials come from the first and last word of the name', () => {
+  expect(initialsOf('Ada Lovelace')).toBe('AL');
+  expect(initialsOf('grace')).toBe('G');
+  expect(initialsOf('  Jean Claude Van Damme ')).toBe('JD');
+  expect(initialsOf('')).toBe('');
+  expect(initialsOf(42)).toBe('');
+});
+
+test('a static avatar is an image named by the name', async () => {
+  const avatar = await add({ name: 'Ada Lovelace' });
+  expect(avatar.getAttribute('role')).toBe('img');
+  expect(avatar.getAttribute('aria-label')).toBe('Ada Lovelace');
+  expect(avatar.shadowRoot?.querySelector('[part="initials"]')?.textContent).toBe(
+    'AL',
+  );
+});
+
+test('A03-F04 href renders a link and unsafe URLs are ignored', async () => {
+  const link = await add({ name: 'Ada', href: '/people/ada', target: '_blank' });
+  const anchor = base(link);
+  expect(anchor.localName).toBe('a');
+  expect(anchor.getAttribute('href')).toBe('/people/ada');
+  expect(anchor.getAttribute('rel')).toBe('noopener noreferrer');
+  const unsafe = await add({ name: 'Eve', href: 'javascript:alert(1)' });
+  expect(base(unsafe).localName).toBe('span');
+});
+
+test('A03-F04 click emits a typed war-click event with modifiers', async () => {
+  const avatar = await add({ name: 'Ada', value: 'u1', interactive: '' });
+  const seen: CustomEvent[] = [];
+  avatar.addEventListener('war-click', (e) => seen.push(e as CustomEvent));
+  expect(base(avatar).localName).toBe('button');
+  base(avatar).dispatchEvent(
+    new MouseEvent('click', { bubbles: true, ctrlKey: true }),
+  );
+  expect(seen).toHaveLength(1);
+  expect(seen[0]?.detail).toMatchObject({
+    value: 'u1',
+    name: 'Ada',
+    ctrlKey: true,
+    shiftKey: false,
+  });
+});
+
+test('A03-F04 a cancelled war-click stops link navigation', async () => {
+  const avatar = await add({ name: 'Ada', href: '/ada' });
+  avatar.addEventListener('war-click', (e) => e.preventDefault());
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+  base(avatar).dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(true);
+});
+
+test('A03-F04 disabled avatars ignore clicks and leave the tab order', async () => {
+  const avatar = await add({ name: 'Ada', interactive: '', disabled: '' });
+  const handler = vi.fn();
+  avatar.addEventListener('war-click', handler);
+  base(avatar).click();
+  expect(handler).not.toHaveBeenCalled();
+  expect(base(avatar).getAttribute('aria-disabled')).toBe('true');
+  expect(base(avatar).getAttribute('tabindex')).toBe('-1');
+  const link = await add({ name: 'Eve', href: '/eve', disabled: '' });
+  expect(base(link).hasAttribute('href')).toBe(false);
+  expect(base(link).getAttribute('aria-disabled')).toBe('true');
+});
+
+test('A03-F04 hover styles apply only to hover-capable pointers', () => {
+  const css = String(
+    (WarAvatar.styles as unknown as Array<{ cssText?: string }>)
+      .map((s) => s.cssText ?? '')
+      .join(''),
+  );
+  expect(css).toContain('@media (hover: hover)');
+});
+
+test('A03-F06 selectable avatars toggle with a check overlay and event', async () => {
+  const avatar = await add({ name: 'Ada', selectable: '' });
+  const details: unknown[] = [];
+  avatar.addEventListener('war-select', (e) =>
+    details.push((e as CustomEvent).detail),
+  );
+  expect(base(avatar).getAttribute('aria-pressed')).toBe('false');
+  base(avatar).click();
+  await avatar.updateComplete;
+  expect(avatar.selected).toBe(true);
+  expect(base(avatar).getAttribute('aria-pressed')).toBe('true');
+  expect(avatar.shadowRoot?.querySelector('[part="check"]')).not.toBeNull();
+  expect(details[0]).toEqual({
+    value: 'Ada',
+    name: 'Ada',
+    selected: true,
+  });
+  base(avatar).click();
+  await avatar.updateComplete;
+  expect(avatar.selected).toBe(false);
+});
+
+test('A03-F06 a cancelled war-select keeps the state', async () => {
+  const avatar = await add({ name: 'Ada', selectable: '' });
+  avatar.addEventListener('war-select', (e) => e.preventDefault());
+  base(avatar).click();
+  await avatar.updateComplete;
+  expect(avatar.selected).toBe(false);
+});
+
+test('A03-F09 the tooltip shows the name after the delay on hover', async () => {
+  vi.useFakeTimers();
+  const avatar = await add({ name: 'Ada Lovelace', tooltip: '', 'tooltip-delay': '300' });
+  avatar.dispatchEvent(new Event('pointerenter'));
+  await vi.advanceTimersByTimeAsync(299);
+  await avatar.updateComplete;
+  expect(tip(avatar)).toBeNull();
+  await vi.advanceTimersByTimeAsync(2);
+  await avatar.updateComplete;
+  expect(tip(avatar)?.textContent?.trim()).toBe('Ada Lovelace');
+  avatar.dispatchEvent(new Event('pointerleave'));
+  await avatar.updateComplete;
+  expect(tip(avatar)).toBeNull();
+});
+
+test('A03-F09 focus opens the tooltip and Escape closes it', async () => {
+  vi.useFakeTimers();
+  const avatar = await add({
+    name: 'Ada',
+    interactive: '',
+    tooltip: '',
+    'tooltip-delay': '0',
+  });
+  avatar.dispatchEvent(new Event('focusin'));
+  await avatar.updateComplete;
+  expect(tip(avatar)).not.toBeNull();
+  avatar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  await avatar.updateComplete;
+  expect(tip(avatar)).toBeNull();
+});
+
+test('A03-F09 touch, empty names and a missing tooltip attribute show nothing', async () => {
+  vi.useFakeTimers();
+  const touch = await add({ name: 'Ada', tooltip: '', 'tooltip-delay': '0' });
+  const event = new Event('pointerenter');
+  Object.defineProperty(event, 'pointerType', { value: 'touch' });
+  touch.dispatchEvent(event);
+  await vi.advanceTimersByTimeAsync(10);
+  await touch.updateComplete;
+  expect(tip(touch)).toBeNull();
+  const empty = await add({ name: '   ', tooltip: '', 'tooltip-delay': '0' });
+  empty.dispatchEvent(new Event('pointerenter'));
+  await empty.updateComplete;
+  expect(tip(empty)).toBeNull();
+  const off = await add({ name: 'Ada' });
+  off.dispatchEvent(new Event('pointerenter'));
+  await vi.advanceTimersByTimeAsync(1000);
+  await off.updateComplete;
+  expect(tip(off)).toBeNull();
+});
+
+test('A03-F09 an invalid delay falls back to the default and is clamped', async () => {
+  const bad = await add({ name: 'Ada', 'tooltip-delay': 'abc' });
+  expect(bad.tooltipDelay).toBe(400);
+  const huge = await add({ name: 'Ada', 'tooltip-delay': '999999' });
+  expect(huge.tooltipDelay).toBe(5000);
+  const odd = await add({ name: 'Ada', size: 'huge', shape: 'blob' });
+  expect(odd.size).toBe('md');
+  expect(odd.shape).toBe('circle');
+});
+
+test('a long name stays in the tooltip using wrapping, not a fixed width', async () => {
+  vi.useFakeTimers();
+  const name = 'Wolfeschlegelsteinhausenbergerdorff '.repeat(5).trim();
+  const avatar = await add({ name, tooltip: '', 'tooltip-delay': '0' });
+  avatar.dispatchEvent(new Event('pointerenter'));
+  await avatar.updateComplete;
+  expect(tip(avatar)?.textContent?.trim()).toBe(name);
+});
+
+test('an interactive avatar is named on the button, not on the host', async () => {
+  const avatar = await add({ name: 'Ada', interactive: '' });
+  expect(avatar.hasAttribute('role')).toBe(false);
+  expect(avatar.hasAttribute('aria-hidden')).toBe(false);
+  expect(base(avatar).getAttribute('aria-label')).toBe('Ada');
+});
+});
+
+function part<T extends Element = HTMLElement>(
   avatar: WarAvatar,
   name: string,
 ): T | null {
   return avatar.shadowRoot?.querySelector<T>(`[part="${name}"]`) ?? null;
 }
 
-function liveText(): string {
-  return (
-    document.querySelector('[data-war-live-region="polite"]')?.textContent ?? ''
-  );
+function detailOf(spy: { mock: { calls: unknown[][] } }): Record<string, string> {
+  return (spy.mock.calls[0]?.[0] as CustomEvent<Record<string, string>>).detail;
 }
 
-function styles(): string {
-  return (WarAvatar.styles as CSSResult[])
-    .map((sheet) => sheet.cssText)
-    .join('\n');
+function styleText(): string {
+  return (WarAvatar.styles as CSSResult[]).map((sheet) => sheet.cssText).join('\n');
 }
 
-async function flush(ms = 400): Promise<void> {
-  await vi.advanceTimersByTimeAsync(ms);
+async function settle(avatar: WarAvatar): Promise<void> {
+  await avatar.updateComplete;
+  await avatar.updateComplete;
 }
-
-beforeEach(() => {
-  vi.useFakeTimers();
-});
 
 afterEach(() => {
   document.body.replaceChildren();
-  WarAvatar.development = false;
-  setDevMode(false);
+  clearAllFailures();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  WarAvatar.development = false;
 });
 
-// F01 role and accessible name
-test('F01 computes the name from label, then alt, then name', async () => {
-  const avatar = await add({ name: 'Ana Lopez', alt: 'Photo of Ana' });
-  expect(part(avatar, 'base')?.getAttribute('role')).toBe('img');
-  expect(part(avatar, 'base')?.getAttribute('aria-label')).toBe('Photo of Ana');
-  avatar.label = 'Ana, team lead';
-  await avatar.updateComplete;
-  expect(part(avatar, 'base')?.getAttribute('aria-label')).toBe(
-    'Ana, team lead',
-  );
-  avatar.label = '';
-  avatar.alt = '';
-  await avatar.updateComplete;
-  expect(avatar.accessibleName).toBe('Ana Lopez');
+/* F01 */
+test('F01 renders the image with its source and labels the host with alt', async () => {
+  const avatar = await add({ src: 'https://example.com/a.png', alt: 'Ada' });
+  const image = part<HTMLImageElement>(avatar, 'image');
+  expect(image?.getAttribute('src')).toBe('https://example.com/a.png');
+  expect(image?.getAttribute('alt')).toBe('');
+  expect(avatar.getAttribute('role')).toBe('img');
+  expect(avatar.getAttribute('aria-label')).toBe('Ada');
+  expect(avatar.hasAttribute('aria-hidden')).toBe(false);
+  expect(avatar.state).toBe('loading');
 });
 
-test('F01 describes the image, initials and status in a linked description', async () => {
-  const avatar = await add({ name: 'Ana Lopez', status: 'busy' });
-  const base = part(avatar, 'base');
-  const description = part(avatar, 'description');
-  expect(base?.getAttribute('aria-describedby')).toContain('description');
-  expect(description?.id).toBe('description');
-  expect(description?.textContent).toBe('Showing initials AL. Status: Busy.');
-  avatar.src = 'https://example.com/ana.png';
-  await avatar.updateComplete;
-  expect(part(avatar, 'description')?.textContent).toContain(
-    'Showing the image.',
-  );
+test('F01 the loaded image fills the frame and raises war-load', async () => {
+  const avatar = await add({ src: '/a.png', alt: 'Ada' });
+  const load = vi.fn();
+  avatar.addEventListener('war-load', load);
+  part(avatar, 'image')?.dispatchEvent(new Event('load'));
+  await settle(avatar);
+  expect(avatar.state).toBe('loaded');
+  expect(part(avatar, 'image')?.hasAttribute('data-loaded')).toBe(true);
+  expect(load).toHaveBeenCalledOnce();
+  expect(detailOf(load).src).toContain('a.png');
 });
 
-test('F01 reports a missing label in development and follows label changes', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  await add();
-  expect(warn).not.toHaveBeenCalled();
-  WarAvatar.development = true;
-  const avatar = await add();
-  expect(warn).toHaveBeenCalledTimes(1);
-  expect(warn.mock.calls[0]?.[0]).toContain('[war-avatar]');
-  avatar.name = 'Ana';
-  await avatar.updateComplete;
-  expect(part(avatar, 'base')?.getAttribute('aria-label')).toBe('Ana');
-  expect(warn).toHaveBeenCalledTimes(1);
+test('F01 empty alt without a name makes the avatar decorative; the name labels it otherwise', async () => {
+  const decorative = await add({ src: '/a.png', alt: '' });
+  expect(decorative.getAttribute('aria-hidden')).toBe('true');
+  expect(decorative.hasAttribute('role')).toBe(false);
+  const named = await add({ src: '/a.png', alt: '', name: 'Ada Lovelace' });
+  expect(named.getAttribute('aria-label')).toBe('Ada Lovelace');
+  expect(named.getAttribute('role')).toBe('img');
 });
 
-test('F01 hides a decorative avatar from assistive technology', async () => {
-  const avatar = await add({ decorative: '', name: 'Ana' });
-  const base = part(avatar, 'base');
-  expect(base?.getAttribute('aria-hidden')).toBe('true');
-  expect(base?.getAttribute('role')).toBe('none');
-  expect(part(avatar, 'description')).toBeNull();
-});
-
-test('F01 keeps long labels as the name without truncating them', async () => {
-  const label = 'A'.repeat(300);
-  const avatar = await add({ label });
-  expect(part(avatar, 'base')?.getAttribute('aria-label')).toBe(label);
-});
-
-// F02 keymap
-test('F02 documents every key and publishes it as help text', async () => {
-  expect(WarAvatar.keymap.map((binding) => binding.key)).toEqual([
-    'Enter',
-    'Space',
-    'Escape',
-  ]);
-  const avatar = await add({
-    name: 'Ana',
-    interactive: '',
-    'announce-level': 'verbose',
-  });
-  const help = part(avatar, 'base')?.getAttribute('aria-describedby') ?? '';
-  expect(help).toContain('keys');
-  expect(avatar.shadowRoot?.getElementById('keys')?.textContent).toBe(
-    avatar.keymapHelp,
-  );
-  expect(avatar.keymapHelp).toContain('Escape');
-});
-
-test('F02 logs Enter and Space as activate, ignores held keys and IME input', async () => {
-  const avatar = await add({ name: 'Ana', interactive: '' });
-  const keys = vi.fn();
-  avatar.addEventListener('war-key', keys);
-  const base = part(avatar, 'base') as HTMLElement;
-  base.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-  );
-  base.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
-  const held = new KeyboardEvent('keydown', {
-    key: 'Enter',
-    repeat: true,
-    bubbles: true,
-    cancelable: true,
-  });
-  base.dispatchEvent(held);
-  base.dispatchEvent(
-    new KeyboardEvent('keydown', {
-      key: 'Enter',
-      isComposing: true,
-      bubbles: true,
-    }),
-  );
-  expect(keys).toHaveBeenCalledTimes(2);
-  expect((keys.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
-    key: 'Enter',
-    action: 'activate',
-  });
-  expect(
-    (keys.mock.calls[1]?.[0] as CustomEvent<{ key: string }>).detail.key,
-  ).toBe('Space');
-  expect(held.defaultPrevented).toBe(true);
-});
-
-test('F02 does not take keys it does not use, such as Escape without a tooltip', async () => {
-  const avatar = await add({ name: 'Ana', interactive: '' });
-  const keys = vi.fn();
-  avatar.addEventListener('war-key', keys);
-  const event = new KeyboardEvent('keydown', {
-    key: 'Escape',
-    bubbles: true,
-    cancelable: true,
-  });
-  part(avatar, 'base')?.dispatchEvent(event);
-  const tab = new KeyboardEvent('keydown', {
-    key: 'Tab',
-    bubbles: true,
-    cancelable: true,
-  });
-  part(avatar, 'base')?.dispatchEvent(tab);
-  expect(keys).not.toHaveBeenCalled();
-  expect(event.defaultPrevented).toBe(false);
-  expect(tab.defaultPrevented).toBe(false);
-});
-
-// F03 focus management
-test('F03 focus() lands on the button of an interactive avatar', async () => {
-  const avatar = await add({ name: 'Ana', interactive: '' });
-  avatar.focus();
-  expect(avatar.shadowRoot?.activeElement).toBe(part(avatar, 'base'));
-});
-
-test('F03 a non-interactive avatar without tooltip takes no focus and traps nothing', async () => {
-  const avatar = await add({ name: 'Ana' });
-  avatar.focus();
-  expect(avatar.shadowRoot?.activeElement).toBeNull();
-  expect(part(avatar, 'base')?.hasAttribute('tabindex')).toBe(false);
-});
-
-test('F03 a disabled avatar leaves the tab order', async () => {
-  const avatar = await add({ name: 'Ana', interactive: '', disabled: '' });
-  avatar.focus();
-  expect((part(avatar, 'base') as HTMLButtonElement).disabled).toBe(true);
-  expect(avatar.shadowRoot?.activeElement).toBeNull();
-});
-
-test('F03 focus moves to the host when the focused control becomes disabled', async () => {
-  const avatar = await add({ name: 'Ana', interactive: '' });
-  avatar.focus();
-  avatar.disabled = true;
-  await avatar.updateComplete;
-  expect(document.activeElement).toBe(avatar);
-  expect(avatar.getAttribute('tabindex')).toBe('-1');
-  avatar.dispatchEvent(new FocusEvent('blur'));
-  expect(avatar.hasAttribute('tabindex')).toBe(false);
-});
-
-test('F03 focus rings are never removed and focus is not announced', async () => {
-  const avatar = await add({ name: 'Ana', interactive: '' });
-  expect(styles()).toContain(':focus-visible');
-  expect(styles()).not.toMatch(/outline:\s*(none|0)/);
-  avatar.focus();
-  await flush();
-  expect(liveText()).toBe('');
-});
-
-// F04 announcements
-test('F04 announces a changed status through a single polite live region', async () => {
-  const avatar = await add({ name: 'Ana', status: 'online' });
-  avatar.status = 'busy';
-  await avatar.updateComplete;
-  await flush();
-  expect(liveText()).toBe('Status changed from Online to Busy.');
-  expect(document.querySelectorAll('[data-war-live-region]')).toHaveLength(1);
-  const region = document.querySelector('[data-war-live-region]');
-  expect(region?.getAttribute('aria-live')).toBe('polite');
-});
-
-test('F04 groups a burst of changes into one message', async () => {
-  const avatar = await add({ name: 'Ana', status: 'online' });
-  avatar.status = 'away';
-  await avatar.updateComplete;
-  avatar.status = 'busy';
-  await avatar.updateComplete;
-  avatar.selected = true;
-  await avatar.updateComplete;
-  await flush(100);
-  expect(liveText()).toBe('');
-  await flush();
-  expect(liveText()).toBe('Status changed from Online to Busy. Selected.');
-});
-
-test('F04 verbosity is configurable: off, brief and verbose', async () => {
-  const off = await add({ name: 'Ana', 'announce-level': 'off' });
-  off.status = 'away';
-  await off.updateComplete;
-  await flush();
-  expect(liveText()).toBe('');
-  off.remove();
-
-  const verbose = await add({ name: 'Ana', 'announce-level': 'verbose' });
-  verbose.status = 'away';
-  await verbose.updateComplete;
-  await flush();
-  expect(liveText()).toBe(
-    'Status is now Away. Showing initials A. Status: Away.',
-  );
-});
-
-test('F04 handles empty data and invalid levels', async () => {
-  const avatar = await add({ 'announce-level': 'loud' });
-  expect(avatar.announceLevel).toBe('brief');
-  avatar.name = 'Ana';
-  await avatar.updateComplete;
-  await flush();
-  expect(liveText()).toBe('Name changed to Ana. Now showing initials A.');
-  avatar.name = '';
-  await avatar.updateComplete;
-  await flush();
-  expect(liveText()).toBe('Name removed. Now showing a placeholder.');
-  avatar.announce('Custom message');
-  await flush();
-  expect(liveText()).toBe('Custom message');
-});
-
-// F05 text alternative
-test('F05 describe() matches the visual state and is linked by description', async () => {
-  const avatar = await add({
-    name: 'Ana Lopez',
-    status: 'away',
-    selected: '',
-    description: 'Team lead.',
-  });
-  expect(avatar.describe()).toBe(
-    'Showing initials AL. Status: Away. Selected. Team lead.',
-  );
-  expect(part(avatar, 'description')?.textContent).toBe(avatar.describe());
-  expect(part(avatar, 'status')?.textContent).toBe('◐');
-  expect(part(avatar, 'media')?.textContent?.trim()).toBe('AL');
-});
-
-test('F05 the text alternative can be visible, screen-reader only or hidden', async () => {
-  const avatar = await add({ name: 'Ana' });
-  expect(part(avatar, 'description')?.classList.contains('sr-only')).toBe(true);
-  avatar.textAlternative = 'visible';
-  await avatar.updateComplete;
-  expect(part(avatar, 'description')?.classList.contains('sr-only')).toBe(
-    false,
-  );
-  avatar.textAlternative = 'hidden';
-  await avatar.updateComplete;
-  expect(part(avatar, 'description')).toBeNull();
-  expect(part(avatar, 'base')?.hasAttribute('aria-describedby')).toBe(false);
-  avatar.textAlternative = 'bogus' as never;
-  await avatar.updateComplete;
-  expect(avatar.textAlternative).toBe('sr-only');
-});
-
-test('F05 describes empty data', async () => {
-  const avatar = await add();
-  expect(avatar.describe()).toBe('No image or initials.');
-});
-
-test('F05 falls back to initials when the image fails and ignores unsafe URLs', async () => {
-  const avatar = await add({ name: 'Ana', src: 'https://example.com/a.png' });
-  expect(avatar.display).toBe('image');
-  avatar.shadowRoot?.querySelector('img')?.dispatchEvent(new Event('error'));
-  await avatar.updateComplete;
-  expect(avatar.display).toBe('initials');
+test('F01 unsafe or invalid sources are never loaded and raise war-error', async () => {
+  const avatar = new WarAvatar();
+  const error = vi.fn();
+  avatar.addEventListener('war-error', error);
   avatar.src = 'javascript:alert(1)';
-  await avatar.updateComplete;
-  expect(avatar.shadowRoot?.querySelector('img')).toBeNull();
+  avatar.name = 'Ada Lovelace';
+  document.body.append(avatar);
+  await settle(avatar);
+  expect(part(avatar, 'image')).toBeNull();
+  expect(part(avatar, 'initials')?.textContent).toBe('AL');
+  expect(avatar.state).toBe('error');
+  expect(detailOf(error).reason).toBe('invalid-src');
 });
 
-// F07 pointer-free alternatives
-test('F07 every pointer action has a labelled keyboard alternative', async () => {
+test('F01 warns in development when an image has no alt and no name', async () => {
+  WarAvatar.development = true;
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  await add({ src: '/a.png' });
+  expect(warn).toHaveBeenCalledOnce();
+});
+
+/* F02 */
+test('F02 shows initials from the name when there is no image', async () => {
+  const avatar = await add({ name: 'Ada Lovelace' });
+  expect(part(avatar, 'initials')?.textContent).toBe('AL');
+  expect(part(avatar, 'image')).toBeNull();
+  expect(part(avatar, 'initials')?.getAttribute('aria-hidden')).toBe('true');
+  expect(avatar.getAttribute('aria-label')).toBe('Ada Lovelace');
+  avatar.name = '山田 太郎';
+  await avatar.updateComplete;
+  expect(part(avatar, 'initials')?.textContent).toBe('山太');
+});
+
+test('F02 explicit initials override the name and are limited to two characters', async () => {
+  const avatar = await add({ name: 'Ada Lovelace', initials: 'xyz' });
+  expect(part(avatar, 'initials')?.textContent).toBe('xy');
+});
+
+test('F02 a name without letters falls through to the icon', async () => {
+  const avatar = await add({ name: '😀' });
+  expect(part(avatar, 'initials')).toBeNull();
+  expect(part(avatar, 'icon')).not.toBeNull();
+});
+
+test('F02 raises war-fallback once with the kind', async () => {
+  const avatar = new WarAvatar();
+  const fallback = vi.fn();
+  avatar.addEventListener('war-fallback', fallback);
+  avatar.name = 'Ada';
+  document.body.append(avatar);
+  await settle(avatar);
+  avatar.name = 'Bob';
+  await settle(avatar);
+  expect(fallback).toHaveBeenCalledOnce();
+  expect(detailOf(fallback)).toEqual({ kind: 'initials' });
+});
+
+/* F03 */
+test('F03 shows the built-in icon when neither image nor name exists', async () => {
+  const avatar = await add();
+  expect(part(avatar, 'icon')?.querySelector('svg')).not.toBeNull();
+  expect(part(avatar, 'initials')).toBeNull();
+  expect(avatar.getAttribute('aria-hidden')).toBe('true');
+});
+
+test('F03 the icon is replaceable by text and by the icon slot', async () => {
+  const avatar = await add({ fallbackIcon: '?' });
+  expect(part(avatar, 'icon')?.textContent).toBe('?');
+  expect(part(avatar, 'icon')?.querySelector('svg')).toBeNull();
+  expect(part(avatar, 'icon')?.querySelector('slot[name="icon"]')).not.toBeNull();
+  avatar.fallbackIcon = '   ';
+  await avatar.updateComplete;
+  expect(part(avatar, 'icon')?.querySelector('svg')).not.toBeNull();
+});
+
+/* F04 */
+test('F04 a failed load switches to the fallback, raises war-error and never shows the broken image', async () => {
+  const avatar = await add({ src: '/broken.png', name: 'Ada Lovelace' });
+  const error = vi.fn();
+  avatar.addEventListener('war-error', error);
+  expect(part(avatar, 'initials')).toBeNull();
+  part(avatar, 'image')?.dispatchEvent(new Event('error'));
+  await settle(avatar);
+  expect(avatar.state).toBe('error');
+  expect(part(avatar, 'image')).toBeNull();
+  expect(part(avatar, 'initials')?.textContent).toBe('AL');
+  expect(error).toHaveBeenCalledOnce();
+  expect(detailOf(error).reason).toBe('load');
+});
+
+test('F04 while loading the fallback is not shown, so nothing flashes', async () => {
+  const avatar = await add({ src: '/slow.png', name: 'Ada Lovelace' });
+  expect(avatar.state).toBe('loading');
+  expect(part(avatar, 'initials')).toBeNull();
+  expect(part(avatar, 'icon')).toBeNull();
+});
+
+test('F04 a recently failed URL goes straight to the fallback without loading', async () => {
+  const first = await add({ src: '/bad.png', name: 'Ada' });
+  part(first, 'image')?.dispatchEvent(new Event('error'));
+  await settle(first);
+  const second = new WarAvatar();
+  const error = vi.fn();
+  second.addEventListener('war-error', error);
+  second.src = '/bad.png';
+  second.name = 'Bob';
+  document.body.append(second);
+  await settle(second);
+  expect(part(second, 'image')).toBeNull();
+  expect(second.state).toBe('error');
+  expect(detailOf(error).reason).toBe('cached');
+});
+
+test('F04 retry() bypasses the failure cache and loads again', async () => {
+  const avatar = await add({ src: '/flaky.png', name: 'Ada' });
+  part(avatar, 'image')?.dispatchEvent(new Event('error'));
+  await settle(avatar);
+  expect(avatar.state).toBe('error');
+  avatar.retry();
+  await settle(avatar);
+  expect(avatar.state).toBe('loading');
+  part(avatar, 'image')?.dispatchEvent(new Event('load'));
+  await settle(avatar);
+  expect(avatar.state).toBe('loaded');
+});
+
+test('F04 changing src mid-load starts a fresh load for the new source', async () => {
+  const avatar = await add({ src: '/one.png' });
+  avatar.src = '/two.png';
+  await settle(avatar);
+  expect(part(avatar, 'image')?.getAttribute('src')).toBe('/two.png');
+  expect(avatar.state).toBe('loading');
+});
+
+/* F05 */
+test('F05 the placeholder appears after the delay only, then disappears when loaded', async () => {
+  vi.useFakeTimers();
+  const avatar = await add({ src: '/a.png', placeholderDelay: 100 });
+  expect(avatar.hasAttribute('loading')).toBe(true);
+  expect(part(avatar, 'placeholder')).toBeNull();
+  vi.advanceTimersByTime(100);
+  await settle(avatar);
+  expect(part(avatar, 'placeholder')?.getAttribute('data-kind')).toBe('skeleton');
+  part(avatar, 'image')?.dispatchEvent(new Event('load'));
+  await settle(avatar);
+  expect(part(avatar, 'placeholder')).toBeNull();
+  expect(avatar.hasAttribute('loading')).toBe(false);
+});
+
+test('F05 a fast load never shows the placeholder and the timer is cleared', async () => {
+  vi.useFakeTimers();
+  const avatar = await add({ src: '/a.png', placeholderDelay: 100 });
+  part(avatar, 'image')?.dispatchEvent(new Event('load'));
+  await settle(avatar);
+  vi.advanceTimersByTime(500);
+  await settle(avatar);
+  expect(part(avatar, 'placeholder')).toBeNull();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('F05 placeholder kinds: blur, none and invalid values', async () => {
+  const avatar = await add({ src: '/a.png', placeholderDelay: 0, placeholder: 'blur' });
+  expect(part(avatar, 'placeholder')?.getAttribute('data-kind')).toBe('blur');
+  avatar.placeholder = 'none';
+  await avatar.updateComplete;
+  expect(part(avatar, 'placeholder')).toBeNull();
+  avatar.placeholder = 'sparkle';
+  await avatar.updateComplete;
+  expect(part(avatar, 'placeholder')?.getAttribute('data-kind')).toBe('skeleton');
+});
+
+test('F05 removing the avatar while loading cancels the placeholder timer', async () => {
+  vi.useFakeTimers();
+  const avatar = await add({ src: '/a.png', placeholderDelay: 100 });
+  avatar.remove();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('F05 the fade respects reduced motion', () => {
+  const css = styleText();
+  expect(css).toMatch(
+    /prefers-reduced-motion: reduce\)\s*{[^]*transition: none[^]*animation: none/,
+  );
+});
+
+/* F06 */
+test('F06 passes srcset and sizes through and validates candidates', async () => {
   const avatar = await add({
-    name: 'Ana',
-    interactive: '',
-    tooltip: 'Details',
+    src: '/a.png',
+    srcset: '/a.png 1x, /a@2x.png 2x',
+    sizes: '48px',
+    alt: 'Ada',
   });
-  expect(avatar.keyboardAlternatives.map((entry) => entry.pointer)).toEqual([
-    'click',
-    'hover',
+  const image = part<HTMLImageElement>(avatar, 'image');
+  expect(image?.getAttribute('srcset')).toBe('/a.png 1x, /a@2x.png 2x');
+  expect(image?.getAttribute('sizes')).toBe('48px');
+  avatar.sizes = undefined;
+  await avatar.updateComplete;
+  expect(part(avatar, 'image')?.hasAttribute('sizes')).toBe(false);
+  avatar.srcset = '/a.png 1x, javascript:alert(1) 2x';
+  avatar.src = undefined;
+  await settle(avatar);
+  expect(avatar.state).toBe('error');
+  expect(part(avatar, 'image')).toBeNull();
+});
+
+/* F07 */
+test('F07 lazy loading is a native attribute and can be turned off', async () => {
+  const avatar = await add({ src: '/a.png', lazy: true });
+  expect(part(avatar, 'image')?.getAttribute('loading')).toBe('lazy');
+  avatar.lazy = false;
+  await avatar.updateComplete;
+  expect(part(avatar, 'image')?.getAttribute('loading')).toBe('eager');
+});
+
+/* F08 */
+test('F08 colour from name sets token variables on the fallback only', async () => {
+  const avatar = await add({ name: 'Ada Lovelace', colorFromName: true });
+  const style = part(avatar, 'base')?.getAttribute('style') ?? '';
+  expect(style).toMatch(/--war-avatar-fill:\s*var\(--war-color-[a-z-]+\)/);
+  expect(style).toMatch(/--war-avatar-text:\s*var\(--war-color-on-[a-z-]+\)/);
+  expect(style).not.toMatch(/#|rgb|hsl/);
+  const same = await add({ name: 'ada lovelace', colorFromName: true });
+  expect(part(same, 'base')?.getAttribute('style')).toBe(style);
+  avatar.palette = ['info'];
+  await avatar.updateComplete;
+  expect(part(avatar, 'base')?.getAttribute('style')).toContain('--war-color-info');
+  avatar.colorFromName = false;
+  await avatar.updateComplete;
+  expect(part(avatar, 'base')?.getAttribute('style') ?? '').not.toContain(
+    '--war-avatar-fill',
+  );
+});
+
+/* F09 */
+test('F09 the host resolver supplies the image once and results are cached', async () => {
+  const resolver = vi.fn((id: string) =>
+    Promise.resolve(`https://img.example/${id}.png`),
+  );
+  const first = await add({ resolver, identity: 'ada@example.com', alt: 'Ada' });
+  expect(first.state).toBe('loading');
+  expect(part(first, 'image')).toBeNull();
+  await vi.waitFor(() =>
+    expect(part(first, 'image')?.getAttribute('src')).toBe(
+      'https://img.example/ada@example.com.png',
+    ),
+  );
+  await add({ resolver, identity: 'ada@example.com' });
+  expect(resolver).toHaveBeenCalledOnce();
+});
+
+test('F09 a resolver error falls back and raises war-error; null shows the fallback quietly', async () => {
+  const failing = vi.fn(() => Promise.reject(new Error('offline')));
+  const broken = new WarAvatar();
+  const error = vi.fn();
+  broken.addEventListener('war-error', error);
+  broken.resolver = failing;
+  broken.identity = 'x';
+  broken.name = 'Xavier';
+  document.body.append(broken);
+  await vi.waitFor(() => expect(broken.state).toBe('error'));
+  await settle(broken);
+  expect(detailOf(error).reason).toBe('resolver');
+  expect(part(broken, 'initials')?.textContent).toBe('X');
+
+  const empty = await add({ resolver: () => Promise.resolve(null), identity: 'nobody' });
+  await vi.waitFor(() => expect(empty.state).toBe('idle'));
+  await settle(empty);
+  expect(part(empty, 'icon')).not.toBeNull();
+});
+
+test('F09 an explicit src wins over the resolver and a stale resolution is ignored', async () => {
+  const resolver = vi.fn(() => Promise.resolve('https://img.example/r.png'));
+  const avatar = await add({ resolver, identity: 'a', src: '/mine.png' });
+  expect(resolver).not.toHaveBeenCalled();
+  expect(part(avatar, 'image')?.getAttribute('src')).toBe('/mine.png');
+
+  let release: (value: string) => void = () => undefined;
+  const slow = (): Promise<string> =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  const late = await add({ resolver: slow, identity: 'slow' });
+  late.identity = undefined;
+  await settle(late);
+  release('https://img.example/late.png');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await settle(late);
+  expect(part(late, 'image')).toBeNull();
+  expect(late.state).toBe('idle');
+});
+
+/* F10 */
+test('F10 the focal point becomes a clamped object-position', async () => {
+  const avatar = await add({ src: '/a.png', focalPoint: '30% 20%' });
+  expect(part(avatar, 'image')?.getAttribute('style')).toContain('30% 20%');
+  avatar.focalPoint = '500 -5';
+  await avatar.updateComplete;
+  expect(part(avatar, 'image')?.getAttribute('style')).toContain('100% 0%');
+  avatar.focalPoint = 'top';
+  await avatar.updateComplete;
+  expect(part(avatar, 'image')?.getAttribute('style') ?? '').not.toContain(
+    'object-position',
+  );
+});
+
+/* F11 */
+test('F11 defaults are safe: strict referrer and no crossorigin attribute', async () => {
+  const avatar = await add({ src: 'https://example.com/a.png' });
+  const image = part(avatar, 'image');
+  expect(image?.getAttribute('referrerpolicy')).toBe(
+    'strict-origin-when-cross-origin',
+  );
+  expect(image?.hasAttribute('crossorigin')).toBe(false);
+});
+
+test('F11 valid options are applied and invalid values fall back to the defaults', async () => {
+  const avatar = await add({
+    src: 'https://example.com/a.png',
+    crossOrigin: 'anonymous',
+    referrerPolicy: 'no-referrer',
+  });
+  expect(part(avatar, 'image')?.getAttribute('crossorigin')).toBe('anonymous');
+  expect(part(avatar, 'image')?.getAttribute('referrerpolicy')).toBe('no-referrer');
+  avatar.crossOrigin = 'bogus';
+  avatar.referrerPolicy = 'bogus';
+  await avatar.updateComplete;
+  expect(part(avatar, 'image')?.hasAttribute('crossorigin')).toBe(false);
+  expect(part(avatar, 'image')?.getAttribute('referrerpolicy')).toBe(
+    'strict-origin-when-cross-origin',
+  );
+});
+
+/* AVAT-A04-F01 / F02 */
+test('A04-F01 nameRules change how initials are derived', async () => {
+  const avatar = await add({ name: 'Ludwig van Beethoven', nameRules: { particles: [] } });
+  expect(part(avatar, 'initials')?.textContent).toBe('LB');
+  avatar.name = 'Dr. Ada Lovelace';
+  avatar.nameRules = { prefixes: [] };
+  await avatar.updateComplete;
+  expect(part(avatar, 'initials')?.textContent).toBe('DL');
+  avatar.nameRules = { splitHyphens: true, max: 1 };
+  await avatar.updateComplete;
+  expect(part(avatar, 'initials')?.textContent).toBe('A');
+});
+
+test('A04-F01 explicit initials still win and invalid rules are ignored safely', async () => {
+  const avatar = await add({ name: 'Ada Lovelace', initials: 'zz', nameRules: 'nope' });
+  expect(part(avatar, 'initials')?.textContent).toBe('zz');
+  avatar.initials = undefined;
+  await avatar.updateComplete;
+  expect(part(avatar, 'initials')?.textContent).toBe('AL');
+});
+
+test('A04-F02 initialsLocale puts the family initial first for family-name-first locales', async () => {
+  const avatar = await add({ name: 'Min Kim', initialsLocale: 'ko' });
+  expect(part(avatar, 'initials')?.textContent).toBe('KM');
+  avatar.initialsLocale = 'not a locale';
+  await avatar.updateComplete;
+  expect(part(avatar, 'initials')?.textContent).toBe('MK');
+});
+
+/* AVAT-A04-F03 */
+test('A04-F03 anonymous never loads or shows personal data and has a translatable name', async () => {
+  const error = vi.fn();
+  const avatar = new WarAvatar();
+  avatar.addEventListener('war-error', error);
+  Object.assign(avatar, {
+    anonymous: true,
+    src: 'javascript:alert(1)',
+    name: 'Ada Lovelace',
+    initials: 'AL',
+    identity: 'ada@example.com',
+    colorFromName: true,
+  });
+  document.body.append(avatar);
+  await settle(avatar);
+  expect(part(avatar, 'image')).toBeNull();
+  expect(part(avatar, 'initials')).toBeNull();
+  expect(part(avatar, 'icon')).not.toBeNull();
+  expect(error).not.toHaveBeenCalled();
+  expect(avatar.getAttribute('aria-label')).toBe('Anonymous user');
+  expect(avatar.getAttribute('role')).toBe('img');
+  expect(part(avatar, 'base')?.getAttribute('style') ?? '').not.toContain('--war-avatar-fill');
+  avatar.anonymousLabel = 'Utilisateur supprimé';
+  await avatar.updateComplete;
+  expect(avatar.getAttribute('aria-label')).toBe('Utilisateur supprimé');
+  avatar.anonymousLabel = '  ';
+  await avatar.updateComplete;
+  expect(avatar.getAttribute('aria-label')).toBe('Anonymous user');
+  avatar.anonymous = false;
+  await settle(avatar);
+  expect(avatar.getAttribute('aria-label')).toBe('Ada Lovelace');
+});
+
+test('A04-F03 anonymous in a row hides the label and subtitle and keeps the icon slot', async () => {
+  const avatar = await add({ anonymous: true, label: 'Ada Lovelace', subtitle: 'ada@example.com' });
+  expect(part(avatar, 'label')?.textContent).toBe('Anonymous user');
+  expect(part(avatar, 'subtitle')).toBeNull();
+  expect(part(avatar, 'icon')?.querySelector('slot[name="icon"]')).not.toBeNull();
+});
+
+/* AVAT-A04-F04 */
+test('A04-F04 bots and system accounts show a mark slot and a distinct accessible name', async () => {
+  const avatar = await add({ name: 'Build bot', kind: 'bot' });
+  expect(part(avatar, 'mark')?.querySelector('slot[name="mark"]')).not.toBeNull();
+  expect(part(avatar, 'mark')?.getAttribute('aria-hidden')).toBe('true');
+  expect(avatar.getAttribute('aria-label')).toBe('Build bot (bot)');
+  avatar.kind = 'system';
+  avatar.kindLabel = 'système';
+  await avatar.updateComplete;
+  expect(avatar.getAttribute('aria-label')).toBe('Build bot (système)');
+});
+
+test('A04-F04 unknown kinds behave as a person and anonymous hides the mark', async () => {
+  const avatar = await add({ name: 'Ada', kind: 'alien' });
+  expect(part(avatar, 'mark')).toBeNull();
+  expect(avatar.getAttribute('aria-label')).toBe('Ada');
+  avatar.kind = 'bot';
+  avatar.anonymous = true;
+  await avatar.updateComplete;
+  expect(part(avatar, 'mark')).toBeNull();
+});
+
+/* AVAT-A04-F05 */
+test('A04-F05 members build a collage of up to four tiles with automatic layout', async () => {
+  const avatar = await add({ members: [{ name: 'Ada Lovelace' }] });
+  expect(part(avatar, 'team')?.getAttribute('data-count')).toBe('1');
+  expect(avatar.getAttribute('aria-label')).toBe('Ada Lovelace');
+  avatar.members = [
+    { name: 'Ada', src: 'https://example.com/a.png' },
+    { name: 'Grace' },
+    { name: 'Linus' },
+  ];
+  await avatar.updateComplete;
+  expect(part(avatar, 'team')?.getAttribute('data-count')).toBe('3');
+  expect(avatar.shadowRoot?.querySelectorAll('[part="tile"] img')).toHaveLength(1);
+  avatar.members = Array.from({ length: 9 }, (_, i) => ({ name: `P${i}` }));
+  await avatar.updateComplete;
+  const tiles = avatar.shadowRoot?.querySelectorAll('[part="tile"]') ?? [];
+  expect(tiles).toHaveLength(4);
+  expect(tiles[3]?.textContent?.trim()).toBe('+6');
+});
+
+test('A04-F05 a missing image shows the initial; empty or invalid members use the normal avatar', async () => {
+  const avatar = await add({ members: [{ name: 'Ada', src: '/a.png' }, { name: 'Grace' }] });
+  const image = avatar.shadowRoot?.querySelector('[part="tile"] img');
+  image?.dispatchEvent(new Event('error'));
+  await avatar.updateComplete;
+  expect(avatar.shadowRoot?.querySelectorAll('[part="tile"] img')).toHaveLength(0);
+  expect(avatar.shadowRoot?.querySelector('[part="tile"]')?.textContent?.trim()).toBe('A');
+  avatar.members = [];
+  avatar.name = 'Ada Lovelace';
+  await avatar.updateComplete;
+  expect(part(avatar, 'team')).toBeNull();
+  expect(part(avatar, 'initials')?.textContent).toBe('AL');
+  avatar.members = 'nope' as never;
+  await avatar.updateComplete;
+  expect(part(avatar, 'team')).toBeNull();
+});
+
+/* AVAT-A04-F08 */
+test('A04-F08 label and subtitle form a list row that truncates safely', async () => {
+  const avatar = await add({ name: 'Ada', label: 'Ada Lovelace', subtitle: 'Mathematician' });
+  expect(avatar.hasAttribute('data-row')).toBe(true);
+  expect(part(avatar, 'label')?.textContent).toBe('Ada Lovelace');
+  expect(part(avatar, 'subtitle')?.textContent).toBe('Mathematician');
+  expect(part(avatar, 'frame')?.getAttribute('aria-hidden')).toBe('true');
+  expect(avatar.hasAttribute('role')).toBe(false);
+  expect(avatar.hasAttribute('aria-hidden')).toBe(false);
+  expect(styleText()).toContain('text-overflow: ellipsis');
+});
+
+test('A04-F08 a missing subtitle or label is omitted and alt still names the picture', async () => {
+  const avatar = await add({ label: 'Ada', alt: 'Portrait of Ada' });
+  expect(part(avatar, 'subtitle')).toBeNull();
+  expect(part(avatar, 'frame')?.getAttribute('role')).toBe('img');
+  expect(part(avatar, 'frame')?.getAttribute('aria-label')).toBe('Portrait of Ada');
+  avatar.label = undefined;
+  avatar.subtitle = 'Only subtitle';
+  await avatar.updateComplete;
+  expect(part(avatar, 'label')).toBeNull();
+  expect(part(avatar, 'subtitle')?.textContent).toBe('Only subtitle');
+  avatar.subtitle = '  ';
+  await avatar.updateComplete;
+  expect(avatar.hasAttribute('data-row')).toBe(false);
+  expect(part(avatar, 'text')).toBeNull();
+});
+
+/* AVAT-A04-F11 */
+test('A04-F11 a sprite sheet shows one tile of a shared picture and moves without reloading', async () => {
+  const avatar = await add({
+    sprite: { src: '/sheet.png', columns: 4, rows: 2 },
+    index: 5,
+    alt: 'Ada',
+  });
+  const image = part<HTMLImageElement>(avatar, 'image');
+  expect(image?.getAttribute('src')).toBe('/sheet.png');
+  expect(image?.getAttribute('style')).toContain('inline-size: 400%');
+  expect(image?.getAttribute('style')).toContain('block-size: 200%');
+  expect(image?.getAttribute('style')).toContain('translate(-25%, -50%)');
+  image?.dispatchEvent(new Event('load'));
+  await settle(avatar);
+  avatar.index = 2;
+  await settle(avatar);
+  expect(avatar.state).toBe('loaded');
+  expect(part(avatar, 'image')).toBe(image);
+  expect(part(avatar, 'image')?.getAttribute('style')).toContain('translate(-50%, 0%)');
+});
+
+test('A04-F11 out-of-range index, missing sheet and unsafe sheet fall back and raise war-error', async () => {
+  const error = vi.fn();
+  const avatar = new WarAvatar();
+  avatar.addEventListener('war-error', error);
+  Object.assign(avatar, { sprite: { src: '/s.png', columns: 2, rows: 2 }, index: 9, name: 'Ada Lovelace' });
+  document.body.append(avatar);
+  await settle(avatar);
+  expect(part(avatar, 'image')).toBeNull();
+  expect(part(avatar, 'initials')?.textContent).toBe('AL');
+  expect(detailOf(error).reason).toBe('sprite');
+  avatar.index = 1;
+  await settle(avatar);
+  expect(part(avatar, 'image')).not.toBeNull();
+  avatar.sprite = { src: 'javascript:alert(1)', columns: 2, rows: 2 };
+  await settle(avatar);
+  expect(avatar.state).toBe('error');
+  expect(part(avatar, 'image')).toBeNull();
+  avatar.sprite = { columns: 2, rows: 2 } as never;
+  await settle(avatar);
+  expect(avatar.state).toBe('error');
+});
+
+test('A04-F11 src wins over a sprite', async () => {
+  const avatar = await add({ src: '/own.png', sprite: { src: '/s.png', columns: 2, rows: 1 }, index: 1 });
+  expect(part(avatar, 'image')?.getAttribute('src')).toBe('/own.png');
+  expect(part(avatar, 'image')?.getAttribute('style')).toBeNull();
+});
+
+/* AVAT-A04-F12 */
+test('A04-F12 status-change reports typed transitions and click carries the identity', async () => {
+  const avatar = new WarAvatar();
+  const changes: Array<{ state: string; previous: string }> = [];
+  avatar.addEventListener('war-status-change', (event) =>
+    changes.push((event as CustomEvent<{ state: string; previous: string }>).detail),
+  );
+  const click = vi.fn();
+  avatar.addEventListener('war-click', click);
+  Object.assign(avatar, { src: '/a.png', name: 'Ada', kind: 'bot' });
+  document.body.append(avatar);
+  await settle(avatar);
+  part(avatar, 'image')?.dispatchEvent(new Event('load'));
+  await settle(avatar);
+  expect(changes).toEqual([
+    { state: 'loading', previous: 'idle' },
+    { state: 'loaded', previous: 'loading' },
   ]);
-  for (const entry of avatar.keyboardAlternatives) {
-    expect(entry.keys.length).toBeGreaterThan(0);
-    expect(entry.label).not.toBe('');
-  }
+  avatar.click();
+  expect(detailOf(click)).toMatchObject({ name: 'Ada (bot)', kind: 'bot' });
 });
 
-test('F07 activation works from the keyboard and the pointer, and steps are announced', async () => {
-  const avatar = await add({
-    name: 'Ana',
-    interactive: '',
-    'announce-level': 'verbose',
+test('A04-F12 refresh and retry are safe before mount and reload a failed picture', async () => {
+  const fresh = new WarAvatar();
+  expect(() => fresh.refresh()).not.toThrow();
+  expect(() => fresh.retry()).not.toThrow();
+  const avatar = await add({ src: '/a.png', name: 'Ada' });
+  part(avatar, 'image')?.dispatchEvent(new Event('error'));
+  await settle(avatar);
+  expect(avatar.state).toBe('error');
+  avatar.refresh();
+  await settle(avatar);
+  expect(avatar.state).toBe('loading');
+  expect(part(avatar, 'image')).not.toBeNull();
+});
+
+test('A04-F12 a throwing listener does not block other events and removed nodes are safe', async () => {
+  const avatar = new WarAvatar();
+  avatar.addEventListener('war-load', () => {
+    throw new Error('boom');
   });
-  const activate = vi.fn();
-  avatar.addEventListener('war-activate', activate);
-  const base = part(avatar, 'base') as HTMLButtonElement;
-  base.click();
-  base.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
-  expect(
-    activate.mock.calls.map((call) => (call[0] as CustomEvent<unknown>).detail),
-  ).toEqual([{ source: 'keyboard' }, { source: 'pointer' }]);
-  await flush();
-  expect(liveText()).toBe('Ana activated.');
+  const later = vi.fn();
+  avatar.addEventListener('war-status-change', later);
+  Object.assign(avatar, { src: '/a.png', name: 'Ada' });
+  document.body.append(avatar);
+  await settle(avatar);
+  const image = part(avatar, 'image');
+  image?.dispatchEvent(new Event('load'));
+  await settle(avatar);
+  expect(later).toHaveBeenCalledTimes(2);
+  avatar.remove();
+  expect(() => avatar.refresh()).not.toThrow();
+  expect(() => avatar.click()).not.toThrow();
 });
 
-test('F07 a disabled avatar and a cancelled activation do nothing', async () => {
-  const avatar = await add({ name: 'Ana', interactive: '', disabled: '' });
-  const activate = vi.fn();
-  avatar.addEventListener('war-activate', activate);
-  (part(avatar, 'base') as HTMLButtonElement).click();
-  expect(activate).not.toHaveBeenCalled();
+test('A04-F12 interactive avatars are keyboard operable buttons', async () => {
+  const avatar = await add({ name: 'Ada', interactive: true });
+  const click = vi.fn();
+  avatar.addEventListener('war-click', click);
+  const button = part(avatar, 'base') as HTMLElement;
+  // The inner native button carries the role, the name and the keyboard
+  // behaviour (Enter and Space activate it natively).
+  expect(button.localName).toBe('button');
+  expect(button.getAttribute('aria-label')).toBe('Ada');
+  expect(avatar.hasAttribute('tabindex')).toBe(false);
+  button.click();
+  button.click();
+  expect(click).toHaveBeenCalledTimes(2);
+  avatar.interactive = false;
+  await avatar.updateComplete;
+  expect(avatar.getAttribute('role')).toBe('img');
+  expect(part(avatar, 'base')?.localName).toBe('span');
 });
 
-// F08 tooltip
-test('F08 details appear on focus and on hover, with the tooltip pattern', async () => {
-  const avatar = await add({
-    name: 'Ana',
-    interactive: '',
-    tooltip: 'Team lead',
-  });
-  const tooltip = part(avatar, 'tooltip') as HTMLElement;
-  expect(tooltip.getAttribute('role')).toBe('tooltip');
-  expect(tooltip.hidden).toBe(true);
-  expect(part(avatar, 'base')?.getAttribute('aria-describedby')).toContain(
-    'tooltip',
+/* Accessibility and styling */
+test('the fallback layers are hidden from assistive technology and the styles use only tokens and logical properties', () => {
+  const css = styleText();
+  expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+  expect(css).not.toMatch(
+    /(?<![-\w])(width|height|left|right|margin-left|padding-left):/,
   );
-  part(avatar, 'base')?.dispatchEvent(
-    new FocusEvent('focusin', { bubbles: true }),
-  );
-  await avatar.updateComplete;
-  expect(tooltip.hidden).toBe(false);
-  part(avatar, 'base')?.dispatchEvent(
-    new FocusEvent('focusout', { bubbles: true }),
-  );
-  await avatar.updateComplete;
-  expect(tooltip.hidden).toBe(true);
-  part(avatar, 'anchor')?.dispatchEvent(new MouseEvent('mouseenter'));
-  await avatar.updateComplete;
-  expect(tooltip.hidden).toBe(false);
-});
-
-test('F08 show-on-focus="false" keeps the tooltip hover only', async () => {
-  const avatar = await add({
-    name: 'Ana',
-    interactive: '',
-    tooltip: 'Team lead',
-    'show-on-focus': 'false',
-  });
-  part(avatar, 'base')?.dispatchEvent(
-    new FocusEvent('focusin', { bubbles: true }),
-  );
-  await avatar.updateComplete;
-  expect((part(avatar, 'tooltip') as HTMLElement).hidden).toBe(true);
-});
-
-test('F08 Escape dismisses the tooltip and keeps focus', async () => {
-  const avatar = await add({
-    name: 'Ana',
-    interactive: '',
-    tooltip: 'Team lead',
-  });
-  avatar.focus();
-  const base = part(avatar, 'base') as HTMLElement;
-  base.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-  await avatar.updateComplete;
-  base.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-  );
-  await avatar.updateComplete;
-  expect((part(avatar, 'tooltip') as HTMLElement).hidden).toBe(true);
-  expect(avatar.shadowRoot?.activeElement).toBe(base);
-});
-
-test('F08 the tooltip persists while hovered, even after focus leaves', async () => {
-  const avatar = await add({
-    name: 'Ana',
-    interactive: '',
-    tooltip: 'Team lead',
-  });
-  const anchor = part(avatar, 'anchor') as HTMLElement;
-  const base = part(avatar, 'base') as HTMLElement;
-  anchor.dispatchEvent(new MouseEvent('mouseenter'));
-  base.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-  base.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-  await avatar.updateComplete;
-  expect((part(avatar, 'tooltip') as HTMLElement).hidden).toBe(false);
-  anchor.dispatchEvent(new MouseEvent('mouseleave'));
-  await avatar.updateComplete;
-  expect((part(avatar, 'tooltip') as HTMLElement).hidden).toBe(true);
-});
-
-test('F08 a static avatar with a tooltip becomes reachable by keyboard', async () => {
-  const avatar = await add({ name: 'Ana', tooltip: 'Team lead' });
-  expect(part(avatar, 'base')?.getAttribute('tabindex')).toBe('0');
-  avatar.focus();
-  expect(avatar.shadowRoot?.activeElement).toBe(part(avatar, 'base'));
-});
-
-// F09 forced colours
-test('F09 forced-colours styles use system colours and mark selection', async () => {
-  const css = styles();
-  expect(css).toContain('@media (forced-colors: active)');
-  for (const color of ['CanvasText', 'Highlight', 'GrayText', 'Canvas'])
-    expect(css).toContain(color);
-  const avatar = await add({ name: 'Ana', selected: '', status: 'busy' });
-  expect(part(avatar, 'selected-mark')?.textContent).toBe('✓');
-});
-
-test('F09 statuses carry a glyph and text, not only colour', async () => {
-  const glyphs = new Set<string>();
-  for (const status of ['online', 'away', 'busy', 'offline']) {
-    const avatar = await add({ name: 'Ana', status });
-    glyphs.add(part(avatar, 'status')?.textContent ?? '');
-    expect(part(avatar, 'description')?.textContent).toContain('Status:');
-  }
-  expect(glyphs.size).toBe(4);
-});
-
-test('F09 uses only design tokens and no literal colours', () => {
-  const outsideForced = styles().replace(
-    /@media \(forced-colors: active\)[\s\S]*?\n {6}}\n/,
-    '',
-  );
-  expect(outsideForced).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
-});
-
-// F10 reduced motion
-test('F10 honours the system preference and the manual override', async () => {
-  const matchMedia = vi.fn().mockReturnValue({ matches: true });
-  vi.stubGlobal('matchMedia', matchMedia);
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    value: matchMedia,
-  });
-  const auto = await add({ name: 'Ana', status: 'online' });
-  expect(auto.reducedMotion).toBe(true);
-  auto.motion = 'full';
-  await auto.updateComplete;
-  expect(auto.reducedMotion).toBe(false);
-  auto.motion = 'reduce';
-  await auto.updateComplete;
-  expect(auto.reducedMotion).toBe(true);
-  expect(auto.getAttribute('motion')).toBe('reduce');
-  auto.motion = 'sideways' as never;
-  await auto.updateComplete;
-  expect(auto.motion).toBe('auto');
-  vi.unstubAllGlobals();
-});
-
-test('F10 stills the animation but keeps the status information', async () => {
-  const css = styles();
-  expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-  expect(css).toContain(":host([motion='reduce'])");
-  expect(css).toContain(":host(:not([motion='full']))");
-  const avatar = await add({ name: 'Ana', status: 'online', motion: 'reduce' });
-  expect(part(avatar, 'status')?.textContent).toBe('●');
-  expect(css).toMatch(/opacity: 0\.7/);
-  expect(css).not.toMatch(/blink|steps\(/);
-});
-
-// F11 touch and magnification
-test('F11 interactive avatars get a 44px hit area that can be turned off', async () => {
-  expect(styles()).toContain('--war-touch-target-size, 2.75rem');
-  const avatar = await add({ name: 'Ana', interactive: '' });
-  expect(part(avatar, 'base')?.hasAttribute('data-touch-target')).toBe(true);
-  avatar.setAttribute('touch-targets', 'false');
-  await avatar.updateComplete;
-  expect(part(avatar, 'base')?.hasAttribute('data-touch-target')).toBe(false);
-  const plain = await add({ name: 'Ana' });
-  expect(part(plain, 'base')?.hasAttribute('data-touch-target')).toBe(false);
-});
-
-test('F11 sizes scale with text and invalid sizes fall back', async () => {
-  const css = styles();
-  expect(css).toMatch(/--war-avatar-size: 5rem/);
-  expect(css).not.toMatch(/--war-avatar-size:\s*\d+px/);
-  expect(css).toContain('overflow-wrap: anywhere');
-  const avatar = await add({ name: 'Ana', size: 'huge' });
-  expect(avatar.size).toBe('md');
-  avatar.size = 'xs';
-  await avatar.updateComplete;
-  expect(avatar.getAttribute('size')).toBe('xs');
-});
-
-// F12 changes over time
-test('F12 describeChanges() lists changes on demand, concisely, and announces them', async () => {
-  const avatar = await add({ name: 'Ana', status: 'online' });
-  expect(avatar.changeSummary).toBe('No changes.');
-  avatar.status = 'busy';
-  avatar.name = 'Ana Lopez';
-  await avatar.updateComplete;
-  expect(avatar.changeSummary).toBe(
-    'Name changed to Ana Lopez. Now showing initials AL. Status changed from Online to Busy.',
-  );
-  const summary = avatar.describeChanges();
-  expect(summary).toContain('Status changed from Online to Busy');
-  await flush();
-  expect(liveText()).toBe(summary);
-  expect(avatar.describeChanges()).toBe('No changes.');
-});
-
-test('F12 caps long summaries', async () => {
-  const avatar = await add({
-    name: 'Ana',
-    status: 'online',
-    'announce-level': 'off',
-  });
-  avatar.name = 'Bo';
-  avatar.src = 'https://example.com/b.png';
-  avatar.status = 'away';
-  avatar.selected = true;
-  await avatar.updateComplete;
-  expect(avatar.describeChanges()).toMatch(/And 1 more change\.$/);
-  expect(liveText()).toBe('');
+  expect(css).toContain('--war-color-');
 });

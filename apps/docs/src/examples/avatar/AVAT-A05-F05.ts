@@ -26,9 +26,10 @@ export default avatarExample(
       target.append(
         panel(
           doc,
-          avatar(doc, [
+          avatar(doc, '', [
             ['name', 'Ana Lopez'],
             ['status', 'away'],
+            ['selectable', true],
             ['selected', true],
             ['text-alternative', String(visibility)],
           ]),
@@ -40,6 +41,7 @@ export default avatarExample(
     avatarSource(frame, '', [
       ['name', 'Ana Lopez'],
       ['status', 'away'],
+      ['selectable', true],
       ['selected', true],
       ['text-alternative', 'visible'],
     ]),

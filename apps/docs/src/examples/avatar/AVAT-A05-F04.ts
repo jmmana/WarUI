@@ -23,10 +23,11 @@ export default avatarExample(
     ],
     render(target, { level }) {
       const doc = target.ownerDocument;
-      const element = avatar(doc, [
+      const element = avatar(doc, '', [
         ['name', 'Ana Lopez'],
         ['status', 'online'],
         ['announce-level', String(level)],
+        ['selectable', true],
       ]);
       const messages = log(doc);
       const region = () => doc.querySelector('[data-war-live-region="polite"]');

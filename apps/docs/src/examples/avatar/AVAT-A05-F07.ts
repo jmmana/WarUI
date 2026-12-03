@@ -19,10 +19,10 @@ export default avatarExample(
     controls: [check('pointerDisabled', 'Pointer disabled', true)],
     render(target, { pointerDisabled }) {
       const doc = target.ownerDocument;
-      const element = avatar(doc, [
+      const element = avatar(doc, '', [
         ['name', 'Ana Lopez'],
         ['interactive', true],
-        ['tooltip', 'Ana Lopez, team lead'],
+        ['tooltip-text', 'Ana Lopez, team lead'],
         ['announce-level', 'verbose'],
       ]);
       element.style.pointerEvents = pointerDisabled === true ? 'none' : '';
@@ -44,7 +44,7 @@ export default avatarExample(
     avatarSource(frame, '', [
       ['name', 'Ana Lopez'],
       ['interactive', true],
-      ['tooltip', 'Ana Lopez, team lead'],
+      ['tooltip-text', 'Ana Lopez, team lead'],
       ['announce-level', 'verbose'],
     ]),
 );

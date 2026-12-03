@@ -23,10 +23,10 @@ export default avatarExample(
     controls: [],
     render(target) {
       const doc = target.ownerDocument;
-      const element = avatar(doc, [
+      const element = avatar(doc, '', [
         ['name', 'Ana Lopez'],
         ['interactive', true],
-        ['tooltip', 'Ana Lopez, team lead'],
+        ['tooltip-text', 'Ana Lopez, team lead'],
       ]);
       const keys = log(doc);
       const map = doc.createElement('ul');
@@ -50,6 +50,6 @@ export default avatarExample(
     avatarSource(frame, '', [
       ['name', 'Ana Lopez'],
       ['interactive', true],
-      ['tooltip', 'Ana Lopez, team lead'],
+      ['tooltip-text', 'Ana Lopez, team lead'],
     ]),
 );

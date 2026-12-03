@@ -18,11 +18,14 @@ export default avatarExample(
     controls: [check('label', 'Label', true)],
     async render(target, { label }) {
       const doc = target.ownerDocument;
-      const element = avatar(doc, [
+      const element = avatar(doc, '', [
         ['initials', 'AL'],
         ['status', 'online'],
         ...(label === true
-          ? ([['label', 'Ana Lopez, team lead']] as [string, string][])
+          ? ([['accessible-label', 'Ana Lopez, team lead']] as [
+              string,
+              string,
+            ][])
           : []),
       ]);
       const out = readout(doc);
@@ -41,7 +44,7 @@ export default avatarExample(
   },
   (frame) =>
     avatarSource(frame, '', [
-      ['label', 'Ana Lopez, team lead'],
+      ['accessible-label', 'Ana Lopez, team lead'],
       ['initials', 'AL'],
       ['status', 'online'],
     ]),

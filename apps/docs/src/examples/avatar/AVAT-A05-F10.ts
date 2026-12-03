@@ -22,7 +22,7 @@ export default avatarExample(
       target.append(
         panel(
           doc,
-          avatar(doc, [
+          avatar(doc, '', [
             ['name', 'Ana Lopez'],
             ['status', 'online'],
             ['size', 'xl'],

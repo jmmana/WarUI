@@ -103,16 +103,28 @@ export function formatValue(
   value: number,
   min: number,
   max: number,
+  formatter?: ValueFormatter,
 ): string {
-  const round = (n: number): string => String(Number(n.toFixed(2)));
-  const percent = Math.round(fractionOf(value, min, max) * 100);
+  const round = (n: number): string =>
+    formatter ? formatter.number(n) : String(Number(n.toFixed(2)));
+  const fraction = fractionOf(value, min, max);
+  const percent = Math.round(fraction * 100);
   if (format === 'value') return round(value);
-  if (!format.includes('{')) return `${percent}%`;
+  if (!format.includes('{'))
+    return formatter ? formatter.percent(fraction) : `${percent}%`;
   return format
     .replaceAll('{value}', round(value))
-    .replaceAll('{percent}', String(percent))
+    .replaceAll('{percent}', formatter ? formatter.number(percent) : String(percent))
     .replaceAll('{min}', round(min))
     .replaceAll('{max}', round(max));
+}
+
+/** Locale-aware number output of `Intl.NumberFormat`. */
+export interface ValueFormatter {
+  /** A plain number. */
+  number(value: number): string;
+  /** A fraction from 0 to 1 as a percentage, such as `65%`. */
+  percent(fraction: number): string;
 }
 
 const LENGTH = /^(\d+(?:\.\d+)?|\.\d+)(px|em|rem|ex|ch|vw|vh|vmin|vmax|%)?$/i;

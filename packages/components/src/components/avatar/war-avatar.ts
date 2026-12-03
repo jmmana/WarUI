@@ -2,28 +2,56 @@ import {
   css,
   html,
   nothing,
+  svg,
   type CSSResultGroup,
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { keyed } from 'lit/directives/keyed.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
-import { WarElement } from '../../base/war-element.js';
-import { enumOr, type WarShape, type WarSize } from '../../base/variants.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { WarElement } from '../../base/war-element.js';
+import { clamp, enumOr, toneStyles } from '../../base/variants.js';
+import { safeUrl } from '../chip/war-chip.js';
+import {
+  RESOLVER_TTL_MS,
+  clearFailure,
+  clearResolved,
+  colorFromName,
+  getInitials,
+  hasRecentFailure,
+  isSafeImageSource,
+  isSafeSrcset,
+  getInitialsWithRules,
+  normalizeInitials,
+  parseFocalPoint,
+  recordFailure,
+  resolveCached,
+  resolveCrossOrigin,
+  resolveKind,
+  resolveReferrerPolicy,
+  resolveSprite,
+  teamTiles,
+  type ResolvedSprite,
+  type TeamTile,
+  type WarAvatarCrossOrigin,
+  type WarAvatarKind,
+  type WarAvatarMember,
+  type WarAvatarNameRules,
+  type WarAvatarReferrerPolicy,
+  type WarAvatarResolver,
+  type WarAvatarSprite,
+} from './avatar-helpers.js';
 
-const AVATAR_SIZES = [
-  'xs',
-  'sm',
-  'md',
-  'lg',
-  'xl',
-] as const satisfies readonly WarSize[];
-const AVATAR_SHAPES = [
-  'circle',
-  'rounded',
-  'square',
-] as const satisfies readonly WarShape[];
+const PLACEHOLDERS = ['skeleton', 'blur', 'none'] as const;
+const MAX_PLACEHOLDER_DELAY = 10_000;
+const DEFAULT_ANONYMOUS_LABEL = 'Anonymous user';
+const AVATAR_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+const AVATAR_SHAPES = ['circle', 'rounded', 'square'] as const;
+const MAX_TOOLTIP_DELAY = 5000;
+const DEFAULT_TOOLTIP_DELAY = 400;
 const STATUSES = {
   online: { text: 'Online', glyph: '●' },
   away: { text: 'Away', glyph: '◐' },
@@ -37,6 +65,11 @@ const MOTIONS = ['auto', 'reduce', 'full'] as const;
 /** Changes within this window are announced as one message. */
 const GROUP_MS = 150;
 
+export type WarAvatarState = 'idle' | 'loading' | 'loaded' | 'error';
+export type WarAvatarPlaceholder = (typeof PLACEHOLDERS)[number];
+export type WarAvatarFallbackKind = 'initials' | 'icon';
+export type WarAvatarErrorReason =
+  'load' | 'cached' | 'invalid-src' | 'resolver' | 'sprite';
 export type WarAvatarSize = (typeof AVATAR_SIZES)[number];
 export type WarAvatarShape = (typeof AVATAR_SHAPES)[number];
 export type WarAvatarStatus = keyof typeof STATUSES;
@@ -58,6 +91,53 @@ export interface WarAvatarKeyboardAlternative {
   label: string;
 }
 
+export interface WarAvatarErrorDetail {
+  src: string;
+  reason: WarAvatarErrorReason;
+}
+
+export interface WarAvatarLoadDetail {
+  src: string;
+}
+
+export interface WarAvatarFallbackDetail {
+  kind: WarAvatarFallbackKind;
+}
+
+export interface WarAvatarStatusChangeDetail {
+  state: WarAvatarState;
+  previous: WarAvatarState;
+}
+
+/** Detail of `war-click`. */
+export interface WarAvatarClickDetail {
+  value: string;
+  name: string;
+  kind: WarAvatarKind;
+  href: string | undefined;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}
+
+/** Detail of `war-select`. */
+export interface WarAvatarSelectDetail {
+  value: string;
+  name: string;
+  selected: boolean;
+}
+
+/** Typed payloads of every event of `war-avatar`. */
+export interface WarAvatarEventMap {
+  'war-load': CustomEvent<WarAvatarLoadDetail>;
+  'war-error': CustomEvent<WarAvatarErrorDetail>;
+  'war-fallback': CustomEvent<WarAvatarFallbackDetail>;
+  'war-status-change': CustomEvent<WarAvatarStatusChangeDetail>;
+  'war-click': CustomEvent<WarAvatarClickDetail>;
+  'war-select': CustomEvent<WarAvatarSelectDetail>;
+}
+
 type Display = 'image' | 'initials' | 'placeholder';
 
 interface Snapshot {
@@ -66,21 +146,6 @@ interface Snapshot {
   initials: string;
   status: WarAvatarStatus | undefined;
   selected: boolean;
-}
-
-function safeImageUrl(value: unknown, doc: Document): string | undefined {
-  if (typeof value !== 'string' || !value.trim()) return undefined;
-  const text = value.trim();
-  for (const base of [doc.baseURI, 'http://localhost/']) {
-    try {
-      return ['http:', 'https:'].includes(new URL(text, base).protocol)
-        ? text
-        : undefined;
-    } catch {
-      /* try the next base */
-    }
-  }
-  return undefined;
 }
 
 function displayText(snapshot: Snapshot): string {
@@ -126,57 +191,108 @@ const defaultOn = {
   fromAttribute: (value: string | null): boolean => value !== 'false',
 };
 
+let avatarId = 0;
+
+/** Up to two initials from a name (first letter of the first and last word). */
+export function initialsOf(name: unknown): string {
+  return getInitials(name);
+}
+
 /**
- * Image, initials or placeholder that represents a person or entity.
+ * Avatar that shows a picture and falls back to initials or an icon; it can
+ * also be a link, a button or a selectable item, and show a tooltip with the name.
  * @tag war-avatar
- * @attr {string} src - Image URL (http, https or relative). Falls back to initials when it fails to load.
- * @attr {string} alt - Alternative text of the image; used as the accessible name when `label` is empty.
- * @attr {string} label - Explicit accessible name; wins over `alt` and `name`.
- * @attr {string} name - Name of the person; the fallback accessible name and the source of the initials.
- * @attr {string} initials - Initials shown without an image; derived from `name` when empty (at most three characters).
- * @attr {WarAvatarStatus} status - `online | away | busy | offline`; shown as a glyph and as text, never only as colour. Unknown values are ignored.
+ * @attr {string} src - Image URL. Only relative, http(s), blob and `data:image/` URLs are loaded; anything else raises `war-error` and shows the fallback.
+ * @attr {string} alt - Accessible name. Without it the `name` is used. With neither, the avatar is decorative (`aria-hidden`).
+ * @attr {string} name - Person name; source of the initials, of the colour, of the tooltip text and the accessible name.
+ * @attr {string} value - Identifier reported by events (default: the name).
+ * @attr {string} initials - Explicit initials (at most two characters) that override the name.
+ * @attr {string} fallback-icon - Text or glyph shown instead of the built-in icon when neither image nor name is available. Use the `icon` slot for markup.
+ * @attr {boolean} loading - Set by the component while the image loads (read-only).
+ * @attr {WarAvatarPlaceholder} placeholder - Shown while loading: `skeleton | blur | none`. Invalid values fall back to `skeleton`.
+ * @attr {number} placeholder-delay - Milliseconds to wait before the placeholder shows, so fast loads never flash. Default 100.
+ * @attr {string} srcset - Image candidates for pixel densities and widths; the browser picks one.
+ * @attr {string} sizes - Display size hint used together with `srcset`.
+ * @attr {boolean} lazy - Defer loading until the avatar is near the viewport.
+ * @attr {boolean} color-from-name - Use a stable background colour derived from `name` for the fallback.
+ * @attr {string} identity - Email or id passed to `resolver` when no `src` is set.
+ * @attr {string} focal-point - Percentages `"x% y%"` (0–100) that stay visible when the image is cropped. Out-of-range values are clamped.
+ * @attr {WarAvatarCrossOrigin} cross-origin - `anonymous | use-credentials`. Omitted by default.
+ * @attr {WarAvatarReferrerPolicy} referrer-policy - Referrer policy of the image request. Default `strict-origin-when-cross-origin`.
+ * @attr {string} label - Visible name shown beside the avatar (list-row layout). Truncates with an ellipsis.
+ * @attr {string} subtitle - Secondary line under the label. Optional.
+ * @attr {boolean} anonymous - Anonymous or removed user: shows a neutral icon and never uses `src`, `name`, `initials` or `identity`.
+ * @attr {string} anonymous-label - Translatable accessible name of an anonymous avatar. Default "Anonymous user".
+ * @attr {WarAvatarKind} kind - `person | bot | system`. Bots and system accounts get a distinct shape and a mark. Unknown values mean `person`.
+ * @attr {string} kind-label - Translatable word appended to the accessible name of a bot or system account. Default is the kind.
+ * @attr {string} initials-locale - BCP 47 tag; family-name-first locales (such as `ja`, `zh`, `ko`) put the family initial first. Unknown tags are ignored.
+ * @attr {number} index - Zero-based tile of `sprite`, read row by row.
+ * @prop {WarAvatarNameRules} nameRules - Rules for particles, prefixes and hyphens used to derive initials.
+ * @prop {WarAvatarMember[]} members - Team avatar: a collage of up to four tiles (more than four show `+N`). Takes precedence over `src`.
+ * @prop {WarAvatarSprite} sprite - Sprite sheet `{ src, columns, rows }`; one request serves many avatars. Used when `src` and `srcset` are empty.
  * @attr {WarAvatarSize} size - `xs | sm | md | lg | xl`; invalid values fall back to `md`.
  * @attr {WarAvatarShape} shape - `circle | rounded | square`; invalid values fall back to `circle`.
+ * @attr {WarTone} tone - Semantic colour role of the fallback. Invalid values are ignored.
+ * @attr {string} href - Makes the avatar a link; `javascript:` and `data:` URLs are ignored.
+ * @attr {string} target - Link target (`_blank` adds `rel="noopener noreferrer"`).
+ * @attr {boolean} interactive - Renders the avatar as a button that fires `war-click`.
+ * @attr {boolean} disabled - Interactive avatars ignore clicks, leave the tab order and are marked `aria-disabled`.
+ * @attr {boolean} selectable - Renders a toggle button; activating it toggles `selected`. Wins over `href`.
+ * @attr {boolean} selected - Selected state, shown with a check overlay.
+ * @attr {boolean} tooltip - Shows the name in a tooltip on hover or focus (not on touch). Empty names show none.
+ * @attr {number} tooltip-delay - Milliseconds before the tooltip opens (0 to 5000, default 400).
+ * @attr {string} accessible-label - Explicit accessible name; wins over `alt` and `name`.
  * @attr {string} description - Extra text appended to the description read by screen readers.
+ * @attr {WarAvatarStatus} status - `online | away | busy | offline`; shown as a glyph and as text, never only as colour. Unknown values are ignored.
  * @attr {WarAvatarTextAlternative} text-alternative - `sr-only | visible | hidden`: where the text form of the image, initials and status is exposed.
- * @attr {boolean} decorative - Hide the avatar from assistive technology.
- * @attr {boolean} interactive - Render a button that can be activated by pointer, Enter or Space.
- * @attr {boolean} disabled - Remove an interactive avatar from the tab order and block activation.
- * @attr {boolean} selected - Selected state; marked with a check mark and a thicker border, not only colour.
- * @attr {string} tooltip - Details shown on hover and on focus; dismissible with Escape and persistent while hovered.
+ * @attr {boolean} decorative - Hide a static avatar from assistive technology (interactive avatars stay exposed).
+ * @attr {string} tooltip-text - Details shown in the tooltip instead of the name; also opens on keyboard focus and is linked as a description.
  * @attr {boolean} show-on-focus - Show the tooltip on keyboard focus (default true, `show-on-focus="false"` turns it off).
  * @attr {WarAvatarAnnounceLevel} announce-level - `off | brief | verbose`: how much of a change is announced in the polite live region (default `brief`).
  * @attr {WarAvatarMotion} motion - `auto | reduce | full`: `auto` follows `prefers-reduced-motion`.
  * @attr {boolean} touch-targets - Enlarge the hit area of interactive avatars to 44 CSS pixels (default true, `touch-targets="false"` turns it off).
- * @fires {CustomEvent<{source:'pointer'|'keyboard'}>} war-activate - Cancelable event when an interactive avatar is activated.
+ * @slot icon - Custom fallback icon, shown when there is neither image nor name.
+ * @slot mark - Custom mark of a bot or system account.
+ * @fires {CustomEvent<{src:string}>} war-load - The image loaded.
+ * @fires {CustomEvent<{src:string,reason:string}>} war-error - The image could not be used.
+ * @fires {CustomEvent<{kind:string}>} war-fallback - A fallback became visible (`initials | icon`).
+ * @fires {CustomEvent<{state:string,previous:string}>} war-status-change - The load state changed.
+ * @fires {CustomEvent<{source:'pointer'|'keyboard'}>} war-activate - Cancelable event when an interactive avatar is activated, before `war-click`.
  * @fires {CustomEvent<{key:string,action:string}>} war-key - A key of the key map was handled.
- * @csspart anchor - Wrapper of the avatar and its tooltip.
- * @csspart base - Image, button or labelled badge.
- * @csspart media - Image, initials or placeholder.
+ * @fires {CustomEvent<WarAvatarClickDetail>} war-click - The avatar was clicked or activated by keyboard; cancel it to stop navigation and selection. Disabled avatars stay silent.
+ * @fires {CustomEvent<WarAvatarSelectDetail>} war-select - A selectable avatar is about to toggle; cancel it to keep the state.
+ * @csspart frame - Sized wrapper of the picture and the mark.
+ * @csspart mark - Mark of a bot or system account.
+ * @csspart team - Collage of a team avatar.
+ * @csspart tile - One tile of a team avatar.
+ * @csspart text - Label and subtitle column.
+ * @csspart label - Visible name.
+ * @csspart subtitle - Secondary line.
+ * @csspart base - Round or square frame; a link or a button when the avatar is interactive.
+ * @csspart image - The picture.
+ * @csspart placeholder - Loading placeholder.
+ * @csspart initials - Initials text.
+ * @csspart icon - Fallback icon wrapper.
+ * @csspart check - The check overlay of a selected avatar.
+ * @csspart tooltip - The tooltip bubble.
  * @csspart status - Status glyph.
- * @csspart selected-mark - Check mark of a selected avatar.
- * @csspart tooltip - Tooltip.
  * @csspart description - Text alternative.
- * @cssprop --war-avatar-size - Width and height of the avatar.
- * @cssprop --war-avatar-background - Custom background of the initials.
- * @cssprop --war-avatar-foreground - Custom colour of the initials.
+ * @cssprop --war-avatar-size - Width and height (set by `size`).
+ * @cssprop --war-avatar-radius - Corner radius; circle by default (set by `shape`).
+ * @cssprop --war-avatar-background - Fallback background.
+ * @cssprop --war-avatar-foreground - Fallback text and icon colour.
+ * @cssprop --war-avatar-font-size - Initials size.
  * @cssprop --war-touch-target-size - Minimum hit area of interactive avatars (default 2.75rem).
  */
 export class WarAvatar extends WarElement {
   static development = false;
+  /** Milliseconds a resolved URL stays cached. */
+  static resolverTtl = RESOLVER_TTL_MS;
 
   /** Every key the avatar responds to, for help screens. */
   static readonly keymap: readonly WarAvatarKeyBinding[] = [
-    {
-      key: 'Enter',
-      action: 'activate',
-      description: 'Activate the avatar (change avatar).',
-    },
-    {
-      key: 'Space',
-      action: 'activate',
-      description: 'Activate the avatar (change avatar).',
-    },
+    { key: 'Enter', action: 'activate', description: 'Activate the avatar.' },
+    { key: 'Space', action: 'activate', description: 'Activate the avatar.' },
     {
       key: 'Escape',
       action: 'dismiss',
@@ -202,25 +318,67 @@ export class WarAvatar extends WarElement {
   static override properties = {
     src: { reflect: true },
     alt: { reflect: true },
-    label: { reflect: true },
     name: { reflect: true },
+    value: { reflect: true },
     initials: { reflect: true },
-    status: { reflect: true },
+    fallbackIcon: { attribute: 'fallback-icon', reflect: true },
+    placeholder: { reflect: true },
+    placeholderDelay: { type: Number, attribute: 'placeholder-delay' },
+    srcset: { reflect: true },
+    sizes: { reflect: true },
+    lazy: { type: Boolean, reflect: true },
+    colorFromName: {
+      type: Boolean,
+      attribute: 'color-from-name',
+      reflect: true,
+    },
+    palette: { attribute: false },
+    resolver: { attribute: false },
+    identity: { reflect: true },
+    focalPoint: { attribute: 'focal-point', reflect: true },
+    crossOrigin: { attribute: 'cross-origin', reflect: true },
+    referrerPolicy: { attribute: 'referrer-policy', reflect: true },
+    label: { reflect: true },
+    subtitle: { reflect: true },
+    anonymous: { type: Boolean, reflect: true },
+    anonymousLabel: { attribute: 'anonymous-label', reflect: true },
+    kind: { reflect: true },
+    kindLabel: { attribute: 'kind-label', reflect: true },
+    initialsLocale: { attribute: 'initials-locale', reflect: true },
+    index: { type: Number, reflect: true },
+    nameRules: { attribute: false },
+    members: { attribute: false },
+    sprite: { attribute: false },
     size: { reflect: true },
     shape: { reflect: true },
-    description: { reflect: true },
-    textAlternative: { attribute: 'text-alternative', reflect: true },
-    decorative: { type: Boolean, reflect: true },
+    href: { reflect: true },
+    target: { reflect: true },
     interactive: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    selectable: { type: Boolean, reflect: true },
     selected: { type: Boolean, reflect: true },
-    tooltip: { reflect: true },
+    tooltip: { type: Boolean, reflect: true },
+    tooltipText: { attribute: 'tooltip-text', reflect: true },
+    accessibleLabel: { attribute: 'accessible-label', reflect: true },
+    description: { reflect: true },
+    status: { reflect: true },
+    textAlternative: { attribute: 'text-alternative', reflect: true },
+    decorative: { type: Boolean, reflect: true },
     showOnFocus: { attribute: 'show-on-focus', converter: defaultOn },
     announceLevel: { attribute: 'announce-level', reflect: true },
     motion: { reflect: true },
     touchTargets: { attribute: 'touch-targets', converter: defaultOn },
-    imageFailed: { state: true },
-    tooltipOpen: { state: true },
+    tooltipDelay: {
+      type: Number,
+      attribute: 'tooltip-delay',
+      reflect: true,
+    },
+    phase: { state: true },
+    failedTiles: { state: true },
+    resolvedSrc: { state: true },
+    attempt: { state: true },
+    placeholderShown: { state: true },
+    tipOpen: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -228,9 +386,14 @@ export class WarAvatar extends WarElement {
     css`
       :host {
         display: inline-block;
-        max-inline-size: 100%;
+        position: relative;
         vertical-align: middle;
-        --war-avatar-size: 2.5rem;
+        inline-size: var(--war-avatar-size, var(--war-control-block-size));
+        block-size: var(--war-avatar-size, var(--war-control-block-size));
+        flex: none;
+        --war-avatar-fill: var(--war-color-border-subtle);
+        --war-avatar-text: var(--war-color-on-surface);
+        --war-avatar-stroke: var(--war-color-border);
       }
       :host([hidden]) {
         display: none;
@@ -245,50 +408,261 @@ export class WarAvatar extends WarElement {
         --war-avatar-size: 3.5rem;
       }
       :host([size='xl']) {
-        --war-avatar-size: 5rem;
+        --war-avatar-size: 4.5rem;
       }
-      [part='wrapper'] {
+      :host([shape='rounded']) {
+        --war-avatar-radius: var(--war-radius-md);
+      }
+      :host([shape='square']) {
+        --war-avatar-radius: 0;
+      }
+      ${toneStyles('avatar')}
+      :host(:hover),
+      :host(:focus-within) {
+        z-index: 1;
+      }
+      :host([data-row]) {
         display: inline-flex;
-        flex-direction: column;
-        gap: var(--war-space-xs);
+        align-items: center;
+        gap: var(--war-space-sm);
+        inline-size: auto;
+        block-size: auto;
         max-inline-size: 100%;
+        min-inline-size: 0;
       }
-      [part='anchor'] {
+      :host([interactive]) {
+        cursor: pointer;
+      }
+      .frame {
         position: relative;
-        display: inline-block;
-        align-self: flex-start;
+        display: block;
+        flex: none;
+        inline-size: 100%;
+        block-size: 100%;
+      }
+      :host([data-row]) .frame {
+        inline-size: var(--war-avatar-size, var(--war-control-block-size));
+        block-size: var(--war-avatar-size, var(--war-control-block-size));
+      }
+      :host([kind='bot']) [part='base'] {
+        border-radius: var(--war-avatar-radius, var(--war-radius-md));
+      }
+      [part='base'][data-sprite] {
+        direction: ltr;
+      }
+      [part='mark'] {
+        position: absolute;
+        inset-inline-end: 0;
+        inset-block-end: 0;
+        display: grid;
+        place-items: center;
+        inline-size: 40%;
+        block-size: 40%;
+        border-radius: var(--war-radius-full);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        border: var(--war-border-width) solid var(--war-color-border-subtle);
+      }
+      [part='mark'] svg {
+        inline-size: 75%;
+        block-size: 75%;
+        fill: currentColor;
+      }
+      [part='team'] {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: var(--war-border-width);
+        inline-size: 100%;
+        block-size: 100%;
+      }
+      [part='team'][data-count='1'] {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr;
+      }
+      [part='team'][data-count='2'] {
+        grid-template-rows: 1fr;
+      }
+      [part='team'][data-count='3'] [part='tile']:first-child {
+        grid-row: span 2;
+      }
+      [part='tile'] {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-inline-size: 0;
+        min-block-size: 0;
+        overflow: hidden;
+        background: var(--war-color-surface-variant);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs);
+      }
+      [part='tile'] img {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+      }
+      [part='text'] {
+        display: grid;
+        min-inline-size: 0;
+      }
+      [part='label'],
+      [part='subtitle'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      [part='label'] {
+        font-weight: var(--war-font-weight-semibold);
+      }
+      [part='subtitle'] {
+        color: var(--war-color-on-surface-muted);
+        font-size: var(--war-font-size-sm);
       }
       [part='base'] {
         position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        inline-size: var(--war-avatar-size);
-        block-size: var(--war-avatar-size);
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        inline-size: 100%;
+        block-size: 100%;
         margin: 0;
         padding: 0;
-        border: var(--war-border-width) solid var(--war-color-border-subtle);
-        border-radius: 50%;
-        background: transparent;
-        color: inherit;
+        overflow: hidden;
+        border: var(--war-border-width) solid var(--war-avatar-stroke);
+        border-radius: var(--war-avatar-radius, var(--war-radius-full));
+        background: var(--war-avatar-background, var(--war-avatar-fill));
+        color: var(--war-avatar-foreground, var(--war-avatar-text));
         font: inherit;
-        font-size: calc(var(--war-avatar-size) * 0.4);
+        font-size: var(
+          --war-avatar-font-size,
+          calc(var(--war-avatar-size, var(--war-control-block-size)) * 0.4)
+        );
+        font-weight: var(--war-font-weight-semibold);
         line-height: 1;
+        text-decoration: none;
+        user-select: none;
+        transition:
+          box-shadow 120ms ease,
+          filter 120ms ease;
       }
-      :host([shape='rounded']) [part='base'] {
-        border-radius: var(--war-radius-md);
-      }
-      :host([shape='square']) [part='base'] {
-        border-radius: 0;
-      }
-      button[part='base'] {
+      button[part='base'],
+      a[part='base'] {
         cursor: pointer;
       }
-      button[part='base']:disabled {
-        cursor: default;
-        opacity: 0.6;
+      [part='base'][aria-disabled='true'] {
+        cursor: not-allowed;
+        opacity: 0.5;
       }
-      [part='base'][data-touch-target]::after {
+      @media (hover: hover) {
+        button[part='base']:not([aria-disabled='true']):hover,
+        a[part='base']:not([aria-disabled='true']):hover {
+          filter: brightness(0.92);
+        }
+      }
+      :host(:focus-within) [part='base']:focus-visible {
+        outline: var(--war-focus-ring-width, var(--war-focus-width)) solid
+          var(--war-focus-ring-color, var(--war-color-focus-ring));
+        outline-offset: var(--war-focus-ring-offset, 2px);
+      }
+      :host([selected]) [part='base'] {
+        box-shadow: 0 0 0 2px var(--war-color-primary);
+      }
+      [part='image'] {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transition: opacity var(--war-duration-slow) ease-out;
+      }
+      [part='image'][data-loaded] {
+        opacity: 1;
+      }
+      [part='initials'] {
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+      }
+      [part='icon'] {
+        display: grid;
+        place-items: center;
+        inline-size: 60%;
+        block-size: 60%;
+      }
+      [part='icon'] svg {
+        inline-size: 100%;
+        block-size: 100%;
+        fill: currentColor;
+      }
+      [part='placeholder'] {
+        position: absolute;
+        inset: 0;
+        background: var(--war-avatar-fill);
+        animation: war-avatar-pulse var(--war-duration-slow) ease-in-out
+          infinite alternate;
+      }
+      [part='placeholder'][data-kind='blur'] {
+        background: radial-gradient(
+          circle at 30% 30%,
+          var(--war-color-primary-container),
+          var(--war-avatar-fill)
+        );
+        filter: blur(var(--war-space-xs));
+        animation: none;
+      }
+      @keyframes war-avatar-pulse {
+        from {
+          opacity: 0.5;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      [part='check'] {
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 40%;
+        block-size: 40%;
+        border-radius: var(--war-radius-full);
+        background: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+        font-size: calc(
+          var(--war-avatar-size, var(--war-control-block-size)) * 0.26
+        );
+        line-height: 1;
+        pointer-events: none;
+      }
+      [part='tooltip'] {
+        position: absolute;
+        inset-block-end: calc(100% + var(--war-space-xs));
+        inset-inline-start: 50%;
+        transform: translateX(-50%);
+        z-index: 2;
+        inline-size: max-content;
+        max-inline-size: 16rem;
+        padding-block: var(--war-space-xs);
+        padding-inline: var(--war-space-sm);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-on-surface);
+        color: var(--war-color-surface);
+        font-size: var(--war-font-size-sm);
+        font-weight: normal;
+        line-height: var(--war-line-height-normal);
+        overflow-wrap: anywhere;
+        text-align: center;
+        pointer-events: none;
+      }
+      :host(:dir(rtl)) [part='tooltip'] {
+        transform: translateX(50%);
+      }
+      .frame[data-touch-target]::after {
         content: '';
         position: absolute;
         inset: min(
@@ -296,58 +670,30 @@ export class WarAvatar extends WarElement {
           calc((100% - var(--war-touch-target-size, 2.75rem)) / 2)
         );
       }
-      [part='media'] {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        inline-size: 100%;
-        block-size: 100%;
-        overflow: hidden;
-        border-radius: inherit;
-        background: var(
-          --war-avatar-background,
-          var(--war-color-primary-container)
-        );
-        color: var(
-          --war-avatar-foreground,
-          var(--war-color-on-primary-container)
-        );
-        font-weight: var(--war-font-weight-semibold);
-        text-transform: uppercase;
-        user-select: none;
-      }
-      [part='media'] img {
-        inline-size: 100%;
-        block-size: 100%;
-        object-fit: cover;
-      }
-      [part='media'] svg {
-        inline-size: 70%;
-        block-size: 70%;
-      }
-      [part='status'],
-      [part='selected-mark'] {
+      [part='status'] {
         position: absolute;
-        display: inline-flex;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        display: flex;
         align-items: center;
         justify-content: center;
         inline-size: max(0.75rem, 35%);
         block-size: max(0.75rem, 35%);
         border: var(--war-border-width) solid var(--war-color-surface);
-        border-radius: 50%;
-        font-size: max(0.5rem, calc(var(--war-avatar-size) * 0.2));
-        line-height: 1;
-      }
-      [part='status'] {
-        inset-block-end: 0;
-        inset-inline-end: 0;
+        border-radius: var(--war-radius-full);
         background: var(--war-color-neutral);
         color: var(--war-color-on-neutral);
+        font-size: max(
+          0.5rem,
+          calc(var(--war-avatar-size, var(--war-control-block-size)) * 0.2)
+        );
+        line-height: 1;
+        pointer-events: none;
       }
       [part='status'][data-status='online'] {
         background: var(--war-color-success);
         color: var(--war-color-on-success);
-        animation: war-avatar-pulse 3s ease-in-out infinite;
+        animation: war-avatar-status-pulse 3s ease-in-out infinite;
       }
       [part='status'][data-status='away'] {
         background: var(--war-color-warning);
@@ -357,31 +703,14 @@ export class WarAvatar extends WarElement {
         background: var(--war-color-danger);
         color: var(--war-color-on-danger);
       }
-      [part='selected-mark'] {
-        inset-block-start: 0;
-        inset-inline-end: 0;
-        background: var(--war-color-primary);
-        color: var(--war-color-on-primary);
-      }
-      :host([selected]) [part='base'] {
-        border-color: var(--war-color-primary);
-        box-shadow: 0 0 0 var(--war-border-width) var(--war-color-primary);
-      }
-      [part='tooltip'] {
-        position: absolute;
-        inset-block-start: 100%;
-        inset-inline-start: 0;
-        z-index: 1;
-        inline-size: max-content;
-        max-inline-size: 16rem;
-        margin-block-start: var(--war-space-xs);
-        padding: var(--war-space-xs) var(--war-space-sm);
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
-        font-size: var(--war-font-size-sm);
-        overflow-wrap: anywhere;
+      @keyframes war-avatar-status-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
       }
       [part='tooltip'][hidden] {
         display: none;
@@ -400,53 +729,38 @@ export class WarAvatar extends WarElement {
         clip-path: inset(50%);
         white-space: nowrap;
       }
-      @keyframes war-avatar-pulse {
-        0%,
-        100% {
-          opacity: 1;
-        }
-        50% {
-          opacity: 0.7;
-        }
-      }
       :host([motion='reduce']) *,
       :host([motion='reduce']) *::before,
       :host([motion='reduce']) *::after {
-        animation: none !important;
         transition: none !important;
+        animation: none !important;
       }
       @media (prefers-reduced-motion: reduce) {
         :host(:not([motion='full'])) *,
         :host(:not([motion='full'])) *::before,
         :host(:not([motion='full'])) *::after {
-          animation: none !important;
           transition: none !important;
+          animation: none !important;
         }
       }
       @media (forced-colors: active) {
-        [part='base'],
-        [part='tooltip'],
-        [part='status'],
-        [part='selected-mark'] {
-          border-color: CanvasText;
-          outline-color: Highlight;
+        [part='base'] {
+          border: var(--war-border-width) solid CanvasText;
         }
-        [part='media'],
+        :host([selected]) [part='base'] {
+          box-shadow: none;
+          outline: 2px solid Highlight;
+        }
+        [part='base'][aria-disabled='true'] {
+          color: GrayText;
+          border-color: GrayText;
+        }
+        [part='check'],
         [part='status'],
-        [part='selected-mark'],
         [part='tooltip'] {
           background: Canvas;
           color: CanvasText;
-        }
-        :host([selected]) [part='base'] {
-          border-width: calc(var(--war-border-width) * 3);
-          border-color: Highlight;
-          box-shadow: none;
-        }
-        button[part='base']:disabled {
-          border-color: GrayText;
-          color: GrayText;
-          opacity: 1;
+          border: 1px solid CanvasText;
         }
       }
       @media print {
@@ -458,90 +772,138 @@ export class WarAvatar extends WarElement {
   ];
 
   declare src: string | undefined;
-  declare alt: string;
-  declare label: string;
-  declare name: string;
-  declare initials: string;
-  declare status: WarAvatarStatus | undefined;
+  declare alt: string | undefined;
+  declare name: string | undefined;
+  declare value: string | undefined;
+  declare initials: string | undefined;
+  declare fallbackIcon: string | undefined;
+  declare placeholder: string;
+  declare placeholderDelay: number;
+  declare srcset: string | undefined;
+  declare sizes: string | undefined;
+  declare lazy: boolean;
+  declare colorFromName: boolean;
+  declare palette: readonly string[] | undefined;
+  declare resolver: WarAvatarResolver | undefined;
+  declare identity: string | undefined;
+  declare focalPoint: string | undefined;
+  declare crossOrigin: string | undefined;
+  declare referrerPolicy: string | undefined;
+  declare label: string | undefined;
+  declare subtitle: string | undefined;
+  declare anonymous: boolean;
+  declare anonymousLabel: string | undefined;
+  declare kind: string | undefined;
+  declare kindLabel: string | undefined;
+  declare initialsLocale: string | undefined;
+  declare index: number | undefined;
+  declare nameRules: WarAvatarNameRules | undefined;
+  declare members: readonly WarAvatarMember[] | undefined;
+  declare sprite: WarAvatarSprite | undefined;
   declare size: WarAvatarSize;
   declare shape: WarAvatarShape;
-  declare description: string;
-  declare textAlternative: WarAvatarTextAlternative;
-  declare decorative: boolean;
+  declare href: string | undefined;
+  declare target: string | undefined;
   declare interactive: boolean;
   declare disabled: boolean;
+  declare selectable: boolean;
   declare selected: boolean;
-  declare tooltip: string;
+  declare tooltip: boolean;
+  declare tooltipDelay: number;
+  declare tooltipText: string | undefined;
+  declare accessibleLabel: string | undefined;
+  declare description: string | undefined;
+  declare status: WarAvatarStatus | undefined;
+  declare textAlternative: WarAvatarTextAlternative;
+  declare decorative: boolean;
   declare showOnFocus: boolean;
   declare announceLevel: WarAvatarAnnounceLevel;
   declare motion: WarAvatarMotion;
   declare touchTargets: boolean;
-  declare private imageFailed: boolean;
-  declare private tooltipOpen: boolean;
+  declare private phase: WarAvatarState;
+  declare private resolvedSrc: string | undefined;
+  declare private attempt: number;
+  declare private placeholderShown: boolean;
+  declare private failedTiles: ReadonlySet<number>;
+  declare private tipOpen: boolean;
 
+  private tiles: TeamTile[] = [];
+  private activeSprite: ResolvedSprite | undefined;
+  private lastStatus: WarAvatarState = 'idle';
+  private token = 0;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private pending: Array<[string, unknown]> = [];
+  private lastFallback: WarAvatarFallbackKind | undefined;
+  private warned = false;
+  private timerDirty = false;
+  private readonly handledClicks = new WeakSet<Event>();
+  private readonly tipId = `war-avatar-tip-${++avatarId}`;
+  private readonly descId = `war-avatar-desc-${avatarId}`;
+  private readonly keysId = `war-avatar-keys-${avatarId}`;
+  private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly live = new LiveRegionController(this, { debounce: 0 });
   private announced: Snapshot | undefined;
   private described: Snapshot | undefined;
   private groupTimer: ReturnType<typeof setTimeout> | undefined;
-  private restoreFocus = false;
   private hovered = false;
   private focused = false;
 
   constructor() {
     super();
-    this.alt = '';
-    this.label = '';
-    this.name = '';
-    this.initials = '';
+    this.placeholder = 'skeleton';
+    this.placeholderDelay = 100;
+    this.lazy = false;
+    this.colorFromName = false;
     this.size = 'md';
     this.shape = 'circle';
-    this.description = '';
-    this.textAlternative = 'sr-only';
-    this.decorative = false;
     this.interactive = false;
     this.disabled = false;
+    this.selectable = false;
     this.selected = false;
-    this.tooltip = '';
+    this.tooltip = false;
+    this.tooltipDelay = DEFAULT_TOOLTIP_DELAY;
+    this.phase = 'idle';
+    this.attempt = 0;
+    this.placeholderShown = false;
+    this.anonymous = false;
+    this.failedTiles = new Set();
+    this.tipOpen = false;
+    this.textAlternative = 'sr-only';
+    this.decorative = false;
     this.showOnFocus = true;
     this.announceLevel = 'brief';
     this.motion = 'auto';
     this.touchTargets = true;
-    this.imageFailed = false;
-    this.tooltipOpen = false;
+    this.addEventListener('click', this.handleClick);
   }
 
-  /** Computed accessible name: `label`, then `alt`, then `name`. */
-  get accessibleName(): string {
-    return this.label.trim() || this.alt.trim() || this.name.trim();
+  /** Current load state. */
+  get state(): WarAvatarState {
+    return this.phase;
   }
 
-  /** Initials shown without an image. */
-  get initialsText(): string {
-    const explicit = this.initials.trim();
-    const source = explicit || this.name.trim();
-    if (!source) return '';
-    const letters = explicit
-      ? [...explicit]
-      : (() => {
-          const words = source.split(/\s+/);
-          return [
-            ...[...(words[0] ?? '')].slice(0, 1),
-            ...(words.length > 1
-              ? [...(words[words.length - 1] ?? '')].slice(0, 1)
-              : []),
-          ];
-        })();
-    return letters.slice(0, 3).join('').toUpperCase();
+  /** True while the image loads. */
+  get loading(): boolean {
+    return this.phase === 'loading';
   }
 
-  /** What is drawn: the image, the initials or a placeholder. */
-  get display(): Display {
-    if (
-      safeImageUrl(this.src, this.ownerDocument) !== undefined &&
-      !this.imageFailed
-    )
-      return 'image';
-    return this.initialsText ? 'initials' : 'placeholder';
+  /** The identifier used in events: `value`, or the name when no value is set. */
+  get resolvedValue(): string {
+    return this.value || this.cleanName;
+  }
+
+  private get cleanName(): string {
+    return typeof this.name === 'string' ? this.name.trim() : '';
+  }
+
+  private get safeHref(): string | undefined {
+    return safeUrl(this.href, this.ownerDocument);
+  }
+
+  private get interaction(): 'button' | 'link' | 'static' {
+    if (this.selectable) return 'button';
+    if (this.safeHref) return 'link';
+    return this.interactive ? 'button' : 'static';
   }
 
   /** True when motion is reduced, by the attribute or by the system preference. */
@@ -553,6 +915,22 @@ export class WarAvatar extends WarElement {
         '(prefers-reduced-motion: reduce)',
       ).matches ?? false
     );
+  }
+
+  /** Computed accessible name: `accessible-label`, then `alt`, then `name`. */
+  get computedName(): string {
+    return this.accessibleName;
+  }
+
+  /** What is drawn: the image, the initials or a placeholder. */
+  get display(): Display {
+    if (this.tiles.length && !this.anonymous) return 'image';
+    const kind = this.fallbackKind();
+    return kind === 'initials'
+      ? 'initials'
+      : kind === 'icon'
+        ? 'placeholder'
+        : 'image';
   }
 
   /** Help text listing every key, for help screens. */
@@ -580,7 +958,7 @@ export class WarAvatar extends WarElement {
     if (snapshot.status)
       parts.push(`Status: ${STATUSES[snapshot.status].text}.`);
     if (snapshot.selected) parts.push('Selected.');
-    const extra = this.description.trim();
+    const extra = this.description?.trim();
     if (extra) parts.push(extra);
     return parts.join(' ');
   }
@@ -608,102 +986,38 @@ export class WarAvatar extends WarElement {
 
   /** Focuses the control; avatars that cannot take focus ignore the call. */
   override focus(options?: FocusOptions): void {
-    this.control?.focus(options);
-  }
-
-  private get focusable(): boolean {
-    return !this.decorative && (this.interactive || !!this.tooltip.trim());
-  }
-
-  private get control(): HTMLElement | null {
     const base = this.renderRoot?.querySelector<HTMLElement>('[part=base]');
-    if (!base) return null;
-    return this.focusable && !(this.interactive && this.disabled) ? base : null;
+    if (!base) return;
+    if (
+      base.matches('a[href], button') ||
+      (base.hasAttribute('tabindex') && base.tabIndex >= 0)
+    )
+      base.focus(options);
   }
 
   private snapshot(): Snapshot {
     return {
       name: this.accessibleName,
       display: this.display,
-      initials: this.initialsText,
+      initials: this.initialsText(),
       status: this.status,
       selected: this.selected,
     };
   }
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('size')) this.size = enumOr(this.size, AVATAR_SIZES, 'md');
-    if (changed.has('shape'))
-      this.shape = enumOr(this.shape, AVATAR_SHAPES, 'circle');
-    if (changed.has('status') && this.status !== undefined)
-      this.status = enumOr(this.status, STATUS_NAMES, undefined);
-    if (changed.has('textAlternative'))
-      this.textAlternative = enumOr(
-        this.textAlternative,
-        TEXT_ALTERNATIVES,
-        'sr-only',
-      );
-    if (changed.has('announceLevel'))
-      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'brief');
-    if (changed.has('motion'))
-      this.motion = enumOr(this.motion, MOTIONS, 'auto');
-    if (changed.has('src')) this.imageFailed = false;
-    if (changed.has('tooltip') && !this.tooltip.trim())
-      this.tooltipOpen = false;
-    // Remember whether the control that is about to change holds focus.
-    const active = this.renderRoot?.querySelector('[part=base]');
-    if (
-      active &&
-      this.shadowRoot?.activeElement === active &&
-      (changed.has('interactive') ||
-        changed.has('disabled') ||
-        changed.has('tooltip') ||
-        changed.has('decorative'))
-    )
-      this.restoreFocus = true;
+  private get tipText(): string {
+    return this.tooltipText?.trim() || (this.tooltip ? this.cleanName : '');
   }
 
-  protected override updated(changed: PropertyValues<this>): void {
-    if (this.restoreFocus) {
-      this.restoreFocus = false;
-      this.keepFocus();
-    }
-    if (
+  /** A static avatar with a tooltip must be reachable by keyboard. */
+  private get focusableStatic(): boolean {
+    return (
+      this.interaction === 'static' &&
       !this.decorative &&
-      !this.accessibleName &&
-      (changed.has('label') ||
-        changed.has('alt') ||
-        changed.has('name') ||
-        changed.has('decorative'))
-    ) {
-      devWarn(
-        'war-avatar',
-        'requires a label, alt or name as its accessible name, or set decorative.',
-        WarAvatar.development || isDevMode(),
-      );
-    }
-    const current = this.snapshot();
-    this.described ??= current;
-    if (!this.announced) {
-      this.announced = current;
-      return;
-    }
-    if (changesBetween(this.announced, current).length)
-      this.queueAnnouncement();
-  }
-
-  /** Keeps focus on the control, or on the host when the control is gone or can no longer take focus. */
-  private keepFocus(): void {
-    const control = this.control;
-    if (control) {
-      control.focus();
-      return;
-    }
-    this.tabIndex = -1;
-    HTMLElement.prototype.focus.call(this);
-    this.addEventListener('blur', () => this.removeAttribute('tabindex'), {
-      once: true,
-    });
+      !this.rowMode &&
+      !this.hostRoleExternal &&
+      this.tipText !== ''
+    );
   }
 
   private queueAnnouncement(): void {
@@ -726,35 +1040,423 @@ export class WarAvatar extends WarElement {
     }, GROUP_MS);
   }
 
-  override disconnectedCallback(): void {
-    if (this.groupTimer !== undefined) clearTimeout(this.groupTimer);
-    this.groupTimer = undefined;
-    super.disconnectedCallback();
+  /**
+   * Reloads the picture: clears the failure and resolver caches and starts
+   * again. Safe at any time, also before the element is connected.
+   */
+  refresh(): void {
+    const key = this.sourceKey();
+    if (key) clearFailure(key);
+    if (typeof this.resolver === 'function' && this.identity) {
+      clearResolved(this.resolver, this.identity);
+    }
+    this.failedTiles = new Set();
+    this.attempt += 1;
   }
 
-  private readonly handleClick = (event: MouseEvent): void => {
-    if (!this.interactive) return;
-    if (this.disabled) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+  /** Retries a failed image (or resolver call), bypassing the failure cache. Same as {@link refresh}. */
+  retry(): void {
+    this.refresh();
+  }
+
+  /** Raises queued events; a throwing listener never blocks the others. */
+  private flush(): void {
+    const events = this.pending;
+    this.pending = [];
+    for (const [type, detail] of events) {
+      try {
+        this.emit(type, detail);
+      } catch (error) {
+        if (WarAvatar.development || isDevMode()) {
+          devWarn(
+            'war-avatar',
+            `a war-${type} listener threw: ${String(error)}`,
+            true,
+          );
+        }
+      }
+    }
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener('pointerenter', this.handlePointerEnter);
+    this.addEventListener('pointerleave', this.handlePointerLeave);
+    this.addEventListener('focusin', this.handleFocusIn);
+    this.addEventListener('focusout', this.handleFocusOut);
+    this.addEventListener('keydown', this.handleKeydown);
+    this.disposables.add(() => {
+      this.stopTimer();
+      this.removeEventListener('pointerenter', this.handlePointerEnter);
+      this.removeEventListener('pointerleave', this.handlePointerLeave);
+      this.removeEventListener('focusin', this.handleFocusIn);
+      this.removeEventListener('focusout', this.handleFocusOut);
+      this.removeEventListener('keydown', this.handleKeydown);
+      clearTimeout(this.tipTimer);
+      if (this.groupTimer !== undefined) clearTimeout(this.groupTimer);
+      this.groupTimer = undefined;
+    });
+  }
+
+  private stopTimer(): void {
+    if (this.timer !== undefined) clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
+  private sourceKey(): string | undefined {
+    return (
+      this.src?.trim() || this.resolvedSrc || this.srcset?.trim() || undefined
+    );
+  }
+
+  private fail(src: string, reason: WarAvatarErrorReason): void {
+    this.phase = 'error';
+    this.pending.push([
+      'error',
+      { src, reason } satisfies WarAvatarErrorDetail,
+    ]);
+  }
+
+  /** Decides the state for the current inputs. Runs before render so no frame shows a wrong layer. */
+  private begin(): void {
+    this.token += 1;
+    const token = this.token;
+    this.resolvedSrc = undefined;
+    this.activeSprite = undefined;
+    this.placeholderShown = false;
+    this.timerDirty = true;
+    if (this.anonymous || this.tiles.length) {
+      this.phase = 'idle';
       return;
     }
-    // A keyboard-triggered click has no pointer position (`detail` is 0).
-    const source = event.detail === 0 ? 'keyboard' : 'pointer';
-    if (!this.emit('activate', { source }, { cancelable: true })) return;
-    if (this.announceLevel === 'verbose')
-      this.live.announce(`${this.accessibleName || 'Avatar'} activated.`);
+    const direct = this.src?.trim();
+    const set = this.srcset?.trim();
+    if (direct || set) {
+      this.useSource(direct, set);
+      return;
+    }
+    if (this.sprite !== undefined && this.sprite !== null) {
+      const tile = resolveSprite(this.sprite, this.index);
+      if (!tile) {
+        const raw = (this.sprite as Partial<WarAvatarSprite>).src;
+        this.fail(typeof raw === 'string' ? raw : '', 'sprite');
+        return;
+      }
+      this.activeSprite = tile;
+      this.resolvedSrc = tile.src;
+      this.useSource(tile.src, undefined);
+      return;
+    }
+    const identity = this.identity?.trim();
+    if (this.resolver && identity) {
+      this.phase = 'loading';
+      const resolver = this.resolver;
+      void resolveCached(resolver, identity, {
+        ttl: WarAvatar.resolverTtl,
+      }).then(
+        (url) => {
+          if (token !== this.token) return;
+          if (!url) {
+            this.phase = 'idle';
+            return;
+          }
+          this.resolvedSrc = url;
+          this.useSource(url, undefined);
+        },
+        () => {
+          if (token !== this.token) return;
+          this.fail(identity, 'resolver');
+        },
+      );
+      return;
+    }
+    this.phase = 'idle';
+  }
+
+  private useSource(src: string | undefined, srcset: string | undefined): void {
+    const key = src || srcset || '';
+    if ((src && !isSafeImageSource(src)) || (srcset && !isSafeSrcset(srcset))) {
+      this.fail(key, 'invalid-src');
+      return;
+    }
+    if (hasRecentFailure(key)) {
+      this.fail(key, 'cached');
+      return;
+    }
+    this.phase = 'loading';
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('members') || !this.hasUpdated) {
+      this.tiles = teamTiles(this.members);
+      this.failedTiles = new Set();
+    }
+    if (changed.has('size')) this.size = enumOr(this.size, AVATAR_SIZES, 'md');
+    if (changed.has('shape'))
+      this.shape = enumOr(this.shape, AVATAR_SHAPES, 'circle');
+    if (changed.has('tooltipDelay'))
+      this.tooltipDelay = clamp(
+        this.tooltipDelay,
+        0,
+        MAX_TOOLTIP_DELAY,
+        DEFAULT_TOOLTIP_DELAY,
+      );
+    if (changed.has('selected')) this.selected = Boolean(this.selected);
+    if (changed.has('status') && this.status !== undefined)
+      this.status = enumOr(this.status, STATUS_NAMES, undefined);
+    if (changed.has('textAlternative'))
+      this.textAlternative = enumOr(
+        this.textAlternative,
+        TEXT_ALTERNATIVES,
+        'sr-only',
+      );
+    if (changed.has('announceLevel'))
+      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'brief');
+    if (changed.has('motion'))
+      this.motion = enumOr(this.motion, MOTIONS, 'auto');
+    const hard =
+      changed.has('src') ||
+      changed.has('srcset') ||
+      changed.has('identity') ||
+      changed.has('resolver') ||
+      changed.has('attempt') ||
+      changed.has('sprite') ||
+      changed.has('anonymous') ||
+      changed.has('members') ||
+      !this.hasUpdated;
+    if (hard || (changed.has('index') && !this.moveSprite())) this.begin();
+    const label = this.accessibleName;
+    const row = this.rowMode;
+    this.toggleAttribute('data-row', row);
+    this.removeAttribute('aria-description');
+    if (this.hostRoleExternal) {
+      // A parent (for example a group) owns the host role; the inner frame
+      // carries the image role and the name instead.
+    } else if (this.focusableStatic) {
+      // The focusable inner element carries the role, the name and the description.
+      this.removeAttribute('role');
+      this.removeAttribute('aria-label');
+      this.removeAttribute('aria-hidden');
+    } else if (this.decorative && this.interaction === 'static') {
+      this.removeAttribute('role');
+      this.removeAttribute('aria-label');
+      this.setAttribute('aria-hidden', 'true');
+    } else if (this.interaction !== 'static') {
+      // Links and buttons carry their own role and name on the inner element.
+      this.removeAttribute('role');
+      this.removeAttribute('aria-label');
+      this.removeAttribute('aria-hidden');
+    } else if (row) {
+      this.removeAttribute('role');
+      this.removeAttribute('aria-label');
+      this.removeAttribute('aria-hidden');
+    } else if (label) {
+      this.setAttribute('role', 'img');
+      this.setAttribute('aria-label', label);
+      this.removeAttribute('aria-hidden');
+      if (this.textAlternative !== 'hidden')
+        this.setAttribute('aria-description', this.describe());
+    } else {
+      this.removeAttribute('role');
+      this.removeAttribute('aria-label');
+      this.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  /** Moves to another tile of the already loaded sheet without reloading it. */
+  private moveSprite(): boolean {
+    if (
+      this.phase !== 'loaded' ||
+      !this.activeSprite ||
+      this.src?.trim() ||
+      this.srcset?.trim()
+    ) {
+      return false;
+    }
+    const tile = resolveSprite(this.sprite, this.index);
+    if (!tile || tile.src !== this.activeSprite.src) return false;
+    this.activeSprite = tile;
+    return true;
+  }
+
+  /** True when a label or subtitle is shown beside the avatar. */
+  private get rowMode(): boolean {
+    return Boolean(this.label?.trim() || this.subtitle?.trim());
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (
+      changed.has('phase') ||
+      changed.has('placeholderDelay') ||
+      this.timerDirty
+    ) {
+      this.timerDirty = false;
+      this.stopTimer();
+      this.placeholderShown = false;
+      if (this.phase === 'loading') {
+        const delay = clamp(this.placeholderDelay, 0, MAX_PLACEHOLDER_DELAY, 0);
+        if (delay === 0) this.placeholderShown = true;
+        else {
+          this.timer = setTimeout(() => {
+            this.timer = undefined;
+            this.placeholderShown = true;
+          }, delay);
+        }
+      }
+      this.toggleAttribute('loading', this.phase === 'loading');
+      this.setAttribute('data-state', this.phase);
+    }
+    const kind = this.fallbackKind();
+    if (kind !== this.lastFallback) {
+      this.lastFallback = kind;
+      if (kind) this.pending.push(['fallback', { kind }]);
+    }
+    if (this.phase !== this.lastStatus) {
+      this.pending.push([
+        'status-change',
+        {
+          state: this.phase,
+          previous: this.lastStatus,
+        } satisfies WarAvatarStatusChangeDetail,
+      ]);
+      this.lastStatus = this.phase;
+    }
+    this.flush();
+    if (
+      !this.warned &&
+      (this.src || this.srcset) &&
+      !this.accessibleName &&
+      !this.rowMode &&
+      (WarAvatar.development || isDevMode())
+    ) {
+      this.warned = true;
+      devWarn(
+        'war-avatar',
+        'has an image but no alt or name; it is treated as decorative.',
+        true,
+      );
+    }
+    if (
+      (changed.has('interactive') ||
+        changed.has('selectable') ||
+        changed.has('href')) &&
+      this.interaction !== 'static' &&
+      !this.accessibleName
+    ) {
+      devWarn(
+        'war-avatar',
+        'an interactive avatar needs a name as its accessible name.',
+        WarAvatar.development || isDevMode(),
+      );
+    }
+    if (!this.tipText) this.closeTip();
+    const current = this.snapshot();
+    this.described ??= current;
+    if (!this.announced) this.announced = current;
+    else if (changesBetween(this.announced, current).length)
+      this.queueAnnouncement();
+  }
+
+  /** True when something else (such as a group) gave the host its own role. */
+  private get hostRoleExternal(): boolean {
+    const role = this.getAttribute('role');
+    return role !== null && role !== 'img';
+  }
+
+  /** Accessible name: `alt`, otherwise `name`; empty means decorative. */
+  private get accessibleName(): string {
+    if (this.anonymous) {
+      return this.anonymousLabel?.trim() || DEFAULT_ANONYMOUS_LABEL;
+    }
+    let base =
+      this.accessibleLabel?.trim() ||
+      this.alt?.trim() ||
+      this.name?.trim() ||
+      '';
+    if (!base && this.tiles.length) {
+      base = this.tiles
+        .map((tile) => tile.name || tile.text)
+        .filter(Boolean)
+        .join(', ');
+    }
+    const kind = resolveKind(this.kind);
+    if (base && kind !== 'person') {
+      return `${base} (${this.kindLabel?.trim() || kind})`;
+    }
+    return base;
+  }
+
+  /** Which fallback layer is visible, if any. */
+  private fallbackKind(): WarAvatarFallbackKind | undefined {
+    if (this.anonymous) return 'icon';
+    if (this.tiles.length) return undefined;
+    if (this.phase === 'loading' || this.phase === 'loaded') return undefined;
+    return this.initialsText() ? 'initials' : 'icon';
+  }
+
+  private initialsText(): string {
+    const explicit = normalizeInitials(this.initials);
+    if (explicit) return explicit;
+    if (this.nameRules !== undefined || this.initialsLocale) {
+      return getInitialsWithRules(
+        this.name,
+        this.nameRules,
+        this.initialsLocale,
+      );
+    }
+    return getInitials(this.name);
+  }
+
+  private closeTip(): void {
+    clearTimeout(this.tipTimer);
+    this.tipTimer = undefined;
+    if (this.tipOpen) this.tipOpen = false;
+  }
+
+  private openTip(immediate: boolean): void {
+    if (!this.tipText) return;
+    clearTimeout(this.tipTimer);
+    const delay = immediate ? 0 : this.tooltipDelay;
+    if (delay === 0) {
+      this.tipOpen = true;
+      return;
+    }
+    this.tipTimer = setTimeout(() => {
+      this.tipOpen = true;
+    }, delay);
+  }
+
+  private readonly handlePointerEnter = (event: Event): void => {
+    if ((event as PointerEvent).pointerType === 'touch') return;
+    this.hovered = true;
+    this.openTip(false);
+  };
+
+  private readonly handleFocusIn = (): void => {
+    this.focused = true;
+    if (this.showOnFocus) this.openTip(false);
+  };
+
+  private readonly handlePointerLeave = (): void => {
+    this.hovered = false;
+    if (!this.focused) this.closeTip();
+  };
+
+  private readonly handleFocusOut = (): void => {
+    this.focused = false;
+    if (!this.hovered) this.closeTip();
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (event.isComposing) return;
     if (event.key === 'Escape') {
-      if (!this.tooltipOpen) return;
-      this.tooltipOpen = false;
+      if (!this.tipOpen) return;
+      this.closeTip();
       this.emit('key', { key: 'Escape', action: 'dismiss' });
+      event.stopPropagation();
       return;
     }
-    if (!this.interactive || this.disabled) return;
+    if (this.interaction === 'static' || this.disabled) return;
     if (event.key === 'Enter' || event.key === ' ') {
       // Held keys must not repeat the action.
       if (event.repeat) {
@@ -768,144 +1470,365 @@ export class WarAvatar extends WarElement {
     }
   };
 
-  private openTooltip(): void {
-    if (this.tooltip.trim()) this.tooltipOpen = true;
-  }
-
-  private readonly handleEnter = (): void => {
-    this.hovered = true;
-    this.openTooltip();
-  };
-
-  private readonly handleLeave = (): void => {
-    this.hovered = false;
-    if (!this.focused) this.tooltipOpen = false;
-  };
-
-  private readonly handleFocusin = (): void => {
-    this.focused = true;
-    if (this.showOnFocus) this.openTooltip();
-  };
-
-  private readonly handleFocusout = (): void => {
-    this.focused = false;
-    if (!this.hovered) this.tooltipOpen = false;
-  };
-
-  private renderMedia() {
-    const display = this.display;
-    if (display === 'image') {
-      return html`<img
-        src=${ifDefined(safeImageUrl(this.src, this.ownerDocument))}
-        alt=""
-        @error=${() => {
-          this.imageFailed = true;
-        }}
-      />`;
+  /**
+   * Handles a click once, whether it reaches the inner link or button first or
+   * only the host (a programmatic `click()`, or a click on a static avatar).
+   */
+  private readonly handleClick = (event: MouseEvent): void => {
+    if (this.handledClicks.has(event)) return;
+    this.handledClicks.add(event);
+    if (this.disabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
     }
-    if (display === 'initials')
-      return html`<span aria-hidden="true">${this.initialsText}</span>`;
-    return html`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="8" r="4" fill="currentColor"></circle>
-      <path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"></path>
-    </svg>`;
+    if (this.interaction !== 'static') {
+      // A keyboard-triggered click has no pointer position (`detail` is 0).
+      const source = event.detail === 0 ? 'keyboard' : 'pointer';
+      if (!this.emit('activate', { source }, { cancelable: true })) {
+        event.preventDefault();
+        return;
+      }
+    }
+    const href = this.interaction === 'link' ? this.safeHref : undefined;
+    const proceed = this.emit<WarAvatarClickDetail>(
+      'click',
+      {
+        value: this.resolvedValue,
+        name: this.accessibleName,
+        kind: resolveKind(this.kind),
+        href,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        shiftKey: event.shiftKey,
+        altKey: event.altKey,
+      },
+      { cancelable: true },
+    );
+    if (!proceed) {
+      event.preventDefault();
+      return;
+    }
+    if (this.selectable) {
+      const selected = !this.selected;
+      const allowed = this.emit<WarAvatarSelectDetail>(
+        'select',
+        { value: this.resolvedValue, name: this.cleanName, selected },
+        { cancelable: true },
+      );
+      if (allowed) this.selected = selected;
+    }
+    if (this.interaction !== 'static' && this.announceLevel === 'verbose')
+      this.live.announce(`${this.accessibleName || 'Avatar'} activated.`);
+  };
+
+  private readonly handleLoad = (event: Event): void => {
+    const image = event.target as HTMLImageElement;
+    this.phase = 'loaded';
+    this.pending.push([
+      'load',
+      { src: image.currentSrc || image.getAttribute('src') || '' },
+    ]);
+  };
+
+  private readonly handleError = (event: Event): void => {
+    const image = event.target as HTMLImageElement;
+    const src =
+      image.currentSrc || image.getAttribute('src') || this.sourceKey() || '';
+    const key = this.sourceKey();
+    if (key) recordFailure(key);
+    this.fail(src, 'load');
+  };
+
+  private renderImage() {
+    const direct = this.src?.trim();
+    const src = direct || this.resolvedSrc;
+    const set = this.srcset?.trim();
+    const position = parseFocalPoint(this.focalPoint);
+    const tile = !direct && !set ? this.activeSprite : undefined;
+    const style = tile
+      ? `inline-size: ${tile.columns * 100}%; block-size: ${tile.rows * 100}%; ` +
+        `object-fit: fill; transform: translate(${(-tile.column / tile.columns) * 100}%, ${(-tile.row / tile.rows) * 100}%)`
+      : position
+        ? `object-position: ${position}`
+        : undefined;
+    return keyed(
+      `${this.attempt}:${src ?? ''}:${set ?? ''}`,
+      html`<img
+        part="image"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        draggable="false"
+        loading=${this.lazy ? 'lazy' : 'eager'}
+        src=${ifDefined(src)}
+        srcset=${ifDefined(set)}
+        sizes=${ifDefined(set ? this.sizes?.trim() || undefined : undefined)}
+        crossorigin=${ifDefined(resolveCrossOrigin(this.crossOrigin))}
+        referrerpolicy=${resolveReferrerPolicy(this.referrerPolicy)}
+        style=${ifDefined(style)}
+        ?data-loaded=${this.phase === 'loaded'}
+        @load=${this.handleLoad}
+        @error=${this.handleError}
+      />`,
+    );
   }
 
-  override render() {
-    const name = this.accessibleName;
-    const tooltip = this.tooltip.trim();
-    const mode = this.textAlternative;
-    const describedBy = [
-      mode !== 'hidden' ? 'description' : '',
-      tooltip ? 'tooltip' : '',
-      this.interactive && this.announceLevel === 'verbose' ? 'keys' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-    const status = this.status ? STATUSES[this.status] : undefined;
-    const content = html`
-      <span part="media">${this.renderMedia()}</span>
-      ${
-        status
+  private renderFallback(kind: WarAvatarFallbackKind) {
+    if (kind === 'initials') {
+      return html`<span part="initials" aria-hidden="true"
+        >${this.initialsText()}</span
+      >`;
+    }
+    const custom = this.fallbackIcon?.trim();
+    return html`<span part="icon" aria-hidden="true"
+      ><slot name="icon"
+        >${
+          custom
+            ? html`<span>${custom}</span>`
+            : svg`<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"></path></svg>`
+        }</slot
+      ></span
+    >`;
+  }
+
+  private renderTeam() {
+    const count = this.tiles.length;
+    return html`<span part="team" data-count=${count} aria-hidden="true">
+      ${this.tiles.map((tile, index) => {
+        const showImage = tile.src && !this.failedTiles.has(index);
+        return html`<span part="tile"
+          >${tile.text}${
+            showImage
+              ? html`<img
+                  alt=""
+                  decoding="async"
+                  loading=${this.lazy ? 'lazy' : 'eager'}
+                  src=${ifDefined(tile.src)}
+                  crossorigin=${ifDefined(resolveCrossOrigin(this.crossOrigin))}
+                  referrerpolicy=${resolveReferrerPolicy(this.referrerPolicy)}
+                  @error=${() => {
+                    this.failedTiles = new Set([...this.failedTiles, index]);
+                  }}
+                />`
+              : nothing
+          }</span
+        >`;
+      })}
+    </span>`;
+  }
+
+  private renderMark() {
+    const kind = resolveKind(this.kind);
+    if (this.anonymous || kind === 'person') return nothing;
+    return html`<span part="mark" data-kind=${kind} aria-hidden="true"
+      ><slot name="mark"
+        >${
+          kind === 'bot'
+            ? svg`<svg viewBox="0 0 24 24" focusable="false"><path fill-rule="evenodd" d="M11 3h2v2h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4zM9 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM15 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"></path></svg>`
+            : svg`<svg viewBox="0 0 24 24" focusable="false"><path fill-rule="evenodd" d="M11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2H2zM19 11h3v2h-3zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"></path></svg>`
+        }</slot
+      ></span
+    >`;
+  }
+
+  private renderText() {
+    if (!this.rowMode) return nothing;
+    const label = this.anonymous
+      ? this.accessibleName
+      : this.label?.trim() || '';
+    const subtitle = this.anonymous ? '' : this.subtitle?.trim() || '';
+    return html`<span part="text"
+      >${
+        label
+          ? html`<span part="label" title=${label}>${label}</span>`
+          : nothing
+      }${
+        subtitle
+          ? html`<span part="subtitle" title=${subtitle}>${subtitle}</span>`
+          : nothing
+      }</span
+    >`;
+  }
+
+  private renderFace(kind: WarAvatarFallbackKind | undefined) {
+    const placeholder = enumOr(this.placeholder, PLACEHOLDERS, 'skeleton');
+    return html`${
+      this.tiles.length && !this.anonymous ? this.renderTeam() : nothing
+    }${
+      (this.phase === 'loading' || this.phase === 'loaded') && this.sourceKey()
+        ? this.renderImage()
+        : nothing
+    }${kind ? this.renderFallback(kind) : nothing}${
+      this.phase === 'loading' &&
+      this.placeholderShown &&
+      placeholder !== 'none'
+        ? html`<span
+            part="placeholder"
+            data-kind=${placeholder}
+            aria-hidden="true"
+          ></span>`
+        : nothing
+    }${
+      this.selectable && this.selected
+        ? html`<span part="check" aria-hidden="true">✓</span>`
+        : nothing
+    }${
+      this.status
+        ? html`<span part="status" data-status=${this.status} aria-hidden="true"
+            >${STATUSES[this.status].glyph}</span
+          >`
+        : nothing
+    }`;
+  }
+
+  protected override render() {
+    const kind = this.fallbackKind();
+    const color =
+      this.colorFromName && !this.anonymous
+        ? colorFromName(this.name, this.palette)
+        : undefined;
+    const row = this.rowMode;
+    const alt = !this.anonymous ? this.alt?.trim() : '';
+    const style =
+      kind && color
+        ? {
+            '--war-avatar-fill': color.background,
+            '--war-avatar-text': color.foreground,
+          }
+        : {};
+    const label = this.accessibleName || undefined;
+    const interaction = this.interaction;
+    const staticRow = row && interaction === 'static';
+    const sprite = Boolean(this.activeSprite);
+    const face = this.renderFace(kind);
+    const tipText = this.tipText;
+    const detailTip = Boolean(this.tooltipText?.trim());
+    // A tooltip with its own text is linked as a description, so it stays in the DOM.
+    const tip = !tipText
+      ? nothing
+      : detailTip
+        ? html`<span
+            part="tooltip"
+            id=${this.tipId}
+            role="tooltip"
+            ?hidden=${!this.tipOpen}
+            >${tipText}</span
+          >`
+        : this.tipOpen
           ? html`<span
-              part="status"
-              data-status=${this.status}
+              part="tooltip"
+              id=${this.tipId}
+              role="tooltip"
               aria-hidden="true"
-              >${status.glyph}</span
+              >${tipText}</span
             >`
-          : nothing
-      }
-      ${
-        this.selected
-          ? html`<span part="selected-mark" aria-hidden="true">✓</span>`
-          : nothing
-      }
-    `;
-    const touch = this.focusable && this.touchTargets;
-    const control = this.decorative
-      ? html`<span part="base" role="none" aria-hidden="true">${content}</span>`
-      : this.interactive
-        ? html`<button
-            part="base"
-            type="button"
-            ?disabled=${this.disabled}
-            ?data-touch-target=${touch}
-            aria-label=${ifDefined(name || undefined)}
-            aria-describedby=${ifDefined(describedBy || undefined)}
-            @click=${this.handleClick}
-          >
-            ${content}
-          </button>`
-        : html`<span
-            part="base"
-            role="img"
-            tabindex=${ifDefined(tooltip ? 0 : undefined)}
-            ?data-touch-target=${touch}
-            aria-label=${ifDefined(name || undefined)}
-            aria-describedby=${ifDefined(describedBy || undefined)}
-            >${content}</span
-          >`;
-    return html`<span
-      part="wrapper"
-      @keydown=${this.handleKeydown}
-      @focusin=${this.handleFocusin}
-      @focusout=${this.handleFocusout}
-    >
-      <span
-        part="anchor"
-        @mouseenter=${this.handleEnter}
-        @mouseleave=${this.handleLeave}
+          : nothing;
+    const mode = this.textAlternative;
+    const decorativeStatic = this.decorative && interaction === 'static';
+    const showDescription = mode !== 'hidden' && !decorativeStatic;
+    const describedBy =
+      [
+        showDescription ? this.descId : '',
+        detailTip ? this.tipId : '',
+        interaction !== 'static' && this.announceLevel === 'verbose'
+          ? this.keysId
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined;
+    const focusableStatic = this.focusableStatic;
+    const touch =
+      this.touchTargets && (interaction !== 'static' || focusableStatic);
+    const disabled = this.disabled ? 'true' : undefined;
+    const tabindex = this.disabled ? '-1' : undefined;
+    let base;
+    if (interaction === 'link') {
+      const target = this.target;
+      base = html`<a
+        part="base"
+        style=${styleMap(style)}
+        ?data-sprite=${sprite}
+        href=${ifDefined(this.disabled ? undefined : this.safeHref)}
+        role=${ifDefined(this.disabled ? 'link' : undefined)}
+        target=${ifDefined(target || undefined)}
+        rel=${ifDefined(target === '_blank' ? 'noopener noreferrer' : undefined)}
+        aria-label=${ifDefined(label)}
+        aria-describedby=${ifDefined(describedBy)}
+        aria-disabled=${ifDefined(disabled)}
+        tabindex=${ifDefined(tabindex)}
+        @click=${this.handleClick}
+        >${face}</a
+      >`;
+    } else if (interaction === 'button') {
+      base = html`<button
+        part="base"
+        type="button"
+        style=${styleMap(style)}
+        ?data-sprite=${sprite}
+        aria-label=${ifDefined(label)}
+        aria-pressed=${ifDefined(
+          this.selectable ? (this.selected ? 'true' : 'false') : undefined,
+        )}
+        aria-describedby=${ifDefined(describedBy)}
+        aria-disabled=${ifDefined(disabled)}
+        tabindex=${ifDefined(tabindex)}
+        @click=${this.handleClick}
       >
-        ${control}
-        ${
-          tooltip && !this.decorative
-            ? html`<span
-                id="tooltip"
-                part="tooltip"
-                role="tooltip"
-                ?hidden=${!this.tooltipOpen}
-                >${tooltip}</span
-              >`
-            : nothing
-        }
+        ${face}
+      </button>`;
+    } else {
+      const inner = (this.hostRoleExternal || focusableStatic) && !row;
+      const hidden = decorativeStatic || (inner && !label);
+      base = html`<span
+        part="base"
+        style=${styleMap(style)}
+        ?data-sprite=${sprite}
+        role=${ifDefined(inner && label && !decorativeStatic ? 'img' : undefined)}
+        aria-label=${ifDefined(inner && !decorativeStatic ? label : undefined)}
+        aria-describedby=${ifDefined(inner && label ? describedBy : undefined)}
+        aria-hidden=${ifDefined(hidden && inner ? 'true' : undefined)}
+        tabindex=${ifDefined(focusableStatic ? '0' : undefined)}
+        >${face}</span
+      >`;
+    }
+    return html`<span
+        class="frame"
+        part="frame"
+        ?data-touch-target=${touch}
+        role=${ifDefined(staticRow && alt ? 'img' : undefined)}
+        aria-label=${ifDefined(staticRow && alt ? alt : undefined)}
+        aria-hidden=${ifDefined(staticRow && !alt ? 'true' : undefined)}
+      >
+        ${base}${this.renderMark()}${tip}
       </span>
-      ${
-        mode !== 'hidden' && !this.decorative
+      ${this.renderText()}${
+        showDescription && (label || this.status || this.description)
           ? html`<span
-              id="description"
+              id=${this.descId}
               part="description"
               class=${mode === 'sr-only' ? 'sr-only' : ''}
               >${this.describe()}</span
             >`
           : nothing
-      }
-      ${
-        this.interactive && !this.decorative
-          ? html`<span id="keys" class="sr-only">${this.keymapHelp}</span>`
+      }${
+        interaction !== 'static' && this.announceLevel === 'verbose'
+          ? html`<span id=${this.keysId} class="sr-only"
+              >${this.keymapHelp}</span
+            >`
           : nothing
-      }
-    </span>`;
+      }`;
   }
 }
+
+export type {
+  WarAvatarCrossOrigin,
+  WarAvatarKind,
+  WarAvatarMember,
+  WarAvatarNameRules,
+  WarAvatarReferrerPolicy,
+  WarAvatarResolver,
+  WarAvatarSprite,
+};
 
 defineWarElement('avatar', WarAvatar);

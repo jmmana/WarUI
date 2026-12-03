@@ -20,7 +20,7 @@ export default avatarExample(
     controls: [],
     render(target) {
       const doc = target.ownerDocument;
-      const element = avatar(doc, [
+      const element = avatar(doc, '', [
         ['name', 'Ana Lopez'],
         ['status', 'online'],
       ]) as HTMLElement & { describeChanges(): string };

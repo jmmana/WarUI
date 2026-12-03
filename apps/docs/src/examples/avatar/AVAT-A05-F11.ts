@@ -24,7 +24,7 @@ export default avatarExample(
       frame.style.fontSize = String(zoom);
       frame.style.maxInlineSize = '100%';
       frame.append(
-        avatar(doc, [
+        avatar(doc, '', [
           ['name', 'Ana Lopez'],
           ['interactive', true],
           ['size', String(size)],

@@ -1,5 +1,10 @@
 import { expect, test, vi } from 'vitest';
-import { Messages } from './catalog.js';
+import {
+  Messages,
+  english,
+  formatMessage,
+  validateMessage,
+} from './catalog.js';
 import {
   formatCurrency,
   formatCount,
@@ -10,7 +15,8 @@ import {
   formatTime,
   numberFormatter,
 } from './formatters.js';
-import { resolveDirection, resolveLocale } from './locale.js';
+import { normalizeDigits } from './digits.js';
+import { detectDirection, resolveDirection, resolveLocale } from './locale.js';
 
 test('resolves and canonicalizes the first valid language and direction', () => {
   expect(resolveLocale('not_a_locale', 'es-co', ['en-US'])).toBe('es-CO');
@@ -140,6 +146,60 @@ test('formatCount supports compact notation and localized digits', () => {
   expect(formatCount(42, 99, 'en', { compact: true })).toBe('42');
 });
 
+test('registers overrides with plurals, validates templates and falls back', () => {
+  const messages = new Messages();
+  const rejected = messages.register('pl', {
+    remove: 'Usuń',
+    items: {
+      type: 'plural',
+      argument: 'count',
+      variants: {
+        one: '# element',
+        few: '# elementy',
+        many: '# elementów',
+        other: '# elementu',
+      },
+    },
+    broken: { type: 'plural', argument: 'count', variants: { one: 'x' } },
+    unbalanced: 'Hello {name',
+  });
+  expect(Object.keys(rejected).sort()).toEqual(['broken', 'unbalanced']);
+  expect(messages.format('remove', 'pl')).toBe('Usuń');
+  expect(messages.format('items', 'pl', { count: 1 })).toBe('1 element');
+  expect(messages.format('items', 'pl', { count: 5 })).toBe('5 elementów');
+  expect(messages.format('items', 'pl', { count: 22 })).toBe('22 elementy');
+  expect(messages.format('loading', 'pl')).toBe('Loading');
+  expect(messages.format('broken', 'pl')).toBe('broken');
+  expect(messages.format('remove', 'en')).toBe('Remove');
+});
+
+test('validateMessage reports unknown categories, missing other and bad types', () => {
+  expect(validateMessage(english.items)).toEqual([]);
+  expect(validateMessage(7)).toHaveLength(1);
+  expect(
+    validateMessage({ type: 'plural', argument: 'n', variants: { few: 'a' } }),
+  ).toEqual(['Missing "other" variant']);
+  expect(
+    validateMessage({
+      type: 'plural',
+      argument: 'n',
+      variants: { several: 'a', other: 'b' },
+    }),
+  ).toEqual(['Unknown plural category "several"']);
+  expect(formatMessage(english.items, 'en', { count: -1 })).toBe('-1 item');
+  expect(formatMessage(english.items, 'en', { count: 0 })).toBe('0 items');
+});
+
+test('detects direction per text and normalises native digits', () => {
+  expect(detectDirection('مرحبا Acme')).toBe('rtl');
+  expect(detectDirection('Acme مرحبا')).toBe('ltr');
+  expect(detectDirection('123 (שלום)')).toBe('rtl');
+  expect(detectDirection('123 !?')).toBeUndefined();
+  expect(normalizeDigits('٠١٢٣٤٥٦٧٨٩')).toBe('0123456789');
+  expect(normalizeDigits('१२३ and ۴۵ and １２')).toBe('123 and 45 and 12');
+  expect(normalizeDigits('abc 7')).toBe('abc 7');
+});
+
 test('base messages cover loading, remove and the overflow count in en and es', async () => {
   const messages = new Messages();
   await messages.load('es');
@@ -153,4 +213,15 @@ test('base messages cover loading, remove and the overflow count in en and es', 
   expect(messages.format('more', 'es', { n: formatCount(120, 99, 'es') })).toBe(
     '+99+ más',
   );
+});
+
+test('COLL-A07-F11 reports whether a language has its own text', async () => {
+  const messages = new Messages();
+  expect(messages.has('collapseDetails', 'en')).toBe(true);
+  expect(messages.has('collapseDetails', 'es')).toBe(false);
+  await messages.load('es');
+  expect(messages.has('collapseDetails', 'es')).toBe(true);
+  expect(messages.has('collapseDetails', 'fr')).toBe(false);
+  messages.register('fr', { collapseDetails: 'Détails' });
+  expect(messages.has('collapseDetails', 'fr')).toBe(true);
 });

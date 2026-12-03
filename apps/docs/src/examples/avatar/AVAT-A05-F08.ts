@@ -20,10 +20,10 @@ export default avatarExample(
       target.append(
         panel(
           doc,
-          avatar(doc, [
+          avatar(doc, '', [
             ['name', 'Ana Lopez'],
             ['interactive', true],
-            ['tooltip', 'Ana Lopez · Team lead · Madrid'],
+            ['tooltip-text', 'Ana Lopez · Team lead · Madrid'],
             ['show-on-focus', showOnFocus === true ? 'true' : 'false'],
           ]),
           Object.assign(doc.createElement('p'), {
@@ -37,7 +37,7 @@ export default avatarExample(
     avatarSource(frame, '', [
       ['name', 'Ana Lopez'],
       ['interactive', true],
-      ['tooltip', 'Ana Lopez · Team lead · Madrid'],
+      ['tooltip-text', 'Ana Lopez · Team lead · Madrid'],
       ['show-on-focus', 'true'],
     ]),
 );

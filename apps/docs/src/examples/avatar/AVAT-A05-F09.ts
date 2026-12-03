@@ -25,12 +25,15 @@ export default avatarExample(
       row.style.filter = monochrome === true ? 'grayscale(1)' : 'none';
       for (const status of STATUSES)
         row.append(
-          avatar(doc, [
+          avatar(doc, '', [
             ['name', `User ${status}`],
             ['status', status],
             ['size', 'lg'],
             ...(status === 'busy'
-              ? ([['selected', true]] as [string, true][])
+              ? ([
+                  ['selectable', true],
+                  ['selected', true],
+                ] as [string, true][])
               : []),
           ]),
         );
@@ -41,6 +44,7 @@ export default avatarExample(
     avatarSource(frame, '', [
       ['name', 'Ana Lopez'],
       ['status', 'busy'],
+      ['selectable', true],
       ['selected', true],
     ]),
 );

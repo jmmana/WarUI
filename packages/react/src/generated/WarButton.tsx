@@ -11,10 +11,22 @@ import {
 type NativeElement = HTMLElement & {
   variant?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
   size?: 'sm' | 'md' | 'lg';
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   fullWidth?: boolean;
   iconOnly?: boolean;
   label?: string;
   loading?: boolean;
+  labelWhileLoading?: string | undefined;
+  loadingText?: string | undefined;
+  preserveWidth?: boolean;
   disabled?: boolean;
   softDisabled?: boolean;
   href?: string | undefined;
@@ -30,10 +42,15 @@ export interface WarButtonProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'variant'
   | 'size'
+  | 'tone'
+  | 'appearance'
   | 'fullWidth'
   | 'iconOnly'
   | 'label'
   | 'loading'
+  | 'labelWhileLoading'
+  | 'loadingText'
+  | 'preserveWidth'
   | 'disabled'
   | 'softDisabled'
   | 'href'
@@ -47,10 +64,22 @@ export interface WarButtonProps extends Omit<
 > {
   variant?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
   size?: 'sm' | 'md' | 'lg';
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   fullWidth?: boolean;
   iconOnly?: boolean;
   label?: string;
   loading?: boolean;
+  labelWhileLoading?: string | undefined;
+  loadingText?: string | undefined;
+  preserveWidth?: boolean;
   disabled?: boolean;
   softDisabled?: boolean;
   href?: string | undefined;
@@ -68,10 +97,15 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
     {
       variant,
       size,
+      tone,
+      appearance,
       fullWidth,
       iconOnly,
       label,
       loading,
+      labelWhileLoading,
+      loadingText,
+      preserveWidth,
       disabled,
       softDisabled,
       href,
@@ -94,10 +128,16 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       if (!node) return;
       if (variant !== undefined) node.variant = variant;
       if (size !== undefined) node.size = size;
+      if (tone !== undefined) node.tone = tone;
+      if (appearance !== undefined) node.appearance = appearance;
       if (fullWidth !== undefined) node.fullWidth = fullWidth;
       if (iconOnly !== undefined) node.iconOnly = iconOnly;
       if (label !== undefined) node.label = label;
       if (loading !== undefined) node.loading = loading;
+      if (labelWhileLoading !== undefined)
+        node.labelWhileLoading = labelWhileLoading;
+      if (loadingText !== undefined) node.loadingText = loadingText;
+      if (preserveWidth !== undefined) node.preserveWidth = preserveWidth;
       if (disabled !== undefined) node.disabled = disabled;
       if (softDisabled !== undefined) node.softDisabled = softDisabled;
       if (href !== undefined) node.href = href;
