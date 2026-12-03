@@ -24,4 +24,8 @@
     {
         <span slot="trailing">@TrailingContent</span>
     }
+    @if (MenuContent is not null)
+    {
+        <span slot="menu">@MenuContent</span>
+    }
 </war-chip>

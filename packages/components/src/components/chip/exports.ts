@@ -10,3 +10,12 @@ export {
   WarChipGroup,
   type WarChipGroupSelectionMode,
 } from './war-chip-group.js';
+export {
+  WarChipInput,
+  type WarChipInputChangeReason,
+  type WarChipInputDuplicates,
+  type WarChipInputMessages,
+  type WarChipInputRejectReason,
+  type WarChipSuggestionSource,
+  type WarChipValidator,
+} from './war-chip-input.js';

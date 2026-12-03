@@ -61,15 +61,42 @@ type NativeElement = HTMLElement & {
   invalid?: boolean;
   pattern?: string | undefined;
   removeLabel?: string | undefined;
+  removable?: boolean;
+  removeKeys?: string[];
+  undoWindow?: number;
+  undoLabel?: string;
+  removedLabel?: string;
+  error?: string | undefined;
   disabled?: boolean;
   readonly?: boolean;
   reason?: string | undefined;
   shape?: 'rounded' | 'pill';
+  data?: unknown;
+  disableEmpty?: boolean;
+  pinnable?: boolean;
+  pinned?: boolean;
+  pinLabel?: string;
+  unpinLabel?: string;
+  menu?: boolean;
+  menuLabel?: string;
+  groupDisableEmpty?: boolean;
+  rovingTabStop?: boolean;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
   density?: 'compact' | 'normal' | 'comfortable' | undefined;
   groupDisabled?: boolean;
   groupReadonly?: boolean;
   groupSelectable?: boolean;
+  ariaLabelText?: string | null | undefined;
+  ariaLabelledbyIds?: string | null | undefined;
+  ariaDescribedbyIds?: string | null | undefined;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
+  tooltip?: string | undefined;
+  showOnFocus?: boolean;
+  showOnHover?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: string;
 };
 
 @Component({
@@ -84,7 +111,15 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (war-remove)="handleonRemove($event)"
       (war-suggest)="handleonSuggest($event)"
+      (war-pin)="handleonPin($event)"
+      (war-menu-toggle)="handleonMenuToggle($event)"
+      (war-menu-select)="handleonMenuSelect($event)"
+      (war-interaction)="handleonInteraction($event)"
+      (war-removed)="handleonRemoved($event)"
+      (war-undo)="handleonUndo($event)"
       (war-localechange)="handleonLocalechange($event)"
+      (war-key)="handleonKey($event)"
+      (war-announce)="handleonAnnounce($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='label']"></ng-content>
@@ -92,6 +127,7 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='avatar']"></ng-content>
       <ng-content select="[slot='secondary']"></ng-content>
       <ng-content select="[slot='trailing']"></ng-content>
+      <ng-content select="[slot='menu']"></ng-content>
     </war-chip>
   `,
 })
@@ -154,10 +190,26 @@ export class WarChip {
   readonly invalid = input<boolean>();
   readonly pattern = input<string | undefined>();
   readonly removeLabel = input<string | undefined>();
+  readonly removable = input<boolean>();
+  readonly removeKeys = input<string[]>();
+  readonly undoWindow = input<number>();
+  readonly undoLabel = input<string>();
+  readonly removedLabel = input<string>();
+  readonly error = input<string | undefined>();
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
   readonly reason = input<string | undefined>();
   readonly shape = input<'rounded' | 'pill'>();
+  readonly data = input<unknown>();
+  readonly disableEmpty = input<boolean>();
+  readonly pinnable = input<boolean>();
+  readonly pinned = input<boolean>();
+  readonly pinLabel = input<string>();
+  readonly unpinLabel = input<string>();
+  readonly menu = input<boolean>();
+  readonly menuLabel = input<string>();
+  readonly groupDisableEmpty = input<boolean>();
+  readonly rovingTabStop = input<boolean>();
   readonly theme = input<
     'light' | 'dark' | 'auto' | 'high-contrast' | undefined
   >();
@@ -165,12 +217,47 @@ export class WarChip {
   readonly groupDisabled = input<boolean>();
   readonly groupReadonly = input<boolean>();
   readonly groupSelectable = input<boolean>();
-  readonly click = output<CustomEvent<{ variant: string; value: string }>>();
-  readonly change = output<CustomEvent<{ selected: boolean; value: string }>>();
-  readonly remove = output<CustomEvent<{ value: string; label: string }>>();
-  readonly suggest = output<CustomEvent<{ value: string }>>();
+  readonly ariaLabelText = input<string | null | undefined>();
+  readonly ariaLabelledbyIds = input<string | null | undefined>();
+  readonly ariaDescribedbyIds = input<string | null | undefined>();
+  readonly announceLevel = input<'off' | 'brief' | 'verbose'>();
+  readonly textAlternative = input<'hidden' | 'visible' | 'assistive'>();
+  readonly tooltip = input<string | undefined>();
+  readonly showOnFocus = input<boolean>();
+  readonly showOnHover = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly changeSummary = input<string>();
+  readonly click =
+    output<CustomEvent<{ variant: string; value: string; data: unknown }>>();
+  readonly change =
+    output<CustomEvent<{ selected: boolean; value: string; data: unknown }>>();
+  readonly remove =
+    output<CustomEvent<{ value: string; label: string; data: unknown }>>();
+  readonly suggest = output<CustomEvent<{ value: string; data: unknown }>>();
+  readonly pin =
+    output<
+      CustomEvent<{
+        value: string;
+        label: string;
+        data: unknown;
+        pinned: boolean;
+      }>
+    >();
+  readonly menuToggle = output<CustomEvent<{ open: boolean }>>();
+  readonly menuSelect =
+    output<CustomEvent<{ action: string; value: string; data: unknown }>>();
+  readonly interaction =
+    output<
+      CustomEvent<{ component: string; action: string; variant: string }>
+    >();
+  readonly removed = output<CustomEvent<{ value: string; label: string }>>();
+  readonly undo = output<CustomEvent<{ value: string; label: string }>>();
   readonly localechange =
     output<CustomEvent<{ locale: string; direction: string }>>();
+  readonly key =
+    output<CustomEvent<{ key: string; action: string; variant: string }>>();
+  readonly announce = output<CustomEvent<{ message: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -233,6 +320,18 @@ export class WarChip {
       if (pattern !== undefined) control.pattern = pattern;
       const removeLabel = this.removeLabel();
       if (removeLabel !== undefined) control.removeLabel = removeLabel;
+      const removable = this.removable();
+      if (removable !== undefined) control.removable = removable;
+      const removeKeys = this.removeKeys();
+      if (removeKeys !== undefined) control.removeKeys = removeKeys;
+      const undoWindow = this.undoWindow();
+      if (undoWindow !== undefined) control.undoWindow = undoWindow;
+      const undoLabel = this.undoLabel();
+      if (undoLabel !== undefined) control.undoLabel = undoLabel;
+      const removedLabel = this.removedLabel();
+      if (removedLabel !== undefined) control.removedLabel = removedLabel;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
       const disabled = this.disabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readonly = this.readonly();
@@ -241,6 +340,27 @@ export class WarChip {
       if (reason !== undefined) control.reason = reason;
       const shape = this.shape();
       if (shape !== undefined) control.shape = shape;
+      const data = this.data();
+      if (data !== undefined) control.data = data;
+      const disableEmpty = this.disableEmpty();
+      if (disableEmpty !== undefined) control.disableEmpty = disableEmpty;
+      const pinnable = this.pinnable();
+      if (pinnable !== undefined) control.pinnable = pinnable;
+      const pinned = this.pinned();
+      if (pinned !== undefined) control.pinned = pinned;
+      const pinLabel = this.pinLabel();
+      if (pinLabel !== undefined) control.pinLabel = pinLabel;
+      const unpinLabel = this.unpinLabel();
+      if (unpinLabel !== undefined) control.unpinLabel = unpinLabel;
+      const menu = this.menu();
+      if (menu !== undefined) control.menu = menu;
+      const menuLabel = this.menuLabel();
+      if (menuLabel !== undefined) control.menuLabel = menuLabel;
+      const groupDisableEmpty = this.groupDisableEmpty();
+      if (groupDisableEmpty !== undefined)
+        control.groupDisableEmpty = groupDisableEmpty;
+      const rovingTabStop = this.rovingTabStop();
+      if (rovingTabStop !== undefined) control.rovingTabStop = rovingTabStop;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const density = this.density();
@@ -252,6 +372,31 @@ export class WarChip {
       const groupSelectable = this.groupSelectable();
       if (groupSelectable !== undefined)
         control.groupSelectable = groupSelectable;
+      const ariaLabelText = this.ariaLabelText();
+      if (ariaLabelText !== undefined) control.ariaLabelText = ariaLabelText;
+      const ariaLabelledbyIds = this.ariaLabelledbyIds();
+      if (ariaLabelledbyIds !== undefined)
+        control.ariaLabelledbyIds = ariaLabelledbyIds;
+      const ariaDescribedbyIds = this.ariaDescribedbyIds();
+      if (ariaDescribedbyIds !== undefined)
+        control.ariaDescribedbyIds = ariaDescribedbyIds;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const showOnHover = this.showOnHover();
+      if (showOnHover !== undefined) control.showOnHover = showOnHover;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const changeSummary = this.changeSummary();
+      if (changeSummary !== undefined) control.changeSummary = changeSummary;
     });
   }
 
@@ -259,6 +404,7 @@ export class WarChip {
     const customEvent = event as CustomEvent<{
       variant: string;
       value: string;
+      data: unknown;
     }>;
 
     this.click.emit(customEvent);
@@ -268,21 +414,75 @@ export class WarChip {
     const customEvent = event as CustomEvent<{
       selected: boolean;
       value: string;
+      data: unknown;
     }>;
 
     this.change.emit(customEvent);
   }
 
   protected handleonRemove(event: Event): void {
-    const customEvent = event as CustomEvent<{ value: string; label: string }>;
+    const customEvent = event as CustomEvent<{
+      value: string;
+      label: string;
+      data: unknown;
+    }>;
 
     this.remove.emit(customEvent);
   }
 
   protected handleonSuggest(event: Event): void {
-    const customEvent = event as CustomEvent<{ value: string }>;
+    const customEvent = event as CustomEvent<{ value: string; data: unknown }>;
 
     this.suggest.emit(customEvent);
+  }
+
+  protected handleonPin(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: string;
+      label: string;
+      data: unknown;
+      pinned: boolean;
+    }>;
+
+    this.pin.emit(customEvent);
+  }
+
+  protected handleonMenuToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean }>;
+
+    this.menuToggle.emit(customEvent);
+  }
+
+  protected handleonMenuSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      action: string;
+      value: string;
+      data: unknown;
+    }>;
+
+    this.menuSelect.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      component: string;
+      action: string;
+      variant: string;
+    }>;
+
+    this.interaction.emit(customEvent);
+  }
+
+  protected handleonRemoved(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string; label: string }>;
+
+    this.removed.emit(customEvent);
+  }
+
+  protected handleonUndo(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string; label: string }>;
+
+    this.undo.emit(customEvent);
   }
 
   protected handleonLocalechange(event: Event): void {
@@ -292,5 +492,21 @@ export class WarChip {
     }>;
 
     this.localechange.emit(customEvent);
+  }
+
+  protected handleonKey(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      action: string;
+      variant: string;
+    }>;
+
+    this.key.emit(customEvent);
+  }
+
+  protected handleonAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.announce.emit(customEvent);
   }
 }

@@ -8,11 +8,13 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
-public sealed record WarChipClickDetail([property: JsonPropertyName("variant")] string Variant, [property: JsonPropertyName("value")] string Value);
-public sealed record WarChipChangeDetail([property: JsonPropertyName("selected")] bool Selected, [property: JsonPropertyName("value")] string Value);
-public sealed record WarChipRemoveDetail([property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("label")] string Label);
-public sealed record WarChipSuggestDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarChipMenuToggleDetail([property: JsonPropertyName("open")] bool Open);
+public sealed record WarChipInteractionDetail([property: JsonPropertyName("component")] string Component, [property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("variant")] string Variant);
+public sealed record WarChipRemovedDetail([property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("label")] string Label);
+public sealed record WarChipUndoDetail([property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("label")] string Label);
 public sealed record WarChipLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("direction")] string Direction);
+public sealed record WarChipKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("variant")] string Variant);
+public sealed record WarChipAnnounceDetail([property: JsonPropertyName("message")] string Message);
 
 public partial class WarChip : IAsyncDisposable
 {
@@ -49,26 +51,62 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public string? Pattern { get; set; }
     [Parameter] public string? RemoveLabel { get; set; }
+    [Parameter] public bool? Removable { get; set; }
+    [Parameter] public JsonElement? RemoveKeys { get; set; }
+    [Parameter] public double? UndoWindow { get; set; }
+    [Parameter] public string? UndoLabel { get; set; }
+    [Parameter] public string? RemovedLabel { get; set; }
+    [Parameter] public string? Error { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Readonly { get; set; }
     [Parameter] public string? Reason { get; set; }
     [Parameter] public string? Shape { get; set; }
+    [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public bool? DisableEmpty { get; set; }
+    [Parameter] public bool? Pinnable { get; set; }
+    [Parameter] public bool? Pinned { get; set; }
+    [Parameter] public string? PinLabel { get; set; }
+    [Parameter] public string? UnpinLabel { get; set; }
+    [Parameter] public bool? Menu { get; set; }
+    [Parameter] public string? MenuLabel { get; set; }
+    [Parameter] public bool? GroupDisableEmpty { get; set; }
+    [Parameter] public bool? RovingTabStop { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public bool? GroupDisabled { get; set; }
     [Parameter] public bool? GroupReadonly { get; set; }
     [Parameter] public bool? GroupSelectable { get; set; }
-    [Parameter] public EventCallback<WarChipClickDetail> OnClick { get; set; }
-    [Parameter] public EventCallback<WarChipChangeDetail> OnChange { get; set; }
-    [Parameter] public EventCallback<WarChipRemoveDetail> OnRemove { get; set; }
-    [Parameter] public EventCallback<WarChipSuggestDetail> OnSuggest { get; set; }
+    [Parameter] public JsonElement? AriaLabelText { get; set; }
+    [Parameter] public JsonElement? AriaLabelledbyIds { get; set; }
+    [Parameter] public JsonElement? AriaDescribedbyIds { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public bool? ShowOnHover { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public string? ChangeSummary { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRemove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSuggest { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPin { get; set; }
+    [Parameter] public EventCallback<WarChipMenuToggleDetail> OnMenuToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMenuSelect { get; set; }
+    [Parameter] public EventCallback<WarChipInteractionDetail> OnInteraction { get; set; }
+    [Parameter] public EventCallback<WarChipRemovedDetail> OnRemoved { get; set; }
+    [Parameter] public EventCallback<WarChipUndoDetail> OnUndo { get; set; }
     [Parameter] public EventCallback<WarChipLocalechangeDetail> OnLocalechange { get; set; }
+    [Parameter] public EventCallback<WarChipKeyDetail> OnKey { get; set; }
+    [Parameter] public EventCallback<WarChipAnnounceDetail> OnAnnounce { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
     [Parameter] public RenderFragment? AvatarContent { get; set; }
     [Parameter] public RenderFragment? SecondaryContent { get; set; }
     [Parameter] public RenderFragment? TrailingContent { get; set; }
+    [Parameter] public RenderFragment? MenuContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -96,12 +134,32 @@ public partial class WarChip : IAsyncDisposable
         ["invalid"] = Invalid,
         ["pattern"] = Pattern,
         ["remove-label"] = RemoveLabel,
+        ["removable"] = Removable,
+        ["undo-window"] = UndoWindow,
+        ["undo-label"] = UndoLabel,
+        ["removed-label"] = RemovedLabel,
+        ["error"] = Error,
         ["disabled"] = Disabled,
         ["readonly"] = Readonly,
         ["reason"] = Reason,
         ["shape"] = Shape,
+        ["disable-empty"] = DisableEmpty,
+        ["pinnable"] = Pinnable,
+        ["pinned"] = Pinned,
+        ["pin-label"] = PinLabel,
+        ["unpin-label"] = UnpinLabel,
+        ["menu"] = Menu,
+        ["menu-label"] = MenuLabel,
         ["theme"] = Theme,
         ["density"] = Density,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["tooltip"] = Tooltip,
+        ["show-on-focus"] = ShowOnFocus,
+        ["show-on-hover"] = ShowOnHover,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["changeSummary"] = ChangeSummary,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -116,7 +174,15 @@ public partial class WarChip : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-remove"] = nameof(ReceiveOnRemove),
                 ["war-suggest"] = nameof(ReceiveOnSuggest),
+                ["war-pin"] = nameof(ReceiveOnPin),
+                ["war-menu-toggle"] = nameof(ReceiveOnMenuToggle),
+                ["war-menu-select"] = nameof(ReceiveOnMenuSelect),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-removed"] = nameof(ReceiveOnRemoved),
+                ["war-undo"] = nameof(ReceiveOnUndo),
                 ["war-localechange"] = nameof(ReceiveOnLocalechange),
+                ["war-key"] = nameof(ReceiveOnKey),
+                ["war-announce"] = nameof(ReceiveOnAnnounce),
             });
         }
 
@@ -150,46 +216,121 @@ public partial class WarChip : IAsyncDisposable
             ["invalid"] = Invalid,
             ["pattern"] = Pattern,
             ["removeLabel"] = RemoveLabel,
+            ["removable"] = Removable,
+            ["removeKeys"] = RemoveKeys,
+            ["undoWindow"] = UndoWindow,
+            ["undoLabel"] = UndoLabel,
+            ["removedLabel"] = RemovedLabel,
+            ["error"] = Error,
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
             ["reason"] = Reason,
             ["shape"] = Shape,
+            ["data"] = Data,
+            ["disableEmpty"] = DisableEmpty,
+            ["pinnable"] = Pinnable,
+            ["pinned"] = Pinned,
+            ["pinLabel"] = PinLabel,
+            ["unpinLabel"] = UnpinLabel,
+            ["menu"] = Menu,
+            ["menuLabel"] = MenuLabel,
+            ["groupDisableEmpty"] = GroupDisableEmpty,
+            ["rovingTabStop"] = RovingTabStop,
             ["theme"] = Theme,
             ["density"] = Density,
             ["groupDisabled"] = GroupDisabled,
             ["groupReadonly"] = GroupReadonly,
             ["groupSelectable"] = GroupSelectable,
+            ["ariaLabelText"] = AriaLabelText,
+            ["ariaLabelledbyIds"] = AriaLabelledbyIds,
+            ["ariaDescribedbyIds"] = AriaDescribedbyIds,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["tooltip"] = Tooltip,
+            ["showOnFocus"] = ShowOnFocus,
+            ["showOnHover"] = ShowOnHover,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["changeSummary"] = ChangeSummary,
         });
     }
 
     [JSInvokable]
-    public async Task ReceiveOnClick(WarChipClickDetail detail)
+    public async Task ReceiveOnClick(JsonElement detail)
     {
         await OnClick.InvokeAsync(detail);
     }
 
     [JSInvokable]
-    public async Task ReceiveOnChange(WarChipChangeDetail detail)
+    public async Task ReceiveOnChange(JsonElement detail)
     {
         await OnChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
-    public async Task ReceiveOnRemove(WarChipRemoveDetail detail)
+    public async Task ReceiveOnRemove(JsonElement detail)
     {
         await OnRemove.InvokeAsync(detail);
     }
 
     [JSInvokable]
-    public async Task ReceiveOnSuggest(WarChipSuggestDetail detail)
+    public async Task ReceiveOnSuggest(JsonElement detail)
     {
         await OnSuggest.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPin(JsonElement detail)
+    {
+        await OnPin.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMenuToggle(WarChipMenuToggleDetail detail)
+    {
+        await OnMenuToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMenuSelect(JsonElement detail)
+    {
+        await OnMenuSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(WarChipInteractionDetail detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRemoved(WarChipRemovedDetail detail)
+    {
+        await OnRemoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnUndo(WarChipUndoDetail detail)
+    {
+        await OnUndo.InvokeAsync(detail);
     }
 
     [JSInvokable]
     public async Task ReceiveOnLocalechange(WarChipLocalechangeDetail detail)
     {
         await OnLocalechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKey(WarChipKeyDetail detail)
+    {
+        await OnKey.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnnounce(WarChipAnnounceDetail detail)
+    {
+        await OnAnnounce.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

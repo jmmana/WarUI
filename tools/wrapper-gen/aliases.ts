@@ -23,6 +23,9 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarChipTheme: "'light' | 'dark' | 'auto' | 'high-contrast'",
   WarChipDensity: "'compact' | 'normal' | 'comfortable'",
   WarChipBidi: "'isolate' | 'plaintext' | 'none'",
+  WarChipAnnounceLevel: "'off' | 'brief' | 'verbose'",
+  WarChipTextAlternative: "'hidden' | 'visible' | 'assistive'",
+  WarChipMotion: "'auto' | 'reduce' | 'full'",
   Message:
     "string | { type: 'plural' | 'select'; argument: string; variants: Record<string, unknown> }",
 };

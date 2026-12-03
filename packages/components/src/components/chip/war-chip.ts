@@ -54,6 +54,8 @@ const CHIP_STATES = [
 ] as const;
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'] as const;
 const IMAGE_PROTOCOLS = ['http:', 'https:'] as const;
+const DEFAULT_REMOVE_KEYS = ['Backspace', 'Delete'] as const;
+const REMOVE_ANIMATION_MS = 160;
 
 /** Status vocabulary: the semantic tone and the non-colour glyph of each status. */
 const STATUSES = {
@@ -218,6 +220,12 @@ export function safeUrl(
  * @attr {boolean} invalid - Marks an input chip as invalid.
  * @attr {string} pattern - Regular expression the value must match, else the chip is invalid. A malformed pattern is ignored.
  * @attr {string} remove-label - Accessible name prefix of the remove button; overrides the translated `remove` message.
+ * @attr {boolean} removable - Show a remove button on any variant. After a non-cancelled `war-remove` the chip animates away and removes itself from the DOM (input chips only emit the event and leave removal to the app).
+ * @attr {string} remove-keys - Comma separated `KeyboardEvent.key` values that request removal while the chip is focused (default `Backspace,Delete`). Keys are ignored while an IME composes. Focus moves to the next chip, else the previous one.
+ * @attr {number} undo-window - Milliseconds during which a removal can be undone (default 0, no undo). The chip shows `<label> removed` with an Undo button, or Ctrl/Cmd+Z, until it expires.
+ * @attr {string} undo-label - Text of the undo button (default `Undo`).
+ * @attr {string} removed-label - Text shown after the label while a removal can be undone (default `removed`).
+ * @attr {string} error - Validation message; marks the chip invalid and is shown as a tooltip and read by screen readers.
  * @attr {string} locale - BCP 47 locale for texts, numbers and direction; defaults to the `lang` of the chip or the page. Invalid values fall back to the page language. Changing it re-renders without losing state and fires `war-localechange`.
  * @attr {string} dir - Native `ltr | rtl | auto`; the layout mirrors with it. Without it the direction is inherited from the page, or derived from `locale` when that is set. `auto` follows the first strong letter of the label.
  * @attr {string} numbering-system - Numbering system of the displayed count, for example `arab` or `deva`. Unsupported values fall back to the locale default; the `count` value stays a plain number.
@@ -255,6 +263,8 @@ export function safeUrl(
  * @fires {CustomEvent<{open:boolean}>} war-menu-toggle - The actions menu opened or closed.
  * @fires {CustomEvent<{action:string,value:string,data:unknown}>} war-menu-select - A menu item was chosen; `action` is its `data-action`, `value` attribute or text.
  * @fires {CustomEvent<{component:string,action:string,variant:string}>} war-interaction - Plain, content-free report of a user interaction (`click`, `select`, `deselect`, `remove`, `pin`, `unpin`, `menu-open`, `menu-select`) so the host can measure itself. The library sends nothing anywhere; disabled chips report nothing.
+ * @fires {CustomEvent<{value:string,label:string}>} war-removed - A removable chip finished leaving the DOM (fired just before it is detached).
+ * @fires {CustomEvent<{value:string,label:string}>} war-undo - A pending removal was undone.
  * @fires {CustomEvent<{locale:string,direction:string}>} war-localechange - The effective locale or direction changed; fired once per change after the chip re-rendered.
  * @fires {CustomEvent<{key:string,action:string,variant:string}>} war-key - A mapped key was handled (see `keymap`).
  * @fires {CustomEvent<{message:string}>} war-announce - A message was sent to the live region.
@@ -270,6 +280,8 @@ export function safeUrl(
  * @csspart trailing - Trailing content wrapper.
  * @csspart count - Count.
  * @csspart remove - Remove button.
+ * @csspart undo - Undo button shown while a removal can be undone.
+ * @csspart undo-text - Text shown while a removal can be undone.
  * @csspart tooltip - Tooltip bubble.
  * @csspart text-alternative - Text form of the chip.
  * @csspart pin - Pin button.
@@ -336,6 +348,19 @@ export class WarChip extends WarElement {
     invalid: { type: Boolean, reflect: true },
     pattern: { reflect: true },
     removeLabel: { attribute: 'remove-label' },
+    removable: { type: Boolean, reflect: true },
+    removeKeys: {
+      attribute: 'remove-keys',
+      converter: {
+        fromAttribute: (text: string | null): string[] =>
+          text ? text.split(',').map((key) => key.trim()) : [],
+      },
+    },
+    undoWindow: { type: Number, reflect: true, attribute: 'undo-window' },
+    undoLabel: { attribute: 'undo-label' },
+    removedLabel: { attribute: 'removed-label' },
+    error: { reflect: true },
+    pendingRemoval: { state: true },
     disabled: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
     reason: { reflect: true },
@@ -548,6 +573,42 @@ export class WarChip extends WarElement {
       [part='pin']:disabled,
       [part='menu-button']:disabled {
         cursor: default;
+      }
+      [part='undo-text'] {
+        padding-inline: var(--war-space-sm);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      [part='undo'] {
+        flex: none;
+        align-self: stretch;
+        padding-inline: var(--war-space-sm);
+        border: 0;
+        border-start-end-radius: inherit;
+        border-end-end-radius: inherit;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: var(--war-font-weight-semibold);
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      [part='undo']:hover {
+        background: color-mix(in srgb, currentColor 12%, transparent);
+      }
+      :host([data-removing]) [part='base'] {
+        opacity: 0;
+        transform: scale(0.9);
+        pointer-events: none;
+        transition:
+          opacity 160ms ease,
+          transform 160ms ease;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([data-removing]) [part='base'] {
+          transition: none;
+        }
       }
       [part='base'] {
         position: relative;
@@ -794,6 +855,13 @@ export class WarChip extends WarElement {
   declare invalid: boolean;
   declare pattern: string | undefined;
   declare removeLabel: string | undefined;
+  declare removable: boolean;
+  declare removeKeys: string[];
+  declare undoWindow: number;
+  declare undoLabel: string;
+  declare removedLabel: string;
+  declare error: string | undefined;
+  declare private pendingRemoval: boolean;
   declare disabled: boolean;
   declare readonly: boolean;
   declare reason: string | undefined;
@@ -965,6 +1033,12 @@ export class WarChip extends WarElement {
     this.name = '';
     this.value = '';
     this.invalid = false;
+    this.removable = false;
+    this.removeKeys = [...DEFAULT_REMOVE_KEYS];
+    this.undoWindow = 0;
+    this.undoLabel = 'Undo';
+    this.removedLabel = 'removed';
+    this.pendingRemoval = false;
     this.disabled = false;
     this.readonly = false;
     this.shape = 'rounded';
@@ -1081,7 +1155,7 @@ export class WarChip extends WarElement {
 
   /** True when `invalid` is set or the value does not match `pattern`. */
   get isInvalid(): boolean {
-    if (this.invalid) return true;
+    if (this.invalid || this.error) return true;
     if (!this.pattern) return false;
     try {
       return !new RegExp(this.pattern, 'u').test(this.resolvedValue);
@@ -1123,7 +1197,7 @@ export class WarChip extends WarElement {
   private firstFocusable(): HTMLElement | null {
     return (
       this.renderRoot?.querySelector<HTMLElement>(
-        'button[part=control]:not(:disabled), a[part=control][href], span[part=control][tabindex="0"], [part=remove]:not(:disabled)',
+        'button[part=control]:not(:disabled), a[part=control][href], span[part=control][tabindex="0"], [part=remove]:not(:disabled), [part=undo]',
       ) ?? null
     );
   }
@@ -1142,7 +1216,8 @@ export class WarChip extends WarElement {
   /** Short description linked by `aria-describedby`: purpose, actions and referenced text. */
   get accessibleDescription(): string {
     const parts: string[] = [];
-    if (this.variant !== 'default') parts.push(`${VARIANT_NAMES[this.variant]}.`);
+    if (this.variant !== 'default')
+      parts.push(`${VARIANT_NAMES[this.variant]}.`);
     for (const binding of this.keymap) {
       if (binding.action === 'remove')
         parts.push(`${this.keyLabel(binding)} ${binding.description}.`);
@@ -1161,11 +1236,14 @@ export class WarChip extends WarElement {
     const kind = VARIANT_NAMES[this.variant] ?? 'Chip';
     const head = name ? `${kind} "${name}"` : kind;
     const parts: string[] = [];
-    if (this.isSelectable) parts.push(this.selected ? 'selected' : 'not selected');
+    if (this.isSelectable)
+      parts.push(this.selected ? 'selected' : 'not selected');
     if (this.status) parts.push(`status ${this.status}`);
     if (this.count !== undefined) parts.push(`count ${this.count}`);
     if (this.safeHref !== undefined)
-      parts.push(`link to ${this.safeHref}${this.isExternal ? ` (${this.externalLabel})` : ''}`);
+      parts.push(
+        `link to ${this.safeHref}${this.isExternal ? ` (${this.externalLabel})` : ''}`,
+      );
     if (this.isInvalid) parts.push('invalid');
     if (this.isDisabled) parts.push('disabled');
     else if (this.isReadonly) parts.push('read-only');
@@ -1180,12 +1258,16 @@ export class WarChip extends WarElement {
   /** The keys that apply to this chip in its current state (see `CHIP_KEYMAP`). */
   get keymap(): readonly WarChipKeyBinding[] {
     const operable = !this.isDisabled && !this.isReadonly;
-    return CHIP_KEYMAP.filter((binding) => {
+    return CHIP_KEYMAP.map((binding) =>
+      binding.action === 'remove'
+        ? { ...binding, keys: this.removeKeys }
+        : binding,
+    ).filter((binding) => {
       switch (binding.action) {
         case 'activate':
           return this.interactive && operable;
         case 'remove':
-          return this.variant === 'input' && operable;
+          return this.canRemove && operable && this.removeKeys.length > 0;
         default:
           return Boolean(this.tooltip);
       }
@@ -1236,7 +1318,14 @@ export class WarChip extends WarElement {
       value: this.resolvedValue,
       position: number('aria-posinset'),
       size: number('aria-setsize'),
-      role: this.variant === 'choice' ? 'radio' : this.safeHref ? 'link' : this.interactive ? 'button' : 'text',
+      role:
+        this.variant === 'choice'
+          ? 'radio'
+          : this.safeHref
+            ? 'link'
+            : this.interactive
+              ? 'button'
+              : 'text',
       selected: this.selected,
       disabled: this.isDisabled,
       readonly: this.isReadonly,
@@ -1342,7 +1431,9 @@ export class WarChip extends WarElement {
     const before = this.baseline ?? now;
     const changes: string[] = [];
     if (before.label !== now.label)
-      changes.push(`label changed from "${String(before.label)}" to "${String(now.label)}"`);
+      changes.push(
+        `label changed from "${String(before.label)}" to "${String(now.label)}"`,
+      );
     if (before.selected !== now.selected)
       changes.push(now.selected ? 'now selected' : 'no longer selected');
     if (before.count !== now.count) {
@@ -1352,7 +1443,11 @@ export class WarChip extends WarElement {
           `count ${delta > 0 ? 'rose' : 'fell'} by ${Math.abs(delta)}, from ${before.count} to ${now.count}`,
         );
       } else {
-        changes.push(now.count === undefined ? 'count removed' : `count is now ${now.count}`);
+        changes.push(
+          now.count === undefined
+            ? 'count removed'
+            : `count is now ${now.count}`,
+        );
       }
     }
     if (before.status !== now.status)
@@ -1378,7 +1473,8 @@ export class WarChip extends WarElement {
     this.tooltipOpen =
       Boolean(this.tooltip) &&
       !this.tooltipDismissed &&
-      ((this.hovered && this.showOnHover) || (this.focused && this.showOnFocus));
+      ((this.hovered && this.showOnHover) ||
+        (this.focused && this.showOnFocus));
   }
 
   private focused = false;
@@ -1454,6 +1550,15 @@ export class WarChip extends WarElement {
       this.countMax = Number.isFinite(max) && max >= 0 ? Math.floor(max) : 99;
     }
     if (changed.has('avatar')) this.avatarFailed = false;
+    if (changed.has('removeKeys'))
+      this.removeKeys = Array.isArray(this.removeKeys)
+        ? this.removeKeys.filter((key) => typeof key === 'string' && key)
+        : [...DEFAULT_REMOVE_KEYS];
+    if (changed.has('undoWindow')) {
+      const undo = Number(this.undoWindow);
+      this.undoWindow =
+        Number.isFinite(undo) && undo > 0 ? Math.floor(undo) : 0;
+    }
     if (changed.has('announceLevel'))
       this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'off');
     if (changed.has('textAlternative'))
@@ -1482,6 +1587,13 @@ export class WarChip extends WarElement {
     }
     if (changed.has('menu') && !this.menu) this.setMenuOpen(false);
   }
+
+  /** True when the chip shows a remove button and reacts to the remove keys. */
+  get canRemove(): boolean {
+    return this.variant === 'input' || this.removable;
+  }
+
+  private removeTimer: ReturnType<typeof setTimeout> | undefined;
 
   private hasSlottedMenu(): boolean {
     return [...this.children].some((child) => child.slot === 'menu');
@@ -1630,7 +1742,9 @@ export class WarChip extends WarElement {
       this.interact(next ? 'select' : 'deselect');
       if (next && this.variant === 'choice') this.deselectPeers();
       this.announce(
-        this.verbose(`${this.accessibleName} ${next ? 'selected' : 'not selected'}`),
+        this.verbose(
+          `${this.accessibleName} ${next ? 'selected' : 'not selected'}`,
+        ),
       );
     }
     if (this.variant === 'suggestion')
@@ -1673,6 +1787,7 @@ export class WarChip extends WarElement {
     const hadFocus = doc.activeElement === this;
     const neighbour = hadFocus ? this.neighbourChip() : undefined;
     const name = this.accessibleName;
+    if (this.pendingRemoval || this.hasAttribute('data-removing')) return;
     const proceeded = this.emit(
       'remove',
       { value: this.resolvedValue, label: this.label, data: this.data },
@@ -1681,6 +1796,11 @@ export class WarChip extends WarElement {
     if (!proceeded) return;
     this.interact('remove');
     this.announce(this.verbose(`${name} removed`));
+    if (this.removable && this.variant !== 'input') {
+      if (this.undoWindow > 0) this.startUndoWindow();
+      else this.leave();
+      return;
+    }
     if (!hadFocus || !neighbour) return;
     // Never leave focus on a removed element: hand it to a neighbour once the
     // consumer has removed the chip (synchronously or on the next task).
@@ -1691,6 +1811,54 @@ export class WarChip extends WarElement {
     };
     queueMicrotask(restore);
     setTimeout(restore, 0);
+  }
+
+  private get holdsFocus(): boolean {
+    return (
+      this.shadowRoot?.activeElement != null ||
+      this.ownerDocument.activeElement === this
+    );
+  }
+
+  private startUndoWindow(): void {
+    const hadFocus = this.holdsFocus;
+    this.pendingRemoval = true;
+    if (hadFocus) void this.updateComplete.then(() => this.focus());
+    this.removeTimer = setTimeout(() => this.leave(), this.undoWindow);
+  }
+
+  /** Moves focus to the next chip (else the previous one) and animates away. */
+  private leave(): void {
+    clearTimeout(this.removeTimer);
+    if (this.holdsFocus) {
+      const near = [this.nextElementSibling, this.previousElementSibling].find(
+        (el): el is WarChip => el instanceof WarChip,
+      );
+      near?.focus();
+    }
+    this.setAttribute('data-removing', '');
+    const reduced =
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false;
+    this.removeTimer = setTimeout(
+      () => {
+        this.emit('removed', {
+          value: this.resolvedValue,
+          label: this.label,
+        });
+        this.remove();
+      },
+      reduced ? 0 : REMOVE_ANIMATION_MS,
+    );
+  }
+
+  private undoRemoval(): void {
+    if (!this.pendingRemoval) return;
+    clearTimeout(this.removeTimer);
+    this.pendingRemoval = false;
+    this.emit('undo', { value: this.resolvedValue, label: this.label });
+    void this.updateComplete.then(() => this.focus());
   }
 
   private readonly handlePin = (event: MouseEvent): void => {
@@ -1713,7 +1881,10 @@ export class WarChip extends WarElement {
   };
 
   private get menuButton(): HTMLElement | null {
-    return this.shadowRoot?.querySelector<HTMLElement>('[part="menu-button"]') ?? null;
+    return (
+      this.shadowRoot?.querySelector<HTMLElement>('[part="menu-button"]') ??
+      null
+    );
   }
 
   private get menuItems(): HTMLElement[] {
@@ -1726,7 +1897,10 @@ export class WarChip extends WarElement {
     );
   }
 
-  private setMenuOpen(open: boolean, focus: 'first' | 'last' | false = false): void {
+  private setMenuOpen(
+    open: boolean,
+    focus: 'first' | 'last' | false = false,
+  ): void {
     if (this.menuOpen === open) return;
     this.menuOpen = open;
     this.emit('menu-toggle', { open });
@@ -1752,9 +1926,7 @@ export class WarChip extends WarElement {
     const below = view.innerHeight - anchor.bottom;
     const flipUp = popup.height > below && anchor.top > below;
     const overflowEnd =
-      this.direction === 'rtl'
-        ? popup.left < 0
-        : popup.right > view.innerWidth;
+      this.direction === 'rtl' ? popup.left < 0 : popup.right > view.innerWidth;
     if (flipUp) menu.setAttribute('data-placement', 'top');
     else menu.removeAttribute('data-placement');
     if (overflowEnd) menu.setAttribute('data-align', 'end');
@@ -1833,6 +2005,13 @@ export class WarChip extends WarElement {
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if (this.pendingRemoval) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        this.undoRemoval();
+      }
+      return;
+    }
     if (this.fromMenu(event)) return;
     // Browser and OS shortcuts, IME composition and handled events are left alone.
     if (
@@ -1955,6 +2134,11 @@ export class WarChip extends WarElement {
           : nothing
       }
       ${
+        this.error
+          ? html`<span class="sr-only"> (${this.error})</span>`
+          : nothing
+      }
+      ${
         shown !== undefined && count !== undefined
           ? html`<span part="count" title=${this.t('items', { count })}
               >${shown}</span
@@ -1964,7 +2148,29 @@ export class WarChip extends WarElement {
     `;
   }
 
+  private renderPending() {
+    const name = this.label || this.resolvedValue;
+    return html`<span
+      part="base"
+      role="status"
+      aria-live="polite"
+      data-pending
+      @keydown=${this.handleKeydown}
+    >
+      <span part="undo-text">${name} ${this.removedLabel}</span>
+      <button
+        part="undo"
+        type="button"
+        aria-label=${`${this.undoLabel} ${name}`.trim()}
+        @click=${() => this.undoRemoval()}
+      >
+        ${this.undoLabel}
+      </button>
+    </span>`;
+  }
+
   override render() {
+    if (this.pendingRemoval) return this.renderPending();
     const href = this.safeHref;
     const contents = this.renderContents();
     const invalid = this.isInvalid;
@@ -2039,110 +2245,110 @@ export class WarChip extends WarElement {
       >`;
     }
     return html`<span
-      part="base"
-      @mouseenter=${this.handlePointerEnter}
-      @mouseleave=${this.handlePointerLeave}
-      @focusin=${this.handleFocusIn}
-      @focusout=${this.handleFocusOut}
-      dir=${this.resolvedDirection}
-      lang=${ifDefined(this.ownLocale)}
-      title=${ifDefined(
-        this.reason && (this.isDisabled || this.isReadonly)
-          ? this.reason
-          : undefined,
-      )}
-      ?data-disabled=${this.isDisabled}
-      ?data-readonly=${this.isReadonly}
-      @click=${this.handleClick}
-      @keydown=${this.handleKeydown}
-    >
-      ${control}
-      ${
-        this.variant === 'input' && !this.isReadonly
-          ? html`<button
-              part="remove"
-              type="button"
-              ?disabled=${this.isDisabled}
-              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
-              aria-label=${`${this.removeLabel ?? this.t('remove')} ${this.label}`.trim()}
-              @click=${this.handleRemove}
-            >
-              <span aria-hidden="true">✕</span>
-            </button>`
-          : nothing
-      }
-      ${
-        this.pinnable && !this.isReadonly
-          ? html`<button
-              part="pin"
-              type="button"
-              ?disabled=${this.isDisabled}
-              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
-              aria-pressed=${String(this.pinned)}
-              aria-label=${`${this.pinned ? this.unpinLabel : this.pinLabel} ${this.label}`.trim()}
-              @click=${this.handlePin}
-            >
-              <span aria-hidden="true">${this.pinned ? '★' : '☆'}</span>
-            </button>`
-          : nothing
-      }
-      ${
-        this.menu && this.hasMenuContent && !this.isReadonly
-          ? html`<button
-              part="menu-button"
-              type="button"
-              ?disabled=${this.isDisabled}
-              tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
-              aria-haspopup="menu"
-              aria-expanded=${this.menuOpen ? 'true' : 'false'}
-              aria-label=${`${this.menuLabel} ${this.label}`.trim()}
-              @click=${this.handleMenuButtonClick}
-              @keydown=${this.handleMenuButtonKeydown}
-            >
-              <span aria-hidden="true">⋯</span>
-            </button>`
-          : nothing
-      }
-      <div
-        part="menu"
-        role="menu"
-        aria-label=${`${this.menuLabel} ${this.label}`.trim()}
-        ?hidden=${!(this.menu && this.menuOpen)}
+        part="base"
+        @mouseenter=${this.handlePointerEnter}
+        @mouseleave=${this.handlePointerLeave}
+        @focusin=${this.handleFocusIn}
+        @focusout=${this.handleFocusOut}
+        dir=${this.resolvedDirection}
+        lang=${ifDefined(this.ownLocale)}
+        title=${ifDefined(
+          this.reason && (this.isDisabled || this.isReadonly)
+            ? this.reason
+            : this.error || undefined,
+        )}
+        ?data-disabled=${this.isDisabled}
+        ?data-readonly=${this.isReadonly}
+        @click=${this.handleClick}
+        @keydown=${this.handleKeydown}
       >
-        <slot
-          name="menu"
-          @slotchange=${() => {
-            this.hasMenuContent = this.hasSlottedMenu();
-          }}
-        ></slot>
-      </div>
+        ${control}
+        ${
+          this.canRemove && !this.isReadonly
+            ? html`<button
+                part="remove"
+                type="button"
+                ?disabled=${this.isDisabled}
+                tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
+                aria-label=${`${this.removeLabel ?? this.t('remove')} ${this.label}`.trim()}
+                @click=${this.handleRemove}
+              >
+                <span aria-hidden="true">✕</span>
+              </button>`
+            : nothing
+        }
+        ${
+          this.pinnable && !this.isReadonly
+            ? html`<button
+                part="pin"
+                type="button"
+                ?disabled=${this.isDisabled}
+                tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
+                aria-pressed=${String(this.pinned)}
+                aria-label=${`${this.pinned ? this.unpinLabel : this.pinLabel} ${this.label}`.trim()}
+                @click=${this.handlePin}
+              >
+                <span aria-hidden="true">${this.pinned ? '★' : '☆'}</span>
+              </button>`
+            : nothing
+        }
+        ${
+          this.menu && this.hasMenuContent && !this.isReadonly
+            ? html`<button
+                part="menu-button"
+                type="button"
+                ?disabled=${this.isDisabled}
+                tabindex=${ifDefined(this.rovingTabStop ? undefined : -1)}
+                aria-haspopup="menu"
+                aria-expanded=${this.menuOpen ? 'true' : 'false'}
+                aria-label=${`${this.menuLabel} ${this.label}`.trim()}
+                @click=${this.handleMenuButtonClick}
+                @keydown=${this.handleMenuButtonKeydown}
+              >
+                <span aria-hidden="true">⋯</span>
+              </button>`
+            : nothing
+        }
+        <div
+          part="menu"
+          role="menu"
+          aria-label=${`${this.menuLabel} ${this.label}`.trim()}
+          ?hidden=${!(this.menu && this.menuOpen)}
+        >
+          <slot
+            name="menu"
+            @slotchange=${() => {
+              this.hasMenuContent = this.hasSlottedMenu();
+            }}
+          ></slot>
+        </div>
+        ${
+          this.tooltip
+            ? html`<span
+                part="tooltip"
+                id=${tipId}
+                role="tooltip"
+                ?hidden=${!this.tooltipOpen}
+                >${this.tooltip}</span
+              >`
+            : nothing
+        }
+      </span>
       ${
-        this.tooltip
+        description
+          ? html`<span class="sr-only" id=${descId}>${description}</span>`
+          : nothing
+      }
+      ${
+        showText
           ? html`<span
-              part="tooltip"
-              id=${tipId}
-              role="tooltip"
-              ?hidden=${!this.tooltipOpen}
-              >${this.tooltip}</span
+              part="text-alternative"
+              id=${altId}
+              class=${this.textAlternative === 'assistive' ? 'sr-only' : ''}
+              >${this.describe()}</span
             >`
           : nothing
-      }
-    </span>
-    ${
-      description
-        ? html`<span class="sr-only" id=${descId}>${description}</span>`
-        : nothing
-    }
-    ${
-      showText
-        ? html`<span
-            part="text-alternative"
-            id=${altId}
-            class=${this.textAlternative === 'assistive' ? 'sr-only' : ''}
-            >${this.describe()}</span
-          >`
-        : nothing
-    }`;
+      }`;
   }
 }
 

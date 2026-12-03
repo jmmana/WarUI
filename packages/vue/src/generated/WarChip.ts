@@ -59,15 +59,42 @@ type NativeElement = HTMLElement & {
   invalid?: boolean;
   pattern?: string | undefined;
   removeLabel?: string | undefined;
+  removable?: boolean;
+  removeKeys?: string[];
+  undoWindow?: number;
+  undoLabel?: string;
+  removedLabel?: string;
+  error?: string | undefined;
   disabled?: boolean;
   readonly?: boolean;
   reason?: string | undefined;
   shape?: 'rounded' | 'pill';
+  data?: unknown;
+  disableEmpty?: boolean;
+  pinnable?: boolean;
+  pinned?: boolean;
+  pinLabel?: string;
+  unpinLabel?: string;
+  menu?: boolean;
+  menuLabel?: string;
+  groupDisableEmpty?: boolean;
+  rovingTabStop?: boolean;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
   density?: 'compact' | 'normal' | 'comfortable' | undefined;
   groupDisabled?: boolean;
   groupReadonly?: boolean;
   groupSelectable?: boolean;
+  ariaLabelText?: string | null | undefined;
+  ariaLabelledbyIds?: string | null | undefined;
+  ariaDescribedbyIds?: string | null | undefined;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
+  tooltip?: string | undefined;
+  showOnFocus?: boolean;
+  showOnHover?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: string;
 };
 
 export const WarChip = defineComponent({
@@ -147,10 +174,26 @@ export const WarChip = defineComponent({
     invalid: { type: Boolean, default: undefined },
     pattern: { type: null as unknown as PropType<string | undefined> },
     removeLabel: { type: null as unknown as PropType<string | undefined> },
+    removable: { type: Boolean, default: undefined },
+    removeKeys: { type: null as unknown as PropType<string[]> },
+    undoWindow: Number,
+    undoLabel: String,
+    removedLabel: String,
+    error: { type: null as unknown as PropType<string | undefined> },
     disabled: { type: Boolean, default: undefined },
     readonly: { type: Boolean, default: undefined },
     reason: { type: null as unknown as PropType<string | undefined> },
     shape: { type: null as unknown as PropType<'rounded' | 'pill'> },
+    data: { type: null as unknown as PropType<unknown> },
+    disableEmpty: { type: Boolean, default: undefined },
+    pinnable: { type: Boolean, default: undefined },
+    pinned: { type: Boolean, default: undefined },
+    pinLabel: String,
+    unpinLabel: String,
+    menu: { type: Boolean, default: undefined },
+    menuLabel: String,
+    groupDisableEmpty: { type: Boolean, default: undefined },
+    rovingTabStop: { type: Boolean, default: undefined },
     theme: {
       type: null as unknown as PropType<
         'light' | 'dark' | 'auto' | 'high-contrast' | undefined
@@ -164,17 +207,70 @@ export const WarChip = defineComponent({
     groupDisabled: { type: Boolean, default: undefined },
     groupReadonly: { type: Boolean, default: undefined },
     groupSelectable: { type: Boolean, default: undefined },
+    ariaLabelText: {
+      type: null as unknown as PropType<string | null | undefined>,
+    },
+    ariaLabelledbyIds: {
+      type: null as unknown as PropType<string | null | undefined>,
+    },
+    ariaDescribedbyIds: {
+      type: null as unknown as PropType<string | null | undefined>,
+    },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'hidden' | 'visible' | 'assistive'>,
+    },
+    tooltip: { type: null as unknown as PropType<string | undefined> },
+    showOnFocus: { type: Boolean, default: undefined },
+    showOnHover: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    changeSummary: String,
   },
   emits: {
-    click: (event: CustomEvent<{ variant: string; value: string }>) =>
+    click: (
+      event: CustomEvent<{ variant: string; value: string; data: unknown }>,
+    ) => event instanceof CustomEvent,
+    change: (
+      event: CustomEvent<{ selected: boolean; value: string; data: unknown }>,
+    ) => event instanceof CustomEvent,
+    remove: (
+      event: CustomEvent<{ value: string; label: string; data: unknown }>,
+    ) => event instanceof CustomEvent,
+    suggest: (event: CustomEvent<{ value: string; data: unknown }>) =>
       event instanceof CustomEvent,
-    change: (event: CustomEvent<{ selected: boolean; value: string }>) =>
+    pin: (
+      event: CustomEvent<{
+        value: string;
+        label: string;
+        data: unknown;
+        pinned: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'menu-toggle': (event: CustomEvent<{ open: boolean }>) =>
       event instanceof CustomEvent,
-    remove: (event: CustomEvent<{ value: string; label: string }>) =>
+    'menu-select': (
+      event: CustomEvent<{ action: string; value: string; data: unknown }>,
+    ) => event instanceof CustomEvent,
+    interaction: (
+      event: CustomEvent<{
+        component: string;
+        action: string;
+        variant: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    removed: (event: CustomEvent<{ value: string; label: string }>) =>
       event instanceof CustomEvent,
-    suggest: (event: CustomEvent<{ value: string }>) =>
+    undo: (event: CustomEvent<{ value: string; label: string }>) =>
       event instanceof CustomEvent,
     localechange: (event: CustomEvent<{ locale: string; direction: string }>) =>
+      event instanceof CustomEvent,
+    key: (
+      event: CustomEvent<{ key: string; action: string; variant: string }>,
+    ) => event instanceof CustomEvent,
+    announce: (event: CustomEvent<{ message: string }>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -214,10 +310,30 @@ export const WarChip = defineComponent({
         if (props.pattern !== undefined) node.pattern = props.pattern;
         if (props.removeLabel !== undefined)
           node.removeLabel = props.removeLabel;
+        if (props.removable !== undefined) node.removable = props.removable;
+        if (props.removeKeys !== undefined) node.removeKeys = props.removeKeys;
+        if (props.undoWindow !== undefined) node.undoWindow = props.undoWindow;
+        if (props.undoLabel !== undefined) node.undoLabel = props.undoLabel;
+        if (props.removedLabel !== undefined)
+          node.removedLabel = props.removedLabel;
+        if (props.error !== undefined) node.error = props.error;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readonly !== undefined) node.readonly = props.readonly;
         if (props.reason !== undefined) node.reason = props.reason;
         if (props.shape !== undefined) node.shape = props.shape;
+        if (props.data !== undefined) node.data = props.data;
+        if (props.disableEmpty !== undefined)
+          node.disableEmpty = props.disableEmpty;
+        if (props.pinnable !== undefined) node.pinnable = props.pinnable;
+        if (props.pinned !== undefined) node.pinned = props.pinned;
+        if (props.pinLabel !== undefined) node.pinLabel = props.pinLabel;
+        if (props.unpinLabel !== undefined) node.unpinLabel = props.unpinLabel;
+        if (props.menu !== undefined) node.menu = props.menu;
+        if (props.menuLabel !== undefined) node.menuLabel = props.menuLabel;
+        if (props.groupDisableEmpty !== undefined)
+          node.groupDisableEmpty = props.groupDisableEmpty;
+        if (props.rovingTabStop !== undefined)
+          node.rovingTabStop = props.rovingTabStop;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.density !== undefined) node.density = props.density;
         if (props.groupDisabled !== undefined)
@@ -226,6 +342,26 @@ export const WarChip = defineComponent({
           node.groupReadonly = props.groupReadonly;
         if (props.groupSelectable !== undefined)
           node.groupSelectable = props.groupSelectable;
+        if (props.ariaLabelText !== undefined)
+          node.ariaLabelText = props.ariaLabelText;
+        if (props.ariaLabelledbyIds !== undefined)
+          node.ariaLabelledbyIds = props.ariaLabelledbyIds;
+        if (props.ariaDescribedbyIds !== undefined)
+          node.ariaDescribedbyIds = props.ariaDescribedbyIds;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.showOnHover !== undefined)
+          node.showOnHover = props.showOnHover;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.changeSummary !== undefined)
+          node.changeSummary = props.changeSummary;
       },
       { flush: 'post' },
     );
@@ -237,27 +373,90 @@ export const WarChip = defineComponent({
           ...attrs,
           ref: control,
           'on:war-click': (
-            event: CustomEvent<{ variant: string; value: string }>,
+            event: CustomEvent<{
+              variant: string;
+              value: string;
+              data: unknown;
+            }>,
           ) => {
             emit('click', event);
           },
           'on:war-change': (
-            event: CustomEvent<{ selected: boolean; value: string }>,
+            event: CustomEvent<{
+              selected: boolean;
+              value: string;
+              data: unknown;
+            }>,
           ) => {
             emit('change', event);
           },
           'on:war-remove': (
-            event: CustomEvent<{ value: string; label: string }>,
+            event: CustomEvent<{ value: string; label: string; data: unknown }>,
           ) => {
             emit('remove', event);
           },
-          'on:war-suggest': (event: CustomEvent<{ value: string }>) => {
+          'on:war-suggest': (
+            event: CustomEvent<{ value: string; data: unknown }>,
+          ) => {
             emit('suggest', event);
+          },
+          'on:war-pin': (
+            event: CustomEvent<{
+              value: string;
+              label: string;
+              data: unknown;
+              pinned: boolean;
+            }>,
+          ) => {
+            emit('pin', event);
+          },
+          'on:war-menu-toggle': (event: CustomEvent<{ open: boolean }>) => {
+            emit('menu-toggle', event);
+          },
+          'on:war-menu-select': (
+            event: CustomEvent<{
+              action: string;
+              value: string;
+              data: unknown;
+            }>,
+          ) => {
+            emit('menu-select', event);
+          },
+          'on:war-interaction': (
+            event: CustomEvent<{
+              component: string;
+              action: string;
+              variant: string;
+            }>,
+          ) => {
+            emit('interaction', event);
+          },
+          'on:war-removed': (
+            event: CustomEvent<{ value: string; label: string }>,
+          ) => {
+            emit('removed', event);
+          },
+          'on:war-undo': (
+            event: CustomEvent<{ value: string; label: string }>,
+          ) => {
+            emit('undo', event);
           },
           'on:war-localechange': (
             event: CustomEvent<{ locale: string; direction: string }>,
           ) => {
             emit('localechange', event);
+          },
+          'on:war-key': (
+            event: CustomEvent<{
+              key: string;
+              action: string;
+              variant: string;
+            }>,
+          ) => {
+            emit('key', event);
+          },
+          'on:war-announce': (event: CustomEvent<{ message: string }>) => {
+            emit('announce', event);
           },
         },
         [
@@ -295,6 +494,13 @@ export const WarChip = defineComponent({
                 'span',
                 { slot: 'trailing', style: 'display: contents' },
                 slots['trailing']?.(),
+              )
+            : null,
+          slots['menu']
+            ? h(
+                'span',
+                { slot: 'menu', style: 'display: contents' },
+                slots['menu']?.(),
               )
             : null,
         ],
