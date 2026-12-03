@@ -895,6 +895,17 @@ export {
   type NumberValueParserOptions,
 } from './grid/number-parse.js';
 export {
+  createTreeColumn,
+  type TreeCellModel,
+  type TreeCellParams,
+  type TreeCellRenderer,
+  type TreeColumn,
+  type TreeColumnOptions,
+  type TreeGuide,
+  type TreeIconSet,
+  type TreeIcons,
+} from './grid/tree-column.js';
+export {
   createCellEditing,
   type CellEditState,
   type CellEditing,
@@ -903,6 +914,15 @@ export {
   type CellValueChanged,
   type EditingCell,
 } from './grid/cell-editing.js';
+export {
+  createCheckboxSelection,
+  type CheckboxCell,
+  type CheckboxColumn,
+  type CheckboxSelection,
+  type CheckboxSelectionOptions,
+  type SelectionCellContext,
+  type SelectionCellRenderer,
+} from './grid/checkbox-selection.js';
 export {
   createClassRules,
   type ClassRuleColumn,
