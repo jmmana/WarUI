@@ -842,7 +842,7 @@ it('RATI-A02-F02: updates the label and war-change payload immediately', async (
 it('RATI-A02-F02: keeps the unrated state 0 without a stale label and themed', async () => {
   const { el, base } = await mount({ tooltips: ['a', 'b'], showLabel: true });
   expect(base().getAttribute('aria-valuetext')).toBe('0 out of 5');
-  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('0');
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('0 / 5');
   expect(base().getAttribute('aria-valuenow')).toBe('0');
 });
 
@@ -1227,5 +1227,7 @@ it('RATI-A02-F12: renders half values at 4.5 legibly with value text', async () 
   });
   expect(items()[4]!.dataset.fill).toBe('half');
   expect(base().getAttribute('aria-valuetext')).toBe('4.5 out of 5');
-  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('4.5');
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe(
+    '4.5 / 5',
+  );
 });

@@ -17,6 +17,7 @@ const icons = {
   star: svg`<path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/>`,
   heart: svg`<path d="M12 21l-1.5-1.3C5.4 15.1 2 12 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.5-3.4 6.6-8.5 11.2z"/>`,
   circle: svg`<circle cx="12" cy="12" r="9"/>`,
+  thumb: svg`<path d="M2 10h4v11H2zM8 21V10l4.3-7.2c.4-.7 1.2-.9 1.9-.6.7.3 1 1 .9 1.7L14.4 8H20c1.3 0 2.2 1.2 1.9 2.4l-1.8 8.4c-.3 1.2-1.3 2.2-2.6 2.2z"/>`,
 } as const;
 
 const keyboardSteps: Readonly<Record<string, number>> = {
@@ -34,7 +35,7 @@ const keyboardSteps: Readonly<Record<string, number>> = {
  * @fires war-hover-change - The hover preview changed. Detail: `{ hoverValue }`, `null` on leave.
  * @csspart base - The slider element.
  * @csspart item - One rating step.
- * @csspart label - Visible label shown with `show-label`.
+ * @csspart label - Visible label shown with `show-label`: the tooltip or `value / max`.
  */
 export class WarRating extends WarElement {
   /** A getter so wrapper-gen does not treat the numeric value as a string form value. */
@@ -101,6 +102,15 @@ export class WarRating extends WarElement {
           var(--war-color-danger, var(--war-color-border, GrayText))
         );
       }
+      .base[data-hovering] .on {
+        color: var(
+          --war-rating-hover-color,
+          var(
+            --war-rating-active-color,
+            var(--war-rating-active, var(--war-color-primary, Highlight))
+          )
+        );
+      }
       .base[data-size='xs'] {
         --war-rating-size: 16px;
       }
@@ -125,7 +135,10 @@ export class WarRating extends WarElement {
         max-inline-size: var(--war-rating-size);
         aspect-ratio: 1;
         cursor: pointer;
-        color: var(--war-rating-inactive, var(--war-color-border, GrayText));
+        color: var(
+          --war-rating-inactive-color,
+          var(--war-rating-inactive, var(--war-color-border, GrayText))
+        );
       }
       .base[data-interactive='false'] .item {
         cursor: default;
@@ -142,7 +155,10 @@ export class WarRating extends WarElement {
         pointer-events: none;
       }
       .on {
-        color: var(--war-rating-active, var(--war-color-primary, Highlight));
+        color: var(
+          --war-rating-active-color,
+          var(--war-rating-active, var(--war-color-primary, Highlight))
+        );
       }
       .item[data-fill='none'] .on {
         display: none;
@@ -183,7 +199,7 @@ export class WarRating extends WarElement {
   declare name: string;
   declare label: string | null;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  declare icon: 'star' | 'heart' | 'circle';
+  declare icon: 'star' | 'heart' | 'circle' | 'thumb';
   declare tooltips: string[] | null;
   declare showLabel: boolean;
   declare required: boolean;
@@ -394,7 +410,9 @@ export class WarRating extends WarElement {
     const value = this.getValue();
     const shown = this.hover ?? value;
     const icon =
-      icons[enumOr(this.icon, ['star', 'heart', 'circle'] as const, 'star')];
+      icons[
+        enumOr(this.icon, ['star', 'heart', 'circle', 'thumb'] as const, 'star')
+      ];
     const tooltips = normalizeTooltips(this.tooltips);
     const hostLabel = this.getAttribute('aria-label');
     const name =
@@ -418,7 +436,8 @@ export class WarRating extends WarElement {
       >`;
     });
     const caption =
-      tooltipFor(tooltips, shown) || (this.hover === null ? '' : String(shown));
+      tooltipFor(tooltips, shown) ||
+      this.localize.message('ratingScore', { value: shown, max });
     return html`<div
       class="base"
       part="base"
@@ -433,6 +452,7 @@ export class WarRating extends WarElement {
       aria-required=${this.required ? 'true' : nothing}
       aria-invalid=${this.invalid ? 'true' : nothing}
       ?data-invalid=${this.invalid}
+      ?data-hovering=${this.hover !== null}
       aria-disabled=${this.disabled ? 'true' : nothing}
       data-size=${enumOr(this.size, WAR_SIZES, 'md')}
       data-dir=${this.localize.direction}
@@ -445,7 +465,7 @@ export class WarRating extends WarElement {
       ${
         this.showLabel
           ? html`<span class="label" part="label" aria-hidden="true"
-              >${caption || String(shown)}</span
+              >${caption}</span
             >`
           : nothing
       }

@@ -19,7 +19,7 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  icon?: 'star' | 'heart' | 'circle';
+  icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
   required?: boolean;
@@ -58,7 +58,7 @@ export interface WarRatingProps extends Omit<
   name?: string;
   label?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  icon?: 'star' | 'heart' | 'circle';
+  icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
   required?: boolean;
