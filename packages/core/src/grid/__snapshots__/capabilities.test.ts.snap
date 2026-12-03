@@ -2,7 +2,8 @@
 
 exports[`tracks the emitted WarGrid public declaration surface 1`] = `
 {
-  "capabilities.d.ts": "export type GridCapability = 'core' | 'row-model' | 'lifecycle' | 'history' | 'validation' | 'selection';
+  "aggregation.d.ts": "export type GridAggregator = 'sum' | 'avg' | 'min' | 'max' | 'count';",
+  "capabilities.d.ts": "export type GridCapability = 'core' | 'row-model' | 'lifecycle' | 'history' | 'validation' | 'selection' | 'export';
 export type CapabilityProvider = {
     readonly capability: 'history';
     undo: () => void;
@@ -50,7 +51,13 @@ export interface CommandLogOptions {
     readonly maxBatches?: number;
     readonly redact?: (command: GridCommand) => GridCommand | undefined;
 }",
-  "create-grid.d.ts": "import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
+  "create-grid.d.ts": "import { type GridAggregator } from './aggregation.js';
+import { type JsonExportOptions } from './json-export.js';
+import type { GridCellRenderMode } from './trusted-cell-html.js';
+import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
+import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
+import { type CsvExport, type GridExportOptions, type GridExportScope, type GridExportValueContext } from './csv-export.js';
+import { type FocusPosition, type GridSort, type GridBatching, type GridState, type SubscribeOptions, type Unsubscribe } from './state.js';
 import { type GridEventMap, type GridListener, type ListenerOptions } from './events.js';
 import { type DuplicateRowIdInfo, type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
@@ -68,11 +75,33 @@ import { type WarQueryAst } from './query-ast.js';
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
     readonly id: string;
+    readonly header?: string;
+    readonly exportable?: boolean;
+    readonly exportHeader?: string;
+    readonly exportType?: XlsxCellType;
+    readonly allowFormula?: boolean;
+    readonly exportValueGetter?: (context: GridExportValueContext<TRow>) => unknown;
+    readonly exportFormatter?: (value: unknown) => string;
+    readonly hidden?: boolean;
+    readonly exportOrder?: number;
+    readonly utility?: 'selection' | 'drag-handle' | 'actions';
     readonly width?: number;
+    readonly groupable?: boolean;
+    readonly aggregate?: GridAggregator;
     /** A top-level key or a dot path such as \`address.city\` rooted at a key. */
     readonly field?: Extract<keyof TRow, string> | \`\${Extract<keyof TRow, string>}.\${string}\`;
     readonly valueGetter?: (row: TRow) => unknown;
+    /** Whether a header click sorts this column. Falls back to \`defaultColDef.sortable\`, then false. */
+    readonly sortable?: boolean;
+    /** Header-click cycle for this column. Overrides the grid-level \`sortingOrder\`. */
+    readonly sortingOrder?: readonly SortCycleStep[];
+    readonly renderMode?: GridCellRenderMode;
+    readonly valueFormatter?: (value: unknown, row: TRow) => string;
 }
+/** One step of a sort cycle: a direction, or \`null\` for unsorted. */
+export type SortCycleStep = 'asc' | 'desc' | null;
+/** Aria sort state of a column header. */
+export type AriaSortValue = 'ascending' | 'descending' | 'none';
 export interface GridOptions<TRow extends object> {
     /** Treat dots in \`field\` as literal key characters. Defaults to false. */
     readonly suppressFieldDotNotation?: boolean;
@@ -81,6 +110,12 @@ export interface GridOptions<TRow extends object> {
     /** Reject fields absent from all supplied rows. Defaults to false. */
     readonly strict?: boolean;
     readonly batching?: GridBatching;
+    /** Defaults merged into every column definition. */
+    readonly defaultColDef?: {
+        readonly sortable?: boolean;
+    };
+    /** Header-click cycle. Defaults to \`['asc', 'desc', null]\`. */
+    readonly sortingOrder?: readonly SortCycleStep[];
     /** Maximum number of sort keys. Defaults to 3. */
     readonly maxSortKeys?: number;
     /** Null placement for sort keys that do not set \`nulls\`. Defaults to 'backend-default'. */
@@ -92,6 +127,7 @@ export interface GridOptions<TRow extends object> {
      */
     readonly focusRestoreOnRefresh?: boolean;
     readonly pipeline?: GridPipeline<TRow>;
+    readonly grouping?: GridGroupingOptions;
     /** \`remote\` loads rows by index window from \`remoteSource\`. Defaults to \`local\`. */
     readonly rowModel?: 'local' | 'remote';
     readonly remoteSource?: RemoteSource<TRow>;
@@ -105,6 +141,8 @@ export interface GridOptions<TRow extends object> {
     readonly maxCachedBlocks?: number;
     /** Which unprotected block is evicted first. Defaults to 'lru'. */
     readonly evictionPolicy?: EvictionPolicy;
+    /** Abort in-flight requests whose range left the viewport. Defaults to true. */
+    readonly cancelOutOfRangeRequests?: boolean;
     /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
     readonly refreshDisplay?: RefreshDisplay;
     /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -146,11 +184,22 @@ export interface GridApi<TRow extends object> {
     provideCapability(provider: CapabilityProvider): Unsubscribe;
     undo(this: void): void;
     getVisibleRows(): readonly TRow[];
+    exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
+    getExportRowCount(scope?: GridExportScope): number;
+    exportData(options: XlsxExportOptions): XlsxExport;
     getRowCount(): number;
     getColumns(): readonly ColumnDef<TRow>[];
     getCellValue(row: TRow, columnId: string): unknown;
     getState(): GridState<TRow>;
     getRowModel(): GridRowModel<TRow>;
+    getGroupBy(): readonly string[];
+    setGroupBy(columns: readonly string[]): void;
+    getGroupedRows(): readonly GridRowGroup<TRow>[];
+    getGroupAggregate(path: GridGroupPath, columnId: string): number | undefined;
+    expandGroup(path: GridGroupPath): void;
+    collapseGroup(path: GridGroupPath): void;
+    isGroupExpanded(path: GridGroupPath): boolean;
+    getGroupingOptions(): Readonly<GridGroupingOptions>;
     getStageRows(stage: RowModelStage): readonly TRow[];
     getRowById(id: string): RowNode<TRow> | undefined;
     /** Looks up a row node by its id in constant time. */
@@ -170,6 +219,20 @@ export interface GridApi<TRow extends object> {
     off<K extends keyof GridEventMap>(event: K, listener: GridListener<K>): void;
     once<K extends keyof GridEventMap>(event: K, listener: GridListener<K>, options?: ListenerOptions): Unsubscribe;
     setSort(sort: readonly GridSort[]): void;
+    /** Returns the current sort model: an ordered list of sort keys. */
+    getSortModel(): readonly GridSort[];
+    /** True when a header click may sort the column. Throws for an unknown column. */
+    isSortable(columnId: string): boolean;
+    /**
+     * Applies a header click: sorts ascending, flips an only-sorted column to
+     * descending, and replaces any other sort. Returns false and changes nothing
+     * for a non-sortable column.
+     */
+    toggleSort(columnId: string): boolean;
+    /** The state the next header click will produce (\`null\` is unsorted). */
+    getNextSort(columnId: string): SortCycleStep;
+    /** The \`aria-sort\` value for a column header. */
+    getAriaSort(columnId: string): AriaSortValue;
     setSelection(rowIds: readonly string[]): void;
     batch<T>(work: () => T): T;
     flush(): void;
@@ -211,6 +274,8 @@ export interface GridApi<TRow extends object> {
     };
     /** Discards cached remote rows and ignores in-flight responses. */
     resetRemote(): void;
+    /** Aborts every pending remote request with reason 'manual'. */
+    cancelPendingRequests(): void;
     /** Rows the scroll area covers: the known total, or loaded rows plus the growth zone. */
     getScrollableRowCount(): number;
     /** Cached blocks with index, state and lastAccess. */
@@ -257,6 +322,42 @@ export interface GridApi<TRow extends object> {
 }
 /** Creates an isolated instance without a renderer or access to the DOM. */
 export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
+  "csv-export.d.ts": "import { type GridFormulaOptions } from './spreadsheet-formulas.js';
+import type { ColumnDef, GridApi } from './create-grid.js';
+export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
+export type GridExportValueMode = 'raw' | 'formatted';
+export interface GridExportValueContext<TRow extends object> {
+    readonly row: TRow;
+    readonly column: ColumnDef<TRow>;
+    readonly value: unknown;
+    readonly format: 'csv' | 'json' | 'xlsx';
+}
+export interface CsvDialect {
+    readonly delimiter?: string;
+    readonly quoteChar?: string;
+    readonly quoteMode?: 'minimal' | 'all' | 'nonNumeric';
+    readonly lineEnding?: '\\n' | '\\r\\n';
+    readonly includeBom?: boolean;
+    readonly decimalSeparator?: '.' | ',';
+}
+export interface GridExportOptions extends GridFormulaOptions {
+    readonly csv?: CsvDialect;
+    readonly download?: boolean;
+    readonly valueMode?: GridExportValueMode;
+    readonly format: 'csv';
+    readonly fileName?: string;
+    readonly includeHeader?: boolean;
+    readonly scope?: GridExportScope;
+    readonly columns?: readonly string[];
+    readonly includeHiddenColumns?: boolean;
+}
+export interface CsvExport {
+    readonly fileName: string;
+    readonly text: string;
+}
+export declare function resolveExportValue<TRow extends object>(context: GridExportValueContext<TRow>, mode: GridExportValueMode): unknown;
+export declare function createCsvExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, rows: readonly TRow[], options: GridExportOptions, onError?: (columnId: string, error: unknown) => void, onDuplicate?: (ids: readonly string[]) => void): CsvExport;
+export declare function downloadCsv(file: CsvExport, format?: 'csv' | 'json'): void;",
   "data-source.d.ts": "import type { GridSort } from './state.js';
 /** The query descriptor the core sends to a data source. It carries no transport detail. */
 export interface DataRequest {
@@ -316,10 +417,12 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
     });
     getRows(request: DataRequest): DataResponse<TRow> | PromiseLike<DataResponse<TRow>>;
 }",
-  "events.d.ts": "import type { RowModelStage } from './pipeline.js';
+  "events.d.ts": "import type { GridGroupExpansion } from './grouping.js';
+import type { XlsxWarning } from './xlsx-export.js';
+import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
-import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed } from './remote.js';
+import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed, RequestCancelled } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
 type LifecycleEvents = {
@@ -328,6 +431,28 @@ type LifecycleEvents = {
     };
 };
 export interface GridEventMap extends LifecycleEvents {
+    groupExpandedChanged: GridGroupExpansion;
+    groupingChanged: {
+        readonly previous: readonly string[];
+        readonly groupBy: readonly string[];
+    };
+    'export:warning': {
+        readonly code: 'empty-selection';
+    };
+    'export:non-finite': {
+        readonly columnId: string;
+    };
+    'export:xlsx-warning': {
+        readonly code: XlsxWarning;
+        readonly columnId?: string;
+    };
+    exportError: {
+        readonly columnId: string;
+        readonly error: unknown;
+    };
+    'export:duplicate-columns': {
+        readonly columnIds: readonly string[];
+    };
     'batch:committed': BatchInfo;
     sortChanged: {
         readonly sort: readonly GridSort[];
@@ -384,6 +509,7 @@ export interface GridEventMap extends LifecycleEvents {
     endOfDataReached: EndOfDataReached;
     blockEvicted: BlockEvicted;
     remoteRefreshed: RemoteRefreshed;
+    requestCancelled: RequestCancelled;
 }
 export interface ListenerOptions {
     readonly priority?: number;
@@ -397,6 +523,29 @@ export {};",
  * With \`suppress\` the whole string is one key. The source is never mutated.
  */
 export declare function resolveFieldPath(source: unknown, field: string, suppress?: boolean): unknown;",
+  "grouping.d.ts": "export interface GridGroupingOptions {
+    readonly groupBy: readonly string[];
+    readonly showChildCount?: boolean;
+    readonly indentPerLevel?: number;
+    readonly defaultExpanded?: boolean | number;
+    readonly aggregateOnlyVisibleLevels?: boolean;
+    readonly panel?: {
+        readonly visible?: boolean;
+        readonly placeholderText?: string;
+    };
+}
+export interface GridRowGroup<TRow> {
+    readonly key: unknown;
+    readonly rows: readonly TRow[];
+    readonly childCount: number;
+    readonly children?: readonly GridRowGroup<TRow>[];
+}
+/** Ordered grouping keys from the root to a group. */
+export type GridGroupPath = readonly unknown[];
+export interface GridGroupExpansion {
+    readonly path: GridGroupPath;
+    readonly expanded: boolean;
+}",
   "identity.d.ts": "export interface RowNode<TRow extends object> {
     readonly id: string;
     readonly index: number;
@@ -420,6 +569,21 @@ export declare class InvalidRowIdError extends Error {
     name: string;
     constructor(index: number);
 }",
+  "json-export.d.ts": "import type { GridApi } from './create-grid.js';
+import { type CsvExport, type GridExportOptions } from './csv-export.js';
+export interface JsonDialect {
+    readonly shape?: 'objects' | 'arrays';
+    readonly includeSchema?: boolean;
+    readonly keyField?: 'field' | 'header';
+    readonly indent?: 0 | 2 | 4;
+    readonly dateFormat?: 'iso' | 'epoch';
+    readonly nested?: boolean;
+}
+export interface JsonExportOptions extends Omit<GridExportOptions, 'format' | 'includeHeader'> {
+    readonly format: 'json';
+    readonly json?: JsonDialect;
+}
+export declare function createJsonExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: JsonExportOptions, onError: (columnId: string, error: unknown) => void, onNonFinite: (columnId: string) => void): CsvExport;",
   "lifecycle.d.ts": "export type GridLifecyclePhase = 'created' | 'attached' | 'ready' | 'detached' | 'disposing' | 'disposed';
 export interface GridAttachment {
     render(signal: AbortSignal): void | PromiseLike<void>;
@@ -632,6 +796,14 @@ export interface EndOfDataReached {
     readonly totalCount: number;
 }
 export type EvictionPolicy = 'lru' | 'distance';
+/** Why a request was aborted. */
+export type CancelReason = 'outOfRange' | 'modelChanged' | 'evicted' | 'destroyed' | 'manual' | 'superseded';
+export interface RequestCancelled {
+    readonly requestId: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    readonly reason: CancelReason;
+}
 /** \`visible\` refetches the viewport and marks the rest stale, \`all\` refetches every loaded block, \`purge\` clears the cache. */
 export type RefreshMode = 'visible' | 'all' | 'purge';
 /** What a refreshing row shows: its old values or a placeholder. */
@@ -717,13 +889,15 @@ export declare function computeWindow(firstVisible: number, lastVisible: number,
     startIndex: number;
     endIndex: number;
 };",
-  "renderer.d.ts": "import type { GridSort } from './state.js';
+  "renderer.d.ts": "import type { GridCellRenderMode } from './trusted-cell-html.js';
+import type { GridSort } from './state.js';
 export type RenderCellValue = string | number | boolean | null;
 export interface RenderFrame {
     readonly version: number;
     readonly columns: readonly {
         readonly id: string;
         readonly width?: number;
+        readonly renderMode?: GridCellRenderMode;
     }[];
     readonly rows: readonly {
         readonly id: string;
@@ -767,8 +941,28 @@ export interface RendererAdapter {
     render(frame: RenderFrame, signal: AbortSignal): void | PromiseLike<void>;
     measure?(signal: AbortSignal): void | PromiseLike<void>;
     detach?(): void;
-}",
-  "state.d.ts": "import type { ColumnDef } from './create-grid.js';
+}
+/** Writes the default grid cell as literal, direction-isolated text. */
+export declare function renderGridCellText(element: HTMLElement, value: unknown): void;",
+  "spreadsheet-formulas.d.ts": "export type GridFormulaEscapeStrategy = 'prefixQuote' | 'prefixSpace' | 'strip';
+export type GridFormulaGuardMode = 'prefix' | 'typed-text' | 'off';
+export interface GridGuardedCell {
+    readonly row: object;
+    readonly columnId: string;
+    readonly value: string;
+    readonly format: 'csv' | 'xlsx';
+}
+export interface GridFormulaOptions {
+    readonly formulaGuard?: GridFormulaGuardMode;
+    readonly allowFormulaColumns?: readonly string[];
+    readonly onExportCellGuarded?: (event: GridGuardedCell) => void;
+    readonly sanitizeFormulas?: boolean;
+    readonly formulaTriggerChars?: string;
+    readonly formulaEscapeStrategy?: GridFormulaEscapeStrategy;
+}
+export declare function protectSpreadsheetValue(value: unknown, options: GridFormulaOptions, context?: Omit<GridGuardedCell, 'value'>, format?: 'csv' | 'xlsx'): unknown;",
+  "state.d.ts": "import type { GridGroupExpansion } from './grouping.js';
+import type { ColumnDef } from './create-grid.js';
 import type { GridPipeline } from './pipeline.js';
 export interface GridSort {
     readonly columnId: string;
@@ -796,6 +990,8 @@ export interface GridState<TRow extends object> {
     readonly query: {
         readonly sort: readonly GridSort[];
         readonly pipeline: GridPipeline<TRow>;
+        readonly groupBy?: readonly string[];
+        readonly groupExpansion?: readonly GridGroupExpansion[];
     };
     readonly selection: {
         readonly rowIds: readonly string[];
@@ -812,5 +1008,61 @@ export interface SubscribeOptions<T> {
     readonly fireImmediately?: boolean;
 }
 export type Unsubscribe = () => void;",
+  "trusted-cell-html.d.ts": "import { type GridTrustedTypesOptions } from './trusted-types.js';
+export type GridCellRenderMode = 'text' | 'html';
+export interface GridSanitizerConfig {
+    readonly allowedTags?: readonly string[];
+    readonly allowedAttributes?: readonly string[];
+}
+export interface GridSanitizationResult {
+    readonly fragment: DocumentFragment;
+    readonly removedNodes: number;
+    readonly removedAttributes: number;
+}
+export type GridHtmlSanitizer = (text: string, document: Document) => GridSanitizationResult;
+export interface GridHtmlRendererOptions extends GridTrustedTypesOptions {
+    readonly sanitizer?: GridHtmlSanitizer;
+    readonly onSanitized?: (result: Omit<GridSanitizationResult, 'fragment'>) => void;
+    readonly onWarning?: (message: string) => void;
+}
+/** Parses in an inert template and rebuilds the allowed subtree without reparsing it. */
+export declare function createGridHtmlSanitizer(config?: GridSanitizerConfig): GridHtmlSanitizer;
+/** Creates one renderer per grid; missing or failing sanitizers fall back to text. */
+export declare function createGridHtmlRenderer(options?: GridHtmlRendererOptions): (cell: HTMLElement, text: string, mode?: GridCellRenderMode) => void;",
+  "trusted-types.d.ts": "/** Structural Trusted Types interfaces keep browser support optional. */
+export interface GridTrustedTypesPolicy {
+    createHTML(text: string): object;
+}
+interface PolicyFactory {
+    createPolicy(name: string, rules: {
+        createHTML(text: string): string;
+    }): GridTrustedTypesPolicy;
+}
+export interface GridTrustedTypesOptions {
+    readonly trustedTypesPolicyName?: string;
+    readonly trustedTypesPolicy?: GridTrustedTypesPolicy | null;
+}
+export declare function gridTrustedTypesFactory(document: Document): PolicyFactory | undefined;
+export declare function gridTrustedTypesPolicy(document: Document, options: GridTrustedTypesOptions): GridTrustedTypesPolicy | undefined;
+export {};",
+  "xlsx-export.d.ts": "import type { GridApi } from './create-grid.js';
+import { type GridExportOptions } from './csv-export.js';
+export type XlsxCellType = 'string' | 'number' | 'boolean' | 'date';
+export type XlsxWarning = 'sheet-name' | 'early-date' | 'truncated-string' | 'invalid-type';
+export interface XlsxExportOptions extends Omit<GridExportOptions, 'format'> {
+    readonly format: 'xlsx';
+    readonly xlsx?: {
+        readonly sheetName?: string;
+        readonly dateSystem?: '1900' | '1904';
+    };
+}
+export interface XlsxExport {
+    readonly fileName: string;
+    readonly bytes: Uint8Array<ArrayBuffer>;
+}
+export declare function createXlsxExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: XlsxExportOptions, onError: (columnId: string, error: unknown) => void, onWarning: (code: XlsxWarning, columnId?: string) => void): XlsxExport;
+export declare function downloadXlsx(file: XlsxExport): void;",
+  "zip-store.d.ts": "/** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
+export declare function zipStore(files: Readonly<Record<string, string>>): Uint8Array<ArrayBuffer>;",
 }
 `;

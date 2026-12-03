@@ -1,3 +1,4 @@
+import type { GridGroupExpansion } from './grouping.js';
 import type { GridCommand } from './command-log.js';
 import type { ColumnDef } from './create-grid.js';
 import type { GridPipeline } from './pipeline.js';
@@ -24,6 +25,8 @@ export interface GridState<TRow extends object> {
   readonly query: {
     readonly sort: readonly GridSort[];
     readonly pipeline: GridPipeline<TRow>;
+    readonly groupBy?: readonly string[];
+    readonly groupExpansion?: readonly GridGroupExpansion[];
   };
   readonly selection: { readonly rowIds: readonly string[] };
 }

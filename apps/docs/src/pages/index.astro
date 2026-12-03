@@ -1,15 +1,245 @@
 ---
-import Docs from '../layouts/Docs.astro';
-import { examples } from '../lib/examples.js';
+import Site from '../layouts/Site.astro';
+import {
+  areaStats,
+  areas,
+  componentPath,
+  componentStatus,
+  components,
+  examplesByComponent,
+  families,
+  featurePath,
+  gridTotals,
+  href,
+  specById,
+} from '../lib/portal.js';
+import { formatCell, heroColumns, sampleRows } from '../lib/sample-orders.js';
+
+const withCode = components.filter((component) => componentStatus(component.name) !== 'planned').length;
+const latest = (examplesByComponent.get('grid') ?? [])
+  .map((entry) => entry.featureId)
+  .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+  .slice(0, 7)
+  .map((id) => ({ id, title: specById.get(id)?.title ?? id }));
+const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
+const heroRows = [...sampleRows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
 ---
-<Docs title="Component examples">
-  <h1>Component examples</h1>
-  <ul>
-    {examples.map((entry) => (
-      <li>
-        <a href={entry.path}>{entry.title}</a>
-        <p>{entry.description}</p>
-      </li>
-    ))}
-  </ul>
-</Docs>
+<Site title="WarUI" current="home">
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow">Open source · Apache 2.0 · no premium tiers</p>
+          <h1 id="hero-title">Enterprise power. <span>Open-source freedom.</span></h1>
+          <p class="lead">{components.length} components for data-heavy applications, written once and delivered to React, Angular, Vue, Blazor and plain JavaScript. Every feature ships with its own live example.</p>
+          <div class="actions">
+            <a class="btn primary" href={href('/components/grid/')}>Explore WarGrid</a>
+            <a class="btn on-dark" href={href('/components/')}>Browse components</a>
+            <a class="btn on-dark" href="https://github.com/jmmana/warui">Star on GitHub</a>
+          </div>
+          <div class="proof">
+            <span><b>{components.length}</b>components planned</span>
+            <span><b>{gridTotals.total}</b>WarGrid features specified</span>
+            <span><b>{gridTotals.shipped}</b>shipped with live examples</span>
+          </div>
+        </div>
+
+        <div class="window" id="hero-grid" aria-label="Live WarGrid preview" role="region">
+          <div class="window-bar"><i></i><i></i><i></i><span class="file">orders.ts · @warlockcode/warui-core</span><span class="live">Live</span></div>
+          <div class="window-tools">
+            <war-button variant="primary" data-export>Export CSV</war-button>
+            <war-button variant="secondary" data-reset>Reset sort</war-button>
+            <span class="count" data-count>Sorted by date, newest first</span>
+          </div>
+          <div class="sample">
+            <table aria-label="Recent orders">
+              <thead>
+                <tr>
+                  {heroColumns.map((column) => (
+                    <th class={column.numeric ? 'num' : undefined} aria-sort={column.id === 'date' ? 'descending' : 'none'}>
+                      <button type="button" data-sort={column.id}>{column.label}</button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {heroRows.map((row) => (
+                  <tr>
+                    {heroColumns.map((column) => column.id === 'status'
+                      ? <td><span class={`st st-${row.status.toLowerCase()}`}>{row.status}</span></td>
+                      : <td class={column.numeric ? 'num' : undefined}>{formatCell(row, column.id)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="frameworks" aria-label="Supported frameworks">
+        <span class="label">One core, generated wrappers for</span>
+        {['JavaScript', 'TypeScript', 'React', 'Angular', 'Vue', 'Blazor'].map((name) => <span class="fw">{name}</span>)}
+      </div>
+
+      <section class="band" aria-labelledby="why">
+        <div class="band-head"><div><p class="eyebrow">Why WarUI</p><h2 id="why">The grid you would build yourself, if you had the time.</h2></div></div>
+        <div class="pillars">
+          <article class="pillar">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
+            <h3>Free, all of it</h3>
+            <p>Apache 2.0. Grouping, pivoting, export and every other feature are in the open package. No license keys, no premium tier, no mandatory telemetry or AI.</p>
+          </article>
+          <article class="pillar">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3" /></svg>
+            <h3>One core, every framework</h3>
+            <p>A framework-free TypeScript core and Lit web components. React, Angular, Vue and Blazor wrappers are generated from one manifest, so behavior stays identical.</p>
+          </article>
+          <article class="pillar">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="M7 21h10M9 9l3 2-3 2" /></svg>
+            <h3>Every feature, a live example</h3>
+            <p>Each shipped feature has its own page: a live demo with controls, source for every framework, the API it adds and the end-to-end test that proves it.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="wargrid">
+        <div class="spotlight">
+          <div>
+            <p class="eyebrow">Flagship · WarGrid</p>
+            <h2 id="wargrid" style="font-size:clamp(26px,3vw,36px);margin-block:8px 14px">{gridTotals.total} features, built in the open</h2>
+            <p style="color:var(--p-muted)">Sorting, filtering, editing, grouping, pivoting, virtualization and spreadsheet interactions, specified across 31 capability areas. Progress below is counted from shipped live examples.</p>
+            <div class="meter" role="img" aria-label={`${gridTotals.shipped} of ${gridTotals.total} features shipped`}><i style={`width:${pct}%`}></i></div>
+            <p><span class="big">{pct}%</span> <span style="color:var(--p-muted)">shipped · {gridTotals.shipped} of {gridTotals.total}</span></p>
+            <ul class="area-mini">
+              {areas.slice(0, 6).map((area) => {
+                const stats = areaStats(area.code);
+                return (
+                  <li><span class="tag">{area.code}</span><span>{area.title}</span>
+                    <span class="meter" aria-hidden="true"><i style={`width:${(stats.done / Math.max(stats.total, 1)) * 100}%`}></i></span>
+                    <span class="n">{stats.done}/{stats.total}</span></li>
+                );
+              })}
+            </ul>
+            <p style="margin-block-start:20px"><a class="btn primary" href={href('/components/grid/')}>See all {gridTotals.total} features</a></p>
+          </div>
+          <div>
+            <p class="eyebrow" style="margin-block-end:10px">Recently shipped</p>
+            <ul class="shipped-list">
+              {latest.map((item) => (
+                <li><a href={featurePath('grid', item.id)}><span class="dot shipped" aria-hidden="true"></span><span>{item.title}</span><span class="tag">{item.id}</span></a></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="catalog">
+        <div class="band-head">
+          <div><p class="eyebrow">Catalog</p><h2 id="catalog">{components.length} components in {families.length} families</h2></div>
+          <a class="btn" href={href('/components/')}>Browse all components</a>
+        </div>
+        <div class="families">
+          {families.map((family) => {
+            const members = components.filter((component) => component.family === family.id);
+            const live = members.filter((component) => componentStatus(component.name) !== 'planned');
+            return (
+              <a class="family-card" href={href(`/components/#${family.id.toLowerCase()}`)}>
+                <h3>{family.name} <small>{family.count}</small></h3>
+                <p>{members.slice(0, 4).map((component) => component.name).join(' · ')}{members.length > 4 ? ' …' : ''}</p>
+                {live.length > 0
+                  ? <span class="pill s-progress">{live.length} with code</span>
+                  : <span class="pill s-planned">Planned</span>}
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="cta" aria-labelledby="cta">
+        <div>
+          <h2 id="cta">Build with WarUI</h2>
+          <p>Follow the work, open an issue or try a live example. Everything happens in the open.</p>
+        </div>
+        <div class="actions">
+          <a class="btn primary" href={href('/components/grid/')}>Read the WarGrid docs</a>
+          <a class="btn on-dark" href="https://github.com/jmmana/warui">Star on GitHub</a>
+          <a class="btn on-dark" href={componentPath('button')}>See WarButton</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</Site>
+
+<script>
+  import '@warlockcode/warui';
+  import { createGrid } from '@warlockcode/warui-core';
+  import { formatCell, heroColumns, sampleColumns, sampleRows, type SampleRow } from '../lib/sample-orders.js';
+
+  const host = document.querySelector<HTMLElement>('#hero-grid');
+  if (host) {
+    const api = createGrid<SampleRow>({
+      rows: sampleRows,
+      columns: sampleColumns.map((column) => ({ id: column.id, field: column.id as keyof SampleRow })),
+      getRowId: (row) => row.order,
+      batching: 'sync',
+    });
+    const body = host.querySelector('tbody');
+    const count = host.querySelector('[data-count]');
+    let sort: { columnId: string; direction: 'asc' | 'desc' } | undefined = { columnId: 'date', direction: 'desc' };
+    const cell = (text: string, numeric = false) => {
+      const td = document.createElement('td');
+      if (numeric) td.className = 'num';
+      td.textContent = text;
+      return td;
+    };
+    const render = () => {
+      api.setSort(sort ? [sort] : []);
+      const rows = api.getVisibleRows().slice(0, 7);
+      body?.replaceChildren(...rows.map((row) => {
+        const tr = document.createElement('tr');
+        for (const column of heroColumns) {
+          if (column.id !== 'status') {
+            tr.append(cell(formatCell(row, column.id), column.numeric));
+            continue;
+          }
+          const status = document.createElement('td');
+          const label = document.createElement('span');
+          label.className = `st st-${row.status.toLowerCase()}`;
+          label.textContent = row.status;
+          status.append(label);
+          tr.append(status);
+        }
+        return tr;
+      }));
+      for (const th of host.querySelectorAll<HTMLTableCellElement>('th')) {
+        const id = th.querySelector<HTMLButtonElement>('[data-sort]')?.dataset.sort;
+        th.setAttribute('aria-sort', sort && id === sort.columnId ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none');
+      }
+      const column = sampleColumns.find((item) => item.id === sort?.columnId);
+      if (count) count.textContent = column && sort ? `${api.getRowCount()} rows · sorted by ${column.label.toLowerCase()}, ${sort.direction === 'asc' ? 'ascending' : 'descending'}` : `${api.getRowCount()} rows · unsorted`;
+    };
+    host.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      const button = target.closest<HTMLButtonElement>('[data-sort]');
+      if (button?.dataset.sort) {
+        const id = button.dataset.sort;
+        sort = { columnId: id, direction: sort?.columnId === id && sort.direction === 'asc' ? 'desc' : 'asc' };
+        render();
+      } else if (target.closest('[data-reset]')) {
+        sort = undefined;
+        render();
+      } else if (target.closest('[data-export]')) {
+        const lines = [sampleColumns.map((column) => column.label).join(','),
+          ...api.getVisibleRows().map((row) => sampleColumns.map((column) => String(row[column.id as keyof SampleRow]).replace(/^[=+\-@]/, "'$&")).join(','))];
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+        link.download = 'orders.csv';
+        link.click();
+        URL.revokeObjectURL(link.href);
+      }
+    });
+    render();
+  }
+</script>
