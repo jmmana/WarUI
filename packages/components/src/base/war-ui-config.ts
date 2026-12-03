@@ -1,0 +1,39 @@
+/** Values shared by every WarUI component that supports localization. */
+export interface WarUIConfigValues {
+  /** BCP 47 tag used when a component has no explicit `locale` (wins over the `lang` of an ancestor). */
+  locale?: string;
+  /** Flat string overrides, keyed by the message keys of each component. */
+  i18n?: Readonly<Record<string, string | undefined>>;
+}
+
+let current: Readonly<WarUIConfigValues> = {};
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const listener of [...listeners]) listener();
+}
+
+/** Global, in-memory configuration. It never reads storage and makes no network call. */
+export const WarUIConfig = {
+  /** The current values. */
+  get(): Readonly<WarUIConfigValues> {
+    return current;
+  },
+  /** Merges `values` into the configuration and updates the mounted components. */
+  set(values: WarUIConfigValues): void {
+    current = { ...current, ...values };
+    notify();
+  },
+  /** Removes every value. */
+  reset(): void {
+    current = {};
+    notify();
+  },
+  /** Calls `listener` after every change; returns the function that stops it. */
+  subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+};
