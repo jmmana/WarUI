@@ -2,8 +2,7 @@
 
 Use `<war-empty-state>` to explain an empty view and give users a next step. Set
 `title` and `description` to localized copy or choose a preset with `type`.
-The heading, description, query and date are in a polite status region.
-Actions and error details use native controls and stay outside the status region.
+The message and actions are in a named region. The component reports updates through a separate polite live region. Actions and error details use native controls.
 
 ## A01 · Content and message types (#2590)
 
@@ -77,6 +76,23 @@ bubbling, composed `war-action` event for the action name and source
 | EMPT-A04-F10 | `printMode` | Choose full output, message without actions, or hide the view in print. |
 | EMPT-A04-F11 | `show()`, `hide()`, `war-show`, `war-hide` | Request view visibility and receive an event after the view changes. |
 | EMPT-A04-F12 | `war-interaction` | Report action name and source as plain local event data after `war-action`. |
+
+## A05 · Accessibility (#2594)
+
+| Feature | Public surface | Behaviour |
+| --- | --- | --- |
+| EMPT-A05-F01 | `aria-label`, `aria-labelledby`, `aria-describedby` | Name the region from referenced text, an explicit label or the rendered heading, in that order. Reference IDs resolve in the host’s DOM tree, including hidden label elements. A missing name logs a development warning and falls back to “Empty state”. Referenced descriptions supplement the generated text. |
+| EMPT-A05-F02 | `keymap`, native `keydown` | Tab and Shift+Tab follow document order. Enter activates links, buttons and disclosures. Space activates buttons and disclosures. Escape closes an open tooltip. Modified shortcuts and composition events follow the browser’s behavior. |
+| EMPT-A05-F03 | `focus(options?)`, `:focus-visible` | Focus the named region programmatically. A removed or disabled action falls back to the region, while the tutorial trigger transfers focus to the video. When the region closes, focus can return to the previous external control. |
+| EMPT-A05-F04 | `announce(message)`, `announceLevel`, `war-announce` | Use `announce-level="off"`, `"brief"` (default) or `"detailed"`. Brief announces the first category of change and detailed includes all categories. A 120 ms quiet period coalesces rapid updates. The event carries the text committed to the single polite region. |
+| EMPT-A05-F05 | `textAlternative`, `describe()` | Read the rendered message, informative art and action names as text. Set `text-alternative` to `hidden` (default) for a linked description only, `assistive` for visually hidden text, or `visible` for inline text. Decorative art uses empty alt text. |
+| EMPT-A05-F06 | `suggestions`, `steps`, `role`, `aria-posinset`, `aria-setsize` | Expose nonempty suggestions and checklist entries in labeled lists with position and size. Suggestion activation sets a current marker. Checklist items include completion in their text. |
+| EMPT-A05-F07 | `keyboardAlternatives`, `importEnabled` | Use the labeled native file chooser or sample button in place of dropping files. The chooser has linked keyboard instructions and successful selection is announced. |
+| EMPT-A05-F08 | `tooltip`, `showOnFocus` | Supply plain text for More information. The tooltip opens on hover or focus, persists when hovered and closes on Escape. The trigger allows explicit activation. Set `show-on-focus="false"` to disable automatic opening on focus. |
+| EMPT-A05-F09 | `forced-colors`, `--war-*` | Forced-colours mode uses system colours for outlines, borders and artwork. Current suggestions use a text selection marker and checklist status has a text prefix. |
+| EMPT-A05-F10 | `motion`, `transition` | With transitions enabled, `motion="auto"` follows the system preference, `"reduce"` suppresses the fade, and `"full"` enables it explicitly. |
+| EMPT-A05-F11 | `touchTargets`, `size` | Built-in and directly slotted controls get 44 CSS pixel targets by default, subject to the available inline width. `touch-targets="false"` opts out. Horizontal layouts reflow in narrow containers. Give controls inside custom slot wrappers equivalent target size and spacing. |
+| EMPT-A05-F12 | `describeChanges()`, `changeSummary`, `announce()` | Read the latest concise summary on demand, including when automatic speech is muted. The host can pass the summary to `announce()` to speak it at the configured announcement level. |
 
 ## A06 · Design tokens, themes and visual customization (#2595)
 

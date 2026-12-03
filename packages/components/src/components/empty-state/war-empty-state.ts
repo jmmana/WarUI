@@ -119,6 +119,44 @@ const icons = {
   check: 'M4 12l5 5L20 6',
   error: 'M12 4L2 21h20z M12 10v4 M12 17h.01',
 } as const;
+const keymap = Object.freeze({
+  Tab: 'Move to the next control (Shift+Tab moves to the previous control)',
+  Enter: 'Activate the focused button, link, or disclosure',
+  Space: 'Activate the focused button or disclosure',
+  Escape: 'Dismiss the tooltip when it is open',
+});
+const keyboardAlternatives = Object.freeze({
+  import:
+    'Tab to Import files, then open the file chooser with Enter or Space. Choose files or cancel to return.',
+  tooltip:
+    'Tab to More information. Activate the button to toggle details, or press Escape to close.',
+});
+
+const a11yControl =
+  'button, a[href], input, summary, video[controls], [tabindex]';
+const normalize = (value: string): string => value.replace(/\s+/g, ' ').trim();
+
+function readableText(node: Node, referenced = false): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
+  if (!(node instanceof Element)) return '';
+  if (
+    !referenced &&
+    (node.hasAttribute('hidden') || node.getAttribute('aria-hidden') === 'true')
+  )
+    return '';
+  const label = node.getAttribute('aria-label');
+  if (label?.trim()) return label;
+  if (node instanceof HTMLImageElement) return node.alt;
+  if (node instanceof HTMLSlotElement) {
+    const assigned = node.assignedNodes();
+    if (assigned.length)
+      return assigned.map((item) => readableText(item, referenced)).join(' ');
+  }
+  return [...node.childNodes]
+    .map((child) => readableText(child, referenced))
+    .join(' ');
+}
+
 const text = (value: unknown): string =>
   typeof value === 'string' ? value : '';
 
@@ -132,6 +170,10 @@ const text = (value: unknown): string =>
  * @slot body - Alternate supporting content.
  * @slot actions - Buttons or links that override the preset action.
  * @fires war-action - A preset or slotted action, or one retry when the connection returns.
+ * @fires war-announce - A coalesced message committed to the polite live region.
+ * @attribute aria-label - Overrides the accessible name fallback.
+ * @attribute aria-labelledby - IDs of elements in the same tree that name the region.
+ * @attribute aria-describedby - IDs of additional descriptions in the same tree.
  * @fires war-show - The empty view became visible.
  * @fires war-hide - The empty view was hidden.
  * @fires war-interaction - Action name and source, with no context or files.
@@ -205,6 +247,28 @@ export class WarEmptyState extends WarElement {
     palette: { type: String, reflect: true },
     fontScale: { type: String, attribute: 'font-scale', reflect: true },
     connectionOnline: { state: true },
+    announceLevel: { type: String, attribute: 'announce-level' },
+    textAlternative: {
+      type: String,
+      attribute: 'text-alternative',
+      reflect: true,
+    },
+    tooltip: { type: String },
+    showOnFocus: {
+      attribute: 'show-on-focus',
+      converter: (value: string | null) => value !== 'false',
+    },
+    tooltipOpen: { state: true },
+    motion: { type: String, reflect: true },
+    touchTargets: {
+      attribute: 'touch-targets',
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: boolean) => (value === false ? 'false' : null),
+      },
+      reflect: true,
+    },
+    selectedSuggestion: { state: true },
   };
 
   static override styles = [
@@ -265,7 +329,7 @@ export class WarEmptyState extends WarElement {
       :host([appearance='outlined']) section {
         border-style: dashed;
       }
-      [role='status'] {
+      .message {
         max-inline-size: var(--war-empty-state-max-width, 65ch);
         text-wrap: pretty;
       }
@@ -296,7 +360,7 @@ export class WarEmptyState extends WarElement {
       :host([transition]) section {
         min-block-size: 7rem;
       }
-      :host([transition]) [role='status'],
+      :host([transition]) .message,
       :host([transition]) .skeleton,
       :host([transition]) .filled {
         animation: appear 160ms ease-out;
@@ -309,10 +373,15 @@ export class WarEmptyState extends WarElement {
           opacity: 1;
         }
       }
+      :host([transition][motion='reduce']) .message,
+      :host([transition][motion='reduce']) .skeleton,
+      :host([transition][motion='reduce']) .filled {
+        animation: none;
+      }
       @media (prefers-reduced-motion: reduce) {
-        :host([transition]) [role='status'],
-        :host([transition]) .skeleton,
-        :host([transition]) .filled {
+        :host([transition]:not([motion='full'])) .message,
+        :host([transition]:not([motion='full'])) .skeleton,
+        :host([transition]:not([motion='full'])) .filled {
           animation: none;
         }
       }
@@ -465,9 +534,75 @@ export class WarEmptyState extends WarElement {
         max-inline-size: 100%;
         block-size: auto;
       }
+      :host([layout='horizontal']) {
+        container-type: inline-size;
+      }
+      section,
+      section > *,
+      .actions > *,
+      button,
+      input,
+      video {
+        min-inline-size: 0;
+        max-inline-size: 100%;
+      }
+      @container (max-width: 20rem) {
+        :host([layout='horizontal']) section {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      :host(:not([touch-targets='false'])) :is(button, input, a, summary),
+      :host(:not([touch-targets='false'])) ::slotted(:is(button, a, input)) {
+        min-block-size: 44px;
+        min-inline-size: min(44px, 100%);
+        max-inline-size: 100%;
+        align-content: center;
+      }
+      a,
+      summary {
+        display: inline-block;
+      }
+      :host(:focus-visible),
+      :focus-visible,
+      ::slotted(:focus-visible) {
+        outline: var(--war-focus-ring-width, 2px) solid
+          var(--war-focus-ring-color, currentColor);
+        outline-offset: var(--war-focus-ring-offset, 2px);
+      }
+      .sr-only,
+      :host([text-alternative='assistive']) #text-alternative {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      [role='tooltip'] {
+        max-inline-size: 40ch;
+        padding: var(--war-space-xs, 0.25rem);
+        border: 1px solid currentColor;
+        overflow-wrap: anywhere;
+      }
       @media (forced-colors: active) {
+        :host section,
+        button,
+        [role='tooltip'] {
+          border: 1px solid ButtonText;
+        }
         svg {
           color: CanvasText;
+        }
+        :host(:focus-visible),
+        :focus-visible,
+        ::slotted(:focus-visible) {
+          outline-color: Highlight;
+        }
+        button:disabled {
+          border-color: GrayText;
+        }
+        button[aria-current='true'] {
+          border: 2px solid Highlight;
         }
       }
     `,
@@ -598,6 +733,284 @@ export class WarEmptyState extends WarElement {
   /** Text scale, independent of illustration size. */
   declare fontScale: 'small' | 'normal' | 'large' | undefined;
 
+  /** Automatic and manual announcements use a single polite region. */
+  declare announceLevel: 'off' | 'brief' | 'detailed';
+  /** Visibility of the generated plain text representation. */
+  declare textAlternative: 'hidden' | 'assistive' | 'visible';
+  /** Plain-text supplementary details for the built-in tooltip trigger. */
+  declare tooltip: string;
+  /** Open the tooltip when its trigger receives focus. */
+  declare showOnFocus: boolean;
+  /** Respect the system motion preference or explicitly override it. */
+  declare motion: 'auto' | 'reduce' | 'full';
+  /** Keep internal and directly slotted controls at least 44 CSS pixels high. */
+  declare touchTargets: boolean;
+  /** Native keyboard behavior and the tooltip dismissal key, for help screens. */
+  readonly keymap = keymap;
+  /** Instructions for pointer-free alternatives to dropping files and hovering. */
+  readonly keyboardAlternatives = keyboardAlternatives;
+
+  declare private tooltipOpen: boolean;
+  declare private selectedSuggestion: string;
+  private tooltipHovered = false;
+  private tooltipFocused = false;
+  private syncObserver?: MutationObserver;
+  private referenceObserver?: MutationObserver;
+  private missingNameReported = false;
+  private focusBeforeUpdate: Element | null = null;
+  private focusedControl: Element | null = null;
+  private outsideFocus: HTMLElement | null = null;
+  private announcementTimer?: ReturnType<typeof setTimeout>;
+  private snapshot?: {
+    title: string;
+    message: string;
+    illustration: string;
+    actions: string;
+  };
+  private summary = '';
+  private committedAnnouncement = '';
+
+  /** Latest committed description of what changed. */
+  get changeSummary(): string {
+    return this.summary || 'No changes.';
+  }
+
+  /** Read the latest change summary without moving focus. */
+  describeChanges(): string {
+    return this.changeSummary;
+  }
+
+  /** Read the rendered illustration, copy and available controls as text. */
+  describe(): string {
+    if (!this.snapshot) return '';
+    const { title, message, illustration, actions } = this.snapshot;
+    return [
+      title,
+      message,
+      illustration && `Illustration: ${illustration}`,
+      actions && `Actions: ${actions}`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  /** Queue a polite message. The final message in a burst is spoken. */
+  announce(message: string): void {
+    if (
+      this.announceLevel === 'off' ||
+      !this.isConnected ||
+      !text(message).trim()
+    )
+      return;
+    clearTimeout(this.announcementTimer);
+    this.announcementTimer = setTimeout(() => {
+      if (this.announceLevel === 'off' || !this.isConnected) return;
+      const region = this.renderRoot.querySelector('#announcement');
+      if (region && this.committedAnnouncement !== message) {
+        region.textContent = message;
+        this.committedAnnouncement = message;
+        this.emit('announce', { message });
+      }
+    }, 120);
+  }
+
+  /** Focus the message programmatically without adding another Tab stop. */
+  override focus(options?: FocusOptions): void {
+    const section = this.renderRoot?.querySelector<HTMLElement>('section');
+    if (section) section.focus(options);
+    else super.focus(options);
+  }
+
+  private readonly syncAccessibility = (): void => {
+    const section = this.renderRoot.querySelector('section');
+    const alternative = this.renderRoot.querySelector('#text-alternative');
+    const root = this.getRootNode() as Document | ShadowRoot;
+    this.referenceObserver?.disconnect();
+    const referenceText = (attribute: string): string => {
+      const ids = (this.getAttribute(attribute) ?? '')
+        .split(/\s+/)
+        .filter(Boolean);
+      return normalize(
+        ids
+          .map((id) => {
+            const element = root.getElementById(id);
+            if (!element || element === this) return '';
+            this.referenceObserver?.observe(element, {
+              attributes: true,
+              childList: true,
+              characterData: true,
+              subtree: true,
+            });
+            return readableText(element, true);
+          })
+          .join(' '),
+      );
+    };
+    const title = normalize(
+      readableText(
+        section?.querySelector('slot[name=title]') ??
+          section?.querySelector('.message') ??
+          this.ownerDocument.createTextNode(''),
+        false,
+      ),
+    );
+    const message = section?.querySelector('.message');
+    const copy = normalize(
+      [
+        ...[...(message?.children ?? [])].filter(
+          (node) => node.getAttribute('name') !== 'title',
+        ),
+        ...[
+          ...(section?.querySelectorAll(
+            'details > p, .restriction, .guidance li',
+          ) ?? []),
+        ],
+        ...[
+          ...(section?.querySelectorAll(
+            '.filled, slot[name=tooltip], [role=tooltip]',
+          ) ?? []),
+        ],
+      ]
+        .map((node) =>
+          readableText(node, node.getAttribute('role') === 'tooltip'),
+        )
+        .join(' '),
+    );
+    const art = section?.querySelector('slot[name=image]');
+    const actionSlot =
+      section?.querySelector<HTMLSlotElement>('slot[name=actions]');
+    const controls = [
+      ...[...(section?.querySelectorAll(a11yControl) ?? [])].filter(
+        (node) =>
+          !actionSlot?.assignedElements().length || !actionSlot.contains(node),
+      ),
+      ...(actionSlot?.assignedElements() ?? []).flatMap((node) =>
+        [node, ...node.querySelectorAll(a11yControl)].filter((item) =>
+          item.matches(a11yControl),
+        ),
+      ),
+    ].filter(
+      (node) =>
+        node !== section && !node.closest('[hidden], [aria-hidden=true]'),
+    );
+    const next = {
+      title,
+      message: copy,
+      illustration: art ? normalize(readableText(art)) : '',
+      actions: controls
+        .map((node) => {
+          const label = node.matches('input[type=file]')
+            ? 'Import files'
+            : normalize(readableText(node));
+          return node.matches(':disabled, [aria-disabled=true]')
+            ? `${label} (unavailable)`
+            : label;
+        })
+        .filter(Boolean)
+        .join(', '),
+    };
+    const previous = this.snapshot;
+    this.snapshot = next;
+    if (previous) {
+      const changes = [
+        previous.title !== next.title
+          ? next.title
+            ? `Message changed to ${next.title}.`
+            : 'Message removed.'
+          : '',
+        previous.message !== next.message ? 'Supporting text changed.' : '',
+        previous.illustration !== next.illustration
+          ? 'Illustration changed.'
+          : '',
+        previous.actions !== next.actions ? 'Available actions changed.' : '',
+      ].filter(Boolean);
+      if (changes.length) {
+        this.summary = changes.join(' ');
+        this.announce(
+          this.announceLevel === 'detailed' ? this.summary : changes[0]!,
+        );
+      }
+    }
+    if (!section || !alternative) return;
+    const name =
+      referenceText('aria-labelledby') ||
+      this.getAttribute('aria-label')?.trim() ||
+      title;
+    if (!name && !this.filled && !this.missingNameReported) {
+      this.missingNameReported = true;
+      if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV)
+        console.warn(
+          'war-empty-state requires a title, aria-label or aria-labelledby.',
+        );
+    }
+    section.setAttribute('aria-label', name || 'Empty state');
+    const description = [this.describe(), referenceText('aria-describedby')]
+      .filter(Boolean)
+      .join(' ');
+    if (alternative.textContent !== description)
+      alternative.textContent = description;
+  };
+
+  private readonly captureFocus = (event: FocusEvent): void => {
+    const target = event.composedPath()[0];
+    this.focusedControl = target instanceof Element ? target : null;
+    if (
+      event.relatedTarget instanceof HTMLElement &&
+      !this.contains(event.relatedTarget)
+    )
+      this.outsideFocus = event.relatedTarget;
+  };
+
+  private readonly releaseFocus = (event: FocusEvent): void => {
+    if (
+      event.relatedTarget &&
+      event.relatedTarget !== this &&
+      !this.contains(event.relatedTarget as Node)
+    )
+      this.focusedControl = null;
+  };
+
+  private readonly handleKey = (event: KeyboardEvent): void => {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.key !== 'Escape' ||
+      !this.tooltipOpen
+    )
+      return;
+    event.preventDefault();
+    this.tooltipOpen = false;
+  };
+
+  private restoreFocus(old: Element | null): void {
+    if (
+      !old ||
+      (this.canRender &&
+        old.isConnected &&
+        !old.closest(':disabled, [aria-disabled=true], [hidden]'))
+    )
+      return;
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    if (
+      active &&
+      active !== this &&
+      active !== old &&
+      active !== this.ownerDocument.body
+    )
+      return;
+    this.focusedControl = null;
+    if (this.canRender) {
+      const video = this.renderRoot.querySelector<HTMLElement>('video');
+      if (this.mediaOpen && old.matches('[data-tutorial]') && video)
+        video.focus();
+      else this.focus();
+    } else if (this.outsideFocus?.isConnected) this.outsideFocus.focus();
+    else if (!this.hidden) super.focus();
+  }
+
   constructor() {
     super();
     this.title = '';
@@ -636,6 +1049,14 @@ export class WarEmptyState extends WarElement {
     this.context = '';
     this.shown = true;
     this.registryVersion = 0;
+    this.announceLevel = 'brief';
+    this.textAlternative = 'hidden';
+    this.tooltip = '';
+    this.showOnFocus = true;
+    this.tooltipOpen = false;
+    this.motion = 'auto';
+    this.touchTargets = true;
+    this.selectedSuggestion = '';
   }
 
   override connectedCallback(): void {
@@ -648,6 +1069,32 @@ export class WarEmptyState extends WarElement {
       this.bindTarget();
     }
     this.addEventListener('click', this.onSlotClick);
+    this.addEventListener('focusin', this.captureFocus);
+    this.addEventListener('focusout', this.releaseFocus);
+    this.addEventListener('keydown', this.handleKey);
+    this.syncObserver = new MutationObserver(() => {
+      this.syncAccessibility();
+      this.restoreFocus(this.focusedControl);
+    });
+    this.syncObserver.observe(this, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [
+        'aria-label',
+        'aria-labelledby',
+        'aria-describedby',
+        'aria-hidden',
+        'aria-disabled',
+        'alt',
+        'disabled',
+        'hidden',
+        'slot',
+      ],
+    });
+    this.referenceObserver = new MutationObserver(this.syncAccessibility);
+    if (this.hasUpdated) this.syncAccessibility();
     view?.addEventListener('online', this.readConnection);
     view?.addEventListener('offline', this.readConnection);
     this.disposables.add(() => {
@@ -660,6 +1107,12 @@ export class WarEmptyState extends WarElement {
       clearInterval(this.retryTimer);
       clearTimeout(this.undoTimer);
       this.removeEventListener('click', this.onSlotClick);
+      this.removeEventListener('focusin', this.captureFocus);
+      this.removeEventListener('focusout', this.releaseFocus);
+      this.removeEventListener('keydown', this.handleKey);
+      this.syncObserver?.disconnect();
+      this.referenceObserver?.disconnect();
+      clearTimeout(this.announcementTimer);
       view?.removeEventListener('online', this.readConnection);
       view?.removeEventListener('offline', this.readConnection);
     });
@@ -763,8 +1216,11 @@ export class WarEmptyState extends WarElement {
   };
 
   private importFiles(files: FileList | null | undefined): void {
-    if (files?.length)
-      this.action('import', 'user', { files: Array.from(files) });
+    if (!files?.length) return;
+    this.announce(
+      `${files.length} ${files.length === 1 ? 'file' : 'files'} selected.`,
+    );
+    this.action('import', 'user', { files: Array.from(files) });
   }
 
   /** Register or replace a preset scoped to this component. */
@@ -851,6 +1307,10 @@ export class WarEmptyState extends WarElement {
   }
 
   protected override updated(): void {
+    if (!this.hasAttribute('tabindex')) this.tabIndex = -1;
+    this.syncAccessibility();
+    this.restoreFocus(this.focusBeforeUpdate);
+    this.focusBeforeUpdate = null;
     const visible = this.canRender;
     this.dataset.state = this.dataState ?? (visible ? 'empty' : 'hidden');
     if (visible === this.visible) return;
@@ -859,6 +1319,14 @@ export class WarEmptyState extends WarElement {
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    this.focusBeforeUpdate =
+      this.shadowRoot?.activeElement ?? this.focusedControl;
+    if (changed.has('tooltip')) this.tooltipOpen = false;
+    if (changed.has('announceLevel') && this.announceLevel === 'off') {
+      clearTimeout(this.announcementTimer);
+      this.renderRoot.querySelector('#announcement')?.replaceChildren();
+      this.committedAnnouncement = '';
+    }
     if (changed.has('persistKey')) this.dismissed = this.readDismissal();
     if (
       changed.has('retryIn') ||
@@ -1066,9 +1534,13 @@ export class WarEmptyState extends WarElement {
                 >Import files
                 <input
                   type="file"
+                  aria-describedby="import-instructions"
                   multiple
                   @change=${(event: Event) => this.importFiles((event.currentTarget as HTMLInputElement).files)}
               /></label>
+              <span id="import-instructions" hidden
+                >${this.keyboardAlternatives.import}</span
+              >
               <button
                 type="button"
                 @click=${() => this.action('sample', 'user')}
@@ -1081,14 +1553,32 @@ export class WarEmptyState extends WarElement {
       ${
         suggestions.length
           ? html`<ul aria-label="Suggestions">
-              ${suggestions.map((item) => html`<li><button type="button" @click=${() => this.action('suggestion', 'user', { value: item })}>${item}</button></li>`)}
+              ${suggestions.map(
+                (item, index) =>
+                  html` <li
+                    role="listitem"
+                    aria-posinset=${index + 1}
+                    aria-setsize=${suggestions.length}
+                  >
+                    <button
+                      type="button"
+                      aria-current=${this.selectedSuggestion === item ? 'true' : nothing}
+                      @click=${() => {
+                        this.selectedSuggestion = item;
+                        this.action('suggestion', 'user', { value: item });
+                      }}
+                    >
+                      ${item}${this.selectedSuggestion === item ? html` <span aria-hidden="true">(selected)</span>` : nothing}
+                    </button>
+                  </li>`,
+              )}
             </ul>`
           : nothing
       }
       ${
         steps.length
           ? html`<ul aria-label="Getting started">
-              ${steps.map((step) => html`<li>${step.done === true ? 'Complete' : 'To do'}: ${step.label}</li>`)}
+              ${steps.map((step, index) => html`<li role="listitem" aria-posinset=${index + 1} aria-setsize=${steps.length}>${step.done === true ? 'Complete' : 'To do'}: ${step.label}</li>`)}
             </ul>`
           : nothing
       }
@@ -1121,6 +1611,7 @@ export class WarEmptyState extends WarElement {
               ></video>`
             : html`<button
                 type="button"
+                data-tutorial
                 @click=${() => {
                   this.mediaOpen = true;
                   this.action('tutorial', 'user');
@@ -1164,7 +1655,16 @@ export class WarEmptyState extends WarElement {
   }
 
   protected override render() {
-    if (!this.canRender) return nothing;
+    const announcement = html`<span
+      id="announcement"
+      class="sr-only"
+      aria-live="polite"
+      aria-atomic="true"
+    ></span>`;
+    return html`${announcement}${this.canRender ? this.renderView() : nothing}`;
+  }
+
+  private renderView() {
     const state = this.dataState;
     const loading = state === 'loading';
     const scoped = this.presetsByContext.get(this.context);
@@ -1225,12 +1725,19 @@ export class WarEmptyState extends WarElement {
     });
     return html`<section
       part="base"
+      role="region"
+      tabindex="-1"
+      aria-describedby="text-alternative"
       aria-busy=${String(loading)}
       style=${styles}
     >
+      <span
+        id="text-alternative"
+        ?hidden=${this.textAlternative !== 'visible' && this.textAlternative !== 'assistive'}
+      ></span>
       ${
         loading
-          ? html`<p role="status">Loading…</p>
+          ? html`<p class="message" role="status" aria-live="off">Loading…</p>
               ${this.showSkeleton ? html`<div class="skeleton" aria-hidden="true"></div>` : nothing}`
           : this.filled === true
             ? html`<div class="filled"><slot></slot></div>`
@@ -1252,7 +1759,7 @@ export class WarEmptyState extends WarElement {
                     }</slot
                   >
                 </div>
-                <div role="status">
+                <div class="message" role="status" aria-live="off">
                   <slot name="title"
                     >${title ? html`<h2 part="title">${title}</h2>` : nothing}</slot
                   >
@@ -1290,8 +1797,51 @@ export class WarEmptyState extends WarElement {
                     ${help ? html`<a href=${help}>Get help</a>` : nothing}
                   </slot>
                 </div>
-                ${restricted && text(this.createReason) ? html`<p>${this.createReason}</p>` : nothing}
+                ${restricted && text(this.createReason) ? html`<p class="restriction">${this.createReason}</p>` : nothing}
                 <slot name="tooltip"></slot>
+                ${
+                  text(this.tooltip).trim()
+                    ? html` <div
+                        @pointerenter=${(event: PointerEvent) => {
+                          if (event.pointerType === 'touch') return;
+                          this.tooltipHovered = true;
+                          this.tooltipOpen = true;
+                        }}
+                        @pointerleave=${() => {
+                          this.tooltipHovered = false;
+                          if (!this.tooltipFocused) this.tooltipOpen = false;
+                        }}
+                      >
+                        <button
+                          type="button"
+                          aria-describedby="empty-state-tooltip"
+                          @focus=${() => {
+                            this.tooltipFocused = true;
+                            if (this.showOnFocus) this.tooltipOpen = true;
+                          }}
+                          @blur=${() => {
+                            this.tooltipFocused = false;
+                            if (!this.tooltipHovered) this.tooltipOpen = false;
+                          }}
+                          @click=${(event: MouseEvent) => {
+                            this.tooltipOpen =
+                              event.detail > 0 && !this.tooltipHovered
+                                ? true
+                                : !this.tooltipOpen;
+                          }}
+                        >
+                          More information
+                        </button>
+                        <div
+                          role="tooltip"
+                          id="empty-state-tooltip"
+                          ?hidden=${!this.tooltipOpen}
+                        >
+                          ${this.tooltip}
+                        </div>
+                      </div>`
+                    : nothing
+                }
                 <div class="guidance">${this.renderGuidance()}</div>`
       }
     </section>`;
@@ -1305,5 +1855,6 @@ declare global {
   }
   interface HTMLElementEventMap {
     'war-action': CustomEvent<WarEmptyStateActionDetail>;
+    'war-announce': CustomEvent<{ message: string }>;
   }
 }
