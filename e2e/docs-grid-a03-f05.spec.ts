@@ -11,8 +11,14 @@ test('binds only the latest region and logs superseded requests as cancelled', a
   const table = page.getByRole('table', { name: 'Orders' });
   await expect(status).toHaveText('Loaded 3 rows');
   await expect(table).toHaveAttribute('aria-busy', 'false');
-  await page.getByLabel('Region').selectOption('US');
-  await page.getByLabel('Region').selectOption('APAC');
+  // Both changes in one task, so the US request is still pending on slow hosts.
+  await page.getByLabel('Region').evaluate((el: HTMLSelectElement) => {
+    for (const value of ['US', 'APAC']) {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
   await expect(status).toHaveText('Loaded 5 rows');
   await expect(log).toContainText('US: cancelled');
   await expect(log).not.toContainText('US: loaded');

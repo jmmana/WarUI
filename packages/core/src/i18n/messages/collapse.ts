@@ -22,6 +22,7 @@ export const en = {
   collapseAltHover: 'Press Enter or Space on the trigger instead of hovering',
   collapseAltOutside: 'Press Escape to close',
   collapseAltTooltip: 'Move focus to the trigger to see the details',
+  collapseLocaleChanged: 'Language changed to {language}',
 };
 
 export const es = {
@@ -49,4 +50,5 @@ export const es = {
     'Pulsa Enter o Espacio en el disparador en lugar de pasar el cursor',
   collapseAltOutside: 'Pulsa Escape para cerrar',
   collapseAltTooltip: 'Lleva el foco al disparador para ver los detalles',
+  collapseLocaleChanged: 'Idioma cambiado a {language}',
 };

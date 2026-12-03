@@ -54,6 +54,27 @@ type NativeElement = HTMLElement & {
   indicator?: 'fill' | 'check' | 'slider' | 'none';
   clearable?: boolean;
   name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  disabledReason?: string | undefined;
+  loading?: boolean;
+  tooltipDelay?: number;
+  badgeMax?: number;
+  badgePosition?: 'end' | 'top-end' | 'top-start';
+  labelOverflow?: 'none' | 'ellipsis' | 'wrap';
+  confirmMode?: 'inline' | 'popover';
+  actionTimeout?: number;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  undoDuration?: number;
+  actionHandler?:
+    | ((detail: {
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        signal: AbortSignal;
+      }) => unknown)
+    | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
 };
@@ -91,8 +112,31 @@ export interface WarButtonGroupProps extends Omit<
   | 'indicator'
   | 'clearable'
   | 'name'
+  | 'disabled'
+  | 'readOnly'
+  | 'disabledReason'
+  | 'loading'
+  | 'tooltipDelay'
+  | 'badgeMax'
+  | 'badgePosition'
+  | 'labelOverflow'
+  | 'confirmMode'
+  | 'actionTimeout'
+  | 'repeatDelay'
+  | 'repeatInterval'
+  | 'undoDuration'
+  | 'actionHandler'
   | 'menuLabel'
   | 'overflowLabel'
+  | 'onSelect'
+  | 'onBlocked'
+  | 'onToggle'
+  | 'onLoadingChange'
+  | 'onActionSettled'
+  | 'onRepeat'
+  | 'onConfirm'
+  | 'onUndo'
+  | 'onUndoExpire'
   | 'onChangeRequest'
   | 'onChange'
   | 'onAction'
@@ -146,14 +190,105 @@ export interface WarButtonGroupProps extends Omit<
   indicator?: 'fill' | 'check' | 'slider' | 'none';
   clearable?: boolean;
   name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  disabledReason?: string | undefined;
+  loading?: boolean;
+  tooltipDelay?: number;
+  badgeMax?: number;
+  badgePosition?: 'end' | 'top-end' | 'top-start';
+  labelOverflow?: 'none' | 'ellipsis' | 'wrap';
+  confirmMode?: 'inline' | 'popover';
+  actionTimeout?: number;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  undoDuration?: number;
+  actionHandler?:
+    | ((detail: {
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        signal: AbortSignal;
+      }) => unknown)
+    | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  onSelect?: (
+    event: CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      mode: string;
+    }>,
+  ) => void;
+  onBlocked?: (
+    event: CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      reason: string;
+    }>,
+  ) => void;
+  onToggle?: (
+    event: CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      pressed: boolean;
+    }>,
+  ) => void;
+  onLoadingChange?: (
+    event: CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      loading: boolean;
+    }>,
+  ) => void;
+  onActionSettled?: (
+    event: CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      status: string;
+      error?: unknown;
+    }>,
+  ) => void;
+  onRepeat?: (
+    event: CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      count: number;
+    }>,
+  ) => void;
+  onConfirm?: (
+    event: CustomEvent<{
+      state: string;
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+    }>,
+  ) => void;
+  onUndo?: (
+    event: CustomEvent<{ value: unknown; index: number; button: HTMLElement }>,
+  ) => void;
+  onUndoExpire?: (
+    event: CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      reason: string;
+    }>,
+  ) => void;
   onChangeRequest?: (
     event: CustomEvent<{
       value: unknown;
       values: unknown[];
       previous: unknown[];
       source: string;
+      index: number;
+      indices: number[];
     }>,
   ) => void;
   onChange?: (
@@ -162,6 +297,8 @@ export interface WarButtonGroupProps extends Omit<
       values: unknown[];
       previous: unknown[];
       source: string;
+      index: number;
+      indices: number[];
     }>,
   ) => void;
   onAction?: (
@@ -213,8 +350,31 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       indicator,
       clearable,
       name,
+      disabled,
+      readOnly,
+      disabledReason,
+      loading,
+      tooltipDelay,
+      badgeMax,
+      badgePosition,
+      labelOverflow,
+      confirmMode,
+      actionTimeout,
+      repeatDelay,
+      repeatInterval,
+      undoDuration,
+      actionHandler,
       menuLabel,
       overflowLabel,
+      onSelect,
+      onBlocked,
+      onToggle,
+      onLoadingChange,
+      onActionSettled,
+      onRepeat,
+      onConfirm,
+      onUndo,
+      onUndoExpire,
       onChangeRequest,
       onChange,
       onAction,
@@ -263,8 +423,121 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       if (indicator !== undefined) node.indicator = indicator;
       if (clearable !== undefined) node.clearable = clearable;
       if (name !== undefined) node.name = name;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (readOnly !== undefined) node.readOnly = readOnly;
+      if (disabledReason !== undefined) node.disabledReason = disabledReason;
+      if (loading !== undefined) node.loading = loading;
+      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
+      if (badgeMax !== undefined) node.badgeMax = badgeMax;
+      if (badgePosition !== undefined) node.badgePosition = badgePosition;
+      if (labelOverflow !== undefined) node.labelOverflow = labelOverflow;
+      if (confirmMode !== undefined) node.confirmMode = confirmMode;
+      if (actionTimeout !== undefined) node.actionTimeout = actionTimeout;
+      if (repeatDelay !== undefined) node.repeatDelay = repeatDelay;
+      if (repeatInterval !== undefined) node.repeatInterval = repeatInterval;
+      if (undoDuration !== undefined) node.undoDuration = undoDuration;
+      if (actionHandler !== undefined) node.actionHandler = actionHandler;
       if (menuLabel !== undefined) node.menuLabel = menuLabel;
       if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
+      const handleonSelect = (event: Event) => {
+        onSelect?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+            mode: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-select', handleonSelect);
+      const handleonBlocked = (event: Event) => {
+        onBlocked?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+            reason: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-blocked', handleonBlocked);
+      const handleonToggle = (event: Event) => {
+        onToggle?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+            pressed: boolean;
+          }>,
+        );
+      };
+      node.addEventListener('war-toggle', handleonToggle);
+      const handleonLoadingChange = (event: Event) => {
+        onLoadingChange?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+            loading: boolean;
+          }>,
+        );
+      };
+      node.addEventListener('war-loading-change', handleonLoadingChange);
+      const handleonActionSettled = (event: Event) => {
+        onActionSettled?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+            status: string;
+            error?: unknown;
+          }>,
+        );
+      };
+      node.addEventListener('war-action-settled', handleonActionSettled);
+      const handleonRepeat = (event: Event) => {
+        onRepeat?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+            count: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-repeat', handleonRepeat);
+      const handleonConfirm = (event: Event) => {
+        onConfirm?.(
+          event as CustomEvent<{
+            state: string;
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+          }>,
+        );
+      };
+      node.addEventListener('war-confirm', handleonConfirm);
+      const handleonUndo = (event: Event) => {
+        onUndo?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+          }>,
+        );
+      };
+      node.addEventListener('war-undo', handleonUndo);
+      const handleonUndoExpire = (event: Event) => {
+        onUndoExpire?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+            reason: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-undo-expire', handleonUndoExpire);
       const handleonChangeRequest = (event: Event) => {
         onChangeRequest?.(
           event as CustomEvent<{
@@ -272,6 +545,8 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
             values: unknown[];
             previous: unknown[];
             source: string;
+            index: number;
+            indices: number[];
           }>,
         );
       };
@@ -283,6 +558,8 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
             values: unknown[];
             previous: unknown[];
             source: string;
+            index: number;
+            indices: number[];
           }>,
         );
       };
@@ -318,6 +595,15 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       };
       node.addEventListener('war-responsive-change', handleonResponsiveChange);
       return () => {
+        node.removeEventListener('war-select', handleonSelect);
+        node.removeEventListener('war-blocked', handleonBlocked);
+        node.removeEventListener('war-toggle', handleonToggle);
+        node.removeEventListener('war-loading-change', handleonLoadingChange);
+        node.removeEventListener('war-action-settled', handleonActionSettled);
+        node.removeEventListener('war-repeat', handleonRepeat);
+        node.removeEventListener('war-confirm', handleonConfirm);
+        node.removeEventListener('war-undo', handleonUndo);
+        node.removeEventListener('war-undo-expire', handleonUndoExpire);
         node.removeEventListener('war-change-request', handleonChangeRequest);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-action', handleonAction);
