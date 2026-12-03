@@ -1,0 +1,43 @@
+name: Auto release
+
+# Merging the release PR (develop -> main) publishes the next prerelease to npm and NuGet
+# without anyone creating a release by hand. The release is made here and the publish
+# workflow is started with workflow_dispatch, because events created with GITHUB_TOKEN do not
+# start other workflows.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    if: github.repository == 'jmmana/WarUI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create the next prerelease and start the publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          base="0.1.0"
+          last=$(git ls-remote --tags "https://github.com/$REPO.git" "refs/tags/ui-v${base}-alpha.*" | sed -E 's#.*alpha\.([0-9]+)$#\1#' | sort -n | tail -1)
+          next=$(( ${last:-0} + 1 ))
+          tag="ui-v${base}-alpha.${next}"
+          echo "Releasing $tag from $SHA"
+          gh release create "$tag" --repo "$REPO" --target "$SHA" --prerelease --title "WarUI ${base}-alpha.${next}" --generate-notes
+          gh workflow run package-preview.yml --repo "$REPO" --ref main -f tag="$tag"
