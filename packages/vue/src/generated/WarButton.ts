@@ -10,10 +10,22 @@ import {
 type NativeElement = HTMLElement & {
   variant?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
   size?: 'sm' | 'md' | 'lg';
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   fullWidth?: boolean;
   iconOnly?: boolean;
   label?: string;
   loading?: boolean;
+  labelWhileLoading?: string | undefined;
+  loadingText?: string | undefined;
+  preserveWidth?: boolean;
   disabled?: boolean;
   softDisabled?: boolean;
   href?: string | undefined;
@@ -35,10 +47,31 @@ export const WarButton = defineComponent({
       >,
     },
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    tone: {
+      type: null as unknown as PropType<
+        | 'primary'
+        | 'neutral'
+        | 'success'
+        | 'warning'
+        | 'danger'
+        | 'info'
+        | undefined
+      >,
+    },
+    appearance: {
+      type: null as unknown as PropType<
+        'filled' | 'outlined' | 'soft' | undefined
+      >,
+    },
     fullWidth: { type: Boolean, default: undefined },
     iconOnly: { type: Boolean, default: undefined },
     label: String,
     loading: { type: Boolean, default: undefined },
+    labelWhileLoading: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    loadingText: { type: null as unknown as PropType<string | undefined> },
+    preserveWidth: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     softDisabled: { type: Boolean, default: undefined },
     href: { type: null as unknown as PropType<string | undefined> },
@@ -61,10 +94,18 @@ export const WarButton = defineComponent({
         if (!node) return;
         if (props.variant !== undefined) node.variant = props.variant;
         if (props.size !== undefined) node.size = props.size;
+        if (props.tone !== undefined) node.tone = props.tone;
+        if (props.appearance !== undefined) node.appearance = props.appearance;
         if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
         if (props.iconOnly !== undefined) node.iconOnly = props.iconOnly;
         if (props.label !== undefined) node.label = props.label;
         if (props.loading !== undefined) node.loading = props.loading;
+        if (props.labelWhileLoading !== undefined)
+          node.labelWhileLoading = props.labelWhileLoading;
+        if (props.loadingText !== undefined)
+          node.loadingText = props.loadingText;
+        if (props.preserveWidth !== undefined)
+          node.preserveWidth = props.preserveWidth;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.softDisabled !== undefined)
           node.softDisabled = props.softDisabled;
