@@ -1,4 +1,13 @@
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
+import { createJsonExport, type JsonExportOptions } from './json-export.js';
+import type { GridCellRenderMode } from './trusted-cell-html.js';
+import {
+  createXlsxExport,
+  downloadXlsx,
+  type XlsxCellType,
+  type XlsxExport,
+  type XlsxExportOptions,
+} from './xlsx-export.js';
 import {
   createGroupReader,
   hasGroupPath,
@@ -15,6 +24,7 @@ import {
   type CsvExport,
   type GridExportOptions,
   type GridExportScope,
+  type GridExportValueContext,
 } from './csv-export.js';
 import { isDevelopment } from '../listbox/dev.js';
 import {
@@ -133,6 +143,15 @@ export interface ColumnDef<TRow extends object> {
   readonly header?: string;
   readonly exportable?: boolean;
   readonly exportHeader?: string;
+  readonly exportType?: XlsxCellType;
+  readonly allowFormula?: boolean;
+  readonly exportValueGetter?: (
+    context: GridExportValueContext<TRow>,
+  ) => unknown;
+  readonly exportFormatter?: (value: unknown) => string;
+  readonly hidden?: boolean;
+  readonly exportOrder?: number;
+  readonly utility?: 'selection' | 'drag-handle' | 'actions';
   readonly width?: number;
   readonly groupable?: boolean;
   readonly aggregate?: GridAggregator;
@@ -144,6 +163,8 @@ export interface ColumnDef<TRow extends object> {
   readonly sortable?: boolean;
   /** Header-click cycle for this column. Overrides the grid-level `sortingOrder`. */
   readonly sortingOrder?: readonly SortCycleStep[];
+  readonly renderMode?: GridCellRenderMode;
+  readonly valueFormatter?: (value: unknown, row: TRow) => string;
 }
 
 /** One step of a sort cycle: a direction, or `null` for unsorted. */
@@ -246,8 +267,9 @@ export interface GridApi<TRow extends object> {
   provideCapability(provider: CapabilityProvider): Unsubscribe;
   undo(this: void): void;
   getVisibleRows(): readonly TRow[];
-  exportData(options: GridExportOptions): CsvExport;
+  exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
   getExportRowCount(scope?: GridExportScope): number;
+  exportData(options: XlsxExportOptions): XlsxExport;
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
@@ -874,6 +896,7 @@ export function createGrid<TRow extends object>(
     freeze,
     defaultNulls,
   );
+  let warnedAboutUnsafeExport = false;
   const getRowModel = () => {
     const { rows, query } = active();
     return pipeline.read(rows, query.sort, query.pipeline);
@@ -994,17 +1017,24 @@ export function createGrid<TRow extends object>(
         id,
         selected: selected.has(id),
         cells: freeze(
-          snapshot.columns.map((column) =>
-            renderValue(getCellValue(row, column.id)),
-          ),
+          snapshot.columns.map((column) => {
+            const value = getCellValue(row, column.id);
+            return renderValue(
+              column.valueFormatter ? column.valueFormatter(value, row) : value,
+            );
+          }),
         ),
       });
     });
     return freeze({
       version: snapshot.version,
       columns: freeze(
-        snapshot.columns.map(({ id, width }) =>
-          freeze({ id, ...(width === undefined ? {} : { width }) }),
+        snapshot.columns.map(({ id, width, renderMode }) =>
+          freeze({
+            id,
+            ...(width === undefined ? {} : { width }),
+            ...(renderMode && { renderMode }),
+          }),
         ),
       ),
       rows: freeze(rows),
@@ -1201,15 +1231,56 @@ export function createGrid<TRow extends object>(
     },
     getVisibleRows: () => getRowModel().visible,
     getExportRowCount: (scope) => getExportRows(scope).length,
-    exportData(options) {
-      const rows = getExportRows(options.scope);
-      const file = createCsvExport(api, rows, options);
-      if (options.scope === 'selected' && rows.length === 0) {
+    exportData: ((
+      options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
+    ) => {
+      active();
+      if (
+        options.format !== 'json' &&
+        (options.sanitizeFormulas === false ||
+          options.formulaGuard === 'off') &&
+        !warnedAboutUnsafeExport
+      ) {
+        warnedAboutUnsafeExport = true;
+        console.warn('WarGrid spreadsheet formula sanitization is disabled.');
+      }
+      if (options.format === 'xlsx') {
+        const file = createXlsxExport(
+          api,
+          options,
+          (columnId, error) => events.emit('exportError', { columnId, error }),
+          (code, columnId) =>
+            events.emit('export:xlsx-warning', {
+              code,
+              ...(columnId !== undefined && { columnId }),
+            }),
+        );
+        downloadXlsx(file);
+        return file;
+      }
+      const rows = getExportRows(
+        options.format === 'csv' ? options.scope : undefined,
+      );
+      const onError = (columnId: string, error: unknown) =>
+        events.emit('exportError', { columnId, error });
+      const file =
+        options.format === 'json'
+          ? createJsonExport(api, options, onError, (columnId) =>
+              events.emit('export:non-finite', { columnId }),
+            )
+          : createCsvExport(api, rows, options, onError, (columnIds) =>
+              events.emit('export:duplicate-columns', { columnIds }),
+            );
+      if (
+        options.format === 'csv' &&
+        options.scope === 'selected' &&
+        rows.length === 0
+      ) {
         events.emit('export:warning', { code: 'empty-selection' });
       }
-      if (options.download !== false) downloadCsv(file);
+      if (options.download !== false) downloadCsv(file, options.format);
       return file;
-    },
+    }) as GridApi<TRow>['exportData'],
     getRowCount: () => getRowModel().filter.length,
     getRowModel,
     getGroupBy,

@@ -135,3 +135,75 @@ it('applies regional delimiters, quotes, line endings and UTF-8 BOM', () => {
     'must differ',
   );
 });
+
+it('exports raw and formatted values, honoring overrides and reporting failures', () => {
+  const grid = createGrid({
+    rows: [
+      {
+        amount: 1234.5,
+        date: new Date('2026-01-01T00:00:00Z'),
+        status: 'P',
+        bad: 1,
+      },
+    ],
+    columns: [
+      {
+        id: 'amount',
+        field: 'amount',
+        exportFormatter: (value) => `<strong>$${String(value)}</strong>`,
+      },
+      { id: 'date', field: 'date' },
+      {
+        id: 'status',
+        field: 'status',
+        exportValueGetter: ({ value, format }) => ({ value, format }),
+      },
+      {
+        id: 'bad',
+        field: 'bad',
+        exportValueGetter: () => {
+          throw new Error('bad value');
+        },
+      },
+    ],
+  });
+  const failures: string[] = [];
+  grid.on('exportError', ({ columnId }) => failures.push(columnId));
+  const raw = grid.exportData({ format: 'csv', valueMode: 'raw' }).text;
+  expect(raw).toBe(
+    'amount,date,status,bad\r\n1234.5,2026-01-01T00:00:00.000Z,"{""value"":""P"",""format"":""csv""}",',
+  );
+  expect(grid.exportData({ format: 'csv', valueMode: 'formatted' }).text).toBe(
+    raw.replace('1234.5', '$1234.5'),
+  );
+  expect(failures).toEqual(['bad', 'bad']);
+});
+
+it('resolves explicit export order, hidden columns and utility exclusions', () => {
+  const grid = createGrid({
+    rows: [{ id: 1, name: 'Ada', city: 'Bogotá' }],
+    columns: [
+      { id: 'id', field: 'id' },
+      { id: 'name', field: 'name', exportOrder: -1 },
+      { id: 'city', field: 'city', hidden: true },
+      { id: 'action', utility: 'actions' },
+    ],
+  });
+  const exportCsv = (
+    options: Partial<import('./csv-export.js').GridExportOptions>,
+  ) => grid.exportData({ format: 'csv', ...options }).text;
+  const warnings: (readonly string[])[] = [];
+  grid.on('export:duplicate-columns', ({ columnIds }) =>
+    warnings.push(columnIds),
+  );
+  expect(exportCsv({})).toBe('name,id\r\nAda,1');
+  expect(exportCsv({ includeHiddenColumns: true })).toBe(
+    'name,id,city\r\nAda,1,Bogotá',
+  );
+  expect(exportCsv({ columns: ['city', 'city', 'id', 'action'] })).toBe(
+    'city,id\r\nBogotá,1',
+  );
+  expect(warnings).toEqual([['city']]);
+  expect(() => exportCsv({ columns: [] })).toThrow('at least one column');
+  expect(() => exportCsv({ columns: ['x', 'y'] })).toThrow('x, y');
+});
