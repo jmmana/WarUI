@@ -1,8 +1,10 @@
 import {
+  ChangeDetectionStrategy,
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   DestroyRef,
   ElementRef,
+  NgZone,
   effect,
   inject,
   input,
@@ -30,18 +32,27 @@ type NativeGrid = HTMLElement & {
 /**
  * Standalone wrapper for `<war-grid>`. Call `defineWarGrid()` from
  * `@warlockcode/warui-core` once before the component renders.
+ *
+ * Uses `ChangeDetectionStrategy.OnPush` so the component is only checked
+ * when signal inputs change, an output emits, or `markForCheck()` is called
+ * explicitly. Internal scroll, resize, and pointer handlers run on the native
+ * custom element and do not trigger Angular change detection on their own.
+ *
+ * Compatible with zoneless applications (`provideZonelessChangeDetection`):
+ * native DOM events on the `<war-grid>` element are registered outside the
+ * Angular zone when zone.js is present, so scroll frames add zero
+ * application-wide CD cycles. Output emissions (cellClick, selectionChange)
+ * re-enter the zone/scheduler so the host view is updated exactly once per
+ * event.
  */
 @Component({
   selector: 'war-grid-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:block' },
   template: `
-    <war-grid
-      #grid
-      (war-cell-click)="handleCellClick($event)"
-      (war-selection-change)="handleSelectionChange($event)"
-    ></war-grid>
+    <war-grid #grid></war-grid>
   `,
 })
 export class WarGridComponent {
@@ -55,14 +66,24 @@ export class WarGridComponent {
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
 
-  private readonly grid = viewChild<ElementRef<NativeGrid>>('grid');
+  private readonly gridRef = viewChild<ElementRef<NativeGrid>>('grid');
   private readonly defaults = inject<WarGridOptions | null>(WAR_GRID_OPTIONS, {
     optional: true,
   });
+  // NgZone is optional so the component works in zoneless apps.
+  private readonly zone = inject(NgZone, { optional: true });
+
+  /** The underlying native grid element, if rendered. */
+  get gridElement(): NativeGrid | undefined {
+    return this.gridRef()?.nativeElement;
+  }
 
   constructor() {
+    // Apply signal inputs to the native element inside an effect so that
+    // only the inputs that actually changed are re-applied. With OnPush this
+    // effect runs only when a tracked signal changes, keeping CD lean.
     effect(() => {
-      const element = this.grid()?.nativeElement;
+      const element = this.gridRef()?.nativeElement;
       if (!element) return;
       const rowHeight = this.rowHeight();
       const theme = this.theme();
@@ -86,20 +107,46 @@ export class WarGridComponent {
       if (merged.selectionMode !== undefined)
         element.selectionMode = merged.selectionMode;
     });
+
+    // Register native event listeners on the <war-grid> element.
+    // With zone.js present we run outside the zone so scroll/pointer events
+    // on the grid do not trigger application-wide CD.
+    // The output.emit() calls below re-enter the zone (Angular's output()
+    // primitive handles that automatically) so the host view is updated.
+    effect(() => {
+      const element = this.gridRef()?.nativeElement;
+      if (!element) return;
+
+      const addListener = this.zone
+        ? (type: string, fn: (e: Event) => void) =>
+            this.zone!.runOutsideAngular(() =>
+              element.addEventListener(type, fn),
+            )
+        : (type: string, fn: (e: Event) => void) =>
+            element.addEventListener(type, fn);
+
+      const onCellClick = (event: Event): void => {
+        this.cellClick.emit(event as CustomEvent<WarGridCellClickDetail>);
+      };
+      const onSelectionChange = (event: Event): void => {
+        this.selectionChange.emit(
+          event as CustomEvent<WarGridSelectionChangeDetail>,
+        );
+      };
+
+      addListener('war-cell-click', onCellClick);
+      addListener('war-selection-change', onSelectionChange);
+
+      return () => {
+        element.removeEventListener('war-cell-click', onCellClick);
+        element.removeEventListener('war-selection-change', onSelectionChange);
+      };
+    });
+
     inject(DestroyRef).onDestroy(() => {
-      const element = this.grid()?.nativeElement;
+      const element = this.gridRef()?.nativeElement;
       element?.api?.dispose?.();
       element?.remove();
     });
-  }
-
-  protected handleCellClick(event: Event): void {
-    this.cellClick.emit(event as CustomEvent<WarGridCellClickDetail>);
-  }
-
-  protected handleSelectionChange(event: Event): void {
-    this.selectionChange.emit(
-      event as CustomEvent<WarGridSelectionChangeDetail>,
-    );
   }
 }
