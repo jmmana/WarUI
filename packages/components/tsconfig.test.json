@@ -1,9 +1,16 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src/**/*.ts"],
+  "include": [
+    "src/**/*.ts"
+  ],
   "compilerOptions": {
     "paths": {
-      "@warlockcode/warui-core": ["../core/src/index.ts"]
+      "@warlockcode/warui-core": [
+        "../core/src/index.ts"
+      ],
+      "@warlockcode/warui-themes": [
+        "../themes/src/index.ts"
+      ]
     }
   }
 }

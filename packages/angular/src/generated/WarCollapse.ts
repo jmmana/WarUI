@@ -20,6 +20,22 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   keepMounted?: boolean;
   loading?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  palette?: 'none' | 'sequential' | 'diverging' | 'categorical' | 'custom';
+  colorScale?: number;
+  fontScale?: number;
   label?: string;
   header?: string;
   subtitle?: string;
@@ -49,7 +65,6 @@ type NativeElement = HTMLElement & {
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'none' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
-  size?: 'sm' | 'md' | 'lg';
   touchTargets?: boolean;
   keyHelp?: boolean;
   tooltip?: string;
@@ -85,6 +100,15 @@ type NativeElement = HTMLElement & {
   dateFormat?: Record<string, string | number | boolean>;
   collator?: Record<string, string | number | boolean>;
   messages?: Record<string, Record<string, unknown>>;
+  maxHeight?: number | undefined;
+  persistKey?: string | undefined;
+  hashSync?: 'push' | 'replace' | undefined;
+  orientation?: 'vertical' | 'horizontal';
+  collapsedSize?: number | undefined;
+  lines?: number | undefined;
+  autoToggle?: boolean;
+  printExpand?: boolean;
+  validation?: number | undefined;
 };
 
 @Component({
@@ -102,6 +126,8 @@ type NativeElement = HTMLElement & {
       (war-change-summary)="handleonChangeSummary($event)"
       (war-navigate)="handleonNavigate($event)"
       (war-locale-change)="handleonLocaleChange($event)"
+      (war-collapse-change)="handleonCollapseChange($event)"
+      (war-collapse-interaction)="handleonCollapseInteraction($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='header']"></ng-content>
@@ -110,6 +136,8 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='close-icon']"></ng-content>
       <ng-content select="[slot='loading-icon']"></ng-content>
       <ng-content select="[slot='loading']"></ng-content>
+      <ng-content select="[slot='label']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-collapse>
   `,
 })
@@ -124,6 +152,29 @@ export class WarCollapse {
   readonly lazy = input<boolean>();
   readonly keepMounted = input<boolean>();
   readonly loading = input<boolean>();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly tone = input<
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined
+  >();
+  readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
+  readonly size = input<'xs' | 'sm' | 'md' | 'lg' | 'xl'>();
+  readonly shape = input<'circle' | 'rounded' | 'square' | 'pill'>();
+  readonly palette = input<
+    'none' | 'sequential' | 'diverging' | 'categorical' | 'custom'
+  >();
+  readonly colorScale = input<number>();
+  readonly fontScale = input<number>();
   readonly label = input<string>();
   readonly header = input<string>();
   readonly subtitle = input<string>();
@@ -153,7 +204,6 @@ export class WarCollapse {
   readonly announceLevel = input<'off' | 'brief' | 'verbose'>();
   readonly textAlternative = input<'none' | 'visible' | 'assistive'>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
-  readonly size = input<'sm' | 'md' | 'lg'>();
   readonly touchTargets = input<boolean>();
   readonly keyHelp = input<boolean>();
   readonly tooltip = input<string>();
@@ -190,6 +240,15 @@ export class WarCollapse {
   readonly dateFormat = input<Record<string, string | number | boolean>>();
   readonly collator = input<Record<string, string | number | boolean>>();
   readonly messages = input<Record<string, Record<string, unknown>>>();
+  readonly maxHeight = input<number | undefined>();
+  readonly persistKey = input<string | undefined>();
+  readonly hashSync = input<'push' | 'replace' | undefined>();
+  readonly orientation = input<'vertical' | 'horizontal'>();
+  readonly collapsedSize = input<number | undefined>();
+  readonly lines = input<number | undefined>();
+  readonly autoToggle = input<boolean>();
+  readonly printExpand = input<boolean>();
+  readonly validation = input<number | undefined>();
   readonly beforeToggle =
     output<
       CustomEvent<{
@@ -253,6 +312,8 @@ export class WarCollapse {
         direction: 'ltr' | 'rtl';
       }>
     >();
+  readonly collapseChange = output<CustomEvent<unknown>>();
+  readonly collapseInteraction = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -280,6 +341,24 @@ export class WarCollapse {
       if (keepMounted !== undefined) control.keepMounted = keepMounted;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const tone = this.tone();
+      if (tone !== undefined) control.tone = tone;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const header = this.header();
@@ -339,8 +418,6 @@ export class WarCollapse {
         control.textAlternative = textAlternative;
       const motion = this.motion();
       if (motion !== undefined) control.motion = motion;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
       const touchTargets = this.touchTargets();
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
       const keyHelp = this.keyHelp();
@@ -403,6 +480,24 @@ export class WarCollapse {
       if (collator !== undefined) control.collator = collator;
       const messages = this.messages();
       if (messages !== undefined) control.messages = messages;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const hashSync = this.hashSync();
+      if (hashSync !== undefined) control.hashSync = hashSync;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const collapsedSize = this.collapsedSize();
+      if (collapsedSize !== undefined) control.collapsedSize = collapsedSize;
+      const lines = this.lines();
+      if (lines !== undefined) control.lines = lines;
+      const autoToggle = this.autoToggle();
+      if (autoToggle !== undefined) control.autoToggle = autoToggle;
+      const printExpand = this.printExpand();
+      if (printExpand !== undefined) control.printExpand = printExpand;
+      const validation = this.validation();
+      if (validation !== undefined) control.validation = validation;
     });
   }
 
@@ -492,5 +587,17 @@ export class WarCollapse {
     }>;
 
     this.localeChange.emit(customEvent);
+  }
+
+  protected handleonCollapseChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.collapseChange.emit(customEvent);
+  }
+
+  protected handleonCollapseInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.collapseInteraction.emit(customEvent);
   }
 }
