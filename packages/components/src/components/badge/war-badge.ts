@@ -7,7 +7,6 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -20,7 +19,30 @@ import {
   type WarTone,
 } from '../../base/variants.js';
 
+import {
+  BADGE_DENSITIES,
+  BADGE_STATES,
+  BADGE_THEMES,
+  inheritedDensity,
+  resolveBadgeTheme,
+  type WarBadgeDensity,
+  type WarBadgeState,
+  type WarBadgeTheme,
+} from './badge-theme.js';
+
+export {
+  BADGE_DENSITIES,
+  BADGE_PARTS,
+  BADGE_STATES,
+  BADGE_THEMES,
+  type WarBadgeDensity,
+  type WarBadgePart,
+  type WarBadgeState,
+  type WarBadgeTheme,
+} from './badge-theme.js';
+
 const BADGE_SIZES = ['sm', 'md', 'lg'] as const;
+const NUMERIC_TEXT = /^\+?\d[\d.,\s]*[+%kKmM]?$/;
 const BADGE_SHAPES = ['circle', 'rounded', 'pill'] as const;
 const BADGE_RIBBONS = [
   'top-start',
@@ -432,12 +454,16 @@ function forcedRules(prefix: string): string {
  * @attr {boolean} clip - Lets an ancestor with `overflow` other than `visible` clip the overhang. Off by default: then the badge moves inside the host when an ancestor would clip it (`data-contained`).
  * @attr {WarBadgePlacement} fixed - Pins the badge to a viewport corner with safe-area insets (`position: fixed`). Invalid values are ignored.
  * @attr {string} label - Accessible name read instead of the visible content; keeps visually minimal badges available to assistive technology.
+ * @attr {WarBadgeTheme} theme - `light | dark | auto | high-contrast`. Sets `data-war-theme` on the host so the colour tokens switch in pure CSS (no flicker). `auto` (default) follows the nearest `data-war-theme` region, then the system. Invalid values mean `auto`.
+ * @attr {WarBadgeDensity} density - `compact | comfortable | spacious`; changes padding and gap, never the minimum size. Without it the badge inherits the nearest `data-war-density` region.
+ * @attr {boolean} selected - Selected state; reflected as `:state(selected)` and spoken.
+ * @attr {boolean} loading - Loading state; sets `aria-busy`.
  * @attr {boolean} live - Announce changes politely (`role="status"`). Off by default. With `value`, updates are coalesced: only the settled value is announced, after a short pause.
  * @attr {string} href - Makes the badge a link. `javascript:`, `data:` and `vbscript:` URLs are rejected.
  * @attr {string} target - Link target context.
  * @attr {string} rel - Link relationship; `noopener` is added for `_blank`.
  * @attr {boolean} clickable - Makes the badge a button (without `href`).
- * @attr {boolean} disabled - Clickable and dismissible controls ignore activation.
+ * @attr {boolean} disabled - Disabled state: uses the disabled colours, is spoken, and clickable and dismissible controls ignore activation.
  * @attr {boolean} dismissible - Adds a close button. Activating it (or pressing Delete/Backspace inside the badge) fires a cancelable `war-dismiss`, then hides the badge (`dismissed`).
  * @attr {boolean} dismissed - Hidden after a dismissal; `restore()` or removing the attribute brings the badge back.
  * @attr {string} dismiss-label - Accessible name of the close button (default `Dismiss`).
@@ -465,13 +491,34 @@ function forcedRules(prefix: string): string {
  * @fires war-key-action - A mapped key was handled (`detail.key`, `detail.action`).
  * @slot - Visible text.
  * @slot icon - Leading icon.
+ * @slot tooltip - Custom tooltip content shown on hover and focus (Escape dismisses it); replaces the `title` tooltip.
+ * @slot empty - Content shown instead of the dot when the badge has no text or icon.
  * @csspart base - Badge container.
  * @csspart control - Link or button of a clickable badge.
  * @csspart dismiss - Close button.
- * @csspart tooltip - Tooltip bubble.
+ * @csspart tooltip - Tooltip bubble (the `tooltip` attribute or the `tooltip` slot).
  * @csspart status - Status glyph.
  * @csspart icon - Icon wrapper.
  * @csspart label - Text wrapper.
+ * @csspart count - Wraps numeric text only (for example `3`, `99+`).
+ * @csspart dot - Mark drawn when the badge has no text, icon or empty slot.
+ * @csspart tooltip-content - Text of the `tooltip` attribute bubble.
+ * @csspart empty - Wrapper of the `empty` slot.
+ * @state hovered - The pointer is over the badge.
+ * @state focused - Focus is inside the badge.
+ * @state selected - `selected` is set.
+ * @state disabled - `disabled` is set.
+ * @state loading - `loading` is set.
+ * @state empty - The badge has no text, icon or status.
+ * @cssprop --war-badge-border-width - Border width (default `--war-border-width`).
+ * @cssprop --war-badge-radius - Corner radius (default `--war-radius-md`; pill and circle use `--war-radius-full`).
+ * @cssprop --war-badge-padding-inline - Inline padding (default `--war-space-sm`, changed by density).
+ * @cssprop --war-badge-gap - Space between icon, status and text (default `--war-space-xs`).
+ * @cssprop --war-badge-font-family - Font family (default `--war-font-family`).
+ * @cssprop --war-badge-font-size - Font size (default follows `size`).
+ * @cssprop --war-badge-font-weight - Font weight (default `--war-font-weight-semibold`).
+ * @cssprop --war-badge-numeric - `font-variant-numeric` of the text (default `tabular-nums`).
+ * @cssprop --war-badge-shadow - Elevation shadow; overrides `elevation`.
  * @cssprop --war-badge-background - Custom background.
  * @cssprop --war-badge-foreground - Custom text colour.
  * @cssprop --war-badge-border - Custom border colour.
@@ -518,6 +565,10 @@ export class WarBadge extends WarElement {
     fixed: { reflect: true },
     label: { reflect: true },
     live: { type: Boolean, reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    selected: { type: Boolean, reflect: true },
+    loading: { type: Boolean, reflect: true },
     href: { reflect: true },
     target: { reflect: true },
     rel: { reflect: true },
@@ -548,6 +599,8 @@ export class WarBadge extends WarElement {
     tooltipOpen: { state: true },
     slottedText: { state: true },
     slottedIcon: { state: true },
+    slottedTooltip: { state: true },
+    slottedEmpty: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -600,27 +653,34 @@ export class WarBadge extends WarElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: var(--war-space-xs);
+        gap: var(--war-badge-gap, var(--war-badge-density-gap, var(--war-space-xs)));
         min-block-size: var(--war-badge-box);
         max-inline-size: 100%;
-        padding-inline: var(--war-space-sm);
+        padding-inline: var(
+          --war-badge-padding-inline,
+          var(--war-badge-density-padding, var(--war-space-sm))
+        );
         padding-block: 0;
-        border: var(--war-border-width) solid
+        border: var(--war-badge-border-width, var(--war-border-width)) solid
           var(--war-badge-border, var(--war-badge-stroke));
-        border-radius: var(--war-radius-md);
+        border-radius: var(--war-badge-radius, var(--war-radius-md));
         background: var(
           --war-badge-background,
           var(--war-badge-custom-fill, var(--war-badge-fill))
         );
         color: var(--war-badge-foreground, var(--war-badge-text));
-        font-size: var(--war-badge-font);
-        font-weight: var(--war-font-weight-semibold);
-        font-variant-numeric: tabular-nums;
+        font-family: var(--war-badge-font-family, var(--war-font-family));
+        font-size: var(--war-badge-font-size, var(--war-badge-font));
+        font-weight: var(--war-badge-font-weight, var(--war-font-weight-semibold));
+        font-variant-numeric: var(--war-badge-numeric, tabular-nums);
         line-height: 1;
         white-space: nowrap;
         box-shadow:
           var(--war-badge-ring-shadow, 0 0 0 0 transparent),
-          var(--war-badge-elevation-shadow, 0 0 0 0 transparent),
+          var(
+            --war-badge-shadow,
+            var(--war-badge-elevation-shadow, 0 0 0 0 transparent)
+          ),
           var(--war-badge-state-shadow, 0 0 0 0 transparent);
       }
       [part='base'][data-shape='circle'],
@@ -629,10 +689,91 @@ export class WarBadge extends WarElement {
       }
       [part='base'][data-shape='circle'] {
         padding-inline: 0;
-        border-radius: var(--war-radius-full);
+        border-radius: var(--war-badge-radius, var(--war-radius-full));
       }
       [part='base'][data-shape='pill'] {
+        border-radius: var(--war-badge-radius, var(--war-radius-full));
+      }
+      :host([data-density='compact']) {
+        --war-badge-density-padding: var(--war-space-xs);
+        --war-badge-density-gap: var(--war-space-2xs);
+      }
+      :host([data-density='comfortable']) {
+        --war-badge-density-padding: var(--war-space-sm);
+        --war-badge-density-gap: var(--war-space-xs);
+      }
+      :host([data-density='spacious']) {
+        --war-badge-density-padding: var(--war-space-md);
+        --war-badge-density-gap: var(--war-space-sm);
+      }
+      [part='count'] {
+        display: inline;
+      }
+      [part='dot'] {
+        display: inline-block;
+        flex: none;
+        inline-size: var(--war-indicator-size-xs);
+        block-size: var(--war-indicator-size-xs);
         border-radius: var(--war-radius-full);
+        background: currentcolor;
+      }
+      [part='dot'][hidden],
+      [part='empty'][hidden],
+      [part='tooltip'][hidden] {
+        display: none;
+      }
+      [part='tooltip'] {
+        position: absolute;
+        inset-block-start: calc(100% + var(--war-space-xs));
+        inset-inline-start: 0;
+        z-index: var(--war-z-dropdown);
+        inline-size: max-content;
+        max-inline-size: 16rem;
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-sm);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        box-shadow: var(--war-elevation-md);
+        font-size: var(--war-font-size-sm);
+        font-weight: var(--war-font-weight-normal);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        visibility: hidden;
+      }
+      :host(:hover:not([data-tooltip-dismissed])) [part='tooltip'],
+      :host(:focus-within:not([data-tooltip-dismissed])) [part='tooltip'] {
+        visibility: visible;
+      }
+      [part='base'][data-selected] {
+        --war-badge-ring-shadow: 0 0 0 var(--war-focus-width)
+          var(--war-color-focus-ring);
+      }
+      [part='base'][data-disabled][data-variant][data-appearance] {
+        --war-badge-fill: var(--war-color-disabled);
+        --war-badge-text: var(--war-color-on-disabled);
+        --war-badge-stroke: var(--war-color-border-subtle);
+      }
+      [part='base'][data-loading] {
+        cursor: progress;
+      }
+      :host([data-war-theme='high-contrast']) {
+        --war-badge-border-width: calc(var(--war-border-width) * 2);
+        --war-focus-ring-width: calc(var(--war-focus-width) * 2);
+      }
+      :host([data-war-theme='high-contrast']) [part='base'] {
+        border-color: var(--war-badge-border, var(--war-color-border));
+      }
+      :host([data-war-theme='high-contrast'])
+        [part='base'][data-variant='danger']:not([data-custom]),
+      :host([data-war-theme='high-contrast'])
+        [part='base'][data-variant='warning']:not([data-custom]) {
+        background-image: repeating-linear-gradient(
+          135deg,
+          transparent 0 0.25rem,
+          color-mix(in srgb, var(--war-badge-text) 35%, transparent) 0.25rem
+            0.375rem
+        );
       }
       [part='base'][data-custom-size] {
         --war-badge-box: var(--war-badge-custom-size);
@@ -1025,6 +1166,10 @@ export class WarBadge extends WarElement {
   declare fixed: WarBadgePlacement | undefined;
   declare label: string;
   declare live: boolean;
+  declare theme: WarBadgeTheme | undefined;
+  declare density: WarBadgeDensity | undefined;
+  declare selected: boolean;
+  declare loading: boolean;
   declare href: string | undefined;
   declare target: string | undefined;
   declare rel: string | undefined;
@@ -1072,8 +1217,16 @@ export class WarBadge extends WarElement {
   private baseline: ChangeSnapshot | undefined;
   private unbindFlip: (() => void) | undefined;
   private readonly hostVars = new Set<string>();
+  private readonly baseVars = new Set<string>();
+  private internals: ElementInternals | undefined;
+  private themeApplied = false;
+  /** Pointer and focus state for `states`; the tooltip flags below follow their own delay. */
+  private stateHovered = false;
+  private stateFocused = false;
   declare private slottedText: string;
   declare private slottedIcon: boolean;
+  declare private slottedTooltip: boolean;
+  declare private slottedEmpty: boolean;
 
   constructor() {
     super();
@@ -1121,6 +1274,15 @@ export class WarBadge extends WarElement {
     this.tooltipOpen = false;
     this.slottedText = '';
     this.slottedIcon = false;
+    this.slottedTooltip = false;
+    this.slottedEmpty = false;
+    this.selected = false;
+    this.loading = false;
+    try {
+      this.internals = this.attachInternals();
+    } catch {
+      this.internals = undefined;
+    }
   }
 
   /** Emits an event; a throwing host listener is reported but never breaks the badge. */
@@ -1176,6 +1338,10 @@ export class WarBadge extends WarElement {
         this[name] = valid;
       }
     }
+    if (changed.has('theme') && this.theme != null)
+      this.theme = enumOr(this.theme, BADGE_THEMES, 'auto');
+    if (changed.has('density') && this.density != null)
+      this.density = enumOr(this.density, BADGE_DENSITIES, undefined);
     if (changed.has('overlap'))
       this.overlap = enumOr(this.overlap, BADGE_OVERLAPS, 'rectangular');
     if (changed.has('host'))
@@ -1301,6 +1467,120 @@ export class WarBadge extends WarElement {
     if (this.hasUpdated) {
       this.syncAnchoring();
       this.syncIntegration();
+    }
+    this.bindStateEvents();
+  }
+
+  private bindStateEvents(): void {
+    const on = (type: string, handler: (event: Event) => void): void => {
+      this.addEventListener(type, handler);
+      this.disposables.add(() => this.removeEventListener(type, handler));
+    };
+    const leave = (): void => this.removeAttribute('data-tooltip-dismissed');
+    on('pointerenter', () => this.setInteraction({ hovered: true }));
+    on('pointerleave', () => {
+      leave();
+      this.setInteraction({ hovered: false });
+    });
+    on('focusin', () => this.setInteraction({ focused: true }));
+    on('focusout', () => {
+      leave();
+      this.setInteraction({ focused: false });
+    });
+    on('keydown', (event) => {
+      if ((event as KeyboardEvent).key === 'Escape' && this.slottedTooltip)
+        this.setAttribute('data-tooltip-dismissed', '');
+    });
+  }
+
+  private setInteraction(change: { hovered?: boolean; focused?: boolean }): void {
+    this.stateHovered = change.hovered ?? this.stateHovered;
+    this.stateFocused = change.focused ?? this.stateFocused;
+    this.syncStates();
+  }
+
+  /** True when there is nothing to show: no text, icon or status. */
+  private get isEmpty(): boolean {
+    return !this.visibleText && this.icon === '' && !this.slottedIcon;
+  }
+
+  /** The states that currently apply, in the documented order. */
+  get states(): readonly WarBadgeState[] {
+    const active: Record<WarBadgeState, boolean> = {
+      hovered: this.stateHovered,
+      focused: this.stateFocused,
+      selected: this.selected,
+      disabled: this.disabled,
+      loading: this.loading,
+      empty: this.isEmpty,
+    };
+    return BADGE_STATES.filter((name) => active[name]);
+  }
+
+  /** Reflects the states as `data-state` (always) and `:state()` (when supported). */
+  private syncStates(): void {
+    const active = this.states;
+    if (active.length) this.setAttribute('data-state', active.join(' '));
+    else this.removeAttribute('data-state');
+    const set = this.internals?.states;
+    if (!set) return;
+    for (const name of BADGE_STATES) {
+      try {
+        if (active.includes(name)) set.add(name);
+        else set.delete(name);
+      } catch {
+        // Older engines only accept dashed identifiers; `data-state` still applies.
+      }
+    }
+  }
+
+  /** The theme the badge currently renders in. */
+  get resolvedTheme(): 'light' | 'dark' | 'high-contrast' {
+    const view = this.ownerDocument.defaultView;
+    return resolveBadgeTheme(
+      this,
+      this.theme ?? 'auto',
+      view?.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false,
+    );
+  }
+
+  /** Mirrors `theme` and `density` onto the host so tokens switch in pure CSS. */
+  private syncTheme(): void {
+    if (this.theme && this.theme !== 'auto') {
+      this.setAttribute('data-war-theme', this.theme);
+      this.themeApplied = true;
+    } else if (this.themeApplied) {
+      this.removeAttribute('data-war-theme');
+      this.themeApplied = false;
+    }
+    const density = this.density ?? inheritedDensity(this);
+    if (density) this.setAttribute('data-density', density);
+    else this.removeAttribute('data-density');
+  }
+
+  /** Custom properties of the base part, set through the CSSOM so no inline style attribute is serialised. */
+  private syncBaseVars(): void {
+    const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
+    if (!base) return;
+    const custom = this.customFill;
+    const customSize = parseCustomSize(this.size);
+    const ringValue = String(this.ringColor ?? '').trim();
+    const values: Record<string, string | undefined> = {
+      '--war-badge-custom-size':
+        !enumOr(this.size, BADGE_SIZES, undefined) && customSize !== undefined
+          ? `${customSize}px`
+          : undefined,
+      '--war-badge-custom-value': custom?.value,
+      '--war-badge-custom-foreground': this.customForeground,
+      '--war-badge-ring-custom': isValidColor(ringValue) ? ringValue : undefined,
+      '--war-badge-pulse-count': this.pulse ? String(this.pulseCount) : undefined,
+    };
+    for (const [name, value] of Object.entries(values)) {
+      if (value !== undefined) {
+        if (base.style.getPropertyValue(name) !== value)
+          base.style.setProperty(name, value);
+        this.baseVars.add(name);
+      } else if (this.baseVars.delete(name)) base.style.removeProperty(name);
     }
   }
 
@@ -1647,6 +1927,9 @@ export class WarBadge extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.syncTheme();
+    this.syncBaseVars();
+    this.syncStates();
     this.syncAnchoring();
     this.checkContrast();
     if (changed.has('clearOn') || !this.hasBoundIntegration) this.bindClear();
@@ -1974,6 +2257,10 @@ export class WarBadge extends WarElement {
     const nodes = slot.assignedNodes({ flatten: true });
     if (slot.name === 'icon') {
       this.slottedIcon = nodes.length > 0;
+    } else if (slot.name === 'tooltip') {
+      this.slottedTooltip = nodes.length > 0;
+    } else if (slot.name === 'empty') {
+      this.slottedEmpty = nodes.length > 0;
     } else {
       this.slottedText = nodes
         .map((node) => node.textContent ?? '')
@@ -1989,8 +2276,6 @@ export class WarBadge extends WarElement {
     const custom = this.customFill;
     const customSize = parseCustomSize(this.size);
     const keyword = enumOr(this.size, BADGE_SIZES, undefined);
-    const ringValue = String(this.ringColor ?? '').trim();
-    const ringColor = isValidColor(ringValue) ? ringValue : undefined;
     const visible = this.visibleText;
     const label = this.label.trim();
     const replaced =
@@ -2000,20 +2285,19 @@ export class WarBadge extends WarElement {
       !replaced &&
       visible.toLowerCase() !== status;
     const showIcon = this.icon !== '' || this.slottedIcon;
-    const styles = {
-      '--war-badge-custom-size':
-        !keyword && customSize !== undefined ? `${customSize}px` : undefined,
-      '--war-badge-custom-value': custom?.value,
-      '--war-badge-custom-foreground': this.customForeground,
-      '--war-badge-ring-custom': ringColor,
-      '--war-badge-pulse-count': this.pulse ? String(this.pulseCount) : undefined,
-    };
+    const empty = this.isEmpty;
     const counter = this.counterText;
+    const text = this.slottedText || counter || this.text.trim() || status || '';
+    const numeric = NUMERIC_TEXT.test(text);
+    const stateText = [this.selected ? 'selected' : '', this.disabled ? 'disabled' : '']
+      .filter(Boolean)
+      .join(', ');
     const control = this.isControl;
     const focusable = this.focusable;
     const selfFocusable = this.selfFocusable;
     const valueLive = this.live && counter !== undefined;
-    const describedby = focusable ? 'tooltip' : undefined;
+    const slotTip = this.slottedTooltip && !focusable;
+    const describedby = focusable || slotTip ? 'tooltip' : undefined;
     const details = this.details().join('; ');
     const mode = this.textAlternative;
     const alternative =
@@ -2021,13 +2305,14 @@ export class WarBadge extends WarElement {
     const baseDescribedBy =
       [
         alternative ? 'description' : '',
-        selfFocusable ? 'tooltip' : '',
+        selfFocusable || slotTip ? 'tooltip' : '',
       ]
         .filter(Boolean)
         .join(' ') || undefined;
     const content = html`${replaced
         ? html`<span class="sr-only">${label}</span>`
         : nothing}
+      ${stateText ? html`<span class="sr-only">(${stateText}) </span>` : nothing}
       ${spokenStatus && !replaced
         ? html`<span class="sr-only">${status}: </span>`
         : nothing}
@@ -2040,10 +2325,16 @@ export class WarBadge extends WarElement {
       <span
         part="label"
         aria-hidden=${ifDefined(replaced || valueLive ? 'true' : undefined)}
-        ><slot @slotchange=${this.handleSlot}>${counter ??
-        (this.text.trim() || status || nothing)}</slot
+        ><span part=${ifDefined(numeric ? 'count' : undefined)}
+          ><slot @slotchange=${this.handleSlot}>${counter ??
+          (this.text.trim() || status || nothing)}</slot
+          ></span
         ></span
-      >`;
+      >
+      <span part="dot" aria-hidden="true" ?hidden=${!empty || this.slottedEmpty}></span>
+      <span part="empty" ?hidden=${!empty || !this.slottedEmpty}
+        ><slot name="empty" @slotchange=${this.handleSlot}></slot
+      ></span>`;
     let body = content;
     if (control && this.isLink) {
       body = html`<a
@@ -2081,7 +2372,13 @@ export class WarBadge extends WarElement {
         selfFocusable && this.accessibleName ? this.accessibleName : undefined,
       )}
       aria-describedby=${ifDefined(baseDescribedBy)}
-      title=${ifDefined(visible && !replaced && !focusable ? visible : undefined)}
+      title=${ifDefined(
+        visible && !replaced && !focusable && !slotTip ? visible : undefined,
+      )}
+      aria-busy=${ifDefined(this.loading ? 'true' : undefined)}
+      ?data-empty=${empty}
+      ?data-selected=${this.selected}
+      ?data-loading=${this.loading}
       ?data-interactive=${control || this.dismissible || focusable}
       ?data-clickable=${control && !this.disabled}
       ?data-disabled=${this.disabled}
@@ -2101,7 +2398,6 @@ export class WarBadge extends WarElement {
       ?data-ring=${this.ring || this.bordered}
       ?data-bordered=${this.bordered}
       ?data-pulse=${this.pulse}
-      style=${styleMap(styles)}
     >
       ${body}
       ${valueLive
@@ -2119,6 +2415,13 @@ export class WarBadge extends WarElement {
             <span aria-hidden="true">✕</span>
           </button>`
         : nothing}
+      <span
+        part=${slotTip ? 'tooltip' : 'tooltip-slot'}
+        id=${ifDefined(slotTip ? 'tooltip' : undefined)}
+        role=${ifDefined(slotTip ? 'tooltip' : undefined)}
+        ?hidden=${!slotTip}
+        ><slot name="tooltip" @slotchange=${this.handleSlot}></slot
+      ></span>
       ${focusable
         ? html`<span
             id="tooltip"
