@@ -28,6 +28,7 @@ test.describe('example page', () => {
 
   test('runs an example with live controls, sources, API and no axe violations', async ({
     page,
+    browserName,
   }) => {
     await page.goto('/components/fixture/fixture-form/');
     await page
@@ -48,6 +49,9 @@ test.describe('example page', () => {
     await expect(
       page.getByRole('table', { name: 'war-fixture manifest' }),
     ).toContainText('war-change');
+    // Axe results do not depend on the engine, and Firefox on Linux crashes in this scan (#1829);
+    // Chromium and WebKit still run it.
+    if (browserName === 'firefox') return;
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 });

@@ -18,6 +18,12 @@ type NativeElement = HTMLElement & {
   width?: string | undefined;
   height?: string | undefined;
   count?: number;
+  lastLineWidth?: string | undefined;
+  lineHeight?: string | undefined;
+  lineGap?: string | undefined;
+  lineWidths?: string[] | undefined;
+  inline?: boolean;
+  aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
 };
@@ -36,6 +42,12 @@ export const WarSkeleton = defineComponent({
     width: { type: null as unknown as PropType<string | undefined> },
     height: { type: null as unknown as PropType<string | undefined> },
     count: Number,
+    lastLineWidth: { type: null as unknown as PropType<string | undefined> },
+    lineHeight: { type: null as unknown as PropType<string | undefined> },
+    lineGap: { type: null as unknown as PropType<string | undefined> },
+    lineWidths: { type: null as unknown as PropType<string[] | undefined> },
+    inline: { type: Boolean, default: undefined },
+    aspectRatio: { type: null as unknown as PropType<string | undefined> },
     animation: String,
     group: { type: null as unknown as PropType<string | undefined> },
   },
@@ -62,6 +74,14 @@ export const WarSkeleton = defineComponent({
         if (props.width !== undefined) node.width = props.width;
         if (props.height !== undefined) node.height = props.height;
         if (props.count !== undefined) node.count = props.count;
+        if (props.lastLineWidth !== undefined)
+          node.lastLineWidth = props.lastLineWidth;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.lineGap !== undefined) node.lineGap = props.lineGap;
+        if (props.lineWidths !== undefined) node.lineWidths = props.lineWidths;
+        if (props.inline !== undefined) node.inline = props.inline;
+        if (props.aspectRatio !== undefined)
+          node.aspectRatio = props.aspectRatio;
         if (props.animation !== undefined) node.animation = props.animation;
         if (props.group !== undefined) node.group = props.group;
       },
@@ -80,7 +100,16 @@ export const WarSkeleton = defineComponent({
             emit('loading-change', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['placeholder']
+            ? h(
+                'span',
+                { slot: 'placeholder', style: 'display: contents' },
+                slots['placeholder']?.(),
+              )
+            : null,
+        ],
       );
   },
 });
