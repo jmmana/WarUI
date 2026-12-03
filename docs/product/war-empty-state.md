@@ -113,3 +113,24 @@ support additional presentation while the default copy stays available.
 Deferred capabilities are the shared brand generator (EMPT-A06-F07),
 the cross-portal ThemeProvider contract (EMPT-A06-F11) and strict-CSP
 token export/nonce policy (EMPT-A06-F12).
+
+## A07 · RTL and internationalization (#2596)
+
+Set `dir` and `lang` on the page or element, or use `locale` to override
+formatting and built-in messages. English and Spanish catalogs are built in;
+supply a partial `messages` object or call `setMessages()` for overrides.
+Catalog strings support `{count}` and other named substitutions. Plural and
+select templates use typed arguments, variants and an `other` fallback.
+The component emits `war-localechange` after a runtime switch.
+
+Use `numberFormat`, `numbering-system`, `currency`, `unit` and `metric`
+for locale-sensitive numerical labels. `unit-system` identifies the host
+display preference. Values stay in the submitted unit. Date formatting
+supports `dateFormat`, `calendar`, `time-zone` and `relative-date`.
+Date-only values keep their local calendar day.
+
+Queries, metrics and suggestions are isolated by default. Use
+`abbreviate` for grapheme-safe middle truncation and `collator` for
+locale-aware suggestion order. `pseudo-locale` expands and mirrors built-in
+copy for layout testing. For vertical and complex scripts use `writing-mode`
+and `line-height`.

@@ -125,7 +125,9 @@ test('EMPT-A01-F06 and F08 expose loading and use the configured semantic tone',
   state.loading = true;
   await state.updateComplete;
   expect(state.hasAttribute('tone')).toBe(false);
-  expect(root.querySelector('[role=status]')?.textContent).toBe('Loading…');
+  expect(root.querySelector('[role=status]')?.textContent?.trim()).toBe(
+    'Loading…',
+  );
   expect(root.querySelector('button')).toBeNull();
 });
 
@@ -1044,4 +1046,188 @@ test('EMPT-A05-F12 exposes a concise on-demand summary even when muted', async (
     'Message changed to All done. Supporting text changed. Available actions changed.',
   );
   expect(state.describeChanges()).toBe(state.changeSummary);
+});
+
+test('EMPT-A07-F01 derives and overrides writing direction', async () => {
+  const { root, state } = await mount({
+    locale: 'ar-EG',
+    dir: 'auto',
+    layout: 'horizontal',
+  });
+  expect(root.querySelector('section')?.dir).toBe('rtl');
+  state.dir = 'ltr';
+  await state.updateComplete;
+  expect(root.querySelector('section')?.dir).toBe('ltr');
+});
+
+test('EMPT-A07-F02 localizes presets, actions and loading copy with safe fallback', async () => {
+  const { root, state } = await mount({ type: 'first-use', locale: 'es' });
+  expect(root.querySelector('h2')?.textContent).toContain('bienvenida');
+  expect(root.querySelector('button')?.textContent).toContain('Crear elemento');
+  state.setMessages({ welcome: 'Título propio' });
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('Título propio');
+  state.loading = true;
+  await state.updateComplete;
+  expect(root.querySelector('[role=status]')?.textContent).toContain(
+    'Cargando',
+  );
+});
+
+test('EMPT-A07-F03 uses locale options for formatted metrics and falls back safely', async () => {
+  const { root, state } = await mount({ locale: 'de-DE', metric: 1234.5 });
+  expect(root.querySelector('[part=metric]')?.textContent).toBe('1.234,5');
+  state.numberFormat = { notation: 'compact' };
+  state.locale = 'en';
+  await state.updateComplete;
+  expect(root.querySelector('[part=metric]')?.textContent).toBe('1.2K');
+  state.numberFormat = { currency: 'invalid', style: 'currency' };
+  await state.updateComplete;
+  expect(root.querySelector('[part=metric]')?.textContent).toBe('1,234.5');
+});
+
+test('EMPT-A07-F04 formats the same timestamp in different zones and supports invalid-zone fallback', async () => {
+  const { root, state } = await mount({
+    type: 'coming-soon',
+    date: '2027-01-15T00:00:00Z',
+    locale: 'en',
+    timeZone: 'America/Bogota',
+  });
+  expect(root.querySelector('time')?.textContent).toContain('January 14');
+  state.timeZone = 'Asia/Tokyo';
+  await state.updateComplete;
+  expect(root.querySelector('time')?.textContent).toContain('January 15');
+  state.timeZone = 'invalid';
+  await state.updateComplete;
+  expect(root.querySelector('time')?.textContent).toContain('2027');
+});
+
+test('EMPT-A07-F05 abbreviates mixed text by grapheme without mutating it', async () => {
+  const query = '👩‍💻1234 فاتورة';
+  const { root, state } = await mount({
+    type: 'no-results',
+    query,
+    abbreviate: 5,
+  });
+  const label = root.querySelector('bdi');
+  expect(label?.textContent).toContain('👩‍💻');
+  expect(label?.textContent).toContain('…');
+  expect(label?.title).toBe(query);
+  expect(state.query).toBe(query);
+  state.bidi = false;
+  await state.updateComplete;
+  expect(root.querySelector('bdi')).toBeNull();
+});
+
+test('EMPT-A07-F06 normalizes mixed digits and formats them in the selected numbering system', async () => {
+  const { root, state } = await mount({
+    type: 'no-results',
+    numberingSystem: 'deva',
+  });
+  state.setAttribute('filter-count', '1٢३');
+  await state.updateComplete;
+  expect(state.filterCount).toBe(123);
+  expect(root.querySelector('button')?.textContent).toContain('१२३');
+  state.setAttribute('filter-count', 'bad');
+  await state.updateComplete;
+  expect(state.filterCount).toBe(0);
+});
+
+test('EMPT-A07-F07 supports plural rules and a safe invalid-template fallback', async () => {
+  const { root, state } = await mount({ type: 'no-results', filterCount: 1 });
+  state.setMessages({
+    clearCount: {
+      type: 'plural',
+      argument: 'count',
+      variants: { one: 'Reset # filter', other: 'Reset # filters' },
+    },
+  });
+  await state.updateComplete;
+  expect(root.querySelector('button')?.textContent).toContain('Reset 1 filter');
+  state.filterCount = 3;
+  await state.updateComplete;
+  expect(root.querySelector('button')?.textContent).toContain(
+    'Reset 3 filters',
+  );
+  state.setMessages({
+    clearCount: { type: 'plural', argument: 'count', variants: {} },
+  });
+  await state.updateComplete;
+  expect(root.querySelector('button')?.textContent).toContain(
+    'Clear filters (3)',
+  );
+});
+
+test('EMPT-A07-F08 updates locale without replacing the focused action', async () => {
+  const { root, state } = await mount({ type: 'first-use', locale: 'en' });
+  const event = vi.fn();
+  state.addEventListener('war-localechange', event);
+  const button = root.querySelector('button');
+  button?.focus();
+  state.locale = 'es-CO';
+  await state.updateComplete;
+  expect(root.querySelector('button')).toBe(button);
+  expect(root.activeElement).toBe(button);
+  expect(event).toHaveBeenCalledOnce();
+  expect(root.querySelector('section')?.lang).toBe('es-CO');
+});
+
+test('EMPT-A07-F09 formats currencies and units without changing the metric', async () => {
+  const { root, state } = await mount({
+    locale: 'en-US',
+    metric: 12,
+    currency: 'USD',
+  });
+  expect(root.querySelector('[part=metric]')?.textContent).toBe('$12.00');
+  state.currency = undefined;
+  state.unit = 'kilometer';
+  await state.updateComplete;
+  expect(root.querySelector('[part=metric]')?.textContent).toContain('12 km');
+  expect(state.metric).toBe(12);
+});
+
+test('EMPT-A07-F10 uses locale sorting without changing host order', async () => {
+  const input = ['Örebro', 'Åre', 'Zebra'];
+  const { root, state } = await mount({
+    suggestions: input,
+    collator: {},
+    locale: 'sv',
+  });
+  expect(
+    [...root.querySelectorAll('li')].map((el) => el.textContent?.trim()),
+  ).toEqual(['Zebra', 'Åre', 'Örebro']);
+  state.locale = 'en';
+  await state.updateComplete;
+  expect(root.querySelector('li')?.textContent).toContain('Åre');
+  expect(input[0]).toBe('Örebro');
+});
+
+test('EMPT-A07-F11 pseudo-locale stretches and mirrors the built-in copy', async () => {
+  const { root, state } = await mount({
+    type: 'first-use',
+    pseudoLocale: true,
+  });
+  expect(root.querySelector('h2')?.textContent).toBe('［Weelcoomee］');
+  expect(root.querySelector('section')?.dir).toBe('rtl');
+  state.pseudoLocale = false;
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('Welcome');
+});
+
+test('EMPT-A07-F12 reflects writing mode and constrains line height', async () => {
+  const { root, state } = await mount({
+    title: '表示する項目がありません',
+    writingMode: 'vertical-rl',
+    lineHeight: 10,
+  });
+  expect(state.getAttribute('writing-mode')).toBe('vertical-rl');
+  expect(root.querySelector('h2')?.textContent).toBe(state.title);
+  expect(
+    root
+      .querySelector('section')
+      ?.style.getPropertyValue('--war-empty-state-line-height'),
+  ).toBe('3');
+  state.setAttribute('writing-mode', 'invalid');
+  await state.updateComplete;
+  expect(state.hasAttribute('writing-mode')).toBe(false);
 });

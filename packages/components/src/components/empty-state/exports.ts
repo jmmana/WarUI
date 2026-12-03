@@ -9,3 +9,8 @@ export {
   type WarEmptyStateStep,
   type WarEmptyStateType,
 } from './war-empty-state.js';
+export type {
+  WarEmptyStateMessage,
+  WarEmptyStateMessages,
+  WarEmptyStateMessageKey,
+} from './empty-state-messages.js';
