@@ -29,6 +29,7 @@ export function sanitizeCount(
 }
 
 const LENGTH = /^\d*\.?\d+(px|rem|em|%|ch|vw|vh|vmin|vmax)$/;
+const RATIO = /^\d*\.?\d+(\s*\/\s*\d*\.?\d+)?$/;
 
 /** A CSS length: bare numbers mean pixels, unsafe or unknown values are dropped. */
 export function sanitizeLength(value: unknown): string | undefined {
@@ -37,7 +38,35 @@ export function sanitizeLength(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const text = value.trim();
   if (/^\d*\.?\d+$/.test(text)) return `${text}px`;
+  if (text.toLowerCase() === 'auto') return 'auto';
   return LENGTH.test(text) ? text : undefined;
+}
+
+/** A safe CSS `aspect-ratio` such as `16/9` or `1`; `none`, empty and unsafe values give `undefined`. */
+export function sanitizeRatio(value: unknown): string | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) && value > 0 ? String(value) : undefined;
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  if (!RATIO.test(text)) return undefined;
+  const parts = text.split('/').map((part) => Number(part));
+  return parts.every((n) => n > 0) ? text : undefined;
+}
+
+/** Parses `lineWidths` from an array, a JSON array or a comma separated list. */
+export function parseLineWidths(value: unknown): string[] {
+  let list: unknown = value;
+  if (typeof value === 'string') {
+    const text = value.trim();
+    try {
+      list = text.startsWith('[') ? JSON.parse(text) : text.split(',');
+    } catch {
+      list = [];
+    }
+  }
+  return Array.isArray(list)
+    ? list.map((entry) => sanitizeLength(entry) ?? '')
+    : [];
 }
 
 /** Negative animation delay that puts every grouped skeleton in the same shimmer phase. */
