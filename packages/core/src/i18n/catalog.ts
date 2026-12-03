@@ -1,5 +1,6 @@
 import { formatNumber, pluralRules } from './formatters.js';
 import { resolveLocale } from './locale.js';
+import { componentEnglish } from './messages.generated.js';
 
 type Variants = Readonly<Record<string, Message> & { other: Message }>;
 export type Message =
@@ -13,33 +14,10 @@ export type MessageCatalog = Readonly<Record<string, Message>>;
 export type MessageValues = Readonly<Record<string, string | number>>;
 
 export const english = {
+  ...componentEnglish,
   close: 'Close',
   copy: 'Copy',
   copied: 'Copied',
-  collapseDetails: 'Details',
-  collapseStateOpen: 'expanded',
-  collapseStateClosed: 'collapsed',
-  collapseExpanded: '{name} expanded',
-  collapseCollapsed: '{name} collapsed',
-  collapsePosition: '{position} of {size}',
-  collapseCloseHint: 'Press Escape to close',
-  collapseKeyHelp: 'Enter or Space toggles the panel. Escape closes it.',
-  collapseContent: 'Content: {text}',
-  collapseEmpty: 'No content',
-  collapseNoChanges: 'No changes since the last summary',
-  collapseRenamed: 'renamed to {name}',
-  collapseNowState: 'now {state}',
-  collapseDisabled: 'now disabled',
-  collapseEnabled: 'now enabled',
-  collapseLoadingStarted: 'loading started',
-  collapseLoadingFinished: 'loading finished',
-  collapseMoreWords: '{n} more words',
-  collapseFewerWords: '{n} fewer words',
-  collapseAltClick: 'Press Enter or Space on the trigger',
-  collapseAltHover: 'Press Enter or Space on the trigger instead of hovering',
-  collapseAltOutside: 'Press Escape to close',
-  collapseAltTooltip: 'Move focus to the trigger to see the details',
-  collapseLocaleChanged: 'Language changed to {language}',
   copyFailed: 'Copy failed',
   backToTop: 'Back to top',
   moreActions: 'More actions',
