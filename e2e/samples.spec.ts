@@ -16,8 +16,12 @@ for (const [sample, route] of Object.entries(routes)) {
   test(`${sample} renders accessible buttons and submits the form`, async ({
     page,
   }) => {
+    // Blazor WebAssembly downloads its runtime on a cold start.
+    test.setTimeout(60_000);
     await page.goto(route);
-    await expect(page.getByRole('button', { name: 'Saving' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Saving' })).toBeDisabled({
+      timeout: 30_000,
+    });
     await expect(
       page.getByRole('button', { name: 'More options' }),
     ).toBeVisible();
