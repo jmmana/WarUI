@@ -51,7 +51,8 @@ export function enumOr<T extends string, F = T>(
   allowed: readonly T[],
   fallback: F,
 ): T | F {
-  return typeof value === 'string' && (allowed as readonly string[]).includes(value)
+  return typeof value === 'string' &&
+    (allowed as readonly string[]).includes(value)
     ? (value as T)
     : fallback;
 }
@@ -81,23 +82,34 @@ const prefixPattern = /^[a-z][a-z0-9-]*$/;
  * CSS that maps `:host([tone])` and `:host([appearance])` to
  * `--war-<prefix>-fill`, `--war-<prefix>-text` and `--war-<prefix>-stroke`
  * using only `--war-color-*` tokens. Without a tone the primary tone applies.
+ * The optional fallback provides a CSS value when a shared color token is missing.
  * `prefix` must match `/^[a-z][a-z0-9-]*$/`; anything else throws.
  */
-export function toneStyles(prefix: string): CSSResult {
+export function toneStyles(
+  prefix: string,
+  fallback?: (color: string) => string,
+): CSSResult {
   if (typeof prefix !== 'string' || !prefixPattern.test(prefix)) {
     throw new TypeError(`Invalid tone style prefix: ${String(prefix)}`);
   }
   const fill = `--war-${prefix}-fill`;
   const text = `--war-${prefix}-text`;
   const stroke = `--war-${prefix}-stroke`;
-  const color = (name: string): string => `var(--war-color-${name})`;
+  const color = (name: string): string =>
+    fallback
+      ? `var(--war-color-${name}, ${fallback(name)})`
+      : `var(--war-color-${name})`;
   const rule = (selector: string, f: string, t: string, s: string): string =>
     `${selector} { ${fill}: ${f}; ${text}: ${t}; ${stroke}: ${s}; }`;
   const appearance = (tone: WarTone, kind: WarAppearance): string[] =>
     kind === 'outlined'
       ? [color('surface'), color(tone), color(tone)]
       : kind === 'soft'
-        ? [color(`${tone}-container`), color(`on-${tone}-container`), color(`${tone}-container`)]
+        ? [
+            color(`${tone}-container`),
+            color(`on-${tone}-container`),
+            color(`${tone}-container`),
+          ]
         : [color(tone), color(`on-${tone}`), color(tone)];
   const rules: string[] = [];
   for (const kind of ['outlined', 'soft'] as const) {

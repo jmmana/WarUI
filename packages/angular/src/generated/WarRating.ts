@@ -23,6 +23,9 @@ type NativeElement = HTMLElement & {
   icon?: 'star' | 'heart' | 'circle';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
 };
 
 @Component({
@@ -53,6 +56,11 @@ export class WarRating {
   readonly icon = input<'star' | 'heart' | 'circle'>();
   readonly tooltips = input<string[] | null>();
   readonly showLabel = input<boolean>();
+  readonly required = input<boolean>();
+  readonly invalid = input<boolean>();
+  readonly getItemLabel = input<
+    ((step: number, max: number, locale: string) => string) | null
+  >();
   readonly change = output<CustomEvent<unknown>>();
   readonly hoverChange = output<CustomEvent<unknown>>();
 
@@ -88,6 +96,12 @@ export class WarRating {
       if (tooltips !== undefined) control.tooltips = tooltips;
       const showLabel = this.showLabel();
       if (showLabel !== undefined) control.showLabel = showLabel;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const getItemLabel = this.getItemLabel();
+      if (getItemLabel !== undefined) control.getItemLabel = getItemLabel;
     });
   }
 

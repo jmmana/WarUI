@@ -18,6 +18,22 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   keepMounted?: boolean;
   loading?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  palette?: 'none' | 'sequential' | 'diverging' | 'categorical' | 'custom';
+  colorScale?: number;
+  fontScale?: number;
   label?: string;
   header?: string;
   subtitle?: string;
@@ -47,7 +63,6 @@ type NativeElement = HTMLElement & {
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'none' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
-  size?: 'sm' | 'md' | 'lg';
   touchTargets?: boolean;
   keyHelp?: boolean;
   tooltip?: string;
@@ -83,6 +98,15 @@ type NativeElement = HTMLElement & {
   dateFormat?: Record<string, string | number | boolean>;
   collator?: Record<string, string | number | boolean>;
   messages?: Record<string, Record<string, unknown>>;
+  maxHeight?: number | undefined;
+  persistKey?: string | undefined;
+  hashSync?: 'push' | 'replace' | undefined;
+  orientation?: 'vertical' | 'horizontal';
+  collapsedSize?: number | undefined;
+  lines?: number | undefined;
+  autoToggle?: boolean;
+  printExpand?: boolean;
+  validation?: number | undefined;
 };
 
 export const WarCollapse = defineComponent({
@@ -103,6 +127,47 @@ export const WarCollapse = defineComponent({
     lazy: { type: Boolean, default: undefined },
     keepMounted: { type: Boolean, default: undefined },
     loading: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    tone: {
+      type: null as unknown as PropType<
+        | 'primary'
+        | 'neutral'
+        | 'success'
+        | 'warning'
+        | 'danger'
+        | 'info'
+        | undefined
+      >,
+    },
+    appearance: {
+      type: null as unknown as PropType<
+        'filled' | 'outlined' | 'soft' | undefined
+      >,
+    },
+    size: {
+      type: null as unknown as PropType<'xs' | 'sm' | 'md' | 'lg' | 'xl'>,
+    },
+    shape: {
+      type: null as unknown as PropType<
+        'circle' | 'rounded' | 'square' | 'pill'
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        'none' | 'sequential' | 'diverging' | 'categorical' | 'custom'
+      >,
+    },
+    colorScale: Number,
+    fontScale: Number,
     label: String,
     header: String,
     subtitle: String,
@@ -136,7 +201,6 @@ export const WarCollapse = defineComponent({
       type: null as unknown as PropType<'none' | 'visible' | 'assistive'>,
     },
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
     touchTargets: { type: Boolean, default: undefined },
     keyHelp: { type: Boolean, default: undefined },
     tooltip: String,
@@ -193,6 +257,19 @@ export const WarCollapse = defineComponent({
         Record<string, Record<string, unknown>>
       >,
     },
+    maxHeight: { type: null as unknown as PropType<number | undefined> },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    hashSync: {
+      type: null as unknown as PropType<'push' | 'replace' | undefined>,
+    },
+    orientation: {
+      type: null as unknown as PropType<'vertical' | 'horizontal'>,
+    },
+    collapsedSize: { type: null as unknown as PropType<number | undefined> },
+    lines: { type: null as unknown as PropType<number | undefined> },
+    autoToggle: { type: Boolean, default: undefined },
+    printExpand: { type: Boolean, default: undefined },
+    validation: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
     'before-toggle': (
@@ -257,6 +334,10 @@ export const WarCollapse = defineComponent({
         direction: 'ltr' | 'rtl';
       }>,
     ) => event instanceof CustomEvent,
+    'collapse-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'collapse-interaction': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -276,6 +357,15 @@ export const WarCollapse = defineComponent({
         if (props.keepMounted !== undefined)
           node.keepMounted = props.keepMounted;
         if (props.loading !== undefined) node.loading = props.loading;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.tone !== undefined) node.tone = props.tone;
+        if (props.appearance !== undefined) node.appearance = props.appearance;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.label !== undefined) node.label = props.label;
         if (props.header !== undefined) node.header = props.header;
         if (props.subtitle !== undefined) node.subtitle = props.subtitle;
@@ -319,7 +409,6 @@ export const WarCollapse = defineComponent({
         if (props.textAlternative !== undefined)
           node.textAlternative = props.textAlternative;
         if (props.motion !== undefined) node.motion = props.motion;
-        if (props.size !== undefined) node.size = props.size;
         if (props.touchTargets !== undefined)
           node.touchTargets = props.touchTargets;
         if (props.keyHelp !== undefined) node.keyHelp = props.keyHelp;
@@ -361,6 +450,18 @@ export const WarCollapse = defineComponent({
         if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
         if (props.collator !== undefined) node.collator = props.collator;
         if (props.messages !== undefined) node.messages = props.messages;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.hashSync !== undefined) node.hashSync = props.hashSync;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.collapsedSize !== undefined)
+          node.collapsedSize = props.collapsedSize;
+        if (props.lines !== undefined) node.lines = props.lines;
+        if (props.autoToggle !== undefined) node.autoToggle = props.autoToggle;
+        if (props.printExpand !== undefined)
+          node.printExpand = props.printExpand;
+        if (props.validation !== undefined) node.validation = props.validation;
       },
       { flush: 'post' },
     );
@@ -449,6 +550,12 @@ export const WarCollapse = defineComponent({
           ) => {
             emit('locale-change', event);
           },
+          'on:war-collapse-change': (event: CustomEvent<unknown>) => {
+            emit('collapse-change', event);
+          },
+          'on:war-collapse-interaction': (event: CustomEvent<unknown>) => {
+            emit('collapse-interaction', event);
+          },
         },
         [
           ...(slots.default?.() ?? []),
@@ -492,6 +599,20 @@ export const WarCollapse = defineComponent({
                 'span',
                 { slot: 'loading', style: 'display: contents' },
                 slots['loading']?.(),
+              )
+            : null,
+          slots['label']
+            ? h(
+                'span',
+                { slot: 'label', style: 'display: contents' },
+                slots['label']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],

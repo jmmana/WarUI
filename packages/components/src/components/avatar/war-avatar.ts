@@ -14,6 +14,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { reducedMotion } from '../../base/styles.js';
 import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr, toneStyles } from '../../base/variants.js';
+import { isValidColor } from '../badge/war-badge.js';
 import { safeUrl } from '../chip/war-chip.js';
 import {
   RESOLVER_TTL_MS,
@@ -45,12 +46,45 @@ import {
   type WarAvatarSprite,
 } from './avatar-helpers.js';
 
-const PLACEHOLDERS = ['skeleton', 'blur', 'none'] as const;
+const PLACEHOLDERS = ['skeleton', 'blur', 'none', 'silhouette'] as const;
 const MAX_PLACEHOLDER_DELAY = 10_000;
 const DEFAULT_ANONYMOUS_LABEL = 'Anonymous user';
 const AVATAR_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const AVATAR_SHAPES = ['circle', 'rounded', 'square'] as const;
+const AVATAR_RINGS = ['solid', 'gradient'] as const;
+const AVATAR_CORNERS = [
+  'top-start',
+  'top-end',
+  'bottom-start',
+  'bottom-end',
+] as const;
+const AVATAR_CASES = ['upper', 'lower', 'none'] as const;
+const AVATAR_FITS = ['cover', 'contain'] as const;
+const AVATAR_PADDINGS = ['none', 'xs', 'sm', 'md', 'lg'] as const;
+const MIN_CUSTOM_SIZE = 16;
+const MAX_CUSTOM_SIZE = 256;
+const MAX_ELEVATION = 2;
+const DEFAULT_BADGE_MAX = 99;
+const MAX_BADGE_MAX = 999;
+const MAX_BADGE_TEXT = 3;
 const MAX_TOOLTIP_DELAY = 5000;
+
+/** Presence vocabulary: the tone and the non-colour glyph of each status. */
+const PRESENCE = {
+  online: { tone: 'success', glyph: '●' },
+  away: { tone: 'warning', glyph: '◐' },
+  busy: { tone: 'danger', glyph: '⊘' },
+  offline: { tone: 'neutral', glyph: '○' },
+} as const;
+const PRESENCE_NAMES = Object.keys(PRESENCE) as WarAvatarPresence[];
+
+/** Role marks: the tone, glyph and spoken name of each mark. */
+const ROLE_MARKS = {
+  verified: { tone: 'primary', glyph: '✓' },
+  staff: { tone: 'neutral', glyph: '★' },
+  crown: { tone: 'warning', glyph: '♛' },
+} as const;
+const ROLE_MARK_NAMES = Object.keys(ROLE_MARKS) as WarAvatarRoleMark[];
 const DEFAULT_TOOLTIP_DELAY = 400;
 
 export type WarAvatarState = 'idle' | 'loading' | 'loaded' | 'error';
@@ -64,6 +98,13 @@ export type WarAvatarErrorReason =
   | 'sprite';
 export type WarAvatarSize = (typeof AVATAR_SIZES)[number];
 export type WarAvatarShape = (typeof AVATAR_SHAPES)[number];
+export type WarAvatarRing = (typeof AVATAR_RINGS)[number];
+export type WarAvatarCorner = (typeof AVATAR_CORNERS)[number];
+export type WarAvatarInitialsCase = (typeof AVATAR_CASES)[number];
+export type WarAvatarFit = (typeof AVATAR_FITS)[number];
+export type WarAvatarPadding = (typeof AVATAR_PADDINGS)[number];
+export type WarAvatarPresence = keyof typeof PRESENCE;
+export type WarAvatarRoleMark = keyof typeof ROLE_MARKS;
 
 export interface WarAvatarErrorDetail {
   src: string;
@@ -114,9 +155,64 @@ export interface WarAvatarEventMap {
 
 let avatarId = 0;
 
-/** Up to two initials from a name (first letter of the first and last word). */
-export function initialsOf(name: unknown): string {
-  return getInitials(name);
+/** Applies the casing to initials; `none` keeps the text as written. */
+function applyCase(text: string, casing: WarAvatarInitialsCase): string {
+  if (casing === 'upper') return text.toLocaleUpperCase();
+  if (casing === 'lower') return text.toLocaleLowerCase();
+  return text;
+}
+
+const isLetterOrDigit = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
+
+/** Initials as written (no casing applied): first letter of the first and last word. */
+function writtenInitials(name: string): string {
+  const letters = name
+    .trim()
+    .split(/[\s\u200b]+/u)
+    .map((word) => Array.from(word).find(isLetterOrDigit))
+    .filter((char): char is string => char !== undefined);
+  if (letters.length === 0) return '';
+  return letters.length === 1
+    ? (letters[0] as string)
+    : `${letters[0]}${letters[letters.length - 1]}`;
+}
+
+/**
+ * Up to two initials from a name (first letter of the first and last word),
+ * upper-cased by default; `casing` picks `upper | lower | none`.
+ */
+export function initialsOf(
+  name: unknown,
+  casing: WarAvatarInitialsCase = 'upper',
+): string {
+  if (typeof name !== 'string') return '';
+  if (casing === 'none') return writtenInitials(name);
+  return applyCase(getInitials(name), casing);
+}
+
+/**
+ * Formats a badge value: counts above `max` are capped (`99+`), zero and empty
+ * values are hidden (empty string), other text is shortened.
+ */
+export function formatBadge(value: unknown, max = DEFAULT_BADGE_MAX): string {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string' && typeof value !== 'number') return '';
+  const text = String(value).trim();
+  if (text === '') return '';
+  if (/^-?\d+(?:\.\d+)?$/.test(text)) {
+    const count = Math.floor(Number(text));
+    if (!Number.isFinite(count) || count <= 0) return '';
+    return count > max ? `${max}+` : String(count);
+  }
+  return Array.from(text).slice(0, MAX_BADGE_TEXT).join('');
+}
+
+function parseCustomSize(value: unknown): number | undefined {
+  const text = typeof value === 'number' ? String(value) : value;
+  if (typeof text !== 'string') return undefined;
+  const match = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(text);
+  if (!match) return undefined;
+  return clamp(Number(match[1]), MIN_CUSTOM_SIZE, MAX_CUSTOM_SIZE);
 }
 
 /**
@@ -130,7 +226,7 @@ export function initialsOf(name: unknown): string {
  * @attr {string} initials - Explicit initials (at most two characters) that override the name.
  * @attr {string} fallback-icon - Text or glyph shown instead of the built-in icon when neither image nor name is available. Use the `icon` slot for markup.
  * @attr {boolean} loading - Set by the component while the image loads (read-only).
- * @attr {WarAvatarPlaceholder} placeholder - Shown while loading: `skeleton | blur | none`. Invalid values fall back to `skeleton`.
+ * @attr {WarAvatarPlaceholder} placeholder - Shown while loading: `skeleton | blur | none`. Invalid values fall back to `skeleton`. `silhouette` shows a neutral silhouette (named "Unknown user") when there is no image, name or initials.
  * @attr {number} placeholder-delay - Milliseconds to wait before the placeholder shows, so fast loads never flash. Default 100.
  * @attr {string} srcset - Image candidates for pixel densities and widths; the browser picks one.
  * @attr {string} sizes - Display size hint used together with `srcset`.
@@ -151,7 +247,7 @@ export function initialsOf(name: unknown): string {
  * @prop {WarAvatarNameRules} nameRules - Rules for particles, prefixes and hyphens used to derive initials.
  * @prop {WarAvatarMember[]} members - Team avatar: a collage of up to four tiles (more than four show `+N`). Takes precedence over `src`.
  * @prop {WarAvatarSprite} sprite - Sprite sheet `{ src, columns, rows }`; one request serves many avatars. Used when `src` and `srcset` are empty.
- * @attr {WarAvatarSize} size - `xs | sm | md | lg | xl`; invalid values fall back to `md`.
+ * @attr {string} size - `xs | sm | md | lg | xl` or a custom pixel size such as `72` or `72px` (16 to 256); invalid values fall back to `md`. Initials scale with the size.
  * @attr {WarAvatarShape} shape - `circle | rounded | square`; invalid values fall back to `circle`.
  * @attr {WarTone} tone - Semantic colour role of the fallback. Invalid values are ignored.
  * @attr {string} href - Makes the avatar a link; `javascript:` and `data:` URLs are ignored.
@@ -162,8 +258,24 @@ export function initialsOf(name: unknown): string {
  * @attr {boolean} selected - Selected state, shown with a check overlay.
  * @attr {boolean} tooltip - Shows the name in a tooltip on hover or focus (not on touch). Empty names show none.
  * @attr {number} tooltip-delay - Milliseconds before the tooltip opens (0 to 5000, default 400).
+ * @attr {boolean} bordered - Draws a ring around the avatar. The ring never changes the layout size.
+ * @attr {string} ring-color - Custom ring colour; invalid colours are ignored.
+ * @attr {WarAvatarRing} ring - `solid | gradient`; `gradient` draws a story ring from design tokens. Unknown values are ignored.
+ * @attr {boolean} seen - Marks a gradient ring as seen: it turns neutral and the accessible name says so.
+ * @attr {WarAvatarPresence} status - `online | away | busy | offline`; a dot with a glyph and a spoken text. Unknown values are ignored.
+ * @attr {WarAvatarCorner} status-position - `top-start | top-end | bottom-start | bottom-end` (default `bottom-end`); follows the writing direction.
+ * @attr {string} badge - Count or short text overlaid on the top-end corner; `0` and empty values hide it.
+ * @attr {number} badge-max - Highest count shown before `99+`-style capping (1 to 999, default 99).
+ * @attr {WarAvatarInitialsCase} initials-case - `upper | lower | none`; invalid values fall back to `upper`.
+ * @attr {number} elevation - Shadow strength from 0 to 2; invalid values fall back to 0.
+ * @attr {string} overlay - Short glyph shown on hover and focus; always visible on touch devices. Suppressed by `disabled`.
+ * @attr {WarAvatarRoleMark} mark - `verified | staff | crown`; a small mark on a bottom-start corner (top-start when the status uses it).
+ * @attr {WarAvatarFit} fit - `cover | contain`; `contain` is the logo mode with a neutral background and padding.
+ * @attr {WarAvatarPadding} padding - `none | xs | sm | md | lg` space around the picture; defaults to `sm` with `fit="contain"`.
  * @slot icon - Custom fallback icon, shown when there is neither image nor name.
- * @slot mark - Custom mark of a bot or system account.
+ * @slot mark - Custom mark of a bot or system account, or a custom role mark.
+ * @slot placeholder - Custom silhouette art of `placeholder="silhouette"`.
+ * @slot overlay - Custom overlay content, for example an upload button.
  * @fires {CustomEvent<{src:string}>} war-load - The image loaded.
  * @fires {CustomEvent<{src:string,reason:string}>} war-error - The image could not be used.
  * @fires {CustomEvent<{kind:string}>} war-fallback - A fallback became visible (`initials | icon`).
@@ -171,7 +283,11 @@ export function initialsOf(name: unknown): string {
  * @fires {CustomEvent<WarAvatarClickDetail>} war-click - The avatar was clicked or activated by keyboard; cancel it to stop navigation and selection. Disabled avatars stay silent.
  * @fires {CustomEvent<WarAvatarSelectDetail>} war-select - A selectable avatar is about to toggle; cancel it to keep the state.
  * @csspart frame - Sized wrapper of the picture and the mark.
- * @csspart mark - Mark of a bot or system account.
+ * @csspart mark - Mark of a bot or system account, or a role mark.
+ * @csspart ring - Ring behind the avatar.
+ * @csspart status - Status dot.
+ * @csspart badge - Badge.
+ * @csspart overlay - Overlay.
  * @csspart team - Collage of a team avatar.
  * @csspart tile - One tile of a team avatar.
  * @csspart text - Label and subtitle column.
@@ -189,6 +305,7 @@ export function initialsOf(name: unknown): string {
  * @cssprop --war-avatar-background - Fallback background.
  * @cssprop --war-avatar-foreground - Fallback text and icon colour.
  * @cssprop --war-avatar-font-size - Initials size.
+ * @cssprop --war-avatar-ring-width - Ring width (default twice the border width).
  */
 export class WarAvatar extends WarElement {
   static development = false;
@@ -234,17 +351,33 @@ export class WarAvatar extends WarElement {
     selectable: { type: Boolean, reflect: true },
     selected: { type: Boolean, reflect: true },
     tooltip: { type: Boolean, reflect: true },
+    bordered: { type: Boolean, reflect: true },
+    ringColor: { attribute: 'ring-color', reflect: true },
+    ring: { reflect: true },
+    seen: { type: Boolean, reflect: true },
+    status: { reflect: true },
+    statusPosition: { attribute: 'status-position', reflect: true },
+    badge: { reflect: true },
+    badgeMax: { type: Number, attribute: 'badge-max', reflect: true },
+    initialsCase: { attribute: 'initials-case', reflect: true },
+    elevation: { type: Number, reflect: true },
+    overlay: { reflect: true },
+    mark: { reflect: true },
+    fit: { reflect: true },
+    padding: { reflect: true },
     tooltipDelay: {
       type: Number,
       attribute: 'tooltip-delay',
       reflect: true,
     },
-    status: { state: true },
+    phase: { state: true },
     failedTiles: { state: true },
     resolvedSrc: { state: true },
     attempt: { state: true },
     placeholderShown: { state: true },
     tipOpen: { state: true },
+    slottedMark: { state: true },
+    slottedOverlay: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -453,6 +586,12 @@ export class WarAvatar extends WarElement {
         text-transform: uppercase;
         letter-spacing: 0.02em;
       }
+      [part='initials'][data-case='lower'] {
+        text-transform: lowercase;
+      }
+      [part='initials'][data-case='none'] {
+        text-transform: none;
+      }
       [part='icon'] {
         display: grid;
         place-items: center;
@@ -527,6 +666,243 @@ export class WarAvatar extends WarElement {
       :host(:dir(rtl)) [part='tooltip'] {
         transform: translateX(50%);
       }
+      .frame {
+        --war-avatar-gap: var(--war-space-2xs);
+        --war-avatar-ring-w: var(
+          --war-avatar-ring-width,
+          calc(var(--war-border-width) * 2)
+        );
+        --war-avatar-dot: max(
+          var(--war-indicator-size-xs),
+          calc(var(--war-avatar-size, var(--war-control-block-size)) * 0.28)
+        );
+        --war-avatar-corner: calc(
+          var(--war-avatar-size, var(--war-control-block-size)) * 0.02
+        );
+        border-radius: var(--war-avatar-radius, var(--war-radius-full));
+        box-shadow: var(--war-avatar-elevation-shadow, none);
+      }
+      :host([shape='rounded']) .frame,
+      :host([shape='square']) .frame {
+        --war-avatar-corner: calc(
+          var(--war-avatar-size, var(--war-control-block-size)) * -0.1
+        );
+      }
+      .frame[data-elevation='1'] {
+        --war-avatar-elevation-shadow: var(--war-elevation-sm);
+      }
+      .frame[data-elevation='2'] {
+        --war-avatar-elevation-shadow: var(--war-elevation-md);
+      }
+      [part='ring'] {
+        position: absolute;
+        inset: calc((var(--war-avatar-gap) + var(--war-avatar-ring-w)) * -1);
+        border-radius: calc(
+          var(--war-avatar-radius, var(--war-radius-full)) +
+            var(--war-avatar-gap) + var(--war-avatar-ring-w)
+        );
+        background: var(--war-avatar-ring-custom, var(--war-color-primary));
+        pointer-events: none;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      [part='ring'][data-ring='gradient'] {
+        background: linear-gradient(
+          135deg,
+          var(--war-color-primary),
+          var(--war-color-info),
+          var(--war-color-success)
+        );
+      }
+      [part='ring'][data-seen] {
+        background: var(--war-color-border-subtle);
+      }
+      .frame[data-ring] [part='base'] {
+        box-shadow: 0 0 0 var(--war-avatar-gap) var(--war-color-surface);
+      }
+      :host([selected]) .frame[data-ring] [part='base'] {
+        box-shadow:
+          0 0 0 var(--war-avatar-gap) var(--war-color-surface),
+          0 0 0 calc(var(--war-avatar-gap) + 2px) var(--war-color-primary);
+      }
+      [part='base'][data-fit='contain'] {
+        background: var(--war-avatar-background, var(--war-color-neutral-container));
+      }
+      [part='base'][data-padding='none'] {
+        --war-avatar-pad: 0px;
+      }
+      [part='base'][data-padding='xs'] {
+        --war-avatar-pad: var(--war-space-xs);
+      }
+      [part='base'][data-padding='sm'] {
+        --war-avatar-pad: var(--war-space-sm);
+      }
+      [part='base'][data-padding='md'] {
+        --war-avatar-pad: var(--war-space-md);
+      }
+      [part='base'][data-padding='lg'] {
+        --war-avatar-pad: var(--war-space-lg);
+      }
+      [part='base'][data-padding] [part='image'] {
+        inset: var(--war-avatar-pad);
+        inline-size: calc(100% - 2 * var(--war-avatar-pad));
+        block-size: calc(100% - 2 * var(--war-avatar-pad));
+      }
+      [part='base'][data-fit='contain'] [part='image'] {
+        object-fit: contain;
+      }
+      .silhouette {
+        inline-size: 100%;
+        block-size: 100%;
+        fill: currentColor;
+      }
+      [part='status'],
+      [part='mark'][data-corner] {
+        position: absolute;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--war-avatar-dot);
+        block-size: var(--war-avatar-dot);
+        box-sizing: border-box;
+        border: var(--war-border-width) solid var(--war-color-surface);
+        border-radius: var(--war-radius-full);
+        font-size: calc(var(--war-avatar-dot) * 0.7);
+        line-height: 1;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      [part='status'][data-tone='success'],
+      [part='mark'][data-tone='success'] {
+        background: var(--war-color-success);
+        color: var(--war-color-on-success);
+      }
+      [part='status'][data-tone='warning'],
+      [part='mark'][data-tone='warning'] {
+        background: var(--war-color-warning);
+        color: var(--war-color-on-warning);
+      }
+      [part='status'][data-tone='danger'] {
+        background: var(--war-color-danger);
+        color: var(--war-color-on-danger);
+      }
+      [part='status'][data-tone='neutral'],
+      [part='mark'][data-tone='neutral'] {
+        background: var(--war-color-neutral);
+        color: var(--war-color-on-neutral);
+      }
+      [part='mark'][data-tone='primary'] {
+        background: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+      }
+      [data-corner^='top'] {
+        inset-block-start: var(--war-avatar-corner);
+        inset-block-end: auto;
+      }
+      [data-corner^='bottom'] {
+        inset-block-end: var(--war-avatar-corner);
+        inset-block-start: auto;
+      }
+      [data-corner$='start'] {
+        inset-inline-start: var(--war-avatar-corner);
+        inset-inline-end: auto;
+      }
+      [data-corner$='end'] {
+        inset-inline-end: var(--war-avatar-corner);
+        inset-inline-start: auto;
+      }
+      [part='badge'] {
+        position: absolute;
+        z-index: 3;
+        inset-block-start: calc(var(--war-indicator-size-md) * -0.4);
+        inset-inline-end: calc(var(--war-indicator-size-md) * -0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: var(--war-indicator-size-md);
+        min-block-size: var(--war-indicator-size-md);
+        padding-inline: var(--war-space-xs);
+        border: var(--war-border-width) solid var(--war-color-surface);
+        border-radius: var(--war-radius-full);
+        background: var(--war-color-danger);
+        color: var(--war-color-on-danger);
+        font-family: var(--war-font-family);
+        font-size: var(--war-font-size-xs);
+        font-weight: var(--war-font-weight-semibold);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      [part='overlay'] {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--war-avatar-radius, var(--war-radius-full));
+        overflow: hidden;
+        background: color-mix(
+          in srgb,
+          var(--war-color-on-surface) 60%,
+          transparent
+        );
+        color: var(--war-color-surface);
+        font-size: max(
+          0.625rem,
+          calc(var(--war-avatar-size, var(--war-control-block-size)) * 0.4)
+        );
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--war-duration-fast) var(--war-easing-standard);
+      }
+      [part='overlay'][hidden] {
+        display: none;
+      }
+      [part='overlay'] ::slotted(*) {
+        pointer-events: auto;
+      }
+      :host(:hover) [part='overlay'],
+      :host(:focus-within) [part='overlay'] {
+        opacity: 1;
+      }
+      @media (hover: none) {
+        [part='overlay'] {
+          opacity: 1;
+        }
+      }
+      @media print {
+        .frame {
+          box-shadow: none;
+        }
+        [part='overlay'] {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='overlay'] {
+          transition: none;
+        }
+      }
+      @media (forced-colors: active) {
+        [part='ring'] {
+          background: CanvasText;
+          forced-color-adjust: none;
+        }
+        [part='ring'][data-seen] {
+          background: GrayText;
+        }
+        [part='status'],
+        [part='mark'][data-corner],
+        [part='badge'],
+        [part='overlay'] {
+          border-color: CanvasText;
+          background: Canvas;
+          color: CanvasText;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         [part='image'] {
           transition: none;
@@ -591,7 +967,7 @@ export class WarAvatar extends WarElement {
   declare nameRules: WarAvatarNameRules | undefined;
   declare members: readonly WarAvatarMember[] | undefined;
   declare sprite: WarAvatarSprite | undefined;
-  declare size: WarAvatarSize;
+  declare size: string | number;
   declare shape: WarAvatarShape;
   declare href: string | undefined;
   declare target: string | undefined;
@@ -601,13 +977,30 @@ export class WarAvatar extends WarElement {
   declare selected: boolean;
   declare tooltip: boolean;
   declare tooltipDelay: number;
-  declare private status: WarAvatarState;
+  declare bordered: boolean;
+  declare ringColor: string | undefined;
+  declare ring: WarAvatarRing | undefined;
+  declare seen: boolean;
+  declare status: WarAvatarPresence | undefined;
+  declare statusPosition: WarAvatarCorner;
+  declare badge: string | number | undefined;
+  declare badgeMax: number;
+  declare initialsCase: WarAvatarInitialsCase;
+  declare elevation: number;
+  declare overlay: string | undefined;
+  declare mark: WarAvatarRoleMark | undefined;
+  declare fit: WarAvatarFit;
+  declare padding: WarAvatarPadding | undefined;
+  declare private slottedMark: boolean;
+  declare private slottedOverlay: boolean;
+  declare private phase: WarAvatarState;
   declare private resolvedSrc: string | undefined;
   declare private attempt: number;
   declare private placeholderShown: boolean;
   declare private failedTiles: ReadonlySet<number>;
   declare private tipOpen: boolean;
 
+  private customSized = false;
   private tiles: TeamTile[] = [];
   private activeSprite: ResolvedSprite | undefined;
   private lastStatus: WarAvatarState = 'idle';
@@ -635,23 +1028,32 @@ export class WarAvatar extends WarElement {
     this.selected = false;
     this.tooltip = false;
     this.tooltipDelay = DEFAULT_TOOLTIP_DELAY;
-    this.status = 'idle';
+    this.phase = 'idle';
     this.attempt = 0;
     this.placeholderShown = false;
     this.anonymous = false;
     this.failedTiles = new Set();
     this.tipOpen = false;
+    this.bordered = false;
+    this.seen = false;
+    this.statusPosition = 'bottom-end';
+    this.badgeMax = DEFAULT_BADGE_MAX;
+    this.initialsCase = 'upper';
+    this.elevation = 0;
+    this.fit = 'cover';
+    this.slottedMark = false;
+    this.slottedOverlay = false;
     this.addEventListener('click', this.handleClick);
   }
 
   /** Current load state. */
   get state(): WarAvatarState {
-    return this.status;
+    return this.phase;
   }
 
   /** True while the image loads. */
   get loading(): boolean {
-    return this.status === 'loading';
+    return this.phase === 'loading';
   }
 
   /** The identifier used in events: `value`, or the name when no value is set. */
@@ -735,7 +1137,7 @@ export class WarAvatar extends WarElement {
   }
 
   private fail(src: string, reason: WarAvatarErrorReason): void {
-    this.status = 'error';
+    this.phase = 'error';
     this.pending.push(['error', { src, reason } satisfies WarAvatarErrorDetail]);
   }
 
@@ -748,7 +1150,7 @@ export class WarAvatar extends WarElement {
     this.placeholderShown = false;
     this.timerDirty = true;
     if (this.anonymous || this.tiles.length) {
-      this.status = 'idle';
+      this.phase = 'idle';
       return;
     }
     const direct = this.src?.trim();
@@ -771,13 +1173,13 @@ export class WarAvatar extends WarElement {
     }
     const identity = this.identity?.trim();
     if (this.resolver && identity) {
-      this.status = 'loading';
+      this.phase = 'loading';
       const resolver = this.resolver;
       void resolveCached(resolver, identity, { ttl: WarAvatar.resolverTtl }).then(
         (url) => {
           if (token !== this.token) return;
           if (!url) {
-            this.status = 'idle';
+            this.phase = 'idle';
             return;
           }
           this.resolvedSrc = url;
@@ -790,7 +1192,7 @@ export class WarAvatar extends WarElement {
       );
       return;
     }
-    this.status = 'idle';
+    this.phase = 'idle';
   }
 
   private useSource(src: string | undefined, srcset: string | undefined): void {
@@ -806,7 +1208,7 @@ export class WarAvatar extends WarElement {
       this.fail(key, 'cached');
       return;
     }
-    this.status = 'loading';
+    this.phase = 'loading';
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -814,7 +1216,52 @@ export class WarAvatar extends WarElement {
       this.tiles = teamTiles(this.members);
       this.failedTiles = new Set();
     }
-    if (changed.has('size')) this.size = enumOr(this.size, AVATAR_SIZES, 'md');
+    if (changed.has('size')) {
+      const keyword = enumOr(this.size, AVATAR_SIZES, undefined);
+      const custom = keyword ? undefined : parseCustomSize(this.size);
+      if (keyword) this.size = keyword;
+      else if (custom === undefined) this.size = 'md';
+      if (custom !== undefined) {
+        this.style.setProperty('--war-avatar-size', `${custom}px`);
+        this.customSized = true;
+      } else if (this.customSized) {
+        this.style.removeProperty('--war-avatar-size');
+        this.customSized = false;
+      }
+    }
+    if (changed.has('ring') && this.ring !== undefined)
+      this.ring = enumOr(this.ring, AVATAR_RINGS, undefined);
+    if (changed.has('status') && this.status !== undefined) {
+      const status = enumOr(this.status, PRESENCE_NAMES, undefined);
+      if (status === undefined)
+        devWarn(
+          'war-avatar',
+          `unknown status "${String(this.status)}" ignored.`,
+          WarAvatar.development || isDevMode(),
+        );
+      this.status = status;
+    }
+    if (changed.has('statusPosition'))
+      this.statusPosition = enumOr(
+        this.statusPosition,
+        AVATAR_CORNERS,
+        'bottom-end',
+      );
+    if (changed.has('initialsCase'))
+      this.initialsCase = enumOr(this.initialsCase, AVATAR_CASES, 'upper');
+    if (changed.has('elevation'))
+      this.elevation = Math.round(
+        clamp(Number(this.elevation), 0, MAX_ELEVATION, 0),
+      );
+    if (changed.has('badgeMax'))
+      this.badgeMax = Math.round(
+        clamp(Number(this.badgeMax), 1, MAX_BADGE_MAX, DEFAULT_BADGE_MAX),
+      );
+    if (changed.has('fit')) this.fit = enumOr(this.fit, AVATAR_FITS, 'cover');
+    if (changed.has('padding') && this.padding !== undefined)
+      this.padding = enumOr(this.padding, AVATAR_PADDINGS, undefined);
+    if (changed.has('mark') && this.mark !== undefined)
+      this.mark = enumOr(this.mark, ROLE_MARK_NAMES, undefined);
     if (changed.has('shape'))
       this.shape = enumOr(this.shape, AVATAR_SHAPES, 'circle');
     if (changed.has('tooltipDelay'))
@@ -864,7 +1311,7 @@ export class WarAvatar extends WarElement {
 
   /** Moves to another tile of the already loaded sheet without reloading it. */
   private moveSprite(): boolean {
-    if (this.status !== 'loaded' || !this.activeSprite || this.src?.trim() || this.srcset?.trim()) {
+    if (this.phase !== 'loaded' || !this.activeSprite || this.src?.trim() || this.srcset?.trim()) {
       return false;
     }
     const tile = resolveSprite(this.sprite, this.index);
@@ -880,14 +1327,14 @@ export class WarAvatar extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     if (
-      changed.has('status') ||
+      changed.has('phase') ||
       changed.has('placeholderDelay') ||
       this.timerDirty
     ) {
       this.timerDirty = false;
       this.stopTimer();
       this.placeholderShown = false;
-      if (this.status === 'loading') {
+      if (this.phase === 'loading') {
         const delay = clamp(this.placeholderDelay, 0, MAX_PLACEHOLDER_DELAY, 0);
         if (delay === 0) this.placeholderShown = true;
         else {
@@ -897,23 +1344,23 @@ export class WarAvatar extends WarElement {
           }, delay);
         }
       }
-      this.toggleAttribute('loading', this.status === 'loading');
-      this.setAttribute('data-state', this.status);
+      this.toggleAttribute('loading', this.phase === 'loading');
+      this.setAttribute('data-state', this.phase);
     }
     const kind = this.fallbackKind();
     if (kind !== this.lastFallback) {
       this.lastFallback = kind;
       if (kind) this.pending.push(['fallback', { kind }]);
     }
-    if (this.status !== this.lastStatus) {
+    if (this.phase !== this.lastStatus) {
       this.pending.push([
         'status-change',
         {
-          state: this.status,
+          state: this.phase,
           previous: this.lastStatus,
         } satisfies WarAvatarStatusChangeDetail,
       ]);
-      this.lastStatus = this.status;
+      this.lastStatus = this.phase;
     }
     this.flush();
     if (
@@ -952,8 +1399,62 @@ export class WarAvatar extends WarElement {
     return role !== null && role !== 'img';
   }
 
-  /** Accessible name: `alt`, otherwise `name`; empty means decorative. */
+  private get badgeText(): string {
+    return formatBadge(this.badge, this.badgeMax);
+  }
+
+  private get ringKind(): WarAvatarRing | undefined {
+    if (this.ring) return this.ring;
+    return this.bordered ? 'solid' : undefined;
+  }
+
+  private get roleMark(): WarAvatarRoleMark | undefined {
+    return this.mark && this.mark in ROLE_MARKS ? this.mark : undefined;
+  }
+
+  /** Where the role mark sits: it moves aside when the status uses its corner. */
+  private get roleMarkCorner(): WarAvatarCorner {
+    return this.status && this.statusPosition === 'bottom-start'
+      ? 'top-start'
+      : 'bottom-start';
+  }
+
+  private get hasOverlay(): boolean {
+    return (
+      !this.disabled &&
+      ((typeof this.overlay === 'string' && this.overlay.trim() !== '') ||
+        this.slottedOverlay)
+    );
+  }
+
+  /** True when the silhouette placeholder is what the avatar shows. */
+  private get showsSilhouette(): boolean {
+    return (
+      this.placeholder === 'silhouette' &&
+      !this.anonymous &&
+      this.fallbackKind() === 'icon'
+    );
+  }
+
+  /**
+   * Accessible name: the base name plus the information shown only visually
+   * (status, badge, role mark, story ring).
+   */
   private get accessibleName(): string {
+    const base = this.baseName;
+    if (this.anonymous) return base;
+    const parts = [base];
+    if (this.status) parts.push(this.status);
+    const badge = this.badgeText;
+    if (badge) parts.push(`${badge} notifications`);
+    if (this.roleMark) parts.push(this.roleMark);
+    if (this.ring === 'gradient')
+      parts.push(this.seen ? 'story seen' : 'new story');
+    return parts.filter(Boolean).join(', ');
+  }
+
+  /** Name without the decorations: `alt`, otherwise `name`; empty means decorative. */
+  private get baseName(): string {
     if (this.anonymous) {
       return this.anonymousLabel?.trim() || DEFAULT_ANONYMOUS_LABEL;
     }
@@ -964,6 +1465,7 @@ export class WarAvatar extends WarElement {
         .filter(Boolean)
         .join(', ');
     }
+    if (!base && this.showsSilhouette) base = 'Unknown user';
     const kind = resolveKind(this.kind);
     if (base && kind !== 'person') {
       return `${base} (${this.kindLabel?.trim() || kind})`;
@@ -975,18 +1477,29 @@ export class WarAvatar extends WarElement {
   private fallbackKind(): WarAvatarFallbackKind | undefined {
     if (this.anonymous) return 'icon';
     if (this.tiles.length) return undefined;
-    if (this.status === 'loading' || this.status === 'loaded') return undefined;
+    if (this.phase === 'loading' || this.phase === 'loaded') return undefined;
     return this.initialsText() ? 'initials' : 'icon';
   }
 
   private initialsText(): string {
+    const casing = this.initialsCase;
     const explicit = normalizeInitials(this.initials);
     if (explicit) return explicit;
     if (this.nameRules !== undefined || this.initialsLocale) {
-      return getInitialsWithRules(this.name, this.nameRules, this.initialsLocale);
+      return applyCase(
+        getInitialsWithRules(this.name, this.nameRules, this.initialsLocale),
+        casing,
+      );
     }
-    return getInitials(this.name);
+    return initialsOf(this.name, casing);
   }
+
+  private readonly handleSlot = (event: Event): void => {
+    const slot = event.target as HTMLSlotElement;
+    const has = slot.assignedNodes({ flatten: true }).length > 0;
+    if (slot.name === 'mark') this.slottedMark = has;
+    else if (slot.name === 'overlay') this.slottedOverlay = has;
+  };
 
   private closeTip(): void {
     clearTimeout(this.tipTimer);
@@ -1044,7 +1557,7 @@ export class WarAvatar extends WarElement {
       'click',
       {
         value: this.resolvedValue,
-        name: this.accessibleName,
+        name: this.baseName,
         kind: resolveKind(this.kind),
         href,
         ctrlKey: event.ctrlKey,
@@ -1071,7 +1584,7 @@ export class WarAvatar extends WarElement {
 
   private readonly handleLoad = (event: Event): void => {
     const image = event.target as HTMLImageElement;
-    this.status = 'loaded';
+    this.phase = 'loaded';
     this.pending.push([
       'load',
       { src: image.currentSrc || image.getAttribute('src') || '' },
@@ -1113,7 +1626,7 @@ export class WarAvatar extends WarElement {
         crossorigin=${ifDefined(resolveCrossOrigin(this.crossOrigin))}
         referrerpolicy=${resolveReferrerPolicy(this.referrerPolicy)}
         style=${ifDefined(style)}
-        ?data-loaded=${this.status === 'loaded'}
+        ?data-loaded=${this.phase === 'loaded'}
         @load=${this.handleLoad}
         @error=${this.handleError}
       />`,
@@ -1122,10 +1635,16 @@ export class WarAvatar extends WarElement {
 
   private renderFallback(kind: WarAvatarFallbackKind) {
     if (kind === 'initials') {
-      return html`<span part="initials" aria-hidden="true"
+      return html`<span part="initials" data-case=${this.initialsCase} aria-hidden="true"
         >${this.initialsText()}</span
       >`;
     }
+    if (this.showsSilhouette)
+      return html`<span part="icon" aria-hidden="true"
+        ><slot name="placeholder"
+          >${svg`<svg class="silhouette" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4.5"></circle><path d="M3 22c0-5 4-8.5 9-8.5s9 3.5 9 8.5z"></path></svg>`}</slot
+        ></span
+      >`;
     const custom = this.fallbackIcon?.trim();
     return html`<span part="icon" aria-hidden="true"
       ><slot name="icon"
@@ -1172,6 +1691,66 @@ export class WarAvatar extends WarElement {
     >`;
   }
 
+  /** Role mark (`mark` attribute or slotted content) in a corner of the frame. */
+  private renderRoleMark() {
+    const kindMark = this.renderMark() !== nothing;
+    const mark = this.roleMark ? ROLE_MARKS[this.roleMark] : undefined;
+    if (kindMark) {
+      // The `mark` slot already belongs to the bot or system mark.
+      return mark
+        ? html`<span
+            part="mark"
+            aria-hidden="true"
+            data-tone=${mark.tone}
+            data-corner=${this.roleMarkCorner}
+            >${mark.glyph}</span
+          >`
+        : nothing;
+    }
+    if (!mark && !this.slottedMark)
+      return html`<slot name="mark" hidden @slotchange=${this.handleSlot}></slot>`;
+    return html`<span
+      part="mark"
+      aria-hidden="true"
+      data-tone=${ifDefined(mark?.tone)}
+      data-corner=${this.roleMarkCorner}
+      ><slot name="mark" @slotchange=${this.handleSlot}
+        >${mark?.glyph ?? nothing}</slot
+      ></span
+    >`;
+  }
+
+  private renderStatus() {
+    const status = this.status ? PRESENCE[this.status] : undefined;
+    return status
+      ? html`<span
+          part="status"
+          aria-hidden="true"
+          data-status=${this.status}
+          data-tone=${status.tone}
+          data-corner=${this.statusPosition}
+          >${status.glyph}</span
+        >`
+      : nothing;
+  }
+
+  private renderBadge() {
+    const badge = this.badgeText;
+    return badge
+      ? html`<span part="badge" aria-hidden="true">${badge}</span>`
+      : nothing;
+  }
+
+  private renderOverlay() {
+    if (this.disabled)
+      return html`<slot name="overlay" hidden @slotchange=${this.handleSlot}></slot>`;
+    return html`<span part="overlay" ?hidden=${!this.hasOverlay}
+      ><slot name="overlay" @slotchange=${this.handleSlot}
+        ><span aria-hidden="true">${(this.overlay ?? '').trim()}</span></slot
+      ></span
+    >`;
+  }
+
   private renderText() {
     if (!this.rowMode) return nothing;
     const label = this.anonymous
@@ -1192,11 +1771,14 @@ export class WarAvatar extends WarElement {
     return html`${
       this.tiles.length && !this.anonymous ? this.renderTeam() : nothing
     }${
-      (this.status === 'loading' || this.status === 'loaded') && this.sourceKey()
+      (this.phase === 'loading' || this.phase === 'loaded') && this.sourceKey()
         ? this.renderImage()
         : nothing
     }${kind ? this.renderFallback(kind) : nothing}${
-      this.status === 'loading' && this.placeholderShown && placeholder !== 'none'
+      this.phase === 'loading' &&
+      this.placeholderShown &&
+      placeholder !== 'none' &&
+      placeholder !== 'silhouette'
         ? html`<span
             part="placeholder"
             data-kind=${placeholder}
@@ -1230,6 +1812,12 @@ export class WarAvatar extends WarElement {
     const interaction = this.interaction;
     const staticRow = row && interaction === 'static';
     const sprite = Boolean(this.activeSprite);
+    const ring = this.ringKind;
+    const ringValue = String(this.ringColor ?? '').trim();
+    const ringColor =
+      ring === 'solid' && isValidColor(ringValue) ? ringValue : undefined;
+    const padding = this.padding ?? (this.fit === 'contain' ? 'sm' : undefined);
+    const frameStyle = { '--war-avatar-ring-custom': ringColor };
     const face = this.renderFace(kind);
     const tip =
       this.tooltip && this.tipOpen && name
@@ -1250,6 +1838,8 @@ export class WarAvatar extends WarElement {
         part="base"
         style=${styleMap(style)}
         ?data-sprite=${sprite}
+        data-fit=${this.fit}
+        data-padding=${ifDefined(padding)}
         href=${ifDefined(this.disabled ? undefined : this.safeHref)}
         role=${ifDefined(this.disabled ? 'link' : undefined)}
         target=${ifDefined(target || undefined)}
@@ -1266,6 +1856,8 @@ export class WarAvatar extends WarElement {
         type="button"
         style=${styleMap(style)}
         ?data-sprite=${sprite}
+        data-fit=${this.fit}
+        data-padding=${ifDefined(padding)}
         aria-label=${ifDefined(label)}
         aria-pressed=${ifDefined(
           this.selectable ? (this.selected ? 'true' : 'false') : undefined,
@@ -1282,6 +1874,8 @@ export class WarAvatar extends WarElement {
         part="base"
         style=${styleMap(style)}
         ?data-sprite=${sprite}
+        data-fit=${this.fit}
+        data-padding=${ifDefined(padding)}
         role=${ifDefined(inner && label ? 'img' : undefined)}
         aria-label=${ifDefined(inner ? label : undefined)}
         aria-hidden=${ifDefined(inner && !label ? 'true' : undefined)}
@@ -1291,11 +1885,22 @@ export class WarAvatar extends WarElement {
     return html`<span
         class="frame"
         part="frame"
+        data-elevation=${this.elevation}
+        ?data-ring=${ring !== undefined}
+        style=${styleMap(frameStyle)}
         role=${ifDefined(staticRow && alt ? 'img' : undefined)}
         aria-label=${ifDefined(staticRow && alt ? alt : undefined)}
         aria-hidden=${ifDefined(staticRow && !alt ? 'true' : undefined)}
       >
-        ${base}${this.renderMark()}${tip}
+        ${ring
+          ? html`<span
+              part="ring"
+              aria-hidden="true"
+              data-ring=${ring}
+              ?data-seen=${ring === 'gradient' && this.seen}
+            ></span>`
+          : nothing}
+        ${base}${this.renderMark()}${this.renderRoleMark()}${this.renderStatus()}${this.renderBadge()}${this.renderOverlay()}${tip}
       </span>
       ${this.renderText()}`;
   }

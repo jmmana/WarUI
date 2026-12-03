@@ -53,3 +53,64 @@ export function collapseExample(
     (frame) => source(frame, markup, fallback),
   );
 }
+
+/** Examples that compose several controls or apply CSS around the element. */
+export function collapseStyleExample(
+  demo: Pick<Example, 'featureId' | 'title' | 'expectedBehavior' | 'controls'>,
+  markup = '<p>Project total 1234567890</p>',
+  attributes: readonly (readonly [string, string])[] = [],
+  styleText?: (
+    values: Readonly<Record<string, string | number | boolean>>,
+  ) => string,
+  content?: (
+    values: Readonly<Record<string, string | number | boolean>>,
+  ) => string,
+): Example {
+  const defaults = Object.fromEntries(
+    demo.controls.map((control) => [control.name, control.default]),
+  );
+  const props = (values: typeof defaults) => [
+    ['label', 'Project details'] as const,
+    ['open', true] as const,
+    ...attributes,
+    ...Object.entries(values).flatMap(([name, value]) =>
+      name.startsWith('demo-') || !value
+        ? []
+        : [[name, typeof value === 'boolean' ? true : String(value)] as const],
+    ),
+  ];
+  return example(
+    {
+      ...demo,
+      description: demo.expectedBehavior,
+      render(target, values) {
+        const panel = target.ownerDocument.createElement('war-collapse');
+        for (const [name, value] of props(values)) {
+          panel.setAttribute(name, value === true ? '' : value);
+        }
+        const template = target.ownerDocument.createElement('template');
+        template.innerHTML = content?.(values) ?? markup;
+        panel.append(template.content);
+        const wrapper = target.ownerDocument.createElement('div');
+        wrapper.className = demo.featureId.toLowerCase();
+        if (styleText) {
+          const style = target.ownerDocument.createElement('style');
+          style.textContent = styleText(values);
+          wrapper.append(style);
+        }
+        wrapper.append(panel);
+        target.append(wrapper);
+      },
+    },
+    (frame) => {
+      const panelSource = source(
+        frame,
+        content?.(defaults) ?? markup,
+        props(defaults),
+      );
+      return styleText
+        ? `<style>${styleText(defaults)}</style>\n<div ${frame === 'react' ? 'className' : 'class'}="${demo.featureId.toLowerCase()}">\n  ${panelSource}\n</div>`
+        : panelSource;
+    },
+  );
+}
