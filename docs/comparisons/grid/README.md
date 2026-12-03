@@ -16,7 +16,7 @@ Feature-by-feature comparison of WarGrid with 20 data grids, free and commercial
 | 4 | Telerik KendoReact / Kendo UI Grid | Commercial; some features marked Premium | [docs](https://www.telerik.com/kendo-react-ui/components/grid) | Partial |
 | 5 | DevExpress DevExtreme DataGrid | Commercial subscription for commercial apps | [docs](https://js.devexpress.com/Documentation/Guide/UI_Components/DataGrid/Overview/) | Partial |
 | 6 | MUI X Data Grid | Community (MIT) + Pro and Premium (commercial) | [docs](https://mui.com/x/react-data-grid/) | Partial |
-| 7 | TanStack Table | MIT, headless | [docs](https://tanstack.com/table/latest) | Partial |
+| 7 | TanStack Table (v9) | MIT, headless | [docs](https://tanstack.com/table/latest) | Partial |
 | 8 | Tabulator | MIT | [docs](https://tabulator.info/docs) | Partial |
 | 9 | Bryntum Grid | Community (MIT), Core and Enterprise tiers | [docs](https://bryntum.com/products/grid/docs/) | Partial |
 | 10 | Glide Data Grid | MIT, canvas renderer | [docs](https://docs.grid.glideapps.com/) | Partial |
@@ -28,7 +28,7 @@ Feature-by-feature comparison of WarGrid with 20 data grids, free and commercial
 | 16 | Vaadin Grid | Apache-2.0 + Grid Pro (commercial) | [docs](https://vaadin.com/docs/latest/components/grid) | Pending |
 | 17 | DHTMLX Grid | GPL Standard + PRO (commercial) | [docs](https://docs.dhtmlx.com/grid/) | Pending |
 | 18 | SlickGrid / Slickgrid-Universal | MIT | [repo](https://github.com/6pac/SlickGrid) | Pending |
-| 19 | react-data-grid (Adazzle) | MIT | [repo](https://github.com/adazzle/react-data-grid) | Pending |
+| 19 | react-data-grid (Comcast, formerly Adazzle) | MIT | [repo](https://github.com/Comcast/react-data-grid) | Pending |
 | 20 | Radzen Blazor DataGrid | MIT | [docs](https://blazor.radzen.com/datagrid) | Pending |
 
 ## Coverage summary

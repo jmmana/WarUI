@@ -198,6 +198,69 @@ replace or drop a command before it is stored. Row-replacement commands can
 contain application data. Logs and exports stay local. The logging code makes
 no network requests.
 
+#### Opt-in HTML (GRID-A29-F03)
+
+Set a column's `renderMode` to `html` and pass its frame value to a
+`createGridHtmlRenderer` instance configured with a sanitizer. Without a
+sanitizer, or if it throws, the renderer writes literal text and reports
+one warning per instance. The built-in sanitizer reconstructs a restricted
+HTML fragment in the cell document. It removes active elements, other
+namespaces, event attributes and non-web link protocols. Configuration can
+restrict its allowlist. Custom sanitizers must return a safe DOM fragment
+and report the node and attribute removal counts.
+
+#### Trusted Types (GRID-A29-F06)
+
+The HTML renderer uses a named `war-grid` Trusted Types policy when the
+document supports Trusted Types. Add this name to the CSP `trusted-types`
+directive, or specify `trustedTypesPolicyName` or a supplied
+`trustedTypesPolicy`. A supplied policy takes precedence and receives
+only serialized sanitized fragments. Named policies are reused within
+their browser realm. Pass null to disable the policy. When policy creation
+is blocked or safe parsing is unavailable under enforcement, the renderer
+writes literal text and warns once. Text mode needs no policy.
+
+### Literal text outside cells (GRID-A29-F02)
+
+Use `renderGridCellText` for column headers, group labels, menu entries,
+and filter labels. Use `attachGridTooltip` on headers or cells to expose
+plain-text descriptions on hover and keyboard focus. The returned cleanup
+function removes the tooltip and its relationship. Use
+`renderGridOverlayText` with overlay strings to expose a polite status.
+All helpers write through the same text-only DOM path.
+
+#### Declarative templates (GRID-A29-F04)
+
+`createGridCellTemplate(descriptor)` validates a static element hierarchy
+before compiling it into DOM operations. Bind a row field with
+`{ field: 'status' }` or supply a literal value. Text and allowed attributes
+are assigned through DOM APIs. The separate `styles` map accepts a small
+set of CSS properties. Event attributes, raw styles, unvalidated URL
+attributes and string templates are configuration errors. A framework
+component can provide equivalent output via its ordinary text and
+attribute bindings.
+
+#### Validated links (GRID-A29-F07)
+
+`renderGridLink` and descriptor `href`/`src` bindings use
+`inspectGridUrl` to check the parsed URL before writing an attribute.
+Allowed protocols default to HTTP, HTTPS, mail and telephone. Image
+sources use HTTP or HTTPS. Relative URLs are opt-in and must resolve
+to the current origin. Credentials and control characters are rejected.
+Host rules compare canonical hostnames. An explicit `*.example.org`
+accepts subdomains and excludes the apex. Invalid destinations are
+reported through `onUrlBlocked`, and link cells show a text indicator.
+
+#### External link privacy (GRID-A29-F08)
+
+External links add `noopener noreferrer`, and every `_blank` destination
+keeps `noopener` even when custom `rel` tokens are provided. Enable
+`showHost` to display the canonical hostname, including punycode for
+internationalized hosts. `confirmExternal` opens a native modal with
+cancel, Escape, and focus restoration. Middle and modifier clicks retain
+new-tab behavior through the modal. `onExternalLinkActivate` can cancel
+navigation by returning false or preventing the original event.
+
 ## Basic CSV export (GRID-A20-F01)
 
 Call `grid.exportData({ format: 'csv', fileName: 'orders' })` to download
@@ -218,6 +281,19 @@ pages and `all` covers every row in the local source. `selected` includes
 selected rows hidden by filters and follows the current sort. An empty
 selection emits `export:warning` with code `empty-selection` and exports
 only the header when headers are enabled.
+
+### Spreadsheet formula protection
+
+CSV protects string values that begin with `= + - @`, a tab, or a carriage
+return. It checks after leading whitespace and after export value conversion.
+Actual numbers, including negative numbers, retain their value. Text such as
+`'-5'` is treated as a string and protected.
+
+The default `prefixQuote` strategy adds an apostrophe. `strip` removes the
+trigger prefix, and `prefixSpace` adds a space for spreadsheet environments
+that preserve it. `formulaTriggerChars` replaces the default trigger set.
+Disabling `sanitizeFormulas` allows the spreadsheet to interpret input as
+formulas and emits one console warning per grid.
 
 ### CSV dialect (GRID-A20-F03)
 
@@ -253,6 +329,46 @@ export uses the grid's column order, with optional `exportOrder` positions.
 `includeHiddenColumns` then appends hidden fields in definition order.
 Utility columns marked `selection`, `drag-handle` or `actions`, and
 columns with `exportable: false`, are excluded in either mode.
+
+### JSON export (GRID-A20-F07)
+
+Use `format: 'json'` to serialize visible rows as objects or arrays.
+Number, boolean, string and null values retain their JSON types. Finite
+dates use ISO strings by default or milliseconds with `dateFormat: 'epoch'`.
+Nonfinite numbers become null and emit `export:non-finite`. Circular
+references become `[Circular]`. BigInts become strings.
+
+`keyField: 'header'` uses headers with numbered suffixes for collisions.
+`nested: true` expands dot-delimited field keys in object output.
+`includeSchema: true` wraps rows in `{ schema, rows }` and lists each
+column ID, header, emitted key, and inferred type in output order.
+
+### Native XLSX export (GRID-A20-F08)
+
+Call `exportData({ format: 'xlsx', xlsx: { sheetName, dateSystem } })` to
+create a dependency-free workbook and download it in the browser. The
+returned binary can also be saved by a headless caller. Columns infer
+native number, boolean, and date cells from source values. Use
+`column.exportType` to request a specific cell type.
+
+The 1900 date system is the default. Dates before the selected epoch
+become ISO strings. Text exceeding the spreadsheet cell limit is
+truncated and invalid sheet names are sanitized. Subscribe to
+`export:xlsx-warning` for these conversions. Workbooks above the XLSX
+row or column limits are rejected. Formula protection applies to
+strings, while `allowFormula: true` explicitly permits formula cells
+in that column.
+
+#### Spreadsheet guard modes (GRID-A29-F10)
+
+CSV uses an apostrophe prefix by default. XLSX uses native text cells
+for guarded strings and native number cells for numeric values. Choose
+`formulaGuard: 'prefix' | 'typed-text' | 'off'` explicitly. Typed-text
+mode uses an apostrophe for CSV because CSV has no cell-type metadata.
+Compatibility-equivalent trigger characters are detected after leading
+whitespace. `onExportCellGuarded` reports the row, column ID, original
+string and format. `allowFormulaColumns` permits explicitly trusted XLSX
+columns to emit formula cells. The off mode warns once per grid.
 
 ## Data source boundary
 
@@ -1048,6 +1164,40 @@ skip the animation when `prefers-reduced-motion` is set. A drag that starts on
 a resize handle must resize, so the handle should stop pointer events from
 reaching the header.
 
+## Column pinning
+
+`columnDef.pinned` (`'left'`, `'right'` or `null`) pins a column, and
+`setColumnPinned(id, side)` changes it through the API with the same result.
+`getColumnRegions()` returns the column ids for the `left`, `center` and
+`right` regions, each in display order. `getDisplayOrder()` lists left, then
+centre, then right, and `getAriaColIndex(id)` gives the matching 1-based
+`aria-colindex`, so DOM order, `aria-colindex` and keyboard navigation follow
+the visual order across regions.
+
+`columnPinned` fires with `{ columnId, side, previousSide, source }` and is
+skipped when the side does not change. Unpinning returns a column to its
+place in the logical order. Pinning a column that sits inside a header group
+splits that group. Renderers that keep one shared row per record (sticky
+cells) get synchronized vertical scrolling and row heights for free. Show a
+shadow divider on the inner edge of a pinned region only while centre
+content is scrolled beneath it.
+
+## Column visibility
+
+`columnDef.hidden` starts a column hidden. `setColumnsVisible(ids, visible)`
+shows or hides several columns and fires one `columnVisibilityChanged` event
+`{ columnIds, visible, source }` per call, listing only the ids that changed
+(no event when nothing changed). `isColumnVisible(id)` reads the state.
+
+Hidden columns stay in the model, so width, logical index (`getColumnOrder`)
+and pin side are restored when they are shown again. `getDisplayOrder()`,
+`getColumnRegions()` and `getAriaColIndex(id)` skip hidden columns (the index
+of a hidden column is 0), and `getVisibleColumnCount()` is the value for
+`aria-colcount`. Hiding every column is allowed: render an empty-state message
+in a `role="status"` element. When the focused column is hidden, move focus
+to `getFocusFallback(id)`, the nearest visible column (the next one first), or
+to the grid itself when it returns null.
+
 ## Field allowlist
 
 `createQuerySchema({ fields, ignoreCase? })` declares the only fields a query
@@ -1561,6 +1711,24 @@ that throws yields the key `validatorException` and is logged to the console.
 Renderers use `getCellAria` for `aria-invalid` and `aria-describedby`. Validation
 never moves focus.
 
+## Row-level cross-field validators (GRID-A15-F05)
+
+`createRowValidation(api, cellValidation, { rowValidators, getRowId,
+onRowValidationChange })` adds validators that receive the whole row. A
+`RowValidatorFn(row, { rowId })` returns null, one `RowValidationError`
+(`{ key, message, fields? }`) or a list. Row validators run after the cell
+validators whenever a cell of the row commits through the cell validation.
+
+Errors with `fields` mark each listed cell (`getCellRowErrors(rowId, field)`).
+Errors without `fields` mark only the row. A hidden column never marks a cell,
+so its error shows on the row header only. `getRowErrors(rowId)` and
+`getInvalidRowCount()` feed summaries, and `rowValidationChange` (the
+`onRowValidationChange` callback) fires with `{ rowId, errors }` when a row's
+errors change. `getRowAria(rowId)` returns `invalid`, `describedBy` and a
+description with the messages and the affected field header names for the row
+header's `aria-invalid` and `aria-describedby`. `setRowValidators` and
+`setEnabled` re-validate every row.
+
 ## Roving focus model with single tab stop (GRID-A11-F09)
 
 `createFocusModel(api, { focusModel, initialFocus, getRowId, idPrefix,
@@ -1699,6 +1867,30 @@ ending at its start (`A1, C1, B1, A1`). `on('cycleDetected', fn)` receives
 `war-cell-error-cycle` and `getCellAria` gives `aria-invalid` and a description
 with the path. Cycles across sheets are out of scope (the engine has one sheet).
 
+## Row zone: hierarchical row fields (GRID-A18-F02)
+
+`createPivotRows(api, { pivot: { rows, valueFields, rowGroupDisplay,
+defaultExpandedDepth, blankLabel }, columns, onPivotRowsChange })` nests the
+fields of `pivot.rows` as group levels, in the order given. Fields need
+`enableRowGroup` in `columns`, value fields need `enableValue`; otherwise
+`GridConfigError` is thrown. `setPivotRows`, `addPivotRow` and
+`removePivotRow` change the zone. A repeated field is rejected (`addPivotRow`
+warns and returns false, `setPivotRows` throws).
+
+`getPivotRowNodes()` returns the visible group rows with `level`, `setSize`,
+`posInSet`, `expanded`, `count` and the aggregate `values` of all descendant
+rows. `defaultExpandedDepth` (default 1) applies on first read and after the
+fields change. `expandAllPivotRows()` and `collapseAllPivotRows()` act on every
+group. Null, undefined and empty values group under `blankLabel`
+(`(blank)`). `getPivotRowColumns()` follows `rowGroupDisplay`: one tree column
+(`singleColumn`) or one column per level (`multipleColumns`).
+`onPivotRowsChange({ previous, rows })` fires once per change.
+
+Render a `role="treegrid"` with `aria-level`, `aria-expanded`, `aria-setsize`
+and `aria-posinset` on group rows. `handleKey(key, rowKey)` implements
+ArrowRight (expand, then first child), ArrowLeft (collapse, then parent) and
+Enter (toggle) and returns the key to focus.
+
 ## Pivot mode toggle (GRID-A18-F01)
 
 `createPivotMode(api, { pivot: { enabled, rowFields, valueFields, pivotFields,
@@ -1743,3 +1935,297 @@ back to the first visible one (`setHiddenColumns`). The text truncates with an
 ellipsis next to the indent. Set `aria-expanded` from `getAriaExpanded(rowId)` on
 the row. The toggle is not a tab stop: operate it with `toggle(rowId)` from row
 keyboard commands.
+
+## Accessible error indicators (GRID-A15-F03)
+
+`createErrorIndicators(validation, { validationIndicator, errorTemplate,
+showErrorOn, onChange })` derives the visual state of invalid cells from a
+`createCellValidation` controller. `getIndicator(rowId, field)` returns
+`invalid`, `className` (`war-cell--invalid`), `border`, `icon`, `corner`,
+`describedBy`, `tooltipId`, `message`, `messages`, `visible` and
+`announcement` ("Invalid: Price must be greater than 0"). The style is
+`border`, `icon`, `corner` or `all` (default), so the cue never relies on color.
+Render the icon with `aria-hidden="true"`. `cellClassRules.invalid` mirrors
+`isInvalid`.
+
+The popover is a `role="tooltip"` element. `showErrorOn` is `focus` (default),
+`hover` or `always`. Link it with `aria-describedby` only while
+`describedBy` is set, and do not use a live region. Forward focus and pointer
+changes to `setFocusedCell` and `setHoveredCell`. Escape calls `dismiss()`,
+which hides the popover and leaves focus alone. The popover stays hidden
+until focus moves or the cell is validated again. Several errors give a
+`messages` list, and `errorTemplate` replaces the text. Style with
+`--war-grid-invalid-color` (default `#b00020`, over 3:1 on white) and use
+system colors under `forced-colors: active`. Renderers should place the popover
+with flip and shift so it never covers the focused cell, and cap its width.
+
+## Locale selection and built-in catalog (GRID-A24-F01)
+
+`createGridLocale({ locale, rawKeys, onLocaleChanged, onWarning })` resolves
+every built-in string through `t(key, params)`. `gridEnglishCatalog` is
+bundled, so English always resolves. `registerLocale(tag, catalog)` adds a
+catalog before or after the locale is set. Lookup order is the exact tag, the
+language, English, then the key itself. Keys are dotted, such as `pager.next`,
+and placeholders look like `{page}`.
+
+`setLocale(tag)` normalizes casing (`DE-de` becomes `de-DE`) and fires
+`localeChanged` once with `{ previous, next }`. An invalid tag falls back to
+`en` with one warning. `bindRoot(element)` keeps the `lang` attribute of the
+grid root in sync so screen readers use the right pronunciation. ARIA labels
+use the same catalog. `setRawKeys(true)` shows keys for translators.
+
+## Catalog fallback chain (GRID-A24-F02)
+
+Lookup walks `getResolvedLocaleChain()`: the exact tag, then the tag with
+subtags removed one at a time (`zh-Hant-TW`, `zh-Hant`, `zh`), then each of
+`fallbackLocales` expanded the same way, then `en`. The list is
+de-duplicated. A key whose value is an empty string is an intentional value.
+
+`onMissingTranslation({ key, locale, chain })` runs at most once per key and
+locale when a key is found nowhere, or only in the implicit English fallback.
+With `strictTranslations` such keys render as `⟦key⟧`; strict mode never
+throws and hook errors are logged. `getStringLang(key)` returns the tag of the
+catalog when its language differs from the active one, for a `lang` attribute
+on that element.
+
+## Expandable row detail template (GRID-A17-F11)
+
+`createRowDetail(api, { detailRowRenderer, detailRowTemplate,
+isRowDetailExpandable, expandDetailOnRowClick, singleDetailExpanded,
+keepDetailAlive, rowLabel, onDetailToggle })` adds a full-width detail per row.
+The renderer receives `{ row, rowId, api, container }` and may return
+`{ destroy }`. `detailRowTemplate(row)` returns literal text, written with
+`textContent`. The renderer wins when both are set.
+
+`expandDetail`, `collapseDetail` and `toggleDetail` take a row ID and return
+true when the state changed. An unknown row throws `GridConfigError`. With
+`singleDetailExpanded` an expansion closes the others. A row for which
+`isRowDetailExpandable` returns false never opens. `onDetailToggle` receives
+`{ rowId, expanded }`. `getDetailElement(rowId)` creates the `role="region"`
+element lazily, labelled "<row label> details". It is destroyed on collapse
+unless `keepDetailAlive` is true. Removing a row closes its detail.
+
+`handleRowClick(rowId, target, rowElement)` toggles when
+`expandDetailOnRowClick` is on and ignores links, buttons, inputs and clicks
+inside the detail. Renderers draw the detail as one cell spanning every column,
+pinned regions included, so horizontal scrolling keeps it aligned. Toggle
+buttons use `getToggleAria` for `aria-expanded` and `aria-controls`.
+
+## Default theme from shared tokens (GRID-A25-F01)
+
+`applyGridTheme(host, { theme?, fallbackTokens? })` marks a host with
+`data-war-grid` and installs the grid stylesheet (through `createGridCspStyles`,
+so strict CSP setups work). It returns a function that removes everything.
+Without `theme` the grid inherits the surrounding WarUI theme and renders in the
+default light theme. `theme` sets `data-war-theme` on the host.
+
+Every visual value is a `--war-grid-*` token whose default is a `var(--war-*)`
+reference (`gridTokens`), for example `--war-grid-focus-ring` is
+`var(--war-color-focus-ring)`, the same focus token as WarUI buttons. The
+stylesheet from `gridThemeCss()` contains no color literals (a unit test checks
+this). `fallbackTokens: true` adds `gridFallbackCss()`, light values of the
+global tokens at zero specificity, for pages without the theme stylesheet. It
+is the only place with literals, and any real token definition wins over it.
+Include the token stylesheet before the first paint to avoid a flash of
+unstyled content. Custom properties of an unrelated page do not collide because
+every name starts with `--war-`.
+
+`getComputedTokens(host)` returns a map of each grid token name to its resolved
+value (an empty string when unset). Focus uses a 2px outline with the focus-ring
+color.
+
+## Accessible name, description and caption (GRID-A23-F02)
+
+`createGridNaming(root, { ariaLabel, ariaLabelledBy, ariaDescribedBy, caption,
+captionVisible, devWarnings })` names a grid root. Precedence follows accname:
+`ariaLabelledBy` (ids that exist), then `ariaLabel`, then `caption`. A missing
+id is skipped. `getAccessibleName()` and `getStrategy()` report the result and
+`update(patch)` changes options at runtime.
+
+The caption is a sibling element before the root (outside the grid role), written
+with `textContent`. With `captionVisible: false` it is visually hidden but stays
+in the accessibility tree. `ariaDescribedBy` ids are linked when they exist.
+With `devWarnings` (default: development mode) an unnamed grid warns once per
+instance through `onWarning` or `console.warn`.
+
+## Client-side pagination (GRID-A19-F01)
+
+`createPagination(api, { pagination, paginationPageSize, paginationPosition,
+pageIndex, onPageChange })` splits a loaded dataset into pages. It is off by
+default, the page size defaults to 25 and the position to `bottom` (`top`,
+`bottom` or `both`). It drives the pipeline `pageSize` and `pageIndex` and keeps
+filter and grouping. With pagination off every row is returned.
+
+`getPageIndex()` is zero-based and always clamped to the existing pages, so a
+dataset that shrinks moves the user to the new last page. `setPageIndex`,
+`first`, `previous`, `next`, `last`, `setPageSize` and `setPagination` change
+the state. `onPageChange({ pageIndex, pageSize, pageCount })` fires on changes.
+
+`getPager()` returns `rangeLabel` (`Rows 1–25 of 500`), `pageLabel`
+(`Page 1 of 20`, or `Page 0 of 0` when empty) and `canFirst`, `canPrevious`,
+`canNext`, `canLast`. A page size above the row count gives one page. Render the
+pager as a `nav` named "Pagination" with buttons labelled "First page",
+"Previous page", "Next page" and "Last page", and use `aria-disabled` for
+unavailable buttons.
+
+## ARIA grid role structure (GRID-A23-F01)
+
+`createAccessibleGrid(api, { label, accessibilityPattern, rowHeaderField,
+headerVisible, a11yStructureValidated })` renders `role=grid` (or `treegrid`)
+owning `rowgroup` > `row` > `columnheader`, `rowheader` and `gridcell`, with no
+wrapper in the ownership chain. Cells of the `rowHeaderField` column (default
+none) get `role=rowheader`; an unknown column throws `GridConfigError`.
+
+`getAccessibilityTree()` returns the role tree as plain data. `render(container)`
+builds the DOM and validates it, and `validate(root)` returns `{ valid, errors }`
+through `a11yStructureValidated`. The header row is always rendered, also with
+zero rows. With `headerVisible: false` it is visually hidden but stays
+accessible.
+
+## Programmatic pagination API (GRID-A19-F05)
+
+The `createPagination` controller exposes `getState()`, `goToPage(n)`,
+`next()`, `previous()` and `setPageSize(n)`. Page indexes are zero-based.
+`getState()` returns a frozen `{ enabled, pageIndex, pageSize, totalRows,
+totalPages }`. `goToPage` clamps out-of-range values. Pass `'ui'` as the
+second argument of `goToPage` or `setPageSize` from built-in pager controls
+(default `'api'`). `onPaginationStateChange({ previous, next, source })`
+fires once per actual change, after the state commit, and never for calls
+that leave the state unchanged. Calls work before readiness and while
+pagination is disabled. Announce changes from `getPager().pageLabel` the
+same way for both sources.
+
+## Page size selector (GRID-A19-F02)
+
+`createPagination` also accepts `paginationPageSizeOptions` (default 10, 25, 50,
+100), `paginationPageSizeSelector` (default true), `preserveAnchorRow` (default
+true) and `onPageSizeChange({ previousSize, pageSize, pageIndex })`. Options
+keep the given order. Non-positive or non-integer entries are dropped with a
+warning. An initial `paginationPageSize` missing from the list is inserted and
+the list is sorted. A single option hides the selector
+(`isPageSizeSelectorVisible()`).
+
+`setPageSize(size)` fires the event once. With anchor preservation the new page
+contains the row that was first on screen. Without it the grid returns to page
+
+1. `getPager()` adds `pageSizeOptions`, `pageSizeSelectorVisible` and
+   `pageSizeLabel`. Render a native select labelled "Rows per page" and announce
+   `getPageSizeAnnouncement()` in a polite live region.
+
+## Runtime theme switching (GRID-A25-F02)
+
+`createThemeSwitch(host, { theme, onThemeChange })` switches between the
+`light` and `dark` themes. A switch only changes the `data-war-theme`
+attribute, so token values change while row DOM nodes, scroll, selection and
+open editors stay untouched. `setTheme('dark')` sets the explicit theme and
+`setTheme(undefined)` clears it.
+
+Precedence: the explicit option or `setTheme` value wins, then the nearest
+ancestor `data-war-theme`, then `light`. Ancestor attribute changes are
+observed, so every descendant grid follows. `getTheme()` and `getSource()`
+report the effective theme and its origin. `themechange` fires once per
+effective change with `{ previous, next }`, through `onThemeChange` and as a
+DOM event on the host. `gridThemePaletteCss()` defines the token values per
+`[data-war-theme]` scope, and both palettes meet WCAG AA contrast (a unit test
+checks the pairs). Skip theme transitions under `prefers-reduced-motion`.
+
+## Currency formatting (GRID-A24-F06)
+
+`createCurrencyFormatting({ columns, locale, currencyDisplay, currencySign })`
+formats amounts with `Intl.NumberFormat`. A column has a fixed `currency` or a
+`currencyField` read from the row (fixed code wins). Minor-unit digits follow
+ISO 4217 (JPY 0, BHD 3) unless `minimumFractionDigits` or
+`maximumFractionDigits` is set. `currencyDisplay` is `symbol`, `narrowSymbol`,
+`code` or `name`; `currencySign: 'accounting'` uses parentheses where the
+locale supports them. An invalid or missing code renders the raw number and
+warns once. `total(columnId, rows)` groups sums by code and never mixes
+currencies. Sums use floats; for exact money keep minor units or decimal
+strings. `renderCell` sets `aria-label` to the name form, such as "12.00 euros".
+
+## Locale-aware number formatting (GRID-A24-F05)
+
+`createNumberFormatting({ columns, locale, nullAs, nanText, infinityText })`
+formats numeric cells with `Intl.NumberFormat`. Each column may set `locale`
+(overriding the grid `locale`, default `en-US`) and `numberFormat`
+(`Intl.NumberFormatOptions`: grouping, fraction digits, percent, compact,
+scientific, engineering, unit). Formatters are cached per locale and option
+set. Formatting is display only: `compare` and `sort` use raw values, with
+null, NaN and non-numeric values last. `getDisplay(columnId, value)` returns
+`text`, `label` and `description`. Null shows `nullAs`, NaN and ±Infinity
+show configurable tokens. BigInt and integer strings beyond the safe range
+are formatted exactly, and -0 keeps the Intl output. `renderCell` aligns to
+the end side, writes `textContent`, sets `aria-label` to the formatted text
+and, for compact notation, `aria-description` to the full value.
+
+## High-contrast theme and forced colors (GRID-A25-F03)
+
+Set `data-war-theme="high-contrast"` (for example through `applyGridTheme(host,
+{ theme: 'high-contrast' })`) and add `gridHighContrastCss()` to your styles.
+`gridHighContrastPalette` holds the token values: white on black text (21:1),
+yellow focus and primary colors, and a light red danger color, all at least
+7:1 for text and 4.5:1 for borders and focus rings. `--war-border-width-strong`
+and `--war-grid-selection-outline-width` are 3px, and focus outlines are 3px.
+
+No state relies on color alone. Selected rows get a thick outline and a check
+glyph (render it `aria-hidden`), error cells get a dashed border plus an icon
+with an accessible name and keep `aria-invalid`, and sorted headers are
+underlined next to their arrow. `gridForcedColorsMap` lists each state, its
+indicator and system color. `gridForcedColorsCss()` wraps the system color
+rules in `@media (forced-colors: active)`: focus and selection use `Highlight`,
+borders `CanvasText`, errors `LinkText`, and icons render in `currentColor`.
+Pass `{ emulate: true }` to get the same rules without the media query for
+demos. Custom renderers should not set inline background colors or hard-coded
+SVG fills, since forced colors override them and can hide the state.
+## Full-dataset aria-rowcount and aria-colcount (GRID-A23-F05)
+
+`createAriaCounts(api, { totalRowCount, rowCountUnknown,
+ariaRowCountIncludesHeaders, headerRowLevels, footerRows, detailRows,
+onRowCountChange })` derives the counts for the grid root. `getAriaRowCount()`
+is the data rows plus header levels (default 1, when
+`ariaRowCountIncludesHeaders` is true), footer rows and detail rows. Data rows
+are `totalRowCount`, such as a server total, or else the filtered row count of
+the grid. With `rowCountUnknown` the value is -1, and setting
+`setTotalRowCount` later makes it known. `getAriaColCount()` is the number of
+visible leaf columns. A filter that removes every row leaves the header rows.
+
+`applyTo(root)` writes both attributes and keeps them current after every
+grid commit, and `refresh()` covers changes the grid cannot see, such as a
+column toggle. `onRowCountChange({ previous, next, colCount })` fires once per
+change. Announce the position as "row 5 of 10,000" using the data row count.
+
+## Density modes (GRID-A25-F05)
+
+`createGridDensity(host, { density, onDensityChange })` applies `compact`,
+`normal` (default) or `comfortable` by setting `data-war-density` and the
+tokens `--war-grid-row-height`, `--war-grid-header-height`,
+`--war-grid-cell-padding-inline` and `--war-grid-control-size` on the host.
+`gridDensityTokens` lists the values: row heights 28, 36 and 48px, header
+heights 32, 40 and 52px, and control sizes 24, 32 and 44px (WCAG 2.5.8 minimum
+in compact, 44px in comfortable). Density never touches `data-war-theme`.
+
+`setDensity` fires `onDensityChange({ previous, next })` and a bubbling-free
+`densitychange` DOM event once per change. `anchorScrollTop(scrollTop, oldH,
+newH)` maps the scroll offset so the first visible row and its fractional
+offset stay put. Renderers should recompute the virtual spacer height from the
+new row height, then apply the anchored offset. Rows with custom heights keep
+their own height and auto-height rows re-measure. Focus is keyed by cell, so a
+density change never moves it.
+
+## Locale-aware number parsing (GRID-A24-F07)
+
+`parseNumber(text, locale, { type, currency, strict, messages })` reads user
+input with the decimal and group separators from
+`Intl.NumberFormat.formatToParts`. It returns `{ ok: true, value }` or
+`{ ok: false, code, message }`. Native digits (Arabic-Indic, Devanagari and
+others), the Unicode minus, a leading plus and space-like group separators
+(including NBSP and narrow NBSP) are accepted. `currency` and `percent` types
+strip their symbols (percent input returns a ratio); a `number` column rejects
+them with `unexpected-symbol`.
+
+Ambiguous input is rejected, never guessed: `1.23` under de-DE (bad group
+width) or `1.234` under fr-FR. Lenient mode accepts a single foreign separator
+as decimal when it is not ambiguous. `strict` rejects any separator from
+another locale (`mixed-separators`). `createNumberValueParser` builds a
+`column.valueParser` (`strictParsing` is an alias of `strict`), and
+`numberParseAria(result, errorId)` returns the `aria-invalid` and
+`aria-describedby` values for an editor.
