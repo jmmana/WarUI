@@ -201,6 +201,186 @@ test('COLL-A01-F12 leaves open content in natural flow for dynamic updates', asy
   expect(panel?.hidden).toBe(false);
 });
 
+test('COLL-A02-F01 reflects title and supporting text with an accessible description', async () => {
+  const { element, button } = await mount({
+    header: 'Invoices',
+    subtitle: 'Last 30 days',
+  });
+  expect(element.shadowRoot?.querySelector('[part=title]')?.textContent).toBe(
+    'Invoices',
+  );
+  expect(button?.getAttribute('aria-describedby')).toContain('subtitle');
+  element.header = '';
+  await element.updateComplete;
+  expect(button?.getAttribute('aria-label')).toBe('Details');
+});
+
+test('COLL-A02-F02 positions decorative icons by logical order', async () => {
+  const { element, button } = await mount({
+    icon: 'chevron',
+    iconPosition: 'start',
+    dir: 'rtl',
+  });
+  expect(button?.firstElementChild?.getAttribute('part')).toBe('icon');
+  expect(button?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+  element.iconPosition = 'end';
+  await element.updateComplete;
+  expect(button?.lastElementChild?.getAttribute('part')).toBe('icon');
+});
+
+test.each([
+  ['COLL-A02-F03', 'header'],
+  ['COLL-A02-F04', 'actions'],
+] as const)(
+  '%s keeps slotted %s controls independent',
+  async (_id, slotName) => {
+    const { element } = await mount();
+    const control = document.createElement('button');
+    control.slot = slotName;
+    element.append(control);
+    expect(
+      element.shadowRoot
+        ?.querySelector<HTMLSlotElement>(`slot[name=${slotName}]`)
+        ?.assignedElements(),
+    ).toEqual([control]);
+    control.click();
+    await element.updateComplete;
+    expect(element.open).toBe(false);
+  },
+);
+
+test('COLL-A02-F05 keeps open content visible while disabled and explains why', async () => {
+  const { element, button, panel } = await mount({
+    open: true,
+    disabled: true,
+    disabledReason: 'Restricted',
+  });
+  expect(panel?.hidden).toBe(false);
+  expect(button?.disabled).toBe(true);
+  expect(button?.getAttribute('aria-describedby')).toContain('disabled-reason');
+  expect(
+    element.shadowRoot?.querySelector('#disabled-reason')?.textContent,
+  ).toBe('Restricted');
+  expect(await element.toggle(false)).toBe(false);
+});
+
+test('COLL-A02-F06 exposes textual status and omits invalid status', async () => {
+  const { element, button } = await mount({ status: 'Completed' });
+  expect(button?.getAttribute('aria-describedby')).toContain('status');
+  expect(element.shadowRoot?.querySelector('[part=status]')?.textContent).toBe(
+    'Completed',
+  );
+  Object.assign(element, { status: null });
+  await element.updateComplete;
+  expect(element.shadowRoot?.querySelector('[part=status]')).toBeNull();
+});
+
+test('COLL-A02-F07 validates the sticky-header offset', async () => {
+  const { element } = await mount({ stickyHeader: true, stickyOffset: -8 });
+  expect(element.hasAttribute('sticky-header')).toBe(true);
+  expect(
+    element.shadowRoot?.querySelector('[part=header]')?.getAttribute('style'),
+  ).toContain('0px');
+});
+
+test('COLL-A02-F08 exposes the chosen heading level and defaults on malformed levels', async () => {
+  const { element } = await mount({ headingLevel: 4 });
+  const heading = element.shadowRoot?.querySelector('[role=heading]');
+  expect(heading?.getAttribute('aria-level')).toBe('4');
+  element.headingLevel = 99;
+  await element.updateComplete;
+  expect(heading?.getAttribute('aria-level')).toBe('3');
+});
+
+test('COLL-A02-F09 selects a decorative icon for each state', async () => {
+  const { element } = await mount({
+    openIcon: 'Expanded',
+    closeIcon: 'Closed',
+    loadingIcon: 'Waiting',
+  });
+  expect(
+    element.shadowRoot?.querySelector('slot[name=close-icon]')?.textContent,
+  ).toContain('Closed');
+  expect(await element.toggle(true)).toBe(true);
+  expect(
+    element.shadowRoot?.querySelector('slot[name=open-icon]')?.textContent,
+  ).toContain('Expanded');
+  element.loading = true;
+  await element.updateComplete;
+  expect(
+    element.shadowRoot?.querySelector('slot[name=loading-icon]')?.textContent,
+  ).toContain('Waiting');
+});
+
+test('COLL-A02-F10 leaves the native trigger operable with an icon-only area', async () => {
+  const { element, button } = await mount({
+    triggerArea: 'icon',
+    header: 'More',
+  });
+  element.shadowRoot?.querySelector<HTMLElement>('[part=title]')?.click();
+  await element.updateComplete;
+  expect(element.open).toBe(false);
+  expect(button?.getAttribute('aria-label')).toBe('More');
+  button?.click();
+  await element.updateComplete;
+  expect(element.open).toBe(true);
+});
+
+test('COLL-A02-F11 renders named progress and clamps it into range', async () => {
+  const { element } = await mount({
+    progress: 900,
+    progressLabel: 'Checklist',
+  });
+  const progress = element.shadowRoot?.querySelector('progress');
+  expect(progress?.value).toBe(100);
+  expect(progress?.getAttribute('aria-label')).toBe('Checklist');
+});
+
+test('COLL-A02-F12 shows a delayed keyboard hint and dismisses it with Escape', async () => {
+  vi.useFakeTimers();
+  const { element, button } = await mount({
+    open: true,
+    headerTooltip: true,
+    tooltipDelay: 50,
+    hint: 'More context',
+  });
+  const tooltip =
+    element.shadowRoot?.querySelector<HTMLElement>('[role=tooltip]');
+  button?.dispatchEvent(new FocusEvent('focus'));
+  expect(tooltip?.hidden).toBe(true);
+  await vi.advanceTimersByTimeAsync(50);
+  await element.updateComplete;
+  expect(tooltip?.hidden).toBe(false);
+  button?.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  await element.updateComplete;
+  expect(tooltip?.hidden).toBe(true);
+  expect(button?.getAttribute('aria-describedby')).toContain('hint');
+  expect(element.open).toBe(true);
+});
+
+test('uses a single tooltip and prefers explicit details to the header hint', async () => {
+  const { element, button } = await mount({
+    tooltip: 'Explicit details',
+    hint: 'Header hint',
+  });
+  element.setAttribute('header-tooltip', '');
+  button?.dispatchEvent(new FocusEvent('focus'));
+  await element.updateComplete;
+
+  const tooltips =
+    element.shadowRoot?.querySelectorAll<HTMLElement>('[role=tooltip]');
+  expect(tooltips).toHaveLength(1);
+  expect(tooltips?.[0]?.textContent?.trim()).toBe('Explicit details');
+  expect(tooltips?.[0]?.hidden).toBe(false);
+  expect(button?.getAttribute('aria-describedby')).toBe('description tooltip');
+});
+
 const live = (element: WarCollapse) =>
   element.shadowRoot?.querySelector('[part=live]')?.textContent?.trim();
 const description = (element: WarCollapse) =>

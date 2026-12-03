@@ -195,6 +195,9 @@ export class WarChipGroup extends WarElement {
         gap: var(--war-space-xs);
         min-inline-size: 0;
       }
+      .item {
+        display: contents;
+      }
       [part='label'] {
         font-size: var(--war-font-size-sm);
         font-weight: var(--war-font-weight-semibold);
@@ -613,6 +616,13 @@ export class WarChipGroup extends WarElement {
       chip.groupDisableEmpty = this.disableEmpty;
       if (this.selectionMode !== 'none')
         chip.selected = selected.has(chip.resolvedValue);
+      // Item semantics: each chip is a list item that knows its position.
+      if (!chip.hasAttribute('role') || chip.hasAttribute('data-war-item')) {
+        chip.setAttribute('role', 'listitem');
+        chip.setAttribute('data-war-item', '');
+      }
+      chip.setAttribute('aria-posinset', String(index + 1));
+      chip.setAttribute('aria-setsize', String(chips.length));
       chip.toggleAttribute(
         'data-war-overflow',
         limit > 0 && !this.expanded && index >= limit,
@@ -1373,7 +1383,7 @@ export class WarChipGroup extends WarElement {
                 </button>`
             : nothing
         }
-        <div part="chips" @scroll=${() => this.measure()}>
+        <div part="chips" role="list" @scroll=${() => this.measure()}>
           ${
             skeletons > 0
               ? Array.from(
@@ -1385,15 +1395,17 @@ export class WarChipGroup extends WarElement {
           <slot @slotchange=${this.handleSlotChange}></slot>
           ${
             !this.loading && limit > 0 && this.chipCount > limit
-              ? html`<button
-                  part="more"
-                  type="button"
-                  aria-expanded=${this.expanded ? 'true' : 'false'}
-                  aria-label=${this.expanded ? this.lessLabel : `${this.moreLabel} (${hidden})`}
-                  @click=${() => this.toggleExpanded()}
-                >
-                  ${this.expanded ? this.lessLabel : `+${hidden}`}
-                </button>`
+              ? html`<span role="listitem" class="item"
+                  ><button
+                    part="more"
+                    type="button"
+                    aria-expanded=${this.expanded ? 'true' : 'false'}
+                    aria-label=${this.expanded ? this.lessLabel : `${this.moreLabel} (${hidden})`}
+                    @click=${() => this.toggleExpanded()}
+                  >
+                    ${this.expanded ? this.lessLabel : `+${hidden}`}
+                  </button></span
+                >`
               : nothing
           }
         </div>
