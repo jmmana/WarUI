@@ -1,5 +1,6 @@
 import { formatNumber, pluralRules } from './formatters.js';
 import { resolveLocale } from './locale.js';
+import { componentEnglish } from './messages.generated.js';
 
 type Variants = Readonly<Record<string, Message> & { other: Message }>;
 export type Message =
@@ -13,13 +14,32 @@ export type MessageCatalog = Readonly<Record<string, Message>>;
 export type MessageValues = Readonly<Record<string, string | number>>;
 
 export const english = {
+  ...componentEnglish,
   close: 'Close',
   copy: 'Copy',
   copied: 'Copied',
   copyFailed: 'Copy failed',
   backToTop: 'Back to top',
   moreActions: 'More actions',
+  clearSelection: 'Clear selection',
+  selectionCleared: 'Selection cleared',
+  selectionMin: 'Select at least {n}',
+  selectionMax: 'You can select up to {n}',
+  selectionRequired: 'Select an option',
+  readOnly: 'Read only',
+  actionFailed: '{label} failed',
+  actionBusy: '{label} in progress',
+  confirmQuestion: 'Are you sure?',
+  confirmYes: 'Confirm',
+  confirmNo: 'Cancel',
+  undoAction: 'Undo',
+  undoDone: '{label} done',
+  opensNewTab: 'opens in a new tab',
   backToBottom: 'Back to bottom',
+  copyDenied: 'Permission to use the clipboard was denied',
+  copyUnsupported: 'Copying is not supported here',
+  copyEmpty: 'Nothing to copy',
+  copyManual: 'Select the text and copy it',
   loading: 'Loading',
   remove: 'Remove',
   more: '+{n} more',
@@ -43,6 +63,11 @@ export const english = {
     argument: 'count',
     variants: { one: '# item selected', other: '# items selected' },
   },
+  passwordField: 'Password',
+  passwordShow: 'Show password',
+  passwordHide: 'Hide password',
+  passwordClear: 'Clear password',
+  passwordCapsLock: 'Caps Lock is on',
 } satisfies MessageCatalog;
 
 function own<T>(
@@ -187,6 +212,17 @@ export class Messages {
     }
     this.overrides.set(code, accepted);
     return rejected;
+  }
+
+  /** Whether a language has its own text for a key, without the English fallback. */
+  has(key: string, locale: string): boolean {
+    const code = language(resolveLocale(locale));
+    const overrides = this.overrides.get(code);
+    const catalog = this.loaded.get(code);
+    return (
+      (overrides !== undefined && own(overrides, key) !== undefined) ||
+      (catalog !== undefined && own(catalog, key) !== undefined)
+    );
   }
 
   format(key: string, locale: string, values: MessageValues = {}): string {

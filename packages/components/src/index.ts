@@ -53,57 +53,6 @@ export {
   type OverlayOptions,
 } from './controllers/overlay/overlay-controller.js';
 export {
-  WarButton,
-  type WarButtonSize,
-  type WarButtonType,
-  type WarButtonVariant,
-} from './components/button/war-button.js';
-export {
-  WarSpinner,
-  type WarSpinnerArtworkMotion,
-  type WarSpinnerBarLayout,
-  type WarSpinnerDotMotion,
-  type WarSpinnerImageMotion,
-  type WarSpinnerLabelPosition,
-  type WarSpinnerEscalateDetail,
-  type WarSpinnerLifecycleDetail,
-  type WarSpinnerOutcome,
-  type WarSpinnerRetryDetail,
-  type WarSpinnerSettled,
-  type WarSpinnerStageChangeDetail,
-  type WarSpinnerType,
-} from './components/spinner/war-spinner.js';
-export {
-  WarSpinnerService,
-  warSpinnerService,
-  type WarSpinnerTarget,
-} from './components/spinner/spinner-service.js';
-export {
-  clearPersisted as clearWarSpinnerPersisted,
-  type WarSpinnerEscalationStep,
-  type WarSpinnerEtaEstimator,
-  type WarSpinnerProgressSample,
-  type WarSpinnerStage,
-  type WarSpinnerTask,
-  type WarSpinnerTaskSummary,
-} from './components/spinner/spinner-control.js';
-export {
-  WarCopyButton,
-  type WarClipboard,
-  type WarCopyDetail,
-  type WarCopyErrorDetail,
-  type WarCopyFailureReason,
-  type WarCopyFormat,
-  type WarCopySize,
-  type WarCopySource,
-  type WarCopyContext,
-  type WarCopyResult,
-  type WarCopySuccessDetail,
-} from './components/copy-button/war-copy-button.js';
-export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
-export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
-export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
-export {
   WarCalendar,
   type RegionContent,
   type RegionName,
@@ -113,6 +62,7 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export * from './components.generated.js';
 export {
   WarBackToTop,
   type WarBackToTopDirection,
@@ -173,10 +123,15 @@ export {
 export { WarGridGroupPanel } from './components/grid-group-panel/war-grid-group-panel.js';
 export {
   WarAvatar,
+  initialsOf,
+  type WarAvatarClickDetail,
   type WarAvatarErrorDetail,
   type WarAvatarErrorReason,
   type WarAvatarFallbackKind,
   type WarAvatarPlaceholder,
+  type WarAvatarSelectDetail,
+  type WarAvatarShape,
+  type WarAvatarSize,
   type WarAvatarState,
 } from './components/avatar/war-avatar.js';
 export {
@@ -211,9 +166,15 @@ export {
   type WarEmptyStateActionDetail,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
-export { WarCollapse, type WarCollapseAnimation, type WarCollapseSource, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
+export { WarCollapse, type WarCollapseAlternative, type WarCollapseAnimation, type WarCollapseAnnounceLevel, type WarCollapseItemState, type WarCollapseKey, type WarCollapseMotion, type WarCollapseSize, type WarCollapseSource, type WarCollapseTextAlternative, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
 export {
   WarButtonGroup,
+  type WarButtonGroupAction,
+  type WarButtonGroupActionContext,
+  type WarButtonGroupActionSettled,
+  type WarButtonGroupChange,
+  type WarButtonGroupChangeSource,
+  type WarButtonGroupLimit,
   type WarButtonGroupMenu,
   type WarButtonGroupMenuToggle,
   type WarButtonGroupOverflowChange,
@@ -245,3 +206,10 @@ export {
   type WarSpriteIconSet,
   type WarSvgIconSet,
 } from './components/icon-button/war-icon-button.js';
+export { WarPasswordInput, type WarPasswordVisibilityDetail } from './components/password-input/war-password-input.js';
+export {
+  WarAvatarGroup,
+  type WarAvatarGroupLayout,
+  type WarAvatarGroupSelectionMode,
+  type WarAvatarGroupSpacing,
+} from './components/avatar/war-avatar-group.js';
