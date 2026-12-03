@@ -894,3 +894,12 @@ export {
   type NumberParseType,
   type NumberValueParserOptions,
 } from './grid/number-parse.js';
+export {
+  createClassRules,
+  type ClassRuleColumn,
+  type ClassRuleParams,
+  type ClassRulePredicate,
+  type ClassRules,
+  type ClassRulesOptions,
+  type ClassSpec,
+} from './grid/class-rules.js';
