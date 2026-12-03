@@ -196,3 +196,314 @@ test('EMPT-A01-F12 localizes dates and ignores malformed values', async () => {
   await state.updateComplete;
   expect(root.querySelector('time')).toBeNull();
 });
+
+test.each([
+  ['EMPT-A02-F01', 'variant', 'page'],
+  ['EMPT-A02-F02', 'variant', 'inline'],
+  ['EMPT-A02-F04', 'layout', 'horizontal'],
+  ['EMPT-A02-F05', 'size', 'lg'],
+  ['EMPT-A02-F06', 'align', 'start'],
+  ['EMPT-A02-F07', 'appearance', 'outlined'],
+] as const)(
+  '%s applies %s and falls back for invalid inputs',
+  async (_id, name, value) => {
+    const { state, root } = await mount({ title: 'Heading', dir: 'rtl' });
+    state.setAttribute(name, value);
+    await state.updateComplete;
+    expect(state.getAttribute(name)).toBe(value);
+    expect(root.querySelector('h2')?.textContent).toBe('Heading');
+    state.setAttribute(name, 'invalid');
+    await state.updateComplete;
+    expect(state.hasAttribute(name)).toBe(false);
+  },
+);
+
+test('EMPT-A02-F03 preserves native row and spanning cell semantics', async () => {
+  const table = document.createElement('table');
+  const cell = table.createTBody().insertRow().insertCell();
+  cell.colSpan = 12;
+  const state = new WarEmptyState();
+  state.for = 'table';
+  state.type = 'no-results';
+  cell.append(state);
+  document.body.append(table);
+  await state.updateComplete;
+  expect(table.querySelector('tbody > tr > td')).toBe(cell);
+  expect(cell.colSpan).toBe(12);
+  expect(state.getAttribute('for')).toBe('table');
+  state.setAttribute('for', 'invalid');
+  await state.updateComplete;
+  expect(state.hasAttribute('for')).toBe(false);
+});
+
+test('EMPT-A02-F08 safely clamps width and preserves wrapped text', async () => {
+  const { root, state } = await mount({ title: 'Long heading', maxWidth: 20 });
+  const section = root.querySelector<HTMLElement>('section');
+  expect(section?.style.getPropertyValue('--war-empty-state-max-width')).toBe(
+    '20ch',
+  );
+  expect(root.querySelector('h2')?.textContent).toBe('Long heading');
+  state.maxWidth = Infinity;
+  await state.updateComplete;
+  expect(section?.style.getPropertyValue('--war-empty-state-max-width')).toBe(
+    '65ch',
+  );
+});
+
+test('EMPT-A02-F09 exposes sticky position and validates the offset', async () => {
+  const { state } = await mount({ sticky: true, stickyOffset: 20 });
+  expect(state.hasAttribute('sticky')).toBe(true);
+  expect(state.style.getPropertyValue('--war-empty-state-sticky-offset')).toBe(
+    '20px',
+  );
+  state.stickyOffset = -7;
+  await state.updateComplete;
+  expect(state.style.getPropertyValue('--war-empty-state-sticky-offset')).toBe(
+    '0px',
+  );
+});
+
+test('EMPT-A02-F10 responsive layout remains opt-in and controls remain reachable', async () => {
+  const { state, root } = await mount({ type: 'first-use', responsive: true });
+  expect(state.hasAttribute('responsive')).toBe(true);
+  expect(root.querySelector('button')?.tabIndex).toBe(0);
+  state.removeAttribute('responsive');
+  await state.updateComplete;
+  expect(state.responsive).toBe(false);
+});
+
+test('EMPT-A02-F11 delays the skeleton and never flashes empty content', async () => {
+  vi.useFakeTimers();
+  try {
+    const { state, root } = await mount({
+      loading: true,
+      delay: 100,
+      type: 'first-use',
+    });
+    expect(root.querySelector('section')?.getAttribute('aria-busy')).toBe(
+      'true',
+    );
+    expect(root.querySelector('h2, .skeleton')).toBeNull();
+    await vi.advanceTimersByTimeAsync(100);
+    await state.updateComplete;
+    expect(root.querySelector('.skeleton')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+    state.loading = false;
+    await state.updateComplete;
+    expect(root.querySelector('h2')?.textContent).toBe('Welcome');
+    expect(root.querySelector('.skeleton')).toBeNull();
+    state.delay = -1;
+    state.loading = true;
+    await state.updateComplete;
+    expect(root.querySelector('.skeleton')).not.toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('EMPT-A02-F12 renders populated and empty views in the same section', async () => {
+  const { root, state } = await mount({ type: 'completed', transition: true });
+  const section = root.querySelector('section');
+  state.filled = true;
+  await state.updateComplete;
+  expect(state.hasAttribute('transition')).toBe(true);
+  expect(root.querySelector('section')).toBe(section);
+  expect(root.querySelector('.filled slot')).not.toBeNull();
+  state.filled = false;
+  await state.updateComplete;
+  expect(root.querySelector('h2')?.textContent).toBe('All done');
+});
+
+test('EMPT-A03-F01 respects permission, the disabled control and the reason', async () => {
+  const { root, state } = await mount({
+    type: 'first-use',
+    canCreate: false,
+    createReason: 'Not available',
+  });
+  expect(root.querySelector('button')).toBeNull();
+  expect(root.textContent).toContain('Not available');
+  state.createDenied = 'disable';
+  await state.updateComplete;
+  expect(root.querySelector('button')?.disabled).toBe(true);
+  state.canCreate = true;
+  await state.updateComplete;
+  expect(root.querySelector('button')?.disabled).toBe(false);
+});
+
+test('EMPT-A03-F02 emits file payloads and keeps import opt-in', async () => {
+  const { root, state } = await mount({ importEnabled: true });
+  const event =
+    vi.fn<(event: CustomEvent<WarEmptyStateActionDetail>) => void>();
+  state.addEventListener('war-action', event);
+  const file = new File(['value'], 'data.csv');
+  const input = root.querySelector<HTMLInputElement>('input[type=file]');
+  expect(input?.labels?.[0]?.textContent).toContain('Import files');
+  Object.defineProperty(input, 'files', { value: [file] });
+  input?.dispatchEvent(new Event('change'));
+  expect(event.mock.calls[0]?.[0].detail.files).toEqual([file]);
+  state.importEnabled = false;
+  await state.updateComplete;
+  expect(root.querySelector('input')).toBeNull();
+});
+
+test('EMPT-A03-F03 shows a count and exposes the typed filter reset', async () => {
+  const { root, state } = await mount({ type: 'no-results', filterCount: 3 });
+  const event =
+    vi.fn<(event: CustomEvent<WarEmptyStateActionDetail>) => void>();
+  state.addEventListener('war-action', event);
+  const button = root.querySelector('button');
+  expect(button?.textContent).toContain('Clear filters (3)');
+  button?.click();
+  state.clearFilters();
+  expect(event.mock.calls.map(([item]) => item.detail.action)).toEqual([
+    'clear-filters',
+    'clear-filters',
+  ]);
+  state.filterCount = -1;
+  await state.updateComplete;
+  expect(root.querySelector('button')?.textContent).not.toContain('(-1)');
+});
+
+test('EMPT-A03-F04 emits the literal suggestion and ignores empty values', async () => {
+  const { root, state } = await mount({ suggestions: ['<test>', ''] });
+  const event =
+    vi.fn<(event: CustomEvent<WarEmptyStateActionDetail>) => void>();
+  state.addEventListener('war-action', event);
+  const suggestions = root.querySelectorAll(
+    'ul[aria-label=Suggestions] button',
+  );
+  expect(suggestions).toHaveLength(1);
+  (suggestions[0] as HTMLButtonElement).click();
+  expect(event.mock.calls[0]?.[0].detail).toMatchObject({
+    action: 'suggestion',
+    value: '<test>',
+  });
+});
+
+test('EMPT-A03-F05 describes checklist completion as text', async () => {
+  const { root } = await mount({
+    steps: [{ label: 'First', done: true }, { label: 'Second' }, { label: '' }],
+  });
+  const steps = [...root.querySelectorAll('li')].map(
+    (item) => item.textContent,
+  );
+  expect(steps).toEqual(['Complete: First', 'To do: Second']);
+});
+
+test('EMPT-A03-F06 marks external destinations and filters unsafe links', async () => {
+  const { root } = await mount({
+    helpLinks: [
+      { label: 'Help', href: 'https://example.com' },
+      { label: 'Unsafe', href: 'javascript:bad()' },
+    ],
+  });
+  expect(root.querySelectorAll('a')).toHaveLength(1);
+  expect(root.querySelector('a')?.textContent).toContain('external link');
+});
+
+test('EMPT-A03-F07 loads tutorial only after activation and ignores unsafe media', async () => {
+  const { root, state } = await mount({
+    media: { label: 'Tutorial', href: 'https://example.com/tutorial.mp4' },
+  });
+  expect(root.querySelector('video')).toBeNull();
+  root.querySelector('button')?.click();
+  await state.updateComplete;
+  expect(root.querySelector('video')?.getAttribute('preload')).toBe('none');
+  expect(root.querySelector('video')?.hasAttribute('autoplay')).toBe(false);
+  state.media = { label: 'Unsafe', href: 'javascript:bad()' };
+  await state.updateComplete;
+  expect(root.querySelector('video,button')).toBeNull();
+});
+
+test('EMPT-A03-F08 forwards support context through an event', async () => {
+  const { root, state } = await mount({
+    support: 'Ask for help',
+    actionContext: 'Invoice entry',
+  });
+  const event =
+    vi.fn<(event: CustomEvent<WarEmptyStateActionDetail>) => void>();
+  state.addEventListener('war-action', event);
+  root.querySelector('button')?.click();
+  expect(event.mock.calls[0]?.[0].detail).toMatchObject({
+    action: 'support',
+    context: 'Invoice entry',
+  });
+  state.support = '';
+  await state.updateComplete;
+  expect(root.querySelector('button')).toBeNull();
+});
+
+test('EMPT-A03-F09 remembers dismissal only with a supplied key and offers reset', async () => {
+  const settings = { dismissible: true, persistKey: 'dismiss-test' };
+  const { root, state } = await mount(settings);
+  root.querySelector('button')?.click();
+  await state.updateComplete;
+  const next = await mount(settings);
+  expect(next.root.querySelector('section')).toBeNull();
+  next.state.resetDismissal();
+  await next.state.updateComplete;
+  expect(next.root.querySelector('section')).not.toBeNull();
+});
+
+test('EMPT-A03-F10 retries once with the timer or immediately on user activation', async () => {
+  vi.useFakeTimers();
+  try {
+    const { root, state } = await mount({ type: 'error', retryIn: 1000 });
+    const event =
+      vi.fn<(event: CustomEvent<WarEmptyStateActionDetail>) => void>();
+    state.addEventListener('war-action', event);
+    expect(root.textContent).toContain('Retrying in 1 s');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(event.mock.calls[0]?.[0].detail).toMatchObject({
+      action: 'retry',
+      source: 'timer',
+    });
+    state.retryIn = 2000;
+    await state.updateComplete;
+    root.querySelector('button')?.click();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(event.mock.calls.map(([item]) => item.detail.source)).toEqual([
+      'timer',
+      'user',
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('EMPT-A03-F11 offers one undo action and expires an untouched offer', async () => {
+  vi.useFakeTimers();
+  try {
+    const { root, state } = await mount({ undo: 1000 });
+    const event =
+      vi.fn<(event: CustomEvent<WarEmptyStateActionDetail>) => void>();
+    state.addEventListener('war-action', event);
+    root.querySelector('button')?.click();
+    await state.updateComplete;
+    expect(event.mock.calls[0]?.[0].detail.action).toBe('undo');
+    expect(root.querySelector('button')).toBeNull();
+    state.undo = 2000;
+    await state.updateComplete;
+    expect(root.querySelector('button')?.textContent?.trim()).toBe('Undo');
+    await vi.advanceTimersByTimeAsync(2000);
+    await state.updateComplete;
+    expect(root.querySelector('button')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('EMPT-A03-F12 action payload preserves context unchanged and bubbles', async () => {
+  const context = { record: 1 };
+  const { root, state } = await mount({
+    type: 'first-use',
+    actionContext: context,
+  });
+  const event =
+    vi.fn<(event: CustomEvent<WarEmptyStateActionDetail>) => void>();
+  state.addEventListener('war-action', event);
+  root.querySelector('button')?.click();
+  expect(event.mock.calls[0]?.[0].detail.context).toBe(context);
+  expect(event.mock.calls[0]?.[0].bubbles).toBe(true);
+});
