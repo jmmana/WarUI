@@ -103,6 +103,30 @@ export function wait(milliseconds: number): Promise<void> {
   return new Promise((done) => setTimeout(done, milliseconds));
 }
 
+/** Bordered, rounded block of sample content that an overlay can cover; its size follows its content. */
+export function panel(doc: Document, ...children: Node[]): HTMLElement {
+  const box = doc.createElement('div');
+  box.style.display = 'flex';
+  box.style.flexDirection = 'column';
+  box.style.gap = 'var(--war-space-sm)';
+  box.style.maxInlineSize = '24rem';
+  box.style.padding = 'var(--war-space-lg)';
+  box.style.border = 'var(--war-border-width) solid var(--war-color-border-subtle)';
+  box.style.borderRadius = 'var(--war-radius-lg)';
+  box.style.background = 'var(--war-color-surface)';
+  box.style.color = 'var(--war-color-on-surface)';
+  box.append(...children);
+  return box;
+}
+
+/** Paragraph of sample text. */
+export function paragraph(doc: Document, text: string): HTMLParagraphElement {
+  const element = doc.createElement('p');
+  element.style.margin = '0';
+  element.textContent = text;
+  return element;
+}
+
 /** Neutral card that frames the spinner and optional neighbours. */
 export function card(doc: Document, ...children: Node[]): HTMLElement {
   const box = doc.createElement('div');

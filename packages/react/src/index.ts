@@ -4,3 +4,5 @@ export {
   WarEmptyState,
   type WarEmptyStateProps,
 } from './generated/WarEmptyState.js';
+export { WarChip, type WarChipProps } from './generated/WarChip.js';
+export { WarPasswordInput } from './generated/WarPasswordInput.js';

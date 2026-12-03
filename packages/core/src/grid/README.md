@@ -1582,6 +1582,28 @@ clears the anchor. Renderers pass `shiftKey` in the click modifiers, announce
 the resulting count in a polite status region, and prevent text selection on
 Shift mousedown.
 
+## Copy range to clipboard (GRID-A12-F08)
+
+`createClipboardCopy(api, { selection, clipboard: { enabled, includeHeaders,
+serializeCell }, valueMode, formatCell, onBeforeCopy, onCopy })` copies the
+selected range as `text/plain` TSV and `text/html` table. `selection` is any
+object with `getSelectedRanges()`, such as a range selection controller.
+`copySelection()` resolves to `{ ok, cancelled, message, plain, html }` and
+`handleKeydown(event)` handles Ctrl/Cmd+C.
+
+Raw mode serializes typed values: dates as ISO text, numbers and booleans as
+text, null as empty. Formatted mode uses `formatCell`, and `serializeCell`
+overrides both. TSV fields containing a tab, line break or quote are wrapped
+in quotes with embedded quotes doubled. Rows are joined with `\n` and there is
+no trailing newline, so one cell copies as its bare text. HTML is escaped.
+
+`onBeforeCopy(payload)` may return `false` to cancel or `{ plain, html }` to
+change the payload. A selection of several ranges is copied only when the
+ranges together form one rectangle, otherwise the copy is blocked with a
+message. Announce `message` ("Copied 12 rows by 4 columns") in a polite live
+region and list `getShortcuts()` in the help dialog. Copying very large
+ranges is not optimized here.
+
 ## Keyboard range selection (GRID-A12-F02)
 
 `createKeyboardRangeSelection(api, { rangeSelection: { keyboard }, keymap:
@@ -1866,6 +1888,30 @@ ending at its start (`A1, C1, B1, A1`). `on('cycleDetected', fn)` receives
 `cycleErrorValue` (default `#CYCLE!`), `getCellClass` gives
 `war-cell-error-cycle` and `getCellAria` gives `aria-invalid` and a description
 with the path. Cycles across sheets are out of scope (the engine has one sheet).
+
+## Row zone: hierarchical row fields (GRID-A18-F02)
+
+`createPivotRows(api, { pivot: { rows, valueFields, rowGroupDisplay,
+defaultExpandedDepth, blankLabel }, columns, onPivotRowsChange })` nests the
+fields of `pivot.rows` as group levels, in the order given. Fields need
+`enableRowGroup` in `columns`, value fields need `enableValue`; otherwise
+`GridConfigError` is thrown. `setPivotRows`, `addPivotRow` and
+`removePivotRow` change the zone. A repeated field is rejected (`addPivotRow`
+warns and returns false, `setPivotRows` throws).
+
+`getPivotRowNodes()` returns the visible group rows with `level`, `setSize`,
+`posInSet`, `expanded`, `count` and the aggregate `values` of all descendant
+rows. `defaultExpandedDepth` (default 1) applies on first read and after the
+fields change. `expandAllPivotRows()` and `collapseAllPivotRows()` act on every
+group. Null, undefined and empty values group under `blankLabel`
+(`(blank)`). `getPivotRowColumns()` follows `rowGroupDisplay`: one tree column
+(`singleColumn`) or one column per level (`multipleColumns`).
+`onPivotRowsChange({ previous, rows })` fires once per change.
+
+Render a `role="treegrid"` with `aria-level`, `aria-expanded`, `aria-setsize`
+and `aria-posinset` on group rows. `handleKey(key, rowKey)` implements
+ArrowRight (expand, then first child), ArrowLeft (collapse, then parent) and
+Enter (toggle) and returns the key to focus.
 
 ## Pivot mode toggle (GRID-A18-F01)
 

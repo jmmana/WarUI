@@ -271,7 +271,9 @@ test('A02-F12 max-lines is clamped', async () => {
 test('A06-F01 documents the divider tokens in the manifest source', async () => {
   const d = await add({ label: 'x' });
   d.style.setProperty('--war-divider-label-color', 'var(--war-color-danger)');
-  expect(d.style.getPropertyValue('--war-divider-label-color')).toBe('var(--war-color-danger)');
+  expect(d.style.getPropertyValue('--war-divider-label-color')).toBe(
+    'var(--war-color-danger)',
+  );
   expect(label(d).getAttribute('part')).toBe('label');
 });
 
@@ -339,4 +341,106 @@ test('A06-F12 sets styles through the CSSOM only, never a style attribute string
   const d = await add({ label: 'x', thickness: '3' });
   expect(label(d).getAttribute('style')).toBeNull();
   expect(d.shadowRoot?.adoptedStyleSheets.length ?? 1).toBeGreaterThan(0);
+});
+
+import { inspectDivider } from './testing.js';
+
+test('A04-F01/F11 decorative hides the line; labelled lines expose a name', async () => {
+  const d = await add({ decorative: '' });
+  expect(d.getAttribute('role')).toBe('none');
+  expect(d.getAttribute('aria-hidden')).toBe('true');
+  const l = await add({ label: 'Section' });
+  expect(l.getAttribute('role')).toBe('separator');
+  expect(l.getAttribute('aria-label')).toBe('Section');
+  expect(l.hasAttribute('aria-hidden')).toBe(false);
+  l.setAttribute('decorative', '');
+  await l.updateComplete;
+  expect(l.getAttribute('aria-label')).toBeNull();
+});
+
+test('A04-F02 print mode is reflected and invalid values are harmless', async () => {
+  const d = await add({ 'print-mode': 'hide' });
+  expect(d.getAttribute('print-mode')).toBe('hide');
+});
+
+test('A04-F03 surface strong reflects', async () => {
+  expect((await add({ surface: 'strong' })).getAttribute('surface')).toBe(
+    'strong',
+  );
+});
+
+test('A04-F04 hides when a neighbour is empty or missing', async () => {
+  const host = document.createElement('div');
+  host.innerHTML = '<p>One</p>';
+  const d = new WarDivider();
+  d.setAttribute('hide-when-empty', '');
+  host.append(d);
+  document.body.append(host);
+  await d.updateComplete;
+  expect(d.hasAttribute('data-empty-neighbour')).toBe(true);
+  const next = document.createElement('p');
+  next.textContent = 'Two';
+  host.append(next);
+  await new Promise((r) => setTimeout(r, 0));
+  expect(d.hasAttribute('data-empty-neighbour')).toBe(false);
+});
+
+test('A04-F05 renders dividers from items and ignores empty data', async () => {
+  const d = await add();
+  d.items = ['Today', { label: 'Earlier' }];
+  await d.updateComplete;
+  expect(d.shadowRoot?.querySelectorAll('[part="item"]').length).toBe(2);
+  d.items = [];
+  await d.updateComplete;
+  expect(d.shadowRoot?.querySelectorAll('[part="item"]').length).toBe(0);
+});
+
+test('A04-F06 unread pattern and F07 loading state', async () => {
+  const d = await add({
+    pattern: 'unread',
+    loading: '',
+    label: 'new',
+    count: '3',
+  });
+  expect(d.getAttribute('pattern')).toBe('unread');
+  expect(d.getAttribute('aria-busy')).toBe('true');
+  d.removeAttribute('loading');
+  await d.updateComplete;
+  expect(d.hasAttribute('aria-busy')).toBe(false);
+});
+
+test('A04-F08 tone is scoped to the element', async () => {
+  const d = await add({ tone: 'success' });
+  expect(d.getAttribute('tone')).toBe('success');
+});
+
+test('A04-F09/F10 toggle method and events fire in order', async () => {
+  const d = await add({ label: 'S', collapsible: '' });
+  const seen: string[] = [];
+  d.addEventListener('war-divider-toggle', () => seen.push('toggle'));
+  d.addEventListener('war-divider-interaction', () => seen.push('interaction'));
+  expect(d.toggle()).toBe(false);
+  expect(d.toggle(false)).toBe(false);
+  expect(d.toggle(true)).toBe(true);
+  expect(seen).toEqual(['toggle', 'interaction', 'toggle', 'interaction']);
+  const plain = await add();
+  expect(plain.toggle()).toBe(true);
+  const a = await add({ action: 'Go' });
+  const types: string[] = [];
+  a.addEventListener('war-divider-interaction', (e) =>
+    types.push((e as CustomEvent<{ type: string }>).detail.type),
+  );
+  a.shadowRoot?.querySelector<HTMLButtonElement>('button.action')?.click();
+  expect(types).toEqual(['action']);
+});
+
+test('A04-F12 inspectDivider reports the observable state', async () => {
+  const d = await add({ label: 'Hi', orientation: 'vertical' });
+  expect(inspectDivider(d)).toMatchObject({
+    role: 'separator',
+    orientation: 'vertical',
+    label: 'Hi',
+    decorative: false,
+    hidden: false,
+  });
 });

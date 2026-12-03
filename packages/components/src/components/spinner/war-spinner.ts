@@ -4,12 +4,33 @@ import {
   nothing,
   type CSSResultGroup,
   type PropertyValues,
+  type TemplateResult,
 } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
 import { defineWarElement } from '../../base/registration.js';
-import { reducedMotion } from '../../base/styles.js';
 import { WarElement } from '../../base/war-element.js';
 import { WAR_SIZES, clamp, enumOr } from '../../base/variants.js';
+import {
+  Announcer,
+  DEFAULT_ANNOUNCE_INTERVAL_MS,
+  attributeOnUnlessFalse,
+  formatValueText,
+  milestoneFor,
+  parseRoleMode,
+  type WarSpinnerRoleMode,
+} from './spinner-a11y.js';
+import {
+  createFormatter,
+  hasOverride,
+  interpolate,
+  resolveStrings,
+  type WarSpinnerI18n,
+  type WarSpinnerStrings,
+} from './spinner-i18n.js';
 import { barsStyles, renderBars } from './bars.js';
 import { dotsStyles, renderDots } from './dots.js';
 import { imageStyles, renderImage } from './image.js';
@@ -25,6 +46,7 @@ import {
   parseLength,
   parseNumberList,
   type SpinnerContext,
+  type ValueFormatter,
 } from './spinner-shared.js';
 import { renderText, resolveFrames, textStyles } from './text.js';
 import {
@@ -47,7 +69,23 @@ import {
   type WarSpinnerTask,
   type WarSpinnerTaskSummary,
 } from './spinner-control.js';
+import {
+  HoldCounter,
+  InertScope,
+  ShowGate,
+  sanitizeMs,
+  siblingsUpTo,
+  type WarSpinnerHandle,
+} from './spinner-overlay.js';
 import { warSpinnerService } from './spinner-service.js';
+import {
+  parseTheme,
+  resolveScheme,
+  watchTheme,
+} from './spinner-theme.js';
+import { registerSpinnerTokens } from './spinner-tokens.js';
+
+registerSpinnerTokens();
 
 const TYPES = ['ring', 'dots', 'bars', 'pulse', 'orbit', 'text'] as const;
 const DOT_MOTIONS = ['bounce', 'pulse', 'orbit'] as const;
@@ -64,6 +102,18 @@ const VARIANTS = [
   'danger',
   'inverse',
 ] as const;
+const COLORS = [
+  'primary',
+  'neutral',
+  'success',
+  'warning',
+  'danger',
+  'current',
+] as const;
+const SCRIMS = ['dim', 'blur', 'clear'] as const;
+const DEFAULT_STROKE_WIDTH = 8;
+/** Largest stroke (viewBox units) of `xs` and `sm`, which keeps the centre of the ring open. */
+const SMALL_STROKE_LIMIT = 40;
 const STROKE_CAPS = ['round', 'square', 'flat'] as const;
 const EASINGS = [
   'linear',
@@ -83,16 +133,25 @@ const VERTICAL_ALIGNS = [
 ] as const;
 const ALIGNS = ['center', 'start', 'end', 'top', 'bottom'] as const;
 const OUTCOMES = ['success', 'error'] as const;
+const TRANSITIONS = ['fade', 'scale', 'none'] as const;
+const DEFAULT_ENTER_MS = 200;
+const DEFAULT_LEAVE_MS = 150;
+const DEFAULT_BACKDROP_OPACITY = 0.7;
 const DEFAULT_OUTCOME_MS = 1500;
 const DEFAULT_SLOW_AFTER_MS = 5000;
 const DEFAULT_TRANSITION_MS = 300;
 const DEFAULT_DURATION_MS = 1000;
 const STEP_COUNT = 12;
+function supportsColor(value: string): boolean {
+  const css = (globalThis as { CSS?: { supports?: (p: string, v: string) => boolean } }).CSS;
+  return css?.supports?.('color', value) ?? true;
+}
 const attributeUnlessFalse = {
   fromAttribute: (value: string | null) => value !== 'false',
   toAttribute: (value: unknown) => (value ? '' : 'false'),
 };
 
+export type { WarSpinnerI18n, WarSpinnerStrings } from './spinner-i18n.js';
 export type WarSpinnerType = (typeof TYPES)[number];
 export type WarSpinnerDotMotion = (typeof DOT_MOTIONS)[number];
 export type WarSpinnerBarLayout = (typeof BAR_LAYOUTS)[number];
@@ -102,11 +161,24 @@ export type WarSpinnerLabelPosition =
   | (typeof LABEL_POSITIONS)[number]
   | (typeof LABEL_SIDES)[number];
 export type WarSpinnerVariant = (typeof VARIANTS)[number];
+export type WarSpinnerColor = (typeof COLORS)[number];
+export type WarSpinnerScrim = (typeof SCRIMS)[number];
+export type { WarSpinnerTheme } from './spinner-theme.js';
 export type WarSpinnerStrokeCap = (typeof STROKE_CAPS)[number];
 export type WarSpinnerEasing = (typeof EASINGS)[number];
 export type WarSpinnerVerticalAlign = (typeof VERTICAL_ALIGNS)[number];
 export type WarSpinnerAlign = (typeof ALIGNS)[number];
 export type WarSpinnerOutcome = (typeof OUTCOMES)[number];
+export type WarSpinnerTransition = (typeof TRANSITIONS)[number];
+export type { WarSpinnerHandle } from './spinner-overlay.js';
+
+type LayerMode = 'fullscreen' | 'wrap' | 'overlay';
+
+/** Detail of `war-cancel`. */
+export interface WarSpinnerCancelDetail {
+  /** Milliseconds the spinner has been visible. */
+  elapsed: number;
+}
 
 /** Result of the last promise given to `trackPromise()`. */
 export type WarSpinnerSettled<T = unknown> =
@@ -148,7 +220,25 @@ export interface WarSpinnerRetryDetail {
  * @attr {WarSpinnerType} type - `ring | dots | bars | pulse | orbit | text`; invalid values fall back to `ring`.
  * @attr {string} size - `xs | sm | md | lg | xl` presets (diameter, stroke and label scale together), or any CSS length such as `24`, `1.5em` or `50%`; anything else falls back to `md`. Percentages follow the parent width and keep the shape square.
  * @attr {WarSpinnerVariant} variant - `primary | neutral | success | warning | danger | inverse`; colour and track follow the theme, unknown values fall back to `primary`. Never carries meaning on its own.
- * @attr {number} stroke-width - Ring stroke as a percentage of the size, 0 to 50 (default 8); thick strokes shrink the ring so they stay inside the box.
+ * @attr {WarSpinnerColor} color - Semantic tone: `primary | neutral | success | warning | danger | current`. Wins over `variant`; `current` follows the text colour of the parent, so a spinner in a button matches the button label. Unknown values are ignored. Never carries meaning on its own.
+ * @attr {WarSpinnerTheme} theme - `auto | light | dark` (default `auto`). `auto` follows an ancestor `data-war-theme`, `data-theme` or `.dark` / `.light` class (also when it changes later) and then `prefers-color-scheme`; `light` and `dark` force one scheme for this instance.
+ * @attr {string} label-placement - `bottom | end | top | start` side of the visible label, mirrored in `dir="rtl"`. Wins over a side given by `label-position`; an empty label leaves no label and no gap.
+ * @attr {string} locale - BCP 47 tag for the built-in strings and number formats (`es`, `ar-SA-u-nu-arab`). Order: `locale`, `i18n.locale`, `WarUIConfig.locale`, the nearest `lang` ancestor, `en`. Regional tags use their base dictionary (`es-MX` uses `es`); unknown tags fall back to the next source. Changes of `lang` and `dir` on the page are observed while mounted and never reset `value` or `spinning`.
+ * @attr {string} dir - Native `ltr | rtl | auto`. `auto` takes the direction of the locale script; `start` and `end` label placements mirror in `rtl` with logical CSS only.
+ * @prop {WarSpinnerI18n} i18n - Partial override of the built-in strings (`loadingLabel`, `progressLabel`, `progressValueText` with `{value}`, `completedLabel`, `cancelLabel`, `countOfTotal`, `stepOfTotal` with `{current}` and `{total}`, `slowHint`, `progressRoleDescription`, `statusRoleDescription`). Keys that are left out keep their built-in text. A `label`, `cancel-label` or `completion-text` that still has its English default is localized.
+ * @attr {string} numbering-system - Numeral script of the readouts (`latn`, `arab`, `arabext`, `deva`, `thai`); `-u-nu-` locale extensions also work. An unsupported value falls back to `latn`. `aria-valuenow` always stays a Latin number.
+ * @prop {Intl.NumberFormatOptions} formatOptions - Options given to `Intl.NumberFormat(locale, formatOptions)` for readouts (compact notation, fraction digits, `useGrouping`). Invalid values are ignored. Plain numbers keep up to two decimals and no grouping by default.
+ * @attr {boolean} isolate-bidi - Wraps the visible label in `<bdi>` so Latin tokens and punctuation inside right-to-left text keep their order (default true); `isolate-bidi="false"` turns it off.
+ * @attr {number} current-step - Current step, with `total-steps`. Without a non-zero `value` the progress is `Math.round(current-step / total-steps * 100)`, never NaN; the readout is `Step 3 of 8` in the active locale.
+ * @attr {number} total-steps - Number of steps. Zero or negative gives 0 percent; a larger `current-step` counts as complete.
+ * @attr {number} show-elapsed-after-ms - Milliseconds of continuous `spinning` after which a polite `aria-live` hint appears; the timer is cleared when spinning stops or the element is removed.
+ * @attr {string} slow-hint-label - Text of that hint (default: the localized `slowHint`).
+ * @attr {boolean} localize-role - Also sets `aria-roledescription` from `i18n` (`progressRoleDescription` / `statusRoleDescription`) for the built-in language. It is always set when `i18n` supplies one; `role="none"` removes it.
+ * @attr {string} scrim - `dim | blur | clear` treatment of the overlay backdrop (default `dim`). `blur` becomes a plain dimmed surface under `prefers-reduced-transparency` and `forced-colors`; `clear` removes the backdrop and shows only the centred spinner.
+ * @attr {boolean} show-card - Wraps the spinner and label of `overlay` and `fullscreen` in an elevated card (`--war-spinner-card-radius`, `--war-spinner-card-padding`).
+ * @attr {string} print-mode - `hide | as-is` (default `hide`): spinners and overlays are not printed. The space of an inline spinner is kept, so printed content does not shift.
+ * @attr {boolean} spin-custom-slot - Motion of a `slot="indicator"` graphic: `true` rotates it, `false` pulses it gently. Without it `artwork-motion` applies. Reduced motion stops both.
+ * @attr {number} stroke-width - Ring stroke as a percentage of the size, 0 to 50 (default 8, or `--war-spinner-stroke-width`); thick strokes shrink the ring so they stay inside the box. `xs` and `sm` never exceed 40 so the centre stays open.
  * @attr {string} stroke-cap - `round | square | flat` ends of the ring arc (default `round`).
  * @attr {boolean} track - Draws the faint ring track (default true); `track="false"` hides it.
  * @attr {string} track-color - Any CSS colour for the track; follows the variant by default.
@@ -211,6 +301,32 @@ export interface WarSpinnerRetryDetail {
  * @attr {number} slow-after - Milliseconds after which a running task counts as slow (default 5000).
  * @attr {boolean} persist - Stores the active state under `persist-key` so another spinner with the same key continues it.
  * @attr {string} persist-key - Key of the stored state.
+ * @attr {boolean} loading - Overlay and wrapper flag: covers the content with the backdrop and spinner while true. Wrapper mode (child content inside the element), `overlay` and `fullscreen` use it instead of `active`.
+ * @attr {boolean} overlay - Covers its container (the parent, or `target`) with a translucent layer and a centred spinner. The container's content does not move and its rounded corners are respected; a static container becomes `position: relative` while covered. The covered region is marked `aria-busy`.
+ * @attr {string} target - CSS selector (or an element through the property) of the container to cover with `overlay`; defaults to the parent. A target that is not the parent is tracked on scroll and resize.
+ * @attr {boolean} fullscreen - Covers the whole viewport above other layers until `loading` ends; `document.body` is marked busy.
+ * @attr {number} z-index - Stacking order of the layer (default 1 for `overlay`, 1000 for `fullscreen`).
+ * @attr {string} backdrop-color - Any CSS colour for the layer behind the spinner; follows the theme surface by default.
+ * @attr {number} backdrop-opacity - Backdrop opacity, 0 to 1 (default 0.7); independent from the blur. 0 keeps the layer invisible but blocking.
+ * @attr {number} backdrop-blur - Backdrop blur in pixels, 0 to 40 (default 0, off); ignored where `backdrop-filter` is unsupported.
+ * @attr {boolean} block-interaction - Makes the covered content `inert` (pointer, keyboard and screen reader virtual cursor) while the layer is visible (default true); focus returns to the element that had it afterwards. `block-interaction="false"` lets events through.
+ * @attr {number} delay - Milliseconds to wait before showing; work that ends sooner never shows (or announces) the spinner. 0, negative and invalid values show immediately.
+ * @attr {number} min-duration - Milliseconds the spinner stays once shown; an earlier hide request is queued until then.
+ * @attr {WarSpinnerTransition} transition - `fade | scale | none` effect of the overlay layer (default `fade`); reduced motion removes it.
+ * @attr {number} enter-duration - Milliseconds of the enter effect, 0 to 10000 (default 200).
+ * @attr {number} leave-duration - Milliseconds of the leave effect, 0 to 10000 (default 150). The busy state does not wait for it.
+ * @attr {string} role - `auto | progressbar | status | none` (default `auto`): `auto` exposes `progressbar` with `aria-valuenow` when `determinate` and `status` otherwise. An indeterminate `progressbar` never reports `aria-valuenow`, so it is not read as 0%. The attribute on the host is rewritten with the resolved role.
+ * @attr {string} value-text-template - Text for `aria-valuetext`: a template using `{value}`, `{percent}`, `{min}`, `{max}` or a literal such as `Uploading 3 of 10 files`. Indeterminate spinners only get an `aria-valuetext` when this is set.
+ * @attr {boolean} decorative - Marks the spinner `aria-hidden="true"` with no role or name, for use inside a button or pill that already says it is busy. The animation and reduced-motion handling stay (default false).
+ * @attr {boolean} respect-reduced-motion - Stops the animation under `prefers-reduced-motion: reduce` and follows changes while mounted (default true); `respect-reduced-motion="false"` keeps the animation.
+ * @attr {boolean} announce - Speaks a start text, the 25/50/75% milestones and `completion-text` through a polite live region (default false). Never speaks for `size="xs"` or `decorative`.
+ * @attr {number} announce-interval-ms - Minimum milliseconds between two spoken updates (default 2500); the latest pending text is spoken when the interval ends.
+ * @attr {string} completion-text - Text spoken once when progress reaches the maximum or the spinner stops (default `Complete`).
+ * @attr {boolean} cancelable - Shows a cancel button that raises `war-cancel`; `Escape` does the same while it is visible, and focus returns to the element that had it before the spinner showed. `cancelable="false"` is the default.
+ * @attr {number} cancel-delay - Milliseconds after the spinner shows before the cancel button appears (default 0).
+ * @attr {string} cancel-label - Text of the cancel button (default `Cancel`).
+ * @fires war-cancel - The cancel button was pressed (once per time the spinner is shown); detail `{ elapsed }`. Nothing is cancelled by the spinner itself.
+ * @fires war-countchange - The number of holds from `acquire()` changed; detail `{ count }`.
  * @fires war-show - The spinner became visible; detail `{ reason, elapsed }`.
  * @fires war-hide - The spinner was hidden; detail `{ reason, elapsed }` with the time it was visible.
  * @fires war-timeout - Visible longer than `timeout`; detail `{ reason, elapsed }`.
@@ -222,6 +338,16 @@ export interface WarSpinnerRetryDetail {
  * @fires war-taskchange - A task was added, finished or became slow; detail is the task summary.
  * @fires war-restore - State was restored from `persist-key`; detail `{ active, elapsed }`.
  * @slot artwork - Custom element or SVG used as the moving part.
+ * @slot indicator - Same as `artwork`: a brand mark or custom SVG, clamped to `--war-spinner-size`. A decorative `<svg>` without a name is marked `aria-hidden="true"`.
+ * @slot - Wrapper mode: content that is covered while `loading`. Its layout is not changed; the element is the only box added.
+ * @csspart overlay - The layer of `overlay`, `fullscreen` and wrapper mode.
+ * @csspart backdrop - The translucent backdrop inside the layer.
+ * @csspart panel - Holds the spinner and the cancel button inside the layer.
+ * @csspart cancel - The cancel button.
+ * @csspart cancel-button - The cancel button (also exposed as `cancel`).
+ * @csspart indicator - The drawn indicator of every type (also exposed under its own name such as `ring` or `dots`).
+ * @csspart progress-arc - The moving or filled arc of the ring.
+ * @csspart card - The card of `show-card`.
  * @csspart base - Wrapper around the drawing and the label.
  * @csspart value - Progress label.
  * @csspart label - Status text; visually hidden unless `label-position` is a side.
@@ -229,15 +355,37 @@ export interface WarSpinnerRetryDetail {
  * @cssprop --war-spinner-size - Width and height of the drawing (any length, including `1em`).
  * @cssprop --war-spinner-color - Colour of the moving part.
  * @cssprop --war-spinner-track - Colour of the ring track.
+ * @cssprop --war-spinner-track-color - Same as `--war-spinner-track`.
  * @cssprop --war-spinner-duration - Duration of one cycle (default 1s).
+ * @cssprop --war-spinner-speed - Typed duration of one cycle; an invalid value computes to 1s.
+ * @cssprop --war-spinner-stroke-width - Ring stroke in viewBox units, a percentage of the size (default 8).
  * @cssprop --war-spinner-gap - Space between the drawing and the label.
  * @cssprop --war-spinner-label-size - Font size of the visible label.
+ * @cssprop --war-spinner-label-color - Colour of the visible label.
+ * @cssprop --war-spinner-label-font - Font family of the label (default `--war-font-sans`).
+ * @cssprop --war-spinner-backdrop-bg - Complete background of the overlay backdrop.
+ * @cssprop --war-spinner-backdrop-blur - Blur radius of `scrim="blur"` (default 8px).
+ * @cssprop --war-spinner-card-radius - Corner radius of the card.
+ * @cssprop --war-spinner-card-padding - Padding of the card.
  */
 export class WarSpinner extends WarElement {
   static override properties = {
     type: { reflect: true },
     size: { reflect: true },
     variant: { reflect: true },
+    color: { reflect: true },
+    theme: {},
+    labelPlacement: { attribute: 'label-placement' },
+    scrim: { reflect: true },
+    showCard: { type: Boolean, attribute: 'show-card' },
+    printMode: { attribute: 'print-mode', reflect: true },
+    spinCustomSlot: {
+      attribute: 'spin-custom-slot',
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null ? undefined : value !== 'false',
+      },
+    },
     strokeWidth: { type: Number, attribute: 'stroke-width' },
     strokeCap: { attribute: 'stroke-cap' },
     track: { converter: attributeUnlessFalse },
@@ -307,6 +455,57 @@ export class WarSpinner extends WarElement {
     slowAfter: { type: Number, attribute: 'slow-after' },
     persist: { type: Boolean },
     persistKey: { attribute: 'persist-key' },
+    loading: { type: Boolean, reflect: true },
+    overlay: { type: Boolean, reflect: true },
+    target: {},
+    fullscreen: { type: Boolean, reflect: true },
+    zIndex: { type: Number, attribute: 'z-index' },
+    backdropColor: { attribute: 'backdrop-color' },
+    backdropOpacity: { type: Number, attribute: 'backdrop-opacity' },
+    backdropBlur: { type: Number, attribute: 'backdrop-blur' },
+    blockInteraction: {
+      attribute: 'block-interaction',
+      converter: attributeUnlessFalse,
+    },
+    delay: { type: Number },
+    minDuration: { type: Number, attribute: 'min-duration' },
+    transition: {},
+    enterDuration: { type: Number, attribute: 'enter-duration' },
+    leaveDuration: { type: Number, attribute: 'leave-duration' },
+    cancelable: { converter: attributeOnUnlessFalse },
+    roleMode: {
+      attribute: 'role',
+      converter: { fromAttribute: parseRoleMode },
+    },
+    valueTextTemplate: { attribute: 'value-text-template' },
+    decorative: { converter: attributeOnUnlessFalse },
+    respectReducedMotion: {
+      attribute: 'respect-reduced-motion',
+      converter: attributeUnlessFalse,
+    },
+    announce: { converter: attributeOnUnlessFalse },
+    announceIntervalMs: { type: Number, attribute: 'announce-interval-ms' },
+    completionText: { attribute: 'completion-text' },
+    announcement: { state: true },
+    motionReduced: { state: true },
+    cancelDelay: { type: Number, attribute: 'cancel-delay' },
+    cancelLabel: { attribute: 'cancel-label' },
+    locale: {},
+    i18n: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    formatOptions: { attribute: false },
+    isolateBidi: { attribute: 'isolate-bidi', converter: attributeUnlessFalse },
+    currentStep: { type: Number, attribute: 'current-step' },
+    totalSteps: { type: Number, attribute: 'total-steps' },
+    showElapsedAfterMs: { type: Number, attribute: 'show-elapsed-after-ms' },
+    slowHintLabel: { attribute: 'slow-hint-label' },
+    localizeRole: { attribute: 'localize-role', converter: attributeOnUnlessFalse },
+    localeStamp: { state: true },
+    slowHintShown: { state: true },
+    presented: { state: true },
+    holdCount: { state: true },
+    cancelReady: { state: true },
+    cancelSent: { state: true },
     outcomeStamp: { state: true },
     outcomeMessage: { state: true },
     escalationIndex: { state: true },
@@ -319,7 +518,16 @@ export class WarSpinner extends WarElement {
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
-    reducedMotion,
+    css`
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([data-keep-motion])) *,
+        :host(:not([data-keep-motion])) *::before,
+        :host(:not([data-keep-motion])) *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    `,
     css`
       :host {
         position: relative;
@@ -331,7 +539,19 @@ export class WarSpinner extends WarElement {
           var(--war-spinner-variant-color, var(--war-color-primary))
         );
         --war-spinner-size: 2rem;
-        --war-spinner-duration: 1s;
+        --war-spinner-duration: var(--war-spinner-speed, 1s);
+      }
+      :host([data-resolved-theme='light']) {
+        color-scheme: light;
+      }
+      :host([data-resolved-theme='dark']) {
+        color-scheme: dark;
+      }
+      @media print {
+        :host(:not([print-mode='as-is'])) .unit,
+        :host(:not([print-mode='as-is'])) .layer {
+          visibility: hidden !important;
+        }
       }
       :host([variant='neutral']) {
         --war-spinner-variant-color: var(--war-color-on-surface);
@@ -372,6 +592,51 @@ export class WarSpinner extends WarElement {
           var(--war-color-surface) 30%,
           transparent
         );
+      }
+      :host([color='primary']) {
+        --war-spinner-variant-color: var(--war-color-primary);
+        --war-spinner-variant-track: var(--war-color-border-subtle);
+      }
+      :host([color='neutral']) {
+        --war-spinner-variant-color: var(--war-color-on-surface);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-on-surface) 18%,
+          transparent
+        );
+      }
+      :host([color='success']) {
+        --war-spinner-variant-color: var(--war-color-success);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-success) 22%,
+          transparent
+        );
+      }
+      :host([color='warning']) {
+        --war-spinner-variant-color: var(--war-color-warning);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-warning) 22%,
+          transparent
+        );
+      }
+      :host([color='danger']) {
+        --war-spinner-variant-color: var(--war-color-danger);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-danger) 22%,
+          transparent
+        );
+      }
+      :host([color='current']) {
+        --war-spinner-variant-color: currentColor;
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          currentColor 22%,
+          transparent
+        );
+        color: inherit;
       }
       :host([inline]) {
         --war-spinner-size: 1em;
@@ -435,6 +700,7 @@ export class WarSpinner extends WarElement {
         align-items: center;
         gap: var(--war-spinner-gap, var(--war-space-xs));
         min-inline-size: 0;
+        max-inline-size: 100%;
       }
       .unit.top {
         flex-direction: column-reverse;
@@ -447,11 +713,24 @@ export class WarSpinner extends WarElement {
       }
       .label {
         min-inline-size: 0;
+        font-family: var(--war-spinner-label-font, var(--war-font-sans, inherit));
         font-size: var(--war-spinner-label-size, var(--war-font-size-sm));
-        color: var(--war-color-on-surface);
+        color: var(--war-spinner-label-color, var(--war-color-on-surface));
         overflow-wrap: anywhere;
         text-align: start;
         unicode-bidi: plaintext;
+        font-variant-numeric: tabular-nums;
+      }
+      .label,
+      .message {
+        line-height: 1.35;
+      }
+      .label:is(:lang(ar), :lang(he), :lang(ja), :lang(zh), :lang(ko)),
+      .message:is(:lang(ar), :lang(he), :lang(ja), :lang(zh), :lang(ko)) {
+        line-height: 1.55;
+      }
+      .label bdi {
+        unicode-bidi: isolate;
       }
       .unit.top .label,
       .unit.bottom .label {
@@ -516,6 +795,10 @@ export class WarSpinner extends WarElement {
         max-inline-size: 100%;
         max-block-size: 100%;
       }
+      .artwork ::slotted(svg) {
+        inline-size: 100%;
+        block-size: 100%;
+      }
       .artwork.rotate {
         animation-name: war-spinner-spin-plain;
       }
@@ -569,7 +852,7 @@ export class WarSpinner extends WarElement {
       }
       .message {
         font-size: var(--war-spinner-label-size, var(--war-font-size-sm));
-        color: var(--war-color-on-surface);
+        color: var(--war-spinner-label-color, var(--war-color-on-surface));
         overflow-wrap: anywhere;
       }
       .message:empty {
@@ -580,7 +863,8 @@ export class WarSpinner extends WarElement {
         font-variant-numeric: tabular-nums;
         color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
       }
-      .retry {
+      .retry,
+      .cancel {
         font: inherit;
         font-size: var(--war-font-size-sm);
         padding-block: var(--war-space-xs);
@@ -591,15 +875,193 @@ export class WarSpinner extends WarElement {
         border-radius: var(--war-radius-md);
         cursor: pointer;
       }
-      :host([active='false']) {
+      .cancel {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        max-inline-size: 100%;
+        margin-inline-start: var(--war-space-xs);
+        overflow-wrap: anywhere;
+      }
+      :host([data-idle]:not([data-layer])) {
         display: none !important;
       }
+      :host([data-layer]) {
+        display: contents;
+        border-radius: inherit;
+      }
+      :host([data-layer][data-wrapped]) {
+        display: block;
+        position: relative;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        z-index: var(--war-spinner-layer-z, 1);
+        display: grid;
+        place-items: center;
+        border-radius: inherit;
+        overflow: hidden;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          opacity var(--war-spinner-leave, 150ms) ease,
+          visibility 0s linear var(--war-spinner-leave, 150ms);
+      }
+      .layer.fullscreen {
+        position: fixed;
+        z-index: var(--war-spinner-layer-z, 1000);
+        block-size: 100vh;
+        block-size: 100dvh;
+      }
+      .layer.rect {
+        position: fixed;
+        inset: auto;
+        inset-block-start: var(--war-spinner-rect-top, 0);
+        inset-inline-start: var(--war-spinner-rect-start, 0);
+        inline-size: var(--war-spinner-rect-inline, 0);
+        block-size: var(--war-spinner-rect-block, 0);
+        border-radius: var(--war-spinner-rect-radius, 0);
+      }
+      .layer[data-open] {
+        opacity: 1;
+        visibility: visible;
+        transition:
+          opacity var(--war-spinner-enter, 200ms) ease,
+          visibility 0s;
+      }
+      .layer[data-open][data-block] {
+        pointer-events: auto;
+      }
+      .layer[data-transition='none'],
+      .layer[data-transition='none'] .panel {
+        transition: none;
+      }
+      .panel {
+        position: relative;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--war-space-sm);
+        transition: transform var(--war-spinner-leave, 150ms) ease;
+      }
+      .layer[data-transition='scale'] .panel {
+        transform: scale(0.9);
+      }
+      .layer[data-transition='scale'][data-open] .panel {
+        transform: scale(1);
+        transition: transform var(--war-spinner-enter, 200ms) ease;
+      }
+      .panel[data-chip] {
+        padding: var(--war-spinner-card-padding, var(--war-space-sm));
+        border-radius: var(--war-spinner-card-radius, var(--war-radius-md));
+        background: var(--war-color-surface);
+      }
+      .panel[data-card] {
+        max-inline-size: 100%;
+        padding: var(--war-spinner-card-padding, var(--war-space-md));
+        border-radius: var(--war-spinner-card-radius, var(--war-radius-lg));
+        border: var(--war-border-width) solid var(--war-color-border-subtle);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        box-shadow: var(--war-elevation-md, none);
+      }
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        background: var(
+          --war-spinner-backdrop-bg,
+          color-mix(
+            in srgb,
+            var(--war-spinner-backdrop-color, var(--war-color-surface))
+              calc(var(--war-spinner-backdrop-opacity, 0.7) * 100%),
+            transparent
+          )
+        );
+      }
+      .layer[data-scrim='clear'] .backdrop {
+        background: transparent;
+      }
+      @supports (backdrop-filter: blur(1px)) {
+        .backdrop {
+          backdrop-filter: blur(var(--war-spinner-backdrop-blur, 0px));
+        }
+        .layer[data-scrim='blur'] .backdrop {
+          backdrop-filter: blur(var(--war-spinner-backdrop-blur, 8px));
+        }
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        .backdrop,
+        .layer[data-scrim='blur'] .backdrop {
+          backdrop-filter: none;
+        }
+        .layer:not([data-scrim='clear']) .backdrop {
+          background: var(
+            --war-spinner-backdrop-bg,
+            color-mix(
+              in srgb,
+              var(--war-spinner-backdrop-color, var(--war-color-surface)) 92%,
+              transparent
+            )
+          );
+        }
+      }
+      .cancel {
+        pointer-events: auto;
+      }
+      .cancel:focus-visible,
+      .retry:focus-visible {
+        outline: var(--war-focus-width, 2px) solid
+          var(--war-spinner-focus-ring-color, var(--war-color-focus-ring));
+        outline-offset: var(--war-spinner-focus-ring-offset, 2px);
+        position: relative;
+        z-index: 1;
+      }
+      .cancel:focus:not(:focus-visible) {
+        outline: none;
+      }
+      .panel {
+        overflow: visible;
+      }
+      .cancel[aria-disabled='true'] {
+        cursor: default;
+        opacity: 0.6;
+      }
       @media (forced-colors: active) {
+        .backdrop {
+          background: Canvas;
+          opacity: 0.85;
+          backdrop-filter: none;
+        }
         :host {
           color: CanvasText;
         }
         .ring .track {
           stroke: GrayText;
+        }
+        .stage {
+          color: Highlight;
+          forced-color-adjust: none;
+        }
+        .label,
+        .value,
+        .message,
+        .eta {
+          color: CanvasText;
+        }
+        .panel {
+          border: 1px solid CanvasText;
+          background: Canvas;
+        }
+        .cancel,
+        .retry {
+          color: ButtonText;
+          background: ButtonFace;
+          border-color: ButtonText;
+        }
+        .cancel:focus-visible,
+        .retry:focus-visible {
+          outline-color: Highlight;
         }
       }
     `,
@@ -615,6 +1077,13 @@ export class WarSpinner extends WarElement {
   declare type: string;
   declare size: string;
   declare variant: string;
+  declare color: string | undefined;
+  declare theme: string;
+  declare labelPlacement: string | undefined;
+  declare scrim: string | undefined;
+  declare showCard: boolean;
+  declare printMode: string | undefined;
+  declare spinCustomSlot: boolean | undefined;
   declare strokeWidth: number;
   declare strokeCap: string;
   declare track: boolean;
@@ -681,6 +1150,50 @@ export class WarSpinner extends WarElement {
   declare slowAfter: number | undefined;
   declare persist: boolean;
   declare persistKey: string | undefined;
+  declare loading: boolean;
+  declare overlay: boolean;
+  declare target: string | Element | null | undefined;
+  declare fullscreen: boolean;
+  declare zIndex: number | undefined;
+  declare backdropColor: string | undefined;
+  declare backdropOpacity: number | undefined;
+  declare backdropBlur: number | undefined;
+  declare blockInteraction: boolean;
+  declare delay: number | undefined;
+  declare minDuration: number | undefined;
+  declare transition: string;
+  declare enterDuration: number | undefined;
+  declare leaveDuration: number | undefined;
+  declare cancelable: boolean;
+  declare roleMode: WarSpinnerRoleMode;
+  declare valueTextTemplate: string | undefined;
+  declare decorative: boolean;
+  declare respectReducedMotion: boolean;
+  declare announce: boolean;
+  declare announceIntervalMs: number;
+  declare completionText: string;
+  declare announcement: string;
+  declare motionReduced: boolean;
+  /** Set to true to print development hints (also on with `setDevMode(true)`). */
+  static development = false;
+  declare cancelDelay: number | undefined;
+  declare cancelLabel: string;
+  declare locale: string | undefined;
+  declare i18n: WarSpinnerI18n | undefined;
+  declare numberingSystem: string | undefined;
+  declare formatOptions: Intl.NumberFormatOptions | undefined;
+  declare isolateBidi: boolean;
+  declare currentStep: number | undefined;
+  declare totalSteps: number | undefined;
+  declare showElapsedAfterMs: number | undefined;
+  declare slowHintLabel: string | undefined;
+  declare localizeRole: boolean;
+  declare private localeStamp: number;
+  declare private slowHintShown: boolean;
+  declare private presented: boolean;
+  declare private holdCount: number;
+  declare private cancelReady: boolean;
+  declare private cancelSent: boolean;
   declare private outcomeStamp: number;
   declare private outcomeMessage: string | undefined;
   declare private escalationIndex: number;
@@ -707,13 +1220,64 @@ export class WarSpinner extends WarElement {
   private timer: ReturnType<typeof setInterval> | undefined;
   private settleFrom: number | undefined;
   private readonly hostVars = new Set<string>();
+  private readonly gate = new ShowGate((visible) => {
+    this.presented = visible;
+  });
+  private readonly holds = new HoldCounter((count) => {
+    this.holdCount = count;
+    this.emit('countchange', { count });
+  });
+  private readonly inertScope = new InertScope();
+  private writingRole = false;
+  private readonly announcer = new Announcer((text) => {
+    this.announcement = text;
+  });
+  private startSpoken = false;
+  private milestoneSpoken = 0;
+  private completionSpoken = false;
+  private trigger: HTMLElement | undefined;
+  private restoreAfterCancel = false;
+  private escapeDocument: Document | undefined;
+  private motionQuery: MediaQueryList | undefined;
+  private readonly warned = new Set<string>();
+  private wrapped = false;
+  private childObserver: MutationObserver | undefined;
+  private busyTarget: Element | undefined;
+  private busyPrevious: string | null = null;
+  private positioned: { element: HTMLElement; previous: string } | undefined;
+  private rectCleanup: (() => void) | undefined;
 
   constructor() {
     super();
+    this.loading = false;
+    this.overlay = false;
+    this.fullscreen = false;
+    this.blockInteraction = true;
+    this.transition = 'fade';
+    this.cancelable = false;
+    this.roleMode = 'auto';
+    this.decorative = false;
+    this.respectReducedMotion = true;
+    this.announce = false;
+    this.announceIntervalMs = DEFAULT_ANNOUNCE_INTERVAL_MS;
+    this.completionText = 'Complete';
+    this.announcement = '';
+    this.motionReduced = false;
+    this.cancelLabel = 'Cancel';
+    this.isolateBidi = true;
+    this.localizeRole = false;
+    this.localeStamp = 0;
+    this.slowHintShown = false;
+    this.presented = false;
+    this.holdCount = 0;
+    this.cancelReady = false;
+    this.cancelSent = false;
     this.type = 'ring';
     this.size = 'md';
     this.variant = 'primary';
-    this.strokeWidth = 8;
+    this.theme = 'auto';
+    this.showCard = false;
+    this.strokeWidth = DEFAULT_STROKE_WIDTH;
     this.strokeCap = 'round';
     this.track = true;
     this.trackOpacity = 1;
@@ -775,8 +1339,86 @@ export class WarSpinner extends WarElement {
   get resolvedKind(): WarSpinnerType | 'artwork' | 'image' {
     if (this.artwork) return 'artwork';
     if (this.src && !this.imageFailed) return 'image';
-    if (this.determinate || this.segmentCount > 0) return 'ring';
+    if (this.progressive || this.segmentCount > 0) return 'ring';
     return enumOr(this.type, TYPES, 'ring');
+  }
+
+  /** Locale used for the strings and numbers (see the `locale` attribute). */
+  get resolvedLocale(): string {
+    const config = WarUIConfig.get();
+    return resolveLocale(this.locale, this.i18n?.locale, [
+      config.locale ?? '',
+      closestAttribute(this, 'lang') ?? '',
+    ]);
+  }
+
+  /** Direction the label layout follows: `ltr` or `rtl`. */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const own = this.getAttribute('dir')?.trim().toLowerCase();
+    if (own === 'ltr' || own === 'rtl') return own;
+    if (own === 'auto') return resolveDirection(this.resolvedLocale, 'auto');
+    const inherited = closestAttribute(
+      this,
+      'dir',
+      (value) => value === 'ltr' || value === 'rtl',
+      false,
+    );
+    return inherited === 'rtl' ? 'rtl' : 'ltr';
+  }
+
+  /** Built-in strings of the resolved locale with the `i18n` overrides on top. */
+  get strings(): WarSpinnerStrings {
+    return resolveStrings(
+      this.resolvedLocale,
+      WarUIConfig.get().i18n,
+      this.i18n,
+    );
+  }
+
+  private get formatter(): ValueFormatter {
+    return createFormatter(
+      this.resolvedLocale,
+      this.numberingSystem,
+      this.formatOptions,
+    );
+  }
+
+  /** True when `total-steps` is a number, so the progress comes from the steps. */
+  private get stepActive(): boolean {
+    return (
+      this.segmentCount === 0 &&
+      typeof this.totalSteps === 'number' &&
+      Number.isFinite(this.totalSteps)
+    );
+  }
+
+  /** Whole percent of `current-step` in `total-steps`, or undefined without steps or with a non-zero `value`. */
+  private get stepPercent(): number | undefined {
+    if (!this.stepActive || this.value !== 0) return undefined;
+    const total = this.totalSteps as number;
+    const current = Number.isFinite(this.currentStep)
+      ? (this.currentStep as number)
+      : 0;
+    if (total <= 0) return 0;
+    return Math.round(Math.min(1, Math.max(0, current / total)) * 100);
+  }
+
+  /** `Step 3 of 8` in the active locale and numeral script. */
+  get stepText(): string {
+    const total = Math.max(0, Math.round(this.totalSteps ?? 0));
+    const raw = Number.isFinite(this.currentStep)
+      ? Math.round(this.currentStep as number)
+      : 0;
+    const formatter = this.formatter;
+    return interpolate(this.strings.stepOfTotal, {
+      current: formatter.number(Math.min(Math.max(0, raw), total)),
+      total: formatter.number(total),
+    });
+  }
+
+  /** Progress from a known amount of work: determinate or counted in steps. */
+  private get progressive(): boolean {
+    return this.determinate || this.stepActive;
   }
 
   private get segmentCount(): number {
@@ -786,7 +1428,7 @@ export class WarSpinner extends WarElement {
   /** True when the amount of work is known, so the semantics are progress. */
   get isProgress(): boolean {
     return (
-      this.determinate ||
+      this.progressive ||
       this.segmentCount > 0 ||
       (this.revealProgress && this.resolvedKind === 'image')
     );
@@ -801,6 +1443,8 @@ export class WarSpinner extends WarElement {
   /** Value clamped to the range; invalid values count as the minimum. */
   get resolvedValue(): number {
     const { min, max } = this.range;
+    const steps = this.stepPercent;
+    if (steps !== undefined) return min + ((max - min) * steps) / 100;
     return this.segmentCount > 0
       ? boundedInt(this.activeSegments, 0, this.segmentCount, 0)
       : clamp(this.value, min, max, min);
@@ -809,40 +1453,156 @@ export class WarSpinner extends WarElement {
   /** Progress as a fraction from 0 to 1. */
   get fraction(): number {
     const { min, max } = this.range;
+    const steps = this.stepPercent;
+    if (steps !== undefined) return steps / 100;
     return this.segmentCount > 0
       ? this.resolvedValue / this.segmentCount
       : fractionOf(this.value, min, max);
   }
 
-  /** Readable value text: the progress label and `aria-valuetext`. */
+  /** Readable value text: the visible readout, formatted for the locale. */
   get valueText(): string {
     const segmented = this.segmentCount > 0;
+    const format = this.valueFormat?.trim();
+    if (!format && this.stepActive) return this.stepText;
     const { min, max } = segmented
       ? { min: 0, max: this.segmentCount }
       : this.range;
-    const format =
-      this.valueFormat?.trim() || (segmented ? '{value}/{max}' : 'percent');
-    return formatValue(format, this.resolvedValue, min, max);
+    return formatValue(
+      format || (segmented ? '{value}/{max}' : 'percent'),
+      this.resolvedValue,
+      min,
+      max,
+      this.formatter,
+    );
+  }
+
+  /** Spoken value text: `aria-valuetext` and the milestone announcements. */
+  get ariaValueText(): string {
+    if (this.valueFormat?.trim()) return this.valueText;
+    const strings = this.strings;
+    if (this.segmentCount > 0) {
+      const formatter = this.formatter;
+      return interpolate(strings.countOfTotal, {
+        current: formatter.number(this.resolvedValue),
+        total: formatter.number(this.segmentCount),
+      });
+    }
+    if (this.stepActive) return this.stepText;
+    return interpolate(strings.progressValueText, { value: this.valueText });
   }
 
   private get resolvedTransition(): number {
     return clamp(this.transitionDuration, 0, 10000, DEFAULT_TRANSITION_MS);
   }
 
+  /** The host `role` is also an input; ignore the writes this element makes itself. */
+  override attributeChangedCallback(
+    name: string,
+    previous: string | null,
+    value: string | null,
+  ): void {
+    if (name === 'role' && this.writingRole) return;
+    super.attributeChangedCallback(name, previous, value);
+  }
+
+  private readonly handleMotionChange = (event: { matches: boolean }): void => {
+    this.motionReduced = event.matches;
+  };
+
+  private watchMotion(): void {
+    if (this.motionQuery) return;
+    const query = this.ownerDocument.defaultView?.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    );
+    if (!query) return;
+    this.motionQuery = query;
+    this.motionReduced = query.matches;
+    query.addEventListener?.('change', this.handleMotionChange);
+  }
+
+  private unwatchMotion(): void {
+    this.motionQuery?.removeEventListener?.('change', this.handleMotionChange);
+    this.motionQuery = undefined;
+  }
+
+  private unwatchTheme: (() => void) | undefined;
+  private themeApplied = false;
+
+  /** Resolves `theme` and maps it onto the WarUI tokens of this instance. */
+  private syncTheme(): void {
+    const prefersDark =
+      this.ownerDocument.defaultView?.matchMedia?.('(prefers-color-scheme: dark)')
+        ?.matches ?? false;
+    const { scheme, source } = resolveScheme(
+      this,
+      parseTheme(this.theme),
+      prefersDark,
+    );
+    if (this.getAttribute('data-resolved-theme') !== scheme)
+      this.setAttribute('data-resolved-theme', scheme);
+    if (source === 'explicit' || source === 'bridge') {
+      if (this.getAttribute('data-war-theme') !== scheme)
+        this.setAttribute('data-war-theme', scheme);
+      this.themeApplied = true;
+    } else if (this.themeApplied) {
+      this.removeAttribute('data-war-theme');
+      this.themeApplied = false;
+    }
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this.unwatchTheme?.();
+    this.unwatchTheme = watchTheme(this.ownerDocument, () => this.syncTheme());
+    this.syncTheme();
+    this.watchMotion();
+    this.unwatchLocale?.();
+    this.unwatchLocale = watchLocale(this, this.handleLocaleChange);
+    this.unwatchConfig?.();
+    this.unwatchConfig = WarUIConfig.subscribe(this.handleLocaleChange);
     this.syncService();
+    if (typeof MutationObserver === 'function') {
+      this.childObserver ??= new MutationObserver(() => {
+        if (this.hasWrappedContent() !== this.wrapped) this.requestUpdate();
+      });
+      this.childObserver.observe(this, { childList: true, characterData: true, subtree: false });
+    }
     if (this.hasUpdated) {
+      this.syncGate();
+      this.syncCover();
       this.syncTimer();
       this.syncSchedule();
       this.armOutcome();
       this.armTaskTimers();
+      this.syncSlowHint();
     }
   }
 
+  private unwatchLocale: (() => void) | undefined;
+  private unwatchConfig: (() => void) | undefined;
+
+  /** `lang` or `dir` changed somewhere above: render again, nothing else is reset. */
+  private readonly handleLocaleChange = (): void => {
+    this.localeStamp += 1;
+  };
+
   override disconnectedCallback(): void {
+    this.unwatchLocale?.();
+    this.unwatchLocale = undefined;
+    this.unwatchConfig?.();
+    this.unwatchConfig = undefined;
+    this.slowHintShown = false;
+    this.unwatchTheme?.();
+    this.unwatchTheme = undefined;
+    this.unwatchMotion();
+    this.announcer.dispose();
+    this.listenForEscape(false);
     this.stopTimer();
     this.clearTimers();
+    this.gate.dispose();
+    this.childObserver?.disconnect();
+    this.releaseCover(false);
     this.unregister?.();
     this.unregister = undefined;
     this.registeredName = undefined;
@@ -851,12 +1611,57 @@ export class WarSpinner extends WarElement {
 
   /** True while the animation runs: visible, spinning and not paused. */
   get running(): boolean {
-    return this.active && this.spinning && !this.paused;
+    return this.presented && this.spinning && !this.paused;
+  }
+
+  private hasWrappedContent(): boolean {
+    return Array.from(this.childNodes).some((node) =>
+      node.nodeType === 1
+        ? !(node as Element).hasAttribute('slot') ||
+          (node as Element).getAttribute('slot') === ''
+        : node.nodeType === 3 && (node.textContent ?? '').trim() !== '',
+    );
+  }
+
+  /** Which layer the element draws, if any: `fullscreen`, `wrap` (it has child content) or `overlay`. */
+  private get layerMode(): LayerMode | undefined {
+    if (this.fullscreen) return 'fullscreen';
+    if (this.hasWrappedContent()) return 'wrap';
+    return this.overlay ? 'overlay' : undefined;
+  }
+
+  /** True while the spinner is visible (after `delay`, until `minDuration` has passed). */
+  get visible(): boolean {
+    return this.presented;
+  }
+
+  /** Whether the spinner is asked to be visible, before `delay` and `minDuration` apply. */
+  get requested(): boolean {
+    if (this.holds.count > 0) return true;
+    return this.layerMode !== undefined ? this.loading : this.active !== false;
+  }
+
+  /** Number of open holds from `acquire()`. */
+  get count(): number {
+    return this.holds.count;
+  }
+
+  /** Asks for the loader and returns the handle that gives it back; the spinner stays visible until every handle is released. */
+  acquire(): WarSpinnerHandle {
+    return this.holds.acquire();
+  }
+
+  /** Releases the handle (or the oldest hold when none is given). A second release and a release without a hold are ignored and return false. */
+  release(handle?: WarSpinnerHandle): boolean {
+    return this.holds.release(handle);
   }
 
   /** Shows the spinner; resolves once the change is rendered and its event has fired. */
   show(reason = 'api'): Promise<void> {
-    if (!this.active) {
+    if (this.layerMode !== undefined) {
+      this.loading = true;
+      if (!this.presented) this.nextReason = reason;
+    } else if (!this.active) {
       this.nextReason = reason;
       this.active = true;
     }
@@ -866,7 +1671,10 @@ export class WarSpinner extends WarElement {
   /** Hides the spinner and clears any outcome; resolves once the change is rendered. */
   hide(reason = 'api'): Promise<void> {
     this.clearOutcomeState();
-    if (this.active) {
+    if (this.layerMode !== undefined) {
+      this.loading = false;
+      if (this.presented) this.nextReason = reason;
+    } else if (this.active) {
       this.nextReason = reason;
       this.active = false;
     }
@@ -1192,7 +2000,7 @@ export class WarSpinner extends WarElement {
   private syncSchedule(): void {
     for (const name of [...this.timers.keys()])
       if (name === 'timeout' || name.startsWith('esc:')) this.clearTimer(name);
-    if (!this.active || !this.isConnected || this.activeSince === undefined)
+    if (!this.presented || !this.isConnected || this.activeSince === undefined)
       return;
     const since = this.activeSince;
     const elapsed = (): number => Date.now() - since;
@@ -1222,6 +2030,335 @@ export class WarSpinner extends WarElement {
     });
   }
 
+  /** Feeds the requested state through `delay` and `minDuration`. */
+  private syncGate(): void {
+    if (!this.isConnected) return;
+    const delay = this.resolvedOutcome === undefined ? sanitizeMs(this.delay) : 0;
+    this.gate.request(this.requested, delay, sanitizeMs(this.minDuration));
+  }
+
+  private get cancelVisible(): boolean {
+    return (
+      this.presented &&
+      this.cancelable &&
+      (sanitizeMs(this.cancelDelay) <= 0 || this.cancelReady)
+    );
+  }
+
+  private syncCancel(changed: PropertyValues): void {
+    if (
+      !changed.has('presented') &&
+      !changed.has('cancelable') &&
+      !changed.has('cancelDelay')
+    )
+      return;
+    this.clearTimer('cancel');
+    if (this.cancelReady) this.cancelReady = false;
+    if (!this.presented && this.cancelSent) this.cancelSent = false;
+    const delay = sanitizeMs(this.cancelDelay);
+    if (this.presented && this.cancelable && delay > 0)
+      this.setTimer('cancel', delay, () => {
+        this.cancelReady = true;
+      });
+  }
+
+  /** Reveals the slow-operation hint once `spinning` has lasted `show-elapsed-after-ms`. */
+  private syncSlowHint(changed?: PropertyValues): void {
+    const after = this.showElapsedAfterMs;
+    const enabled =
+      typeof after === 'number' &&
+      Number.isFinite(after) &&
+      after >= 0 &&
+      this.spinning &&
+      this.presented &&
+      this.isConnected;
+    if (!enabled) {
+      this.clearTimer('slow-hint');
+      if (this.slowHintShown) this.slowHintShown = false;
+      return;
+    }
+    if (this.slowHintShown) {
+      if (changed?.has('showElapsedAfterMs')) this.slowHintShown = false;
+      else return;
+    }
+    if (!this.timers.has('slow-hint') || changed?.has('showElapsedAfterMs'))
+      this.setTimer('slow-hint', after, () => {
+        this.slowHintShown = true;
+      });
+  }
+
+  private readonly handleCancel = (): void => {
+    if (!this.cancelVisible || this.cancelSent) return;
+    this.cancelSent = true;
+    this.restoreAfterCancel = true;
+    this.emit<WarSpinnerCancelDetail>('cancel', {
+      elapsed:
+        this.activeSince === undefined ? 0 : Date.now() - this.activeSince,
+    });
+  };
+
+  private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!this.cancelVisible || this.cancelSent) return;
+    event.preventDefault();
+    this.handleCancel();
+  };
+
+  /** Listens for `Escape` on the document while the cancel button is visible. */
+  private listenForEscape(enabled: boolean): void {
+    if (enabled) {
+      if (this.escapeDocument) return;
+      this.escapeDocument = this.ownerDocument;
+      this.escapeDocument.addEventListener('keydown', this.handleKeydown);
+    } else if (this.escapeDocument) {
+      this.escapeDocument.removeEventListener('keydown', this.handleKeydown);
+      this.escapeDocument = undefined;
+    }
+  }
+
+  /** Remembers the focused element when the spinner shows and gives focus back after a cancel. */
+  private syncFocus(changed: PropertyValues): void {
+    if (!changed.has('presented')) return;
+    if (this.presented) {
+      const active = this.ownerDocument.activeElement;
+      this.trigger =
+        active instanceof HTMLElement && !this.contains(active) && active !== this.ownerDocument.body
+          ? active
+          : undefined;
+      this.restoreAfterCancel = false;
+      return;
+    }
+    const trigger = this.trigger;
+    const restore = this.restoreAfterCancel;
+    this.trigger = undefined;
+    this.restoreAfterCancel = false;
+    if (restore && trigger?.isConnected) trigger.focus();
+  }
+
+  private get announces(): boolean {
+    return this.announce && !this.decorative && this.size !== 'xs';
+  }
+
+  /** Speaks the start text, the 25/50/75% milestones and the completion text through the live region. */
+  private syncAnnounce(): void {
+    if (!this.announces) {
+      this.announcer.dispose();
+      this.startSpoken = false;
+      this.milestoneSpoken = 0;
+      this.completionSpoken = false;
+      return;
+    }
+    const interval = clamp(
+      this.announceIntervalMs,
+      0,
+      600000,
+      DEFAULT_ANNOUNCE_INTERVAL_MS,
+    );
+    const complete = (): void => {
+      if (this.completionSpoken) return;
+      this.completionSpoken = true;
+      this.announcer.sayNow(this.completionMessage);
+    };
+    if (!this.presented) {
+      this.announcer.cancelStart();
+      if (this.startSpoken) complete();
+      this.startSpoken = false;
+      this.milestoneSpoken = 0;
+      return;
+    }
+    if (!this.startSpoken) {
+      this.startSpoken = true;
+      this.completionSpoken = false;
+      this.milestoneSpoken = 0;
+      this.announcer.scheduleStart(
+        this.labelText || this.strings.loadingLabel,
+        interval,
+      );
+    }
+    if (!this.isProgress || this.completionSpoken) return;
+    const percent = this.fraction * 100;
+    if (percent >= 100) {
+      complete();
+      return;
+    }
+    const step = milestoneFor(percent);
+    if (step > this.milestoneSpoken) {
+      this.milestoneSpoken = step;
+      this.announcer.say(this.ariaValueText, interval);
+    }
+  }
+
+  private warnUsage(): void {
+    const enabled = WarSpinner.development || isDevMode();
+    if (!enabled) return;
+    const once = (key: string, message: string): void => {
+      if (this.warned.has(key)) return;
+      this.warned.add(key);
+      devWarn('war-spinner', message, true);
+    };
+    if (this.decorative && this.cancelable)
+      once('decorative-cancel', 'a decorative spinner hides its cancel button from assistive technology; remove `decorative` or `cancelable`.');
+    if (this.decorative && this.announce)
+      once('decorative-announce', '`announce` has no effect on a decorative spinner.');
+    if (this.announce && this.size === 'xs')
+      once('xs-announce', '`announce` has no effect on `size="xs"`.');
+    if (!this.decorative && this.roleMode === 'none')
+      once('role-none', '`role="none"` removes the spinner from the accessibility tree; use `decorative` when the busy state is announced elsewhere.');
+  }
+
+  /** The element a layer covers: the viewport body, this wrapper, or `target` / the parent. */
+  private resolveContainer(mode: LayerMode): Element | undefined {
+    if (mode === 'fullscreen') return this.ownerDocument.body ?? undefined;
+    if (mode === 'wrap') return this;
+    const target = this.target;
+    if (target instanceof Element) return target;
+    if (typeof target === 'string' && target.trim() !== '') {
+      try {
+        const found = this.ownerDocument.querySelector(target.trim());
+        if (found) return found;
+      } catch {
+        // An invalid selector falls back to the parent.
+      }
+    }
+    return this.parentElement ?? undefined;
+  }
+
+  private get usesRect(): boolean {
+    const mode = this.layerMode;
+    if (mode !== 'overlay') return false;
+    const container = this.resolveContainer(mode);
+    return container !== undefined && container !== this.parentElement;
+  }
+
+  private coveredElements(mode: LayerMode, container: Element | undefined): Element[] {
+    const own = Array.from(this.children).filter(
+      (child) => !child.hasAttribute('slot'),
+    );
+    if (mode === 'wrap' || !container || container === this) return own;
+    if (!container.contains(this)) return [container];
+    return [...siblingsUpTo(this, container), ...own];
+  }
+
+  private coverState:
+    | {
+        mode: LayerMode;
+        container: Element | undefined;
+        covered: Element[];
+        block: boolean;
+      }
+    | undefined;
+
+  /** Marks the covered region busy, makes it inert while blocking and keeps the layer aligned to its container. */
+  private syncCover(): void {
+    const mode = this.layerMode;
+    if (!this.presented || mode === undefined || !this.isConnected) {
+      this.releaseCover();
+      return;
+    }
+    const container = this.resolveContainer(mode);
+    const block = this.blockInteraction !== false;
+    const covered = this.coveredElements(mode, container);
+    const previous = this.coverState;
+    if (
+      previous &&
+      previous.mode === mode &&
+      previous.container === container &&
+      previous.block === block &&
+      previous.covered.length === covered.length &&
+      previous.covered.every((element, index) => element === covered[index])
+    )
+      return;
+    this.coverState = { mode, container, covered, block };
+    this.setBusy(mode === 'wrap' ? undefined : container);
+    const inFlow = mode === 'overlay' && container === this.parentElement;
+    this.setPositioned(inFlow ? (container as HTMLElement) : undefined);
+    this.trackRect(
+      mode === 'overlay' && container && container !== this.parentElement
+        ? container
+        : undefined,
+    );
+    if (block) this.inertScope.apply(covered, this.ownerDocument);
+    else this.inertScope.release();
+  }
+
+  private releaseCover(restoreFocus = true): void {
+    if (!this.coverState && !this.inertScope.active) return;
+    this.coverState = undefined;
+    this.inertScope.release(restoreFocus);
+    this.setBusy(undefined);
+    this.setPositioned(undefined);
+    this.trackRect(undefined);
+  }
+
+  private setBusy(element: Element | undefined): void {
+    if (this.busyTarget === element) return;
+    if (this.busyTarget) {
+      if (this.busyPrevious === null) this.busyTarget.removeAttribute('aria-busy');
+      else this.busyTarget.setAttribute('aria-busy', this.busyPrevious);
+    }
+    this.busyTarget = element;
+    if (element) {
+      this.busyPrevious = element.getAttribute('aria-busy');
+      element.setAttribute('aria-busy', 'true');
+    }
+  }
+
+  /** A static container becomes `position: relative` so the layer can fill it; the inline style is restored afterwards. */
+  private setPositioned(element: HTMLElement | undefined): void {
+    if (this.positioned?.element === element) return;
+    if (this.positioned) this.positioned.element.style.position = this.positioned.previous;
+    this.positioned = undefined;
+    if (!element) return;
+    const position = this.ownerDocument.defaultView?.getComputedStyle(element).position;
+    if (position && position !== 'static') return;
+    this.positioned = { element, previous: element.style.position };
+    element.style.position = 'relative';
+  }
+
+  /** Keeps a layer for a container elsewhere on the page aligned during scroll and resize. */
+  private trackRect(container: Element | undefined): void {
+    this.rectCleanup?.();
+    this.rectCleanup = undefined;
+    if (!container) return;
+    const view = this.ownerDocument.defaultView;
+    if (!view) return;
+    const update = (): void => {
+      const rect = container.getBoundingClientRect();
+      const rtl = view.getComputedStyle(this).direction === 'rtl';
+      const width = this.ownerDocument.documentElement.clientWidth || view.innerWidth;
+      this.setHostVar('--war-spinner-rect-top', `${rect.top}px`);
+      this.setHostVar(
+        '--war-spinner-rect-start',
+        `${rtl ? width - rect.right : rect.left}px`,
+      );
+      this.setHostVar('--war-spinner-rect-inline', `${rect.width}px`);
+      this.setHostVar('--war-spinner-rect-block', `${rect.height}px`);
+      this.setHostVar(
+        '--war-spinner-rect-radius',
+        view.getComputedStyle(container).borderRadius || undefined,
+      );
+    };
+    update();
+    view.addEventListener('scroll', update, { capture: true, passive: true });
+    view.addEventListener('resize', update);
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(update) : undefined;
+    observer?.observe(container);
+    this.rectCleanup = () => {
+      view.removeEventListener('scroll', update, { capture: true });
+      view.removeEventListener('resize', update);
+      observer?.disconnect();
+      for (const name of [
+        '--war-spinner-rect-top',
+        '--war-spinner-rect-start',
+        '--war-spinner-rect-inline',
+        '--war-spinner-rect-block',
+        '--war-spinner-rect-radius',
+      ])
+        this.setHostVar(name, undefined);
+    };
+  }
+
   private syncService(): void {
     const name = this.isConnected && this.name ? this.name : undefined;
     if (name === this.registeredName) return;
@@ -1233,7 +2370,7 @@ export class WarSpinner extends WarElement {
 
   /** Emits `war-show` / `war-hide` once per settled change, after it rendered. */
   private syncActive(): void {
-    const active = this.active !== false;
+    const active = this.presented;
     if (active === this.reported) return;
     const first = this.reported === undefined;
     this.reported = active;
@@ -1288,7 +2425,7 @@ export class WarSpinner extends WarElement {
     };
   }
 
-  private syncPersist(changed: PropertyValues<this>): void {
+  private syncPersist(changed: PropertyValues): void {
     const key = this.persist && this.persistKey ? this.persistKey : undefined;
     if (this.persistedKey !== undefined && this.persistedKey !== key) {
       clearPersisted(this.persistedKey);
@@ -1328,10 +2465,18 @@ export class WarSpinner extends WarElement {
     };
   }
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
+  protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('active') && this.hasUpdated) this.restored = false;
     if (!this.hasUpdated) this.restorePersisted();
-    if (changed.has('active')) this.escalationIndex = -1;
+    this.wrapped = this.hasWrappedContent();
+    const mode = this.layerMode;
+    if (mode) this.setAttribute('data-layer', mode);
+    else this.removeAttribute('data-layer');
+    this.toggleAttribute('data-wrapped', this.wrapped);
+    this.syncGate();
+    this.toggleAttribute('data-idle', !this.presented);
+    if (changed.has('active') || changed.has('presented'))
+      this.escalationIndex = -1;
     if (
       this.determinate &&
       (changed.has('value') ||
@@ -1347,6 +2492,12 @@ export class WarSpinner extends WarElement {
     if (changed.has('src')) this.imageFailed = false;
     if (changed.has('variant'))
       this.variant = enumOr(this.variant, VARIANTS, 'primary');
+    if (changed.has('color') && this.color != null)
+      this.color = enumOr(this.color, COLORS, undefined);
+    if (changed.has('theme')) {
+      this.theme = parseTheme(this.theme);
+      this.syncTheme();
+    }
     if (changed.has('align') && this.align !== undefined && this.align !== null)
       this.align = enumOr(this.align, ALIGNS, undefined);
     this.applyLayout();
@@ -1356,13 +2507,25 @@ export class WarSpinner extends WarElement {
     this.applySemantics();
   }
 
-  protected override updated(changed: PropertyValues<this>): void {
+  protected override updated(changed: PropertyValues): void {
     if (this.settleFrom !== undefined) {
       this.settle(this.settleFrom);
       this.settleFrom = undefined;
     }
-    if (changed.has('active') || changed.has('name') || !this.hasUpdatedOnce)
+    if (
+      changed.has('active') ||
+      changed.has('presented') ||
+      changed.has('name') ||
+      !this.hasUpdatedOnce
+    )
       this.syncActive();
+    this.syncCover();
+    this.syncCancel(changed);
+    this.syncFocus(changed);
+    this.syncSlowHint(changed);
+    this.listenForEscape(this.cancelVisible);
+    this.syncAnnounce();
+    this.warnUsage();
     this.hasUpdatedOnce = true;
     if (changed.has('name')) this.syncService();
     if (changed.has('determinate')) {
@@ -1371,10 +2534,11 @@ export class WarSpinner extends WarElement {
       this.reportedMode = this.determinate;
     }
     if (changed.has('currentStage') || changed.has('stages')) this.syncStage();
-    if (changed.has('outcome') || (changed as PropertyValues).has('outcomeStamp'))
+    if (changed.has('outcome') || changed.has('outcomeStamp'))
       this.armOutcome();
     if (
       changed.has('active') ||
+      changed.has('presented') ||
       changed.has('timeout') ||
       changed.has('escalation') ||
       changed.has('escalationSteps') ||
@@ -1397,6 +2561,7 @@ export class WarSpinner extends WarElement {
       changed.has('spinning') ||
       changed.has('paused') ||
       changed.has('active') ||
+      changed.has('presented') ||
       changed.has('src') ||
       changed.has('determinate') ||
       changed.has('segments')
@@ -1434,23 +2599,98 @@ export class WarSpinner extends WarElement {
   }
 
   private applySemantics(): void {
+    this.writingRole = true;
+    try {
+      this.writeSemantics();
+    } finally {
+      this.writingRole = false;
+    }
+  }
+
+  /** Applies `role` (progressbar, status or none), the label and `aria-valuetext` template on top of the automatic semantics. */
+  private applyRoleMode(): void {
+    const mode = this.roleMode;
+    const strip = (names: readonly string[]): void => {
+      for (const name of names) this.removeAttribute(name);
+    };
+    const values = [
+      'aria-valuemin',
+      'aria-valuemax',
+      'aria-valuenow',
+      'aria-valuetext',
+    ];
+    if (mode === 'progressbar' && !this.isProgress && !this.stageInfo) {
+      this.setAttribute('role', 'progressbar');
+      this.setAttribute('aria-label', this.progressName);
+      this.setAttribute('aria-valuemin', String(this.range.min));
+      this.setAttribute('aria-valuemax', String(this.range.max));
+      strip(['aria-valuenow', 'aria-valuetext']);
+    } else if (mode === 'status' && !this.stageInfo) {
+      this.setAttribute('role', 'status');
+      strip(values);
+    } else if (mode === 'none') {
+      this.setAttribute('role', 'none');
+      strip(['aria-label', ...values]);
+      return;
+    }
+    const template = (this.valueTextTemplate ?? '').trim();
+    if (template === '' || this.stageInfo) return;
+    const segmented = this.segmentCount > 0;
+    const { min, max } = segmented
+      ? { min: 0, max: this.segmentCount }
+      : this.range;
+    if (this.getAttribute('role') !== 'status' || !this.isProgress)
+      this.setAttribute(
+        'aria-valuetext',
+        formatValueText(
+          template,
+          this.resolvedValue,
+          min,
+          max,
+          this.formatter,
+        ),
+      );
+  }
+
+  private roleDescriptionSet = false;
+
+  /** Sets `aria-roledescription` from `i18n` without touching the role itself. */
+  private syncRoleDescription(): void {
+    const role = this.getAttribute('role');
+    const key =
+      role === 'progressbar'
+        ? 'progressRoleDescription'
+        : role === 'status'
+          ? 'statusRoleDescription'
+          : undefined;
+    const text =
+      key !== undefined &&
+      (this.localizeRole ||
+        hasOverride(key, WarUIConfig.get().i18n, this.i18n))
+        ? this.strings[key].trim()
+        : '';
+    if (text !== '') {
+      this.setAttribute('aria-roledescription', text);
+      this.roleDescriptionSet = true;
+    } else if (this.roleDescriptionSet) {
+      this.removeAttribute('aria-roledescription');
+      this.roleDescriptionSet = false;
+    }
+  }
+
+  private writeSemantics(): void {
     const kind = this.resolvedKind;
     if (this.isProgress) {
       const segmented = this.segmentCount > 0;
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.labelText || 'Progress');
+      this.setAttribute('aria-label', this.progressName);
       this.setAttribute('aria-valuemin', String(segmented ? 0 : this.range.min));
       this.setAttribute(
         'aria-valuemax',
         String(segmented ? this.segmentCount : this.range.max),
       );
       this.setAttribute('aria-valuenow', String(this.resolvedValue));
-      this.setAttribute(
-        'aria-valuetext',
-        segmented && !this.valueFormat?.trim()
-          ? `${this.resolvedValue} of ${this.segmentCount}`
-          : this.valueText,
-      );
+      this.setAttribute('aria-valuetext', this.ariaValueText);
     } else {
       this.setAttribute('role', 'status');
       for (const name of [
@@ -1465,10 +2705,10 @@ export class WarSpinner extends WarElement {
     const stage = this.stageInfo;
     if (stage) {
       const text = this.isProgress
-        ? `${stage.text}: ${this.valueText}`
+        ? `${stage.text}: ${this.ariaValueText}`
         : stage.text;
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.labelText || 'Progress');
+      this.setAttribute('aria-label', this.progressName);
       if (!this.isProgress) {
         this.setAttribute('aria-valuemin', '1');
         this.setAttribute('aria-valuemax', String(stage.total));
@@ -1476,18 +2716,74 @@ export class WarSpinner extends WarElement {
       }
       this.setAttribute('aria-valuetext', text);
     }
+    this.applyRoleMode();
     this.setAttribute(
       'aria-busy',
-      String(this.active !== false && this.resolvedOutcome === undefined),
+      String(this.presented && this.resolvedOutcome === undefined),
     );
     this.setAttribute('data-kind', kind);
+    this.toggleAttribute('data-keep-motion', !this.respectReducedMotion);
+    this.toggleAttribute('data-reduced-motion', this.reducedMotion);
+    if (this.decorative) {
+      for (const name of [
+        'role',
+        'aria-label',
+        'aria-busy',
+        'aria-valuemin',
+        'aria-valuemax',
+        'aria-valuenow',
+        'aria-valuetext',
+      ])
+        this.removeAttribute(name);
+      this.setAttribute('aria-hidden', 'true');
+    } else if (this.getAttribute('aria-hidden') === 'true') {
+      this.removeAttribute('aria-hidden');
+    }
+    if (this.layerMode === 'wrap') {
+      for (const name of [
+        'role',
+        'aria-label',
+        'aria-valuemin',
+        'aria-valuemax',
+        'aria-valuenow',
+        'aria-valuetext',
+      ])
+        this.removeAttribute(name);
+    }
+    this.syncRoleDescription();
   }
 
-  /** Label with the paused state spelled out. */
+  /** `completion-text` with its English default localized. */
+  private get completionMessage(): string {
+    const text = (this.completionText ?? '').trim();
+    return text === '' || text === 'Complete'
+      ? this.strings.completedLabel
+      : this.completionText;
+  }
+
+  /** Cancel button text with its English default localized. */
+  private get cancelText(): string {
+    const text = (this.cancelLabel ?? '').trim();
+    return text === '' || text === 'Cancel'
+      ? this.strings.cancelLabel
+      : this.cancelLabel;
+  }
+
+  /** Label with the paused state spelled out; the English default `Loading` is localized. */
   private get labelText(): string {
-    const label = (this.label ?? '').trim();
+    const raw = (this.label ?? '').trim();
+    const label = raw === 'Loading' ? this.strings.loadingLabel : raw;
     const state = this.paused ? (this.pausedText ?? '').trim() : '';
     return state ? (label ? `${label} (${state})` : state) : label;
+  }
+
+  /** Accessible name of a progress bar; the default `Loading` becomes the localized progress label. */
+  private get progressName(): string {
+    const raw = (this.label ?? '').trim();
+    if (raw !== 'Loading') return this.labelText || this.strings.progressLabel;
+    const state = this.paused ? (this.pausedText ?? '').trim() : '';
+    const label = this.strings.progressLabel;
+    return state ? `${label} (${state})` : label;
   }
 
   private get messages(): { polite: string; assertive: string } {
@@ -1528,11 +2824,13 @@ export class WarSpinner extends WarElement {
     /></svg>`;
   }
 
+  /** True when the user asked for less motion and `respect-reduced-motion` has not been turned off. */
   private get reducedMotion(): boolean {
+    if (!this.respectReducedMotion) return false;
     return (
       this.ownerDocument.defaultView?.matchMedia?.(
         '(prefers-reduced-motion: reduce)',
-      ).matches ?? false
+      )?.matches ?? false
     );
   }
 
@@ -1611,7 +2909,10 @@ export class WarSpinner extends WarElement {
       orbits: count,
       orbitSpeeds: parseNumberList(this.orbitSpeeds, count, DEFAULT_ORBIT_SPEEDS),
       arcLength: clamp(this.arcLength, 0, 360, 90),
-      strokeWidth: clamp(this.strokeWidth, 0, 50, 8),
+      strokeWidth: Math.min(
+        clamp(this.strokeWidth, 0, 50, 8),
+        this.size === 'xs' || this.size === 'sm' ? SMALL_STROKE_LIMIT : 50,
+      ),
       strokeCap:
         enumOr(this.strokeCap, STROKE_CAPS, 'round') === 'flat'
           ? 'butt'
@@ -1619,7 +2920,7 @@ export class WarSpinner extends WarElement {
       track: this.track !== false,
       trackOpacity: clamp(this.trackOpacity, 0, 1, 1),
       breathe: this.breathe,
-      fraction: this.determinate || this.segmentCount > 0 ? this.fraction : undefined,
+      fraction: this.progressive || this.segmentCount > 0 ? this.fraction : undefined,
       segments: this.segmentCount,
       activeSegments: this.resolvedValue,
       segmentGap: clamp(this.segmentGap, 0, 30, 8),
@@ -1722,11 +3023,25 @@ export class WarSpinner extends WarElement {
             : easing,
       '--war-spinner-track': this.trackColor?.trim() || undefined,
     });
-    const side = enumOr(this.labelPosition, LABEL_SIDES, undefined);
+    const side =
+      enumOr(this.labelPlacement, LABEL_SIDES, undefined) ??
+      enumOr(this.labelPosition, LABEL_SIDES, undefined);
     const labelText = this.labelText;
     const marked = this.resolvedOutcome !== undefined;
     const messages = this.messages;
     const eta = this.etaFormat?.trim() ? this.eta : undefined;
+    const hintAfter =
+      typeof this.showElapsedAfterMs === 'number' &&
+      Number.isFinite(this.showElapsedAfterMs)
+        ? this.showElapsedAfterMs
+        : undefined;
+    const config = WarUIConfig.get();
+    const explicitLocale =
+      this.locale?.trim() || this.i18n?.locale?.trim() || config.locale?.trim();
+    const autoDirection =
+      this.getAttribute('dir')?.trim().toLowerCase() === 'auto'
+        ? this.resolvedDirection
+        : undefined;
     const extras = html`${this.hasLiveRegions
       ? html`<span
             part="message"
@@ -1753,19 +3068,44 @@ export class WarSpinner extends WarElement {
           @click=${this.handleRetry}
           >${this.retryLabel || 'Retry'}</button
         >`
+      : nothing}${this.cancelVisible
+      ? html`<button
+          part="cancel"
+          class="cancel"
+          type="button"
+          aria-disabled=${String(this.cancelSent)}
+          @click=${this.handleCancel}
+          >${this.cancelText}</button
+        >`
+      : nothing}${hintAfter !== undefined
+      ? html`<span
+          part="hint"
+          class="message hint"
+          role="status"
+          aria-live="polite"
+          >${this.slowHintShown && this.spinning && this.presented
+            ? this.slowHintLabel?.trim() || this.strings.slowHint
+            : ''}</span
+        >`
       : nothing}`;
+    const content = this.isolateBidi
+      ? html`<bdi>${labelText}</bdi>`
+      : labelText;
     const named =
       side !== undefined && labelText !== ''
         ? html`<span
             part="label"
             class="label"
             aria-hidden=${this.isProgress ? 'true' : nothing}
-            >${labelText}</span
+            >${content}</span
           >`
         : this.isProgress
           ? nothing
-          : html`<span part="label" class="sr-only">${labelText}</span>`;
-    return html`<span class=${`unit ${side ?? ''}`.trim()}
+          : html`<span part="label" class="sr-only">${content}</span>`;
+    const unit = html`<span
+      class=${`unit ${side ?? ''}`.trim()}
+      dir=${autoDirection ?? nothing}
+      lang=${explicitLocale || nothing}
       ><span
         part="base"
         class="stage"
@@ -1776,6 +3116,62 @@ export class WarSpinner extends WarElement {
         )}${position === 'center' && !marked ? label : nothing}</span
       >${position === 'outside' && !marked ? label : nothing}${marked ? nothing : named}${extras}</span
     >`;
+    const mode = this.layerMode;
+    const speaker = this.announces
+      ? html`<span
+          part="announcer"
+          class="sr-only"
+          aria-live="polite"
+          aria-atomic="true"
+          >${this.announcement}</span
+        >`
+      : nothing;
+    return html`${mode === undefined ? unit : this.renderLayer(mode, unit)}${speaker}`;
+  }
+
+  private renderLayer(mode: LayerMode, unit: TemplateResult) {
+    const color = this.backdropColor?.trim();
+    const customColor = color && supportsColor(color) ? color : undefined;
+    const enter = clamp(this.enterDuration, 0, 10000, DEFAULT_ENTER_MS);
+    const leave = clamp(this.leaveDuration, 0, 10000, DEFAULT_LEAVE_MS);
+    const style = styleMap({
+      '--war-spinner-layer-z':
+        typeof this.zIndex === 'number' && Number.isFinite(this.zIndex)
+          ? String(Math.round(this.zIndex))
+          : undefined,
+      '--war-spinner-backdrop-color': customColor,
+      '--war-spinner-backdrop-opacity': String(
+        clamp(this.backdropOpacity, 0, 1, DEFAULT_BACKDROP_OPACITY),
+      ),
+      '--war-spinner-backdrop-blur': `${clamp(this.backdropBlur, 0, 40, 0)}px`,
+      '--war-spinner-enter': ms(enter),
+      '--war-spinner-leave': ms(leave),
+    });
+    const classes = [
+      'layer',
+      mode === 'fullscreen' ? 'fullscreen' : '',
+      this.usesRect ? 'rect' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return html`${this.wrapped ? html`<slot></slot>` : nothing}<span
+        part="overlay"
+        class=${classes}
+        style=${style}
+        data-transition=${enumOr(this.transition, TRANSITIONS, 'fade')}
+        data-scrim=${enumOr(this.scrim, SCRIMS, 'dim')}
+        ?data-open=${this.presented}
+        ?data-block=${this.blockInteraction !== false}
+        ><span part="backdrop" class="backdrop"></span
+        ><span
+          part="panel"
+          class="panel"
+          role=${mode === 'wrap' ? 'status' : nothing}
+          ?data-chip=${customColor !== undefined}
+          ?data-card=${this.showCard}
+          >${unit}</span
+        ></span
+      >`;
   }
 }
 

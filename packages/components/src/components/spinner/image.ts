@@ -61,7 +61,7 @@ export function renderImage(ctx: SpinnerContext) {
       ? ''
       : `clip-path: inset(${(1 - ctx.reveal) * 100}% 0 0 0)`;
   return html`<span
-    part="image"
+    part="image indicator"
     class=${`image ${ctx.imageMotion}`}
     style=${clip}
     aria-hidden="true"
