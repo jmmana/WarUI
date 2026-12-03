@@ -39,6 +39,33 @@ type NativeElement = HTMLElement & {
   itemCount?: number;
   accessibleLabel?: string;
   labelledby?: string;
+  locale?: string;
+  formatLocale?: string;
+  numberingSystem?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxLabelLength?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean>;
+  dateFormat?: Record<string, string | number | boolean>;
+  collator?: Record<string, string | number | boolean>;
+  messages?: Record<string, Record<string, unknown>>;
 };
 
 export interface WarCollapseProps extends Omit<
@@ -73,11 +100,35 @@ export interface WarCollapseProps extends Omit<
   | 'itemCount'
   | 'accessibleLabel'
   | 'labelledby'
+  | 'locale'
+  | 'formatLocale'
+  | 'numberingSystem'
+  | 'amount'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'date'
+  | 'relativeDate'
+  | 'calendar'
+  | 'timeZone'
+  | 'bidi'
+  | 'isolate'
+  | 'maxLabelLength'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'collator'
+  | 'messages'
   | 'onBeforeToggle'
   | 'onToggleRequest'
   | 'onToggle'
   | 'onKey'
   | 'onChangeSummary'
+  | 'onNavigate'
+  | 'onLocaleChange'
 > {
   open?: boolean | undefined;
   defaultOpen?: boolean;
@@ -109,6 +160,33 @@ export interface WarCollapseProps extends Omit<
   itemCount?: number;
   accessibleLabel?: string;
   labelledby?: string;
+  locale?: string;
+  formatLocale?: string;
+  numberingSystem?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxLabelLength?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean>;
+  dateFormat?: Record<string, string | number | boolean>;
+  collator?: Record<string, string | number | boolean>;
+  messages?: Record<string, Record<string, unknown>>;
   onBeforeToggle?: (
     event: CustomEvent<{
       open: boolean;
@@ -159,6 +237,16 @@ export interface WarCollapseProps extends Omit<
   ) => void;
   onKey?: (event: CustomEvent<{ key: string; action: string }>) => void;
   onChangeSummary?: (event: CustomEvent<{ summary: string }>) => void;
+  onNavigate?: (
+    event: CustomEvent<{ key: string; move: 'previous' | 'next' }>,
+  ) => void;
+  onLocaleChange?: (
+    event: CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>,
+  ) => void;
 }
 
 export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
@@ -194,11 +282,35 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       itemCount,
       accessibleLabel,
       labelledby,
+      locale,
+      formatLocale,
+      numberingSystem,
+      amount,
+      currency,
+      unit,
+      unitSystem,
+      date,
+      relativeDate,
+      calendar,
+      timeZone,
+      bidi,
+      isolate,
+      maxLabelLength,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      numberFormat,
+      dateFormat,
+      collator,
+      messages,
       onBeforeToggle,
       onToggleRequest,
       onToggle,
       onKey,
       onChangeSummary,
+      onNavigate,
+      onLocaleChange,
       ...attributes
     },
     ref,
@@ -239,6 +351,28 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (itemCount !== undefined) node.itemCount = itemCount;
       if (accessibleLabel !== undefined) node.accessibleLabel = accessibleLabel;
       if (labelledby !== undefined) node.labelledby = labelledby;
+      if (locale !== undefined) node.locale = locale;
+      if (formatLocale !== undefined) node.formatLocale = formatLocale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (amount !== undefined) node.amount = amount;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (date !== undefined) node.date = date;
+      if (relativeDate !== undefined) node.relativeDate = relativeDate;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (maxLabelLength !== undefined) node.maxLabelLength = maxLabelLength;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (collator !== undefined) node.collator = collator;
+      if (messages !== undefined) node.messages = messages;
       const handleonBeforeToggle = (event: Event) => {
         onBeforeToggle?.(
           event as CustomEvent<{
@@ -304,12 +438,30 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
         onChangeSummary?.(event as CustomEvent<{ summary: string }>);
       };
       node.addEventListener('war-change-summary', handleonChangeSummary);
+      const handleonNavigate = (event: Event) => {
+        onNavigate?.(
+          event as CustomEvent<{ key: string; move: 'previous' | 'next' }>,
+        );
+      };
+      node.addEventListener('war-navigate', handleonNavigate);
+      const handleonLocaleChange = (event: Event) => {
+        onLocaleChange?.(
+          event as CustomEvent<{
+            locale: string;
+            previous: string;
+            direction: 'ltr' | 'rtl';
+          }>,
+        );
+      };
+      node.addEventListener('war-locale-change', handleonLocaleChange);
       return () => {
         node.removeEventListener('war-before-toggle', handleonBeforeToggle);
         node.removeEventListener('war-toggle-request', handleonToggleRequest);
         node.removeEventListener('war-toggle', handleonToggle);
         node.removeEventListener('war-key', handleonKey);
         node.removeEventListener('war-change-summary', handleonChangeSummary);
+        node.removeEventListener('war-navigate', handleonNavigate);
+        node.removeEventListener('war-locale-change', handleonLocaleChange);
       };
     });
 
