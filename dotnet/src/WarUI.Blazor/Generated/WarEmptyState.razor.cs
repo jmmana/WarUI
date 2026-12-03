@@ -22,8 +22,8 @@ public partial class WarEmptyState : IAsyncDisposable
     [Parameter] public JsonElement? Type { get; set; }
     [Parameter] public JsonElement? Illustration { get; set; }
     [Parameter] public JsonElement? Icon { get; set; }
-    [Parameter] public JsonElement? Tone { get; set; }
-    [Parameter] public JsonElement? Appearance { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
     [Parameter] public JsonElement? Size { get; set; }
     [Parameter] public JsonElement? Shape { get; set; }
     [Parameter] public string? Query { get; set; }
@@ -114,6 +114,8 @@ public partial class WarEmptyState : IAsyncDisposable
     {
         ["title"] = Title,
         ["description"] = Description,
+        ["tone"] = Tone,
+        ["appearance"] = Appearance,
         ["query"] = Query,
         ["details"] = Details,
         ["help-url"] = HelpUrl,
