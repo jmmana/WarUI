@@ -211,12 +211,6 @@ export {
   type WarAvatarGroupSpacing,
 } from './components/avatar/war-avatar-group.js';
 export {
-  WarToggleButton,
-  WAR_TOGGLE_HISTORY_LIMIT,
-  type WarToggleChangeDetail,
-  type WarToggleHistoryEntry,
-  type WarToggleSource,
-} from './components/toggle-button/war-toggle-button.js';
   WarSwitch,
   type WarSwitchCause,
   type WarSwitchChangeDetail,
