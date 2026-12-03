@@ -300,7 +300,7 @@ test('F08: showOnFocus off requires a key, and Escape dismisses while focused', 
 });
 
 test('F08: details persist while hovered, including over the tooltip itself', async () => {
-  const badge = await add({ tooltip: 'Details' }, '1');
+  const badge = await add({ tooltip: 'Details', 'tooltip-delay': '0' }, '1');
   const base = part(badge, 'base');
   expect(part(badge, 'tooltip')?.parentElement).toBe(base);
   base?.dispatchEvent(new Event('pointerenter'));
