@@ -11,6 +11,11 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and publish (ui-vX.Y.Z); empty builds a preview only
+        required: false
+        type: string
   release:
     types: [published]
 
@@ -22,11 +27,13 @@ jobs:
     if: github.event_name != 'release' || startsWith(github.ref_name, 'ui-v')
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event.release.tag_name || github.sha }}
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -37,13 +44,14 @@ jobs:
           dotnet-version: 10.0.x
       - run: pnpm install --frozen-lockfile
       - name: Apply release version
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.tag != ''
         env:
-          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          IS_PRERELEASE: ${{ github.event_name == 'release' && github.event.release.prerelease || contains(inputs.tag, '-') }}
         run: |
           node --input-type=module <<'JS'
           import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-          const version = process.env.GITHUB_REF_NAME.slice('ui-v'.length);
+          const version = process.env.RELEASE_TAG.slice('ui-v'.length);
           const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
           const match = versionPattern.exec(version);
           if (!match || match[4]?.split('.').some(part => /^0\d+$/.test(part))) {
@@ -59,7 +67,7 @@ jobs:
             writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
           }
           JS
-          echo "WARUI_PACKAGE_VERSION=${GITHUB_REF_NAME#ui-v}" >> "$GITHUB_ENV"
+          echo "WARUI_PACKAGE_VERSION=${RELEASE_TAG#ui-v}" >> "$GITHUB_ENV"
       - name: Build and pack npm workspaces
         run: |
           pnpm --filter './packages/**' run build
@@ -84,13 +92,15 @@ jobs:
           if-no-files-found: error
 
   publish-npm:
-    if: github.event_name == 'release' && github.repository == 'jmmana/WarUI'
+    if: (github.event_name == 'release' || inputs.tag != '') && github.repository == 'jmmana/WarUI'
     needs: javascript-and-blazor
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: npm
     permissions:
       id-token: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -102,7 +112,7 @@ jobs:
           path: dist/
       - name: Publish npm packages in dependency order
         run: |
-          version="${GITHUB_REF_NAME#ui-v}"
+          version="${RELEASE_TAG#ui-v}"
           tag=latest
           if [[ "$version" == *-* ]]; then tag=next; fi
           for package in warui-core warui-themes warui warui-react warui-angular warui-vue; do
@@ -110,13 +120,15 @@ jobs:
           done
 
   publish-nuget:
-    if: github.event_name == 'release' && github.event.release.prerelease && github.repository == 'jmmana/WarUI'
+    if: (github.event_name == 'release' || inputs.tag != '') && github.repository == 'jmmana/WarUI'
     needs: javascript-and-blazor
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: nuget
     permissions:
       id-token: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
