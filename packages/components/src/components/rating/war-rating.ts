@@ -62,6 +62,9 @@ export class WarRating extends WarElement {
     icon: { reflect: true },
     tooltips: { attribute: false },
     showLabel: { type: Boolean, attribute: 'show-label' },
+    required: { type: Boolean, reflect: true },
+    invalid: { type: Boolean, reflect: true },
+    getItemLabel: { attribute: false },
     hover: { state: true },
   };
 
@@ -84,6 +87,19 @@ export class WarRating extends WarElement {
         min-inline-size: 0;
         max-inline-size: 100%;
         border-radius: var(--war-radius-sm, 4px);
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .base:focus-visible {
+        outline: 2px solid
+          var(--war-color-focus, var(--war-color-primary, Highlight));
+        outline-offset: 2px;
+      }
+      .base[data-invalid] .item {
+        color: var(
+          --war-rating-invalid,
+          var(--war-color-danger, var(--war-color-border, GrayText))
+        );
       }
       .base[data-size='xs'] {
         --war-rating-size: 16px;
@@ -170,6 +186,11 @@ export class WarRating extends WarElement {
   declare icon: 'star' | 'heart' | 'circle';
   declare tooltips: string[] | null;
   declare showLabel: boolean;
+  declare required: boolean;
+  declare invalid: boolean;
+  /** Custom accessible label per step; empty or throwing falls back to the default. */
+  declare getItemLabel:
+    ((step: number, max: number, locale: string) => string) | null;
   declare private hover: number | null;
 
   readonly internals: ElementInternals | undefined =
@@ -180,6 +201,7 @@ export class WarRating extends WarElement {
   /** True while `value` still mirrors `defaultValue` (nobody set it). */
   private fromDefault = true;
   private derived: number | undefined;
+  private flagged = false;
 
   constructor() {
     super();
@@ -195,6 +217,9 @@ export class WarRating extends WarElement {
     this.icon = 'star';
     this.tooltips = [];
     this.showLabel = false;
+    this.required = false;
+    this.invalid = false;
+    this.getItemLabel = null;
     this.hover = null;
   }
 
@@ -206,11 +231,18 @@ export class WarRating extends WarElement {
   /** Sets the rating (clamped and snapped) and emits `war-change` when it changed. */
   setValue(value: number | null | undefined): void {
     this.commit(value);
+    this.setHover(null);
   }
 
   /** Clears the rating back to `0`, emitting `war-change` when it changed. */
   clear(): void {
     this.commit(0);
+    this.setHover(null);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.hover = null;
   }
 
   override focus(options?: FocusOptions): void {
@@ -218,7 +250,12 @@ export class WarRating extends WarElement {
   }
 
   formResetCallback(): void {
+    const previousValue = this.getValue();
     this.value = null;
+    const value = normalizeValue(this.defaultValue, this.scale, this.allowHalf);
+    this.invalid = false;
+    this.setHover(null);
+    if (value !== previousValue) this.emit('change', { value, previousValue });
   }
 
   formDisabledCallback(disabled: boolean): void {
@@ -259,6 +296,16 @@ export class WarRating extends WarElement {
     this.internals?.setFormValue(
       this.disabled ? null : String(this.getValue()),
     );
+    const missing = this.required && this.getValue() === 0;
+    if (!missing && !this.flagged) return;
+    this.flagged = missing;
+    if (missing)
+      this.internals?.setValidity(
+        { valueMissing: true },
+        this.localize.message('ratingRequired'),
+        this.renderRoot.querySelector<HTMLElement>('.base') ?? undefined,
+      );
+    else this.internals?.setValidity({});
   }
 
   private commit(next: unknown): void {
@@ -266,6 +313,7 @@ export class WarRating extends WarElement {
     const value = normalizeValue(next, this.scale, this.allowHalf);
     this.fromDefault = false;
     this.value = value;
+    if (value > 0 && this.required) this.invalid = false;
     if (value !== previousValue) this.emit('change', { value, previousValue });
   }
 
@@ -317,7 +365,20 @@ export class WarRating extends WarElement {
     this.commit(next);
   }
 
+  /** Custom label for a step; `''` when absent, empty or when the formatter throws. */
+  private customLabel(step: number, max: number): string {
+    if (typeof this.getItemLabel !== 'function') return '';
+    try {
+      const label = this.getItemLabel(step, max, this.localize.locale);
+      return typeof label === 'string' ? label.trim() : '';
+    } catch {
+      return '';
+    }
+  }
+
   private valueText(value: number, max: number): string {
+    const custom = value > 0 ? this.customLabel(value, max) : '';
+    if (custom) return custom;
     const tooltip = tooltipFor(normalizeTooltips(this.tooltips), value);
     return tooltip
       ? this.localize.message('ratingValueLabel', {
@@ -347,6 +408,10 @@ export class WarRating extends WarElement {
         class="item"
         part="item"
         data-fill=${fill}
+        data-label=${
+          this.customLabel(i + 1, max) ||
+          this.localize.message('ratingValue', { value: i + 1, max })
+        }
         @pointermove=${(event: MouseEvent) => this.onPointerMove(i + 1, event)}
         @click=${(event: MouseEvent) => this.onClick(i + 1, event)}
         >${glyph(false)}${glyph(true)}</span
@@ -365,6 +430,9 @@ export class WarRating extends WarElement {
       aria-valuenow=${value}
       aria-valuetext=${this.valueText(value, max)}
       aria-readonly=${this.readonly ? 'true' : nothing}
+      aria-required=${this.required ? 'true' : nothing}
+      aria-invalid=${this.invalid ? 'true' : nothing}
+      ?data-invalid=${this.invalid}
       aria-disabled=${this.disabled ? 'true' : nothing}
       data-size=${enumOr(this.size, WAR_SIZES, 'md')}
       data-dir=${this.localize.direction}
