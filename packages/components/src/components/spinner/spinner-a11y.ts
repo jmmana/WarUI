@@ -1,4 +1,4 @@
-import { formatValue } from './spinner-shared.js';
+import { formatValue, type ValueFormatter } from './spinner-shared.js';
 
 /** Values of the `role` attribute: `auto` picks `progressbar` or `status` from the spinner mode. */
 export const ROLE_MODES = ['auto', 'progressbar', 'status', 'none'] as const;
@@ -36,8 +36,11 @@ export function formatValueText(
   value: number,
   min: number,
   max: number,
+  formatter?: ValueFormatter,
 ): string {
-  return template.includes('{') ? formatValue(template, value, min, max) : template;
+  return template.includes('{')
+    ? formatValue(template, value, min, max, formatter)
+    : template;
 }
 
 /** Parses `#rgb` and `#rrggbb` into 0-255 channels. */
