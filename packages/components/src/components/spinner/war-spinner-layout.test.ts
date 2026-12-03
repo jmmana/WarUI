@@ -59,7 +59,7 @@ test('F01 stroke is expressed in viewBox units so it scales with the size', asyn
   const spinner = await add({ size: 'xl' });
   const ring = one(spinner, '.ring');
   expect(ring.getAttribute('viewBox')).toBe('0 0 100 100');
-  expect(ring.getAttribute('style')).toContain('stroke-width: 8');
+  expect(ring.getAttribute('style')).toContain('stroke-width: var(--war-spinner-stroke-width, 8)');
 });
 
 test('F01 unknown sizes fall back to md and size never changes semantics', async () => {
@@ -237,7 +237,7 @@ test('F07 easing offers linear and steps and reduced motion overrides it', async
   spinner.easing = 'wobble';
   await spinner.updateComplete;
   expect(one(spinner, '.stage').hasAttribute('data-easing')).toBe(false);
-  expect(styleText()).toMatch(/prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ animation: none !important/);
+  expect(styleText()).toMatch(/prefers-reduced-motion: reduce\) \{ :host\(:not\(\[data-keep-motion\]\)\) \*, :host\(:not\(\[data-keep-motion\]\)\) \*::before, :host\(:not\(\[data-keep-motion\]\)\) \*::after \{ animation: none !important/);
 });
 
 // F09 label
