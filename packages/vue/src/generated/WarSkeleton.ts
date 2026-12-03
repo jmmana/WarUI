@@ -26,6 +26,7 @@ type NativeElement = HTMLElement & {
   aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
+  keepMounted?: boolean;
 };
 
 export const WarSkeleton = defineComponent({
@@ -50,6 +51,7 @@ export const WarSkeleton = defineComponent({
     aspectRatio: { type: null as unknown as PropType<string | undefined> },
     animation: String,
     group: { type: null as unknown as PropType<string | undefined> },
+    keepMounted: { type: Boolean, default: undefined },
   },
   emits: {
     'loading-change': (
@@ -84,6 +86,8 @@ export const WarSkeleton = defineComponent({
           node.aspectRatio = props.aspectRatio;
         if (props.animation !== undefined) node.animation = props.animation;
         if (props.group !== undefined) node.group = props.group;
+        if (props.keepMounted !== undefined)
+          node.keepMounted = props.keepMounted;
       },
       { flush: 'post' },
     );

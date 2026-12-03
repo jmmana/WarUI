@@ -28,6 +28,7 @@ type NativeElement = HTMLElement & {
   aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
+  keepMounted?: boolean;
 };
 
 @Component({
@@ -61,6 +62,7 @@ export class WarSkeleton {
   readonly aspectRatio = input<string | undefined>();
   readonly animation = input<string>();
   readonly group = input<string | undefined>();
+  readonly keepMounted = input<boolean>();
   readonly loadingChange =
     output<CustomEvent<{ loading: boolean; previousLoading: boolean }>>();
 
@@ -106,6 +108,8 @@ export class WarSkeleton {
       if (animation !== undefined) control.animation = animation;
       const group = this.group();
       if (group !== undefined) control.group = group;
+      const keepMounted = this.keepMounted();
+      if (keepMounted !== undefined) control.keepMounted = keepMounted;
     });
   }
 

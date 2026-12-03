@@ -32,6 +32,29 @@ type NativeElement = HTMLElement & {
   skeletonLines?: number;
   empty?: string;
   emptyAlign?: 'center' | 'stretch';
+  variant?: 'filled' | 'outlined' | 'soft' | 'elevated';
+  appearance?: 'filled' | 'outlined' | 'soft';
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  elevation?: string;
+  hoverElevation?: string;
+  focusElevation?: string;
+  interactive?: boolean;
+  radius?: string;
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  accent?: string;
+  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
+  selected?: boolean;
+  selectable?: boolean;
+  checked?: boolean;
+  checkable?: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
+  surface?: 'solid' | 'glass';
+  blurRadius?: string;
+  gradient?: boolean;
+  surfaceTone?: string;
+  lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
+  printVariant?: 'simplified' | 'preserve';
 };
 
 export const WarCard = defineComponent({
@@ -68,6 +91,51 @@ export const WarCard = defineComponent({
     skeletonLines: Number,
     empty: String,
     emptyAlign: { type: null as unknown as PropType<'center' | 'stretch'> },
+    variant: {
+      type: null as unknown as PropType<
+        'filled' | 'outlined' | 'soft' | 'elevated'
+      >,
+    },
+    appearance: {
+      type: null as unknown as PropType<'filled' | 'outlined' | 'soft'>,
+    },
+    tone: {
+      type: null as unknown as PropType<
+        'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
+      >,
+    },
+    elevation: String,
+    hoverElevation: String,
+    focusElevation: String,
+    interactive: { type: Boolean, default: undefined },
+    radius: String,
+    shape: {
+      type: null as unknown as PropType<
+        'circle' | 'rounded' | 'square' | 'pill'
+      >,
+    },
+    accent: String,
+    accentPosition: {
+      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
+    },
+    selected: { type: Boolean, default: undefined },
+    selectable: { type: Boolean, default: undefined },
+    checked: { type: Boolean, default: undefined },
+    checkable: { type: Boolean, default: undefined },
+    disabled: { type: Boolean, default: undefined },
+    readOnly: { type: Boolean, default: undefined },
+    surface: { type: null as unknown as PropType<'solid' | 'glass'> },
+    blurRadius: String,
+    gradient: { type: Boolean, default: undefined },
+    surfaceTone: String,
+    lightDirection: {
+      type: null as unknown as PropType<
+        'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end'
+      >,
+    },
+    printVariant: {
+      type: null as unknown as PropType<'simplified' | 'preserve'>,
+    },
   },
   emits: {
     'expand-change': (event: CustomEvent<{ expanded: boolean }>) =>
@@ -112,6 +180,36 @@ export const WarCard = defineComponent({
           node.skeletonLines = props.skeletonLines;
         if (props.empty !== undefined) node.empty = props.empty;
         if (props.emptyAlign !== undefined) node.emptyAlign = props.emptyAlign;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.appearance !== undefined) node.appearance = props.appearance;
+        if (props.tone !== undefined) node.tone = props.tone;
+        if (props.elevation !== undefined) node.elevation = props.elevation;
+        if (props.hoverElevation !== undefined)
+          node.hoverElevation = props.hoverElevation;
+        if (props.focusElevation !== undefined)
+          node.focusElevation = props.focusElevation;
+        if (props.interactive !== undefined)
+          node.interactive = props.interactive;
+        if (props.radius !== undefined) node.radius = props.radius;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.accent !== undefined) node.accent = props.accent;
+        if (props.accentPosition !== undefined)
+          node.accentPosition = props.accentPosition;
+        if (props.selected !== undefined) node.selected = props.selected;
+        if (props.selectable !== undefined) node.selectable = props.selectable;
+        if (props.checked !== undefined) node.checked = props.checked;
+        if (props.checkable !== undefined) node.checkable = props.checkable;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        if (props.surface !== undefined) node.surface = props.surface;
+        if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.surfaceTone !== undefined)
+          node.surfaceTone = props.surfaceTone;
+        if (props.lightDirection !== undefined)
+          node.lightDirection = props.lightDirection;
+        if (props.printVariant !== undefined)
+          node.printVariant = props.printVariant;
       },
       { flush: 'post' },
     );

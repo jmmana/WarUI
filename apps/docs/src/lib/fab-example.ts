@@ -70,3 +70,53 @@ export function dialSource(
   };
   return bound[frame];
 }
+
+let stageCount = 0;
+
+/** Mounts a bordered, positioned stage so placement demos stay inside the preview. */
+export function mountStage(
+  target: HTMLElement,
+  attributes: readonly Attribute[],
+  options: {
+    scroller?: boolean;
+    style?: string;
+    extra?: (stage: HTMLElement) => void;
+    fabs?: readonly (readonly Attribute[])[];
+  } = {},
+): { stage: HTMLElement; elements: HTMLElement[] } {
+  const doc = target.ownerDocument;
+  const stage = doc.createElement('div');
+  stage.style.cssText = `position:relative;isolation:isolate;block-size:280px;overflow:hidden;border:1px dashed currentColor;${options.style ?? ''}`;
+  const base: Attribute[] = [['icon', '+'], ['label', 'Create']];
+  const anchored: Attribute[] = [['mode', 'anchored']];
+  let selector: Attribute[] = [];
+  if (options.scroller) {
+    const id = `war-fab-scroller-${++stageCount}`;
+    const scroller = doc.createElement('div');
+    scroller.id = id;
+    scroller.style.cssText = 'block-size:100%;overflow:auto;padding:12px;';
+    for (let line = 1; line <= 30; line++) {
+      const row = doc.createElement('p');
+      row.textContent = `Scroll the page content, line ${line}`;
+      scroller.append(row);
+    }
+    stage.append(scroller);
+    selector = [['scroll-target', `#${id}`]];
+  }
+  options.extra?.(stage);
+  const sets = options.fabs ?? [[]];
+  const elements = sets.map((own) =>
+    create(doc, '', [...base, ...anchored, ...selector, ...attributes, ...own]),
+  );
+  stage.append(...elements);
+  target.append(stage);
+  return { stage, elements };
+}
+
+/** Per-framework source of a placed FAB (the demo stage itself is not part of the source). */
+export function placedSource(
+  frame: Framework,
+  attributes: readonly Attribute[],
+): string {
+  return fabSource(frame, '', [['icon', '+'], ['label', 'Create'], ...attributes]);
+}
