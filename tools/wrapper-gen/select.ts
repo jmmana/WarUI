@@ -1,7 +1,7 @@
 import type { ElementModel } from './model.ts';
 
 /** Tags whose wrappers are committed. Each component PR adds its own tag here. */
-export const defaultTags: readonly string[] = ['war-button', 'war-fixture', 'war-button-group'];
+export const defaultTags: readonly string[] = ['war-button', 'war-fixture', 'war-button-group', 'war-collapse'];
 
 /** Reads `--only a,b` or `--only=a,b` (repeatable); returns undefined when absent. */
 export function parseOnly(argv: readonly string[]): string[] | undefined {

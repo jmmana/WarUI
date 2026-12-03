@@ -216,7 +216,7 @@ export {
   type WarEmptyStateActionDetail,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
-export { WarCollapse, type WarCollapseAnimation, type WarCollapseSource, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
+export { WarCollapse, type WarCollapseAlternative, type WarCollapseAnimation, type WarCollapseAnnounceLevel, type WarCollapseItemState, type WarCollapseKey, type WarCollapseMotion, type WarCollapseSize, type WarCollapseSource, type WarCollapseTextAlternative, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
 export {
   WarButtonGroup,
   type WarButtonGroupMenu,
