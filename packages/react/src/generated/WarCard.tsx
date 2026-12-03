@@ -33,6 +33,29 @@ type NativeElement = HTMLElement & {
   skeletonLines?: number;
   empty?: string;
   emptyAlign?: 'center' | 'stretch';
+  variant?: 'filled' | 'outlined' | 'soft' | 'elevated';
+  appearance?: 'filled' | 'outlined' | 'soft';
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  elevation?: string;
+  hoverElevation?: string;
+  focusElevation?: string;
+  interactive?: boolean;
+  radius?: string;
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  accent?: string;
+  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
+  selected?: boolean;
+  selectable?: boolean;
+  checked?: boolean;
+  checkable?: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
+  surface?: 'solid' | 'glass';
+  blurRadius?: string;
+  gradient?: boolean;
+  surfaceTone?: string;
+  lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
+  printVariant?: 'simplified' | 'preserve';
 };
 
 export interface WarCardProps extends Omit<
@@ -61,6 +84,29 @@ export interface WarCardProps extends Omit<
   | 'skeletonLines'
   | 'empty'
   | 'emptyAlign'
+  | 'variant'
+  | 'appearance'
+  | 'tone'
+  | 'elevation'
+  | 'hoverElevation'
+  | 'focusElevation'
+  | 'interactive'
+  | 'radius'
+  | 'shape'
+  | 'accent'
+  | 'accentPosition'
+  | 'selected'
+  | 'selectable'
+  | 'checked'
+  | 'checkable'
+  | 'disabled'
+  | 'readOnly'
+  | 'surface'
+  | 'blurRadius'
+  | 'gradient'
+  | 'surfaceTone'
+  | 'lightDirection'
+  | 'printVariant'
   | 'onExpandChange'
 > {
   heading?: string;
@@ -87,6 +133,29 @@ export interface WarCardProps extends Omit<
   skeletonLines?: number;
   empty?: string;
   emptyAlign?: 'center' | 'stretch';
+  variant?: 'filled' | 'outlined' | 'soft' | 'elevated';
+  appearance?: 'filled' | 'outlined' | 'soft';
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  elevation?: string;
+  hoverElevation?: string;
+  focusElevation?: string;
+  interactive?: boolean;
+  radius?: string;
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  accent?: string;
+  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
+  selected?: boolean;
+  selectable?: boolean;
+  checked?: boolean;
+  checkable?: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
+  surface?: 'solid' | 'glass';
+  blurRadius?: string;
+  gradient?: boolean;
+  surfaceTone?: string;
+  lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
+  printVariant?: 'simplified' | 'preserve';
   onExpandChange?: (event: CustomEvent<{ expanded: boolean }>) => void;
 }
 
@@ -116,6 +185,29 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     skeletonLines,
     empty,
     emptyAlign,
+    variant,
+    appearance,
+    tone,
+    elevation,
+    hoverElevation,
+    focusElevation,
+    interactive,
+    radius,
+    shape,
+    accent,
+    accentPosition,
+    selected,
+    selectable,
+    checked,
+    checkable,
+    disabled,
+    readOnly,
+    surface,
+    blurRadius,
+    gradient,
+    surfaceTone,
+    lightDirection,
+    printVariant,
     onExpandChange,
     ...attributes
   },
@@ -152,6 +244,29 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (skeletonLines !== undefined) node.skeletonLines = skeletonLines;
     if (empty !== undefined) node.empty = empty;
     if (emptyAlign !== undefined) node.emptyAlign = emptyAlign;
+    if (variant !== undefined) node.variant = variant;
+    if (appearance !== undefined) node.appearance = appearance;
+    if (tone !== undefined) node.tone = tone;
+    if (elevation !== undefined) node.elevation = elevation;
+    if (hoverElevation !== undefined) node.hoverElevation = hoverElevation;
+    if (focusElevation !== undefined) node.focusElevation = focusElevation;
+    if (interactive !== undefined) node.interactive = interactive;
+    if (radius !== undefined) node.radius = radius;
+    if (shape !== undefined) node.shape = shape;
+    if (accent !== undefined) node.accent = accent;
+    if (accentPosition !== undefined) node.accentPosition = accentPosition;
+    if (selected !== undefined) node.selected = selected;
+    if (selectable !== undefined) node.selectable = selectable;
+    if (checked !== undefined) node.checked = checked;
+    if (checkable !== undefined) node.checkable = checkable;
+    if (disabled !== undefined) node.disabled = disabled;
+    if (readOnly !== undefined) node.readOnly = readOnly;
+    if (surface !== undefined) node.surface = surface;
+    if (blurRadius !== undefined) node.blurRadius = blurRadius;
+    if (gradient !== undefined) node.gradient = gradient;
+    if (surfaceTone !== undefined) node.surfaceTone = surfaceTone;
+    if (lightDirection !== undefined) node.lightDirection = lightDirection;
+    if (printVariant !== undefined) node.printVariant = printVariant;
     const handleonExpandChange = (event: Event) => {
       onExpandChange?.(event as CustomEvent<{ expanded: boolean }>);
     };
