@@ -26,5 +26,3 @@ export {
   type WarAvatarGroupSelectionMode,
   type WarAvatarGroupSpacing,
 } from './war-avatar-group.js';
-export {
-} from './war-avatar-group.js';
