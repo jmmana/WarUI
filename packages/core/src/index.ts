@@ -905,3 +905,11 @@ export {
   type TreeIconSet,
   type TreeIcons,
 } from './grid/tree-column.js';
+  createCellEditing,
+  type CellEditState,
+  type CellEditing,
+  type CellEditingColumn,
+  type CellEditingOptions,
+  type CellValueChanged,
+  type EditingCell,
+} from './grid/cell-editing.js';

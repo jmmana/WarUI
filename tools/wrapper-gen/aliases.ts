@@ -8,6 +8,12 @@
 export const typeAliases: Readonly<Record<string, string>> = {
   WarTone: "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
   WarAppearance: "'filled' | 'outlined' | 'soft'",
+  WarSize: "'xs' | 'sm' | 'md' | 'lg' | 'xl'",
+  WarShape: "'circle' | 'rounded' | 'square' | 'pill'",
+  WarCollapseTheme: "'light' | 'dark' | 'auto' | 'high-contrast'",
+  WarCollapseDensity: "'compact' | 'comfortable' | 'spacious'",
+  WarCollapsePalette:
+    "'none' | 'sequential' | 'diverging' | 'categorical' | 'custom'",
   WarButtonSize: "'sm' | 'md' | 'lg'",
   WarChipVariant: "'default' | 'filter' | 'choice' | 'input' | 'suggestion'",
   WarChipSize: "'sm' | 'md' | 'lg'",
