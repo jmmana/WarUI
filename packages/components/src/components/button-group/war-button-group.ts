@@ -18,6 +18,17 @@ import {
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
+  CONFIRM_MODES,
+  CONTENT_OVERFLOWS,
+  MAX_REPEATS,
+  badgeText,
+  isSafeHref,
+  joinDescription,
+  opensNewTab,
+  repeatTiming,
+  type ActionStatus,
+} from './group-behaviour.js';
+import {
   overflowIndices,
   positionsFor,
   priorityOf,
@@ -53,6 +64,20 @@ const RESPONSIVE = ['none', 'wrap', 'stack'] as const;
 const OVERFLOWS = ['none', 'menu'] as const;
 const SEPARATORS = ['none', 'all', 'sections'] as const;
 const STICKY = ['none', 'top', 'bottom'] as const;
+const BADGE_POSITIONS = ['end', 'top-end', 'top-start'] as const;
+const BADGE_STYLE =
+  'box-sizing:border-box;min-inline-size:1.25em;padding-inline:0.35em;border-radius:999px;font-size:0.75em;line-height:1.25em;font-weight:600;text-align:center;background:var(--war-button-group-badge-background,var(--war-color-danger));color:var(--war-button-group-badge-foreground,var(--war-color-on-danger));';
+const BADGE_PLACE: Record<string, string> = {
+  end: 'margin-inline-start:var(--war-space-xs);',
+  'top-end':
+    'position:absolute;inset-block-start:0;inset-inline-end:0;transform:translate(35%,-35%);',
+  'top-start':
+    'position:absolute;inset-block-start:0;inset-inline-start:0;transform:translate(-35%,-35%);',
+};
+const SR_ONLY =
+  'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;';
+const GENERATED =
+  '[data-war-group-badge], [data-war-group-newtab], [data-war-group-check]';
 const MENU_ITEM =
   '[role^="menuitem"], button, a[href], war-button, [tabindex]:not([tabindex="-1"])';
 
@@ -87,12 +112,25 @@ export interface WarButtonGroupChange {
   values: unknown[];
   previous: unknown[];
   source: WarButtonGroupChangeSource;
+  /** Index (among all buttons) of the first selected button, or -1. */
+  index: number;
+  indices: number[];
 }
 /** Detail of `war-action`. */
 export interface WarButtonGroupAction {
   value: unknown;
   index: number;
   button: HTMLElement;
+}
+/** Argument of `actionHandler`. */
+export interface WarButtonGroupActionContext extends WarButtonGroupAction {
+  /** Aborted on timeout or when the group is removed. */
+  signal: AbortSignal;
+}
+/** Detail of `war-action-settled`. */
+export interface WarButtonGroupActionSettled extends WarButtonGroupAction {
+  status: ActionStatus;
+  error?: unknown;
 }
 /** Detail of `war-limit`. */
 export interface WarButtonGroupLimit {
@@ -141,13 +179,36 @@ const bool = {
  * @attr {number} min - Minimum number of selected buttons in `multiple` mode (default 0).
  * @attr {number} max - Maximum number of selected buttons in `multiple` mode (default 0, no limit).
  * @attr {string} indicator - How selection shows: `fill` (default), `check`, `slider` (single mode) or `none`.
+ * @attr {boolean} disabled - Disables every button and trigger of the group. A button's own `disabled` is kept.
+ * @attr {boolean} readonly - Shows the state but ignores clicks; buttons stay focusable. Emits `war-blocked`.
+ * @attr {string} disabled-reason - Visible explanation shown while `disabled`, linked as a description.
+ * @attr {boolean} loading - Marks every button as loading (a button's own `loading` is kept).
+ * @attr {number} tooltip-delay - Milliseconds before a `tooltip` shows on hover (default 500, focus shows it at once). Escape dismisses it.
+ * @attr {number} badge-max - Counts above this show as `max+` (default 99).
+ * @attr {string} badge-position - Where a button `badge` sits: `end` (default, after the label), `top-end` or `top-start`.
+ * @attr {string} label-overflow - Long button content: `none` (default), `ellipsis` or `wrap`.
+ * @attr {string} confirm-mode - How a button with `confirm` asks: `inline` (default, below the group) or `popover`.
+ * @attr {number} action-timeout - Milliseconds after which an `actionHandler` that has not settled counts as failed (0, default, never).
+ * @attr {number} repeat-delay - Milliseconds a `repeat` button is held before repeating starts (default 500).
+ * @attr {number} repeat-interval - Milliseconds between repeats (default 100, at least 250 with reduced motion).
+ * @attr {number} undo-duration - Milliseconds the undo offer of a button with `undo` stays (default 5000, paused while hovered or focused).
  * @attr {boolean} clearable - Shows a clear button while something is selected and clearing is allowed.
  * @attr {string} name - Form field name; the selected values are submitted under it.
+ * Buttons accept these attributes (read by the group): `tooltip`, `badge`, `badge-label`, `confirm` (question), `confirm-label`, `undo` (message), `repeat`, and `pressed` (a standalone toggle in `action` mode). Event order for one activation: `war-click` (button) then `war-select`, then `war-toggle` / `war-action` (action mode) or `war-change-request` and `war-change` (selection modes).
  * @slot - `war-button` children.
  * @slot caption - Visible caption below the group, linked as its description.
  * @slot menu - Content of the dropdown segment; the segment shows only when it has content.
- * @fires {CustomEvent<{value:unknown;values:unknown[];previous:unknown[];source:string}>} war-change-request - Cancelable, before a user or method changes the selection. In controlled mode it is the only event.
- * @fires {CustomEvent<{value:unknown;values:unknown[];previous:unknown[];source:string}>} war-change - The selection changed (not for property changes).
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;mode:string}>} war-select - A button was activated (any mode, links included), before its effect.
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;reason:string}>} war-blocked - A click was ignored because the group is `readonly`.
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;pressed:boolean}>} war-toggle - Cancelable, before a standalone toggle button changes `pressed`.
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;loading:boolean}>} war-loading-change - `setLoading()` changed a button.
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;status:string;error?:unknown}>} war-action-settled - The `actionHandler` finished (`success`, `error`, `timeout`).
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;count:number}>} war-repeat - A held `repeat` button repeated.
+ * @fires {CustomEvent<{state:string;value:unknown;index:number;button:HTMLElement}>} war-confirm - `ask` (cancelable), `accept` or `cancel` of a `confirm` button.
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement}>} war-undo - The user chose Undo; the host reverts the action.
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;reason:string}>} war-undo-expire - The undo offer ended (`timeout`, `replaced` or `dismissed`).
+ * @fires {CustomEvent<{value:unknown;values:unknown[];previous:unknown[];source:string;index:number;indices:number[]}>} war-change-request - Cancelable, before a user or method changes the selection. In controlled mode it is the only event.
+ * @fires {CustomEvent<{value:unknown;values:unknown[];previous:unknown[];source:string;index:number;indices:number[]}>} war-change - The selection changed (not for property changes).
  * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement}>} war-action - A button was activated in `action` mode.
  * @fires {CustomEvent<{kind:string;limit:number;value:unknown}>} war-limit - A click was refused by `min`, `max` or `required`.
  * @fires {CustomEvent<{open:boolean;source:string}>} war-menu-toggle - Cancelable before a menu opens or closes.
@@ -158,11 +219,20 @@ const bool = {
  * @csspart caption - Caption wrapper.
  * @csspart trigger - Overflow, dropdown and clear buttons.
  * @csspart clear - Clear selection button.
+ * @csspart tooltip - Tooltip of a button.
+ * @csspart reason - Visible `disabled-reason`.
+ * @csspart confirm - Confirmation prompt.
+ * @csspart confirm-accept - Confirm button of the prompt.
+ * @csspart confirm-cancel - Cancel button of the prompt.
+ * @csspart undo - Undo offer.
+ * @csspart undo-button - Undo button.
  * @csspart indicator - Sliding selection indicator.
  * @csspart feedback - Visible explanation of a refused click.
  * @csspart panel - Popup of the overflow and dropdown menus.
  * @cssprop --war-button-group-gap - Overrides the gap of a spaced group.
  * @cssprop --war-button-group-separator - Colour of the separators.
+ * @cssprop --war-button-group-badge-background - Background of button badges.
+ * @cssprop --war-button-group-badge-foreground - Text colour of button badges.
  * @cssprop --war-button-group-selected-background - Background of selected buttons.
  * @cssprop --war-button-group-selected-foreground - Text colour of selected buttons.
  */
@@ -219,6 +289,23 @@ export class WarButtonGroup extends WarElement {
     indicator: { reflect: true },
     clearable: { type: Boolean, reflect: true },
     name: { reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
+    disabledReason: { attribute: 'disabled-reason' },
+    loading: { type: Boolean, reflect: true },
+    tooltipDelay: { type: Number, attribute: 'tooltip-delay' },
+    badgeMax: { type: Number, attribute: 'badge-max' },
+    badgePosition: { attribute: 'badge-position', reflect: true },
+    labelOverflow: { attribute: 'label-overflow', reflect: true },
+    confirmMode: { attribute: 'confirm-mode', reflect: true },
+    actionTimeout: { type: Number, attribute: 'action-timeout' },
+    repeatDelay: { type: Number, attribute: 'repeat-delay' },
+    repeatInterval: { type: Number, attribute: 'repeat-interval' },
+    undoDuration: { type: Number, attribute: 'undo-duration' },
+    actionHandler: { attribute: false },
+    tip: { state: true },
+    confirming: { state: true },
+    undoing: { state: true },
     selected: { state: true },
     feedback: { state: true },
     menuLabel: { attribute: 'menu-label' },
@@ -322,6 +409,22 @@ export class WarButtonGroup extends WarElement {
         flex: 1 1 auto;
         min-inline-size: 0;
       }
+      [part='group'][data-label-overflow='wrap'] ::slotted(war-button) {
+        --war-button-label-min-size: 0;
+        --war-button-label-white-space: normal;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+      }
+      ::slotted(war-button[data-war-group-badge-corner]) {
+        position: relative;
+      }
+      ::slotted(war-button[repeat]) {
+        touch-action: manipulation;
+        user-select: none;
+      }
+      ::slotted([data-war-group-error]) {
+        --war-button-border: var(--war-color-danger);
+      }
       [part='group'][data-truncate] ::slotted(war-button) {
         --war-button-label-min-size: 0;
         --war-button-label-overflow: hidden;
@@ -368,6 +471,70 @@ export class WarButtonGroup extends WarElement {
             inline-size 200ms ease,
             block-size 200ms ease;
         }
+      }
+      [part='reason'] {
+        display: block;
+        margin-block-start: var(--war-space-xs);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='reason'][hidden],
+      [part='undo'][data-empty] {
+        display: none;
+      }
+      [part='tooltip'] {
+        position: absolute;
+        z-index: 3;
+        inline-size: max-content;
+        max-inline-size: min(20rem, 90vw);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border-radius: var(--war-radius-sm, var(--war-radius-md));
+        background: var(--war-color-on-surface, CanvasText);
+        color: var(--war-color-surface, Canvas);
+        font-size: var(--war-font-size-sm);
+        overflow-wrap: anywhere;
+        pointer-events: none;
+        transform: translate(-50%, calc(-100% - var(--war-space-xs)));
+      }
+      [part='tooltip'][hidden] {
+        display: none;
+      }
+      [part='confirm'],
+      [part='undo'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-sm);
+        margin-block-start: var(--war-space-xs);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+      }
+      [part='confirm'][data-mode='popover'] {
+        position: absolute;
+        z-index: 2;
+        inset-inline-start: 0;
+        box-shadow: var(--war-elevation-md);
+      }
+      .confirm-action {
+        min-block-size: var(--war-control-block-size);
+        padding-inline: var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .confirm-action[data-primary] {
+        border-color: var(--war-color-danger);
+        background: var(--war-color-danger);
+        color: var(--war-color-on-danger);
+      }
+      .trigger:disabled {
+        background: var(--war-color-disabled);
+        color: var(--war-color-on-disabled);
+        cursor: default;
       }
       [part='feedback'] {
         display: block;
@@ -605,6 +772,25 @@ export class WarButtonGroup extends WarElement {
   declare indicator: 'fill' | 'check' | 'slider' | 'none';
   declare clearable: boolean;
   declare name: string;
+  declare disabled: boolean;
+  declare readOnly: boolean;
+  declare disabledReason: string | undefined;
+  declare loading: boolean;
+  declare tooltipDelay: number;
+  declare badgeMax: number;
+  declare badgePosition: 'end' | 'top-end' | 'top-start';
+  declare labelOverflow: 'none' | 'ellipsis' | 'wrap';
+  declare confirmMode: 'inline' | 'popover';
+  declare actionTimeout: number;
+  declare repeatDelay: number;
+  declare repeatInterval: number;
+  declare undoDuration: number;
+  // prettier-ignore
+  declare actionHandler: ((detail: { value: unknown; index: number; button: HTMLElement; signal: AbortSignal }) => unknown) | undefined;
+  declare private tip: { text: string; x: number; y: number } | null;
+  // prettier-ignore
+  declare private confirming: { button: HTMLElement; message: string; accept: string } | null;
+  declare private undoing: { button: HTMLElement; message: string } | null;
   declare private selected: unknown[];
   declare private feedback: string;
   declare menuLabel: string | undefined;
@@ -625,6 +811,23 @@ export class WarButtonGroup extends WarElement {
   private initial: unknown[] = [];
   private closeDisposer: (() => void) | undefined;
   private focusOnOpen: 'first' | 'last' | false = false;
+  private tipTimer: ReturnType<typeof setTimeout> | undefined;
+  private tipButton: HTMLElement | undefined;
+  private readonly pending = new Map<
+    HTMLElement,
+    { controller: AbortController; timer: ReturnType<typeof setTimeout> | undefined }
+  >();
+  private confirmed: HTMLElement | undefined;
+  private confirmDisposer: (() => void) | undefined;
+  private focusConfirm = false;
+  private undoTimer: ReturnType<typeof setTimeout> | undefined;
+  private repeating:
+    | { button: HTMLElement; count: number; timer: ReturnType<typeof setTimeout> | undefined; stop: () => void }
+    | undefined;
+  private ticking = false;
+  private suppress: HTMLElement | undefined;
+  private readonly warned = new WeakSet<HTMLElement>();
+  private observer: MutationObserver | undefined;
 
   constructor() {
     super();
@@ -650,6 +853,21 @@ export class WarButtonGroup extends WarElement {
     this.indicator = 'fill';
     this.clearable = false;
     this.name = '';
+    this.disabled = false;
+    this.readOnly = false;
+    this.loading = false;
+    this.tooltipDelay = 500;
+    this.badgeMax = 99;
+    this.badgePosition = 'end';
+    this.labelOverflow = 'none';
+    this.confirmMode = 'inline';
+    this.actionTimeout = 0;
+    this.repeatDelay = 500;
+    this.repeatInterval = 100;
+    this.undoDuration = 5000;
+    this.tip = null;
+    this.confirming = null;
+    this.undoing = null;
     this.selected = [];
     this.feedback = '';
     this.openMenu = null;
@@ -694,6 +912,38 @@ export class WarButtonGroup extends WarElement {
       this.disposables.add(() => observer.disconnect());
     }
     this.disposables.add(() => this.closeDisposer?.());
+    this.addEventListener('click', this.onCapture, true);
+    this.disposables.add(() => this.removeEventListener('click', this.onCapture, true));
+    for (const name of ['pointerover', 'pointerout', 'focusin', 'focusout', 'pointerdown', 'keydown', 'keyup', 'contextmenu'] as const) {
+      const handler = this.onInteraction;
+      this.addEventListener(name, handler);
+      this.disposables.add(() => this.removeEventListener(name, handler));
+    }
+    if (typeof MutationObserver === 'function') {
+      this.observer = new MutationObserver(() => this.contentVersion++);
+      this.observer.observe(this, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['badge', 'badge-label', 'tooltip', 'target', 'href', 'loading', 'disabled', 'soft-disabled', 'value'],
+      });
+      this.disposables.add(() => this.observer?.disconnect());
+    }
+    this.disposables.add(() => this.stopAll());
+  }
+
+  /** Stops timers and pending work; late results of an unmounted group are ignored. */
+  private stopAll(): void {
+    clearTimeout(this.tipTimer);
+    clearTimeout(this.undoTimer);
+    this.confirmDisposer?.();
+    this.confirmDisposer = undefined;
+    this.repeating?.stop();
+    for (const [button, work] of this.pending) {
+      clearTimeout(work.timer);
+      work.controller.abort();
+      button.removeAttribute('loading');
+    }
+    this.pending.clear();
   }
 
   override disconnectedCallback(): void {
@@ -747,6 +997,19 @@ export class WarButtonGroup extends WarElement {
         `${this.stickyOffset}px`,
       );
     }
+    if (changed.has('badgePosition')) {
+      this.badgePosition = enumOr(this.badgePosition, BADGE_POSITIONS, 'end');
+    }
+    if (changed.has('labelOverflow')) {
+      this.labelOverflow = enumOr(this.labelOverflow, CONTENT_OVERFLOWS, 'none');
+    }
+    if (changed.has('confirmMode')) {
+      this.confirmMode = enumOr(this.confirmMode, CONFIRM_MODES, 'inline');
+    }
+    if (changed.has('tooltipDelay')) this.tooltipDelay = clamp(Number(this.tooltipDelay), 0, 10_000, 500);
+    if (changed.has('undoDuration')) this.undoDuration = clamp(Number(this.undoDuration), 500, 60_000, 5000);
+    if (changed.has('actionTimeout')) this.actionTimeout = clamp(Number(this.actionTimeout), 0, 600_000, 0);
+    if (changed.has('badgeMax')) this.badgeMax = clamp(Number(this.badgeMax), 1, 9999, 99);
     if (typeof this.label !== 'string') this.label = '';
   }
 
@@ -812,7 +1075,14 @@ export class WarButtonGroup extends WarElement {
   private release(button: HTMLElement): void {
     releaseInherited(button, this.applied);
     this.unmanage(button);
+    for (const extra of button.querySelectorAll(
+      ':scope > [data-war-group-badge], :scope > [data-war-group-newtab]',
+    )) {
+      extra.remove();
+    }
     for (const name of [
+      'data-war-group-badge-corner',
+      'data-war-group-error',
       'data-war-group-position',
       'data-war-group-separator',
       'data-war-group-overflowed',
@@ -844,11 +1114,15 @@ export class WarButtonGroup extends WarElement {
           'icon-only': this.iconOnly ? '' : undefined,
           'full-width': stretch && this.axis === 'y' ? '' : undefined,
           title: this.iconOnly && label ? label : undefined,
+          disabled: this.disabled ? '' : undefined,
+          loading: this.loading ? '' : undefined,
+          description: this.describe(button),
         },
         this.applied,
         { size: 'md', variant: 'primary' },
       );
       this.mark(button, 'data-war-group-overflowed', this.overflowed.has(button));
+      this.syncContent(button);
     }
     this.syncSelection(buttons);
     const visible = this.visibleButtons();
@@ -919,6 +1193,12 @@ export class WarButtonGroup extends WarElement {
     this.syncForm();
     if (this.overflow === 'menu' || changed.has('overflow')) this.fit();
     if ((changed as PropertyValues).has('openMenu')) this.afterToggle();
+    if (this.focusConfirm && this.confirming) {
+      this.focusConfirm = false;
+      this.shadowRoot
+        ?.querySelector<HTMLElement>('.confirm-action[data-cancel]')
+        ?.focus();
+    }
   }
 
   private afterToggle(): void {
@@ -1084,8 +1364,23 @@ export class WarButtonGroup extends WarElement {
       : this.text(button);
   }
 
+  private isLink(button: HTMLElement): boolean {
+    return button.hasAttribute('href');
+  }
+
+  /** Buttons that take part in the selection (links only navigate). */
+  private selectables(): HTMLElement[] {
+    return this.buttons().filter((button) => !this.isLink(button));
+  }
+
   private buttonValues(): unknown[] {
-    return this.buttons().map((button) => this.valueOf(button));
+    return this.selectables().map((button) => this.valueOf(button));
+  }
+
+  private indexOfValue(value: unknown): number {
+    return this.buttons().findIndex(
+      (button) => !this.isLink(button) && sameValue(this.valueOf(button), value),
+    );
   }
 
   /** Selected values that exist on a button, in button order. */
@@ -1160,6 +1455,10 @@ export class WarButtonGroup extends WarElement {
     const picked = this.current();
     const seen: unknown[] = [];
     for (const button of buttons) {
+      if (this.isLink(button)) {
+        this.unmanage(button);
+        continue;
+      }
       const value = this.valueOf(button);
       const first = !seen.some((item) => sameValue(item, value));
       seen.push(value);
@@ -1243,11 +1542,14 @@ export class WarButtonGroup extends WarElement {
     const previous = this.current();
     const next = this.ordered(list);
     if (sameList(previous, next)) return false;
+    const indices = next.map((value) => this.indexOfValue(value));
     const detail: WarButtonGroupChange = {
       value: next[0] ?? null,
       values: next,
       previous,
       source,
+      index: indices[0] ?? -1,
+      indices,
     };
     if (!this.emit('change-request', detail, { cancelable: true })) return false;
     if (this.controlled) return true;
@@ -1256,16 +1558,19 @@ export class WarButtonGroup extends WarElement {
     return true;
   }
 
-  private toggle(value: unknown): void {
+  private toggle(value: unknown): boolean {
     const current = this.current();
     const limits = this.limits();
     const on = current.some((item) => sameValue(item, value));
     const blocked = refusal(current, !on, limits, this.mode);
-    if (blocked) return this.refuse(blocked, value);
+    if (blocked) {
+      this.refuse(blocked, value);
+      return false;
+    }
     let next: unknown[];
     if (this.mode === 'single') next = on ? [] : [value];
     else next = on ? current.filter((item) => !sameValue(item, value)) : [...current, value];
-    this.request(next, 'click');
+    return this.request(next, 'click');
   }
 
   private readonly onClick = (event: MouseEvent): void => {
@@ -1276,12 +1581,17 @@ export class WarButtonGroup extends WarElement {
     const button = buttons[index];
     if (!button || this.isBlocked(button)) return;
     const value = this.valueOf(button);
-    if (this.mode === 'action') {
+    this.emit('select', { value, index, button, mode: this.mode });
+    if (this.mode === 'action' || this.isLink(button)) {
+      this.toggleOwn(button, index, value);
       this.emit('action', { value, index, button });
+      this.runHandler(button, index, value);
       return;
     }
-    const first = this.buttonValues().findIndex((item) => sameValue(item, value));
-    if (first === index) this.toggle(value);
+    const first = this.selectables().find((item) =>
+      sameValue(this.valueOf(item), value),
+    );
+    if (first === button && this.toggle(value)) this.offerUndo(button);
   };
 
   /** Clears the selection. Returns false when nothing changed or `min`/`required` forbids it. */
@@ -1303,7 +1613,7 @@ export class WarButtonGroup extends WarElement {
     const next = [...current];
     const { max } = this.limits();
     let truncated = false;
-    for (const button of this.buttons()) {
+    for (const button of this.selectables()) {
       const value = this.valueOf(button);
       if (this.isBlocked(button) || next.some((item) => sameValue(item, value))) continue;
       if (max > 0 && next.length >= max) {
@@ -1322,7 +1632,7 @@ export class WarButtonGroup extends WarElement {
     if (this.mode !== 'multiple') return false;
     const current = this.current();
     const next: unknown[] = [];
-    for (const button of this.buttons()) {
+    for (const button of this.selectables()) {
       const value = this.valueOf(button);
       const on = current.some((item) => sameValue(item, value));
       if (next.some((item) => sameValue(item, value))) continue;
@@ -1343,6 +1653,7 @@ export class WarButtonGroup extends WarElement {
   }
 
   private readonly onClear = (): void => {
+    if (this.readOnly || this.disabled) return;
     if (this.clear() && !this.controlled) {
       this.visibleButtons()[0]
         ?.shadowRoot?.querySelector<HTMLElement>('[part="base"]')
@@ -1392,6 +1703,427 @@ export class WarButtonGroup extends WarElement {
     );
   }
 
+  // ---- Behaviour: content, tooltips, confirm, actions, undo, repeat ----
+
+  private detailOf(button: HTMLElement): WarButtonGroupAction {
+    return {
+      value: this.valueOf(button),
+      index: this.buttons().indexOf(button),
+      button,
+    };
+  }
+
+  private focusButton(button: HTMLElement): void {
+    button.shadowRoot?.querySelector<HTMLElement>('[part="base"]')?.focus();
+  }
+
+  private buttonAt(event: Event): HTMLElement | undefined {
+    const path = event.composedPath();
+    return this.buttons().find((button) => path.includes(button));
+  }
+
+  private describe(button: HTMLElement): string | undefined {
+    const badge = badgeText(button.getAttribute('badge'), this.badgeMax);
+    const note = button.getAttribute('badge-label')?.trim();
+    return joinDescription([
+      button.getAttribute('tooltip')?.slice(0, 500),
+      badge ? (note ? `${badge} ${note}` : badge) : undefined,
+    ]);
+  }
+
+  /** Badge, hidden "opens in a new tab" hint and accessible-name check of a button. */
+  private syncContent(button: HTMLElement): void {
+    const doc = button.ownerDocument;
+    const text = badgeText(button.getAttribute('badge'), this.badgeMax);
+    let badge = button.querySelector<HTMLElement>(':scope > [data-war-group-badge]');
+    if (text === undefined) badge?.remove();
+    else {
+      if (!badge) {
+        badge = doc.createElement('span');
+        badge.setAttribute('data-war-group-badge', '');
+        badge.setAttribute('slot', 'end');
+        badge.setAttribute('aria-hidden', 'true');
+        button.append(badge);
+      }
+      const style = BADGE_STYLE + (BADGE_PLACE[this.badgePosition] ?? '');
+      if (badge.textContent !== text) badge.textContent = text;
+      if (badge.getAttribute('style') !== style) badge.setAttribute('style', style);
+    }
+    this.mark(button, 'data-war-group-badge-corner', text !== undefined && this.badgePosition !== 'end');
+    let hint = button.querySelector<HTMLElement>(':scope > [data-war-group-newtab]');
+    if (this.isLink(button) && opensNewTab(button.getAttribute('target'))) {
+      if (!hint) {
+        hint = doc.createElement('span');
+        hint.setAttribute('data-war-group-newtab', '');
+        hint.setAttribute('style', SR_ONLY);
+        button.append(hint);
+      }
+      const note = ` (${this.localize.message('opensNewTab')})`;
+      if (hint.textContent !== note) hint.textContent = note;
+    } else hint?.remove();
+    if (
+      !this.warned.has(button) &&
+      !button.getAttribute('label')?.trim() &&
+      !button.getAttribute('aria-label') &&
+      this.ownText(button) === '' &&
+      !button.querySelector(':scope > [alt], :scope > [aria-label], :scope > [title]')
+    ) {
+      this.warned.add(button);
+      devWarn(
+        'war-button-group',
+        'a button has no accessible name: add text, label or aria-label.',
+        WarButtonGroup.development || isDevMode(),
+      );
+    }
+  }
+
+  /** Values of the standalone toggle buttons that are pressed (`action` mode). */
+  get pressedValues(): readonly unknown[] {
+    if (this.mode !== 'action') return [];
+    return this.buttons()
+      .filter(
+        (button) =>
+          !this.isLink(button) &&
+          button.hasAttribute('pressed') &&
+          button.getAttribute('pressed') !== 'false',
+      )
+      .map((button) => this.valueOf(button));
+  }
+
+  /** Marks a button as loading (or not) by element or index. Returns false for an unknown button. */
+  setLoading(target: HTMLElement | number, loading = true): boolean {
+    const buttons = this.buttons();
+    const button = typeof target === 'number' ? buttons[target] : buttons.find((item) => item === target);
+    if (!button) return false;
+    if (button.hasAttribute('loading') === loading) return true;
+    button.toggleAttribute('loading', loading);
+    this.emit('loading-change', { ...this.detailOf(button), loading });
+    return true;
+  }
+
+  // Tooltips
+  private scheduleTip(button: HTMLElement, delay: number): void {
+    clearTimeout(this.tipTimer);
+    const text = button.getAttribute('tooltip')?.trim().slice(0, 500);
+    if (!text) {
+      this.hideTip();
+      return;
+    }
+    this.tipButton = button;
+    const show = (): void => {
+      const wrap = this.shadowRoot?.querySelector('.wrap')?.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      this.tip = {
+        text,
+        x: box.left - (wrap?.left ?? 0) + box.width / 2,
+        y: box.top - (wrap?.top ?? 0),
+      };
+    };
+    if (delay <= 0) show();
+    else this.tipTimer = setTimeout(show, delay);
+  }
+
+  private hideTip(): void {
+    clearTimeout(this.tipTimer);
+    this.tipButton = undefined;
+    if (this.tip) this.tip = null;
+  }
+
+  private readonly onInteraction = (event: Event): void => {
+    const button = this.buttonAt(event);
+    switch (event.type) {
+      case 'pointerover':
+        if (button && (event as PointerEvent).pointerType !== 'touch') {
+          this.scheduleTip(button, this.tooltipDelay);
+        }
+        break;
+      case 'pointerout': {
+        const next = (event as PointerEvent).relatedTarget;
+        if (!(next instanceof Node && this.tipButton?.contains(next))) this.hideTip();
+        break;
+      }
+      case 'focusin':
+        if (button) this.scheduleTip(button, 0);
+        break;
+      case 'focusout':
+        this.hideTip();
+        this.repeating?.stop();
+        break;
+      case 'pointerdown':
+        this.hideTip();
+        if (button && ((event as PointerEvent).button ?? 0) === 0) this.startRepeat(button);
+        break;
+      case 'keydown':
+        if ((event as KeyboardEvent).key === 'Escape' && this.tip) this.hideTip();
+        else if (button && (event as KeyboardEvent).key === ' ' && !(event as KeyboardEvent).repeat) {
+          this.startRepeat(button);
+        }
+        break;
+      case 'keyup':
+        if ((event as KeyboardEvent).key === ' ') this.repeating?.stop();
+        break;
+      case 'contextmenu':
+        if (this.repeating) event.preventDefault();
+        break;
+    }
+  };
+
+  // Clicks before the buttons see them: safety, read-only, repeat and confirm.
+  private readonly onCapture = (event: MouseEvent): void => {
+    const button = this.buttonAt(event);
+    if (!button) return;
+    const stop = (): void => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    if (this.isLink(button) && !isSafeHref(button.getAttribute('href'))) {
+      stop();
+      return;
+    }
+    if (this.suppress === button && !this.ticking) {
+      this.suppress = undefined;
+      stop();
+      return;
+    }
+    if (this.disabled || this.disabledByForm) {
+      stop();
+      return;
+    }
+    if (this.readOnly) {
+      stop();
+      this.emit('blocked', { ...this.detailOf(button), reason: 'readonly' });
+      return;
+    }
+    if (this.isBlocked(button)) return;
+    if (button.hasAttribute('confirm') && this.confirmed !== button) {
+      stop();
+      this.ask(button);
+    }
+  };
+
+  // Confirm
+  private ask(button: HTMLElement): void {
+    if (this.confirming?.button === button) return;
+    if (!this.emit('confirm', { state: 'ask', ...this.detailOf(button) }, { cancelable: true })) return;
+    this.hideMenu();
+    this.hideTip();
+    this.confirmDisposer?.();
+    const doc = this.ownerDocument;
+    const outside = (event: Event): void => {
+      if (!event.composedPath().includes(this)) this.cancelConfirm(false);
+    };
+    doc.addEventListener('pointerdown', outside, true);
+    this.confirmDisposer = () => doc.removeEventListener('pointerdown', outside, true);
+    this.confirming = {
+      button,
+      message: button.getAttribute('confirm')?.trim() || this.localize.message('confirmQuestion'),
+      accept: button.getAttribute('confirm-label')?.trim() || this.localize.message('confirmYes'),
+    };
+    this.focusConfirm = true;
+  }
+
+  private closeConfirm(): HTMLElement | undefined {
+    this.confirmDisposer?.();
+    this.confirmDisposer = undefined;
+    const button = this.confirming?.button;
+    this.confirming = null;
+    return button;
+  }
+
+  private cancelConfirm(restoreFocus = true): void {
+    const button = this.closeConfirm();
+    if (!button) return;
+    this.emit('confirm', { state: 'cancel', ...this.detailOf(button) });
+    if (restoreFocus) this.focusButton(button);
+  }
+
+  private readonly onAccept = (): void => {
+    const button = this.closeConfirm();
+    if (!button) return;
+    this.emit('confirm', { state: 'accept', ...this.detailOf(button) });
+    this.confirmed = button;
+    try {
+      button.click();
+    } finally {
+      this.confirmed = undefined;
+    }
+    this.focusButton(button);
+  };
+
+  private readonly onConfirmKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancelConfirm();
+  };
+
+  // Standalone toggles
+  private toggleOwn(button: HTMLElement, index: number, value: unknown): void {
+    if (
+      this.mode !== 'action' ||
+      this.isLink(button) ||
+      !button.hasAttribute('pressed') ||
+      button.hasAttribute('data-war-group-pressed')
+    ) {
+      return;
+    }
+    const pressed = button.getAttribute('pressed') === 'false';
+    if (this.emit('toggle', { value, index, button, pressed }, { cancelable: true })) {
+      button.setAttribute('pressed', String(pressed));
+    }
+  }
+
+  // Async actions
+  private runHandler(button: HTMLElement, index: number, value: unknown): void {
+    const handler = this.actionHandler;
+    if (typeof handler !== 'function') {
+      this.offerUndo(button);
+      return;
+    }
+    if (this.pending.has(button)) return;
+    button.removeAttribute('data-war-group-error');
+    const controller = new AbortController();
+    const work: { controller: AbortController; timer: ReturnType<typeof setTimeout> | undefined } = {
+      controller,
+      timer: undefined,
+    };
+    this.pending.set(button, work);
+    const done = (status: ActionStatus, error?: unknown): void => {
+      if (this.pending.get(button) !== work) return;
+      this.pending.delete(button);
+      clearTimeout(work.timer);
+      if (status === 'timeout') controller.abort();
+      button.removeAttribute('loading');
+      const failed = status === 'error' || status === 'timeout';
+      this.mark(button, 'data-war-group-error', failed);
+      if (failed) this.say(this.localize.message('actionFailed', { label: this.text(button) }));
+      this.emit('action-settled', {
+        value,
+        index,
+        button,
+        status,
+        ...(failed ? { error } : {}),
+      });
+      if (status === 'success') this.offerUndo(button);
+    };
+    let result: unknown;
+    try {
+      result = handler({ value, index, button, signal: controller.signal });
+    } catch (error) {
+      done('error', error);
+      return;
+    }
+    if (typeof (result as { then?: unknown } | null)?.then !== 'function') {
+      done('success');
+      return;
+    }
+    button.setAttribute('loading', '');
+    this.say(this.localize.message('actionBusy', { label: this.text(button) }));
+    if (this.actionTimeout > 0) {
+      work.timer = setTimeout(() => done('timeout', new Error('timeout')), this.actionTimeout);
+    }
+    Promise.resolve(result).then(
+      () => done('success'),
+      (error: unknown) => done('error', error),
+    );
+  }
+
+  // Undo
+  private offerUndo(button: HTMLElement): void {
+    if (!button.hasAttribute('undo')) return;
+    this.expireUndo('replaced');
+    const message =
+      button.getAttribute('undo')?.trim() ||
+      this.localize.message('undoDone', { label: this.text(button) });
+    this.undoing = { button, message };
+    this.startUndo();
+  }
+
+  private startUndo(): void {
+    clearTimeout(this.undoTimer);
+    this.undoTimer = setTimeout(() => this.expireUndo('timeout'), this.undoDuration);
+  }
+
+  private expireUndo(reason: 'timeout' | 'replaced' | 'dismissed'): void {
+    clearTimeout(this.undoTimer);
+    const offer = this.undoing;
+    if (!offer) return;
+    this.undoing = null;
+    this.emit('undo-expire', { ...this.detailOf(offer.button), reason });
+  }
+
+  private readonly onUndo = (): void => {
+    const offer = this.undoing;
+    if (!offer) return;
+    clearTimeout(this.undoTimer);
+    this.undoing = null;
+    this.emit('undo', this.detailOf(offer.button));
+    this.focusButton(offer.button);
+  };
+
+  private readonly onUndoKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.undoing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const { button } = this.undoing;
+    this.expireUndo('dismissed');
+    this.focusButton(button);
+  };
+
+  // Press and hold
+  private startRepeat(button: HTMLElement): void {
+    this.repeating?.stop();
+    if (
+      !button.hasAttribute('repeat') ||
+      button.hasAttribute('confirm') ||
+      this.isLink(button) ||
+      this.readOnly ||
+      this.disabled ||
+      this.isBlocked(button)
+    ) {
+      return;
+    }
+    const view = this.ownerDocument.defaultView;
+    const reduced = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const timing = repeatTiming(this.repeatDelay, this.repeatInterval, reduced);
+    const doc = this.ownerDocument;
+    const state: NonNullable<typeof this.repeating> = {
+      button,
+      count: 0,
+      timer: undefined,
+      stop: () => {
+        clearTimeout(state.timer);
+        doc.removeEventListener('pointerup', state.stop, true);
+        doc.removeEventListener('pointercancel', state.stop, true);
+        if (this.repeating === state) this.repeating = undefined;
+        // The click that ends a hold arrives right after; clear the guard after it.
+        setTimeout(() => {
+          if (this.suppress === button) this.suppress = undefined;
+        }, 0);
+      },
+    };
+    const tick = (): void => {
+      if (!this.isConnected || this.isBlocked(button) || state.count >= MAX_REPEATS) {
+        state.stop();
+        return;
+      }
+      state.count++;
+      this.suppress = button;
+      this.emit('repeat', { ...this.detailOf(button), count: state.count });
+      this.ticking = true;
+      try {
+        button.click();
+      } finally {
+        this.ticking = false;
+      }
+      state.timer = setTimeout(tick, timing.interval);
+    };
+    this.repeating = state;
+    doc.addEventListener('pointerup', state.stop, true);
+    doc.addEventListener('pointercancel', state.stop, true);
+    state.timer = setTimeout(tick, timing.delay);
+  }
+
   private readonly onMenuSlot = (): void => {
     this.contentVersion++;
     if (!this.hasMenuContent && this.openMenu === 'menu') this.hideMenu();
@@ -1402,7 +2134,17 @@ export class WarButtonGroup extends WarElement {
   };
 
   private text(button: HTMLElement): string {
-    return button.getAttribute('label')?.trim() || button.textContent?.trim() || '';
+    return button.getAttribute('label')?.trim() || this.ownText(button);
+  }
+
+  /** Text of a button without the badge and hidden hints the group adds. */
+  private ownText(button: HTMLElement): string {
+    let out = '';
+    for (const node of button.childNodes) {
+      if (node instanceof Element && node.matches(GENERATED)) continue;
+      out += node.textContent ?? '';
+    }
+    return out.trim();
   }
 
   private renderTrigger(
@@ -1424,6 +2166,7 @@ export class WarButtonGroup extends WarElement {
       ?data-separator=${separate}
       ?data-idle=${idle}
       aria-label=${name}
+      ?disabled=${this.disabled}
       aria-haspopup="menu"
       aria-expanded=${String(open)}
       aria-controls="panel-${kind}"
@@ -1452,6 +2195,14 @@ export class WarButtonGroup extends WarElement {
     const place = (kind: 'overflow' | 'menu' | 'clear'): string =>
       positions[trailing.indexOf(kind)] ?? 'last';
     const selecting = this.mode !== 'action';
+    const reason = this.disabled ? (this.disabledReason?.trim() ?? '') : '';
+    const describedby = [
+      hasCaption ? 'caption' : '',
+      reason ? 'reason' : '',
+      this.readOnly ? 'readonly-note' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
     return html`<div class="wrap" @focusout=${this.onFocusOut}>
       ${hasLabel
         ? html`<span part="label" id="label" ?data-hidden=${this.hideLabel}
@@ -1463,7 +2214,10 @@ export class WarButtonGroup extends WarElement {
         role="group"
         aria-labelledby=${ifDefined(hasLabel ? 'label' : undefined)}
         aria-label=${ifDefined(label)}
-        aria-describedby=${ifDefined(hasCaption ? 'caption' : undefined)}
+        aria-describedby=${ifDefined(describedby || undefined)}
+        aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
+        data-readonly=${ifDefined(this.readOnly ? '' : undefined)}
+        data-label-overflow=${this.labelOverflow}
         data-axis=${this.axis}
         data-select=${ifDefined(selecting ? this.mode : undefined)}
         data-indicator=${this.indicator}
@@ -1472,7 +2226,7 @@ export class WarButtonGroup extends WarElement {
         ?data-wrap=${this.wrapping}
         ?data-equal=${this.equalWidth}
         ?data-block=${this.block}
-        ?data-truncate=${this.block || this.equalWidth}
+        ?data-truncate=${this.block || this.equalWidth || this.labelOverflow === 'ellipsis'}
         style=${`--war-group-gap: ${gap === 'none' ? '0' : `var(--war-space-${gap})`}`}
       >
         ${this.mode === 'single' && this.indicator === 'slider'
@@ -1504,6 +2258,7 @@ export class WarButtonGroup extends WarElement {
               data-position=${place('clear')}
               ?data-separator=${separateTrigger}
               aria-label=${this.localize.message('clearSelection')}
+              ?disabled=${this.disabled || this.readOnly}
               @click=${this.onClear}
             >
               <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -1515,6 +2270,69 @@ export class WarButtonGroup extends WarElement {
       <span part="caption" id="caption" ?hidden=${!hasCaption}
         ><slot name="caption" @slotchange=${this.onContent}></slot
       ></span>
+      <span part="reason" id="reason" ?hidden=${!reason}>${reason}</span>
+      <span id="readonly-note" style=${SR_ONLY} ?hidden=${!this.readOnly}
+        >${this.localize.message('readOnly')}</span
+      >
+      <span
+        part="tooltip"
+        role="tooltip"
+        ?hidden=${!this.tip}
+        style=${this.tip ? `left:${this.tip.x}px;top:${this.tip.y}px` : ''}
+        >${this.tip?.text ?? ''}</span
+      >
+      ${this.confirming
+        ? html`<div
+            part="confirm"
+            role="alertdialog"
+            aria-labelledby="confirm-message"
+            data-mode=${this.confirmMode}
+            @keydown=${this.onConfirmKey}
+          >
+            <span id="confirm-message">${this.confirming.message}</span>
+            <button
+              class="confirm-action"
+              part="confirm-accept"
+              type="button"
+              data-primary
+              @click=${this.onAccept}
+            >
+              ${this.confirming.accept}
+            </button>
+            <button
+              class="confirm-action"
+              part="confirm-cancel"
+              type="button"
+              data-cancel
+              @click=${() => this.cancelConfirm()}
+            >
+              ${this.localize.message('confirmNo')}
+            </button>
+          </div>`
+        : nothing}
+      <div
+        part="undo"
+        role="status"
+        aria-live="polite"
+        ?data-empty=${!this.undoing}
+        @mouseenter=${() => clearTimeout(this.undoTimer)}
+        @focusin=${() => clearTimeout(this.undoTimer)}
+        @mouseleave=${() => this.undoing && this.startUndo()}
+        @focusout=${() => this.undoing && this.startUndo()}
+        @keydown=${this.onUndoKey}
+      >
+        ${this.undoing
+          ? html`<span>${this.undoing.message}</span
+              ><button
+                class="confirm-action"
+                part="undo-button"
+                type="button"
+                @click=${this.onUndo}
+              >
+                ${this.localize.message('undoAction')}
+              </button>`
+          : nothing}
+      </div>
       <span part="feedback" role="status" aria-live="polite" ?data-empty=${!this.feedback}
         >${this.feedback}</span
       >
