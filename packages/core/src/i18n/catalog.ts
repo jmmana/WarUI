@@ -75,6 +75,14 @@ export const english = {
     argument: 'count',
     variants: { one: '# item selected', other: '# items selected' },
   },
+  pagerLabel: 'Pagination',
+  pagerPrevious: 'Previous page',
+  pagerNext: 'Next page',
+  pagerPage: 'Page {page} of {count}',
+  pagerPageOnly: 'Page {page}',
+  pagerEmpty: 'No pages',
+  pagerRowsPerPage: 'Rows per page',
+  pagerAll: 'All',
 } satisfies MessageCatalog;
 
 function own<T>(

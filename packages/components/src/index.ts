@@ -234,3 +234,13 @@ export {
   type WarAvatarGroupSelectionMode,
   type WarAvatarGroupSpacing,
 } from './components/avatar/war-avatar-group.js';
+export {
+  WarDataPager,
+  type WarPageBase,
+  type WarPageChange,
+  type WarPageRange,
+  type WarPageReason,
+  type WarPageResult,
+  type WarPageSource,
+  type WarPagerState,
+} from './components/data-pager/war-data-pager.js';
