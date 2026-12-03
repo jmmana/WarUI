@@ -34,6 +34,8 @@ import {
   interactionStyles,
   safeHref,
 } from './card-interaction.js';
+import { CardActions, actionStyles } from './card-actions.js';
+export type { CardAction, CardActionItem, CardActionResult } from './card-actions.js';
 import {
   ACCENT_POSITIONS,
   APPEARANCES,
@@ -159,6 +161,13 @@ function trackList(
  * @attr {number} line-clamp - Default line limit of heading, subtitle and body when no specific limit is set.
  * @attr {boolean} clamp-title - Adds a `title` attribute with the full text to clamped text.
  * @attr {boolean} clamp-expandable - Adds a control that reveals the full clamped text.
+ * @attr {number} max-visible-actions - Declared actions beyond this number (primary first) move into a "More" menu; 0 shows all.
+ * @attr {boolean} confirm-destructive - Destructive actions ask for confirmation before they run.
+ * @attr {number} confirm-timeout - Milliseconds after which an open confirmation cancels itself (0 = never).
+ * @attr {boolean} shortcut-hints - Shows the keyboard shortcut of each action next to its label.
+ * @attr {boolean} busy - Disables every action, marks the action group `aria-busy` and dims it.
+ * @attr {boolean} actions-disabled - Disables every declared action without the busy treatment.
+ * @attr {boolean} full-width-action - A single visible action stretches over the full width.
  * @attr {number} body-columns - Flows the body into up to this many columns when there is room.
  * @attr {string} column-gap - Gap between body columns (number = px, or a CSS length).
  * @attr {string} icon - Short glyph shown before the heading; decorative.
@@ -206,6 +215,11 @@ function trackList(
  * @fires {CustomEvent<{x:number;y:number}>} war-long-press - A touch or pen press lasted `long-press-delay`.
  * @fires {CustomEvent<{open:boolean}>} war-context-menu-change - The context menu opened or closed.
  * @fires {CustomEvent<{id:string}>} war-context-action - A context action was chosen.
+ * @fires {CustomEvent<{id:string;parent:string;source:'pointer'|'keyboard'|'shortcut'|'menu';until:(task:Promise<unknown>)=>void}>} war-action - Cancelable. A declared action ran. Call `until(promise)` to keep it loading while the promise runs.
+ * @fires {CustomEvent<{id:string;pressed:boolean}>} war-action-toggle - Cancelable. A toggle or switch action changed.
+ * @fires {CustomEvent<{id:string;open:boolean}>} war-action-confirm-change - The confirmation of a destructive action opened or closed.
+ * @fires {CustomEvent<{open:boolean;owner:string}>} war-action-menu-change - The overflow or split menu opened or closed.
+ * @fires {CustomEvent<{status:'success'|'error'|'none'}>} war-action-result-change - The action result appeared, changed or reverted.
  * @fires {CustomEvent<{src:string}>} war-media-load - Generated media finished loading.
  * @fires {CustomEvent<{src:string}>} war-media-error - Generated media failed to load.
  * @fires {CustomEvent<{reason:'blocked'|'reduced-motion'}>} war-autoplay-blocked - The browser refused to start video.
@@ -229,6 +243,27 @@ function trackList(
  * @csspart favourite - Favourite toggle.
  * @csspart spinner - Pending indicator.
  * @csspart drop-indicator - Line marking where a dragged card will land.
+ * @csspart action-group - Group that holds the declared actions.
+ * @csspart action - Every declared action control.
+ * @csspart action-primary - The primary action.
+ * @csspart action-secondary - Secondary actions.
+ * @csspart action-link - Actions rendered as links.
+ * @csspart action-toggle - Toggle and switch actions.
+ * @csspart action-icon-only - Icon-only actions.
+ * @csspart action-more - Overflow control.
+ * @csspart action-split - Wrapper of a split button.
+ * @csspart action-split-toggle - Chevron of a split button.
+ * @csspart action-icon - Icon of an action.
+ * @csspart action-label - Label of an action.
+ * @csspart action-spinner - Loading indicator of an action.
+ * @csspart action-shortcut - Shortcut hint.
+ * @csspart action-menu - Overflow or split menu.
+ * @csspart action-menu-item - Item of that menu.
+ * @csspart tooltip - Tooltip of an action.
+ * @csspart confirm - Inline confirmation of a destructive action.
+ * @csspart confirm-cancel - Cancel button of the confirmation.
+ * @csspart confirm-accept - Confirm button of the confirmation.
+ * @csspart result - Outcome message of an action.
  * @csspart context-menu - Context menu.
  * @csspart context-item - Item of the context menu.
  * @cssprop --war-card-background - Surface colour; inherited by nested cards unless overridden.
@@ -237,6 +272,7 @@ function trackList(
  * @cssprop --war-card-radius - Corner radius.
  * @cssprop --war-card-padding - Region padding.
  * @cssprop --war-card-gap - Gap between actions.
+ * @cssprop --war-card-action-min-size - Minimum size of action controls (icon-only default 2.75rem).
  * @cssprop --war-card-divider-width - Width of dividers; `0` turns them off for all descendants.
  * @cssprop --war-card-divider-color - Colour of dividers.
  * @cssprop --war-card-media-ratio - Aspect ratio of the media.
@@ -371,6 +407,19 @@ export class WarCard extends WarElement {
     doubleActivateDelay: { type: Number, attribute: 'double-activate-delay' },
     focusRing: { attribute: 'focus-ring', reflect: true },
     contextActions: { attribute: false },
+    primaryAction: { attribute: false },
+    secondaryActions: { attribute: false },
+    maxVisibleActions: { type: Number, attribute: 'max-visible-actions' },
+    confirmDestructive: { type: Boolean, attribute: 'confirm-destructive' },
+    confirmTimeout: { type: Number, attribute: 'confirm-timeout' },
+    actionLoading: { attribute: false },
+    actionDisabled: { attribute: false },
+    actionShortcut: { attribute: false },
+    shortcutHints: { type: Boolean, attribute: 'shortcut-hints' },
+    busy: { type: Boolean, reflect: true },
+    actionsDisabled: { type: Boolean, attribute: 'actions-disabled', reflect: true },
+    fullWidthAction: { type: Boolean, attribute: 'full-width-action' },
+    actionResult: { attribute: false },
     menu: { state: true },
     announcement: { state: true },
     dropEdge: { state: true },
@@ -390,6 +439,7 @@ export class WarCard extends WarElement {
     WarElement.styles,
     surfaceStyles,
     interactionStyles,
+    actionStyles,
     css`
       :host {
         display: block;
@@ -813,6 +863,62 @@ export class WarCard extends WarElement {
     label: string;
     disabled?: boolean;
   }>;
+  declare primaryAction:
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined;
+  declare secondaryActions: Array<{
+    id: string;
+    label: string;
+    icon?: string;
+    iconOnly?: boolean;
+    tooltip?: string;
+    actionType?: 'button' | 'link' | 'toggle' | 'switch';
+    href?: string;
+    target?: '_self' | '_blank';
+    destructive?: boolean;
+    confirm?: boolean;
+    confirmMessage?: string;
+    pressed?: boolean;
+    shortcut?: string;
+    items?: Array<{ id: string; label: string; disabled?: boolean }>;
+    successMessage?: string;
+    errorMessage?: string;
+  }>;
+  declare maxVisibleActions: number;
+  declare confirmDestructive: boolean;
+  declare confirmTimeout: number;
+  declare actionLoading: string[];
+  declare actionDisabled: string[];
+  declare actionShortcut: Record<string, string>;
+  declare shortcutHints: boolean;
+  declare busy: boolean;
+  declare actionsDisabled: boolean;
+  declare fullWidthAction: boolean;
+  declare actionResult:
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined;
   declare private menu: { left: number; top: number } | undefined;
   declare private announcement: string;
   declare private dropEdge: '' | 'before' | 'after';
@@ -830,6 +936,19 @@ export class WarCard extends WarElement {
 
   private readonly i18n = new LocalizeController(this);
   private readonly uid = `war-card-${++counter}`;
+  private readonly actions = new CardActions(this, {
+    emit: (name, detail, options) => this.emit(name, detail, options),
+    message: (key, values) => this.i18n.message(key, values),
+    navigate: (url, newTab) => this.navigate(url, newTab),
+    announce: (text) => {
+      this.announcement = text;
+    },
+    name: () => this.displayName(),
+    blocked: () => this.working,
+    uid: this.uid,
+  });
+  private readonly onActionKey = (event: KeyboardEvent): void =>
+    this.actions.onShortcut(event);
   private observer?: MutationObserver;
 
   constructor() {
@@ -934,6 +1053,19 @@ export class WarCard extends WarElement {
     this.doubleActivateDelay = 0;
     this.focusRing = 'auto';
     this.contextActions = [];
+    this.primaryAction = undefined;
+    this.secondaryActions = [];
+    this.maxVisibleActions = 0;
+    this.confirmDestructive = false;
+    this.confirmTimeout = 0;
+    this.actionLoading = [];
+    this.actionDisabled = [];
+    this.actionShortcut = {};
+    this.shortcutHints = false;
+    this.busy = false;
+    this.actionsDisabled = false;
+    this.fullWidthAction = false;
+    this.actionResult = undefined;
     this.menu = undefined;
     this.announcement = '';
     this.dropEdge = '';
@@ -975,11 +1107,11 @@ export class WarCard extends WarElement {
   private pressY = 0;
   private outside?: (event: Event) => void;
 
-  private get busy(): boolean {
+  private get working(): boolean {
     return this.loading || this.pending;
   }
   private get blocked(): boolean {
-    return this.disabled || this.busy;
+    return this.disabled || this.working;
   }
   /** A card that reacts to click and keyboard activation. */
   private get actionable(): boolean {
@@ -1004,7 +1136,8 @@ export class WarCard extends WarElement {
     event.stopImmediatePropagation();
   };
   private readonly onKey = (event: KeyboardEvent): void => {
-    if (event.target !== this || this.disabled) return;
+    // Keys from controls inside the shadow tree retarget to the host; only the card surface activates.
+    if (event.composedPath()[0] !== this || this.disabled) return;
     const key = event.key;
     if (event.altKey && this.reorderable && this.reorderKey(event)) return;
     if (
@@ -1017,7 +1150,7 @@ export class WarCard extends WarElement {
     }
     if (
       this.actionable &&
-      !this.busy &&
+      !this.working &&
       (key === 'Enter' || (key === ' ' && !this.linkTarget))
     ) {
       event.preventDefault();
@@ -1161,6 +1294,7 @@ export class WarCard extends WarElement {
     )
       this.mediaState = 'idle';
     if (changed.has('avatar')) this.avatarFailed = false;
+    if (changed.has('actionResult')) this.actions.syncResult();
     if (
       changed.has('titleLines') ||
       changed.has('bodyLines') ||
@@ -1173,6 +1307,9 @@ export class WarCard extends WarElement {
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     this.syncLazy();
     this.syncVideos();
+    if (changed.has('primaryAction') || changed.has('secondaryActions'))
+      this.actions.resetToggles();
+    if (this.actions.list().length === 0) this.actions.closePopup(false);
     if (changed.has('body') && this.hasUpdated) this.resetBodyScroll();
     this.scheduleMeasure();
     // The most recently selected card of a named group wins.
@@ -1543,6 +1680,7 @@ export class WarCard extends WarElement {
     for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
       this.addEventListener(type, this.guard, true);
     this.addEventListener('keydown', this.onKey);
+    this.addEventListener('keydown', this.onActionKey);
     this.addEventListener('click', this.onClick);
     this.addEventListener('auxclick', this.onAuxClick);
     this.addEventListener('focus', this.onFocus);
@@ -1594,6 +1732,8 @@ export class WarCard extends WarElement {
     for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
       this.removeEventListener(type, this.guard, true);
     this.removeEventListener('keydown', this.onKey);
+    this.removeEventListener('keydown', this.onActionKey);
+    this.actions.dispose();
     this.removeEventListener('click', this.onClick);
     this.removeEventListener('auxclick', this.onAuxClick);
     this.removeEventListener('focus', this.onFocus);
@@ -1912,7 +2052,8 @@ export class WarCard extends WarElement {
       has('body') || has('default') || this.body.trim() !== '';
     const hasFooterContent =
       has('footer') || this.footer.trim() !== '' || !!metaInFooter;
-    const hasActions = has('actions');
+    const declared = this.actions.list().length > 0;
+    const hasActions = has('actions') || declared;
     const responsive = this.responsive();
     const mediaUrl = safeMediaUrl(this.mediaSrc);
     const generated = !has('media') && mediaUrl !== undefined;
@@ -2004,7 +2145,7 @@ export class WarCard extends WarElement {
           ? this.name
             ? 'radio'
             : 'button'
-          : has('actions')
+          : hasActions
             ? undefined
             : this.linkTarget
               ? 'link'
@@ -2382,7 +2523,7 @@ export class WarCard extends WarElement {
 
     const actions =
       !loading && hasActions
-        ? this.region('actions', dividers, html`<slot name="actions"></slot>`)
+        ? this.region('actions', dividers, html`${declared ? this.actions.renderRegion() : nothing}<div class="slotted" ?inert=${this.busy || this.actionsDisabled}><slot name="actions"></slot></div>`)
         : nothing;
 
     const content = html`<div class="content">
@@ -2435,6 +2576,8 @@ export class WarCard extends WarElement {
             : undefined,
         )}
         ?data-pending=${this.pending}
+        ?data-busy=${this.busy}
+        data-result=${ifDefined(this.actionResult?.status)}
         aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
         ?data-nested=${this.nested}
         aria-label=${ifDefined(name)}
@@ -2461,6 +2604,7 @@ export class WarCard extends WarElement {
             ></div>`
           : nothing
       }
+      ${this.actions.renderPopup()}
       ${
         this.menu
           ? html`<div

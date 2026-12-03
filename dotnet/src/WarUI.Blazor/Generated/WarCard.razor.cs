@@ -15,6 +15,9 @@ public sealed record WarCardDragStartDetail([property: JsonPropertyName("index")
 public sealed record WarCardLongPressDetail([property: JsonPropertyName("x")] double X, [property: JsonPropertyName("y")] double Y);
 public sealed record WarCardContextMenuChangeDetail([property: JsonPropertyName("open")] bool Open);
 public sealed record WarCardContextActionDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarCardActionToggleDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("pressed")] bool Pressed);
+public sealed record WarCardActionConfirmChangeDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("open")] bool Open);
+public sealed record WarCardActionMenuChangeDetail([property: JsonPropertyName("open")] bool Open, [property: JsonPropertyName("owner")] string Owner);
 public sealed record WarCardMediaLoadDetail([property: JsonPropertyName("src")] string Src);
 public sealed record WarCardMediaErrorDetail([property: JsonPropertyName("src")] string Src);
 
@@ -120,6 +123,19 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public double? DoubleActivateDelay { get; set; }
     [Parameter] public string? FocusRing { get; set; }
     [Parameter] public JsonElement? ContextActions { get; set; }
+    [Parameter] public JsonElement? PrimaryAction { get; set; }
+    [Parameter] public JsonElement? SecondaryActions { get; set; }
+    [Parameter] public double? MaxVisibleActions { get; set; }
+    [Parameter] public bool? ConfirmDestructive { get; set; }
+    [Parameter] public double? ConfirmTimeout { get; set; }
+    [Parameter] public JsonElement? ActionLoading { get; set; }
+    [Parameter] public JsonElement? ActionDisabled { get; set; }
+    [Parameter] public JsonElement? ActionShortcut { get; set; }
+    [Parameter] public bool? ShortcutHints { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public bool? ActionsDisabled { get; set; }
+    [Parameter] public bool? FullWidthAction { get; set; }
+    [Parameter] public JsonElement? ActionResult { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public string? Surface { get; set; }
     [Parameter] public string? BlurRadius { get; set; }
@@ -137,6 +153,11 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public EventCallback<WarCardLongPressDetail> OnLongPress { get; set; }
     [Parameter] public EventCallback<WarCardContextMenuChangeDetail> OnContextMenuChange { get; set; }
     [Parameter] public EventCallback<WarCardContextActionDetail> OnContextAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
+    [Parameter] public EventCallback<WarCardActionToggleDetail> OnActionToggle { get; set; }
+    [Parameter] public EventCallback<WarCardActionConfirmChangeDetail> OnActionConfirmChange { get; set; }
+    [Parameter] public EventCallback<WarCardActionMenuChangeDetail> OnActionMenuChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActionResultChange { get; set; }
     [Parameter] public EventCallback<WarCardMediaLoadDetail> OnMediaLoad { get; set; }
     [Parameter] public EventCallback<WarCardMediaErrorDetail> OnMediaError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAutoplayBlocked { get; set; }
@@ -244,6 +265,13 @@ public partial class WarCard : IAsyncDisposable
         ["long-press-delay"] = LongPressDelay,
         ["double-activate-delay"] = DoubleActivateDelay,
         ["focus-ring"] = FocusRing,
+        ["max-visible-actions"] = MaxVisibleActions,
+        ["confirm-destructive"] = ConfirmDestructive,
+        ["confirm-timeout"] = ConfirmTimeout,
+        ["shortcut-hints"] = ShortcutHints,
+        ["busy"] = Busy,
+        ["actions-disabled"] = ActionsDisabled,
+        ["full-width-action"] = FullWidthAction,
         ["read-only"] = ReadOnly,
         ["surface"] = Surface,
         ["blur-radius"] = BlurRadius,
@@ -271,6 +299,11 @@ public partial class WarCard : IAsyncDisposable
                 ["war-long-press"] = nameof(ReceiveOnLongPress),
                 ["war-context-menu-change"] = nameof(ReceiveOnContextMenuChange),
                 ["war-context-action"] = nameof(ReceiveOnContextAction),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-action-toggle"] = nameof(ReceiveOnActionToggle),
+                ["war-action-confirm-change"] = nameof(ReceiveOnActionConfirmChange),
+                ["war-action-menu-change"] = nameof(ReceiveOnActionMenuChange),
+                ["war-action-result-change"] = nameof(ReceiveOnActionResultChange),
                 ["war-media-load"] = nameof(ReceiveOnMediaLoad),
                 ["war-media-error"] = nameof(ReceiveOnMediaError),
                 ["war-autoplay-blocked"] = nameof(ReceiveOnAutoplayBlocked),
@@ -374,6 +407,19 @@ public partial class WarCard : IAsyncDisposable
             ["doubleActivateDelay"] = DoubleActivateDelay,
             ["focusRing"] = FocusRing,
             ["contextActions"] = ContextActions,
+            ["primaryAction"] = PrimaryAction,
+            ["secondaryActions"] = SecondaryActions,
+            ["maxVisibleActions"] = MaxVisibleActions,
+            ["confirmDestructive"] = ConfirmDestructive,
+            ["confirmTimeout"] = ConfirmTimeout,
+            ["actionLoading"] = ActionLoading,
+            ["actionDisabled"] = ActionDisabled,
+            ["actionShortcut"] = ActionShortcut,
+            ["shortcutHints"] = ShortcutHints,
+            ["busy"] = Busy,
+            ["actionsDisabled"] = ActionsDisabled,
+            ["fullWidthAction"] = FullWidthAction,
+            ["actionResult"] = ActionResult,
             ["readOnly"] = ReadOnly,
             ["surface"] = Surface,
             ["blurRadius"] = BlurRadius,
@@ -442,6 +488,36 @@ public partial class WarCard : IAsyncDisposable
     public async Task ReceiveOnContextAction(WarCardContextActionDetail detail)
     {
         await OnContextAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(JsonElement detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionToggle(WarCardActionToggleDetail detail)
+    {
+        await OnActionToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionConfirmChange(WarCardActionConfirmChangeDetail detail)
+    {
+        await OnActionConfirmChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionMenuChange(WarCardActionMenuChangeDetail detail)
+    {
+        await OnActionMenuChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionResultChange(JsonElement detail)
+    {
+        await OnActionResultChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

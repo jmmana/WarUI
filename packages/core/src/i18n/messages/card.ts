@@ -15,6 +15,12 @@ export const en = {
   cardShowMore: 'Show more',
   cardShowLess: 'Show less',
   cardBodyScroll: 'Scrollable content',
+  cardActionsGroup: 'Actions for {title}',
+  cardMoreActions: 'More actions, {count} more',
+  cardMoreOptions: 'More options for {label}',
+  cardConfirmMessage: '{label}: are you sure?',
+  cardCancel: 'Cancel',
+  cardOpensNewTab: '(opens in a new tab)',
 };
 
 export const es = {
@@ -34,4 +40,10 @@ export const es = {
   cardShowMore: 'Mostrar más',
   cardShowLess: 'Mostrar menos',
   cardBodyScroll: 'Contenido desplazable',
+  cardActionsGroup: 'Acciones de {title}',
+  cardMoreActions: 'Más acciones, {count} más',
+  cardMoreOptions: 'Más opciones de {label}',
+  cardConfirmMessage: '{label}: ¿estás seguro?',
+  cardCancel: 'Cancelar',
+  cardOpensNewTab: '(se abre en una pestaña nueva)',
 };

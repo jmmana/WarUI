@@ -113,6 +113,62 @@ type NativeElement = HTMLElement & {
     label: string;
     disabled?: boolean;
   }>;
+  primaryAction?:
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined;
+  secondaryActions?: Array<{
+    id: string;
+    label: string;
+    icon?: string;
+    iconOnly?: boolean;
+    tooltip?: string;
+    actionType?: 'button' | 'link' | 'toggle' | 'switch';
+    href?: string;
+    target?: '_self' | '_blank';
+    destructive?: boolean;
+    confirm?: boolean;
+    confirmMessage?: string;
+    pressed?: boolean;
+    shortcut?: string;
+    items?: Array<{ id: string; label: string; disabled?: boolean }>;
+    successMessage?: string;
+    errorMessage?: string;
+  }>;
+  maxVisibleActions?: number;
+  confirmDestructive?: boolean;
+  confirmTimeout?: number;
+  actionLoading?: string[];
+  actionDisabled?: string[];
+  actionShortcut?: Record<string, string>;
+  shortcutHints?: boolean;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  fullWidthAction?: boolean;
+  actionResult?:
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -218,6 +274,19 @@ export interface WarCardProps extends Omit<
   | 'doubleActivateDelay'
   | 'focusRing'
   | 'contextActions'
+  | 'primaryAction'
+  | 'secondaryActions'
+  | 'maxVisibleActions'
+  | 'confirmDestructive'
+  | 'confirmTimeout'
+  | 'actionLoading'
+  | 'actionDisabled'
+  | 'actionShortcut'
+  | 'shortcutHints'
+  | 'busy'
+  | 'actionsDisabled'
+  | 'fullWidthAction'
+  | 'actionResult'
   | 'readOnly'
   | 'surface'
   | 'blurRadius'
@@ -235,6 +304,11 @@ export interface WarCardProps extends Omit<
   | 'onLongPress'
   | 'onContextMenuChange'
   | 'onContextAction'
+  | 'onAction'
+  | 'onActionToggle'
+  | 'onActionConfirmChange'
+  | 'onActionMenuChange'
+  | 'onActionResultChange'
   | 'onMediaLoad'
   | 'onMediaError'
   | 'onAutoplayBlocked'
@@ -343,6 +417,62 @@ export interface WarCardProps extends Omit<
     label: string;
     disabled?: boolean;
   }>;
+  primaryAction?:
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined;
+  secondaryActions?: Array<{
+    id: string;
+    label: string;
+    icon?: string;
+    iconOnly?: boolean;
+    tooltip?: string;
+    actionType?: 'button' | 'link' | 'toggle' | 'switch';
+    href?: string;
+    target?: '_self' | '_blank';
+    destructive?: boolean;
+    confirm?: boolean;
+    confirmMessage?: string;
+    pressed?: boolean;
+    shortcut?: string;
+    items?: Array<{ id: string; label: string; disabled?: boolean }>;
+    successMessage?: string;
+    errorMessage?: string;
+  }>;
+  maxVisibleActions?: number;
+  confirmDestructive?: boolean;
+  confirmTimeout?: number;
+  actionLoading?: string[];
+  actionDisabled?: string[];
+  actionShortcut?: Record<string, string>;
+  shortcutHints?: boolean;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  fullWidthAction?: boolean;
+  actionResult?:
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -372,6 +502,26 @@ export interface WarCardProps extends Omit<
   onLongPress?: (event: CustomEvent<{ x: number; y: number }>) => void;
   onContextMenuChange?: (event: CustomEvent<{ open: boolean }>) => void;
   onContextAction?: (event: CustomEvent<{ id: string }>) => void;
+  onAction?: (
+    event: CustomEvent<{
+      id: string;
+      parent: string;
+      source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+      until: (task: Promise<unknown>) => void;
+    }>,
+  ) => void;
+  onActionToggle?: (
+    event: CustomEvent<{ id: string; pressed: boolean }>,
+  ) => void;
+  onActionConfirmChange?: (
+    event: CustomEvent<{ id: string; open: boolean }>,
+  ) => void;
+  onActionMenuChange?: (
+    event: CustomEvent<{ open: boolean; owner: string }>,
+  ) => void;
+  onActionResultChange?: (
+    event: CustomEvent<{ status: 'success' | 'error' | 'none' }>,
+  ) => void;
   onMediaLoad?: (event: CustomEvent<{ src: string }>) => void;
   onMediaError?: (event: CustomEvent<{ src: string }>) => void;
   onAutoplayBlocked?: (
@@ -475,6 +625,19 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     doubleActivateDelay,
     focusRing,
     contextActions,
+    primaryAction,
+    secondaryActions,
+    maxVisibleActions,
+    confirmDestructive,
+    confirmTimeout,
+    actionLoading,
+    actionDisabled,
+    actionShortcut,
+    shortcutHints,
+    busy,
+    actionsDisabled,
+    fullWidthAction,
+    actionResult,
     readOnly,
     surface,
     blurRadius,
@@ -492,6 +655,11 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     onLongPress,
     onContextMenuChange,
     onContextAction,
+    onAction,
+    onActionToggle,
+    onActionConfirmChange,
+    onActionMenuChange,
+    onActionResultChange,
     onMediaLoad,
     onMediaError,
     onAutoplayBlocked,
@@ -602,6 +770,22 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
       node.doubleActivateDelay = doubleActivateDelay;
     if (focusRing !== undefined) node.focusRing = focusRing;
     if (contextActions !== undefined) node.contextActions = contextActions;
+    if (primaryAction !== undefined) node.primaryAction = primaryAction;
+    if (secondaryActions !== undefined)
+      node.secondaryActions = secondaryActions;
+    if (maxVisibleActions !== undefined)
+      node.maxVisibleActions = maxVisibleActions;
+    if (confirmDestructive !== undefined)
+      node.confirmDestructive = confirmDestructive;
+    if (confirmTimeout !== undefined) node.confirmTimeout = confirmTimeout;
+    if (actionLoading !== undefined) node.actionLoading = actionLoading;
+    if (actionDisabled !== undefined) node.actionDisabled = actionDisabled;
+    if (actionShortcut !== undefined) node.actionShortcut = actionShortcut;
+    if (shortcutHints !== undefined) node.shortcutHints = shortcutHints;
+    if (busy !== undefined) node.busy = busy;
+    if (actionsDisabled !== undefined) node.actionsDisabled = actionsDisabled;
+    if (fullWidthAction !== undefined) node.fullWidthAction = fullWidthAction;
+    if (actionResult !== undefined) node.actionResult = actionResult;
     if (readOnly !== undefined) node.readOnly = readOnly;
     if (surface !== undefined) node.surface = surface;
     if (blurRadius !== undefined) node.blurRadius = blurRadius;
@@ -661,6 +845,45 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
       onContextAction?.(event as CustomEvent<{ id: string }>);
     };
     node.addEventListener('war-context-action', handleonContextAction);
+    const handleonAction = (event: Event) => {
+      onAction?.(
+        event as CustomEvent<{
+          id: string;
+          parent: string;
+          source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+          until: (task: Promise<unknown>) => void;
+        }>,
+      );
+    };
+    node.addEventListener('war-action', handleonAction);
+    const handleonActionToggle = (event: Event) => {
+      onActionToggle?.(event as CustomEvent<{ id: string; pressed: boolean }>);
+    };
+    node.addEventListener('war-action-toggle', handleonActionToggle);
+    const handleonActionConfirmChange = (event: Event) => {
+      onActionConfirmChange?.(
+        event as CustomEvent<{ id: string; open: boolean }>,
+      );
+    };
+    node.addEventListener(
+      'war-action-confirm-change',
+      handleonActionConfirmChange,
+    );
+    const handleonActionMenuChange = (event: Event) => {
+      onActionMenuChange?.(
+        event as CustomEvent<{ open: boolean; owner: string }>,
+      );
+    };
+    node.addEventListener('war-action-menu-change', handleonActionMenuChange);
+    const handleonActionResultChange = (event: Event) => {
+      onActionResultChange?.(
+        event as CustomEvent<{ status: 'success' | 'error' | 'none' }>,
+      );
+    };
+    node.addEventListener(
+      'war-action-result-change',
+      handleonActionResultChange,
+    );
     const handleonMediaLoad = (event: Event) => {
       onMediaLoad?.(event as CustomEvent<{ src: string }>);
     };
@@ -689,6 +912,20 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
         handleonContextMenuChange,
       );
       node.removeEventListener('war-context-action', handleonContextAction);
+      node.removeEventListener('war-action', handleonAction);
+      node.removeEventListener('war-action-toggle', handleonActionToggle);
+      node.removeEventListener(
+        'war-action-confirm-change',
+        handleonActionConfirmChange,
+      );
+      node.removeEventListener(
+        'war-action-menu-change',
+        handleonActionMenuChange,
+      );
+      node.removeEventListener(
+        'war-action-result-change',
+        handleonActionResultChange,
+      );
       node.removeEventListener('war-media-load', handleonMediaLoad);
       node.removeEventListener('war-media-error', handleonMediaError);
       node.removeEventListener('war-autoplay-blocked', handleonAutoplayBlocked);

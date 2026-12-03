@@ -114,6 +114,62 @@ type NativeElement = HTMLElement & {
     label: string;
     disabled?: boolean;
   }>;
+  primaryAction?:
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined;
+  secondaryActions?: Array<{
+    id: string;
+    label: string;
+    icon?: string;
+    iconOnly?: boolean;
+    tooltip?: string;
+    actionType?: 'button' | 'link' | 'toggle' | 'switch';
+    href?: string;
+    target?: '_self' | '_blank';
+    destructive?: boolean;
+    confirm?: boolean;
+    confirmMessage?: string;
+    pressed?: boolean;
+    shortcut?: string;
+    items?: Array<{ id: string; label: string; disabled?: boolean }>;
+    successMessage?: string;
+    errorMessage?: string;
+  }>;
+  maxVisibleActions?: number;
+  confirmDestructive?: boolean;
+  confirmTimeout?: number;
+  actionLoading?: string[];
+  actionDisabled?: string[];
+  actionShortcut?: Record<string, string>;
+  shortcutHints?: boolean;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  fullWidthAction?: boolean;
+  actionResult?:
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -141,6 +197,11 @@ type NativeElement = HTMLElement & {
       (war-long-press)="handleonLongPress($event)"
       (war-context-menu-change)="handleonContextMenuChange($event)"
       (war-context-action)="handleonContextAction($event)"
+      (war-action)="handleonAction($event)"
+      (war-action-toggle)="handleonActionToggle($event)"
+      (war-action-confirm-change)="handleonActionConfirmChange($event)"
+      (war-action-menu-change)="handleonActionMenuChange($event)"
+      (war-action-result-change)="handleonActionResultChange($event)"
       (war-media-load)="handleonMediaLoad($event)"
       (war-media-error)="handleonMediaError($event)"
       (war-autoplay-blocked)="handleonAutoplayBlocked($event)"
@@ -280,6 +341,66 @@ export class WarCard {
       disabled?: boolean;
     }>
   >();
+  readonly primaryAction = input<
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined
+  >();
+  readonly secondaryActions = input<
+    Array<{
+      id: string;
+      label: string;
+      icon?: string;
+      iconOnly?: boolean;
+      tooltip?: string;
+      actionType?: 'button' | 'link' | 'toggle' | 'switch';
+      href?: string;
+      target?: '_self' | '_blank';
+      destructive?: boolean;
+      confirm?: boolean;
+      confirmMessage?: string;
+      pressed?: boolean;
+      shortcut?: string;
+      items?: Array<{ id: string; label: string; disabled?: boolean }>;
+      successMessage?: string;
+      errorMessage?: string;
+    }>
+  >();
+  readonly maxVisibleActions = input<number>();
+  readonly confirmDestructive = input<boolean>();
+  readonly confirmTimeout = input<number>();
+  readonly actionLoading = input<string[]>();
+  readonly actionDisabled = input<string[]>();
+  readonly actionShortcut = input<Record<string, string>>();
+  readonly shortcutHints = input<boolean>();
+  readonly busy = input<boolean>();
+  readonly actionsDisabled = input<boolean>();
+  readonly fullWidthAction = input<boolean>();
+  readonly actionResult = input<
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined
+  >();
   readonly readOnly = input<boolean>();
   readonly surface = input<'solid' | 'glass'>();
   readonly blurRadius = input<string>();
@@ -305,6 +426,23 @@ export class WarCard {
   readonly longPress = output<CustomEvent<{ x: number; y: number }>>();
   readonly contextMenuChange = output<CustomEvent<{ open: boolean }>>();
   readonly contextAction = output<CustomEvent<{ id: string }>>();
+  readonly action =
+    output<
+      CustomEvent<{
+        id: string;
+        parent: string;
+        source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+        until: (task: Promise<unknown>) => void;
+      }>
+    >();
+  readonly actionToggle =
+    output<CustomEvent<{ id: string; pressed: boolean }>>();
+  readonly actionConfirmChange =
+    output<CustomEvent<{ id: string; open: boolean }>>();
+  readonly actionMenuChange =
+    output<CustomEvent<{ open: boolean; owner: string }>>();
+  readonly actionResultChange =
+    output<CustomEvent<{ status: 'success' | 'error' | 'none' }>>();
   readonly mediaLoad = output<CustomEvent<{ src: string }>>();
   readonly mediaError = output<CustomEvent<{ src: string }>>();
   readonly autoplayBlocked =
@@ -510,6 +648,37 @@ export class WarCard {
       if (focusRing !== undefined) control.focusRing = focusRing;
       const contextActions = this.contextActions();
       if (contextActions !== undefined) control.contextActions = contextActions;
+      const primaryAction = this.primaryAction();
+      if (primaryAction !== undefined) control.primaryAction = primaryAction;
+      const secondaryActions = this.secondaryActions();
+      if (secondaryActions !== undefined)
+        control.secondaryActions = secondaryActions;
+      const maxVisibleActions = this.maxVisibleActions();
+      if (maxVisibleActions !== undefined)
+        control.maxVisibleActions = maxVisibleActions;
+      const confirmDestructive = this.confirmDestructive();
+      if (confirmDestructive !== undefined)
+        control.confirmDestructive = confirmDestructive;
+      const confirmTimeout = this.confirmTimeout();
+      if (confirmTimeout !== undefined) control.confirmTimeout = confirmTimeout;
+      const actionLoading = this.actionLoading();
+      if (actionLoading !== undefined) control.actionLoading = actionLoading;
+      const actionDisabled = this.actionDisabled();
+      if (actionDisabled !== undefined) control.actionDisabled = actionDisabled;
+      const actionShortcut = this.actionShortcut();
+      if (actionShortcut !== undefined) control.actionShortcut = actionShortcut;
+      const shortcutHints = this.shortcutHints();
+      if (shortcutHints !== undefined) control.shortcutHints = shortcutHints;
+      const busy = this.busy();
+      if (busy !== undefined) control.busy = busy;
+      const actionsDisabled = this.actionsDisabled();
+      if (actionsDisabled !== undefined)
+        control.actionsDisabled = actionsDisabled;
+      const fullWidthAction = this.fullWidthAction();
+      if (fullWidthAction !== undefined)
+        control.fullWidthAction = fullWidthAction;
+      const actionResult = this.actionResult();
+      if (actionResult !== undefined) control.actionResult = actionResult;
       const readOnly = this.readOnly();
       if (readOnly !== undefined) control.readOnly = readOnly;
       const surface = this.surface();
@@ -597,6 +766,43 @@ export class WarCard {
     const customEvent = event as CustomEvent<{ id: string }>;
 
     this.contextAction.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      parent: string;
+      source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+      until: (task: Promise<unknown>) => void;
+    }>;
+
+    this.action.emit(customEvent);
+  }
+
+  protected handleonActionToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; pressed: boolean }>;
+
+    this.actionToggle.emit(customEvent);
+  }
+
+  protected handleonActionConfirmChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; open: boolean }>;
+
+    this.actionConfirmChange.emit(customEvent);
+  }
+
+  protected handleonActionMenuChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean; owner: string }>;
+
+    this.actionMenuChange.emit(customEvent);
+  }
+
+  protected handleonActionResultChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      status: 'success' | 'error' | 'none';
+    }>;
+
+    this.actionResultChange.emit(customEvent);
   }
 
   protected handleonMediaLoad(event: Event): void {
