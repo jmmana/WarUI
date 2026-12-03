@@ -1,3 +1,7 @@
+import {
+  protectSpreadsheetValue,
+  type GridFormulaOptions,
+} from './spreadsheet-formulas.js';
 import type { ColumnDef, GridApi } from './create-grid.js';
 import { renderValue } from './renderer.js';
 
@@ -8,7 +12,7 @@ export interface GridExportValueContext<TRow extends object> {
   readonly row: TRow;
   readonly column: ColumnDef<TRow>;
   readonly value: unknown;
-  readonly format: 'csv' | 'json';
+  readonly format: 'csv' | 'json' | 'xlsx';
 }
 
 export interface CsvDialect {
@@ -20,7 +24,7 @@ export interface CsvDialect {
   readonly decimalSeparator?: '.' | ',';
 }
 
-export interface GridExportOptions {
+export interface GridExportOptions extends GridFormulaOptions {
   readonly csv?: CsvDialect;
   readonly download?: boolean;
   readonly valueMode?: GridExportValueMode;
@@ -159,9 +163,13 @@ export function createCsvExport<TRow extends object>(
         try {
           const value = grid.getCellValue(row, column.id);
           return quoteCsv(
-            resolveExportValue(
-              { row, column, value, format: options.format },
-              options.valueMode ?? 'raw',
+            protectSpreadsheetValue(
+              resolveExportValue(
+                { row, column, value, format: options.format },
+                options.valueMode ?? 'raw',
+              ),
+              options,
+              { row, columnId: column.id, format: 'csv' },
             ),
           );
         } catch (error) {
@@ -176,7 +184,12 @@ export function createCsvExport<TRow extends object>(
     records.unshift(
       columns
         .map((column) =>
-          quoteCsv(column.exportHeader ?? column.header ?? column.id),
+          quoteCsv(
+            protectSpreadsheetValue(
+              column.exportHeader ?? column.header ?? column.id,
+              options,
+            ),
+          ),
         )
         .join(delimiter),
     );
@@ -193,10 +206,15 @@ export function createCsvExport<TRow extends object>(
   };
 }
 
-export function downloadCsv(file: CsvExport): void {
+export function downloadCsv(
+  file: CsvExport,
+  format: 'csv' | 'json' = 'csv',
+): void {
   if (typeof document === 'undefined') return;
   const url = URL.createObjectURL(
-    new Blob([file.text], { type: 'text/csv;charset=utf-8' }),
+    new Blob([file.text], {
+      type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8',
+    }),
   );
   const link = document.createElement('a');
   link.href = url;

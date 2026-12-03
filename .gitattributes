@@ -1,0 +1,7 @@
+
+# Files every component appends to: keep both sides when two PRs add lines at the same place.
+packages/components/src/index.ts merge=union
+packages/core/src/i18n/catalog.ts merge=union
+packages/core/src/i18n/es.ts merge=union
+apps/docs/src/lib/portal.ts merge=union
+PROGRESS.md merge=union

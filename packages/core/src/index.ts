@@ -96,6 +96,21 @@ export type {
   GridExportValueContext,
   GridExportValueMode,
 } from './grid/csv-export.js';
+export type {
+  GridFormulaEscapeStrategy,
+  GridFormulaGuardMode,
+  GridGuardedCell,
+  GridFormulaOptions,
+} from './grid/spreadsheet-formulas.js';
+
+export type { JsonDialect, JsonExportOptions } from './grid/json-export.js';
+export type {
+  XlsxCellType,
+  XlsxExport,
+  XlsxExportOptions,
+  XlsxWarning,
+} from './grid/xlsx-export.js';
+
 export {
   configSchemaVersion,
   createGridFromConfig,
@@ -198,6 +213,46 @@ export {
   type RenderFrame,
   type RendererAdapter,
 } from './grid/renderer.js';
+export {
+  createGridHtmlRenderer,
+  createGridHtmlSanitizer,
+  type GridCellRenderMode,
+  type GridHtmlRendererOptions,
+  type GridHtmlSanitizer,
+  type GridSanitizationResult,
+  type GridSanitizerConfig,
+} from './grid/trusted-cell-html.js';
+
+export {
+  attachGridTooltip,
+  renderGridOverlayText,
+} from './grid/text-surfaces.js';
+export {
+  createGridCellTemplate,
+  type GridCellTemplate,
+  type GridFieldBinding,
+  type GridTemplateValue,
+} from './grid/cell-template.js';
+
+export {
+  inspectGridUrl,
+  renderGridLink,
+  type GridLinkColumnOptions,
+  type GridUrlBlockReason,
+  type GridUrlDecision,
+  type GridUrlPolicy,
+} from './grid/link-column.js';
+export type {
+  GridExternalLinkActivation,
+  GridExternalLinkPolicy,
+} from './grid/external-links.js';
+
+
+export type {
+  GridTrustedTypesOptions,
+  GridTrustedTypesPolicy,
+} from './grid/trusted-types.js';
+
 export type { BatchInfo, GridBatching } from './grid/state.js';
 export type {
   PlaceholderContext,
@@ -269,6 +324,10 @@ export {
   type ColumnModelColumn,
   type ColumnModelDefaults,
   type ColumnModelOptions,
+  type ColumnPinnedEvent,
+  type ColumnPinSide,
+  type ColumnRegions,
+  type ColumnVisibilityChangedEvent,
   type ColumnResizeEvent,
   type ColumnResizeSession,
   type ColumnResizeStartEvent,
@@ -570,6 +629,15 @@ export {
 } from './grid/formatters.js';
 export { escapeHtml } from './grid/safe-render.js';
 export {
+  applyGridTheme,
+  getComputedTokens,
+  gridFallbackCss,
+  gridThemeCss,
+  gridTokens,
+  type GridTheme,
+  type GridThemeOptions,
+} from './grid/theme-tokens.js';
+export {
   createFillHandle,
   type FillAxis,
   type FillChange,
@@ -577,8 +645,28 @@ export {
   type FillHandle,
   type FillHandleOptions,
   type FillSkipped,
+  type FillSeries,
   type FillStart,
 } from './grid/fill-handle.js';
+export {
+  detectSeries,
+  seriesTypes,
+  type Series,
+  type SeriesDetectionOptions,
+  type SeriesType,
+} from './grid/series-detection.js';
+export {
+  columnLettersToIndex,
+  createReferenceResolver,
+  defaultMaxColumns,
+  indexToColumnLetters,
+  type ReferenceMode,
+  type ReferenceOptions,
+  type ReferenceResolution,
+  type ReferenceResolver,
+  type ResolvedRange,
+  type RowAddressing,
+} from './grid/cell-references.js';
 export {
   createFormulaEngine,
   formulaAstChildren,
@@ -595,6 +683,37 @@ export {
   type FormulaValidation,
 } from './grid/formula-parser.js';
 export {
+  createCellValidation,
+  type CellAria,
+  type CellValidation,
+  type CellValidationChange,
+  type CellValidationOptions,
+  type CommitResult,
+  type ValidatedColumn,
+  type ValidationError,
+  type ValidatorContext,
+  type ValidatorFn,
+} from './grid/cell-validation.js';
+export {
+  compileRule,
+  defaultValidationMessages,
+  resolveRuleMessage,
+  validationRuleKeys,
+  WarValidators,
+  type RuleMessageSources,
+  type ValidationRule,
+} from './grid/validation-rules.js';
+export {
+  createRowValidation,
+  type RowAria,
+  type RowValidation,
+  type RowValidationChange,
+  type RowValidationError,
+  type RowValidationOptions,
+  type RowValidatorContext,
+  type RowValidatorFn,
+} from './grid/row-validation.js';
+export {
   createFocusModel,
   type FocusedCellChange,
   type FocusModel,
@@ -603,11 +722,161 @@ export {
   type InitialFocusTarget,
 } from './grid/focus-model.js';
 export {
-  createCellEditing,
-  type CellEditState,
-  type CellEditing,
-  type CellEditingColumn,
-  type CellEditingOptions,
-  type CellValueChanged,
-  type EditingCell,
-} from './grid/cell-editing.js';
+  createTreeData,
+  type TreeData,
+  type TreeDataIssue,
+  type TreeDataMode,
+  type TreeDataOptions,
+  type TreeDataRow,
+  type OrphanHandling,
+} from './grid/tree-data.js';
+export {
+  createRecalcEngine,
+  type RecalcEngine,
+  type RecalcEngineOptions,
+  type RecalcError,
+  type RecalcErrorCode,
+  type RecalcInput,
+  type RecalcValue,
+  type RecalculatedEvent,
+} from './grid/formula-graph.js';
+export {
+  createCycleEngine,
+  findCyclesInGraph,
+  formatCyclePath,
+  type CycleDetected,
+  type CycleEngine,
+  type CycleEngineOptions,
+} from './grid/formula-cycles.js';
+export {
+  createPivotRows,
+  type PivotRowGroupDisplay,
+  type PivotRowNode,
+  type PivotRows,
+  type PivotRowsChange,
+  type PivotRowsColumn,
+  type PivotRowsColumnDef,
+  type PivotRowsOptions,
+  type PivotRowsValueDef,
+} from './grid/pivot-rows.js';
+export {
+  createPivotMode,
+  type PivotColumnDef,
+  type PivotMode,
+  type PivotModeChange,
+  type PivotModeOptions,
+  type PivotRow,
+  type PivotValueDef,
+  type PivotZone,
+} from './grid/pivot.js';
+export {
+  createErrorIndicators,
+  type CellIndicator,
+  type ErrorIndicatorOptions,
+  type ErrorIndicators,
+  type ErrorTemplateContext,
+  type ShowErrorOn,
+  type ValidationIndicatorStyle,
+} from './grid/error-indicators.js';
+export {
+  createRowDetail,
+  type DetailToggle,
+  type RowDetail,
+  type RowDetailOptions,
+  type RowDetailProps,
+  type RowDetailRenderer,
+} from './grid/row-detail.js';
+export {
+  createPagination,
+  type PageChanged,
+  type PageSizeChanged,
+  type PagerState,
+  type Pagination,
+  type PaginationOptions,
+  type PaginationPosition,
+  type PaginationSource,
+  type PaginationState,
+  type PaginationStateChange,
+} from './grid/pagination.js';
+export {
+  createGridLocale,
+  gridEnglishCatalog,
+  type GridLocale,
+  type GridLocaleOptions,
+  type GridMessageCatalog,
+  type LocaleChanged,
+  type MissingTranslation,
+} from './grid/locale.js';
+export {
+  createAccessibleGrid,
+  type A11yNode,
+  type A11yValidation,
+  type AccessibilityPattern,
+  type AccessibleGrid,
+  type AccessibleGridOptions,
+} from './grid/a11y-structure.js';
+export {
+  createGridNaming,
+  type GridNameStrategy,
+  type GridNaming,
+  type GridNamingOptions,
+} from './grid/accessible-name.js';
+export {
+  gridForcedColorsCss,
+  gridForcedColorsMap,
+  gridHighContrastCss,
+  gridHighContrastPalette,
+} from './grid/high-contrast.js';
+export {
+  createThemeSwitch,
+  gridThemePaletteCss,
+  gridThemePalettes,
+  type GridThemeName,
+  type ThemeChange,
+  type ThemeSwitch,
+  type ThemeSwitchOptions,
+} from './grid/theme-switch.js';
+export {
+  createCurrencyFormatting,
+  type CurrencyColumn,
+  type CurrencyDisplay,
+  type CurrencyDisplayResult,
+  type CurrencyFormatting,
+  type CurrencyFormattingOptions,
+  type CurrencySign,
+  type CurrencyTotal,
+} from './grid/currency-format.js';
+export {
+  createNumberFormatting,
+  type NumberDisplay,
+  type NumberFormatColumn,
+  type NumberFormatting,
+  type NumberFormattingOptions,
+} from './grid/number-format.js';
+export {
+  createAriaCounts,
+  type AriaCounts,
+  type AriaCountsOptions,
+  type RowCountChange,
+} from './grid/aria-counts.js';
+export {
+  anchorScrollTop,
+  createGridDensity,
+  gridDensityTokens,
+  type DensityChange,
+  type GridDensity,
+  type GridDensityController,
+  type GridDensityOptions,
+  type GridDensityTokens,
+} from './grid/density.js';
+export {
+  createNumberValueParser,
+  defaultNumberParseMessages,
+  numberParseAria,
+  parseNumber,
+  type NumberParseErrorCode,
+  type NumberParseOptions,
+  type NumberParseResult,
+  type NumberParseType,
+  type NumberValueParserOptions,
+} from './grid/number-parse.js';

@@ -50,6 +50,8 @@ export const areaByCode = new Map(areas.map((area) => [area.code, area]));
 const FOLDER: Record<string, string> = {
   WarGrid: 'grid',
   WarButton: 'button',
+  WarCollapse: 'collapse',
+  WarEmptyState: 'empty-state',
   WarCalendar: 'calendar',
   WarDockManager: 'dock',
 };

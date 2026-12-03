@@ -1,10 +1,15 @@
+import type { GridCellRenderMode } from './trusted-cell-html.js';
 import type { GridSort } from './state.js';
 
 export type RenderCellValue = string | number | boolean | null;
 
 export interface RenderFrame {
   readonly version: number;
-  readonly columns: readonly { readonly id: string; readonly width?: number }[];
+  readonly columns: readonly {
+    readonly id: string;
+    readonly width?: number;
+    readonly renderMode?: GridCellRenderMode;
+  }[];
   readonly rows: readonly {
     readonly id: string;
     readonly cells: readonly RenderCellValue[];
