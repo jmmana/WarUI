@@ -35,3 +35,9 @@ Quality is not negotiable to save tokens: every acceptance criterion has at leas
 ## Progress table
 
 The README has a table with every component, its planned features and how many are developed. A feature counts when its live example is in `apps/docs/src/examples/<folder>/`. **Run `pnpm progress` and commit the updated README.md in every PR that adds or removes a feature**; CI runs `pnpm progress:check` and fails when the table is stale.
+
+## Shared files: never edit them
+
+Component PRs must not touch `packages/components/src/index.ts` or `tools/wrapper-gen/select.ts`; they caused a conflict on every merge.
+- Public exports: put them in `packages/components/src/components/<name>/exports.ts`. `tools/gen-barrels.mjs` collects them into a gitignored barrel (it runs before lint, typecheck, test and build, and on `pnpm install`).
+- Wrapper generation: add an empty file named after the tag, such as `tools/wrapper-gen/tags/war-chip`.

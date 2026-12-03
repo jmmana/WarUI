@@ -9,3 +9,4 @@ obj/
 
 playwright-report/
 test-results/
+packages/components/src/components.generated.ts
