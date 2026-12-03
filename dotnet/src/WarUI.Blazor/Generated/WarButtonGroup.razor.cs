@@ -39,8 +39,24 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public string? Sticky { get; set; }
     [Parameter] public double? StickyOffset { get; set; }
     [Parameter] public bool? Floating { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? Values { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? DefaultValues { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public double? Min { get; set; }
+    [Parameter] public double? Max { get; set; }
+    [Parameter] public string? Indicator { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public string? Name { get; set; }
     [Parameter] public string? MenuLabel { get; set; }
     [Parameter] public string? OverflowLabel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChangeRequest { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLimit { get; set; }
     [Parameter] public EventCallback<WarButtonGroupMenuToggleDetail> OnMenuToggle { get; set; }
     [Parameter] public EventCallback<WarButtonGroupOverflowChangeDetail> OnOverflowChange { get; set; }
     [Parameter] public EventCallback<WarButtonGroupResponsiveChangeDetail> OnResponsiveChange { get; set; }
@@ -69,6 +85,14 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["sticky"] = Sticky,
         ["sticky-offset"] = StickyOffset,
         ["floating"] = Floating,
+        ["mode"] = Mode,
+        ["controlled"] = Controlled,
+        ["required"] = Required,
+        ["min"] = Min,
+        ["max"] = Max,
+        ["indicator"] = Indicator,
+        ["clearable"] = Clearable,
+        ["name"] = Name,
         ["menu-label"] = MenuLabel,
         ["overflow-label"] = OverflowLabel,
     };
@@ -81,6 +105,10 @@ public partial class WarButtonGroup : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-change-request"] = nameof(ReceiveOnChangeRequest),
+                ["war-change"] = nameof(ReceiveOnChange),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-limit"] = nameof(ReceiveOnLimit),
                 ["war-menu-toggle"] = nameof(ReceiveOnMenuToggle),
                 ["war-overflow-change"] = nameof(ReceiveOnOverflowChange),
                 ["war-responsive-change"] = nameof(ReceiveOnResponsiveChange),
@@ -109,9 +137,45 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["sticky"] = Sticky,
             ["stickyOffset"] = StickyOffset,
             ["floating"] = Floating,
+            ["mode"] = Mode,
+            ["value"] = Value,
+            ["values"] = Values,
+            ["defaultValue"] = DefaultValue,
+            ["defaultValues"] = DefaultValues,
+            ["controlled"] = Controlled,
+            ["required"] = Required,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["indicator"] = Indicator,
+            ["clearable"] = Clearable,
+            ["name"] = Name,
             ["menuLabel"] = MenuLabel,
             ["overflowLabel"] = OverflowLabel,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChangeRequest(JsonElement detail)
+    {
+        await OnChangeRequest.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChange(JsonElement detail)
+    {
+        await OnChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(JsonElement detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLimit(JsonElement detail)
+    {
+        await OnLimit.InvokeAsync(detail);
     }
 
     [JSInvokable]
