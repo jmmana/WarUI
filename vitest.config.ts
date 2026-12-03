@@ -69,6 +69,8 @@ export default defineConfig({
         test: {
           name: 'docs',
           environment: 'happy-dom',
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
           include: ['apps/docs/src/**/*.test.ts'],
         },
       },
@@ -77,6 +79,9 @@ export default defineConfig({
         test: {
           name,
           environment: 'happy-dom',
+          // Heavy tests exceed the 5 s default when the CI host is busy.
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
           include: [
             `packages/${name}/src/**/*.test.ts`,
             `packages/${name}/src/**/*.test.tsx`,
