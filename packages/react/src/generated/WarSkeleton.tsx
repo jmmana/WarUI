@@ -27,6 +27,7 @@ type NativeElement = HTMLElement & {
   aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
+  keepMounted?: boolean;
 };
 
 export interface WarSkeletonProps extends Omit<
@@ -49,6 +50,7 @@ export interface WarSkeletonProps extends Omit<
   | 'aspectRatio'
   | 'animation'
   | 'group'
+  | 'keepMounted'
   | 'onLoadingChange'
 > {
   loading?: boolean;
@@ -69,6 +71,7 @@ export interface WarSkeletonProps extends Omit<
   aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
+  keepMounted?: boolean;
   onLoadingChange?: (
     event: CustomEvent<{ loading: boolean; previousLoading: boolean }>,
   ) => void;
@@ -95,6 +98,7 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       aspectRatio,
       animation,
       group,
+      keepMounted,
       onLoadingChange,
       ...attributes
     },
@@ -124,6 +128,7 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (animation !== undefined) node.animation = animation;
       if (group !== undefined) node.group = group;
+      if (keepMounted !== undefined) node.keepMounted = keepMounted;
       const handleonLoadingChange = (event: Event) => {
         onLoadingChange?.(
           event as CustomEvent<{ loading: boolean; previousLoading: boolean }>,
