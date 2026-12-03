@@ -34,6 +34,14 @@ type NativeElement = HTMLElement & {
   grow?: boolean;
   overflow?: string;
   aspectRatio?: string | null;
+  align?: string;
+  justify?: string;
+  center?: boolean;
+  alignContent?: string;
+  responsiveAlign?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
   divider?: boolean;
 };
 
@@ -58,6 +66,11 @@ export interface WarStackProps extends Omit<
   | 'grow'
   | 'overflow'
   | 'aspectRatio'
+  | 'align'
+  | 'justify'
+  | 'center'
+  | 'alignContent'
+  | 'responsiveAlign'
   | 'divider'
   | 'onItemsChange'
 > {
@@ -86,6 +99,14 @@ export interface WarStackProps extends Omit<
   grow?: boolean;
   overflow?: string;
   aspectRatio?: string | null;
+  align?: string;
+  justify?: string;
+  center?: boolean;
+  alignContent?: string;
+  responsiveAlign?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
   divider?: boolean;
   onItemsChange?: (
     event: CustomEvent<{ count: number; previousCount: number }>,
@@ -114,6 +135,11 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       grow,
       overflow,
       aspectRatio,
+      align,
+      justify,
+      center,
+      alignContent,
+      responsiveAlign,
       divider,
       onItemsChange,
       ...attributes
@@ -145,6 +171,11 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       if (grow !== undefined) node.grow = grow;
       if (overflow !== undefined) node.overflow = overflow;
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
+      if (align !== undefined) node.align = align;
+      if (justify !== undefined) node.justify = justify;
+      if (center !== undefined) node.center = center;
+      if (alignContent !== undefined) node.alignContent = alignContent;
+      if (responsiveAlign !== undefined) node.responsiveAlign = responsiveAlign;
       if (divider !== undefined) node.divider = divider;
       const handleonItemsChange = (event: Event) => {
         onItemsChange?.(

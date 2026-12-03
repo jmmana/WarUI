@@ -71,6 +71,7 @@ const trueByDefault = {
  * @attr {boolean} inline - Renders the placeholder inline with the surrounding text (default false).
  * @attr {string} aspect-ratio - Aspect ratio of `rect` and `card` media such as `16/9`; `none` clears it.
  * @attr {string} animation - `wave | pulse | none` placeholder animation (default `wave`).
+ * @attr {boolean} keep-mounted - Keeps the slotted content rendered but inert and invisible while loading, so its local state survives refreshes (default false).
  * @attr {string} group - Skeletons that share a group name load and shimmer together.
  * @fires {CustomEvent<{ loading: boolean; previousLoading: boolean }>} war-loading-change - The `loading` state changed.
  * @slot - Content shown when loading is finished.
@@ -107,6 +108,7 @@ export class WarSkeleton extends WarElement {
     aspectRatio: { attribute: 'aspect-ratio', reflect: true },
     animation: { reflect: true },
     group: { reflect: true },
+    keepMounted: { converter: booleanText, attribute: 'keep-mounted', reflect: true },
     shown: { state: true },
     revealing: { state: true },
   };
@@ -138,6 +140,17 @@ export class WarSkeleton extends WarElement {
       }
       :host([hidden]) {
         display: none;
+      }
+      :host([keep-mounted]) {
+        position: relative;
+      }
+      .content.kept {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        inline-size: 100%;
+        visibility: hidden;
+        pointer-events: none;
       }
       .placeholder {
         display: grid;
@@ -316,6 +329,7 @@ export class WarSkeleton extends WarElement {
   declare aspectRatio: string | undefined;
   declare animation: string;
   declare group: string | undefined;
+  declare keepMounted: boolean;
   declare private shown: boolean;
   declare private revealing: boolean;
 
@@ -337,6 +351,7 @@ export class WarSkeleton extends WarElement {
     this.lines = 3;
     this.count = 1;
     this.inline = false;
+    this.keepMounted = false;
     this.animation = 'wave';
     this.shown = false;
     this.revealing = false;
@@ -345,6 +360,32 @@ export class WarSkeleton extends WarElement {
   /** True while `loading` is requested. */
   isLoading(): boolean {
     return this.loading;
+  }
+
+  /** The variant in use: `variant` normalized to a known value (`text` when invalid). */
+  getVariant(): 'text' | 'rect' | 'circle' | 'card' | 'list-item' {
+    return enumOr(this.variant, VARIANTS, 'text');
+  }
+
+  /** The number of text lines in use: `lines` normalized to 1..20 (1 when `inline`). */
+  getLineCount(): number {
+    return this.inline ? 1 : sanitizeCount(this.lines, MAX_LINES, 3);
+  }
+
+  /** Number of placeholder items currently on screen; 0 when loaded or while `delay` is pending. */
+  getPlaceholderCount(): number {
+    if (!this.shown) return 0;
+    const custom = this.querySelectorAll(':scope > [slot=placeholder]').length;
+    return custom || sanitizeCount(this.count, MAX_COUNT);
+  }
+
+  /** True when the default slot holds an element or non-blank text. */
+  get hasContent(): boolean {
+    return [...this.childNodes].some(
+      (node) =>
+        (node instanceof Element && node.getAttribute('slot') === null) ||
+        (node.nodeType === 3 && node.textContent?.trim() !== ''),
+    );
   }
 
   /** Sets `loading` and returns the new value. */
@@ -547,8 +588,8 @@ export class WarSkeleton extends WarElement {
   }
 
   protected override render(): TemplateResult {
-    const variant = enumOr(this.variant, VARIANTS, 'text');
-    const lines = this.inline ? 1 : sanitizeCount(this.lines, MAX_LINES, 3);
+    const variant = this.getVariant();
+    const lines = this.getLineCount();
     const count = sanitizeCount(this.count, MAX_COUNT);
     const width = sanitizeLength(this.width);
     const height = sanitizeLength(this.height);
@@ -587,15 +628,21 @@ export class WarSkeleton extends WarElement {
         ></slot>
       </div>
       <div
-        class=${this.revealing ? 'content reveal' : 'content'}
+        class=${this.shown && this.keepMounted
+          ? 'content kept'
+          : this.revealing
+            ? 'content reveal'
+            : 'content'}
         part="content"
+        data-empty=${this.hasContent ? nothing : ''}
+        ?inert=${this.shown}
         style=${styleMap({
           '--_h': this.height ? height : undefined,
           '--_fade': `${this.effectiveFadeDuration}ms`,
         })}
-        ?hidden=${this.shown}
+        ?hidden=${this.shown && !this.keepMounted}
       >
-        <slot></slot>
+        <slot @slotchange=${() => this.requestUpdate()}></slot>
       </div>
     `;
   }
