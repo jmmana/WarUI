@@ -1,6 +1,20 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
+import { collapseGroupRequests } from './group-control.js';
 import { defineWarElement } from '../../base/registration.js';
-import { clamp, enumOr } from '../../base/variants.js';
+import {
+  clamp,
+  enumOr,
+  WAR_APPEARANCES,
+  WAR_SHAPES,
+  WAR_SIZES,
+  WAR_TONES,
+  type WarAppearance,
+  type WarShape,
+  type WarSize,
+  type WarTone,
+} from '../../base/variants.js';
+import { collapseStyles } from './collapse-styles.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { Messages } from '@warlockcode/warui-core';
@@ -23,6 +37,19 @@ const interactiveHeaderContent =
   'a[href], button, input, select, textarea, summary, label, [tabindex], [contenteditable], [role], [data-collapse-action]';
 const copy = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
+const collapseThemes = ['light', 'dark', 'auto', 'high-contrast'] as const;
+const collapseDensities = ['compact', 'comfortable', 'spacious'] as const;
+const collapsePalettes = [
+  'none',
+  'sequential',
+  'diverging',
+  'categorical',
+  'custom',
+] as const;
+
+export type WarCollapseTheme = (typeof collapseThemes)[number];
+export type WarCollapseDensity = (typeof collapseDensities)[number];
+export type WarCollapsePalette = (typeof collapsePalettes)[number];
 
 export type WarCollapseAnimation =
   'height' | 'fade' | 'slide' | 'scale' | 'none';
@@ -92,6 +119,10 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
  * @slot close-icon - Decorative icon when collapsed.
  * @slot loading-icon - Decorative icon while loading.
  * @slot loading - Placeholder while the panel content is loading.
+ * @slot label - Trigger label. Avoid interactive descendants.
+ * @slot empty - Empty panel message.
+ * @csspart header - Header surface.
+ * @csspart icon - Disclosure indicator.
  * @csspart trigger - Native disclosure button.
  * @csspart header - Header row.
  * @csspart title - Header title.
@@ -146,6 +177,30 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
  * @fires {CustomEvent<{ summary: string }>} war-change-summary - A change summary was produced.
  * @fires {CustomEvent<{ key: string, move: 'previous' | 'next' }>} war-navigate - An arrow key asked to move to the previous or next item; horizontal arrows mirror in right-to-left text.
  * @fires {CustomEvent<{ locale: string, previous: string, direction: 'ltr' | 'rtl' }>} war-locale-change - The language or writing direction changed.
+ * @cssproperty --war-collapse-fill - Trigger background.
+ * @cssproperty --war-collapse-text - Trigger foreground.
+ * @cssproperty --war-collapse-stroke - Trigger border color.
+ * @cssproperty --war-collapse-panel-fill - Panel background.
+ * @cssproperty --war-collapse-panel-text - Panel foreground.
+ * @cssproperty --war-collapse-radius - Trigger corner radius.
+ * @cssproperty --war-collapse-border-width - Trigger border width.
+ * @cssproperty --war-collapse-padding - Trigger padding.
+ * @cssproperty --war-collapse-content-padding - Panel padding.
+ * @cssproperty --war-collapse-gap - Gap in the trigger.
+ * @cssproperty --war-collapse-target-size - Minimum trigger height, bounded to at least 2.75rem.
+ * @cssproperty --war-collapse-elevation - Trigger shadow.
+ * @cssproperty --war-collapse-font-family - Text font family.
+ * @cssproperty --war-collapse-font-size - Text font size before fontScale.
+ * @cssproperty --war-collapse-font-numeric - Numeric figure style.
+ * @cssproperty --war-collapse-label-weight - Trigger label weight.
+ * @cssproperty --war-collapse-line-height - Text line height.
+ * @cssproperty --war-collapse-focus-width - Trigger focus outline width.
+ * @cssproperty --war-collapse-focus-color - Trigger focus outline color.
+ * @cssproperty --war-collapse-focus-offset - Trigger focus outline offset.
+ * @cssproperty --war-collapse-palette-accent - Leading edge color.
+ * @cssproperty --war-collapse-palette-width - Leading edge width.
+ * @fires war-collapse-change - Completed state with the panel ID.
+ * @fires war-collapse-interaction - Plain local interaction details.
  */
 export class WarCollapse extends WarElement {
   static override properties = {
@@ -161,7 +216,17 @@ export class WarCollapse extends WarElement {
       attribute: 'keep-mounted',
       converter: (value: string | null) => value !== 'false',
     },
-    loading: { type: Boolean },
+    loading: { type: Boolean, reflect: true },
+    theme: { type: String, reflect: true },
+    density: { type: String, reflect: true },
+    tone: { type: String, reflect: true },
+    appearance: { type: String, reflect: true },
+    size: { type: String, reflect: true },
+    shape: { type: String, reflect: true },
+    palette: { type: String, reflect: true },
+    colorScale: { type: Number, attribute: 'color-scale', reflect: true },
+    fontScale: { type: Number, attribute: 'font-scale' },
+    empty: { state: true },
     label: { type: String },
     header: { type: String },
     subtitle: { type: String },
@@ -191,7 +256,6 @@ export class WarCollapse extends WarElement {
     announceLevel: { type: String, attribute: 'announce-level' },
     textAlternative: { type: String, attribute: 'text-alternative' },
     motion: { type: String },
-    size: { type: String, reflect: true },
     touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
     keyHelp: { type: Boolean, attribute: 'key-help' },
     tooltip: { type: String },
@@ -229,6 +293,16 @@ export class WarCollapse extends WarElement {
     messages: { attribute: false },
     liveText: { state: true },
     tooltipVisible: { state: true },
+    maxHeight: { type: Number, attribute: 'max-height' },
+    persistKey: { type: String, attribute: 'persist-key' },
+    hashSync: { type: String, attribute: 'hash-sync' },
+    orientation: { type: String, reflect: true },
+    collapsedSize: { type: Number, attribute: 'collapsed-size' },
+    lines: { type: Number },
+    autoToggle: { type: Boolean, attribute: 'auto-toggle' },
+    printExpand: { type: Boolean, attribute: 'print-expand', reflect: true },
+    validation: { type: Number },
+    overflows: { state: true },
     revealed: { state: true },
     mounted: { state: true },
   };
@@ -238,9 +312,6 @@ export class WarCollapse extends WarElement {
     forcedColors,
     reducedMotion,
     css`
-      :host {
-        display: block;
-      }
       :host([data-dir='rtl']) {
         direction: rtl;
       }
@@ -325,9 +396,9 @@ export class WarCollapse extends WarElement {
       button {
         --war-collapse-min-size: 2.75rem;
         inline-size: 100%;
-        border: 0;
+        border: var(--war-collapse-trigger-border, 0);
         border-radius: var(--war-radius-md);
-        background: transparent;
+        background: var(--war-collapse-trigger-background, transparent);
         color: inherit;
         font: inherit;
         text-align: start;
@@ -457,6 +528,42 @@ export class WarCollapse extends WarElement {
         padding: var(--war-space-md, 0.75rem);
         overflow-wrap: anywhere;
       }
+      [part='panel'] {
+        max-block-size: var(--war-collapse-max-height, none);
+        overflow: auto;
+      }
+      [part='panel'][data-preview] [part='content'] {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--war-collapse-preview-lines);
+        overflow: clip;
+      }
+      :host([orientation='horizontal']) {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        align-items: start;
+      }
+      :host([orientation='horizontal']) [part='header'] {
+        min-inline-size: var(--war-collapse-collapsed-size, 2.75rem);
+      }
+      :host([orientation='horizontal']) [part='panel'] {
+        min-inline-size: 0;
+      }
+      @media print {
+        :host([print-expand]) [part='panel'][hidden] {
+          display: block;
+        }
+        :host([print-expand]) [part='panel'] {
+          max-block-size: none;
+          overflow: visible;
+        }
+        :host([print-expand]) [part='panel'][data-preview] [part='content'] {
+          display: block;
+        }
+        :host([print-expand]) [part='actions'] {
+          display: none;
+        }
+      }
       @media (forced-colors: active) {
         [part='header'] {
           border-color: ButtonText;
@@ -478,6 +585,7 @@ export class WarCollapse extends WarElement {
         }
       }
     `,
+    collapseStyles,
   ];
 
   /** Expanded state. Set it explicitly for host-owned state. */
@@ -500,6 +608,25 @@ export class WarCollapse extends WarElement {
   declare keepMounted: boolean;
   /** Present the loading placeholder while open. */
   declare loading: boolean;
+  /** Local theme. Omit to inherit the page palette. */
+  declare theme: WarCollapseTheme | undefined;
+  /** Local spacing density. Omit to inherit page density tokens. */
+  declare density: WarCollapseDensity | undefined;
+  /** Semantic color role. Omit both tone and appearance for the neutral surface. */
+  declare tone: WarTone | undefined;
+  /** Fill treatment. Defaults to filled when a tone is set. */
+  declare appearance: WarAppearance | undefined;
+  /** Text size in the shared t-shirt scale. */
+  declare size: WarSize;
+  /** Trigger corner treatment. Circle uses a full radius while retaining the full-width trigger. */
+  declare shape: WarShape;
+  /** Accent palette for the trigger and content edge. */
+  declare palette: WarCollapsePalette;
+  /** Accent index in the range 1–3. */
+  declare colorScale: number;
+  /** Text size multiplier in the range 0.75–2. */
+  declare fontScale: number;
+  declare private empty: boolean;
   /** Accessible trigger label. */
   declare label: string;
   /** Visible title. Falls back to label and then Details. */
@@ -553,7 +680,6 @@ export class WarCollapse extends WarElement {
   declare textAlternative: 'none' | 'visible' | 'assistive';
   /** `auto` follows the system preference; `reduce` and `full` override it. */
   declare motion: 'auto' | 'reduce' | 'full';
-  declare size: 'sm' | 'md' | 'lg';
   /** Guarantee a 44px minimum trigger size. */
   declare touchTargets: boolean;
   /** Add the key map to the trigger description. */
@@ -638,6 +764,27 @@ export class WarCollapse extends WarElement {
   private textObserver?: MutationObserver;
   private tipState = { hover: false, tooltip: false, focus: false };
 
+  /** Maximum content-region height in pixels. */
+  declare maxHeight: number | undefined;
+  /** Optional local-storage key for open state. */
+  declare persistKey: string | undefined;
+  /** History strategy for deep links opened by the user or an application. */
+  declare hashSync: 'push' | 'replace' | undefined;
+  /** Animate a horizontal sidebar or a vertical disclosure. */
+  declare orientation: 'vertical' | 'horizontal';
+  /** Minimum width of the collapsed handle in horizontal mode. */
+  declare collapsedSize: number | undefined;
+  /** Number of lines visible in the collapsed preview. */
+  declare lines: number | undefined;
+  /** Hide the trigger when a preview has no clipped content. */
+  declare autoToggle: boolean;
+  /** Include content from closed panels in browser printing. */
+  declare printExpand: boolean;
+  /** Host-reported count of invalid form fields in this panel. */
+  declare validation: number | undefined;
+  declare private overflows: boolean;
+  private contentObserver?: ResizeObserver;
+
   constructor() {
     super();
     this.defaultOpen = false;
@@ -649,6 +796,12 @@ export class WarCollapse extends WarElement {
     this.lazy = false;
     this.keepMounted = true;
     this.loading = false;
+    this.size = 'md';
+    this.shape = 'rounded';
+    this.palette = 'none';
+    this.colorScale = 1;
+    this.fontScale = 1;
+    this.empty = true;
     this.label = '';
     this.header = '';
     this.subtitle = '';
@@ -677,7 +830,6 @@ export class WarCollapse extends WarElement {
     this.announceLevel = 'brief';
     this.textAlternative = 'none';
     this.motion = 'auto';
-    this.size = 'md';
     this.touchTargets = false;
     this.keyHelp = false;
     this.tooltip = '';
@@ -711,6 +863,10 @@ export class WarCollapse extends WarElement {
     this.tooltipVisible = false;
     this.revealed = false;
     this.mounted = false;
+    this.orientation = 'vertical';
+    this.autoToggle = false;
+    this.printExpand = false;
+    this.overflows = true;
   }
 
   /** Every key the component handles, for help screens. */
@@ -740,6 +896,7 @@ export class WarCollapse extends WarElement {
       });
     }
     view?.addEventListener('hashchange', this.onHash);
+    this.ownerDocument.addEventListener('invalid', this.onInvalid, true);
     this.ownerDocument.addEventListener('pointerdown', this.onPointerDown);
     this.ownerDocument.addEventListener('pointerup', this.onPointerUp);
     this.disposables.add(() => {
@@ -753,6 +910,8 @@ export class WarCollapse extends WarElement {
       clearTimeout(this.tooltipTimers.tooltip);
       this.pending.clear();
       view?.removeEventListener('hashchange', this.onHash);
+      this.contentObserver?.disconnect();
+      this.ownerDocument.removeEventListener('invalid', this.onInvalid, true);
       this.ownerDocument.removeEventListener('pointerdown', this.onPointerDown);
       this.ownerDocument.removeEventListener('pointerup', this.onPointerUp);
       clearTimeout(this.hoverTimer);
@@ -767,6 +926,19 @@ export class WarCollapse extends WarElement {
       this.running = undefined;
       this.revealed = this.open === true;
     });
+    this.updateEmptyState();
+    const EmptyObserver = view?.MutationObserver;
+    if (EmptyObserver) {
+      const observer = new EmptyObserver(this.updateEmptyState);
+      observer.observe(this, {
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['slot'],
+        subtree: true,
+      });
+      this.disposables.add(() => observer.disconnect());
+    }
     queueMicrotask(this.onHash);
   }
 
@@ -1060,6 +1232,7 @@ export class WarCollapse extends WarElement {
       return false;
     const detail: WarCollapseToggleDetail = { open, previous, source };
     if (!this.emit('before-toggle', detail, { cancelable: true })) return false;
+    if (collapseGroupRequests.get(this)?.(detail) === false) return false;
     this.source = source;
     if (this.controlled === true) {
       this.emit('toggle-request', detail);
@@ -1256,7 +1429,8 @@ export class WarCollapse extends WarElement {
   };
 
   private readonly onHash = (): void => {
-    if (!this.isConnected || this.openOnHash !== true) return;
+    if (!this.isConnected || (this.openOnHash !== true && !this.hashSync))
+      return;
     const hash = this.ownerDocument.defaultView?.location.hash.slice(1);
     if (!hash) return;
     let id: string;
@@ -1288,6 +1462,123 @@ export class WarCollapse extends WarElement {
     this.outsidePointer = undefined;
   };
 
+  private get storageKey(): string {
+    const key = copy(this.persistKey);
+    return key ? `war-collapse:${key}` : '';
+  }
+
+  private loadOpen(): boolean | undefined {
+    if (!this.storageKey || this.controlled) return undefined;
+    try {
+      const stored = this.ownerDocument.defaultView?.localStorage.getItem(
+        this.storageKey,
+      );
+      return stored === 'true' ? true : stored === 'false' ? false : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private saveOpen(): void {
+    if (!this.storageKey || this.controlled) return;
+    try {
+      this.ownerDocument.defaultView?.localStorage.setItem(
+        this.storageKey,
+        String(this.open === true),
+      );
+    } catch {
+      /* A blocked store leaves disclosure behaviour available. */
+    }
+  }
+
+  private syncHash(detail: WarCollapseToggleDetail): void {
+    const view = this.ownerDocument.defaultView;
+    if (
+      !view ||
+      !this.hashSync ||
+      !this.id ||
+      !detail.open ||
+      detail.source === 'hash'
+    )
+      return;
+    const url = new URL(view.location.href);
+    url.hash = encodeURIComponent(this.id);
+    if (url.href !== view.location.href) {
+      if (this.hashSync === 'replace')
+        view.history.replaceState(view.history.state, '', url);
+      else view.history.pushState(view.history.state, '', url);
+    }
+  }
+
+  private readonly onInvalid = (event: Event): void => {
+    if (
+      !(event.target instanceof HTMLElement) ||
+      event.target.closest('war-collapse') !== this
+    )
+      return;
+    const field = event.target;
+    if (!(
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLSelectElement ||
+      field instanceof HTMLTextAreaElement
+    ))
+      return;
+    const first = Array.from(field.form?.elements ?? []).find(
+      (control) =>
+        (control instanceof HTMLInputElement ||
+          control instanceof HTMLSelectElement ||
+          control instanceof HTMLTextAreaElement) &&
+        control.willValidate &&
+        !control.validity.valid,
+    );
+    if (first !== field) return;
+    void this.request(true, 'property').then((opened) => {
+      if (opened && field.isConnected) field.focus();
+    });
+  };
+
+  private get previewLines(): number {
+    return typeof this.lines === 'number' && this.lines > 0
+      ? Math.floor(clamp(this.lines, 1, 100))
+      : 0;
+  }
+
+  private get preview(): boolean {
+    return this.previewLines > 0 && this.orientation === 'vertical';
+  }
+
+  private updatePreview(): void {
+    if (!this.autoToggle || !this.preview) return;
+    const content =
+      this.renderRoot.querySelector<HTMLElement>('[part=content]');
+    if (!content) return;
+    const height = parseFloat(
+      this.ownerDocument.defaultView?.getComputedStyle(content).lineHeight ??
+        '',
+    );
+    if (Number.isFinite(height) && height > 0) {
+      this.overflows = content.scrollHeight > this.previewLines * height + 1;
+    }
+  }
+
+  private observePreview(): void {
+    this.contentObserver?.disconnect();
+    if (!this.isConnected || !this.preview || !this.autoToggle) return;
+    const content = this.renderRoot.querySelector('[part=content]');
+    const Observer = this.ownerDocument.defaultView?.ResizeObserver;
+    if (content && Observer) {
+      this.contentObserver = new Observer(() => this.updatePreview());
+      this.contentObserver.observe(content);
+    }
+    this.updatePreview();
+  }
+
+  private measure(element: HTMLElement | null): number {
+    if (!element) return 0;
+    const rect = element.getBoundingClientRect();
+    return this.orientation === 'horizontal' ? rect.width : rect.height;
+  }
+
   private get animationDuration(): number {
     const reduce =
       this.motion === 'reduce' ||
@@ -1301,10 +1592,29 @@ export class WarCollapse extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.theme = enumOr(this.theme, collapseThemes, undefined);
+    this.density = enumOr(this.density, collapseDensities, undefined);
+    this.tone = enumOr(this.tone, WAR_TONES, undefined);
+    this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    this.size = enumOr(this.size, WAR_SIZES, 'md');
+    this.shape = enumOr(this.shape, WAR_SHAPES, 'rounded');
+    this.palette = enumOr(this.palette, collapsePalettes, 'none');
+    this.colorScale = Math.round(clamp(this.colorScale, 1, 3, 1));
+    this.fontScale = clamp(this.fontScale, 0.75, 2, 1);
     if (!this.hasUpdated && this.open === undefined)
-      this.open = this.defaultOpen === true;
+      this.open = this.loadOpen() ?? this.defaultOpen === true;
     else if (typeof this.open !== 'boolean')
       this.open = changed.get('open') === true;
+    this.orientation = enumOr(
+      this.orientation,
+      ['vertical', 'horizontal'] as const,
+      'vertical',
+    );
+    this.hashSync = enumOr(
+      this.hashSync,
+      ['push', 'replace'] as const,
+      undefined,
+    );
     this.animation = enumOr(
       this.animation,
       ['height', 'fade', 'slide', 'scale', 'none'] as const,
@@ -1337,7 +1647,6 @@ export class WarCollapse extends WarElement {
       ['auto', 'reduce', 'full'] as const,
       'auto',
     );
-    this.size = enumOr(this.size, ['sm', 'md', 'lg'] as const, 'md');
     if (typeof this.tooltip !== 'string') this.tooltip = '';
     this.pseudoLocale = enumOr(
       this.pseudoLocale,
@@ -1378,7 +1687,7 @@ export class WarCollapse extends WarElement {
     }
     if (!this.hasUpdated || changed.has('open')) {
       const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
-      this.beforeHeight = panel?.getBoundingClientRect().height ?? 0;
+      this.beforeHeight = this.measure(panel);
       this.revealed =
         this.open ||
         !!(this.hasUpdated && this.animationDuration && panel?.animate);
@@ -1465,6 +1774,21 @@ export class WarCollapse extends WarElement {
           'loading',
         );
     }
+    if (
+      changed.has('lines') ||
+      changed.has('open') ||
+      changed.has('autoToggle')
+    )
+      this.observePreview();
+    const states = [this.open ? 'open' : 'closed'];
+    if (this.disabled) states.push('disabled');
+    if (this.loading) states.push('loading');
+    if (this.empty) states.push('empty');
+    this.setAttribute('data-state', states.join(' '));
+    if (this.fontScale === 1)
+      this.style.removeProperty('--collapse-font-scale');
+    else
+      this.style.setProperty('--collapse-font-scale', String(this.fontScale));
     const previous = changed.get('open');
     if (typeof previous !== 'boolean' || previous === this.open) return;
     const detail: WarCollapseToggleDetail = {
@@ -1503,7 +1827,7 @@ export class WarCollapse extends WarElement {
       this.renderRoot.querySelector<HTMLElement>('[part=content]');
     if (panel && content && panel.animate && duration) {
       const from = this.beforeHeight;
-      const to = detail.open ? content.getBoundingClientRect().height : 0;
+      const to = detail.open ? this.measure(content) : 0;
       const keyframes = this.keyframes(from, to, detail.open);
       let effect: Animation;
       try {
@@ -1521,11 +1845,7 @@ export class WarCollapse extends WarElement {
               effect.effect instanceof KeyframeEffect
             ) {
               effect.effect.setKeyframes(
-                this.keyframes(
-                  from,
-                  content.getBoundingClientRect().height,
-                  true,
-                ),
+                this.keyframes(from, this.measure(content), true),
               );
             }
           });
@@ -1546,16 +1866,25 @@ export class WarCollapse extends WarElement {
     if (!detail.open && !this.keepMounted) this.mounted = false;
     await this.updateComplete;
     if (!this.isConnected || this.open !== detail.open) return false;
+    this.saveOpen();
+    this.syncHash(detail);
     this.emit('toggle', detail);
+    this.emit('collapse-change', { ...detail, id: this.id });
+    if (detail.source !== 'property')
+      this.emit('collapse-interaction', {
+        open: detail.open,
+        source: detail.source,
+      });
     return true;
   }
 
   private keyframes(from: number, to: number, open: boolean): Keyframe[] {
     const enter = open ? 0 : 1;
     const exit = open ? 1 : 0;
+    const dimension = this.orientation === 'horizontal' ? 'width' : 'height';
     const geometry = [
-      { height: `${from}px`, overflow: 'clip' },
-      { height: `${to}px`, overflow: 'clip' },
+      { [dimension]: `${from}px`, overflow: 'clip' },
+      { [dimension]: `${to}px`, overflow: 'clip' },
     ];
     if (this.animation === 'height') return geometry;
     const transform =
@@ -1601,6 +1930,13 @@ export class WarCollapse extends WarElement {
       </span>
     </span>`;
   }
+  private readonly updateEmptyState = (): void => {
+    this.empty = !Array.from(this.childNodes).some((node) =>
+      node.nodeType === 1
+        ? !(node as Element).getAttribute('slot')
+        : node.nodeType === 3 && !!node.textContent?.trim(),
+    );
+  };
 
   protected override render() {
     const title = this.headerTitle;
@@ -1617,6 +1953,9 @@ export class WarCollapse extends WarElement {
           : nothing
       }
     `;
+    const slottedLabel = Array.from(this.children).find(
+      (node) => node.getAttribute('slot') === 'label',
+    );
     const subtitle = copy(this.subtitle);
     const status = copy(this.status);
     const reason = this.disabled === true ? copy(this.disabledReason) : '';
@@ -1634,7 +1973,7 @@ export class WarCollapse extends WarElement {
       : undefined;
     const labelCopy = html`<span class=${iconOnly ? 'copy icon-only' : 'copy'}>
       <span class="title" part="title"
-        >${this.renderName(shownTitle, title)}</span
+        ><slot name="label">${this.renderName(shownTitle, title)}</slot></span
       >
       ${subtitle ? html`<span class="subtitle" id="subtitle" part="subtitle">${subtitle}</span>` : nothing}
     </span>`;
@@ -1650,12 +1989,32 @@ export class WarCollapse extends WarElement {
     ]
       .filter(Boolean)
       .join(' ');
+    const showPreview = this.preview && !this.open;
+    const staticPreview = showPreview && this.autoToggle && !this.overflows;
+    const validation = Math.floor(clamp(this.validation, 0, 10000));
+    const layoutStyles = styleMap({
+      '--war-collapse-sticky-offset': this.stickyHeader
+        ? `${clamp(this.stickyOffset, 0, 1000)}px`
+        : undefined,
+      '--war-collapse-collapsed-size':
+        this.collapsedSize === undefined
+          ? undefined
+          : `${clamp(this.collapsedSize, 44, 600, 44)}px`,
+    });
+    const panelStyles = styleMap({
+      '--war-collapse-max-height':
+        this.maxHeight === undefined
+          ? undefined
+          : `${clamp(this.maxHeight, 0, 2000)}px`,
+      '--war-collapse-preview-lines': String(this.previewLines),
+    });
     return html`
       <div
         part="header"
         data-trigger-area=${iconOnly ? 'icon' : 'header'}
         ?data-disabled=${this.disabled === true}
-        style=${this.stickyHeader ? `--war-collapse-sticky-offset:${clamp(this.stickyOffset, 0, 1000)}px` : nothing}
+        style=${layoutStyles}
+        ?hidden=${staticPreview}
         @click=${this.onHeaderClick}
         @pointerenter=${(event: PointerEvent) => {
           if (this.usesHeaderTooltip) this.tipEnter('hover', event);
@@ -1676,9 +2035,10 @@ export class WarCollapse extends WarElement {
             part="trigger base"
             data-state=${this.open === true ? 'open' : 'closed'}
             aria-label=${
-              iconOnly || shownTitle !== this.displayName || !this.triggerName
+              copy(slottedLabel?.textContent) ||
+              (iconOnly || shownTitle !== this.displayName || !this.triggerName
                 ? this.displayName
-                : nothing
+                : nothing)
             }
             aria-describedby=${describedBy || nothing}
             aria-expanded=${String(this.open === true)}
@@ -1716,6 +2076,7 @@ export class WarCollapse extends WarElement {
               </span>`
         }
         <span part="actions"><slot name="actions"></slot></span>
+        ${validation ? html`<span part="validation">${validation} ${validation === 1 ? 'error' : 'errors'}</span>` : nothing}
         ${reason ? html`<p id="disabled-reason" class="reason">${reason}</p>` : nothing}
         ${hint ? html`<span id="hint" hidden>${hint}</span>` : nothing}
         ${
@@ -1760,14 +2121,16 @@ export class WarCollapse extends WarElement {
         part="panel"
         role="region"
         aria-labelledby="trigger"
-        ?hidden=${!this.revealed}
-        ?inert=${this.open !== true}
+        ?hidden=${!this.revealed && !showPreview}
+        ?data-preview=${showPreview}
+        style=${panelStyles}
+        ?inert=${this.open !== true && !staticPreview}
         aria-busy=${String(this.loading === true)}
       >
         ${
-          this.mounted || this.revealed
+          this.mounted || this.revealed || this.preview || this.printExpand
             ? html`<div part="content">
-                ${this.loading ? html`<div role="status"><slot name="loading">${this.i18n.visible('loading')}…</slot></div>` : html`<slot></slot>`}
+                ${this.loading ? html`<div role="status"><slot name="loading">${this.i18n.visible('loading')}…</slot></div>` : html`<slot @slotchange=${() => this.updatePreview()}></slot>${this.empty ? html`<slot name="empty">No content.</slot>` : nothing}`}
               </div>`
             : nothing
         }
@@ -1802,5 +2165,11 @@ declare global {
       previous: string;
       direction: 'ltr' | 'rtl';
     }>;
+    'war-collapse-change': CustomEvent<
+      WarCollapseToggleDetail & { id: string }
+    >;
+    'war-collapse-interaction': CustomEvent<
+      Pick<WarCollapseToggleDetail, 'open' | 'source'>
+    >;
   }
 }

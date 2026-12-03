@@ -19,6 +19,22 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   keepMounted?: boolean;
   loading?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  palette?: 'none' | 'sequential' | 'diverging' | 'categorical' | 'custom';
+  colorScale?: number;
+  fontScale?: number;
   label?: string;
   header?: string;
   subtitle?: string;
@@ -48,7 +64,6 @@ type NativeElement = HTMLElement & {
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'none' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
-  size?: 'sm' | 'md' | 'lg';
   touchTargets?: boolean;
   keyHelp?: boolean;
   tooltip?: string;
@@ -84,6 +99,15 @@ type NativeElement = HTMLElement & {
   dateFormat?: Record<string, string | number | boolean>;
   collator?: Record<string, string | number | boolean>;
   messages?: Record<string, Record<string, unknown>>;
+  maxHeight?: number | undefined;
+  persistKey?: string | undefined;
+  hashSync?: 'push' | 'replace' | undefined;
+  orientation?: 'vertical' | 'horizontal';
+  collapsedSize?: number | undefined;
+  lines?: number | undefined;
+  autoToggle?: boolean;
+  printExpand?: boolean;
+  validation?: number | undefined;
 };
 
 export interface WarCollapseProps extends Omit<
@@ -98,6 +122,15 @@ export interface WarCollapseProps extends Omit<
   | 'lazy'
   | 'keepMounted'
   | 'loading'
+  | 'theme'
+  | 'density'
+  | 'tone'
+  | 'appearance'
+  | 'size'
+  | 'shape'
+  | 'palette'
+  | 'colorScale'
+  | 'fontScale'
   | 'label'
   | 'header'
   | 'subtitle'
@@ -127,7 +160,6 @@ export interface WarCollapseProps extends Omit<
   | 'announceLevel'
   | 'textAlternative'
   | 'motion'
-  | 'size'
   | 'touchTargets'
   | 'keyHelp'
   | 'tooltip'
@@ -158,6 +190,15 @@ export interface WarCollapseProps extends Omit<
   | 'dateFormat'
   | 'collator'
   | 'messages'
+  | 'maxHeight'
+  | 'persistKey'
+  | 'hashSync'
+  | 'orientation'
+  | 'collapsedSize'
+  | 'lines'
+  | 'autoToggle'
+  | 'printExpand'
+  | 'validation'
   | 'onBeforeToggle'
   | 'onToggleRequest'
   | 'onToggle'
@@ -165,6 +206,8 @@ export interface WarCollapseProps extends Omit<
   | 'onChangeSummary'
   | 'onNavigate'
   | 'onLocaleChange'
+  | 'onCollapseChange'
+  | 'onCollapseInteraction'
 > {
   open?: boolean | undefined;
   defaultOpen?: boolean;
@@ -176,6 +219,22 @@ export interface WarCollapseProps extends Omit<
   lazy?: boolean;
   keepMounted?: boolean;
   loading?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  palette?: 'none' | 'sequential' | 'diverging' | 'categorical' | 'custom';
+  colorScale?: number;
+  fontScale?: number;
   label?: string;
   header?: string;
   subtitle?: string;
@@ -205,7 +264,6 @@ export interface WarCollapseProps extends Omit<
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'none' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
-  size?: 'sm' | 'md' | 'lg';
   touchTargets?: boolean;
   keyHelp?: boolean;
   tooltip?: string;
@@ -241,6 +299,15 @@ export interface WarCollapseProps extends Omit<
   dateFormat?: Record<string, string | number | boolean>;
   collator?: Record<string, string | number | boolean>;
   messages?: Record<string, Record<string, unknown>>;
+  maxHeight?: number | undefined;
+  persistKey?: string | undefined;
+  hashSync?: 'push' | 'replace' | undefined;
+  orientation?: 'vertical' | 'horizontal';
+  collapsedSize?: number | undefined;
+  lines?: number | undefined;
+  autoToggle?: boolean;
+  printExpand?: boolean;
+  validation?: number | undefined;
   onBeforeToggle?: (
     event: CustomEvent<{
       open: boolean;
@@ -301,6 +368,8 @@ export interface WarCollapseProps extends Omit<
       direction: 'ltr' | 'rtl';
     }>,
   ) => void;
+  onCollapseChange?: (event: CustomEvent<unknown>) => void;
+  onCollapseInteraction?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
@@ -316,6 +385,15 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       lazy,
       keepMounted,
       loading,
+      theme,
+      density,
+      tone,
+      appearance,
+      size,
+      shape,
+      palette,
+      colorScale,
+      fontScale,
       label,
       header,
       subtitle,
@@ -345,7 +423,6 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       announceLevel,
       textAlternative,
       motion,
-      size,
       touchTargets,
       keyHelp,
       tooltip,
@@ -376,6 +453,15 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       dateFormat,
       collator,
       messages,
+      maxHeight,
+      persistKey,
+      hashSync,
+      orientation,
+      collapsedSize,
+      lines,
+      autoToggle,
+      printExpand,
+      validation,
       onBeforeToggle,
       onToggleRequest,
       onToggle,
@@ -383,6 +469,8 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       onChangeSummary,
       onNavigate,
       onLocaleChange,
+      onCollapseChange,
+      onCollapseInteraction,
       ...attributes
     },
     ref,
@@ -403,6 +491,15 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (lazy !== undefined) node.lazy = lazy;
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (loading !== undefined) node.loading = loading;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (tone !== undefined) node.tone = tone;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (palette !== undefined) node.palette = palette;
+      if (colorScale !== undefined) node.colorScale = colorScale;
+      if (fontScale !== undefined) node.fontScale = fontScale;
       if (label !== undefined) node.label = label;
       if (header !== undefined) node.header = header;
       if (subtitle !== undefined) node.subtitle = subtitle;
@@ -432,7 +529,6 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (announceLevel !== undefined) node.announceLevel = announceLevel;
       if (textAlternative !== undefined) node.textAlternative = textAlternative;
       if (motion !== undefined) node.motion = motion;
-      if (size !== undefined) node.size = size;
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (keyHelp !== undefined) node.keyHelp = keyHelp;
       if (tooltip !== undefined) node.tooltip = tooltip;
@@ -463,6 +559,15 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (dateFormat !== undefined) node.dateFormat = dateFormat;
       if (collator !== undefined) node.collator = collator;
       if (messages !== undefined) node.messages = messages;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (hashSync !== undefined) node.hashSync = hashSync;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (collapsedSize !== undefined) node.collapsedSize = collapsedSize;
+      if (lines !== undefined) node.lines = lines;
+      if (autoToggle !== undefined) node.autoToggle = autoToggle;
+      if (printExpand !== undefined) node.printExpand = printExpand;
+      if (validation !== undefined) node.validation = validation;
       const handleonBeforeToggle = (event: Event) => {
         onBeforeToggle?.(
           event as CustomEvent<{
@@ -544,6 +649,17 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
         );
       };
       node.addEventListener('war-locale-change', handleonLocaleChange);
+      const handleonCollapseChange = (event: Event) => {
+        onCollapseChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-collapse-change', handleonCollapseChange);
+      const handleonCollapseInteraction = (event: Event) => {
+        onCollapseInteraction?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-collapse-interaction',
+        handleonCollapseInteraction,
+      );
       return () => {
         node.removeEventListener('war-before-toggle', handleonBeforeToggle);
         node.removeEventListener('war-toggle-request', handleonToggleRequest);
@@ -552,6 +668,11 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
         node.removeEventListener('war-change-summary', handleonChangeSummary);
         node.removeEventListener('war-navigate', handleonNavigate);
         node.removeEventListener('war-locale-change', handleonLocaleChange);
+        node.removeEventListener('war-collapse-change', handleonCollapseChange);
+        node.removeEventListener(
+          'war-collapse-interaction',
+          handleonCollapseInteraction,
+        );
       };
     });
 

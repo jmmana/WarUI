@@ -28,4 +28,12 @@
     {
         <span slot="loading">@LoadingContent</span>
     }
+    @if (LabelContent is not null)
+    {
+        <span slot="label">@LabelContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
 </war-collapse>
