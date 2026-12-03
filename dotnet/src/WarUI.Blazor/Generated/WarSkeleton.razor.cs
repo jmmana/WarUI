@@ -28,10 +28,17 @@ public partial class WarSkeleton : IAsyncDisposable
     [Parameter] public string? Width { get; set; }
     [Parameter] public string? Height { get; set; }
     [Parameter] public double? Count { get; set; }
+    [Parameter] public string? LastLineWidth { get; set; }
+    [Parameter] public string? LineHeight { get; set; }
+    [Parameter] public string? LineGap { get; set; }
+    [Parameter] public JsonElement? LineWidths { get; set; }
+    [Parameter] public bool? Inline { get; set; }
+    [Parameter] public string? AspectRatio { get; set; }
     [Parameter] public string? Animation { get; set; }
     [Parameter] public string? Group { get; set; }
     [Parameter] public EventCallback<WarSkeletonLoadingChangeDetail> OnLoadingChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? PlaceholderContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -45,6 +52,11 @@ public partial class WarSkeleton : IAsyncDisposable
         ["width"] = Width,
         ["height"] = Height,
         ["count"] = Count,
+        ["last-line-width"] = LastLineWidth,
+        ["line-height"] = LineHeight,
+        ["line-gap"] = LineGap,
+        ["inline"] = Inline,
+        ["aspect-ratio"] = AspectRatio,
         ["animation"] = Animation,
         ["group"] = Group,
     };
@@ -74,6 +86,12 @@ public partial class WarSkeleton : IAsyncDisposable
             ["width"] = Width,
             ["height"] = Height,
             ["count"] = Count,
+            ["lastLineWidth"] = LastLineWidth,
+            ["lineHeight"] = LineHeight,
+            ["lineGap"] = LineGap,
+            ["lineWidths"] = LineWidths,
+            ["inline"] = Inline,
+            ["aspectRatio"] = AspectRatio,
             ["animation"] = Animation,
             ["group"] = Group,
         });
