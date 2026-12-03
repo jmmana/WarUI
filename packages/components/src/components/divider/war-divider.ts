@@ -3,6 +3,7 @@ import { nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { syncDecorative } from '../../base/decorative.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { clamp, enumOr } from '../../base/variants.js';
 import {
@@ -18,6 +19,80 @@ import {
   type WarDividerBreakpoint,
   type WarDividerContext,
 } from './divider-contexts.js';
+import { devWarn } from '../../base/dev-warn.js';
+
+const ANNOUNCE_LEVELS = ['off', 'minimal', 'verbose'] as const;
+const TEXT_ALTERNATIVES = ['none', 'visible', 'sr-only'] as const;
+const MOTIONS = ['auto', 'reduce', 'full'] as const;
+const ANNOUNCE_DELAY = 150;
+const MAX_CHANGES = 3;
+
+export type WarDividerAnnounceLevel = (typeof ANNOUNCE_LEVELS)[number];
+export type WarDividerTextAlternative = (typeof TEXT_ALTERNATIVES)[number];
+export type WarDividerMotion = (typeof MOTIONS)[number];
+
+/** One documented key of the divider; published for help screens. */
+export interface WarDividerKeyBinding {
+  /** Key name as in `KeyboardEvent.key`, with Space written as `Space`. */
+  key: string;
+  /** Stable action id reported in `war-divider-key`. */
+  action: 'toggle' | 'action' | 'dismiss-tooltip' | 'move-focus';
+  /** Control that owns the key. */
+  control: 'toggle' | 'action' | 'tooltip' | 'any';
+  /** Help text for the key. */
+  description: string;
+}
+
+/** Pointer-only behaviour and the keyboard or button path that replaces it. */
+export interface WarDividerKeyboardAlternative {
+  pointer: string;
+  alternative: string;
+  control: 'toggle' | 'action' | 'tooltip';
+}
+
+/**
+ * Every key the divider responds to. Only Enter, Space, Escape and Tab are
+ * used, all named keys, so international layouts and IME input are unaffected,
+ * and no browser or assistive-technology shortcut is taken over.
+ */
+export const WAR_DIVIDER_KEYMAP: readonly WarDividerKeyBinding[] = [
+  {
+    key: 'Enter',
+    action: 'toggle',
+    control: 'toggle',
+    description: 'Expand or collapse the section.',
+  },
+  {
+    key: 'Space',
+    action: 'toggle',
+    control: 'toggle',
+    description: 'Expand or collapse the section.',
+  },
+  {
+    key: 'Enter',
+    action: 'action',
+    control: 'action',
+    description: 'Activate the divider action.',
+  },
+  {
+    key: 'Space',
+    action: 'action',
+    control: 'action',
+    description: 'Activate the divider action.',
+  },
+  {
+    key: 'Escape',
+    action: 'dismiss-tooltip',
+    control: 'tooltip',
+    description: 'Dismiss the details without moving focus.',
+  },
+  {
+    key: 'Tab',
+    action: 'move-focus',
+    control: 'any',
+    description: 'Move focus to the next control; focus is never trapped.',
+  },
+];
 
 const THEMES = ['light', 'dark', 'high-contrast'] as const;
 const DENSITIES = ['compact', 'normal', 'comfortable'] as const;
@@ -28,6 +103,20 @@ const SPACINGS = ['none', 'xs', 'sm', 'md', 'lg', 'xl'] as const;
 const THICKNESS_TOKENS = { thin: 1, medium: 2, thick: 4 } as const;
 const MAX_THICKNESS = 64;
 
+export interface WarDividerItem {
+  label?: string;
+  tone?: string;
+  /** Hidden items are not rendered and not counted in `aria-setsize`. */
+  hidden?: boolean;
+}
+
+/** Item as exposed to assistive technology. */
+export interface WarDividerItemState {
+  name: string;
+  position: number;
+  size: number;
+  tone: string | undefined;
+}
 export type WarDividerLabelPosition = 'start' | 'center' | 'end';
 export type WarDividerLabelOrientation = 'upright' | 'rotated';
 export type WarDividerOffset = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -37,7 +126,7 @@ export type WarDividerGradient = 'none' | 'fade' | 'fade-start' | 'fade-end';
 export type WarDividerInset = (typeof INSETS)[number];
 export type WarDividerSpacing = (typeof SPACINGS)[number];
 export type WarDividerCap = 'butt' | 'round';
-export type WarDividerPattern = 'none' | 'wavy' | 'zigzag';
+export type WarDividerPattern = 'none' | 'wavy' | 'zigzag' | 'unread';
 export type WarDividerAlign = 'start' | 'center' | 'end';
 export type WarDividerSelfAlign = 'start' | 'center' | 'end' | 'stretch';
 export type WarDividerVariant = 'line' | 'text';
@@ -81,7 +170,7 @@ export function parseLength(value: unknown): string | undefined {
  * @attr {WarDividerInset} inset - `none | start | both`; indents the line from the inline start or both sides.
  * @attr {WarDividerSpacing} spacing - Space around the line: `none | xs | sm | md | lg | xl`.
  * @attr {WarDividerCap} cap - `butt | round`.
- * @attr {WarDividerPattern} pattern - `none | wavy | zigzag`.
+ * @attr {WarDividerPattern} pattern - `none | wavy | zigzag | unread`; `unread` styles a new-messages marker with the danger tone.
  * @attr {boolean} hairline - One device pixel, crisp at any density.
  * @attr {boolean} draw-in - Draws the line in when it enters the viewport; instant under reduced motion.
  * @attr {string} label - Text label shown on the line; truncates with an ellipsis.
@@ -115,6 +204,18 @@ export function parseLength(value: unknown): string | undefined {
  * @fires {CustomEvent<{value:number}>} war-resize-end - A resizable drag ended.
  * @cssprop --war-divider-text - Content of the `text` variant, for example `'* * *'`.
  * @cssprop --war-divider-text-spacing - Letter spacing of the `text` variant.
+ * @attr {boolean} decorative - Hides the line from assistive tools (`role=none`, `aria-hidden`). Default false: a labelled or plain divider is exposed as a separator.
+ * @attr {string} print-mode - `auto | hide | black`; `hide` omits the line in print, `black` prints it in black.
+ * @attr {string} surface - `auto | strong`; `strong` uses the stronger border token for busy surfaces.
+ * @attr {boolean} hide-when-empty - Hides the divider when the previous or next sibling is missing or empty.
+ * @attr {boolean} loading - Shows a skeleton line and sets `aria-busy`.
+ * @attr {string} announce-level - `off | minimal | verbose`; how much is announced through the single polite live region. Defaults to `minimal`.
+ * @attr {string} text-alternative - `none | visible | sr-only`; renders the description as text, visible or only for assistive technology. Defaults to `none`.
+ * @attr {string} motion - `auto | reduce | full`; `auto` follows the system preference. Defaults to `auto`.
+ * @attr {boolean} show-on-focus - Shows the tooltip when the label control gains focus. Defaults to true.
+ * @attr {boolean} touch-targets - Enlarges the toggle and action to at least 44 CSS pixels and lets the label wrap.
+ * @fires {CustomEvent<{type:string}>} war-divider-interaction - Plain, telemetry-free report of each toggle or action, after the specific event.
+ * @fires {CustomEvent<{key:string,action:string}>} war-divider-key - A documented key was pressed on a control.
  * @slot tooltip - Text used as the label tooltip.
  * @slot - Rich label content.
  * @slot icon - Icon beside the label.
@@ -127,6 +228,8 @@ export function parseLength(value: unknown): string | undefined {
  * @csspart action - Action button.
  * @csspart toggle - Collapsible toggle button.
  * @csspart line - The drawn line.
+ * @csspart tooltip - Details shown on hover or focus.
+ * @csspart description - Text alternative of the divider.
  * @cssprop --war-divider-color - Custom line colour.
  * @cssprop --war-divider-duration - Draw-in duration.
  * @cssprop --war-divider-gap - Space around the divider.
@@ -151,12 +254,22 @@ export class WarDivider extends WarElement {
     inset: { reflect: true },
     spacing: { reflect: true },
     cap: { reflect: true },
-    pattern: { reflect: true },
     hairline: { type: Boolean, reflect: true },
     drawIn: { type: Boolean, attribute: 'draw-in', reflect: true },
     label: { reflect: true },
     labelPosition: { attribute: 'label-position', reflect: true },
     labelOffset: { attribute: 'label-offset', reflect: true },
+    decorative: { type: Boolean, reflect: true },
+    printMode: { attribute: 'print-mode', reflect: true },
+    surface: { reflect: true },
+    hideWhenEmpty: {
+      type: Boolean,
+      attribute: 'hide-when-empty',
+      reflect: true,
+    },
+    pattern: { reflect: true },
+    loading: { type: Boolean, reflect: true },
+    items: { attribute: false },
     theme: { reflect: true },
     density: { reflect: true },
     size: { reflect: true },
@@ -183,6 +296,13 @@ export class WarDivider extends WarElement {
     step: { type: Number },
     variant: { reflect: true },
     selfAlign: { attribute: 'self-align', reflect: true },
+    announceLevel: { attribute: 'announce-level', reflect: true },
+    textAlternative: { attribute: 'text-alternative', reflect: true },
+    motion: { reflect: true },
+    showOnFocus: { type: Boolean, attribute: 'show-on-focus', reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    changeSummary: { state: true },
+    tooltipOpen: { state: true },
     hasSlotted: { state: true },
     tooltip: { state: true },
     drawn: { state: true },
@@ -393,6 +513,49 @@ export class WarDivider extends WarElement {
       :host([size='lg']) [part='label'] {
         --war-divider-label-font-size: var(--war-font-size-md);
       }
+      :host([data-empty-neighbour]) {
+        display: none;
+      }
+      :host([surface='strong']) {
+        --war-divider-line: var(--war-divider-color, var(--war-color-border));
+      }
+      :host([pattern='unread']) {
+        --war-divider-line: var(--war-divider-color, var(--war-color-danger));
+        --war-divider-label-color: var(--war-color-danger);
+      }
+      :host([loading]) [part='line'] {
+        opacity: 0.4;
+        animation: war-divider-pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes war-divider-pulse {
+        50% {
+          opacity: 0.15;
+        }
+      }
+      [part='item'] {
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-sm);
+      }
+      [part='item'] + [part='item'] {
+        margin-block-start: var(--war-space-sm);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([motion='full'])[loading]) [part='line'] {
+          animation: none;
+        }
+      }
+      :host([motion='reduce'][loading]) [part='line'] {
+        animation: none;
+      }
+      @media print {
+        :host([print-mode='hide']) {
+          display: none;
+        }
+        :host([print-mode='black']) {
+          --war-divider-line: CanvasText;
+        }
+      }
       @media (forced-colors: active) {
         [part='label'] {
           color: CanvasText;
@@ -440,10 +603,10 @@ export class WarDivider extends WarElement {
         transform: rotate(-90deg);
       }
       @media (prefers-reduced-motion: reduce) {
-        .chevron {
+        :host(:not([motion='full'])) .chevron {
           transition: none;
         }
-        :host([draw-in]) [part='line'] {
+        :host(:not([motion='full'])[draw-in]) [part='line'] {
           clip-path: none;
           transition: none;
         }
@@ -502,12 +665,106 @@ export class WarDivider extends WarElement {
       :host([data-hidden]) {
         display: none !important;
       }
+      :host([motion='reduce']) .chevron {
+        transition: none;
+      }
+      :host([motion='reduce'][draw-in]) [part='line'] {
+        clip-path: none;
+        transition: none;
+      }
+      button.toggle,
+      button.action {
+        min-block-size: var(--war-divider-target-min, 1.5rem);
+        min-inline-size: var(--war-divider-target-min, 1.5rem);
+      }
+      :host([touch-targets]) button.toggle,
+      :host([touch-targets]) button.action {
+        --war-divider-target-min: 2.75rem;
+      }
+      :host([touch-targets]) {
+        --war-divider-label-gap: var(--war-space-md);
+      }
+      :host([touch-targets]) [part='label'] .text {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      @media (pointer: coarse) {
+        button.toggle,
+        button.action {
+          --war-divider-target-min: 2.75rem;
+        }
+      }
+      [part='label'] {
+        position: relative;
+        overflow-wrap: anywhere;
+      }
+      [part='tooltip'] {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        z-index: 1;
+        max-inline-size: min(20rem, 90vw);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-sm);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      [part='tooltip'][hidden] {
+        display: none;
+      }
+      [part='description'] {
+        font-size: var(--war-font-size-xs);
+        flex: 0 0 100%;
+      }
+      [part='description'].sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      :host([data-labelled][text-alternative='visible']) {
+        flex-wrap: wrap;
+      }
       @media (forced-colors: active) {
         [part='line'] {
           border-color: CanvasText;
         }
         :host([variant='text']) [part='line'] {
           color: CanvasText;
+        }
+        :host([tone='danger'][line-style='solid']) [part='line'] {
+          border-block-start-style: double;
+          border-inline-start-style: double;
+        }
+        :host([tone='warning'][line-style='solid']) [part='line'] {
+          border-block-start-style: dashed;
+          border-inline-start-style: dashed;
+        }
+        :host([tone='info'][line-style='solid']) [part='line'] {
+          border-block-start-style: dotted;
+          border-inline-start-style: dotted;
+        }
+        :host([pattern='unread']) [part='text'] {
+          text-decoration: underline;
+        }
+        [part='tooltip'] {
+          border-color: CanvasText;
+          background: Canvas;
+          color: CanvasText;
+        }
+        .chevron {
+          color: CanvasText;
+        }
+        button:focus-visible {
+          outline-color: Highlight;
         }
       }
       @media print {
@@ -542,7 +799,14 @@ export class WarDivider extends WarElement {
   declare label: string | undefined;
   declare labelPosition: string;
   declare labelOffset: string | undefined;
+  declare decorative: boolean;
+  declare printMode: string | undefined;
+  declare surface: string | undefined;
+  declare hideWhenEmpty: boolean;
+  declare loading: boolean;
+  declare items: readonly (string | WarDividerItem)[] | undefined;
   declare theme: string | undefined;
+  private siblingObserver: MutationObserver | undefined;
   declare density: string | undefined;
   declare size: string | undefined;
   declare labelBackground: boolean;
@@ -558,7 +822,27 @@ export class WarDivider extends WarElement {
   declare hasSlotted: boolean;
   declare tooltip: string;
   declare drawn: boolean;
-  private readonly live = new LiveRegionController(this);
+  private readonly live = new LiveRegionController(this, { debounce: 0 });
+  declare announceLevel: string;
+  declare textAlternative: string;
+  declare motion: string;
+  declare showOnFocus: boolean;
+  declare touchTargets: boolean;
+  /** Summary produced by the last `describeChanges()` call. */
+  declare changeSummary: string;
+  declare tooltipOpen: boolean;
+  private queue: string[] = [];
+  private queueTimer: ReturnType<typeof setTimeout> | undefined;
+  private initialised = false;
+  private announceBase: Record<string, string> = {};
+  private describeBase: Record<string, string> = {};
+  private authorLabel: string | null = null;
+  private lastWritten: string | null = null;
+  private nameStripped = false;
+  private resolvedName = '';
+  private warnedName = false;
+  private hadFocus = false;
+  private lastLoading = false;
   declare pixelRatio: number;
   private observer: IntersectionObserver | undefined;
   declare for: string | undefined;
@@ -584,7 +868,7 @@ export class WarDivider extends WarElement {
     super();
     this.resizable = false;
     this.variant = 'line';
-    this.addEventListener('keydown', this.onKeydown);
+    this.addEventListener('keydown', this.onResizeKey);
     this.addEventListener('pointerdown', this.onPointerDown);
     this.addEventListener('pointermove', this.onPointerMove);
     this.addEventListener('pointerup', this.onPointerEnd);
@@ -604,10 +888,20 @@ export class WarDivider extends WarElement {
     this.labelOrientation = 'upright';
     this.collapsible = false;
     this.expanded = true;
+    this.decorative = false;
+    this.hideWhenEmpty = false;
+    this.loading = false;
     this.hasSlotted = false;
     this.tooltip = '';
     this.drawn = false;
     this.pixelRatio = 1;
+    this.announceLevel = 'minimal';
+    this.textAlternative = 'none';
+    this.motion = 'auto';
+    this.showOnFocus = true;
+    this.touchTargets = false;
+    this.changeSummary = '';
+    this.tooltipOpen = false;
   }
 
   override connectedCallback(): void {
@@ -615,6 +909,12 @@ export class WarDivider extends WarElement {
     this.autoRole = !this.hasAttribute('role');
     if (this.autoRole) this.setAttribute('role', 'separator');
     this.autoTabindex = !this.hasAttribute('tabindex');
+    this.disposables.add(() => {
+      clearTimeout(this.queueTimer);
+      this.queueTimer = undefined;
+      this.queue = [];
+      this.hideTooltip();
+    });
     try {
       this.internals ??= this.attachInternals();
     } catch {
@@ -625,6 +925,7 @@ export class WarDivider extends WarElement {
     this.disposables.add(() => this.closeQueries());
     this.queryKey = '';
     this.requestUpdate();
+    this.disposables.add(() => this.siblingObserver?.disconnect());
   }
 
   /** Resolved layout context, or undefined when `for` is unset or invalid. */
@@ -725,11 +1026,16 @@ export class WarDivider extends WarElement {
     }
   }
 
-  private applyRole(): void {
+  /** True when the layout context makes the divider purely decorative (`for="table"`). */
+  private get contextDecorative(): boolean {
     const preset = this.resolvedContext
       ? CONTEXT_PRESETS[this.resolvedContext]
       : undefined;
-    const decorative = !this.resizable && preset?.role === 'none';
+    return !this.resizable && preset?.role === 'none';
+  }
+
+  private applyRole(): void {
+    const decorative = this.contextDecorative;
     if (this.autoRole) this.setAttribute('role', decorative ? 'none' : 'separator');
     if (decorative) this.removeAttribute('aria-orientation');
     else this.setAttribute('aria-orientation', this.resolvedOrientation);
@@ -753,7 +1059,7 @@ export class WarDivider extends WarElement {
     this.emit('resize', { value });
   }
 
-  private onKeydown = (event: KeyboardEvent): void => {
+  private onResizeKey = (event: KeyboardEvent): void => {
     if (!this.resizable || event.target !== this) return;
     const next = keyboardValue(
       event.key,
@@ -871,6 +1177,364 @@ export class WarDivider extends WarElement {
     else this.removeAttribute(name);
   }
 
+  /** Items that are rendered: hidden items are dropped. */
+  private get visibleItems(): WarDividerItem[] {
+    return (this.items ?? [])
+      .map((item) => (typeof item === 'string' ? { label: item } : item))
+      .filter((item) => !item.hidden);
+  }
+
+  /** Verbosity after validation. */
+  get resolvedAnnounceLevel(): WarDividerAnnounceLevel {
+    return enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'minimal');
+  }
+
+  /** Text alternative mode after validation. */
+  get resolvedTextAlternative(): WarDividerTextAlternative {
+    return enumOr(this.textAlternative, TEXT_ALTERNATIVES, 'none');
+  }
+
+  /** Motion after resolving `auto` against the system preference: `reduce` or `full`. */
+  get resolvedMotion(): 'reduce' | 'full' {
+    const motion = enumOr(this.motion, MOTIONS, 'auto');
+    if (motion !== 'auto') return motion;
+    const query = this.ownerDocument.defaultView?.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    );
+    return query?.matches ? 'reduce' : 'full';
+  }
+
+  /** Accessible name: `aria-labelledby`, then `aria-label`, then the label text. Empty when decorative. */
+  get accessibleName(): string {
+    return this.resolvedName;
+  }
+
+  /** Keys that apply to the controls currently rendered. */
+  get keymap(): readonly WarDividerKeyBinding[] {
+    return WAR_DIVIDER_KEYMAP.filter(
+      (binding) =>
+        binding.control === 'any' ||
+        (binding.control === 'toggle' && this.collapsible && this.labelled) ||
+        (binding.control === 'action' && Boolean(this.action)) ||
+        (binding.control === 'tooltip' && this.tooltip !== ''),
+    );
+  }
+
+  /** The key map as help text, one line per key. */
+  get keymapHelp(): string {
+    return this.keymap
+      .map((binding) => `${binding.key}: ${binding.description}`)
+      .join('\n');
+  }
+
+  /** Each pointer-only behaviour and the path that works without a pointer. */
+  get keyboardAlternatives(): readonly WarDividerKeyboardAlternative[] {
+    const list: WarDividerKeyboardAlternative[] = [];
+    if (this.collapsible && this.labelled)
+      list.push({
+        pointer: 'Click the label to expand or collapse',
+        alternative:
+          'Focus the toggle button and press Enter or Space, or call toggle()',
+        control: 'toggle',
+      });
+    if (this.action)
+      list.push({
+        pointer: 'Click the action button',
+        alternative:
+          'Focus the action button and press Enter or Space, or call triggerAction()',
+        control: 'action',
+      });
+    if (this.tooltip)
+      list.push({
+        pointer: 'Hover the label to read the details',
+        alternative:
+          'Focus the control (show-on-focus) or read the description; Escape dismisses',
+        control: 'tooltip',
+      });
+    return list;
+  }
+
+  /** Plain-text description of the line, label and spacing; always matches the visual state. */
+  describe(): string {
+    const items = this.visibleItems;
+    const orientation = this.resolvedOrientation;
+    const style = enumOr(this.lineStyle, LINE_STYLES, 'solid');
+    const spacing = enumOr(this.spacing, SPACINGS, 'none');
+    const text = this.labelText.trim();
+    const parts = [
+      `${orientation} ${style} divider`,
+      items.length > 0
+        ? `${items.length} item${items.length === 1 ? '' : 's'}`
+        : text
+          ? `label "${text}"`
+          : 'no label',
+      spacing === 'none' ? 'no spacing' : `${spacing} spacing`,
+    ];
+    if (this.collapsible && this.labelled)
+      parts.push(this.expanded ? 'expanded' : 'collapsed');
+    if (this.loading) parts.push('loading');
+    let sentence = parts.join(', ');
+    sentence = `${sentence[0]?.toUpperCase() ?? ''}${sentence.slice(1)}.`;
+    return this.tooltip ? `${sentence} Details: ${this.tooltip}` : sentence;
+  }
+
+  private labelledByText(): string {
+    const ids = (this.getAttribute('aria-labelledby') ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return ids
+      .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  private resolveName(): string {
+    if (this.decorative || this.contextDecorative) {
+      this.nameStripped = true;
+      this.lastWritten = null;
+      return '';
+    }
+    const current = this.getAttribute('aria-label');
+    if (current !== null && current !== this.lastWritten)
+      this.authorLabel = current;
+    else if (current === null && !this.nameStripped) this.authorLabel = null;
+    this.nameStripped = false;
+    return (
+      this.labelledByText() ||
+      this.authorLabel?.trim() ||
+      this.labelText.trim() ||
+      ''
+    );
+  }
+
+  private syncSemantics(): void {
+    const name = this.resolveName();
+    const items = this.visibleItems.length > 0;
+    const decorative = this.decorative || this.contextDecorative;
+    this.resolvedName = name;
+    const authorRole = this.autoRole ? null : this.getAttribute('role');
+    syncDecorative(this, decorative, {
+      role: items ? 'list' : 'separator',
+      label: name,
+    });
+    if (authorRole) this.setAttribute('role', authorRole);
+    if (!decorative) this.lastWritten = name || null;
+    if (!decorative && !items)
+      this.setAttribute('aria-orientation', this.resolvedOrientation);
+    else this.removeAttribute('aria-orientation');
+    if (decorative) this.removeAttribute('aria-description');
+    else this.setAttribute('aria-description', this.describe());
+    if (!decorative && name === '' && !this.hasSlotted) {
+      if (!this.warnedName) {
+        this.warnedName = true;
+        devWarn(
+          'war-divider',
+          'no accessible name: set label, aria-label or aria-labelledby, or set decorative.',
+        );
+      }
+    } else this.warnedName = false;
+    if (this.loading) this.setAttribute('aria-busy', 'true');
+    else this.removeAttribute('aria-busy');
+  }
+
+  private snapshot(): Record<string, string> {
+    return {
+      label: this.label ?? '',
+      count: this.count ?? '',
+      orientation: this.resolvedOrientation,
+      'line style': enumOr(this.lineStyle, LINE_STYLES, 'solid'),
+      spacing: enumOr(this.spacing, SPACINGS, 'none'),
+      tone: this.tone ?? '',
+      thickness: this.thickness ?? '',
+      items: String(this.visibleItems.length),
+      state: this.collapsible ? (this.expanded ? 'expanded' : 'collapsed') : '',
+    };
+  }
+
+  private diff(
+    before: Record<string, string>,
+    after: Record<string, string>,
+    skip: readonly string[] = [],
+  ): string[] {
+    const changes: string[] = [];
+    for (const [key, value] of Object.entries(after)) {
+      const old = before[key] ?? '';
+      if (old === value || skip.includes(key)) continue;
+      if (old === '') changes.push(`${key} set to "${value}"`);
+      else if (value === '') changes.push(`${key} cleared`);
+      else changes.push(`${key} changed from "${old}" to "${value}"`);
+    }
+    return changes;
+  }
+
+  private summarise(changes: string[]): string {
+    if (changes.length === 0) return 'No changes.';
+    const shown = changes.slice(0, MAX_CHANGES).join('; ');
+    const more = changes.length - MAX_CHANGES;
+    return `${shown}${more > 0 ? `; and ${more} more` : ''}.`;
+  }
+
+  /**
+   * Announces a message through the polite live region. Messages sent in a
+   * short burst are grouped into one. Does nothing when `announce-level` is `off`.
+   */
+  announce(message: string): void {
+    if (this.resolvedAnnounceLevel === 'off' || message.trim() === '') return;
+    if (this.queue[this.queue.length - 1] !== message) this.queue.push(message);
+    clearTimeout(this.queueTimer);
+    this.queueTimer = setTimeout(() => {
+      this.queueTimer = undefined;
+      const text = this.queue.join(' ');
+      this.queue = [];
+      this.live.announce(text);
+    }, ANNOUNCE_DELAY);
+  }
+
+  /**
+   * Describes in words what changed since the previous call (or since the first
+   * render), announces it politely and stores it in `changeSummary`.
+   */
+  describeChanges(): string {
+    const now = this.snapshot();
+    const summary = this.summarise(this.diff(this.describeBase, now));
+    this.describeBase = now;
+    this.changeSummary = summary;
+    this.announce(summary);
+    return summary;
+  }
+
+  /** Moves focus to the first control; a plain separator has none and is left alone. */
+  override focus(options?: FocusOptions): void {
+    const target = this.shadowRoot?.querySelector<HTMLElement>(
+      'button.toggle, button.action',
+    );
+    if (target) target.focus(options);
+    else super.focus(options);
+  }
+
+  private restoreFocus(): void {
+    const target = this.shadowRoot?.querySelector<HTMLElement>(
+      'button.toggle, button.action',
+    );
+    if (target) {
+      target.focus();
+      return;
+    }
+    if (!this.hasAttribute('tabindex')) {
+      this.setAttribute('tabindex', '-1');
+      this.addEventListener('blur', () => this.removeAttribute('tabindex'), {
+        once: true,
+      });
+    }
+    super.focus();
+  }
+
+  /** Shows the tooltip details when there are any. */
+  showTooltip(): void {
+    if (!this.tooltip || this.tooltipOpen) return;
+    this.tooltipOpen = true;
+    this.ownerDocument.addEventListener('keydown', this.onDocumentKey);
+  }
+
+  /** Hides the tooltip details. */
+  hideTooltip(): void {
+    this.ownerDocument.removeEventListener('keydown', this.onDocumentKey);
+    this.tooltipOpen = false;
+  }
+
+  private onDocumentKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.tooltipOpen) return;
+    this.hideTooltip();
+    this.emit('divider-key', { key: 'Escape', action: 'dismiss-tooltip' });
+  };
+
+  private onKeydown = (event: KeyboardEvent): void => {
+    if (event.isComposing || event.defaultPrevented) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const key = event.key === ' ' ? 'Space' : event.key;
+    if (key !== 'Enter' && key !== 'Space') return;
+    const target = event.target;
+    const control =
+      target instanceof HTMLElement && target.classList.contains('toggle')
+        ? 'toggle'
+        : target instanceof HTMLElement && target.classList.contains('action')
+          ? 'action'
+          : undefined;
+    if (!control) return;
+    // A held key must not repeat the action.
+    if (event.repeat) {
+      event.preventDefault();
+      return;
+    }
+    this.emit('divider-key', { key, action: control });
+  };
+
+  private onPointerEnter = (): void => this.showTooltip();
+  private onPointerLeave = (): void => this.hideTooltip();
+  private onFocusIn = (): void => {
+    if (this.showOnFocus) this.showTooltip();
+  };
+  private onFocusOut = (event: FocusEvent): void => {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node) || !this.shadowRoot?.contains(next))
+      this.hideTooltip();
+  };
+
+  private neighbourEmpty(node: Element | null): boolean {
+    return (
+      !node ||
+      ((node.textContent ?? '').trim() === '' && node.children.length === 0)
+    );
+  }
+
+  private evaluateEmpty = (): void => {
+    const hide =
+      this.hideWhenEmpty &&
+      (this.neighbourEmpty(this.previousElementSibling) ||
+        this.neighbourEmpty(this.nextElementSibling));
+    this.toggleAttribute('data-empty-neighbour', hide);
+  };
+
+  private syncEmptyRule(): void {
+    this.siblingObserver?.disconnect();
+    this.siblingObserver = undefined;
+    const parent = this.parentElement;
+    if (
+      this.hideWhenEmpty &&
+      parent &&
+      typeof MutationObserver !== 'undefined'
+    ) {
+      this.siblingObserver = new MutationObserver(this.evaluateEmpty);
+      this.siblingObserver.observe(parent, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+    this.evaluateEmpty();
+  }
+
+  /** Toggles the collapsible state, or sets it when `force` is given. Returns the new state. */
+  toggle(force?: boolean): boolean {
+    if (!this.collapsible) return this.expanded;
+    const next = typeof force === 'boolean' ? force : !this.expanded;
+    if (next === this.expanded) return next;
+    this.expanded = next;
+    this.emit('divider-toggle', { expanded: next });
+    this.emit('divider-interaction', { type: 'toggle', expanded: next });
+    const name = this.accessibleName || this.labelText;
+    this.announce(
+      `${name ? `${name} ` : ''}${next ? 'expanded' : 'collapsed'}.`,
+    );
+    return next;
+  }
+
+  /** Activates the action as a click on the action button would. */
+  triggerAction(): void {
+    if (this.action) this.activate();
+  }
+
   private syncState(): void {
     const states = [this.labelled ? 'labelled' : 'empty'];
     if (this.collapsible) states.push(this.expanded ? 'expanded' : 'collapsed');
@@ -906,16 +1570,18 @@ export class WarDivider extends WarElement {
     );
   };
 
-  private toggle = (): void => {
-    this.expanded = !this.expanded;
-    this.emit('divider-toggle', { expanded: this.expanded });
+  private onToggle = (): void => {
+    this.toggle();
   };
 
   private activate = (): void => {
     this.emit('divider-action', {});
+    this.emit('divider-interaction', { type: 'action' });
+    this.announce(`${this.action ?? 'Action'} activated.`);
   };
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.hadFocus = (this.shadowRoot?.activeElement ?? null) !== null;
     this.syncQueries();
     this.applyOrientation(changed);
     this.applyRole();
@@ -941,8 +1607,30 @@ export class WarDivider extends WarElement {
     this.syncScope('data-war-density', this.density, DENSITIES);
     this.syncState();
     this.syncRedundant();
-    if (changed.has('count') && this.count !== undefined && this.hasUpdated)
-      this.live.announce(this.labelText);
+    this.syncSemantics();
+    this.syncEmptyRule();
+    if (this.hadFocus && (this.shadowRoot?.activeElement ?? null) === null)
+      this.restoreFocus();
+    this.hadFocus = false;
+    const now = this.snapshot();
+    if (!this.initialised) {
+      this.initialised = true;
+      this.announceBase = now;
+      this.describeBase = now;
+      this.lastLoading = this.loading;
+    } else {
+      if (changed.has('count') && this.count !== undefined)
+        this.announce(this.labelText);
+      if (this.loading !== this.lastLoading) {
+        this.lastLoading = this.loading;
+        this.announce(this.loading ? 'Loading.' : 'Finished loading.');
+      }
+      if (this.resolvedAnnounceLevel === 'verbose') {
+        const changes = this.diff(this.announceBase, now, ['state', 'count']);
+        if (changes.length > 0) this.announce(this.summarise(changes));
+      }
+      this.announceBase = now;
+    }
     if (changed.has('drawIn')) {
       this.stopObserving();
       this.toggleAttribute('data-drawn', false);
@@ -987,6 +1675,10 @@ export class WarDivider extends WarElement {
   }
 
   protected override render() {
+    return html`${this.renderDivider()}${this.renderDescription()}`;
+  }
+
+  private renderDivider() {
     const spacing = enumOr(this.spacing, SPACINGS, 'none');
     const inset = enumOr(this.inset, INSETS, 'none');
     const contextSpacing = this.resolvedContext
@@ -1027,6 +1719,26 @@ export class WarDivider extends WarElement {
       part="line"
       style=${styleMap(this.lineStyles)}
     ></div>`;
+    const items = this.visibleItems;
+    if (items.length > 0) {
+      return html`${items.map((entry, index) => {
+        return html`<div
+          part="item"
+          role="listitem"
+          aria-posinset=${index + 1}
+          aria-setsize=${items.length}
+          aria-label=${entry.label || `Divider ${index + 1}`}
+          data-tone=${entry.tone ?? nothing}
+        >
+          ${line}${
+            entry.label
+              ? html`<span part="label" aria-hidden="true">${entry.label}</span
+                  >${line}`
+              : nothing
+          }
+        </div>`;
+      })}`;
+    }
     if (!this.labelled) return line;
     const text = this.labelText;
     const level = enumOr(
@@ -1045,6 +1757,7 @@ export class WarDivider extends WarElement {
                 part="action"
                 class="action"
                 type="button"
+                aria-describedby=${this.tooltip ? 'tooltip' : nothing}
                 @click=${this.activate}
               >
                 ${this.action}
@@ -1058,17 +1771,56 @@ export class WarDivider extends WarElement {
           class="toggle"
           type="button"
           aria-expanded=${String(this.expanded)}
-          @click=${this.toggle}
+          aria-describedby=${this.tooltip ? 'tooltip' : nothing}
+          @click=${this.onToggle}
         >
           <span class="chevron" aria-hidden="true">▾</span>${inner}
         </button>`
       : inner;
+    const tip = this.tooltip
+      ? html`<span
+          part="tooltip"
+          id="tooltip"
+          role="tooltip"
+          ?hidden=${!this.tooltipOpen}
+          >${this.tooltip}</span
+        >`
+      : nothing;
     const label = level
-      ? html`<div part="label" role="heading" aria-level=${level}>
-          ${content}
+      ? html`<div
+          part="label"
+          role="heading"
+          aria-level=${level}
+          @keydown=${this.onKeydown}
+          @mouseenter=${this.onPointerEnter}
+          @mouseleave=${this.onPointerLeave}
+          @focusin=${this.onFocusIn}
+          @focusout=${this.onFocusOut}
+        >
+          ${content}${tip}
         </div>`
-      : html`<div part="label">${content}</div>`;
+      : html`<div
+          part="label"
+          @keydown=${this.onKeydown}
+          @mouseenter=${this.onPointerEnter}
+          @mouseleave=${this.onPointerLeave}
+          @focusin=${this.onFocusIn}
+          @focusout=${this.onFocusOut}
+        >
+          ${content}${tip}
+        </div>`;
     return html`${line}${label}${line}`;
+  }
+
+  private renderDescription() {
+    const mode = this.resolvedTextAlternative;
+    if (mode === 'none' || this.decorative) return nothing;
+    return html`<span
+      part="description"
+      id="description"
+      class=${mode === 'sr-only' ? 'sr-only' : 'visible'}
+      >${this.describe()}</span
+    >`;
   }
 }
 

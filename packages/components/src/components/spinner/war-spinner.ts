@@ -66,6 +66,14 @@ import {
   type WarSpinnerHandle,
 } from './spinner-overlay.js';
 import { warSpinnerService } from './spinner-service.js';
+import {
+  parseTheme,
+  resolveScheme,
+  watchTheme,
+} from './spinner-theme.js';
+import { registerSpinnerTokens } from './spinner-tokens.js';
+
+registerSpinnerTokens();
 
 const TYPES = ['ring', 'dots', 'bars', 'pulse', 'orbit', 'text'] as const;
 const DOT_MOTIONS = ['bounce', 'pulse', 'orbit'] as const;
@@ -82,6 +90,18 @@ const VARIANTS = [
   'danger',
   'inverse',
 ] as const;
+const COLORS = [
+  'primary',
+  'neutral',
+  'success',
+  'warning',
+  'danger',
+  'current',
+] as const;
+const SCRIMS = ['dim', 'blur', 'clear'] as const;
+const DEFAULT_STROKE_WIDTH = 8;
+/** Largest stroke (viewBox units) of `xs` and `sm`, which keeps the centre of the ring open. */
+const SMALL_STROKE_LIMIT = 40;
 const STROKE_CAPS = ['round', 'square', 'flat'] as const;
 const EASINGS = [
   'linear',
@@ -128,6 +148,9 @@ export type WarSpinnerLabelPosition =
   | (typeof LABEL_POSITIONS)[number]
   | (typeof LABEL_SIDES)[number];
 export type WarSpinnerVariant = (typeof VARIANTS)[number];
+export type WarSpinnerColor = (typeof COLORS)[number];
+export type WarSpinnerScrim = (typeof SCRIMS)[number];
+export type { WarSpinnerTheme } from './spinner-theme.js';
 export type WarSpinnerStrokeCap = (typeof STROKE_CAPS)[number];
 export type WarSpinnerEasing = (typeof EASINGS)[number];
 export type WarSpinnerVerticalAlign = (typeof VERTICAL_ALIGNS)[number];
@@ -184,7 +207,14 @@ export interface WarSpinnerRetryDetail {
  * @attr {WarSpinnerType} type - `ring | dots | bars | pulse | orbit | text`; invalid values fall back to `ring`.
  * @attr {string} size - `xs | sm | md | lg | xl` presets (diameter, stroke and label scale together), or any CSS length such as `24`, `1.5em` or `50%`; anything else falls back to `md`. Percentages follow the parent width and keep the shape square.
  * @attr {WarSpinnerVariant} variant - `primary | neutral | success | warning | danger | inverse`; colour and track follow the theme, unknown values fall back to `primary`. Never carries meaning on its own.
- * @attr {number} stroke-width - Ring stroke as a percentage of the size, 0 to 50 (default 8); thick strokes shrink the ring so they stay inside the box.
+ * @attr {WarSpinnerColor} color - Semantic tone: `primary | neutral | success | warning | danger | current`. Wins over `variant`; `current` follows the text colour of the parent, so a spinner in a button matches the button label. Unknown values are ignored. Never carries meaning on its own.
+ * @attr {WarSpinnerTheme} theme - `auto | light | dark` (default `auto`). `auto` follows an ancestor `data-war-theme`, `data-theme` or `.dark` / `.light` class (also when it changes later) and then `prefers-color-scheme`; `light` and `dark` force one scheme for this instance.
+ * @attr {string} label-placement - `bottom | end | top | start` side of the visible label, mirrored in `dir="rtl"`. Wins over a side given by `label-position`; an empty label leaves no label and no gap.
+ * @attr {string} scrim - `dim | blur | clear` treatment of the overlay backdrop (default `dim`). `blur` becomes a plain dimmed surface under `prefers-reduced-transparency` and `forced-colors`; `clear` removes the backdrop and shows only the centred spinner.
+ * @attr {boolean} show-card - Wraps the spinner and label of `overlay` and `fullscreen` in an elevated card (`--war-spinner-card-radius`, `--war-spinner-card-padding`).
+ * @attr {string} print-mode - `hide | as-is` (default `hide`): spinners and overlays are not printed. The space of an inline spinner is kept, so printed content does not shift.
+ * @attr {boolean} spin-custom-slot - Motion of a `slot="indicator"` graphic: `true` rotates it, `false` pulses it gently. Without it `artwork-motion` applies. Reduced motion stops both.
+ * @attr {number} stroke-width - Ring stroke as a percentage of the size, 0 to 50 (default 8, or `--war-spinner-stroke-width`); thick strokes shrink the ring so they stay inside the box. `xs` and `sm` never exceed 40 so the centre stays open.
  * @attr {string} stroke-cap - `round | square | flat` ends of the ring arc (default `round`).
  * @attr {boolean} track - Draws the faint ring track (default true); `track="false"` hides it.
  * @attr {string} track-color - Any CSS colour for the track; follows the variant by default.
@@ -284,11 +314,16 @@ export interface WarSpinnerRetryDetail {
  * @fires war-taskchange - A task was added, finished or became slow; detail is the task summary.
  * @fires war-restore - State was restored from `persist-key`; detail `{ active, elapsed }`.
  * @slot artwork - Custom element or SVG used as the moving part.
+ * @slot indicator - Same as `artwork`: a brand mark or custom SVG, clamped to `--war-spinner-size`. A decorative `<svg>` without a name is marked `aria-hidden="true"`.
  * @slot - Wrapper mode: content that is covered while `loading`. Its layout is not changed; the element is the only box added.
  * @csspart overlay - The layer of `overlay`, `fullscreen` and wrapper mode.
  * @csspart backdrop - The translucent backdrop inside the layer.
  * @csspart panel - Holds the spinner and the cancel button inside the layer.
  * @csspart cancel - The cancel button.
+ * @csspart cancel-button - The cancel button (also exposed as `cancel`).
+ * @csspart indicator - The drawn indicator of every type (also exposed under its own name such as `ring` or `dots`).
+ * @csspart progress-arc - The moving or filled arc of the ring.
+ * @csspart card - The card of `show-card`.
  * @csspart base - Wrapper around the drawing and the label.
  * @csspart value - Progress label.
  * @csspart label - Status text; visually hidden unless `label-position` is a side.
@@ -296,15 +331,37 @@ export interface WarSpinnerRetryDetail {
  * @cssprop --war-spinner-size - Width and height of the drawing (any length, including `1em`).
  * @cssprop --war-spinner-color - Colour of the moving part.
  * @cssprop --war-spinner-track - Colour of the ring track.
+ * @cssprop --war-spinner-track-color - Same as `--war-spinner-track`.
  * @cssprop --war-spinner-duration - Duration of one cycle (default 1s).
+ * @cssprop --war-spinner-speed - Typed duration of one cycle; an invalid value computes to 1s.
+ * @cssprop --war-spinner-stroke-width - Ring stroke in viewBox units, a percentage of the size (default 8).
  * @cssprop --war-spinner-gap - Space between the drawing and the label.
  * @cssprop --war-spinner-label-size - Font size of the visible label.
+ * @cssprop --war-spinner-label-color - Colour of the visible label.
+ * @cssprop --war-spinner-label-font - Font family of the label (default `--war-font-sans`).
+ * @cssprop --war-spinner-backdrop-bg - Complete background of the overlay backdrop.
+ * @cssprop --war-spinner-backdrop-blur - Blur radius of `scrim="blur"` (default 8px).
+ * @cssprop --war-spinner-card-radius - Corner radius of the card.
+ * @cssprop --war-spinner-card-padding - Padding of the card.
  */
 export class WarSpinner extends WarElement {
   static override properties = {
     type: { reflect: true },
     size: { reflect: true },
     variant: { reflect: true },
+    color: { reflect: true },
+    theme: {},
+    labelPlacement: { attribute: 'label-placement' },
+    scrim: { reflect: true },
+    showCard: { type: Boolean, attribute: 'show-card' },
+    printMode: { attribute: 'print-mode', reflect: true },
+    spinCustomSlot: {
+      attribute: 'spin-custom-slot',
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null ? undefined : value !== 'false',
+      },
+    },
     strokeWidth: { type: Number, attribute: 'stroke-width' },
     strokeCap: { attribute: 'stroke-cap' },
     track: { converter: attributeUnlessFalse },
@@ -446,7 +503,19 @@ export class WarSpinner extends WarElement {
           var(--war-spinner-variant-color, var(--war-color-primary))
         );
         --war-spinner-size: 2rem;
-        --war-spinner-duration: 1s;
+        --war-spinner-duration: var(--war-spinner-speed, 1s);
+      }
+      :host([data-resolved-theme='light']) {
+        color-scheme: light;
+      }
+      :host([data-resolved-theme='dark']) {
+        color-scheme: dark;
+      }
+      @media print {
+        :host(:not([print-mode='as-is'])) .unit,
+        :host(:not([print-mode='as-is'])) .layer {
+          visibility: hidden !important;
+        }
       }
       :host([variant='neutral']) {
         --war-spinner-variant-color: var(--war-color-on-surface);
@@ -487,6 +556,51 @@ export class WarSpinner extends WarElement {
           var(--war-color-surface) 30%,
           transparent
         );
+      }
+      :host([color='primary']) {
+        --war-spinner-variant-color: var(--war-color-primary);
+        --war-spinner-variant-track: var(--war-color-border-subtle);
+      }
+      :host([color='neutral']) {
+        --war-spinner-variant-color: var(--war-color-on-surface);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-on-surface) 18%,
+          transparent
+        );
+      }
+      :host([color='success']) {
+        --war-spinner-variant-color: var(--war-color-success);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-success) 22%,
+          transparent
+        );
+      }
+      :host([color='warning']) {
+        --war-spinner-variant-color: var(--war-color-warning);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-warning) 22%,
+          transparent
+        );
+      }
+      :host([color='danger']) {
+        --war-spinner-variant-color: var(--war-color-danger);
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          var(--war-color-danger) 22%,
+          transparent
+        );
+      }
+      :host([color='current']) {
+        --war-spinner-variant-color: currentColor;
+        --war-spinner-variant-track: color-mix(
+          in srgb,
+          currentColor 22%,
+          transparent
+        );
+        color: inherit;
       }
       :host([inline]) {
         --war-spinner-size: 1em;
@@ -563,6 +677,7 @@ export class WarSpinner extends WarElement {
       }
       .label {
         min-inline-size: 0;
+        font-family: var(--war-spinner-label-font, var(--war-font-sans, inherit));
         font-size: var(--war-spinner-label-size, var(--war-font-size-sm));
         color: var(--war-spinner-label-color, var(--war-color-on-surface));
         overflow-wrap: anywhere;
@@ -631,6 +746,10 @@ export class WarSpinner extends WarElement {
       .artwork ::slotted(*) {
         max-inline-size: 100%;
         max-block-size: 100%;
+      }
+      .artwork ::slotted(svg) {
+        inline-size: 100%;
+        block-size: 100%;
       }
       .artwork.rotate {
         animation-name: war-spinner-spin-plain;
@@ -779,23 +898,57 @@ export class WarSpinner extends WarElement {
         transition: transform var(--war-spinner-enter, 200ms) ease;
       }
       .panel[data-chip] {
-        padding: var(--war-space-sm);
-        border-radius: var(--war-radius-md);
+        padding: var(--war-spinner-card-padding, var(--war-space-sm));
+        border-radius: var(--war-spinner-card-radius, var(--war-radius-md));
         background: var(--war-color-surface);
+      }
+      .panel[data-card] {
+        max-inline-size: 100%;
+        padding: var(--war-spinner-card-padding, var(--war-space-md));
+        border-radius: var(--war-spinner-card-radius, var(--war-radius-lg));
+        border: var(--war-border-width) solid var(--war-color-border-subtle);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        box-shadow: var(--war-elevation-md, none);
       }
       .backdrop {
         position: absolute;
         inset: 0;
-        background: color-mix(
-          in srgb,
-          var(--war-spinner-backdrop-color, var(--war-color-surface))
-            calc(var(--war-spinner-backdrop-opacity, 0.7) * 100%),
-          transparent
+        background: var(
+          --war-spinner-backdrop-bg,
+          color-mix(
+            in srgb,
+            var(--war-spinner-backdrop-color, var(--war-color-surface))
+              calc(var(--war-spinner-backdrop-opacity, 0.7) * 100%),
+            transparent
+          )
         );
+      }
+      .layer[data-scrim='clear'] .backdrop {
+        background: transparent;
       }
       @supports (backdrop-filter: blur(1px)) {
         .backdrop {
           backdrop-filter: blur(var(--war-spinner-backdrop-blur, 0px));
+        }
+        .layer[data-scrim='blur'] .backdrop {
+          backdrop-filter: blur(var(--war-spinner-backdrop-blur, 8px));
+        }
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        .backdrop,
+        .layer[data-scrim='blur'] .backdrop {
+          backdrop-filter: none;
+        }
+        .layer:not([data-scrim='clear']) .backdrop {
+          background: var(
+            --war-spinner-backdrop-bg,
+            color-mix(
+              in srgb,
+              var(--war-spinner-backdrop-color, var(--war-color-surface)) 92%,
+              transparent
+            )
+          );
         }
       }
       .cancel {
@@ -869,6 +1022,13 @@ export class WarSpinner extends WarElement {
   declare type: string;
   declare size: string;
   declare variant: string;
+  declare color: string | undefined;
+  declare theme: string;
+  declare labelPlacement: string | undefined;
+  declare scrim: string | undefined;
+  declare showCard: boolean;
+  declare printMode: string | undefined;
+  declare spinCustomSlot: boolean | undefined;
   declare strokeWidth: number;
   declare strokeCap: string;
   declare track: boolean;
@@ -1044,7 +1204,9 @@ export class WarSpinner extends WarElement {
     this.type = 'ring';
     this.size = 'md';
     this.variant = 'primary';
-    this.strokeWidth = 8;
+    this.theme = 'auto';
+    this.showCard = false;
+    this.strokeWidth = DEFAULT_STROKE_WIDTH;
     this.strokeCap = 'round';
     this.track = true;
     this.trackOpacity = 1;
@@ -1190,8 +1352,36 @@ export class WarSpinner extends WarElement {
     this.motionQuery = undefined;
   }
 
+  private unwatchTheme: (() => void) | undefined;
+  private themeApplied = false;
+
+  /** Resolves `theme` and maps it onto the WarUI tokens of this instance. */
+  private syncTheme(): void {
+    const prefersDark =
+      this.ownerDocument.defaultView?.matchMedia?.('(prefers-color-scheme: dark)')
+        ?.matches ?? false;
+    const { scheme, source } = resolveScheme(
+      this,
+      parseTheme(this.theme),
+      prefersDark,
+    );
+    if (this.getAttribute('data-resolved-theme') !== scheme)
+      this.setAttribute('data-resolved-theme', scheme);
+    if (source === 'explicit' || source === 'bridge') {
+      if (this.getAttribute('data-war-theme') !== scheme)
+        this.setAttribute('data-war-theme', scheme);
+      this.themeApplied = true;
+    } else if (this.themeApplied) {
+      this.removeAttribute('data-war-theme');
+      this.themeApplied = false;
+    }
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this.unwatchTheme?.();
+    this.unwatchTheme = watchTheme(this.ownerDocument, () => this.syncTheme());
+    this.syncTheme();
     this.watchMotion();
     this.syncService();
     if (typeof MutationObserver === 'function') {
@@ -1211,6 +1401,8 @@ export class WarSpinner extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.unwatchTheme?.();
+    this.unwatchTheme = undefined;
     this.unwatchMotion();
     this.announcer.dispose();
     this.listenForEscape(false);
@@ -2080,6 +2272,12 @@ export class WarSpinner extends WarElement {
     if (changed.has('src')) this.imageFailed = false;
     if (changed.has('variant'))
       this.variant = enumOr(this.variant, VARIANTS, 'primary');
+    if (changed.has('color') && this.color != null)
+      this.color = enumOr(this.color, COLORS, undefined);
+    if (changed.has('theme')) {
+      this.theme = parseTheme(this.theme);
+      this.syncTheme();
+    }
     if (changed.has('align') && this.align !== undefined && this.align !== null)
       this.align = enumOr(this.align, ALIGNS, undefined);
     this.applyLayout();
@@ -2436,7 +2634,10 @@ export class WarSpinner extends WarElement {
       orbits: count,
       orbitSpeeds: parseNumberList(this.orbitSpeeds, count, DEFAULT_ORBIT_SPEEDS),
       arcLength: clamp(this.arcLength, 0, 360, 90),
-      strokeWidth: clamp(this.strokeWidth, 0, 50, 8),
+      strokeWidth: Math.min(
+        clamp(this.strokeWidth, 0, 50, 8),
+        this.size === 'xs' || this.size === 'sm' ? SMALL_STROKE_LIMIT : 50,
+      ),
       strokeCap:
         enumOr(this.strokeCap, STROKE_CAPS, 'round') === 'flat'
           ? 'butt'
@@ -2547,7 +2748,9 @@ export class WarSpinner extends WarElement {
             : easing,
       '--war-spinner-track': this.trackColor?.trim() || undefined,
     });
-    const side = enumOr(this.labelPosition, LABEL_SIDES, undefined);
+    const side =
+      enumOr(this.labelPlacement, LABEL_SIDES, undefined) ??
+      enumOr(this.labelPosition, LABEL_SIDES, undefined);
     const labelText = this.labelText;
     const marked = this.resolvedOutcome !== undefined;
     const messages = this.messages;
@@ -2653,6 +2856,7 @@ export class WarSpinner extends WarElement {
         class=${classes}
         style=${style}
         data-transition=${enumOr(this.transition, TRANSITIONS, 'fade')}
+        data-scrim=${enumOr(this.scrim, SCRIMS, 'dim')}
         ?data-open=${this.presented}
         ?data-block=${this.blockInteraction !== false}
         ><span part="backdrop" class="backdrop"></span
@@ -2661,6 +2865,7 @@ export class WarSpinner extends WarElement {
           class="panel"
           role=${mode === 'wrap' ? 'status' : nothing}
           ?data-chip=${customColor !== undefined}
+          ?data-card=${this.showCard}
           >${unit}</span
         ></span
       >`;
