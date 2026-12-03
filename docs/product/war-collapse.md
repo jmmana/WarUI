@@ -37,8 +37,10 @@ native trigger keyboard accessible.
 The `header` slot accepts supplementary markup and `actions` holds independent
 buttons. Open panels stay visible when `disabled`. Set `disabled-reason`,
 `status` and `progress` for textual context. Use `sticky-header` and
-`sticky-offset` inside a scroller. Set `tooltip`, `tooltip-delay` and
-`hint` for supporting details with focus and Escape behaviour.
+`sticky-offset` inside a scroller. Enable `header-tooltip` to show truncated
+header text or a `hint` on hover and focus, with a configurable `tooltip-delay`.
+Set `tooltip` to supply explicit details that appear immediately. Escape
+dismisses either tooltip.
 ## A03 · Groups and accordion behaviour (#2532)
 
 Use `<war-accordion>` with named `war-collapse` children or keyed `items`.

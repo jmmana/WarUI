@@ -50,6 +50,8 @@ export type WarButtonType = WarButton['type'];
  * @attr {string} form - ID of the associated form.
  * @attr {string} name - Submitter name.
  * @attr {string} value - Submitter value.
+ * @attr {boolean} pressed - Toggle state: `true` or `false` exposes `aria-pressed`; omitted keeps a plain button (set by WarButtonGroup in selection modes).
+ * @attr {string} description - Extra accessible description of the button (`aria-description`). Not applied in link mode.
  * @slot - Visible label or icon.
  * @slot start - Leading content.
  * @slot end - Trailing content.
@@ -62,6 +64,11 @@ export type WarButtonType = WarButton['type'];
  * @cssprop --war-button-background - Custom background.
  * @cssprop --war-button-foreground - Custom foreground.
  * @cssprop --war-button-border - Custom border color.
+ * @cssprop --war-button-radius - Corner radius of the control (set by WarButtonGroup to join buttons).
+ * @cssprop --war-button-label-min-size - Minimum inline size of the label.
+ * @cssprop --war-button-label-overflow - Overflow of the label (for example `hidden` to truncate).
+ * @cssprop --war-button-label-text-overflow - Text overflow of the label (for example `ellipsis`).
+ * @cssprop --war-button-label-white-space - White space of the label (for example `nowrap`).
  */
 export class WarButton extends WarElement {
   static readonly formAssociated = true;
@@ -94,6 +101,13 @@ export class WarButton extends WarElement {
     type: { reflect: true },
     name: { reflect: true },
     value: { reflect: true },
+    pressed: {
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null ? undefined : value !== 'false',
+      },
+    },
+    description: { reflect: true },
     disabledByForm: { state: true },
   };
 
@@ -118,7 +132,7 @@ export class WarButton extends WarElement {
         padding-inline: var(--war-control-padding-inline);
         border: var(--war-border-width) solid
           var(--war-button-border, var(--war-button-stroke));
-        border-radius: var(--war-radius-md);
+        border-radius: var(--war-button-radius, var(--war-radius-md));
         background: var(--war-button-background, var(--war-button-fill));
         color: var(--war-button-foreground, var(--war-button-text));
         font: inherit;
@@ -129,6 +143,12 @@ export class WarButton extends WarElement {
       [part='start'],
       [part='end'] {
         display: contents;
+      }
+      [part='label'] {
+        min-inline-size: var(--war-button-label-min-size, auto);
+        overflow: var(--war-button-label-overflow, visible);
+        text-overflow: var(--war-button-label-text-overflow, clip);
+        white-space: var(--war-button-label-white-space, inherit);
       }
       :host([icon-only]) [part='base'] {
         min-inline-size: var(--war-control-block-size);
@@ -232,6 +252,8 @@ export class WarButton extends WarElement {
   declare type: 'button' | 'submit' | 'reset';
   declare name: string;
   declare value: string;
+  declare pressed: boolean | undefined;
+  declare description: string | undefined;
   declare private disabledByForm: boolean;
   private readonly internals =
     typeof this.attachInternals === 'function'
@@ -392,6 +414,10 @@ export class WarButton extends WarElement {
       ?disabled=${this.hardDisabled}
       aria-busy=${String(this.loading)}
       aria-disabled=${String(this.blocked)}
+      aria-pressed=${ifDefined(
+        this.pressed === undefined ? undefined : String(this.pressed),
+      )}
+      aria-description=${ifDefined(this.description?.trim() || undefined)}
       aria-label=${ifDefined(label)}
       style=${ifDefined(lockStyle)}
       ?data-locked=${locked !== undefined}

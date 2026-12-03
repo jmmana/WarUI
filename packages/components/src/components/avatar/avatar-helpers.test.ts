@@ -5,7 +5,12 @@ import {
   clearAllFailures,
   colorFromName,
   getInitials,
+  getInitialsWithRules,
   hasRecentFailure,
+  isFamilyNameFirst,
+  resolveKind,
+  resolveSprite,
+  teamTiles,
   isSafeImageSource,
   isSafeSrcset,
   normalizeInitials,
@@ -161,4 +166,87 @@ test('F09 resolver errors are not cached and bad results become null', async () 
     throw new Error('sync');
   };
   await expect(resolveCached(throwing, 'a')).rejects.toThrow('sync');
+});
+
+/* AVAT-A04-F01 */
+test.each([
+  ['Ludwig van Beethoven', undefined, 'LB'],
+  ['Dr. Ada Lovelace', undefined, 'AL'],
+  ['Dr', undefined, 'D'],
+  ['Anne-Marie', undefined, 'A'],
+  ['Anne-Marie', { splitHyphens: true }, 'AM'],
+  ['Jean-Luc Picard', undefined, 'JP'],
+  ['a', undefined, 'A'],
+  ['Ada Lovelace', { max: 1 }, 'A'],
+  ['Ludwig van Beethoven', { particles: [] }, 'LB'],
+  ['Maria de Souza', { particles: ['de'] }, 'MS'],
+  ['Mx Ada Lovelace', { prefixes: ['mx'] }, 'AL'],
+  ['', undefined, ''],
+])('F01 name rules: %s %j -> %s', (name, rules, expected) => {
+  expect(getInitialsWithRules(name, rules)).toBe(expected);
+});
+
+test('F01 particles are skipped only between first and last word and invalid rules are safe', () => {
+  expect(getInitialsWithRules('van Gogh')).toBe('VG');
+  expect(getInitialsWithRules('Ada de la Cruz', { particles: ['de', 'la'] })).toBe('AC');
+  expect(getInitialsWithRules(42)).toBe('');
+  expect(getInitialsWithRules('Ada Lovelace', null)).toBe('AL');
+  expect(getInitialsWithRules('Ada Lovelace', { particles: 5, prefixes: [1, null] })).toBe('AL');
+  expect(getInitialsWithRules('Ada Lovelace', { max: 9 })).toBe('AL');
+});
+
+/* AVAT-A04-F02 */
+test('F02 family-name-first locales put the family initial first; unknown locales keep the default', () => {
+  expect(getInitialsWithRules('Min Kim', undefined, 'ko')).toBe('KM');
+  expect(getInitialsWithRules('Min Kim', undefined, 'ja-JP')).toBe('KM');
+  expect(getInitialsWithRules('Min Kim', undefined, 'en-US')).toBe('MK');
+  expect(getInitialsWithRules('Min Kim', undefined, 'xx-not a locale')).toBe('MK');
+  expect(getInitialsWithRules('Min Kim', undefined, 42)).toBe('MK');
+  expect(isFamilyNameFirst('zh-Hans-CN')).toBe(true);
+  expect(isFamilyNameFirst('')).toBe(false);
+});
+
+test('F02 mixed scripts and emoji produce usable initials', () => {
+  expect(getInitialsWithRules('山田 Taro', undefined, 'ja')).toBe('T山');
+  expect(getInitialsWithRules('😀 Ada Lovelace 🎉', undefined, 'en')).toBe('AL');
+  expect(getInitialsWithRules('😀', undefined, 'en')).toBe('');
+});
+
+/* AVAT-A04-F04 */
+test('F04 unknown kinds fall back to person', () => {
+  expect(resolveKind('bot')).toBe('bot');
+  expect(resolveKind('system')).toBe('system');
+  expect(resolveKind('alien')).toBe('person');
+  expect(resolveKind(undefined)).toBe('person');
+});
+
+/* AVAT-A04-F05 */
+test('F05 team tiles: up to four, overflow tile, invalid entries dropped', () => {
+  expect(teamTiles(undefined)).toEqual([]);
+  expect(teamTiles([])).toEqual([]);
+  expect(teamTiles([{ name: 'Ada Lovelace' }])).toHaveLength(1);
+  expect(teamTiles([{ name: 'Ada Lovelace' }])[0]?.text).toBe('A');
+  expect(teamTiles([null, 'x', {}, { name: ' ' }, { src: 'javascript:alert(1)' }])).toEqual([]);
+  const unsafe = teamTiles([{ name: 'Ada', src: 'javascript:alert(1)' }]);
+  expect(unsafe[0]?.src).toBeUndefined();
+  const many = teamTiles(Array.from({ length: 7 }, (_, i) => ({ name: `P${i}` })));
+  expect(many).toHaveLength(4);
+  expect(many[3]).toMatchObject({ text: '+4', overflow: true });
+  expect(teamTiles(Array.from({ length: 4 }, (_, i) => ({ name: `P${i}` })))).toHaveLength(4);
+});
+
+/* AVAT-A04-F11 */
+test('F11 sprite tiles are read row by row; bad sheets and indexes are rejected', () => {
+  const sheet = { src: '/s.png', columns: 3, rows: 2 };
+  expect(resolveSprite(sheet, 0)).toMatchObject({ column: 0, row: 0 });
+  expect(resolveSprite(sheet, 4)).toMatchObject({ column: 1, row: 1 });
+  expect(resolveSprite(sheet, 6)).toBeUndefined();
+  expect(resolveSprite(sheet, -1)).toBeUndefined();
+  expect(resolveSprite(sheet, 1.5)).toBeUndefined();
+  expect(resolveSprite(sheet, '1')).toBeUndefined();
+  expect(resolveSprite(sheet, undefined)).toBeUndefined();
+  expect(resolveSprite(undefined, 0)).toBeUndefined();
+  expect(resolveSprite({ src: '', columns: 1, rows: 1 }, 0)).toBeUndefined();
+  expect(resolveSprite({ src: '/s.png', columns: 0, rows: 1 }, 0)).toBeUndefined();
+  expect(resolveSprite({ src: '/s.png', columns: 1000, rows: 1 }, 0)).toBeUndefined();
 });

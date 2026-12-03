@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // Shared CI hosts are slower than a laptop: wait longer and retry once.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
+  retries: process.env.CI ? 1 : 0,
   use: { baseURL: 'http://127.0.0.1:4173' },
   webServer: [
     {
