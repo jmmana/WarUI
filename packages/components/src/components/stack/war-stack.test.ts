@@ -269,7 +269,9 @@ it('STAC-A01-F07: getItemCount returns the slotted item count', async () => {
   expect(el.getItemCount()).toBe(4);
   el.children[0]!.remove();
   expect(el.getItemCount()).toBe(3);
-  el.append(document.createElement('span'), document.createTextNode('text'));
+  const span = document.createElement('span');
+  span.textContent = 'item';
+  el.append(span, document.createTextNode('text'));
   expect(el.getItemCount()).toBe(4);
 });
 it('STAC-A01-F07: getAxis and getGap return the resolved layout', async () => {
