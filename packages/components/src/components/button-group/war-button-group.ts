@@ -25,6 +25,18 @@ import {
   syncInherited,
   type AppliedAttributes,
 } from './group-layout.js';
+import {
+  INDICATORS,
+  MODES,
+  effective,
+  limitsFor,
+  parseList,
+  refusal,
+  sameList,
+  sameValue,
+  serialize,
+  type LimitKind,
+} from './group-selection.js';
 
 const ORIENTATIONS = ['horizontal', 'vertical'] as const;
 const SIZES = ['sm', 'md', 'lg'] as const;
@@ -60,6 +72,35 @@ export interface WarButtonGroupResponsiveChange {
   active: boolean;
 }
 
+/** Why the selection changed. */
+export type WarButtonGroupChangeSource =
+  | 'click'
+  | 'clear'
+  | 'select-all'
+  | 'invert'
+  | 'reset'
+  | 'api';
+/** Detail of `war-change-request` and `war-change`. */
+export interface WarButtonGroupChange {
+  /** The single selected value, or `null` when nothing is selected. */
+  value: unknown;
+  values: unknown[];
+  previous: unknown[];
+  source: WarButtonGroupChangeSource;
+}
+/** Detail of `war-action`. */
+export interface WarButtonGroupAction {
+  value: unknown;
+  index: number;
+  button: HTMLElement;
+}
+/** Detail of `war-limit`. */
+export interface WarButtonGroupLimit {
+  kind: 'min' | 'max';
+  limit: number;
+  value: unknown;
+}
+
 const bool = {
   fromAttribute: (value: string | null) => value !== 'false',
   toAttribute: (value: unknown) => (value ? '' : 'false'),
@@ -90,21 +131,46 @@ const bool = {
  * @attr {boolean} floating - Raised, rounded surface for a toolbar that floats.
  * @attr {string} menu-label - Accessible name of the dropdown segment (default "More actions").
  * @attr {string} overflow-label - Accessible name of the overflow trigger (default "More actions").
+ * @attr {string} mode - `action` (default, independent buttons), `single` (one selected) or `multiple` (several selected). Selected buttons expose `aria-pressed`.
+ * @attr {string} value - Selected value in `single` mode. A button's value is its `value` property (any type) or, when empty, its label.
+ * @attr {string} values - Selected values in `multiple` mode (comma separated attribute, array property). Reported in button order.
+ * @attr {string} default-value - Initial and reset value in `single` mode (when `value` was not set).
+ * @attr {string} default-values - Initial and reset values in `multiple` mode (comma separated).
+ * @attr {boolean} controlled - The host owns the selection: clicks only emit `war-change-request` and the host updates `value`/`values`.
+ * @attr {boolean} required - The last selection cannot be cleared and the form value is required.
+ * @attr {number} min - Minimum number of selected buttons in `multiple` mode (default 0).
+ * @attr {number} max - Maximum number of selected buttons in `multiple` mode (default 0, no limit).
+ * @attr {string} indicator - How selection shows: `fill` (default), `check`, `slider` (single mode) or `none`.
+ * @attr {boolean} clearable - Shows a clear button while something is selected and clearing is allowed.
+ * @attr {string} name - Form field name; the selected values are submitted under it.
  * @slot - `war-button` children.
  * @slot caption - Visible caption below the group, linked as its description.
  * @slot menu - Content of the dropdown segment; the segment shows only when it has content.
+ * @fires {CustomEvent<{value:unknown;values:unknown[];previous:unknown[];source:string}>} war-change-request - Cancelable, before a user or method changes the selection. In controlled mode it is the only event.
+ * @fires {CustomEvent<{value:unknown;values:unknown[];previous:unknown[];source:string}>} war-change - The selection changed (not for property changes).
+ * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement}>} war-action - A button was activated in `action` mode.
+ * @fires {CustomEvent<{kind:string;limit:number;value:unknown}>} war-limit - A click was refused by `min`, `max` or `required`.
  * @fires {CustomEvent<{open:boolean;source:string}>} war-menu-toggle - Cancelable before a menu opens or closes.
  * @fires {CustomEvent<{count:number}>} war-overflow-change - The number of buttons in the overflow menu changed.
  * @fires {CustomEvent<{mode:string;active:boolean}>} war-responsive-change - The responsive rule became active or inactive.
  * @csspart group - The element with `role="group"`.
  * @csspart label - Visible label.
  * @csspart caption - Caption wrapper.
- * @csspart trigger - Overflow and dropdown buttons.
+ * @csspart trigger - Overflow, dropdown and clear buttons.
+ * @csspart clear - Clear selection button.
+ * @csspart indicator - Sliding selection indicator.
+ * @csspart feedback - Visible explanation of a refused click.
  * @csspart panel - Popup of the overflow and dropdown menus.
  * @cssprop --war-button-group-gap - Overrides the gap of a spaced group.
  * @cssprop --war-button-group-separator - Colour of the separators.
+ * @cssprop --war-button-group-selected-background - Background of selected buttons.
+ * @cssprop --war-button-group-selected-foreground - Text colour of selected buttons.
  */
 export class WarButtonGroup extends WarElement {
+  // A getter keeps the wrapper generator from adding a string `v-model`: the value may be any type.
+  static get formAssociated(): boolean {
+    return true;
+  }
   static development = false;
   static override properties = {
     orientation: { reflect: true },
@@ -136,6 +202,25 @@ export class WarButtonGroup extends WarElement {
     },
     stickyOffset: { type: Number, attribute: 'sticky-offset' },
     floating: { type: Boolean, reflect: true },
+    mode: { reflect: true },
+    value: {},
+    values: {
+      converter: { fromAttribute: (value: string | null) => parseList(value) },
+    },
+    defaultValue: { attribute: 'default-value' },
+    defaultValues: {
+      attribute: 'default-values',
+      converter: { fromAttribute: (value: string | null) => parseList(value) },
+    },
+    controlled: { type: Boolean, reflect: true },
+    required: { type: Boolean, reflect: true },
+    min: { type: Number },
+    max: { type: Number },
+    indicator: { reflect: true },
+    clearable: { type: Boolean, reflect: true },
+    name: { reflect: true },
+    selected: { state: true },
+    feedback: { state: true },
     menuLabel: { attribute: 'menu-label' },
     overflowLabel: { attribute: 'overflow-label' },
     openMenu: { state: true },
@@ -243,6 +328,64 @@ export class WarButtonGroup extends WarElement {
         --war-button-label-text-overflow: ellipsis;
         --war-button-label-white-space: nowrap;
         min-inline-size: 0;
+      }
+      /* Selection: filled selected buttons, surface unselected ones. */
+      [part='group'][data-select]:not([data-indicator='none']) ::slotted(war-button[data-war-group-pressed]:not([data-war-group-selected])) {
+        --war-button-background: var(--war-color-surface);
+        --war-button-foreground: var(--war-group-stroke);
+      }
+      [part='group'][data-select]:not([data-indicator='none']) ::slotted([data-war-group-selected]) {
+        --war-button-background: var(--war-button-group-selected-background, var(--war-group-fill));
+        --war-button-foreground: var(--war-button-group-selected-foreground, var(--war-group-text));
+      }
+      [part='group'][data-slider] {
+        position: relative;
+        isolation: isolate;
+      }
+      [part='group'][data-slider] ::slotted([data-war-group-selected]) {
+        --war-button-background: transparent;
+        --war-button-foreground: var(--war-button-group-selected-foreground, var(--war-group-text));
+        --war-button-border: transparent;
+      }
+      [part='indicator'] {
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        top: 0;
+        inline-size: var(--war-indicator-w, 0);
+        block-size: var(--war-indicator-h, 0);
+        transform: translate(var(--war-indicator-x, 0), var(--war-indicator-y, 0));
+        border-radius: var(--war-radius-md);
+        background: var(--war-button-group-selected-background, var(--war-group-fill));
+      }
+      [part='indicator'][data-empty] {
+        opacity: 0;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        [part='indicator'] {
+          transition:
+            transform 200ms ease,
+            inline-size 200ms ease,
+            block-size 200ms ease;
+        }
+      }
+      [part='feedback'] {
+        display: block;
+        margin-block-start: var(--war-space-xs);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='feedback'][data-empty] {
+        display: none;
+      }
+      @media (forced-colors: active) {
+        [part='group'][data-select] ::slotted([data-war-group-selected]) {
+          --war-button-background: Highlight;
+          --war-button-foreground: HighlightText;
+          --war-button-border: Highlight;
+        }
+        [part='indicator'] {
+          background: Highlight;
+        }
       }
       ::slotted([data-war-group-overflowed]) {
         display: none !important;
@@ -450,6 +593,20 @@ export class WarButtonGroup extends WarElement {
   declare sticky: 'none' | 'top' | 'bottom';
   declare stickyOffset: number;
   declare floating: boolean;
+  declare mode: 'action' | 'single' | 'multiple';
+  declare value: unknown;
+  declare values: unknown[] | undefined;
+  declare defaultValue: unknown;
+  declare defaultValues: unknown[] | undefined;
+  declare controlled: boolean;
+  declare required: boolean;
+  declare min: number;
+  declare max: number;
+  declare indicator: 'fill' | 'check' | 'slider' | 'none';
+  declare clearable: boolean;
+  declare name: string;
+  declare private selected: unknown[];
+  declare private feedback: string;
   declare menuLabel: string | undefined;
   declare overflowLabel: string | undefined;
   declare private openMenu: WarButtonGroupMenu | null;
@@ -458,8 +615,14 @@ export class WarButtonGroup extends WarElement {
   declare private contentVersion: number;
 
   private readonly localize = new LocalizeController(this);
+  private readonly internals =
+    typeof this.attachInternals === 'function' ? this.attachInternals() : undefined;
+  private defaultsApplied = false;
+  private disabledByForm = false;
+  private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly applied: AppliedAttributes = new WeakMap();
   private known = new Set<HTMLElement>();
+  private initial: unknown[] = [];
   private closeDisposer: (() => void) | undefined;
   private focusOnOpen: 'first' | 'last' | false = false;
 
@@ -479,6 +642,16 @@ export class WarButtonGroup extends WarElement {
     this.sticky = 'none';
     this.stickyOffset = 0;
     this.floating = false;
+    this.mode = 'action';
+    this.controlled = false;
+    this.required = false;
+    this.min = 0;
+    this.max = 0;
+    this.indicator = 'fill';
+    this.clearable = false;
+    this.name = '';
+    this.selected = [];
+    this.feedback = '';
     this.openMenu = null;
     this.overflowed = new Set();
     this.narrow = false;
@@ -509,6 +682,9 @@ export class WarButtonGroup extends WarElement {
     super.connectedCallback();
     this.addEventListener('keydown', this.onPanelKey);
     this.disposables.add(() => this.removeEventListener('keydown', this.onPanelKey));
+    this.addEventListener('click', this.onClick);
+    this.disposables.add(() => this.removeEventListener('click', this.onClick));
+    this.disposables.add(() => clearTimeout(this.feedbackTimer));
     if (typeof ResizeObserver === 'function') {
       const observer = new ResizeObserver((entries) => {
         const width = entries.at(-1)?.contentRect.width;
@@ -529,6 +705,18 @@ export class WarButtonGroup extends WarElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('orientation')) {
       this.orientation = enumOr(this.orientation, ORIENTATIONS, 'horizontal');
+    }
+    if (changed.has('mode')) this.mode = enumOr(this.mode, MODES, 'action');
+    if (changed.has('indicator')) {
+      this.indicator = enumOr(this.indicator, INDICATORS, 'fill');
+    }
+    if (!this.defaultsApplied) {
+      this.defaultsApplied = true;
+      const given = this.value !== undefined || this.values !== undefined;
+      this.initial = given ? this.fromProps() : [];
+      this.selected = given ? this.initial : this.defaultList();
+    } else if (changed.has('value') || changed.has('values') || changed.has('mode')) {
+      this.selected = this.fromProps();
     }
     if (changed.has('gap')) this.gap = enumOr(this.gap, GAPS, undefined);
     if (changed.has('size')) this.size = enumOr(this.size, SIZES, undefined);
@@ -600,14 +788,16 @@ export class WarButtonGroup extends WarElement {
     return this.overflow === 'menu' && this.overflowed.size > 0;
   }
 
-  private get trailing(): ('overflow' | 'menu')[] {
-    const list: ('overflow' | 'menu')[] = [];
+  private get trailing(): ('overflow' | 'menu' | 'clear')[] {
+    const list: ('overflow' | 'menu' | 'clear')[] = [];
     if (this.overflowActive) list.push('overflow');
     if (this.hasMenuContent) list.push('menu');
+    if (this.clearVisible) list.push('clear');
     return list;
   }
 
   private measure(width: number): void {
+    this.placeIndicator();
     const next =
       this.responsive !== 'none' &&
       width > 0 &&
@@ -621,6 +811,7 @@ export class WarButtonGroup extends WarElement {
 
   private release(button: HTMLElement): void {
     releaseInherited(button, this.applied);
+    this.unmanage(button);
     for (const name of [
       'data-war-group-position',
       'data-war-group-separator',
@@ -659,6 +850,7 @@ export class WarButtonGroup extends WarElement {
       );
       this.mark(button, 'data-war-group-overflowed', this.overflowed.has(button));
     }
+    this.syncSelection(buttons);
     const visible = this.visibleButtons();
     const positions = positionsFor(visible.length + this.trailing.length);
     visible.forEach((button, index) => {
@@ -723,6 +915,8 @@ export class WarButtonGroup extends WarElement {
       );
     }
     this.sync();
+    this.placeIndicator();
+    this.syncForm();
     if (this.overflow === 'menu' || changed.has('overflow')) this.fit();
     if ((changed as PropertyValues).has('openMenu')) this.afterToggle();
   }
@@ -876,6 +1070,328 @@ export class WarButtonGroup extends WarElement {
     this.trigger('overflow')?.focus();
   }
 
+  // ---- Selection (single / multiple) ----
+
+  private limits() {
+    return limitsFor(this.mode, this.min, this.max, this.required);
+  }
+
+  /** The value of a button: its `value` property (any type) or, when empty, its label. */
+  private valueOf(button: HTMLElement): unknown {
+    const value = (button as HTMLElement & { value?: unknown }).value;
+    return value !== undefined && value !== null && value !== ''
+      ? value
+      : this.text(button);
+  }
+
+  private buttonValues(): unknown[] {
+    return this.buttons().map((button) => this.valueOf(button));
+  }
+
+  /** Selected values that exist on a button, in button order. */
+  private current(): unknown[] {
+    if (this.mode === 'action') return [];
+    return effective(this.selected, this.buttonValues(), this.limits().max);
+  }
+
+  private ordered(list: readonly unknown[]): unknown[] {
+    return effective(list, this.buttonValues(), 0);
+  }
+
+  /** Values currently selected, in button order (empty in `action` mode). */
+  get selectedValues(): readonly unknown[] {
+    return this.current();
+  }
+
+  private fromProps(): unknown[] {
+    if (this.mode === 'single') {
+      return this.value === undefined || this.value === null ? [] : [this.value];
+    }
+    if (this.mode === 'multiple') {
+      if (Array.isArray(this.values)) return [...(this.values)];
+      return this.value === undefined || this.value === null ? [] : [this.value];
+    }
+    return [];
+  }
+
+  private defaultList(): unknown[] {
+    const single =
+      this.defaultValue === undefined || this.defaultValue === null
+        ? undefined
+        : [this.defaultValue];
+    const list =
+      this.mode === 'multiple'
+        ? ((this.defaultValues) ?? single)
+        : single;
+    return list ? [...list] : [...this.initial];
+  }
+
+  private get clearVisible(): boolean {
+    return (
+      this.clearable &&
+      this.mode !== 'action' &&
+      this.limits().min === 0 &&
+      this.current().length > 0
+    );
+  }
+
+  private isBlocked(button: HTMLElement): boolean {
+    return (
+      button.hasAttribute('disabled') ||
+      button.hasAttribute('soft-disabled') ||
+      button.hasAttribute('loading')
+    );
+  }
+
+  private unmanage(button: HTMLElement): void {
+    if (!button.hasAttribute('data-war-group-pressed')) return;
+    for (const name of ['pressed', 'data-war-group-pressed', 'data-war-group-selected']) {
+      button.removeAttribute(name);
+    }
+    button.querySelector(':scope > [data-war-group-check]')?.remove();
+  }
+
+  /** Mirrors the selection on the buttons: `pressed`, a marker and the optional check. */
+  private syncSelection(buttons: HTMLElement[]): void {
+    if (this.mode === 'action') {
+      for (const button of buttons) this.unmanage(button);
+      return;
+    }
+    const picked = this.current();
+    const seen: unknown[] = [];
+    for (const button of buttons) {
+      const value = this.valueOf(button);
+      const first = !seen.some((item) => sameValue(item, value));
+      seen.push(value);
+      if (!first) devWarn('war-button-group', `duplicate button value "${serialize(value)}" is ignored.`, WarButtonGroup.development || isDevMode());
+      const on = first && picked.some((item) => sameValue(item, value));
+      button.setAttribute('pressed', String(on));
+      button.setAttribute('data-war-group-pressed', '');
+      this.mark(button, 'data-war-group-selected', on);
+      this.setCheck(button, on && this.indicator === 'check' && !this.iconOnly);
+    }
+  }
+
+  private setCheck(button: HTMLElement, on: boolean): void {
+    const existing = button.querySelector(':scope > [data-war-group-check]');
+    if (!on) {
+      existing?.remove();
+      return;
+    }
+    if (existing || button.querySelector(':scope > [slot="start"]')) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = button.ownerDocument.createElementNS(ns, 'svg');
+    for (const [name, value] of [
+      ['slot', 'start'],
+      ['viewBox', '0 0 16 16'],
+      ['width', '1em'],
+      ['height', '1em'],
+      ['aria-hidden', 'true'],
+      ['focusable', 'false'],
+      ['data-war-group-check', ''],
+    ] as const) {
+      svg.setAttribute(name, value);
+    }
+    const path = button.ownerDocument.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M3 8.5l3 3 7-7');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2');
+    svg.append(path);
+    button.append(svg);
+  }
+
+  /** Positions the sliding indicator under the selected button. */
+  private placeIndicator(): void {
+    const bar = this.shadowRoot?.querySelector<HTMLElement>('[part="indicator"]');
+    const group = this.shadowRoot?.querySelector<HTMLElement>('[part="group"]');
+    if (!bar || !group) return;
+    const target = this.visibleButtons().find((button) =>
+      button.hasAttribute('data-war-group-selected'),
+    );
+    bar.toggleAttribute('data-empty', !target);
+    if (!target) return;
+    const box = group.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    bar.style.setProperty('--war-indicator-x', `${rect.left - box.left}px`);
+    bar.style.setProperty('--war-indicator-y', `${rect.top - box.top}px`);
+    bar.style.setProperty('--war-indicator-w', `${rect.width}px`);
+    bar.style.setProperty('--war-indicator-h', `${rect.height}px`);
+  }
+
+  private say(text: string): void {
+    clearTimeout(this.feedbackTimer);
+    this.feedback = text;
+    if (text) this.feedbackTimer = setTimeout(() => (this.feedback = ''), 4000);
+  }
+
+  private refuse(kind: LimitKind, value: unknown): void {
+    const limit = this.limits()[kind];
+    this.emit('limit', { kind, limit, value });
+    this.say(this.localize.message(kind === 'min' ? 'selectionMin' : 'selectionMax', { n: limit }));
+  }
+
+  /** Writes the selection and mirrors it on `value` and `values`. */
+  private setSelection(next: unknown[]): void {
+    this.selected = next;
+    this.value = next[0];
+    this.values = [...next];
+  }
+
+  /** Asks to change the selection; the host may cancel, or own the state when `controlled`. */
+  private request(list: unknown[], source: WarButtonGroupChangeSource): boolean {
+    const previous = this.current();
+    const next = this.ordered(list);
+    if (sameList(previous, next)) return false;
+    const detail: WarButtonGroupChange = {
+      value: next[0] ?? null,
+      values: next,
+      previous,
+      source,
+    };
+    if (!this.emit('change-request', detail, { cancelable: true })) return false;
+    if (this.controlled) return true;
+    this.setSelection(next);
+    this.emit('change', detail);
+    return true;
+  }
+
+  private toggle(value: unknown): void {
+    const current = this.current();
+    const limits = this.limits();
+    const on = current.some((item) => sameValue(item, value));
+    const blocked = refusal(current, !on, limits, this.mode);
+    if (blocked) return this.refuse(blocked, value);
+    let next: unknown[];
+    if (this.mode === 'single') next = on ? [] : [value];
+    else next = on ? current.filter((item) => !sameValue(item, value)) : [...current, value];
+    this.request(next, 'click');
+  }
+
+  private readonly onClick = (event: MouseEvent): void => {
+    if (event.defaultPrevented || this.disabledByForm) return;
+    const buttons = this.buttons();
+    const path = event.composedPath();
+    const index = buttons.findIndex((button) => path.includes(button));
+    const button = buttons[index];
+    if (!button || this.isBlocked(button)) return;
+    const value = this.valueOf(button);
+    if (this.mode === 'action') {
+      this.emit('action', { value, index, button });
+      return;
+    }
+    const first = this.buttonValues().findIndex((item) => sameValue(item, value));
+    if (first === index) this.toggle(value);
+  };
+
+  /** Clears the selection. Returns false when nothing changed or `min`/`required` forbids it. */
+  clear(): boolean {
+    if (this.mode === 'action' || this.current().length === 0) return false;
+    if (this.limits().min > 0) {
+      this.refuse('min', undefined);
+      return false;
+    }
+    const done = this.request([], 'clear');
+    if (done && !this.controlled) this.say(this.localize.message('selectionCleared'));
+    return done;
+  }
+
+  /** Selects every enabled button, up to `max`. `multiple` mode only. */
+  selectAll(): boolean {
+    if (this.mode !== 'multiple') return false;
+    const current = this.current();
+    const next = [...current];
+    const { max } = this.limits();
+    let truncated = false;
+    for (const button of this.buttons()) {
+      const value = this.valueOf(button);
+      if (this.isBlocked(button) || next.some((item) => sameValue(item, value))) continue;
+      if (max > 0 && next.length >= max) {
+        truncated = true;
+        break;
+      }
+      next.push(value);
+    }
+    const done = this.request(next, 'select-all');
+    if (truncated) this.refuse('max', undefined);
+    return done;
+  }
+
+  /** Inverts the selection of every enabled button. Refused when the result breaks `min` or `max`. */
+  invert(): boolean {
+    if (this.mode !== 'multiple') return false;
+    const current = this.current();
+    const next: unknown[] = [];
+    for (const button of this.buttons()) {
+      const value = this.valueOf(button);
+      const on = current.some((item) => sameValue(item, value));
+      if (next.some((item) => sameValue(item, value))) continue;
+      if (this.isBlocked(button) ? on : !on) next.push(value);
+    }
+    const { min, max } = this.limits();
+    if (next.length < min || (max > 0 && next.length > max)) {
+      this.refuse(next.length < min ? 'min' : 'max', undefined);
+      return false;
+    }
+    return this.request(next, 'invert');
+  }
+
+  /** Restores the default selection (`default-value(s)`, else the initial one). */
+  reset(): boolean {
+    if (this.mode === 'action') return false;
+    return this.request(this.defaultList(), 'reset');
+  }
+
+  private readonly onClear = (): void => {
+    if (this.clear() && !this.controlled) {
+      this.visibleButtons()[0]
+        ?.shadowRoot?.querySelector<HTMLElement>('[part="base"]')
+        ?.focus();
+    }
+  };
+
+  // ---- Form ----
+
+  private syncForm(): void {
+    const internals = this.internals;
+    if (!internals) return;
+    const selecting = this.mode !== 'action';
+    const picked = selecting ? this.current() : [];
+    if (this.name && picked.length > 0 && !this.disabledByForm) {
+      const data = new FormData();
+      for (const value of picked) data.append(this.name, serialize(value));
+      internals.setFormValue(data);
+    } else {
+      internals.setFormValue(null);
+    }
+    const { min } = this.limits();
+    const anchor = this.shadowRoot?.querySelector<HTMLElement>('[part="group"]') ?? undefined;
+    if (selecting && picked.length === 0 && min > 0) {
+      internals.setValidity({ valueMissing: true }, this.localize.message('selectionRequired'), anchor);
+    } else if (selecting && picked.length < min) {
+      internals.setValidity({ rangeUnderflow: true }, this.localize.message('selectionMin', { n: min }), anchor);
+    } else {
+      internals.setValidity({});
+    }
+  }
+
+  formResetCallback(): void {
+    if (this.mode !== 'action') this.setSelection(this.ordered(this.defaultList()));
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.disabledByForm = disabled;
+    this.requestUpdate();
+  }
+
+  formStateRestoreCallback(state: string | File | FormData | null): void {
+    if (this.mode === 'action' || state === null || state instanceof File) return;
+    const wanted = typeof state === 'string' ? [state] : state.getAll(this.name).map(String);
+    this.setSelection(
+      this.buttonValues().filter((value) => wanted.includes(serialize(value))),
+    );
+  }
+
   private readonly onMenuSlot = (): void => {
     this.contentVersion++;
     if (!this.hasMenuContent && this.openMenu === 'menu') this.hideMenu();
@@ -933,6 +1449,9 @@ export class WarButtonGroup extends WarElement {
     const gap = this.gap ?? 'sm';
     const label = hasLabel ? undefined : (this.getAttribute('aria-label') ?? undefined);
     const separateTrigger = this.separator === 'all' && visible > 0;
+    const place = (kind: 'overflow' | 'menu' | 'clear'): string =>
+      positions[trailing.indexOf(kind)] ?? 'last';
+    const selecting = this.mode !== 'action';
     return html`<div class="wrap" @focusout=${this.onFocusOut}>
       ${hasLabel
         ? html`<span part="label" id="label" ?data-hidden=${this.hideLabel}
@@ -946,6 +1465,9 @@ export class WarButtonGroup extends WarElement {
         aria-label=${ifDefined(label)}
         aria-describedby=${ifDefined(hasCaption ? 'caption' : undefined)}
         data-axis=${this.axis}
+        data-select=${ifDefined(selecting ? this.mode : undefined)}
+        data-indicator=${this.indicator}
+        ?data-slider=${this.mode === 'single' && this.indicator === 'slider'}
         ?data-attached=${this.joined}
         ?data-wrap=${this.wrapping}
         ?data-equal=${this.equalWidth}
@@ -953,11 +1475,14 @@ export class WarButtonGroup extends WarElement {
         ?data-truncate=${this.block || this.equalWidth}
         style=${`--war-group-gap: ${gap === 'none' ? '0' : `var(--war-space-${gap})`}`}
       >
+        ${this.mode === 'single' && this.indicator === 'slider'
+          ? html`<span part="indicator" aria-hidden="true" data-empty></span>`
+          : nothing}
         <slot @slotchange=${this.onContent}></slot>
         ${this.overflow === 'menu'
           ? this.renderTrigger(
               'overflow',
-              showOverflow ? (positions[0] ?? 'last') : 'last',
+              showOverflow ? place('overflow') : 'last',
               separateTrigger && showOverflow,
               !showOverflow,
             )
@@ -965,15 +1490,34 @@ export class WarButtonGroup extends WarElement {
         ${this.hasMenuContent
           ? this.renderTrigger(
               'menu',
-              positions.at(-1) ?? 'last',
+              place('menu'),
               separateTrigger,
               false,
             )
+          : nothing}
+        ${trailing.includes('clear')
+          ? html`<button
+              class="trigger"
+              part="trigger clear"
+              type="button"
+              data-kind="clear"
+              data-position=${place('clear')}
+              ?data-separator=${separateTrigger}
+              aria-label=${this.localize.message('clearSelection')}
+              @click=${this.onClear}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"></path>
+              </svg>
+            </button>`
           : nothing}
       </div>
       <span part="caption" id="caption" ?hidden=${!hasCaption}
         ><slot name="caption" @slotchange=${this.onContent}></slot
       ></span>
+      <span part="feedback" role="status" aria-live="polite" ?data-empty=${!this.feedback}
+        >${this.feedback}</span
+      >
       <div
         part="panel"
         id="panel-overflow"

@@ -50,6 +50,7 @@ export type WarButtonType = WarButton['type'];
  * @attr {string} form - ID of the associated form.
  * @attr {string} name - Submitter name.
  * @attr {string} value - Submitter value.
+ * @attr {boolean} pressed - Toggle state: `true` or `false` exposes `aria-pressed`; omitted keeps a plain button (set by WarButtonGroup in selection modes).
  * @slot - Visible label or icon.
  * @slot start - Leading content.
  * @slot end - Trailing content.
@@ -99,6 +100,12 @@ export class WarButton extends WarElement {
     type: { reflect: true },
     name: { reflect: true },
     value: { reflect: true },
+    pressed: {
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null ? undefined : value !== 'false',
+      },
+    },
     disabledByForm: { state: true },
   };
 
@@ -243,6 +250,7 @@ export class WarButton extends WarElement {
   declare type: 'button' | 'submit' | 'reset';
   declare name: string;
   declare value: string;
+  declare pressed: boolean | undefined;
   declare private disabledByForm: boolean;
   private readonly internals =
     typeof this.attachInternals === 'function'
@@ -403,6 +411,9 @@ export class WarButton extends WarElement {
       ?disabled=${this.hardDisabled}
       aria-busy=${String(this.loading)}
       aria-disabled=${String(this.blocked)}
+      aria-pressed=${ifDefined(
+        this.pressed === undefined ? undefined : String(this.pressed),
+      )}
       aria-label=${ifDefined(label)}
       style=${ifDefined(lockStyle)}
       ?data-locked=${locked !== undefined}
