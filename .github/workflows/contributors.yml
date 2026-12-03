@@ -7,6 +7,7 @@ name: Contributors
 
 on:
   pull_request:
+  merge_group:
 
 permissions: {}
 
@@ -20,6 +21,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Check PR author, commit authors and co-authors
+        if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

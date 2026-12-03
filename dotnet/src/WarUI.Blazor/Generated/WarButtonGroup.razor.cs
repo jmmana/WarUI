@@ -39,8 +39,47 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public string? Sticky { get; set; }
     [Parameter] public double? StickyOffset { get; set; }
     [Parameter] public bool? Floating { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? Values { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? DefaultValues { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public double? Min { get; set; }
+    [Parameter] public double? Max { get; set; }
+    [Parameter] public string? Indicator { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? TooltipDelay { get; set; }
+    [Parameter] public double? BadgeMax { get; set; }
+    [Parameter] public string? BadgePosition { get; set; }
+    [Parameter] public string? LabelOverflow { get; set; }
+    [Parameter] public string? ConfirmMode { get; set; }
+    [Parameter] public double? ActionTimeout { get; set; }
+    [Parameter] public double? RepeatDelay { get; set; }
+    [Parameter] public double? RepeatInterval { get; set; }
+    [Parameter] public double? UndoDuration { get; set; }
+    [Parameter] public JsonElement? ActionHandler { get; set; }
     [Parameter] public string? MenuLabel { get; set; }
     [Parameter] public string? OverflowLabel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBlocked { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLoadingChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActionSettled { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRepeat { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnUndo { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnUndoExpire { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChangeRequest { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLimit { get; set; }
     [Parameter] public EventCallback<WarButtonGroupMenuToggleDetail> OnMenuToggle { get; set; }
     [Parameter] public EventCallback<WarButtonGroupOverflowChangeDetail> OnOverflowChange { get; set; }
     [Parameter] public EventCallback<WarButtonGroupResponsiveChangeDetail> OnResponsiveChange { get; set; }
@@ -69,6 +108,27 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["sticky"] = Sticky,
         ["sticky-offset"] = StickyOffset,
         ["floating"] = Floating,
+        ["mode"] = Mode,
+        ["controlled"] = Controlled,
+        ["required"] = Required,
+        ["min"] = Min,
+        ["max"] = Max,
+        ["indicator"] = Indicator,
+        ["clearable"] = Clearable,
+        ["name"] = Name,
+        ["disabled"] = Disabled,
+        ["readonly"] = ReadOnly,
+        ["disabled-reason"] = DisabledReason,
+        ["loading"] = Loading,
+        ["tooltip-delay"] = TooltipDelay,
+        ["badge-max"] = BadgeMax,
+        ["badge-position"] = BadgePosition,
+        ["label-overflow"] = LabelOverflow,
+        ["confirm-mode"] = ConfirmMode,
+        ["action-timeout"] = ActionTimeout,
+        ["repeat-delay"] = RepeatDelay,
+        ["repeat-interval"] = RepeatInterval,
+        ["undo-duration"] = UndoDuration,
         ["menu-label"] = MenuLabel,
         ["overflow-label"] = OverflowLabel,
     };
@@ -81,6 +141,19 @@ public partial class WarButtonGroup : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-select"] = nameof(ReceiveOnSelect),
+                ["war-blocked"] = nameof(ReceiveOnBlocked),
+                ["war-toggle"] = nameof(ReceiveOnToggle),
+                ["war-loading-change"] = nameof(ReceiveOnLoadingChange),
+                ["war-action-settled"] = nameof(ReceiveOnActionSettled),
+                ["war-repeat"] = nameof(ReceiveOnRepeat),
+                ["war-confirm"] = nameof(ReceiveOnConfirm),
+                ["war-undo"] = nameof(ReceiveOnUndo),
+                ["war-undo-expire"] = nameof(ReceiveOnUndoExpire),
+                ["war-change-request"] = nameof(ReceiveOnChangeRequest),
+                ["war-change"] = nameof(ReceiveOnChange),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-limit"] = nameof(ReceiveOnLimit),
                 ["war-menu-toggle"] = nameof(ReceiveOnMenuToggle),
                 ["war-overflow-change"] = nameof(ReceiveOnOverflowChange),
                 ["war-responsive-change"] = nameof(ReceiveOnResponsiveChange),
@@ -109,9 +182,113 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["sticky"] = Sticky,
             ["stickyOffset"] = StickyOffset,
             ["floating"] = Floating,
+            ["mode"] = Mode,
+            ["value"] = Value,
+            ["values"] = Values,
+            ["defaultValue"] = DefaultValue,
+            ["defaultValues"] = DefaultValues,
+            ["controlled"] = Controlled,
+            ["required"] = Required,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["indicator"] = Indicator,
+            ["clearable"] = Clearable,
+            ["name"] = Name,
+            ["disabled"] = Disabled,
+            ["readOnly"] = ReadOnly,
+            ["disabledReason"] = DisabledReason,
+            ["loading"] = Loading,
+            ["tooltipDelay"] = TooltipDelay,
+            ["badgeMax"] = BadgeMax,
+            ["badgePosition"] = BadgePosition,
+            ["labelOverflow"] = LabelOverflow,
+            ["confirmMode"] = ConfirmMode,
+            ["actionTimeout"] = ActionTimeout,
+            ["repeatDelay"] = RepeatDelay,
+            ["repeatInterval"] = RepeatInterval,
+            ["undoDuration"] = UndoDuration,
+            ["actionHandler"] = ActionHandler,
             ["menuLabel"] = MenuLabel,
             ["overflowLabel"] = OverflowLabel,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelect(JsonElement detail)
+    {
+        await OnSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBlocked(JsonElement detail)
+    {
+        await OnBlocked.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToggle(JsonElement detail)
+    {
+        await OnToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadingChange(JsonElement detail)
+    {
+        await OnLoadingChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionSettled(JsonElement detail)
+    {
+        await OnActionSettled.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRepeat(JsonElement detail)
+    {
+        await OnRepeat.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConfirm(JsonElement detail)
+    {
+        await OnConfirm.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnUndo(JsonElement detail)
+    {
+        await OnUndo.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnUndoExpire(JsonElement detail)
+    {
+        await OnUndoExpire.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChangeRequest(JsonElement detail)
+    {
+        await OnChangeRequest.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChange(JsonElement detail)
+    {
+        await OnChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(JsonElement detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLimit(JsonElement detail)
+    {
+        await OnLimit.InvokeAsync(detail);
     }
 
     [JSInvokable]
