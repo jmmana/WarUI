@@ -160,6 +160,9 @@ importers:
       '@warlockcode/warui-core':
         specifier: workspace:*
         version: link:../core
+      '@warlockcode/warui-themes':
+        specifier: workspace:*
+        version: link:../themes
       lit:
         specifier: 3.3.3
         version: 3.3.3

@@ -3,8 +3,13 @@ import { defineConfig } from 'vitest/config';
 
 const packages = ['core', 'components', 'themes', 'react', 'angular', 'vue'];
 
+const themes = fileURLToPath(
+  new URL('./packages/themes/src/index.ts', import.meta.url),
+);
+
 const packageAliases: Record<string, Record<string, string>> = {
   components: {
+    '@warlockcode/warui-themes': themes,
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
@@ -32,6 +37,7 @@ export default defineConfig({
       {
         resolve: {
           alias: {
+            '@warlockcode/warui-themes': themes,
             '@warlockcode/warui': fileURLToPath(
               new URL('./packages/components/src/index.ts', import.meta.url),
             ),
