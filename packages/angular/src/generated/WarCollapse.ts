@@ -58,6 +58,33 @@ type NativeElement = HTMLElement & {
   itemCount?: number;
   accessibleLabel?: string;
   labelledby?: string;
+  locale?: string;
+  formatLocale?: string;
+  numberingSystem?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxLabelLength?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean>;
+  dateFormat?: Record<string, string | number | boolean>;
+  collator?: Record<string, string | number | boolean>;
+  messages?: Record<string, Record<string, unknown>>;
 };
 
 @Component({
@@ -73,6 +100,8 @@ type NativeElement = HTMLElement & {
       (war-toggle)="handleonToggle($event)"
       (war-key)="handleonKey($event)"
       (war-change-summary)="handleonChangeSummary($event)"
+      (war-navigate)="handleonNavigate($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='header']"></ng-content>
@@ -133,6 +162,34 @@ export class WarCollapse {
   readonly itemCount = input<number>();
   readonly accessibleLabel = input<string>();
   readonly labelledby = input<string>();
+  readonly locale = input<string>();
+  readonly formatLocale = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly amount = input<number | undefined>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly unitSystem = input<string>();
+  readonly date = input<string | number>();
+  readonly relativeDate = input<boolean>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly isolate = input<boolean>();
+  readonly maxLabelLength = input<number>();
+  readonly abbreviate = input<boolean>();
+  readonly pseudoLocale = input<'off' | 'expand' | 'mirror' | 'full'>();
+  readonly writingMode = input<
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr'
+  >();
+  readonly lineHeight = input<number>();
+  readonly numberFormat = input<Record<string, string | number | boolean>>();
+  readonly dateFormat = input<Record<string, string | number | boolean>>();
+  readonly collator = input<Record<string, string | number | boolean>>();
+  readonly messages = input<Record<string, Record<string, unknown>>>();
   readonly beforeToggle =
     output<
       CustomEvent<{
@@ -186,6 +243,16 @@ export class WarCollapse {
     >();
   readonly key = output<CustomEvent<{ key: string; action: string }>>();
   readonly changeSummary = output<CustomEvent<{ summary: string }>>();
+  readonly navigate =
+    output<CustomEvent<{ key: string; move: 'previous' | 'next' }>>();
+  readonly localeChange =
+    output<
+      CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>
+    >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -291,6 +358,51 @@ export class WarCollapse {
         control.accessibleLabel = accessibleLabel;
       const labelledby = this.labelledby();
       if (labelledby !== undefined) control.labelledby = labelledby;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const formatLocale = this.formatLocale();
+      if (formatLocale !== undefined) control.formatLocale = formatLocale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const amount = this.amount();
+      if (amount !== undefined) control.amount = amount;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const date = this.date();
+      if (date !== undefined) control.date = date;
+      const relativeDate = this.relativeDate();
+      if (relativeDate !== undefined) control.relativeDate = relativeDate;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const maxLabelLength = this.maxLabelLength();
+      if (maxLabelLength !== undefined) control.maxLabelLength = maxLabelLength;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
     });
   }
 
@@ -361,5 +473,24 @@ export class WarCollapse {
     const customEvent = event as CustomEvent<{ summary: string }>;
 
     this.changeSummary.emit(customEvent);
+  }
+
+  protected handleonNavigate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      move: 'previous' | 'next';
+    }>;
+
+    this.navigate.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>;
+
+    this.localeChange.emit(customEvent);
   }
 }

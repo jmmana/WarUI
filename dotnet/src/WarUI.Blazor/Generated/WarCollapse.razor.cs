@@ -67,11 +67,35 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public double? ItemCount { get; set; }
     [Parameter] public string? AccessibleLabel { get; set; }
     [Parameter] public string? Labelledby { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? FormatLocale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public JsonElement? Date { get; set; }
+    [Parameter] public bool? RelativeDate { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public double? MaxLabelLength { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public string? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggleRequest { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
     [Parameter] public EventCallback<WarCollapseKeyDetail> OnKey { get; set; }
     [Parameter] public EventCallback<WarCollapseChangeSummaryDetail> OnChangeSummary { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNavigate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? ActionsContent { get; set; }
@@ -128,6 +152,21 @@ public partial class WarCollapse : IAsyncDisposable
         ["item-count"] = ItemCount,
         ["aria-label"] = AccessibleLabel,
         ["labelledby"] = Labelledby,
+        ["locale"] = Locale,
+        ["format-locale"] = FormatLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["relative-date"] = RelativeDate,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["max-label-length"] = MaxLabelLength,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["line-height"] = LineHeight,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -143,6 +182,8 @@ public partial class WarCollapse : IAsyncDisposable
                 ["war-toggle"] = nameof(ReceiveOnToggle),
                 ["war-key"] = nameof(ReceiveOnKey),
                 ["war-change-summary"] = nameof(ReceiveOnChangeSummary),
+                ["war-navigate"] = nameof(ReceiveOnNavigate),
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
             });
         }
 
@@ -197,6 +238,28 @@ public partial class WarCollapse : IAsyncDisposable
             ["itemCount"] = ItemCount,
             ["accessibleLabel"] = AccessibleLabel,
             ["labelledby"] = Labelledby,
+            ["locale"] = Locale,
+            ["formatLocale"] = FormatLocale,
+            ["numberingSystem"] = NumberingSystem,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["date"] = Date,
+            ["relativeDate"] = RelativeDate,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["maxLabelLength"] = MaxLabelLength,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["collator"] = Collator,
+            ["messages"] = Messages,
         });
     }
 
@@ -228,6 +291,18 @@ public partial class WarCollapse : IAsyncDisposable
     public async Task ReceiveOnChangeSummary(WarCollapseChangeSummaryDetail detail)
     {
         await OnChangeSummary.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNavigate(JsonElement detail)
+    {
+        await OnNavigate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(JsonElement detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

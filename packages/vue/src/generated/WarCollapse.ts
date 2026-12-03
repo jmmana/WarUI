@@ -56,6 +56,33 @@ type NativeElement = HTMLElement & {
   itemCount?: number;
   accessibleLabel?: string;
   labelledby?: string;
+  locale?: string;
+  formatLocale?: string;
+  numberingSystem?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxLabelLength?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean>;
+  dateFormat?: Record<string, string | number | boolean>;
+  collator?: Record<string, string | number | boolean>;
+  messages?: Record<string, Record<string, unknown>>;
 };
 
 export const WarCollapse = defineComponent({
@@ -118,6 +145,54 @@ export const WarCollapse = defineComponent({
     itemCount: Number,
     accessibleLabel: String,
     labelledby: String,
+    locale: String,
+    formatLocale: String,
+    numberingSystem: String,
+    amount: { type: null as unknown as PropType<number | undefined> },
+    currency: String,
+    unit: String,
+    unitSystem: String,
+    date: { type: null as unknown as PropType<string | number> },
+    relativeDate: { type: Boolean, default: undefined },
+    calendar: String,
+    timeZone: String,
+    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
+    isolate: { type: Boolean, default: undefined },
+    maxLabelLength: Number,
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: {
+      type: null as unknown as PropType<'off' | 'expand' | 'mirror' | 'full'>,
+    },
+    writingMode: {
+      type: null as unknown as PropType<
+        | 'horizontal-tb'
+        | 'vertical-rl'
+        | 'vertical-lr'
+        | 'sideways-rl'
+        | 'sideways-lr'
+      >,
+    },
+    lineHeight: Number,
+    numberFormat: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean>
+      >,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean>
+      >,
+    },
+    collator: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean>
+      >,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Record<string, Record<string, unknown>>
+      >,
+    },
   },
   emits: {
     'before-toggle': (
@@ -172,6 +247,16 @@ export const WarCollapse = defineComponent({
       event instanceof CustomEvent,
     'change-summary': (event: CustomEvent<{ summary: string }>) =>
       event instanceof CustomEvent,
+    navigate: (
+      event: CustomEvent<{ key: string; move: 'previous' | 'next' }>,
+    ) => event instanceof CustomEvent,
+    'locale-change': (
+      event: CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -247,6 +332,35 @@ export const WarCollapse = defineComponent({
         if (props.accessibleLabel !== undefined)
           node.accessibleLabel = props.accessibleLabel;
         if (props.labelledby !== undefined) node.labelledby = props.labelledby;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.formatLocale !== undefined)
+          node.formatLocale = props.formatLocale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.date !== undefined) node.date = props.date;
+        if (props.relativeDate !== undefined)
+          node.relativeDate = props.relativeDate;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.maxLabelLength !== undefined)
+          node.maxLabelLength = props.maxLabelLength;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.messages !== undefined) node.messages = props.messages;
       },
       { flush: 'post' },
     );
@@ -320,6 +434,20 @@ export const WarCollapse = defineComponent({
             event: CustomEvent<{ summary: string }>,
           ) => {
             emit('change-summary', event);
+          },
+          'on:war-navigate': (
+            event: CustomEvent<{ key: string; move: 'previous' | 'next' }>,
+          ) => {
+            emit('navigate', event);
+          },
+          'on:war-locale-change': (
+            event: CustomEvent<{
+              locale: string;
+              previous: string;
+              direction: 'ltr' | 'rtl';
+            }>,
+          ) => {
+            emit('locale-change', event);
           },
         },
         [

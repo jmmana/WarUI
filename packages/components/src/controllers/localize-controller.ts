@@ -58,7 +58,7 @@ export class LocalizeController implements ReactiveController {
     this.request++;
   }
 
-  private readonly refresh = (): void => {
+  readonly refresh = (): void => {
     const document = this.host.ownerDocument;
     const root = document.documentElement;
     const locale = resolveLocale(

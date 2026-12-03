@@ -421,6 +421,8 @@ test('BUTTO-A02-F07 the change event carries the previous values and the source'
     values: ['Day', 'Week'],
     previous: ['Day'],
     source: 'click',
+    index: 0,
+    indices: [0, 1],
   });
 });
 
