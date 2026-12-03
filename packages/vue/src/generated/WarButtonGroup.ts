@@ -53,6 +53,27 @@ type NativeElement = HTMLElement & {
   indicator?: 'fill' | 'check' | 'slider' | 'none';
   clearable?: boolean;
   name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  disabledReason?: string | undefined;
+  loading?: boolean;
+  tooltipDelay?: number;
+  badgeMax?: number;
+  badgePosition?: 'end' | 'top-end' | 'top-start';
+  labelOverflow?: 'none' | 'ellipsis' | 'wrap';
+  confirmMode?: 'inline' | 'popover';
+  actionTimeout?: number;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  undoDuration?: number;
+  actionHandler?:
+    | ((detail: {
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        signal: AbortSignal;
+      }) => unknown)
+    | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
 };
@@ -130,16 +151,118 @@ export const WarButtonGroup = defineComponent({
     },
     clearable: { type: Boolean, default: undefined },
     name: String,
+    disabled: { type: Boolean, default: undefined },
+    readOnly: { type: Boolean, default: undefined },
+    disabledReason: { type: null as unknown as PropType<string | undefined> },
+    loading: { type: Boolean, default: undefined },
+    tooltipDelay: Number,
+    badgeMax: Number,
+    badgePosition: {
+      type: null as unknown as PropType<'end' | 'top-end' | 'top-start'>,
+    },
+    labelOverflow: {
+      type: null as unknown as PropType<'none' | 'ellipsis' | 'wrap'>,
+    },
+    confirmMode: { type: null as unknown as PropType<'inline' | 'popover'> },
+    actionTimeout: Number,
+    repeatDelay: Number,
+    repeatInterval: Number,
+    undoDuration: Number,
+    actionHandler: {
+      type: null as unknown as PropType<
+        | ((detail: {
+            value: unknown;
+            index: number;
+            button: HTMLElement;
+            signal: AbortSignal;
+          }) => unknown)
+        | undefined
+      >,
+    },
     menuLabel: { type: null as unknown as PropType<string | undefined> },
     overflowLabel: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
+    select: (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        mode: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    blocked: (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        reason: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    toggle: (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        pressed: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'loading-change': (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        loading: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'action-settled': (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        status: string;
+        error?: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
+    repeat: (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        count: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    confirm: (
+      event: CustomEvent<{
+        state: string;
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+      }>,
+    ) => event instanceof CustomEvent,
+    undo: (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+      }>,
+    ) => event instanceof CustomEvent,
+    'undo-expire': (
+      event: CustomEvent<{
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        reason: string;
+      }>,
+    ) => event instanceof CustomEvent,
     'change-request': (
       event: CustomEvent<{
         value: unknown;
         values: unknown[];
         previous: unknown[];
         source: string;
+        index: number;
+        indices: number[];
       }>,
     ) => event instanceof CustomEvent,
     change: (
@@ -148,6 +271,8 @@ export const WarButtonGroup = defineComponent({
         values: unknown[];
         previous: unknown[];
         source: string;
+        index: number;
+        indices: number[];
       }>,
     ) => event instanceof CustomEvent,
     action: (
@@ -209,6 +334,30 @@ export const WarButtonGroup = defineComponent({
         if (props.indicator !== undefined) node.indicator = props.indicator;
         if (props.clearable !== undefined) node.clearable = props.clearable;
         if (props.name !== undefined) node.name = props.name;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        if (props.disabledReason !== undefined)
+          node.disabledReason = props.disabledReason;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.tooltipDelay !== undefined)
+          node.tooltipDelay = props.tooltipDelay;
+        if (props.badgeMax !== undefined) node.badgeMax = props.badgeMax;
+        if (props.badgePosition !== undefined)
+          node.badgePosition = props.badgePosition;
+        if (props.labelOverflow !== undefined)
+          node.labelOverflow = props.labelOverflow;
+        if (props.confirmMode !== undefined)
+          node.confirmMode = props.confirmMode;
+        if (props.actionTimeout !== undefined)
+          node.actionTimeout = props.actionTimeout;
+        if (props.repeatDelay !== undefined)
+          node.repeatDelay = props.repeatDelay;
+        if (props.repeatInterval !== undefined)
+          node.repeatInterval = props.repeatInterval;
+        if (props.undoDuration !== undefined)
+          node.undoDuration = props.undoDuration;
+        if (props.actionHandler !== undefined)
+          node.actionHandler = props.actionHandler;
         if (props.menuLabel !== undefined) node.menuLabel = props.menuLabel;
         if (props.overflowLabel !== undefined)
           node.overflowLabel = props.overflowLabel;
@@ -222,12 +371,104 @@ export const WarButtonGroup = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-select': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+              mode: string;
+            }>,
+          ) => {
+            emit('select', event);
+          },
+          'on:war-blocked': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+              reason: string;
+            }>,
+          ) => {
+            emit('blocked', event);
+          },
+          'on:war-toggle': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+              pressed: boolean;
+            }>,
+          ) => {
+            emit('toggle', event);
+          },
+          'on:war-loading-change': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+              loading: boolean;
+            }>,
+          ) => {
+            emit('loading-change', event);
+          },
+          'on:war-action-settled': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+              status: string;
+              error?: unknown;
+            }>,
+          ) => {
+            emit('action-settled', event);
+          },
+          'on:war-repeat': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+              count: number;
+            }>,
+          ) => {
+            emit('repeat', event);
+          },
+          'on:war-confirm': (
+            event: CustomEvent<{
+              state: string;
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+            }>,
+          ) => {
+            emit('confirm', event);
+          },
+          'on:war-undo': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+            }>,
+          ) => {
+            emit('undo', event);
+          },
+          'on:war-undo-expire': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              button: HTMLElement;
+              reason: string;
+            }>,
+          ) => {
+            emit('undo-expire', event);
+          },
           'on:war-change-request': (
             event: CustomEvent<{
               value: unknown;
               values: unknown[];
               previous: unknown[];
               source: string;
+              index: number;
+              indices: number[];
             }>,
           ) => {
             emit('change-request', event);
@@ -238,6 +479,8 @@ export const WarButtonGroup = defineComponent({
               values: unknown[];
               previous: unknown[];
               source: string;
+              index: number;
+              indices: number[];
             }>,
           ) => {
             emit('change', event);

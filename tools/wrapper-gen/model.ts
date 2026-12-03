@@ -1,3 +1,5 @@
+import { expandAliases } from './aliases.ts';
+
 export interface PropertyModel {
   name: string;
   type: string;
@@ -77,7 +79,7 @@ export function readElements(manifest: Manifest): ElementModel[] {
         )
         .map((field) => ({
           name: field.name,
-          type: field.type?.text ?? 'unknown',
+          type: expandAliases(field.type?.text ?? 'unknown'),
           attribute:
             field.attribute ??
             declaration.attributes?.find(
@@ -106,7 +108,7 @@ export function readElements(manifest: Manifest): ElementModel[] {
             .map((event) => ({
               name: event.name,
               callback: `on${upperCamel(event.name.slice(4))}`,
-              type: event.type?.text ?? 'CustomEvent<unknown>',
+              type: expandAliases(event.type?.text ?? 'CustomEvent<unknown>'),
             })),
           formAssociated,
         },
