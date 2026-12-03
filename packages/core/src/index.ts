@@ -315,6 +315,22 @@ export {
   type RowVirtualizerOptions,
 } from './grid/row-virtualization.js';
 export {
+  buildOffsets,
+  computeRenderedColRange,
+  createColVirtualizer,
+  MIN_COLUMN_WIDTH,
+  type ColRange,
+  type ColRangeInput,
+  type ColVirtualizer,
+  type ColVirtualizerOptions,
+} from './grid/column-virtualization.js';
+export {
+  clampOverscan,
+  resolveOverscan,
+  type OverscanMode,
+  type ResolvedOverscan,
+} from './grid/overscan.js';
+export {
   columnAutoScrollDelta,
   createColumnModel,
   type ColumnChangeSource,
@@ -923,3 +939,12 @@ export {
   type SelectionCellContext,
   type SelectionCellRenderer,
 } from './grid/checkbox-selection.js';
+export {
+  createClassRules,
+  type ClassRuleColumn,
+  type ClassRuleParams,
+  type ClassRulePredicate,
+  type ClassRules,
+  type ClassRulesOptions,
+  type ClassSpec,
+} from './grid/class-rules.js';
