@@ -36,6 +36,7 @@ export const english = {
   undoDone: '{label} done',
   opensNewTab: 'opens in a new tab',
   backToBottom: 'Back to bottom',
+  readingProgress: '{percent}% read',
   copyDenied: 'Permission to use the clipboard was denied',
   copyUnsupported: 'Copying is not supported here',
   copyEmpty: 'Nothing to copy',

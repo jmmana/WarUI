@@ -24,6 +24,7 @@ export const spanish = {
   undoDone: '{label} hecho',
   opensNewTab: 'se abre en una pestaña nueva',
   backToBottom: 'Ir al final',
+  readingProgress: '{percent}% leído',
   copyDenied: 'Se denegó el permiso para usar el portapapeles',
   copyUnsupported: 'Copiar no es compatible aquí',
   copyEmpty: 'Nada que copiar',
