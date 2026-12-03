@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "warui"
+version = "0.1.0a1"
+description = "WarUI theme stylesheets for Python web applications"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+
+[project.urls]
+Repository = "https://github.com/jmmana/WarUI"
+Issues = "https://github.com/jmmana/WarUI/issues"
+
+[tool.setuptools.package-data]
+warui_assets = ["*.css", "themes/*.css"]

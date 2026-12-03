@@ -1,3 +1,4 @@
+import type { GridGroupExpansion } from './grouping.js';
 import type { GridCommand } from './command-log.js';
 import type { ColumnDef } from './create-grid.js';
 import type { GridPipeline } from './pipeline.js';
@@ -5,6 +6,14 @@ import type { GridPipeline } from './pipeline.js';
 export interface GridSort {
   readonly columnId: string;
   readonly direction: 'asc' | 'desc';
+  /** Where null and undefined values go. Absent means the backend default. */
+  readonly nulls?: 'first' | 'last';
+}
+
+/** Logical focus position, keyed by row ID and column ID rather than by DOM node. */
+export interface FocusPosition {
+  readonly rowId: string;
+  readonly columnId: string;
 }
 
 export interface GridState<TRow extends object> {
@@ -16,6 +25,8 @@ export interface GridState<TRow extends object> {
   readonly query: {
     readonly sort: readonly GridSort[];
     readonly pipeline: GridPipeline<TRow>;
+    readonly groupBy?: readonly string[];
+    readonly groupExpansion?: readonly GridGroupExpansion[];
   };
   readonly selection: { readonly rowIds: readonly string[] };
 }

@@ -410,3 +410,34 @@ test('resolves plugin order and rejects missing or required dependencies', async
   );
   await expect(order.getByRole('listitem')).toHaveCount(4);
 });
+
+test('grows an infinite feed until the end is detected and loads cursor blocks in order', async ({
+  page,
+}) => {
+  await page.goto('/components/grid/GRID-A04-F04/');
+  const status = page.getByRole('status', { name: 'Data status' });
+  const grid = page.getByRole('grid', { name: 'Activity feed' });
+  await expect(status).toHaveText('Loaded 100 rows');
+  await expect(grid).toHaveAttribute('aria-rowcount', '-1');
+  for (let i = 0; i < 60; i++) {
+    await page.getByRole('button', { name: 'Scroll to bottom' }).click();
+    if (/All rows loaded/.test(await status.innerText())) break;
+    await page.waitForTimeout(50);
+  }
+  await expect(status).toHaveText('All rows loaded: 2350');
+  await expect(grid).toHaveAttribute('aria-rowcount', '2351');
+  await expect(page.getByRole('status', { name: 'End events' })).toHaveText(
+    'endOfDataReached fired 1 time',
+  );
+  await expect(page.getByRole('status', { name: 'Announcements' })).toHaveText(
+    'All rows loaded',
+  );
+  await page.getByLabel('Pagination style').selectOption('cursor');
+  const log = page.getByRole('log', { name: 'Request log' });
+  await expect(status).toHaveText('Loaded 100 rows');
+  await page.getByRole('button', { name: 'Jump to index 1,000' }).click();
+  await expect(log.getByRole('listitem')).toHaveCount(11);
+  await expect(log).toContainText(
+    'startIndex 1000, endIndex 1100, cursor c1000',
+  );
+});

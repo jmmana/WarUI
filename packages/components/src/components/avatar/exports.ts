@@ -1,0 +1,36 @@
+export {
+  WarAvatar,
+  formatBadge,
+  initialsOf,
+  type WarAvatarClickDetail,
+  type WarAvatarErrorDetail,
+  type WarAvatarErrorReason,
+  type WarAvatarCorner,
+  type WarAvatarFallbackKind,
+  type WarAvatarFit,
+  type WarAvatarInitialsCase,
+  type WarAvatarPadding,
+  type WarAvatarPlaceholder,
+  type WarAvatarPresence,
+  type WarAvatarRing,
+  type WarAvatarRoleMark,
+  type WarAvatarSelectDetail,
+  type WarAvatarShape,
+  type WarAvatarSize,
+  type WarAvatarState,
+} from './war-avatar.js';
+export {
+  colorFromName,
+  getInitials,
+  parseFocalPoint,
+  type AvatarColor,
+  type WarAvatarCrossOrigin,
+  type WarAvatarReferrerPolicy,
+  type WarAvatarResolver,
+} from './avatar-helpers.js';
+export {
+  WarAvatarGroup,
+  type WarAvatarGroupLayout,
+  type WarAvatarGroupSelectionMode,
+  type WarAvatarGroupSpacing,
+} from './war-avatar-group.js';

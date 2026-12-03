@@ -356,3 +356,53 @@ describe('war-multi-select allow-create', () => {
     expect(el.selectedValues).toEqual([]);
   });
 });
+
+describe('war-multi-select virtual scroll', () => {
+  const big = Array.from(
+    { length: 100_000 },
+    (_, i) => `Item ${String(i).padStart(6, '0')}`,
+  );
+  const setup = (e: WarMultiSelect): void => {
+    e.options = big;
+    e.virtualScroll = true;
+  };
+  const scrollTo = async (el: WarMultiSelect, top: number): Promise<void> => {
+    const node = el.shadowRoot?.querySelector<HTMLElement>('[role=listbox]');
+    if (!node) throw new Error('no listbox');
+    node.scrollTop = top;
+    node.dispatchEvent(new Event('scroll'));
+    await el.updateComplete;
+  };
+
+  it('renders a bounded window for 100,000 options', async () => {
+    const el = await create(setup);
+    input(el).click();
+    await el.updateComplete;
+    expect(options(el).length).toBeGreaterThan(0);
+    expect(options(el).length).toBeLessThanOrEqual(Math.ceil(320 / 32) + 2 * 5);
+    expect(options(el)[0]?.getAttribute('aria-setsize')).toBe('100000');
+    expect(options(el)[0]?.getAttribute('aria-posinset')).toBe('1');
+  });
+
+  it('shows the right options after scrolling and selects one', async () => {
+    const el = await create(setup);
+    input(el).click();
+    await el.updateComplete;
+    await scrollTo(el, 70_000 * 32);
+    const target = options(el).find((o) =>
+      o.textContent.includes('Item 070000'),
+    );
+    expect(target).toBeDefined();
+    target?.click();
+    await el.updateComplete;
+    expect(el.selectedValues).toEqual(['Item 070000']);
+  });
+
+  it('reveals the active option with the keyboard', async () => {
+    const el = await create(setup);
+    await press(el, 'ArrowDown');
+    await press(el, 'End');
+    await press(el, 'Enter');
+    expect(el.selectedValues).toEqual(['Item 099999']);
+  });
+});

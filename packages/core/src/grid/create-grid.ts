@@ -1,6 +1,35 @@
+import { aggregateGroup, type GridAggregator } from './aggregation.js';
+import { createJsonExport, type JsonExportOptions } from './json-export.js';
+import type { GridCellRenderMode } from './trusted-cell-html.js';
+import {
+  createXlsxExport,
+  downloadXlsx,
+  type XlsxCellType,
+  type XlsxExport,
+  type XlsxExportOptions,
+} from './xlsx-export.js';
+import {
+  createGroupReader,
+  hasGroupPath,
+  findGroup,
+  sameGroupPath,
+  type GridGroupPath,
+  type GridGroupExpansion,
+  type GridGroupingOptions,
+  type GridRowGroup,
+} from './grouping.js';
+import {
+  createCsvExport,
+  downloadCsv,
+  type CsvExport,
+  type GridExportOptions,
+  type GridExportScope,
+  type GridExportValueContext,
+} from './csv-export.js';
 import { isDevelopment } from '../listbox/dev.js';
 import {
   createGridState,
+  type FocusPosition,
   type GridSort,
   type GridBatching,
   type GridState,
@@ -14,9 +43,14 @@ import {
   type GridListener,
   type ListenerOptions,
 } from './events.js';
-import { indexRows, type RowNode } from './identity.js';
+import {
+  indexRows,
+  type DuplicateRowIdInfo,
+  type RowNode,
+} from './identity.js';
 import {
   createPipeline,
+  sortRows,
   type GridPipeline,
   type GridRowModel,
   type RowModelStage,
@@ -29,11 +63,20 @@ import {
 } from './lifecycle.js';
 
 import { VERSION } from '../version.js';
+import { checkFieldPath, resolveFieldPath } from './field-path.js';
 import {
   createRemote,
   virtualHeight,
   type CountKind,
   type RemoteSource,
+  type BlockInfo,
+  type CacheState,
+  type EvictionPolicy,
+  type RemoteFocusRestore,
+  type RefreshMode,
+  type RefreshDisplay,
+  type RefreshOptions,
+  type InvalidateOptions,
 } from './remote.js';
 import {
   createGridCapabilities,
@@ -97,24 +140,82 @@ import {
 /** A named projection from a top-level row field or a computed value. */
 export interface ColumnDef<TRow extends object> {
   readonly id: string;
+  readonly header?: string;
+  readonly exportable?: boolean;
+  readonly exportHeader?: string;
+  readonly exportType?: XlsxCellType;
+  readonly allowFormula?: boolean;
+  readonly exportValueGetter?: (
+    context: GridExportValueContext<TRow>,
+  ) => unknown;
+  readonly exportFormatter?: (value: unknown) => string;
+  readonly hidden?: boolean;
+  readonly exportOrder?: number;
+  readonly utility?: 'selection' | 'drag-handle' | 'actions';
   readonly width?: number;
-  readonly field?: Extract<keyof TRow, string>;
+  readonly groupable?: boolean;
+  readonly aggregate?: GridAggregator;
+  /** A top-level key or a dot path such as `address.city` rooted at a key. */
+  readonly field?:
+    Extract<keyof TRow, string> | `${Extract<keyof TRow, string>}.${string}`;
   readonly valueGetter?: (row: TRow) => unknown;
+  /** Whether a header click sorts this column. Falls back to `defaultColDef.sortable`, then false. */
+  readonly sortable?: boolean;
+  /** Header-click cycle for this column. Overrides the grid-level `sortingOrder`. */
+  readonly sortingOrder?: readonly SortCycleStep[];
+  readonly renderMode?: GridCellRenderMode;
+  readonly valueFormatter?: (value: unknown, row: TRow) => string;
 }
 
+/** One step of a sort cycle: a direction, or `null` for unsorted. */
+export type SortCycleStep = 'asc' | 'desc' | null;
+
+/** Aria sort state of a column header. */
+export type AriaSortValue = 'ascending' | 'descending' | 'none';
+
 export interface GridOptions<TRow extends object> {
+  /** Treat dots in `field` as literal key characters. Defaults to false. */
+  readonly suppressFieldDotNotation?: boolean;
   readonly rows: readonly TRow[];
   readonly columns: readonly ColumnDef<TRow>[];
   /** Reject fields absent from all supplied rows. Defaults to false. */
   readonly strict?: boolean;
   readonly batching?: GridBatching;
+  /** Defaults merged into every column definition. */
+  readonly defaultColDef?: { readonly sortable?: boolean };
+  /** Header-click cycle. Defaults to `['asc', 'desc', null]`. */
+  readonly sortingOrder?: readonly SortCycleStep[];
+  /** Maximum number of sort keys. Defaults to 3. */
+  readonly maxSortKeys?: number;
+  /** Null placement for sort keys that do not set `nulls`. Defaults to 'backend-default'. */
+  readonly defaultNullsOrder?: 'first' | 'last' | 'backend-default';
   readonly commandLog?: boolean | CommandLogOptions;
+  /**
+   * When a refresh removes the focused row, move focus to the next surviving
+   * row (or the previous one at the end). Defaults to false, which clears focus.
+   */
+  readonly focusRestoreOnRefresh?: boolean;
   readonly pipeline?: GridPipeline<TRow>;
+  readonly grouping?: GridGroupingOptions;
   /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
   readonly rowModel?: 'local' | 'remote';
   readonly remoteSource?: RemoteSource<TRow>;
   /** How very large row counts map to scroll height. Defaults to 'scale'. */
   readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
+  /** Fixed block size for aligned remote requests. Enables infinite-scroll blocks. */
+  readonly blockSize?: number;
+  /** Rows added to the scrollable area beyond the loaded rows while the total is unknown. Defaults to blockSize or 100. */
+  readonly infiniteGrowthRows?: number;
+  /** Maximum unprotected loaded blocks kept. Requires blockSize. Unset means unlimited. Not applied in cursor mode. */
+  readonly maxCachedBlocks?: number;
+  /** Which unprotected block is evicted first. Defaults to 'lru'. */
+  readonly evictionPolicy?: EvictionPolicy;
+  /** Abort in-flight requests whose range left the viewport. Defaults to true. */
+  readonly cancelOutOfRangeRequests?: boolean;
+  /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
+  readonly refreshDisplay?: RefreshDisplay;
+  /** Return true to keep a block in the cache. Viewport blocks are always kept. */
+  readonly protectBlock?: (info: BlockInfo) => boolean;
   /** How unloaded remote rows look. Defaults to 'skeleton'. */
   readonly placeholderStyle?: PlaceholderStyle;
   /** Supplies the text of a placeholder row from its index and load state. */
@@ -123,6 +224,11 @@ export interface GridOptions<TRow extends object> {
     row: TRow,
     index: number,
   ) => string | number | bigint | boolean;
+  /**
+   * Called for each row whose id repeats an earlier one. When set, the first
+   * occurrence wins and later duplicates are ignored instead of rejecting the data.
+   */
+  readonly onDuplicateRowId?: (info: DuplicateRowIdInfo) => void;
   /** Receives configuration warnings outside strict mode. */
   readonly onWarning?: (message: string) => void;
   /** Override snapshot freezing, which defaults to the development setting. */
@@ -161,18 +267,37 @@ export interface GridApi<TRow extends object> {
   provideCapability(provider: CapabilityProvider): Unsubscribe;
   undo(this: void): void;
   getVisibleRows(): readonly TRow[];
+  exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
+  getExportRowCount(scope?: GridExportScope): number;
+  exportData(options: XlsxExportOptions): XlsxExport;
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
   getState(): GridState<TRow>;
   getRowModel(): GridRowModel<TRow>;
+  getGroupBy(): readonly string[];
+  setGroupBy(columns: readonly string[]): void;
+  getGroupedRows(): readonly GridRowGroup<TRow>[];
+  getGroupAggregate(path: GridGroupPath, columnId: string): number | undefined;
+  expandGroup(path: GridGroupPath): void;
+  collapseGroup(path: GridGroupPath): void;
+  isGroupExpanded(path: GridGroupPath): boolean;
+  getGroupingOptions(): Readonly<GridGroupingOptions>;
   getStageRows(stage: RowModelStage): readonly TRow[];
   getRowById(id: string): RowNode<TRow> | undefined;
+  /** Looks up a row node by its id in constant time. */
+  getRowNode(id: string): RowNode<TRow> | undefined;
   getRowIndex(id: string): number;
   setRows(rows: readonly TRow[]): void;
   setPipeline(config: GridPipeline<TRow>): void;
   setColumnWidth(id: string, width: number): void;
   focusCell(rowId: string, columnId: string): void;
+  /** Logical focus position, or undefined when nothing is focused. */
+  getFocusedCell(): FocusPosition | undefined;
+  /** Sets or clears (undefined) the logical focus. Never moves DOM focus. */
+  setFocusedCell(position: FocusPosition | undefined): void;
+  /** Ensures a logical focus position exists (first visible cell) and returns it. */
+  focusGrid(): FocusPosition | undefined;
   on<K extends keyof GridEventMap>(
     event: K,
     listener: GridListener<K>,
@@ -185,6 +310,20 @@ export interface GridApi<TRow extends object> {
     options?: ListenerOptions,
   ): Unsubscribe;
   setSort(sort: readonly GridSort[]): void;
+  /** Returns the current sort model: an ordered list of sort keys. */
+  getSortModel(): readonly GridSort[];
+  /** True when a header click may sort the column. Throws for an unknown column. */
+  isSortable(columnId: string): boolean;
+  /**
+   * Applies a header click: sorts ascending, flips an only-sorted column to
+   * descending, and replaces any other sort. Returns false and changes nothing
+   * for a non-sortable column.
+   */
+  toggleSort(columnId: string): boolean;
+  /** The state the next header click will produce (`null` is unsorted). */
+  getNextSort(columnId: string): SortCycleStep;
+  /** The `aria-sort` value for a column header. */
+  getAriaSort(columnId: string): AriaSortValue;
   setSelection(rowIds: readonly string[]): void;
   batch<T>(work: () => T): T;
   flush(): void;
@@ -226,6 +365,33 @@ export interface GridApi<TRow extends object> {
   ): { height: number; scale: number };
   /** Discards cached remote rows and ignores in-flight responses. */
   resetRemote(): void;
+  /** Aborts every pending remote request with reason 'manual'. */
+  cancelPendingRequests(): void;
+  /** Rows the scroll area covers: the known total, or loaded rows plus the growth zone. */
+  getScrollableRowCount(): number;
+  /** Cached blocks with index, state and lastAccess. */
+  getCacheState(): CacheState;
+  /** Loaded remote row by id, or undefined when it is not loaded. Needs the remote row model. */
+  getRowNodeById(id: string): RowNode<TRow> | undefined;
+  /** Remembers a logical focus position of a remote row by index, with its id when loaded. */
+  setRemoteFocus(index: number, columnId: string): void;
+  /** Resolves the remembered focus: the same id if loaded, otherwise the same index. */
+  resolveRemoteFocus(): RemoteFocusRestore | undefined;
+  /** Refreshes the remote cache. Calls in the same tick are coalesced. Scroll and focus are kept. */
+  refreshRemote(options?: RefreshOptions): void;
+  /** Marks [startIndex, endIndex) stale and refetches the part in view. */
+  invalidateRange(
+    startIndex: number,
+    endIndex: number,
+    options?: InvalidateOptions,
+  ): void;
+  /** Invalidates the rows of a group path, resolved by the source's groupRange. */
+  invalidateGroup(
+    groupPath: readonly string[],
+    options?: InvalidateOptions,
+  ): void;
+  /** True while a refreshRemote call is queued or still reloading. */
+  isRemoteRefreshing(): boolean;
   /** Returns the current sort, text filter, grouping and page as a plain descriptor. */
   getQuery(): QueryDescriptor;
   /** Validates and applies a descriptor. Function filters and groupers are replaced. */
@@ -281,6 +447,33 @@ export function createGrid<TRow extends object>(
   const columnLookup = new Map<string, ColumnDef<TRow>>();
   const warn =
     options.onWarning ?? ((message: string) => console.warn(message));
+  if (
+    options.suppressFieldDotNotation !== undefined &&
+    typeof options.suppressFieldDotNotation !== 'boolean'
+  )
+    throw new GridConfigError('suppressFieldDotNotation', 'expected a boolean');
+  const suppressDots = options.suppressFieldDotNotation === true;
+  const defaultCycle: readonly SortCycleStep[] = ['asc', 'desc', null];
+  const validCycle = (value: unknown, path: string): boolean => {
+    const ok =
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every((step) => step === 'asc' || step === 'desc' || step === null);
+    if (!ok && development)
+      warn(
+        `${path}: expected a non-empty array of "asc", "desc" or null; using the default cycle`,
+      );
+    return ok;
+  };
+  const globalCycle: readonly SortCycleStep[] =
+    options.sortingOrder !== undefined &&
+    validCycle(options.sortingOrder, 'sortingOrder')
+      ? options.sortingOrder
+      : defaultCycle;
+  const columnCycles = new Map<string, readonly SortCycleStep[]>();
+  const cyclePosition = new Map<string, number>();
+  const cycleFor = (columnId: string): readonly SortCycleStep[] =>
+    columnCycles.get(columnId) ?? globalCycle;
   const columns = freeze(
     options.columns.map((column, index) => {
       const path = `columns[${index}]`;
@@ -307,7 +500,10 @@ export function createGrid<TRow extends object>(
             'expected a non-empty string',
           );
         }
-        if (rows.length && !rows.some((row) => field in row)) {
+        const problem = checkFieldPath(field, suppressDots);
+        if (problem) throw new GridConfigError(`${path}.field`, problem);
+        const root = suppressDots ? field : (field.split('.')[0] ?? field);
+        if (rows.length && !rows.some((row) => root in row)) {
           const error = new GridConfigError(
             `${path}.field`,
             `unknown field "${field}"`,
@@ -316,11 +512,50 @@ export function createGrid<TRow extends object>(
           if (development) warn(error.message);
         }
       }
+      if (column.sortable !== undefined && typeof column.sortable !== 'boolean')
+        throw new GridConfigError(`${path}.sortable`, 'expected a boolean');
+      if (column.sortingOrder !== undefined) {
+        columnCycles.set(
+          column.id,
+          validCycle(column.sortingOrder, `${path}.sortingOrder`)
+            ? column.sortingOrder
+            : globalCycle,
+        );
+      }
       const definition = freeze({ ...column });
       columnLookup.set(definition.id, definition);
       return definition;
     }),
   );
+
+  const emptyGroupBy: readonly string[] = Object.freeze([]);
+  const normalizeGroupBy = (ids: readonly string[]) => {
+    const accepted = new Set<string>();
+    for (const id of ids) {
+      const column = columnLookup.get(id);
+      if (!column || column.groupable === false) {
+        warn(
+          `WarGrid: cannot group by column "${id}" because it is unknown or not groupable`,
+        );
+      } else if (accepted.has(id)) {
+        warn(`WarGrid: duplicate grouping column "${id}" ignored`);
+      } else {
+        accepted.add(id);
+      }
+    }
+    return accepted.size ? Object.freeze([...accepted]) : emptyGroupBy;
+  };
+  const initialGroupBy = normalizeGroupBy(options.grouping?.groupBy ?? []);
+  const grouping = Object.freeze({
+    showChildCount: options.grouping?.showChildCount ?? true,
+    indentPerLevel: options.grouping?.indentPerLevel ?? 16,
+    defaultExpanded: options.grouping?.defaultExpanded ?? false,
+    aggregateOnlyVisibleLevels:
+      options.grouping?.aggregateOnlyVisibleLevels ?? false,
+    ...(options.grouping?.panel && {
+      panel: Object.freeze({ ...options.grouping.panel }),
+    }),
+  });
 
   const report =
     options.onSubscriptionError ?? ((error: unknown) => console.error(error));
@@ -381,12 +616,128 @@ export function createGrid<TRow extends object>(
     typeof options.placeholderRenderer !== 'function'
   )
     throw new GridConfigError('placeholderRenderer', 'expected a function');
+  if (
+    options.blockSize !== undefined &&
+    (!Number.isSafeInteger(options.blockSize) || options.blockSize < 1)
+  )
+    throw new GridConfigError('blockSize', 'expected a positive safe integer');
+  if (
+    options.infiniteGrowthRows !== undefined &&
+    (!Number.isSafeInteger(options.infiniteGrowthRows) ||
+      options.infiniteGrowthRows < 0)
+  )
+    throw new GridConfigError(
+      'infiniteGrowthRows',
+      'expected a non-negative safe integer',
+    );
+  if (options.maxCachedBlocks !== undefined) {
+    if (
+      !Number.isSafeInteger(options.maxCachedBlocks) ||
+      options.maxCachedBlocks < 1
+    )
+      throw new GridConfigError(
+        'maxCachedBlocks',
+        'expected a positive safe integer',
+      );
+    if (options.blockSize === undefined)
+      throw new GridConfigError('maxCachedBlocks', 'requires blockSize');
+  }
+  if (
+    options.evictionPolicy !== undefined &&
+    options.evictionPolicy !== 'lru' &&
+    options.evictionPolicy !== 'distance'
+  )
+    throw new GridConfigError('evictionPolicy', 'expected "lru" or "distance"');
+  if (
+    options.cancelOutOfRangeRequests !== undefined &&
+    typeof options.cancelOutOfRangeRequests !== 'boolean'
+  )
+    throw new GridConfigError('cancelOutOfRangeRequests', 'expected a boolean');
+  if (
+    options.protectBlock !== undefined &&
+    typeof options.protectBlock !== 'function'
+  )
+    throw new GridConfigError('protectBlock', 'expected a function');
+  if (
+    options.maxSortKeys !== undefined &&
+    (!Number.isSafeInteger(options.maxSortKeys) || options.maxSortKeys < 1)
+  )
+    throw new GridConfigError(
+      'maxSortKeys',
+      'expected a positive safe integer',
+    );
+  if (
+    options.defaultNullsOrder !== undefined &&
+    options.defaultNullsOrder !== 'first' &&
+    options.defaultNullsOrder !== 'last' &&
+    options.defaultNullsOrder !== 'backend-default'
+  )
+    throw new GridConfigError(
+      'defaultNullsOrder',
+      'expected "first", "last" or "backend-default"',
+    );
+  const displayFor = (value: RefreshDisplay | undefined): RefreshDisplay => {
+    const display = value ?? options.refreshDisplay ?? 'staleWhileRevalidate';
+    if (display !== 'staleWhileRevalidate' && display !== 'placeholders')
+      throw new GridConfigError(
+        'refreshDisplay',
+        'expected "staleWhileRevalidate" or "placeholders"',
+      );
+    return display;
+  };
+  displayFor(undefined);
+  const maxSortKeys = options.maxSortKeys ?? 3;
+  for (const [name, value] of [
+    ['defaultColDef.sortable', options.defaultColDef?.sortable],
+  ] as const)
+    if (value !== undefined && typeof value !== 'boolean')
+      throw new GridConfigError(name, 'expected a boolean');
+  const defaultNulls =
+    options.defaultNullsOrder === 'first' ||
+    options.defaultNullsOrder === 'last'
+      ? options.defaultNullsOrder
+      : undefined;
+  const nullsFor = (direction: 'asc' | 'desc'): 'first' | 'last' =>
+    defaultNulls ?? (direction === 'asc' ? 'last' : 'first');
   const remote =
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
-          loaded: (payload) => events.emit('remoteWindowLoaded', payload),
-          failed: (payload) => events.emit('remoteWindowFailed', payload),
+          evicted: (payload) => events.emit('blockEvicted', payload),
+          cancelled: (payload) => events.emit('requestCancelled', payload),
+          cancelOutOfRange: options.cancelOutOfRangeRequests ?? true,
+          ...(options.getRowId !== undefined && {
+            getId: (row: TRow, position: number) => {
+              const id = options.getRowId?.(row, position) as unknown;
+              return typeof id === 'string' ||
+                typeof id === 'number' ||
+                typeof id === 'bigint' ||
+                typeof id === 'boolean'
+                ? String(id)
+                : undefined;
+            },
+          }),
+          ...(options.maxCachedBlocks !== undefined && {
+            maxCachedBlocks: options.maxCachedBlocks,
+          }),
+          ...(options.evictionPolicy !== undefined && {
+            evictionPolicy: options.evictionPolicy,
+          }),
+          ...(options.protectBlock !== undefined && {
+            protectBlock: options.protectBlock,
+          }),
+          loaded: (payload) => {
+            events.emit('remoteWindowLoaded', payload);
+            queueMicrotask(settleRefresh);
+          },
+          failed: (payload) => {
+            events.emit('remoteWindowFailed', payload);
+            queueMicrotask(settleRefresh);
+          },
           countChanged: (payload) => events.emit('totalCountChanged', payload),
+          ended: (payload) => events.emit('endOfDataReached', payload),
+          ...(options.blockSize !== undefined && {
+            blockSize: options.blockSize,
+          }),
           warn: (message) => {
             if (development) warn(message);
           },
@@ -400,10 +751,52 @@ export function createGrid<TRow extends object>(
       );
     return remote;
   };
+  interface RefreshJob {
+    mode: RefreshMode;
+    display: RefreshDisplay;
+    calls: number;
+  }
+  const refreshModes: readonly RefreshMode[] = ['visible', 'all', 'purge'];
+  let queuedRefresh: RefreshJob | undefined;
+  let refreshing: RefreshJob | undefined;
+  function settleRefresh(): void {
+    if (!refreshing || !remote || remote.loading()) return;
+    const done = refreshing;
+    refreshing = undefined;
+    events.emit('remoteRefreshed', { ...done });
+  }
+  function flushRefresh(): void {
+    const job = queuedRefresh;
+    queuedRefresh = undefined;
+    const phase = lifecycle.phase();
+    if (!job || !remote || phase === 'disposing' || phase === 'disposed')
+      return;
+    refreshing = { ...job, calls: job.calls + (refreshing?.calls ?? 0) };
+    remote.refresh(job.mode, job.display);
+    queueMicrotask(settleRefresh);
+  }
   const getRowId = options.getRowId;
   let warned = false;
   const index = (next: readonly TRow[]) => {
-    identities.set(next, indexRows(next, getRowId));
+    identities.set(
+      next,
+      indexRows(next, getRowId, {
+        strictId: development,
+        ...(options.onDuplicateRowId && {
+          onDuplicate: (info: DuplicateRowIdInfo) => {
+            if (development)
+              warn(
+                `Duplicate row id "${info.id}" at index ${info.index} was ignored. The first occurrence at index ${info.firstIndex} wins.`,
+              );
+            try {
+              options.onDuplicateRowId?.(info);
+            } catch (error) {
+              report(error);
+            }
+          },
+        }),
+      }),
+    );
     if (development && !getRowId && !warned && next.length) {
       warned = true;
       warn(
@@ -463,6 +856,7 @@ export function createGrid<TRow extends object>(
       query: freeze({
         sort: freeze([]),
         pipeline: pipelineConfig(options.pipeline ?? {}),
+        ...(initialGroupBy.length && { groupBy: initialGroupBy }),
       }),
       selection: freeze({ rowIds: freeze([]) }),
     },
@@ -490,7 +884,9 @@ export function createGrid<TRow extends object>(
     if (!column)
       throw new GridConfigError('columnId', `unknown column "${columnId}"`);
     if (column.valueGetter) return column.valueGetter(row);
-    return column.field === undefined ? undefined : row[column.field];
+    return column.field === undefined
+      ? undefined
+      : resolveFieldPath(row, column.field, suppressDots);
   };
 
   const pipeline = createPipeline<TRow>(
@@ -498,11 +894,100 @@ export function createGrid<TRow extends object>(
     (stages) =>
       store.afterBatch(() => events.emit('rowModel:recomputed', { stages })),
     freeze,
+    defaultNulls,
   );
+  let warnedAboutUnsafeExport = false;
   const getRowModel = () => {
     const { rows, query } = active();
     return pipeline.read(rows, query.sort, query.pipeline);
   };
+
+  const groupReader = createGroupReader(getCellValue);
+  const getGroupBy = () => active().query.groupBy ?? emptyGroupBy;
+  const getGroupedRows = () => {
+    const groupBy = getGroupBy();
+    return groupReader.read(groupBy.length ? getRowModel().sort : [], groupBy);
+  };
+
+  function getExportRows(scope: GridExportScope = 'visible'): readonly TRow[] {
+    const snapshot = active();
+    if (scope === 'visible') return getRowModel().visible;
+    if (scope === 'filtered') return getRowModel().sort;
+    const rows = snapshot.rows;
+    if (scope === 'all') {
+      return sortRows(rows, snapshot.query.sort, getCellValue, defaultNulls);
+    }
+    const selectedIds = new Set(snapshot.selection.rowIds);
+    const selectedRows = [...(identities.get(rows)?.values() ?? [])]
+      .filter(({ id }) => selectedIds.has(id))
+      .map(({ data }) => data);
+    return sortRows(
+      selectedRows,
+      snapshot.query.sort,
+      getCellValue,
+      defaultNulls,
+    );
+  }
+
+  function expandedAt(
+    path: GridGroupPath,
+    overrides: readonly GridGroupExpansion[],
+  ): boolean {
+    const configured = grouping.defaultExpanded;
+    const defaultExpanded =
+      configured === true ||
+      (typeof configured === 'number' && path.length <= configured);
+    return (
+      overrides.find((entry) => sameGroupPath(entry.path, path))?.expanded ??
+      defaultExpanded
+    );
+  }
+
+  function changeGroupExpansion(path: GridGroupPath, expanded: boolean): void {
+    active();
+    const keyPath = Object.freeze([...path]);
+    let changes: GridGroupExpansion[] = [];
+    store.change(
+      (snapshot) => {
+        const groupBy = snapshot.query.groupBy ?? emptyGroupBy;
+        const sorted = pipeline.read(
+          snapshot.rows,
+          snapshot.query.sort,
+          snapshot.query.pipeline,
+        ).sort;
+        const groups = groupReader.read(sorted, groupBy);
+        if (!hasGroupPath(groups, keyPath)) return snapshot;
+        let overrides = [...(snapshot.query.groupExpansion ?? [])];
+        const paths = expanded
+          ? keyPath.map((_, index) =>
+              Object.freeze(keyPath.slice(0, index + 1)),
+            )
+          : [keyPath];
+        for (const level of paths) {
+          if (expandedAt(level, overrides) === expanded) continue;
+          const change = Object.freeze({ path: level, expanded });
+          changes.push(change);
+          overrides = [
+            ...overrides.filter((entry) => !sameGroupPath(entry.path, level)),
+            change,
+          ];
+        }
+        if (!changes.length) return snapshot;
+        return {
+          ...snapshot,
+          query: freeze({
+            ...snapshot.query,
+            groupExpansion: Object.freeze(overrides),
+          }),
+        };
+      },
+      () => {
+        for (const change of changes)
+          events.emit('groupExpandedChanged', change);
+        changes = [];
+      },
+    );
+  }
 
   function frame(): RenderFrame {
     const snapshot = active();
@@ -532,17 +1017,24 @@ export function createGrid<TRow extends object>(
         id,
         selected: selected.has(id),
         cells: freeze(
-          snapshot.columns.map((column) =>
-            renderValue(getCellValue(row, column.id)),
-          ),
+          snapshot.columns.map((column) => {
+            const value = getCellValue(row, column.id);
+            return renderValue(
+              column.valueFormatter ? column.valueFormatter(value, row) : value,
+            );
+          }),
         ),
       });
     });
     return freeze({
       version: snapshot.version,
       columns: freeze(
-        snapshot.columns.map(({ id, width }) =>
-          freeze({ id, ...(width === undefined ? {} : { width }) }),
+        snapshot.columns.map(({ id, width, renderMode }) =>
+          freeze({
+            id,
+            ...(width === undefined ? {} : { width }),
+            ...(renderMode && { renderMode }),
+          }),
         ),
       ),
       rows: freeze(rows),
@@ -682,7 +1174,12 @@ export function createGrid<TRow extends object>(
     throw new GridConfigError(path, message);
   };
   const applyQuery = (input: unknown): void => {
-    const next = validateQuery(input, (id) => columnLookup.has(id), queryFail);
+    const next = validateQuery(
+      input,
+      (id) => columnLookup.has(id),
+      queryFail,
+      maxSortKeys,
+    );
     if (JSON.stringify(api.getQuery()) === JSON.stringify(next)) return;
     store.batch(() => {
       api.setSort(next.sort);
@@ -696,6 +1193,24 @@ export function createGrid<TRow extends object>(
     report,
   });
   let managesLifecycle = false;
+  let remoteFocus:
+    { index: number; columnId: string; id: string | undefined } | undefined;
+  const nextStep = (
+    columnId: string,
+  ): { step: SortCycleStep; position: number } => {
+    const cycle = cycleFor(columnId);
+    const current = active().query.sort;
+    const only = current.length === 1 ? current[0] : undefined;
+    const state: SortCycleStep =
+      only?.columnId === columnId ? only.direction : null;
+    const known = cyclePosition.get(columnId);
+    const at =
+      known !== undefined && cycle[known] === state
+        ? known
+        : cycle.indexOf(state);
+    const position = (at + 1) % cycle.length;
+    return { step: cycle[position] ?? null, position };
+  };
   const api: GridApi<TRow> = {
     version: VERSION,
     getCapabilities() {
@@ -715,10 +1230,107 @@ export function createGrid<TRow extends object>(
       capabilities.undo();
     },
     getVisibleRows: () => getRowModel().visible,
+    getExportRowCount: (scope) => getExportRows(scope).length,
+    exportData: ((
+      options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
+    ) => {
+      active();
+      if (
+        options.format !== 'json' &&
+        (options.sanitizeFormulas === false ||
+          options.formulaGuard === 'off') &&
+        !warnedAboutUnsafeExport
+      ) {
+        warnedAboutUnsafeExport = true;
+        console.warn('WarGrid spreadsheet formula sanitization is disabled.');
+      }
+      if (options.format === 'xlsx') {
+        const file = createXlsxExport(
+          api,
+          options,
+          (columnId, error) => events.emit('exportError', { columnId, error }),
+          (code, columnId) =>
+            events.emit('export:xlsx-warning', {
+              code,
+              ...(columnId !== undefined && { columnId }),
+            }),
+        );
+        downloadXlsx(file);
+        return file;
+      }
+      const rows = getExportRows(
+        options.format === 'csv' ? options.scope : undefined,
+      );
+      const onError = (columnId: string, error: unknown) =>
+        events.emit('exportError', { columnId, error });
+      const file =
+        options.format === 'json'
+          ? createJsonExport(api, options, onError, (columnId) =>
+              events.emit('export:non-finite', { columnId }),
+            )
+          : createCsvExport(api, rows, options, onError, (columnIds) =>
+              events.emit('export:duplicate-columns', { columnIds }),
+            );
+      if (
+        options.format === 'csv' &&
+        options.scope === 'selected' &&
+        rows.length === 0
+      ) {
+        events.emit('export:warning', { code: 'empty-selection' });
+      }
+      if (options.download !== false) downloadCsv(file, options.format);
+      return file;
+    }) as GridApi<TRow>['exportData'],
     getRowCount: () => getRowModel().filter.length,
     getRowModel,
+    getGroupBy,
+    setGroupBy(ids) {
+      active();
+      const next = normalizeGroupBy(ids);
+      store.change((snapshot) => {
+        const previous = snapshot.query.groupBy ?? emptyGroupBy;
+        if (
+          previous.length === next.length &&
+          previous.every((id, i) => id === next[i])
+        )
+          return snapshot;
+        return {
+          ...snapshot,
+          query: freeze({
+            ...snapshot.query,
+            groupBy: next,
+            groupExpansion: undefined,
+          }),
+        };
+      });
+    },
+    getGroupedRows,
+    getGroupAggregate(path, columnId) {
+      const snapshot = active();
+      const aggregate = columnLookup.get(columnId)?.aggregate;
+      if (!aggregate) return undefined;
+      const group = findGroup(getGroupedRows(), path);
+      if (!group) return undefined;
+      if (grouping.aggregateOnlyVisibleLevels) {
+        const overrides = snapshot.query.groupExpansion ?? [];
+        for (let depth = 1; depth < path.length; depth++) {
+          if (!expandedAt(path.slice(0, depth), overrides)) return undefined;
+        }
+      }
+      return aggregateGroup(group.rows, aggregate, (row) =>
+        getCellValue(row, columnId),
+      );
+    },
+    expandGroup: (path) => changeGroupExpansion(path, true),
+    collapseGroup: (path) => changeGroupExpansion(path, false),
+    isGroupExpanded: (path) =>
+      hasGroupPath(getGroupedRows(), path) &&
+      expandedAt(path, active().query.groupExpansion ?? []),
+    getGroupingOptions: () =>
+      Object.freeze({ ...grouping, groupBy: getGroupBy() }),
     getStageRows: (stage) => getRowModel()[stage],
     getRowById: (id) => identities.get(active().rows)?.get(id),
+    getRowNode: (id) => identities.get(active().rows)?.get(id),
     getRowIndex: (id) => identities.get(active().rows)?.get(id)?.index ?? -1,
     setRows(next) {
       active();
@@ -728,6 +1340,10 @@ export function createGrid<TRow extends object>(
         ? cloneLogRows(replacement)
         : undefined;
       const replacementIndex = identities.get(replacement);
+      const focusEvents: {
+        previous: FocusPosition | undefined;
+        next: FocusPosition | undefined;
+      }[] = [];
       store.change(
         (snapshot) => {
           const previous = snapshot.selection.rowIds;
@@ -742,11 +1358,33 @@ export function createGrid<TRow extends object>(
                 : freeze({ rowIds: freeze(rowIds) }),
           };
           if (focused && !replacementIndex?.has(focused.rowId)) {
-            delete nextSnapshot.focusedCell;
+            let target: string | undefined;
+            if (options.focusRestoreOnRefresh) {
+              const old = [...(identities.get(snapshot.rows)?.values() ?? [])];
+              const at = old.findIndex((node) => node.id === focused.rowId);
+              const survives = (node: { id: string }) =>
+                replacementIndex?.has(node.id) === true;
+              target = (
+                old.slice(at + 1).find(survives) ??
+                old.slice(0, Math.max(at, 0)).reverse().find(survives)
+              )?.id;
+            }
+            if (target !== undefined)
+              nextSnapshot.focusedCell = freeze({
+                rowId: target,
+                columnId: focused.columnId,
+              });
+            else delete nextSnapshot.focusedCell;
+            focusEvents.push({
+              previous: focused,
+              next: nextSnapshot.focusedCell,
+            });
           }
           return nextSnapshot;
         },
-        undefined,
+        () => {
+          for (const event of focusEvents) events.emit('focus:changed', event);
+        },
         recorded ? { type: 'rows', rows: recorded } : undefined,
       );
     },
@@ -811,6 +1449,7 @@ export function createGrid<TRow extends object>(
     focusCell(rowId, columnId) {
       active();
       const focusedCell = freeze({ rowId, columnId });
+      let previousFocus: FocusPosition | undefined;
       store.change(
         (snapshot) => {
           if (
@@ -826,11 +1465,49 @@ export function createGrid<TRow extends object>(
             snapshot.focusedCell.columnId === columnId
           )
             return snapshot;
+          previousFocus = snapshot.focusedCell;
           return { ...snapshot, focusedCell };
         },
-        () => events.emit('cellFocused', focusedCell),
+        () => {
+          events.emit('cellFocused', focusedCell);
+          events.emit('focus:changed', {
+            previous: previousFocus,
+            next: focusedCell,
+          });
+        },
         commandLog.enabled ? { type: 'focus', ...focusedCell } : undefined,
       );
+    },
+    getFocusedCell: () => active().focusedCell,
+    setFocusedCell(position) {
+      active();
+      if (position === undefined) {
+        let previous: FocusPosition | undefined;
+        store.change(
+          (snapshot) => {
+            if (!snapshot.focusedCell) return snapshot;
+            previous = snapshot.focusedCell;
+            const next = { ...snapshot };
+            delete next.focusedCell;
+            return next;
+          },
+          () => events.emit('focus:changed', { previous, next: undefined }),
+        );
+        return;
+      }
+      api.focusCell(position.rowId, position.columnId);
+    },
+    focusGrid() {
+      const current = active().focusedCell;
+      if (current) return current;
+      const first = getRowModel().visible[0];
+      const node = [...(identities.get(active().rows)?.values() ?? [])].find(
+        (item) => item.data === first,
+      );
+      const column = active().columns[0];
+      if (!node || !column) return undefined;
+      api.focusCell(node.id, column.id);
+      return api.getFocusedCell();
     },
     on(name, listener, config = {}) {
       active();
@@ -849,18 +1526,24 @@ export function createGrid<TRow extends object>(
     getState: active,
     setSort(sort) {
       active();
+      if (sort.length > maxSortKeys)
+        throw new GridConfigError(
+          'sort',
+          `expected at most ${maxSortKeys} sort keys, got ${sort.length}`,
+        );
       const next = freeze(
-        sort.map(({ columnId, direction }) => {
+        sort.map(({ columnId, direction, nulls }) => {
           if (
             !columnLookup.has(columnId) ||
-            (direction !== 'asc' && direction !== 'desc')
+            (direction !== 'asc' && direction !== 'desc') ||
+            (nulls !== undefined && nulls !== 'first' && nulls !== 'last')
           ) {
             throw new GridConfigError(
               'sort',
               `invalid sort column or direction for "${columnId}"`,
             );
           }
-          return freeze({ columnId, direction });
+          return freeze({ columnId, direction, ...(nulls && { nulls }) });
         }),
       );
       store.change(
@@ -871,7 +1554,8 @@ export function createGrid<TRow extends object>(
             next.every(
               (item, i) =>
                 item.columnId === previous[i]?.columnId &&
-                item.direction === previous[i]?.direction,
+                item.direction === previous[i]?.direction &&
+                item.nulls === previous[i]?.nulls,
             )
           )
             return snapshot;
@@ -883,6 +1567,36 @@ export function createGrid<TRow extends object>(
         () => events.emit('sortChanged', { sort: next }),
         commandLog.enabled ? { type: 'sort', sort: next } : undefined,
       );
+    },
+    getSortModel: () => active().query.sort,
+    isSortable(columnId) {
+      active();
+      const column = columnLookup.get(columnId);
+      if (!column)
+        throw new GridConfigError('sort', `unknown column "${columnId}"`);
+      return column.sortable ?? options.defaultColDef?.sortable ?? false;
+    },
+    getNextSort(columnId) {
+      api.isSortable(columnId);
+      return nextStep(columnId).step;
+    },
+    toggleSort(columnId) {
+      if (!api.isSortable(columnId)) return false;
+      const { step, position } = nextStep(columnId);
+      cyclePosition.set(columnId, position);
+      api.setSort(step === null ? [] : [{ columnId, direction: step }]);
+      return true;
+    },
+    getAriaSort(columnId) {
+      active();
+      if (!columnLookup.has(columnId))
+        throw new GridConfigError('sort', `unknown column "${columnId}"`);
+      const key = active().query.sort.find((k) => k.columnId === columnId);
+      return key
+        ? key.direction === 'asc'
+          ? 'ascending'
+          : 'descending'
+        : 'none';
     },
     setSelection(rowIds) {
       active();
@@ -1116,6 +1830,141 @@ export function createGrid<TRow extends object>(
       active();
       needRemote().reset();
     },
+    cancelPendingRequests() {
+      active();
+      needRemote().cancelAll('manual');
+    },
+    getScrollableRowCount() {
+      active();
+      const source = needRemote();
+      const known = source.total();
+      if (known !== undefined && source.kind() !== 'estimate') return known;
+      return (
+        Math.max(source.loadedEnd(), known ?? 0) +
+        (options.infiniteGrowthRows ?? options.blockSize ?? 100)
+      );
+    },
+    getCacheState() {
+      active();
+      return needRemote().cacheState();
+    },
+    getRowNodeById(id) {
+      active();
+      return needRemote().nodeById(String(id));
+    },
+    setRemoteFocus(index, columnId) {
+      active();
+      const source = needRemote();
+      if (!Number.isSafeInteger(index) || index < 0)
+        throw new GridConfigError(
+          'remoteFocus',
+          'expected a non-negative integer index',
+        );
+      if (!columnLookup.has(columnId))
+        throw new GridConfigError('remoteFocus', 'expected an existing column');
+      remoteFocus = { index, columnId, id: source.idAt(index) };
+    },
+    resolveRemoteFocus() {
+      active();
+      const source = needRemote();
+      const focus = remoteFocus;
+      if (!focus) return undefined;
+      if (focus.id !== undefined) {
+        const node = source.nodeById(focus.id);
+        if (node)
+          return {
+            index: node.index,
+            columnId: focus.columnId,
+            id: focus.id,
+            by: 'id',
+          };
+      }
+      return {
+        index: focus.index,
+        columnId: focus.columnId,
+        id: focus.id,
+        by: 'index',
+      };
+    },
+    refreshRemote(refresh = {}) {
+      active();
+      needRemote();
+      const mode = refresh.mode ?? 'visible';
+      if (!refreshModes.includes(mode))
+        throw new GridConfigError(
+          'refreshRemote.mode',
+          'expected "visible", "all" or "purge"',
+        );
+      const display = displayFor(refresh.display);
+      const previous = queuedRefresh;
+      const strongest =
+        previous &&
+        refreshModes.indexOf(previous.mode) > refreshModes.indexOf(mode)
+          ? previous.mode
+          : mode;
+      queuedRefresh = {
+        mode: strongest,
+        display,
+        calls: (previous?.calls ?? 0) + 1,
+      };
+      if (!previous) queueMicrotask(flushRefresh);
+    },
+    invalidateRange(startIndex, endIndex, invalidate = {}) {
+      active();
+      const source = needRemote();
+      if (
+        !Number.isSafeInteger(startIndex) ||
+        startIndex < 0 ||
+        !Number.isSafeInteger(endIndex) ||
+        endIndex <= startIndex
+      )
+        throw new GridConfigError(
+          'invalidateRange',
+          'expected integer startIndex >= 0 and endIndex > startIndex',
+        );
+      source.invalidate(startIndex, endIndex, displayFor(invalidate.display));
+    },
+    invalidateGroup(groupPath, invalidate = {}) {
+      active();
+      const source = needRemote();
+      if (
+        !isArray(groupPath) ||
+        !groupPath.length ||
+        (groupPath as readonly unknown[]).some(
+          (part) => typeof part !== 'string',
+        )
+      )
+        throw new GridConfigError(
+          'groupPath',
+          'expected a non-empty array of strings',
+        );
+      const display = displayFor(invalidate.display);
+      const found = (() => {
+        try {
+          return options.remoteSource?.groupRange?.(groupPath);
+        } catch {
+          return undefined;
+        }
+      })();
+      const range =
+        found &&
+        Number.isSafeInteger(found.startIndex) &&
+        found.startIndex >= 0 &&
+        Number.isSafeInteger(found.endIndex) &&
+        found.endIndex > found.startIndex
+          ? found
+          : undefined;
+      source.invalidate(
+        range?.startIndex ?? 0,
+        range?.endIndex ?? Infinity,
+        display,
+      );
+    },
+    isRemoteRefreshing() {
+      active();
+      needRemote();
+      return queuedRefresh !== undefined || refreshing !== undefined;
+    },
     getQuery() {
       const { query } = active();
       return descriptorFromState(query.sort, query.pipeline);
@@ -1149,7 +1998,7 @@ export function createGrid<TRow extends object>(
       );
     },
     getQueryAst() {
-      return deepFreeze(astFromDescriptor(api.getQuery()));
+      return deepFreeze(astFromDescriptor(api.getQuery(), nullsFor));
     },
     setQueryAst(ast) {
       active();
@@ -1197,6 +2046,7 @@ export function createGrid<TRow extends object>(
       lifecycle.dispose(() => {
         dataAbort?.abort();
         dataSource = undefined;
+        remote?.reset('destroyed');
         store.clear();
         capabilities.clear();
         commandLog.clear();
@@ -1208,6 +2058,7 @@ export function createGrid<TRow extends object>(
       });
     },
   };
+  lifecycle.onDispose(() => groupReader.clear());
   lifecycle.onDispose(() => plugins.disposeAll());
   if (options.plugins !== undefined) {
     if (!isArray(options.plugins))
@@ -1220,17 +2071,50 @@ export function createGrid<TRow extends object>(
     {},
     active(),
   );
+  store.subscribe(
+    (snapshot) => snapshot.query.groupBy ?? emptyGroupBy,
+    (groupBy, previous) =>
+      events.emit('groupingChanged', { groupBy, previous }),
+    {},
+    active(),
+  );
   store.subscribe<string>(
     (snapshot) =>
       JSON.stringify(
         astFromDescriptor(
           descriptorFromState(snapshot.query.sort, snapshot.query.pipeline),
+          nullsFor,
         ),
       ),
     () => events.emit('queryChange', { ast: api.getQueryAst() }),
     {},
     active(),
   );
+  store.subscribe<string>(
+    (snapshot) =>
+      JSON.stringify(
+        astFromDescriptor(
+          descriptorFromState(snapshot.query.sort, {}),
+          nullsFor,
+        ).sort,
+      ),
+    () => events.emit('sortChange', { sort: api.getQueryAst().sort }),
+    {},
+    active(),
+  );
+  if (remote) {
+    const source = remote;
+    store.subscribe<string>(
+      (snapshot) =>
+        JSON.stringify([
+          snapshot.query.sort,
+          snapshot.query.pipeline.filterText ?? null,
+        ]),
+      () => source.cancelAll('modelChanged'),
+      {},
+      active(),
+    );
+  }
   return api;
 }
 

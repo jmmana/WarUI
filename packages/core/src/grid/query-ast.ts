@@ -5,13 +5,20 @@ export const astVersion = 1;
 
 const DEFAULT_LIMIT = 25;
 
+/** Placement of null and undefined values in a sort node. */
+export type NullsOrder = 'first' | 'last';
+
+/** One sort key. `nulls` is always explicit in an AST. */
+export interface SortNode {
+  readonly columnId: string;
+  readonly direction: 'asc' | 'desc';
+  readonly nulls: NullsOrder;
+}
+
 /** A typed, versioned, JSON-serialisable tree of sort, filter, group and page state. */
 export interface WarQueryAst {
   readonly v: 1;
-  readonly sort: readonly {
-    readonly columnId: string;
-    readonly direction: 'asc' | 'desc';
-  }[];
+  readonly sort: readonly SortNode[];
   readonly filter: {
     readonly columnId: string;
     readonly text: string;
@@ -25,13 +32,18 @@ export interface WarQueryAst {
 }
 
 /** @internal */
-export function astFromDescriptor(query: QueryDescriptor): WarQueryAst {
+export function astFromDescriptor(
+  query: QueryDescriptor,
+  defaultNulls: (direction: 'asc' | 'desc') => NullsOrder = (direction) =>
+    direction === 'asc' ? 'last' : 'first',
+): WarQueryAst {
   const size = query.page?.size ?? DEFAULT_LIMIT;
   return {
     v: astVersion,
-    sort: query.sort.map(({ columnId, direction }) => ({
+    sort: query.sort.map(({ columnId, direction, nulls }) => ({
       columnId,
       direction,
+      nulls: nulls ?? defaultNulls(direction),
     })),
     filter: query.filter
       ? { columnId: query.filter.columnId, text: query.filter.text }

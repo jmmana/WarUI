@@ -1,0 +1,845 @@
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
+import { devWarn } from '../../base/dev-warn.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+import { toneStyles } from '../../base/variants.js';
+import {
+  nextModel,
+  parseCycle,
+  serializeValue,
+  stateOf,
+  type SwitchModel,
+  type WarSwitchState,
+} from './switch-state.js';
+
+export type {
+  WarSwitchResolveMode,
+  WarSwitchState,
+  WarSwitchStep,
+} from './switch-state.js';
+
+export type WarSwitchCause = 'pointer' | 'keyboard' | 'programmatic' | 'reset';
+export interface WarSwitchChangeDetail {
+  checked: boolean;
+  indeterminate: boolean;
+  state: WarSwitchState;
+  /** Form text of the new state (empty when nothing is submitted). */
+  value: string;
+  /** The mapped value of the new state with its original type. */
+  mapped: unknown;
+  previousState: WarSwitchState;
+  cause: WarSwitchCause;
+}
+
+const optional = {
+  fromAttribute: (value: string | null) => value ?? undefined,
+};
+const optionalBoolean = {
+  fromAttribute: (value: string | null) =>
+    value === null ? undefined : value !== 'false',
+};
+const isUser = (cause: WarSwitchCause) =>
+  cause === 'pointer' || cause === 'keyboard';
+
+/**
+ * A form-associated on/off switch with native-like semantics (`role="switch"`, `aria-checked`).
+ *
+ * User changes fire a cancelable `war-change` before they apply; programmatic calls (`toggle()`,
+ * `setChecked()`, `reset()`) apply first and fire a non-cancelable `war-change` marked with its
+ * `cause`. Assigning `checked` never fires an event.
+ *
+ * @tag war-switch
+ * @attr {boolean} checked - Current state (property only after the user interacts).
+ * @attr {boolean} default-checked - State restored by form reset.
+ * @attr {boolean} indeterminate - Mixed state, exposed as `aria-checked="mixed"`.
+ * @attr {boolean} tri-state - Clicks cycle through on, off and unset.
+ * @attr {string} cycle - Cycle order such as `off on unset`.
+ * @attr {'on'|'off'|'previous'} resolve-mode - What a click does to a mixed state.
+ * @attr {string} value - Form value of the on state when `on-value` is not set.
+ * @attr {string} on-value - Mapped value of the on state (any type as a property).
+ * @attr {string} off-value - Mapped value of the off state; omitted means nothing is submitted.
+ * @attr {string} unset-value - Mapped value of the mixed state.
+ * @attr {string} name - Form field name.
+ * @attr {boolean} disabled - Not focusable, not submitted.
+ * @attr {boolean} readonly - Focusable but cannot be changed by the user.
+ * @attr {string} reason - Why the switch is disabled or read-only.
+ * @attr {boolean} show-reason - Shows the reason as visible text.
+ * @attr {boolean} required - Must be on to be valid.
+ * @attr {boolean} invalid - Forces the invalid look.
+ * @attr {string} error - Custom error text (also a custom validity error).
+ * @attr {'change'|'blur'|'submit'|'manual'} validate-on - When validation messages first appear.
+ * @attr {boolean} controlled - The host owns `checked`; user changes only fire `war-change`.
+ * @attr {string} group - Name of a shared value list.
+ * @attr {string} group-label - Accessible description of the group.
+ * @attr {'none'|'any'|'on'|'off'} confirm-change - Asks before user changes to that state.
+ * @attr {string} confirm-message - Text of the confirmation prompt.
+ * @attr {'sm'|'md'|'lg'} size - Control size.
+ * @attr {'primary'|'neutral'|'success'|'warning'|'danger'|'info'} tone - Colour of the on state.
+ * @slot - Label.
+ * @fires {CustomEvent<{checked:boolean;indeterminate:boolean;state:'on'|'off'|'mixed';value:string;mapped:unknown;previousState:'on'|'off'|'mixed';cause:'pointer'|'keyboard'|'programmatic'|'reset'}>} war-change - Cancelable for user causes; carries the new state.
+ * @fires {CustomEvent<{status:'requested'|'confirmed'|'canceled';checked:boolean;indeterminate:boolean}>} war-confirm - Confirmation prompt lifecycle.
+ * @fires {CustomEvent<{group:string;values:string[];cause:'pointer'|'keyboard'|'programmatic'|'reset'}>} war-group-change - The value list of a group changed.
+ * @csspart base - Native switch button.
+ * @csspart track - Track.
+ * @csspart thumb - Thumb.
+ * @csspart label - Label wrapper.
+ * @csspart reason - Visible reason.
+ * @csspart error - Error text.
+ * @csspart prompt - Confirmation prompt.
+ * @csspart confirm - Confirm button.
+ * @csspart cancel - Cancel button.
+ * @cssprop --war-switch-track-off - Track colour when off.
+ * @cssprop --war-switch-track-on - Track colour when on.
+ * @cssprop --war-switch-thumb - Thumb colour.
+ */
+export class WarSwitch extends WarElement {
+  static readonly formAssociated = true;
+  static override shadowRootOptions = {
+    ...WarElement.shadowRootOptions,
+    delegatesFocus: true,
+  };
+  static override properties = {
+    checked: { type: Boolean },
+    defaultChecked: {
+      attribute: 'default-checked',
+      converter: optionalBoolean,
+    },
+    indeterminate: { type: Boolean, reflect: true },
+    triState: { type: Boolean, attribute: 'tri-state', reflect: true },
+    cycle: {},
+    resolveMode: { attribute: 'resolve-mode' },
+    value: {},
+    onValue: { attribute: 'on-value', converter: optional },
+    offValue: { attribute: 'off-value', converter: optional },
+    unsetValue: { attribute: 'unset-value', converter: optional },
+    name: { reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
+    reason: {},
+    showReason: { type: Boolean, attribute: 'show-reason' },
+    required: { type: Boolean, reflect: true },
+    invalid: { type: Boolean, reflect: true },
+    error: {},
+    validateOn: { attribute: 'validate-on' },
+    controlled: { type: Boolean, reflect: true },
+    group: { reflect: true },
+    groupLabel: { attribute: 'group-label' },
+    confirmChange: { attribute: 'confirm-change' },
+    confirmMessage: { attribute: 'confirm-message' },
+    confirmHandler: { attribute: false },
+    size: { reflect: true },
+    tone: { reflect: true },
+    formDisabled: { state: true },
+    shown: { state: true },
+    pending: { state: true },
+    announcement: { state: true },
+  };
+
+  static override styles: CSSResultGroup = [
+    WarElement.styles,
+    toneStyles('switch'),
+    css`
+      :host {
+        display: inline-block;
+        --war-switch-fill: var(--war-color-primary);
+        --war-switch-text: var(--war-color-on-primary);
+        --war-switch-height: 1.5rem;
+      }
+      :host([size='sm']) {
+        --war-switch-height: 1.125rem;
+      }
+      :host([size='lg']) {
+        --war-switch-height: 1.875rem;
+      }
+      :host([hidden]) {
+        display: none;
+      }
+      [part='base'] {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-sm);
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='track'] {
+        position: relative;
+        flex: none;
+        inline-size: calc(var(--war-switch-height) * 1.8);
+        block-size: var(--war-switch-height);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: 999px;
+        background: var(--war-switch-track-off, var(--war-color-surface));
+        transition: background 120ms;
+      }
+      [part='thumb'] {
+        position: absolute;
+        inset-block: 2px;
+        inset-inline-start: 2px;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--war-switch-thumb, var(--war-color-border));
+        transition: inset-inline-start 120ms;
+      }
+      [aria-checked='true'] [part='track'] {
+        background: var(--war-switch-track-on, var(--war-switch-fill));
+        border-color: var(--war-switch-fill);
+      }
+      [aria-checked='true'] [part='thumb'] {
+        inset-inline-start: calc(100% - var(--war-switch-height) + 2px);
+        background: var(--war-switch-thumb, var(--war-switch-text));
+      }
+      [aria-checked='mixed'] [part='thumb'] {
+        inset-inline-start: calc(50% - (var(--war-switch-height) - 4px) / 2);
+        border-radius: 2px;
+      }
+      :host([readonly]) [part='track'] {
+        border-style: dashed;
+      }
+      :host([readonly]) [part='base'] {
+        cursor: default;
+      }
+      :host([disabled]) [part='base'],
+      [part='base']:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      :host([invalid]) [part='track'],
+      [part='base'][aria-invalid='true'] [part='track'] {
+        border-color: var(--war-color-danger);
+      }
+      [part='error'] {
+        color: var(--war-color-danger);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='reason'] {
+        font-size: var(--war-font-size-sm);
+      }
+      [part='prompt'] {
+        display: flex;
+        gap: var(--war-space-sm);
+        align-items: center;
+        margin-block-start: var(--war-space-xs);
+      }
+      .visually-hidden {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      @media (forced-colors: active) {
+        [part='track'] {
+          border-color: ButtonText;
+        }
+        [part='thumb'] {
+          background: ButtonText;
+        }
+        [aria-checked='true'] [part='track'] {
+          background: Highlight;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    `,
+  ];
+
+  declare checked: boolean;
+  declare defaultChecked: boolean | undefined;
+  declare indeterminate: boolean;
+  declare triState: boolean;
+  declare cycle: string;
+  declare resolveMode: 'on' | 'off' | 'previous';
+  declare value: string;
+  declare onValue: unknown;
+  declare offValue: unknown;
+  declare unsetValue: unknown;
+  declare name: string;
+  declare disabled: boolean;
+  declare readOnly: boolean;
+  declare reason: string;
+  declare showReason: boolean;
+  declare required: boolean;
+  declare invalid: boolean;
+  declare error: string;
+  declare validateOn: 'change' | 'blur' | 'submit' | 'manual';
+  declare controlled: boolean;
+  declare group: string;
+  declare groupLabel: string;
+  declare confirmChange: 'none' | 'any' | 'on' | 'off';
+  declare confirmMessage: string;
+  declare confirmHandler:
+    | ((detail: {
+        checked: boolean;
+        indeterminate: boolean;
+        state: 'on' | 'off' | 'mixed';
+      }) => boolean | Promise<boolean>)
+    | undefined;
+  declare size: 'sm' | 'md' | 'lg';
+  declare tone:
+    'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  declare private formDisabled: boolean;
+  declare private shown: boolean;
+  declare private pending:
+    (SwitchModel & { cause: WarSwitchCause }) | undefined;
+  declare private announcement: string;
+
+  readonly internals =
+    typeof this.attachInternals === 'function'
+      ? this.attachInternals()
+      : undefined;
+  private readonly i18n = new LocalizeController(this);
+  #baseline: SwitchModel | undefined;
+  #changed = false;
+  #touched = false;
+  #busy = false;
+  #warned = false;
+
+  constructor() {
+    super();
+    this.checked = false;
+    this.indeterminate = false;
+    this.triState = false;
+    this.cycle = '';
+    this.resolveMode = 'on';
+    this.value = '';
+    this.name = '';
+    this.disabled = false;
+    this.readOnly = false;
+    this.reason = '';
+    this.showReason = false;
+    this.required = false;
+    this.invalid = false;
+    this.error = '';
+    this.validateOn = 'change';
+    this.controlled = false;
+    this.group = '';
+    this.groupLabel = '';
+    this.confirmChange = 'none';
+    this.confirmMessage = '';
+    this.size = 'md';
+    this.tone = 'primary';
+    this.formDisabled = false;
+    this.shown = false;
+    this.pending = undefined;
+    this.announcement = '';
+  }
+
+  // ---- public read-only state -------------------------------------------------
+
+  /** `on`, `off` or `mixed`. */
+  get state(): WarSwitchState {
+    return stateOf(this.model);
+  }
+  /** Mapped value of the current state, with its original type. */
+  get currentValue(): unknown {
+    return this.mapped(this.state);
+  }
+  /** True when the state differs from the default state. */
+  get dirty(): boolean {
+    const base = this.#baseline ?? this.model;
+    return (
+      base.checked !== this.checked || base.indeterminate !== this.indeterminate
+    );
+  }
+  get pristine(): boolean {
+    return !this.dirty;
+  }
+  /** True once the switch has lost focus. */
+  get touched(): boolean {
+    return this.#touched;
+  }
+  get form(): HTMLFormElement | null {
+    return this.internals?.form ?? null;
+  }
+  get labels(): NodeList {
+    return this.internals?.labels ?? ([] as unknown as NodeList);
+  }
+  get validity(): ValidityState {
+    return this.internals?.validity as ValidityState;
+  }
+  get validationMessage(): string {
+    return this.internals?.validationMessage ?? '';
+  }
+  get willValidate(): boolean {
+    return this.internals?.willValidate ?? false;
+  }
+  get effectivelyDisabled(): boolean {
+    return this.disabled || this.formDisabled;
+  }
+  /** Values of the checked switches that share this switch's `group`, in document order. */
+  get groupValues(): string[] {
+    const values: string[] = [];
+    for (const member of this.members()) {
+      const text = serializeValue(member.mapped('on'));
+      if (member.state === 'on' && text !== null && !values.includes(text))
+        values.push(text);
+    }
+    return values;
+  }
+
+  private get model(): SwitchModel {
+    return { checked: !!this.checked, indeterminate: !!this.indeterminate };
+  }
+
+  private get button(): HTMLButtonElement | null {
+    return this.shadowRoot?.querySelector('button[role="switch"]') ?? null;
+  }
+
+  private mapped(state: WarSwitchState): unknown {
+    if (state === 'on')
+      return this.onValue !== undefined ? this.onValue : this.value || 'on';
+    return state === 'off' ? this.offValue : this.unsetValue;
+  }
+
+  private members(): WarSwitch[] {
+    if (!this.group) return [];
+    const root = this.getRootNode() as ParentNode;
+    if (typeof root.querySelectorAll !== 'function') return [this];
+    return [...root.querySelectorAll(this.localName)].filter(
+      (node): node is WarSwitch =>
+        node instanceof WarSwitch &&
+        node.group === this.group &&
+        node.form === this.form,
+    );
+  }
+
+  // ---- programmatic API ---------------------------------------------------------
+
+  /** Flips the switch (or advances the cycle) from code; fires `war-change` with cause `programmatic`. */
+  toggle(): boolean {
+    return this.commit(this.next(), 'programmatic');
+  }
+
+  /**
+   * Sets the state from code and fires `war-change` with cause `programmatic` when it changed.
+   * Accepts a boolean or `'mixed'`; anything else is ignored. Returns whether the state changed.
+   */
+  setChecked(checked: boolean | 'mixed'): boolean {
+    if (checked === 'mixed')
+      return this.commit(
+        { checked: this.checked, indeterminate: true },
+        'programmatic',
+      );
+    if (typeof checked !== 'boolean') return false;
+    return this.commit({ checked, indeterminate: false }, 'programmatic');
+  }
+
+  /** Restores the default state and clears dirty, touched and validation flags; one `war-change` if the state changed. */
+  reset(): void {
+    const base = this.#baseline ?? this.model;
+    this.#changed = false;
+    this.#touched = false;
+    this.shown = false;
+    this.commit(base, 'reset');
+  }
+
+  override focus(options?: FocusOptions): void {
+    (this.button ?? this).focus(options);
+  }
+
+  override blur(): void {
+    this.button?.blur();
+  }
+
+  /** Shows validation now and returns whether the switch is valid. */
+  validate(): boolean {
+    this.shown = true;
+    return this.internals?.checkValidity() ?? true;
+  }
+
+  checkValidity(): boolean {
+    return this.internals?.checkValidity() ?? true;
+  }
+
+  reportValidity(): boolean {
+    this.shown = true;
+    return this.internals?.reportValidity() ?? true;
+  }
+
+  setCustomValidity(message: string): void {
+    this.error = String(message);
+  }
+
+  // ---- form callbacks -------------------------------------------------------------
+
+  formResetCallback(): void {
+    this.reset();
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.formDisabled = disabled;
+  }
+
+  formStateRestoreCallback(state: string | File | FormData | null): void {
+    if (state === 'on' || state === 'off' || state === 'mixed') {
+      this.checked = state === 'on' || (state === 'mixed' && this.checked);
+      this.indeterminate = state === 'mixed';
+    }
+  }
+
+  // ---- state machine ----------------------------------------------------------------
+
+  private next(): SwitchModel {
+    return nextModel(this.model, {
+      triState: this.triState,
+      cycle: parseCycle(this.cycle),
+      resolveMode: (['on', 'off', 'previous'] as const).includes(
+        this.resolveMode,
+      )
+        ? this.resolveMode
+        : 'on',
+    });
+  }
+
+  private detail(
+    next: SwitchModel,
+    cause: WarSwitchCause,
+  ): WarSwitchChangeDetail {
+    const state = stateOf(next);
+    const mapped = this.mapped(state);
+    return {
+      checked: next.checked,
+      indeterminate: next.indeterminate,
+      state,
+      value: serializeValue(mapped) ?? '',
+      mapped,
+      previousState: this.state,
+      cause,
+    };
+  }
+
+  /** Applies a model. User causes ask first (cancelable) and never apply in controlled mode. */
+  private commit(next: SwitchModel, cause: WarSwitchCause): boolean {
+    const same =
+      next.checked === this.checked &&
+      next.indeterminate === this.indeterminate;
+    if (same) return false;
+    const detail = this.detail(next, cause);
+    if (isUser(cause)) {
+      if (!this.emit('change', detail, { cancelable: true })) return false;
+      if (this.controlled) return false;
+    }
+    this.checked = next.checked;
+    this.indeterminate = next.indeterminate;
+    this.#changed = true;
+    if (this.validateOn === 'change') this.shown = true;
+    if (!isUser(cause)) {
+      this.announce(cause === 'reset' ? 'reset' : 'change');
+      this.emit('change', detail);
+    }
+    if (this.group)
+      this.emit('group-change', {
+        group: this.group,
+        values: this.groupValues,
+        cause,
+      });
+    return true;
+  }
+
+  private announce(kind: 'reset' | 'change'): void {
+    if (this.shadowRoot?.activeElement) return;
+    const state = this.i18n.message(
+      this.state === 'on'
+        ? 'switchOn'
+        : this.state === 'off'
+          ? 'switchOff'
+          : 'switchMixed',
+    );
+    this.announcement =
+      kind === 'reset' ? this.i18n.message('switchReset', { state }) : state;
+  }
+
+  private needsConfirm(next: SwitchModel): boolean {
+    const mode = this.confirmChange;
+    if (mode === 'any') return true;
+    if (mode === 'on') return next.checked && !next.indeterminate;
+    if (mode === 'off') return !next.checked && !next.indeterminate;
+    return false;
+  }
+
+  private async request(cause: WarSwitchCause): Promise<void> {
+    if (this.effectivelyDisabled || this.readOnly || this.pending || this.#busy)
+      return;
+    const next = this.next();
+    if (!this.needsConfirm(next)) {
+      this.commit(next, cause);
+      return;
+    }
+    const info = this.detail(next, cause);
+    const requested = {
+      checked: next.checked,
+      indeterminate: next.indeterminate,
+    };
+    this.emit('confirm', { status: 'requested', ...requested });
+    if (this.confirmHandler) {
+      this.#busy = true;
+      let accepted = false;
+      try {
+        accepted = (await this.confirmHandler(info)) === true;
+      } catch {
+        accepted = false;
+      }
+      this.#busy = false;
+      this.settle(accepted, next, cause);
+      return;
+    }
+    this.pending = { ...next, cause };
+    await this.updateComplete;
+    this.shadowRoot?.querySelector<HTMLElement>('[part="cancel"]')?.focus();
+  }
+
+  private settle(accepted: boolean, next: SwitchModel, cause: WarSwitchCause) {
+    this.emit('confirm', {
+      status: accepted ? 'confirmed' : 'canceled',
+      checked: next.checked,
+      indeterminate: next.indeterminate,
+    });
+    if (accepted) this.commit(next, cause);
+  }
+
+  private answer(accepted: boolean): void {
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = undefined;
+    this.settle(accepted, pending, pending.cause);
+    void this.updateComplete.then(() => this.button?.focus());
+  }
+
+  // ---- lifecycle ----------------------------------------------------------------------
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener('invalid', this.onInvalid);
+  }
+
+  override disconnectedCallback(): void {
+    this.removeEventListener('invalid', this.onInvalid);
+    super.disconnectedCallback();
+  }
+
+  private readonly onInvalid = (): void => {
+    if (this.validateOn !== 'manual') this.shown = true;
+  };
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (!this.#baseline) {
+      this.#baseline = {
+        checked: this.defaultChecked ?? this.checked,
+        indeterminate: this.indeterminate,
+      };
+      if (this.defaultChecked !== undefined) this.checked = this.defaultChecked;
+    } else if (
+      changed.has('defaultChecked') &&
+      this.defaultChecked !== undefined
+    ) {
+      this.#baseline = { ...this.#baseline, checked: this.defaultChecked };
+      if (!this.#changed) this.checked = this.defaultChecked;
+    }
+    if (
+      !this.#warned &&
+      this.onValue !== undefined &&
+      this.onValue === this.offValue
+    ) {
+      this.#warned = true;
+      devWarn(
+        'war-switch',
+        'on-value and off-value are equal; the form cannot tell the states apart.',
+      );
+    }
+    this.syncForm();
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    this.dataset.state = this.state;
+    const flags: Record<string, boolean> = {
+      [this.state]: true,
+      readonly: this.readOnly,
+      invalid: this.showInvalid,
+      dirty: this.dirty,
+      touched: this.#touched,
+    };
+    const states = this.internals?.states;
+    for (const [name, on] of Object.entries(flags)) {
+      try {
+        if (on) states?.add(name);
+        else states?.delete(name);
+      } catch {
+        // custom states are unavailable in this browser
+      }
+    }
+    for (const name of ['on', 'off', 'mixed'])
+      if (name !== this.state) {
+        try {
+          states?.delete(name);
+        } catch {
+          // ignore
+        }
+      }
+  }
+
+  private get missing(): boolean {
+    return this.required && this.state !== 'on';
+  }
+
+  private get message(): string {
+    if (this.error) return this.error;
+    if (this.shown && this.missing) return this.i18n.message('switchRequired');
+    return '';
+  }
+
+  private get showInvalid(): boolean {
+    return this.invalid || !!this.message;
+  }
+
+  private syncForm(): void {
+    const text = this.effectivelyDisabled
+      ? null
+      : serializeValue(this.mapped(this.state));
+    this.internals?.setFormValue(text, this.state);
+    const anchor = this.button ?? undefined;
+    if (this.error)
+      this.internals?.setValidity({ customError: true }, this.error, anchor);
+    else if (this.missing)
+      this.internals?.setValidity(
+        { valueMissing: true },
+        this.i18n.message('switchRequired'),
+        anchor,
+      );
+    else if (this.invalid)
+      this.internals?.setValidity(
+        { customError: true },
+        this.i18n.message('switchInvalid'),
+        anchor,
+      );
+    else this.internals?.setValidity({});
+  }
+
+  // ---- events from the shadow tree -------------------------------------------------------
+
+  private readonly onClick = (event: MouseEvent): void => {
+    void this.request(event.detail === 0 ? 'keyboard' : 'pointer');
+  };
+
+  private readonly onBlur = (): void => {
+    if (this.pending) return;
+    this.#touched = true;
+    if (this.validateOn === 'blur') this.shown = true;
+    this.requestUpdate();
+  };
+
+  private readonly onPromptKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.answer(false);
+    }
+  };
+
+  override render() {
+    const mixed = this.state === 'mixed';
+    const message = this.message;
+    const showReason = this.showReason && this.reason !== '';
+    const describedBy = [
+      this.reason ? 'reason' : '',
+      message ? 'error' : '',
+      this.group && this.groupLabel ? 'group' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return html`
+      <button
+        type="button"
+        part="base"
+        role="switch"
+        aria-checked=${mixed ? 'mixed' : this.checked ? 'true' : 'false'}
+        aria-readonly=${this.readOnly ? 'true' : nothing}
+        aria-required=${this.required ? 'true' : nothing}
+        aria-invalid=${this.showInvalid ? 'true' : nothing}
+        aria-describedby=${describedBy || nothing}
+        ?disabled=${this.effectivelyDisabled}
+        @click=${this.onClick}
+        @blur=${this.onBlur}
+      >
+        <span part="track" aria-hidden="true"><span part="thumb"></span></span>
+        <span part="label"><slot></slot></span>
+      </button>
+      ${
+        this.reason
+          ? html`<span
+              id="reason"
+              part="reason"
+              class=${showReason ? '' : 'visually-hidden'}
+              >${this.reason}</span
+            >`
+          : nothing
+      }
+      ${
+        this.group && this.groupLabel
+          ? html`<span id="group" class="visually-hidden"
+              >${this.i18n.message('switchGroup', { label: this.groupLabel })}</span
+            >`
+          : nothing
+      }
+      ${
+        message
+          ? html`<span id="error" part="error" role="alert">${message}</span>`
+          : nothing
+      }
+      ${
+        this.pending
+          ? html`<div
+              part="prompt"
+              role="alertdialog"
+              aria-labelledby="prompt-text"
+              @keydown=${this.onPromptKey}
+            >
+              <span id="prompt-text"
+                >${this.confirmMessage || this.i18n.message('switchConfirm')}</span
+              >
+              <button
+                type="button"
+                part="confirm"
+                @click=${() => this.answer(true)}
+              >
+                ${this.i18n.message('switchConfirmYes')}
+              </button>
+              <button
+                type="button"
+                part="cancel"
+                @click=${() => this.answer(false)}
+              >
+                ${this.i18n.message('switchConfirmNo')}
+              </button>
+            </div>`
+          : nothing
+      }
+      <span class="visually-hidden" role="status" aria-live="polite"
+        >${this.announcement}</span
+      >
+    `;
+  }
+}
+
+defineWarElement('switch', WarSwitch);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'war-switch': WarSwitch;
+  }
+}

@@ -1,0 +1,2939 @@
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import {
+  DateTimeModel,
+  SegmentEditor,
+  type SegmentKind,
+  type SegmentWrap,
+  type TwoDigitYearOptions,
+  addUnits,
+  dayPeriods,
+  analyzeFormat,
+  defaultPattern,
+  formatTokens,
+  formatWall,
+  monthGrid,
+  monthNames,
+  parseTokens,
+  partsToWall,
+  periodBounds,
+  representative,
+  resolveViews,
+  startOfDay,
+  viewLadder,
+  wallParts,
+  weekNumber,
+  weekStartOf,
+  weekSystem,
+  weekdayNames,
+  type DateTimeConfig,
+  type FormatOptions,
+  type ParsedParts,
+  type PeriodOptions,
+  type PeriodValue,
+  type PickerMode,
+  type ViewName,
+  type WeekNumbering,
+  type DateTimeChangeSource,
+  type ExternalUpdatePolicy,
+  type InvalidReason,
+  type IsoFormat,
+  type IsoPrecision,
+  type OverlapPolicy,
+  type Precision,
+  type ValueType,
+  type WarDateAdapter,
+  instantToWall,
+  resolveZone,
+} from '@warlockcode/warui-core';
+import {
+  OverlayController,
+  type OverlayOptions,
+} from '../../controllers/overlay/overlay-controller.js';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+
+let nextId = 0;
+export type DateTimeMode = PickerMode;
+export type PickerVariant = 'auto' | 'desktop' | 'mobile';
+export type DatetimeLayout = 'tabs' | 'side-by-side' | 'stacked';
+export type SubmitFormat = 'value' | 'iso' | 'date' | 'epoch';
+
+const TEXT =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/;
+const TIME_TEXT = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/;
+
+/** ISO-style text (`2024-03-05 14:30`, `14:30`) as parts: the lenient fallback of typed input. */
+function isoParts(text: string): ParsedParts | undefined {
+  const time = TIME_TEXT.exec(text);
+  if (time)
+    return {
+      hour: Number(time[1]),
+      minute: Number(time[2]),
+      second: Number(time[3] ?? 0),
+      millisecond: Number((time[4] ?? '0').padEnd(3, '0')),
+    };
+  const m = TEXT.exec(text);
+  if (!m) return undefined;
+  return {
+    year: Number(m[1]),
+    month: Number(m[2]),
+    day: Number(m[3]),
+    ...(m[4] === undefined
+      ? {}
+      : {
+          hour: Number(m[4]),
+          minute: Number(m[5]),
+          second: Number(m[6] ?? 0),
+          millisecond: Number((m[7] ?? '0').padEnd(3, '0')),
+        }),
+  };
+}
+
+/**
+ * Date and time picker. This area provides the value model: controlled and uncontrolled values,
+ * value types, normalization, commit workflow, invalid state and form participation.
+ * @tag war-date-time-picker
+ * @attr {string} default-value - Initial value of an uncontrolled picker (a string).
+ * @attr {string} value-type - Value type: auto, date, iso, epoch, plain-date, plain-time or adapter.
+ * @attr {string} emit-as - Emitted type: mirror (default) or any value type.
+ * @attr {string} mode - date, time or datetime.
+ * @attr {boolean} plain-values - Emit zone-free plain values for the mode.
+ * @attr {string} iso-format - ISO output: utc, local, offset or date.
+ * @attr {string} iso-precision - ISO output precision: minute, second or millisecond.
+ * @attr {string} epoch-unit - Epoch unit: ms or s.
+ * @attr {string} time-zone - IANA zone, UTC or local.
+ * @attr {string} overlap - Repeated wall time policy: earlier or later.
+ * @attr {string} precision - Finest unit kept: day, minute, second or millisecond.
+ * @attr {string} precision-mode - truncate or round.
+ * @attr {number} minute-step - Minute step used by precision normalization.
+ * @attr {string} min - Minimum value (a string in the value type).
+ * @attr {string} max - Maximum value (a string in the value type).
+ * @attr {string} out-of-range - clamp or reject.
+ * @attr {string} commit-on - input (every parseable value commits) or explicit.
+ * @attr {boolean} normalize-on-receive - Emit one change when a received value is normalized.
+ * @attr {string} default-time - Time applied when a date is picked without a prior time.
+ * @attr {boolean} preserve-time-on-date-change - Keep the time when the date changes (default true).
+ * @attr {string} equality-granularity - Granularity used to suppress equal emissions.
+ * @attr {string} external-update-policy - overwrite, defer or ignore while editing.
+ * @attr {string} submit-format - Form value: value, iso, date or epoch.
+ * @attr {string} empty-submit - omit or empty: what an empty value submits.
+ * @attr {string} name - Form field name.
+ * @attr {boolean} disabled - Disable the control.
+ * @attr {boolean} readonly - Show the value but block edits.
+ * @attr {boolean} required - A value is required.
+ * @attr {boolean} clearable - Show a clear button.
+ * @attr {string} label - Accessible name.
+ * @attr {string} placeholder - Placeholder text.
+ * @attr {boolean} dev-warnings - Log development warnings (default true).
+ * @fires {CustomEvent<{value: unknown, previousValue: unknown, source: string}>} war-value-input - A parseable intermediate value.
+ * @fires {CustomEvent<{value: unknown, previousValue: unknown, source: string}>} war-value-change - A committed value that differs from the last one.
+ * @fires {CustomEvent<{text: string, reason: string}>} war-invalid - The text cannot become a value.
+ * @fires {CustomEvent<{attempted: unknown, bound: string, limit: unknown, policy: string}>} war-range-violation - A value broke min or max.
+ * @fires {CustomEvent<{type: string}>} war-value-type-resolved - Auto type detection resolved.
+ * @fires {CustomEvent<{pendingText: string, pendingValue: unknown, incoming: unknown, policy: string}>} war-external-update-conflict - The host set a value while the user was editing.
+ * @fires {CustomEvent<void>} war-reset-request - A form reset asked a controlled picker to reset.
+ * @csspart base - Wrapper of the input and the clear button.
+ * @csspart input - The text input.
+ * @csspart clear - The clear button.
+ */
+export class WarDateTimePicker extends WarElement {
+  static readonly formAssociated = true;
+  static override properties = {
+    value: { attribute: false },
+    defaultValue: { attribute: 'default-value' },
+    valueType: { attribute: 'value-type', reflect: true },
+    emitAs: { attribute: 'emit-as' },
+    mode: { reflect: true },
+    plainValues: { type: Boolean, attribute: 'plain-values' },
+    isoFormat: { attribute: 'iso-format' },
+    isoPrecision: { attribute: 'iso-precision' },
+    epochUnit: { attribute: 'epoch-unit' },
+    timeZone: { attribute: 'time-zone' },
+    overlap: {},
+    precision: {},
+    precisionMode: { attribute: 'precision-mode' },
+    minuteStep: { type: Number, attribute: 'minute-step' },
+    min: {},
+    max: {},
+    outOfRange: { attribute: 'out-of-range' },
+    commitOn: { attribute: 'commit-on' },
+    normalizeOnReceive: { type: Boolean, attribute: 'normalize-on-receive' },
+    adapter: { attribute: false },
+    parseValue: { attribute: false },
+    serializeValue: { attribute: false },
+    referenceDate: { attribute: false },
+    defaultTime: { attribute: 'default-time' },
+    preserveTimeOnDateChange: {
+      type: Boolean,
+      attribute: 'preserve-time-on-date-change',
+    },
+    isEqual: { attribute: false },
+    equalityGranularity: { attribute: 'equality-granularity' },
+    externalUpdatePolicy: { attribute: 'external-update-policy' },
+    emptyValue: { attribute: false },
+    submitFormat: { attribute: 'submit-format' },
+    emptySubmit: { attribute: 'empty-submit' },
+    name: { reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    readonly: { type: Boolean, reflect: true },
+    required: { type: Boolean, reflect: true },
+    clearable: { type: Boolean },
+    label: {},
+    placeholder: {},
+    devWarnings: { type: Boolean, attribute: 'dev-warnings' },
+    now: { attribute: false },
+    format: {},
+    strictFormat: { type: Boolean, attribute: 'strict-format' },
+    locale: {},
+    hourCycle: { attribute: 'hour-cycle' },
+    showSeconds: { type: Boolean, attribute: 'show-seconds' },
+    periodValue: { attribute: 'period-value' },
+    display: { reflect: true },
+    open: { type: Boolean, reflect: true },
+    placement: {},
+    closeOnSelect: { type: Boolean, attribute: 'close-on-select' },
+    startView: { attribute: 'start-view' },
+    minView: { attribute: 'min-view' },
+    maxView: { attribute: 'max-view' },
+    variant: {},
+    mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
+    mobileQuery: { attribute: 'mobile-query' },
+    useNativeOnMobile: { type: Boolean, attribute: 'use-native-on-mobile' },
+    datetimeLayout: { attribute: 'datetime-layout' },
+    allowedModes: {
+      attribute: 'allowed-modes',
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null
+            ? undefined
+            : value
+                .split(',')
+                .map((s) => s.trim())
+                .filter((s) => s !== ''),
+        toAttribute: (value: unknown) =>
+          Array.isArray(value) ? value.join(',') : null,
+      },
+    },
+    commitMode: { attribute: 'commit-mode' },
+    weekNumbering: { attribute: 'week-numbering' },
+    showWeekNumbers: { type: Boolean, attribute: 'show-week-numbers' },
+    weekStartsOn: { type: Number, attribute: 'week-starts-on' },
+    minimalDaysInFirstWeek: {
+      type: Number,
+      attribute: 'minimal-days-in-first-week',
+    },
+    fiscalYearStartMonth: {
+      type: Number,
+      attribute: 'fiscal-year-start-month',
+    },
+    yearsPerPage: { type: Number, attribute: 'years-per-page' },
+    quarterLabelFormatter: { attribute: false },
+    decadeLabelFormatter: { attribute: false },
+    secondStep: { type: Number, attribute: 'second-step' },
+    autoAdvanceToTime: { type: Boolean, attribute: 'auto-advance-to-time' },
+    showInput: { type: Boolean, attribute: 'show-input' },
+    mobilePresentation: { attribute: 'mobile-presentation' },
+    showModeSwitcher: { type: Boolean, attribute: 'show-mode-switcher' },
+    coerceOnModeChange: { attribute: 'coerce-on-mode-change' },
+    allowTyping: { type: Boolean, attribute: 'allow-typing' },
+    ariaLabels: { attribute: false },
+    fiscalYearLabel: { attribute: 'fiscal-year-label' },
+    inputMode: { attribute: 'input-mode' },
+    formatHint: { attribute: 'format-hint' },
+    showFormatHint: { type: Boolean, attribute: 'show-format-hint' },
+    hintPosition: { attribute: 'hint-position' },
+    clearButtonVisibility: { attribute: 'clear-button-visibility' },
+    clearButtonLabel: { attribute: 'clear-button-label' },
+    autoAdvance: { type: Boolean, attribute: 'auto-advance' },
+    tabNavigatesSegments: {
+      type: Boolean,
+      attribute: 'tab-navigates-segments',
+    },
+    separatorAdvances: { type: Boolean, attribute: 'separator-advances' },
+    segmentWrap: { attribute: 'segment-wrap' },
+    pageStep: { attribute: false },
+    snapTypedToStep: { attribute: 'snap-typed-to-step' },
+    clearAllShortcut: { attribute: 'clear-all-shortcut' },
+    allowPartialOnBlur: { type: Boolean, attribute: 'allow-partial-on-blur' },
+    parseFormats: { attribute: false },
+    parse: { attribute: false },
+    twoDigitYear: { attribute: 'two-digit-year' },
+    twoDigitYearPivot: { type: Number, attribute: 'two-digit-year-pivot' },
+    yearWindow: { attribute: false },
+    pasteMode: { attribute: 'paste-mode' },
+    inputEditable: { type: Boolean, attribute: 'input-editable' },
+    openOnInputClick: { type: Boolean, attribute: 'open-on-input-click' },
+    openOnKey: { type: Boolean, attribute: 'open-on-key' },
+    commitTriggers: {
+      attribute: 'commit-triggers',
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null
+            ? undefined
+            : value
+                .split(',')
+                .map((s) => s.trim())
+                .filter((s) => s !== ''),
+        toAttribute: (value: unknown) =>
+          Array.isArray(value) ? value.join(',') : null,
+      },
+    },
+    invalidOnBlur: { attribute: 'invalid-on-blur' },
+    errorMessage: { attribute: 'error-message' },
+    escapeReverts: { type: Boolean, attribute: 'escape-reverts' },
+    inputModeHint: { attribute: 'input-mode-hint' },
+    autocomplete: {},
+    announce: { type: Boolean },
+    announcementMessages: { attribute: false },
+    liveRegionPoliteness: { attribute: 'live-region-politeness' },
+    announceVerbosity: { attribute: 'announce-verbosity' },
+    live: { state: true },
+    segTick: { state: true },
+    tick: { state: true },
+    editing: { state: true },
+    view: { state: true },
+    cursor: { state: true },
+    draft: { state: true },
+    tab: { state: true },
+    mobile: { state: true },
+  };
+
+  static override styles: CSSResultGroup = [
+    WarElement.styles,
+    css`
+      :host {
+        display: inline-block;
+      }
+      :host([hidden]) {
+        display: none;
+      }
+      [part='base'] {
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-xs);
+        min-block-size: var(--war-control-block-size);
+        padding: 0 var(--war-control-padding-inline);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+      }
+      :host([disabled]) [part='base'] {
+        background: var(--war-color-disabled);
+        color: var(--war-color-on-disabled);
+      }
+      [part='base'][data-invalid] {
+        border-color: var(--war-color-danger);
+      }
+      [part='input'] {
+        flex: 1;
+        min-inline-size: 8rem;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+      }
+      [part='clear'],
+      [part='trigger'] {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      [part~='segments'] {
+        display: inline-flex;
+        flex: 1;
+        align-items: center;
+      }
+      [part='segment'] {
+        padding: 0 1px;
+        border-radius: var(--war-radius-md);
+        outline: none;
+        font-variant-numeric: tabular-nums;
+      }
+      [part='segment'][data-empty] {
+        color: var(--war-color-on-disabled);
+      }
+      [part='segment']:focus {
+        background: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+      }
+      [part='hint'] {
+        font-size: var(--war-font-size-sm);
+      }
+      [part='error'] {
+        color: var(--war-color-danger);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='live'] {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      [part='clear'][data-visibility='hoverOrFocus'] {
+        opacity: 0;
+      }
+      [part='base']:hover [part='clear'],
+      [part='base']:focus-within [part='clear'] {
+        opacity: 1;
+      }
+      [part='popup'] {
+        position: fixed;
+        margin: 0;
+        padding: var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        box-shadow: var(--war-elevation-md);
+        inline-size: max-content;
+        max-inline-size: var(--war-overlay-available-width, 100vw);
+      }
+      [part='popup'][hidden],
+      [part='sheet'][hidden] {
+        display: none;
+      }
+      [part='sheet'] {
+        inline-size: 100%;
+        max-inline-size: 100%;
+        margin: auto 0 0;
+        padding: var(--war-space-sm);
+        border: 0;
+        border-radius: var(--war-radius-lg) var(--war-radius-lg) 0 0;
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+      [part='sheet'][data-presentation='fullscreen'] {
+        block-size: 100%;
+        max-block-size: 100%;
+        border-radius: 0;
+      }
+      [part='inline'] {
+        display: inline-block;
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-sm);
+      }
+      .panel[data-layout='side-by-side'] .body {
+        display: flex;
+        gap: var(--war-space-sm);
+      }
+      .panel[data-layout='stacked'] .body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-sm);
+      }
+      .panel[data-variant='mobile'] .cell,
+      .panel[data-variant='mobile'] button {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-xs);
+      }
+      .title {
+        font-weight: var(--war-font-weight-semibold);
+      }
+      .row {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        text-align: center;
+      }
+      .cells {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--war-space-xs);
+      }
+      .cell {
+        border: var(--war-border-width) solid transparent;
+        border-radius: var(--war-radius-md);
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        padding: var(--war-space-xs);
+        cursor: pointer;
+      }
+      .cell[data-outside] {
+        opacity: 0.6;
+      }
+      .cell[data-today] {
+        border-color: var(--war-color-border);
+      }
+      .cell[data-selected],
+      .column [data-selected],
+      .modes [aria-pressed='true'],
+      .tabs [aria-selected='true'] {
+        background: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+      }
+      .cell:disabled {
+        color: var(--war-color-on-disabled);
+        cursor: default;
+      }
+      .week-number {
+        color: var(--war-color-on-disabled);
+        font-size: var(--war-font-size-sm);
+      }
+      .time {
+        display: flex;
+        gap: var(--war-space-xs);
+      }
+      .column {
+        display: flex;
+        flex-direction: column;
+        max-block-size: 14rem;
+        overflow-y: auto;
+      }
+      .column button {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        padding: var(--war-space-xs);
+        cursor: pointer;
+      }
+      .modes,
+      .tabs,
+      .footer {
+        display: flex;
+        gap: var(--war-space-xs);
+      }
+      .footer {
+        justify-content: flex-end;
+      }
+      :focus-visible {
+        outline: var(--war-focus-ring-width) solid var(--war-focus-ring-color);
+        outline-offset: var(--war-focus-ring-offset);
+      }
+    `,
+  ];
+
+  declare value: unknown;
+  declare defaultValue: unknown;
+  declare valueType: ValueType | 'auto';
+  declare emitAs: ValueType | 'mirror' | undefined;
+  declare mode: DateTimeMode;
+  declare plainValues: boolean;
+  declare isoFormat: IsoFormat | undefined;
+  declare isoPrecision: IsoPrecision | undefined;
+  declare epochUnit: 'ms' | 's' | undefined;
+  declare timeZone: string | undefined;
+  declare overlap: OverlapPolicy | undefined;
+  declare precision: Precision | undefined;
+  declare precisionMode: 'truncate' | 'round' | undefined;
+  declare minuteStep: number | undefined;
+  declare min: unknown;
+  declare max: unknown;
+  declare outOfRange: 'clamp' | 'reject' | undefined;
+  declare commitOn: 'input' | 'explicit' | undefined;
+  declare normalizeOnReceive: boolean;
+  declare adapter: WarDateAdapter | string | undefined;
+  declare parseValue: ((raw: unknown) => unknown) | undefined;
+  declare serializeValue: ((value: unknown) => unknown) | undefined;
+  declare referenceDate: Date | number | undefined;
+  declare defaultTime: string | undefined;
+  declare preserveTimeOnDateChange: boolean;
+  declare isEqual: ((a: unknown, b: unknown) => boolean) | undefined;
+  declare equalityGranularity: Precision | undefined;
+  declare externalUpdatePolicy: ExternalUpdatePolicy | undefined;
+  declare emptyValue: unknown;
+  declare submitFormat: SubmitFormat;
+  declare emptySubmit: 'omit' | 'empty';
+  declare name: string;
+  declare disabled: boolean;
+  declare readonly: boolean;
+  declare required: boolean;
+  declare clearable: boolean;
+  declare label: string;
+  declare placeholder: string;
+  declare devWarnings: boolean;
+  declare now: (() => number) | undefined;
+  declare format: string | undefined;
+  declare strictFormat: boolean;
+  declare locale: string | undefined;
+  declare hourCycle: 'h12' | 'h23' | undefined;
+  declare showSeconds: boolean;
+  declare periodValue: PeriodValue;
+  declare display: 'popup' | 'inline';
+  declare open: boolean;
+  declare placement: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  declare closeOnSelect: boolean;
+  declare startView: ViewName | undefined;
+  declare minView: ViewName | undefined;
+  declare maxView: ViewName | undefined;
+  declare variant: PickerVariant;
+  declare mobileBreakpoint: number;
+  declare mobileQuery: string | undefined;
+  declare useNativeOnMobile: boolean;
+  declare datetimeLayout: DatetimeLayout;
+  declare allowedModes: PickerMode[] | undefined;
+  declare commitMode: 'immediate' | 'confirm';
+  declare weekNumbering: WeekNumbering;
+  declare showWeekNumbers: boolean;
+  declare weekStartsOn: number | undefined;
+  declare minimalDaysInFirstWeek: number | undefined;
+  declare fiscalYearStartMonth: number;
+  declare yearsPerPage: number;
+  declare quarterLabelFormatter:
+    ((quarter: number, wall: number) => string) | undefined;
+  declare decadeLabelFormatter: ((startYear: number) => string) | undefined;
+  declare secondStep: number;
+  declare autoAdvanceToTime: boolean;
+  declare showInput: boolean;
+  declare mobilePresentation: 'sheet' | 'fullscreen';
+  declare showModeSwitcher: boolean | undefined;
+  declare coerceOnModeChange: 'truncate' | 'clear' | 'keep';
+  declare allowTyping: boolean;
+  declare inputMode: 'freeText' | 'segments';
+  declare formatHint: string | undefined;
+  declare showFormatHint: boolean;
+  declare hintPosition: 'below' | 'inline-suffix';
+  declare clearButtonVisibility: 'always' | 'hasValue' | 'hoverOrFocus';
+  declare clearButtonLabel: string | undefined;
+  declare autoAdvance: boolean;
+  declare tabNavigatesSegments: boolean;
+  declare separatorAdvances: boolean;
+  declare segmentWrap: SegmentWrap;
+  declare pageStep: Partial<Record<SegmentKind, number>> | undefined;
+  declare snapTypedToStep: 'nearest' | 'floor' | 'none';
+  declare clearAllShortcut: 'ctrl-backspace' | 'none';
+  declare allowPartialOnBlur: boolean;
+  declare parseFormats: string[] | undefined;
+  declare parse:
+    | ((
+        text: string,
+        context: { mode: PickerMode; format: string; locale?: string },
+      ) => Date | number | null | undefined)
+    | undefined;
+  declare twoDigitYear: 'pivot' | 'window' | 'reject';
+  declare twoDigitYearPivot: number;
+  declare yearWindow: { past?: number; future?: number } | undefined;
+  declare pasteMode: 'parse' | 'insert' | 'disabled';
+  declare inputEditable: boolean;
+  declare openOnInputClick: boolean;
+  declare openOnKey: boolean;
+  declare commitTriggers: ('blur' | 'enter' | 'complete')[] | undefined;
+  declare invalidOnBlur: 'revert' | 'keep' | 'clear';
+  declare errorMessage: string | undefined;
+  declare escapeReverts: boolean;
+  declare inputModeHint: 'numeric' | 'text' | 'none' | undefined;
+  declare autocomplete: string;
+  declare announce: boolean;
+  declare announcementMessages:
+    | Partial<
+        Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
+      >
+    | undefined;
+  declare liveRegionPoliteness: 'polite' | 'assertive';
+  declare announceVerbosity: 'minimal' | 'full';
+  declare private live: string;
+  declare private segTick: number;
+  declare fiscalYearLabel: 'start-year' | 'end-year';
+  declare ariaLabels:
+    | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
+    | undefined;
+  declare private view: ViewName;
+  declare private cursor: number;
+  declare private draft: number | undefined;
+  declare private tab: 'date' | 'time';
+  declare private mobile: boolean;
+  declare private tick: number;
+  declare private editing: string | undefined;
+
+  private readonly internals =
+    typeof this.attachInternals === 'function'
+      ? this.attachInternals()
+      : undefined;
+  private readonly uid = `war-date-time-picker-${++nextId}`;
+  private model: DateTimeModel | undefined;
+
+  constructor() {
+    super();
+    this.value = undefined;
+    this.defaultValue = undefined;
+    this.valueType = 'auto';
+    this.mode = 'datetime';
+    this.plainValues = false;
+    this.normalizeOnReceive = false;
+    this.preserveTimeOnDateChange = true;
+    this.submitFormat = 'value';
+    this.emptySubmit = 'omit';
+    this.name = '';
+    this.disabled = false;
+    this.readonly = false;
+    this.required = false;
+    this.clearable = false;
+    this.label = '';
+    this.placeholder = '';
+    this.devWarnings = true;
+    this.tick = 0;
+    this.strictFormat = false;
+    this.showSeconds = false;
+    this.periodValue = 'start';
+    this.display = 'popup';
+    this.open = false;
+    this.placement = 'bottom-start';
+    this.closeOnSelect = true;
+    this.variant = 'auto';
+    this.mobileBreakpoint = 640;
+    this.useNativeOnMobile = false;
+    this.datetimeLayout = 'side-by-side';
+    this.commitMode = 'immediate';
+    this.weekNumbering = 'iso';
+    this.showWeekNumbers = false;
+    this.fiscalYearStartMonth = 1;
+    this.yearsPerPage = 12;
+    this.secondStep = 1;
+    this.autoAdvanceToTime = true;
+    this.showInput = false;
+    this.mobilePresentation = 'sheet';
+    this.coerceOnModeChange = 'truncate';
+    this.allowTyping = true;
+    this.fiscalYearLabel = 'start-year';
+    this.inputMode = 'freeText';
+    this.showFormatHint = false;
+    this.hintPosition = 'below';
+    this.clearButtonVisibility = 'hasValue';
+    this.autoAdvance = true;
+    this.tabNavigatesSegments = false;
+    this.separatorAdvances = true;
+    this.segmentWrap = 'wrap';
+    this.snapTypedToStep = 'floor';
+    this.clearAllShortcut = 'ctrl-backspace';
+    this.allowPartialOnBlur = false;
+    this.twoDigitYear = 'pivot';
+    this.twoDigitYearPivot = 70;
+    this.pasteMode = 'parse';
+    this.inputEditable = true;
+    this.openOnInputClick = false;
+    this.openOnKey = true;
+    this.invalidOnBlur = 'keep';
+    this.escapeReverts = true;
+    this.autocomplete = 'off';
+    this.announce = false;
+    this.liveRegionPoliteness = 'polite';
+    this.announceVerbosity = 'full';
+    this.live = '';
+    this.segTick = 0;
+    this.view = 'day';
+    this.cursor = 0;
+    this.draft = undefined;
+    this.tab = 'date';
+    this.mobile = false;
+    this.addEventListener('war-close', this.onOverlayClose);
+  }
+
+  // ---- imperative API ---------------------------------------------------------------------
+
+  private api(method: string): DateTimeModel {
+    if (!this.model)
+      throw new Error(
+        `war-date-time-picker: ${method}() was called before the element was mounted. Wait for the element to connect and update first.`,
+      );
+    return this.model;
+  }
+
+  /** The committed value in the emitted type (never uncommitted text). */
+  getValue(): unknown {
+    return this.api('getValue').getValue();
+  }
+
+  getInputText(): string {
+    const model = this.api('getInputText');
+    if (this.segmented) return this.ensureEditor()?.text() ?? model.inputText;
+    return model.inputText;
+  }
+
+  setValue(
+    value: unknown,
+    options: { silent?: boolean; commit?: boolean } = {},
+  ): boolean {
+    const changed = this.api('setValue').setValue(value, options);
+    this.editing = undefined;
+    this.refresh();
+    return changed;
+  }
+
+  /**
+   * Enters partial wall-clock parts as typing would. Missing parts come from the current value,
+   * or from `referenceDate` (or now) while the picker is empty.
+   */
+  enterParts(parts: {
+    year?: number;
+    month?: number;
+    day?: number;
+    hour?: number;
+    minute?: number;
+    second?: number;
+    millisecond?: number;
+  }): boolean {
+    const model = this.api('enterParts');
+    const ms = model.completeParts(parts);
+    if (ms === undefined) return false;
+    const changed = model.input(ms, { source: 'typing' });
+    this.editing = undefined;
+    this.refresh();
+    return changed;
+  }
+
+  /** Picks a calendar date as if the user chose it, applying `defaultTime` or the current time. */
+  selectDate(date: { year: number; month: number; day: number }): boolean {
+    const changed = this.api('selectDate').selectDate(date, 'selection');
+    this.editing = undefined;
+    this.refresh();
+    return changed;
+  }
+
+  clear(options: { silent?: boolean } = {}): boolean {
+    const changed = this.api('clear').clear(options);
+    this.editing = undefined;
+    this.refresh();
+    return changed;
+  }
+
+  commit(): boolean {
+    const changed = this.api('commit').commit();
+    this.editing = undefined;
+    this.refresh();
+    return changed;
+  }
+
+  /** The resolved value type, once `auto` detection has seen a value. */
+  get resolvedValueType(): ValueType | undefined {
+    return this.model?.resolvedValueType;
+  }
+
+  get validity(): ValidityState | undefined {
+    return this.internals?.validity;
+  }
+
+  override focus(options?: FocusOptions): void {
+    if (this.segmented) {
+      this.renderRoot
+        .querySelector<HTMLElement>('[part~=segment][tabindex="0"]')
+        ?.focus(options);
+      return;
+    }
+    this.input?.focus(options);
+  }
+
+  formResetCallback(): void {
+    this.model?.reset();
+    this.editing = undefined;
+    this.refresh();
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.disabled = disabled || this.disabled;
+  }
+
+  // ---- internals --------------------------------------------------------------------------
+
+  private get input(): HTMLInputElement | null {
+    return this.renderRoot.querySelector<HTMLInputElement>('[part=input]');
+  }
+
+  private get locked(): boolean {
+    return this.disabled || this.readonly;
+  }
+
+  private refresh(): void {
+    this.tick++;
+    this.syncForm();
+  }
+
+  private config(): DateTimeConfig {
+    const plain = this.plainValues;
+    const valueType: ValueType | 'auto' =
+      plain && this.mode === 'date'
+        ? 'plain-date'
+        : plain && this.mode === 'time'
+          ? 'plain-time'
+          : this.valueType;
+    const floating = plain && this.mode === 'datetime';
+    const dayPrecision =
+      this.mode === 'date' || (this.periodMode && this.periodValue !== 'end');
+    const precision: Precision | undefined =
+      this.precision ?? (dayPrecision ? 'day' : undefined);
+    const base: DateTimeConfig = {
+      defaultValue: this.defaultValue,
+      valueType: floating && valueType === 'auto' ? 'iso' : valueType,
+      isoFormat: floating ? 'local' : this.isoFormat,
+      timeZone: floating ? 'UTC' : this.timeZone,
+      required: this.required,
+      normalizeOnReceive: this.normalizeOnReceive,
+      preserveTimeOnDateChange: this.preserveTimeOnDateChange,
+      devWarnings: this.devWarnings,
+      id: this.id || this.uid,
+    };
+    const optional: Partial<DateTimeConfig> = {
+      emitAs: this.emitAs,
+      isoPrecision: this.isoPrecision,
+      epochUnit: this.epochUnit,
+      overlap: this.overlap,
+      precision,
+      precisionMode:
+        this.snapTypedToStep === 'nearest' && this.precisionMode === undefined
+          ? 'round'
+          : this.precisionMode,
+      minuteStep: this.snapTypedToStep === 'none' ? undefined : this.minuteStep,
+      min: this.min,
+      max: this.max,
+      outOfRange:
+        this.outOfRange === ('invalid' as never) ? 'reject' : this.outOfRange,
+      commitOn: this.commitTriggers ? 'explicit' : this.commitOn,
+      adapter: this.adapter,
+      parseValue: this.parseValue,
+      serializeValue: this.serializeValue,
+      referenceDate: this.referenceDate,
+      defaultTime: this.defaultTime,
+      isEqual: this.isEqual,
+      equalityGranularity: this.equalityGranularity,
+      externalUpdatePolicy: this.externalUpdatePolicy,
+      emptyValue: this.emptyValue,
+      now: this.now,
+      periodRange:
+        this.periodMode && this.periodValue === 'range'
+          ? (ms: number) => {
+              const model = this.model;
+              if (!model) return undefined;
+              const b = periodBounds(
+                this.mode,
+                model.toWall(ms),
+                this.periodOptions,
+              );
+              return {
+                start: model.toInstant(b.start),
+                end: model.toInstant(b.end),
+              };
+            }
+          : () => undefined,
+    };
+    for (const [key, value] of Object.entries(optional))
+      if (value !== undefined) (base as Record<string, unknown>)[key] = value;
+    return base;
+  }
+
+  private createModel(): DateTimeModel {
+    const config = this.config();
+    if (this.value !== undefined) config.value = this.value;
+    return new DateTimeModel(config, {
+      onValueInput: (d) => this.emit('value-input', d),
+      onValueChange: (d) => this.emit('value-change', d),
+      onInvalid: (d) => this.emit('invalid', d),
+      onRangeViolation: (d) => this.emit('range-violation', d),
+      onValueTypeResolved: (type) => this.emit('value-type-resolved', { type }),
+      onExternalUpdateConflict: (d) => this.emit('external-update-conflict', d),
+      onResetRequest: () => this.emit('reset-request', undefined),
+      onWarn: (message, level) => {
+        if (level === 'error') console.error(message);
+        else console.warn(message);
+      },
+    });
+  }
+
+  private readonly popupOptions: OverlayOptions = {
+    mode: 'popover',
+    panel: () =>
+      this.renderRoot.querySelector<HTMLElement>('[part=popup]') ?? undefined,
+    anchor: () =>
+      this.renderRoot.querySelector<HTMLElement>('[part=base]') ?? undefined,
+    placement: 'bottom-start',
+  };
+  private readonly popup = new OverlayController(this, this.popupOptions);
+  private readonly sheet = new OverlayController(this, {
+    mode: 'modal',
+    panel: () =>
+      this.renderRoot.querySelector<HTMLElement>('[part=sheet]') ?? undefined,
+    anchor: () =>
+      this.renderRoot.querySelector<HTMLElement>('[part=base]') ?? undefined,
+  });
+  private mediaQuery: MediaQueryList | undefined;
+  private mediaKey = '';
+  private lastMode: PickerMode | undefined;
+  private warned = new Set<string>();
+  private pendingFocus = false;
+
+  private readonly onMedia = (): void => {
+    const next = this.mediaQuery?.matches === true;
+    if (next === this.mobile) return;
+    const before = this.resolvedVariant;
+    this.mobile = next;
+    if (this.resolvedVariant !== before) {
+      this.closeOverlays();
+      this.emit('variant-change', { variant: this.resolvedVariant });
+    }
+  };
+
+  private readonly onOverlayClose = (event: Event): void => {
+    if (event.target !== this) return;
+    const reason = (event as CustomEvent<{ reason?: string }>).detail?.reason;
+    if (this.open && reason !== undefined) {
+      this.open = false;
+      this.draft = undefined;
+    }
+  };
+
+  private warnOnce(key: string, message: string): void {
+    if (!this.devWarnings || this.warned.has(key)) return;
+    this.warned.add(key);
+    console.warn(message);
+  }
+
+  private syncMedia(): void {
+    const query =
+      this.mobileQuery ??
+      `(max-width: ${Math.max(0, this.mobileBreakpoint - 1)}px)`;
+    if (query === this.mediaKey && this.mediaQuery) return;
+    this.mediaQuery?.removeEventListener('change', this.onMedia);
+    this.mediaKey = query;
+    this.mediaQuery =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia(query)
+        : undefined;
+    this.mediaQuery?.addEventListener('change', this.onMedia);
+    this.mobile = this.mediaQuery?.matches === true;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.syncMedia();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.mediaQuery?.removeEventListener('change', this.onMedia);
+    this.mediaQuery = undefined;
+    this.mediaKey = '';
+  }
+
+  private checkConfiguration(): void {
+    const views = resolveViews(this.mode, this.viewConfig());
+    for (const warning of views.warnings)
+      this.warnOnce(`view:${warning}`, `war-date-time-picker: ${warning}`);
+    const analysis = analyzeFormat(this.effectiveFormat, this.mode);
+    if (analysis.finer.length > 0 || analysis.coarser.length > 0) {
+      const key = `format:${this.mode}:${this.effectiveFormat}`;
+      if (!this.warned.has(key)) {
+        this.emit('format-warning', {
+          format: this.effectiveFormat,
+          mode: this.mode,
+          finer: analysis.finer,
+          coarser: analysis.coarser,
+        });
+        this.warnOnce(
+          key,
+          `war-date-time-picker: format "${this.effectiveFormat}" does not match mode "${this.mode}" (finer: ${analysis.finer.join(', ') || 'none'}; missing: ${analysis.coarser.join(', ') || 'none'}).`,
+        );
+      }
+    }
+  }
+
+  private viewConfig() {
+    return {
+      ...(this.startView === undefined ? {} : { startView: this.startView }),
+      ...(this.minView === undefined ? {} : { minView: this.minView }),
+      ...(this.maxView === undefined ? {} : { maxView: this.maxView }),
+    };
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('mobileBreakpoint') || changed.has('mobileQuery'))
+      if (this.isConnected) this.syncMedia();
+    if (!this.model) {
+      this.model = this.createModel();
+      this.lastMode = this.mode;
+      this.resetView();
+      this.checkConfiguration();
+      return;
+    }
+    const patch = this.config();
+    delete patch.defaultValue;
+    if (changed.has('value')) patch.value = this.value;
+    this.model.update(patch);
+    this.popupOptions.placement = this.placement;
+    if (this.mode !== this.lastMode) {
+      const previous = this.lastMode as PickerMode;
+      this.lastMode = this.mode;
+      this.coerceToMode(previous);
+    }
+    if (
+      changed.has('mode') ||
+      changed.has('format') ||
+      changed.has('locale') ||
+      changed.has('startView') ||
+      changed.has('minView') ||
+      changed.has('maxView')
+    ) {
+      this.checkConfiguration();
+      if (!changed.has('open')) this.resetView();
+    }
+    if (changed.has('open') && this.open) {
+      this.draft = undefined;
+      this.tab = 'date';
+      this.resetView();
+    }
+  }
+
+  /** Re-expresses the current value in the new mode (a month value becomes its first day, and so on). */
+  private coerceToMode(previous: PickerMode): void {
+    const model = this.model;
+    if (!model) return;
+    const ms = model.displayMs;
+    this.draft = undefined;
+    if (ms === null) {
+      this.emit('mode-change', {
+        mode: this.mode,
+        previousMode: previous,
+        value: model.getValue(),
+      });
+      return;
+    }
+    if (this.coerceOnModeChange === 'clear') {
+      model.clear();
+      this.emit('mode-change', {
+        mode: this.mode,
+        previousMode: previous,
+        value: model.getValue(),
+      });
+      return;
+    }
+    if (this.coerceOnModeChange === 'keep') {
+      this.emit('mode-change', {
+        mode: this.mode,
+        previousMode: previous,
+        value: model.getValue(),
+      });
+      return;
+    }
+    const wall = model.toWall(ms);
+    const next = representative(
+      this.mode,
+      wall,
+      this.periodValue,
+      this.periodOptions,
+    );
+    if (next !== wall) {
+      const p = wallParts(next);
+      const target = model.completeParts(p);
+      if (target !== undefined) model.input(target, { source: 'mode-change' });
+    }
+    this.emit('mode-change', {
+      mode: this.mode,
+      previousMode: previous,
+      value: model.getValue(),
+    });
+  }
+
+  private resetView(): void {
+    const views = resolveViews(this.mode, this.viewConfig());
+    this.view = views.startView;
+    this.cursor = this.selectedWall() ?? this.nowWall();
+    this.tab = 'date';
+  }
+
+  protected override updated(): void {
+    this.syncForm();
+    this.syncOverlays();
+    if (this.pendingSegmentFocus) {
+      this.pendingSegmentFocus = false;
+      this.renderRoot
+        .querySelector<HTMLElement>('[part~=segment][data-active]')
+        ?.focus();
+    }
+    if (this.pendingFocus) {
+      this.pendingFocus = false;
+      this.renderRoot
+        .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
+        ?.focus();
+    }
+  }
+
+  private closeOverlays(): void {
+    this.popup.close('api');
+    this.sheet.close('api');
+  }
+
+  private syncOverlays(): void {
+    const wantPopup =
+      this.open &&
+      this.display === 'popup' &&
+      !this.native &&
+      this.resolvedVariant === 'desktop';
+    const wantSheet =
+      this.open &&
+      this.display === 'popup' &&
+      !this.native &&
+      this.resolvedVariant === 'mobile';
+    if (wantPopup && !this.popup.isOpen) this.popup.open();
+    if (!wantPopup && this.popup.isOpen) this.popup.close('api');
+    if (wantSheet && !this.sheet.isOpen) this.sheet.open();
+    if (!wantSheet && this.sheet.isOpen) this.sheet.close('api');
+  }
+
+  /** Opens the calendar panel (popup display only). */
+  show(): void {
+    if (this.locked || this.display === 'inline') return;
+    this.open = true;
+  }
+
+  hide(): void {
+    this.open = false;
+  }
+
+  toggle(): void {
+    if (this.open) this.hide();
+    else this.show();
+  }
+
+  /** Switches the picker mode. Rejected (with a warning) when `allowedModes` excludes it. */
+  setMode(mode: PickerMode): boolean {
+    if (this.allowedModes && !this.allowedModes.includes(mode)) {
+      this.warnOnce(
+        `mode:${mode}`,
+        `war-date-time-picker: mode "${mode}" is not in allowedModes (${this.allowedModes.join(', ')}).`,
+      );
+      return false;
+    }
+    if (mode === this.mode) return true;
+    this.mode = mode;
+    return true;
+  }
+
+  private get periodMode(): boolean {
+    return !['date', 'time', 'datetime'].includes(this.mode);
+  }
+
+  private get periodOptions(): PeriodOptions {
+    return {
+      weekStartsOn: this.system().weekStartsOn,
+      fiscalYearStartMonth: this.fiscalYearStartMonth,
+    };
+  }
+
+  private system() {
+    const custom: { weekStartsOn?: number; minimalDaysInFirstWeek?: number } =
+      {};
+    if (this.weekStartsOn !== undefined)
+      custom.weekStartsOn = this.weekStartsOn;
+    if (this.minimalDaysInFirstWeek !== undefined)
+      custom.minimalDaysInFirstWeek = this.minimalDaysInFirstWeek;
+    return weekSystem(this.weekNumbering, custom);
+  }
+
+  private get formatOptions(): FormatOptions {
+    const system = this.system();
+    return {
+      ...(this.locale === undefined ? {} : { locale: this.locale }),
+      fiscalYearStartMonth: this.fiscalYearStartMonth,
+      weekStartsOn: system.weekStartsOn,
+      minimalDaysInFirstWeek: system.minimalDaysInFirstWeek,
+      twoDigitYear: this.twoDigitYearOptions,
+    };
+  }
+
+  private get twoDigitYearOptions(): TwoDigitYearOptions {
+    return {
+      strategy: this.twoDigitYear,
+      pivot: this.twoDigitYearPivot,
+      ...(this.yearWindow?.past === undefined
+        ? {}
+        : { past: this.yearWindow.past }),
+      ...(this.yearWindow?.future === undefined
+        ? {}
+        : { future: this.yearWindow.future }),
+    };
+  }
+
+  private get withSeconds(): boolean {
+    return (
+      this.showSeconds ||
+      this.precision === 'second' ||
+      this.precision === 'millisecond'
+    );
+  }
+
+  /** The pattern used to display and parse text: `format`, else a default for the mode. */
+  get effectiveFormat(): string {
+    if (this.format !== undefined && this.format !== '') return this.format;
+    const hour12 = this.hourCycle === 'h12';
+    if (this.locale !== undefined)
+      return defaultPattern(this.mode, {
+        locale: this.locale,
+        ...(this.hourCycle === undefined ? {} : { hourCycle: this.hourCycle }),
+        showSeconds: this.withSeconds,
+      });
+    const time = `${hour12 ? 'hh' : 'HH'}:mm${this.withSeconds ? ':ss' : ''}${
+      this.precision === 'millisecond' ? '.SSS' : ''
+    }${hour12 ? ' a' : ''}`;
+    switch (this.mode) {
+      case 'date':
+        return 'yyyy-MM-dd';
+      case 'time':
+        return time;
+      case 'datetime':
+        return `yyyy-MM-dd ${time}`;
+      case 'month':
+        return 'yyyy-MM';
+      case 'quarter':
+        return "yyyy-'Q'{q}";
+      case 'year':
+        return 'yyyy';
+      case 'decade':
+        return "yyyy's'";
+      case 'week':
+        return "YYYY-'W'ww";
+    }
+  }
+
+  private wallOfMs(ms: number): number {
+    return this.model ? this.model.toWall(ms) : ms;
+  }
+
+  private formatMs(ms: number | null): string {
+    if (ms === null || !this.model) return '';
+    const wall = this.wallOfMs(ms);
+    return formatTokens(
+      this.mode === 'decade' ? periodBounds('decade', wall).start : wall,
+      this.effectiveFormat,
+      this.formatOptions,
+    );
+  }
+
+  private nowWall(): number {
+    const instant = this.now?.() ?? Date.now();
+    return this.model ? this.model.toWall(instant) : instant;
+  }
+
+  private selectedWall(): number | undefined {
+    const ms = this.model?.displayMs;
+    return ms === null || ms === undefined ? undefined : this.wallOfMs(ms);
+  }
+
+  /** Selects the period (month, quarter, week, …) that contains an instant, as a click would. */
+  selectPeriod(instant: Date | number): boolean {
+    const model = this.api('selectPeriod');
+    const ms = instant instanceof Date ? instant.getTime() : instant;
+    const target = representative(
+      this.mode,
+      model.toWall(ms),
+      this.periodValue,
+      this.periodOptions,
+    );
+    const changed = this.applyWall(target, 'selection');
+    this.editing = undefined;
+    this.refresh();
+    return changed;
+  }
+
+  getEffectiveFormat(): string {
+    return this.effectiveFormat;
+  }
+
+  getActiveVariant(): 'desktop' | 'mobile' {
+    return this.resolvedVariant;
+  }
+
+  /** The resolved variant: `auto` follows the viewport query. */
+  get resolvedVariant(): 'desktop' | 'mobile' {
+    if (this.variant === 'auto') return this.mobile ? 'mobile' : 'desktop';
+    return this.variant;
+  }
+
+  private get native(): boolean {
+    return (
+      this.resolvedVariant === 'mobile' &&
+      this.useNativeOnMobile &&
+      (this.mode === 'date' || this.mode === 'time' || this.mode === 'datetime')
+    );
+  }
+
+  private syncForm(): void {
+    const internals = this.internals;
+    const model = this.model;
+    if (!internals || !model) return;
+    const empty = model.isEmpty;
+    if (
+      this.disabled ||
+      this.name === '' ||
+      (empty && this.emptySubmit === 'omit')
+    )
+      internals.setFormValue(null);
+    else if (empty) internals.setFormValue('');
+    else {
+      const ms = model.ms ?? 0;
+      const value = model.value;
+      const text =
+        this.submitFormat === 'epoch'
+          ? String(ms)
+          : this.submitFormat === 'date'
+            ? formatWall(
+                model.plain
+                  ? ms
+                  : instantToWall(ms, resolveZone(this.timeZone)),
+                'date',
+              )
+            : this.submitFormat === 'iso'
+              ? new Date(ms).toISOString()
+              : value instanceof Date
+                ? value.toISOString()
+                : String(value);
+      internals.setFormValue(text);
+    }
+    const v = model.validity;
+    if (v.valid) internals.setValidity({});
+    else
+      internals.setValidity(
+        {
+          valueMissing: v.valueMissing,
+          badInput: v.badInput,
+          rangeUnderflow: v.rangeUnderflow,
+          rangeOverflow: v.rangeOverflow,
+        },
+        v.valueMissing
+          ? 'Please fill in this field.'
+          : v.badInput
+            ? 'Enter a valid date.'
+            : 'The value is out of range.',
+        this.input ?? undefined,
+      );
+  }
+
+  /** The pattern that matched the last typed or pasted text (`hook`, `iso`, or a pattern). */
+  parsedWith: string | undefined;
+
+  private parseText(
+    text: string,
+  ): { wall: number } | { reason: InvalidReason } | 'empty' {
+    const trimmed = text.trim();
+    if (trimmed === '') return 'empty';
+    this.parsedWith = undefined;
+    if (this.parse) {
+      const out = this.parse(trimmed, {
+        mode: this.mode,
+        format: this.effectiveFormat,
+        ...(this.locale === undefined ? {} : { locale: this.locale }),
+      });
+      if (out !== undefined && out !== null) {
+        const ms = out instanceof Date ? out.getTime() : out;
+        if (Number.isFinite(ms)) {
+          this.parsedWith = 'hook';
+          const wall = this.model ? this.model.toWall(ms) : ms;
+          return {
+            wall: representative(
+              this.mode,
+              wall,
+              this.periodValue,
+              this.periodOptions,
+            ),
+          };
+        }
+      }
+    }
+    let parts: ParsedParts | undefined;
+    for (const pattern of [
+      this.effectiveFormat,
+      ...(this.parseFormats ?? []),
+    ]) {
+      parts = parseTokens(trimmed, pattern, this.formatOptions);
+      if (parts !== undefined) {
+        this.parsedWith = pattern;
+        break;
+      }
+    }
+    if (parts === undefined && !this.strictFormat) {
+      parts = isoParts(trimmed);
+      if (parts !== undefined) this.parsedWith = 'iso';
+    }
+    if (parts === undefined) return { reason: 'unparseable' };
+    const wall = this.wallFromParts(parts);
+    if (wall === 'bad') return { reason: 'unparseable' };
+    return wall === undefined ? { reason: 'impossible-date' } : { wall };
+  }
+
+  /** Wall time for parsed parts under the current mode; `bad` when needed parts are missing. */
+  private wallFromParts(p: ParsedParts): number | undefined | 'bad' {
+    const popts = this.periodOptions;
+    switch (this.mode) {
+      case 'date': {
+        if (
+          p.year === undefined ||
+          p.month === undefined ||
+          p.day === undefined
+        )
+          return 'bad';
+        if (p.hour !== undefined) return 'bad';
+        return partsToWall({ year: p.year, month: p.month, day: p.day });
+      }
+      case 'datetime': {
+        if (
+          p.year === undefined ||
+          p.month === undefined ||
+          p.day === undefined ||
+          p.hour === undefined
+        )
+          return 'bad';
+        return partsToWall({ ...p, minute: p.minute ?? 0 });
+      }
+      case 'time':
+        if (p.hour === undefined || p.year !== undefined) return 'bad';
+        return partsToWall({
+          year: 1970,
+          month: 1,
+          day: 1,
+          hour: p.hour,
+          minute: p.minute ?? 0,
+          second: p.second ?? 0,
+          millisecond: p.millisecond ?? 0,
+        });
+      case 'month': {
+        if (p.year === undefined || p.month === undefined) return 'bad';
+        const wall = partsToWall({ year: p.year, month: p.month, day: 1 });
+        return wall === undefined
+          ? undefined
+          : representative('month', wall, this.periodValue, popts);
+      }
+      case 'quarter': {
+        if (p.year === undefined) return 'bad';
+        let month = p.month;
+        if (month === undefined && p.quarter !== undefined) {
+          const m0 = this.fiscalYearStartMonth - 1 + (p.quarter - 1) * 3;
+          month = (m0 % 12) + 1;
+          const wall = partsToWall({
+            year: p.year + Math.floor(m0 / 12),
+            month,
+            day: 1,
+          });
+          return wall === undefined
+            ? undefined
+            : representative('quarter', wall, this.periodValue, popts);
+        }
+        if (month === undefined) return 'bad';
+        const wall = partsToWall({ year: p.year, month, day: 1 });
+        return wall === undefined
+          ? undefined
+          : representative('quarter', wall, this.periodValue, popts);
+      }
+      case 'year':
+      case 'decade': {
+        if (p.year === undefined) return 'bad';
+        const wall = partsToWall({ year: p.year, month: 1, day: 1 });
+        return wall === undefined
+          ? undefined
+          : representative(this.mode, wall, this.periodValue, popts);
+      }
+      case 'week': {
+        let wall: number | undefined;
+        if (p.weekYear !== undefined && p.week !== undefined) {
+          if (p.week < 1 || p.week > 53) return undefined;
+          wall = weekStartOf(p.weekYear, p.week, this.system());
+        } else if (
+          p.year !== undefined &&
+          p.month !== undefined &&
+          p.day !== undefined
+        )
+          wall = partsToWall({ year: p.year, month: p.month, day: p.day });
+        else return 'bad';
+        return wall === undefined
+          ? undefined
+          : representative('week', wall, this.periodValue, popts);
+      }
+    }
+  }
+
+  /** Stores a wall time as the value, the way a selection or typed entry does. */
+  private applyWall(
+    wall: number,
+    source: DateTimeChangeSource,
+    text?: string,
+  ): boolean {
+    const model = this.api('input');
+    const p = wallParts(wall);
+    if (this.mode === 'date')
+      return model.selectDate(
+        { year: p.year, month: p.month, day: p.day },
+        source,
+      );
+    const ms =
+      this.mode === 'time'
+        ? model.completeParts({
+            hour: p.hour,
+            minute: p.minute,
+            second: p.second,
+            millisecond: p.millisecond,
+          })
+        : model.completeParts(p);
+    if (ms === undefined) return false;
+    return model.input(ms, text === undefined ? { source } : { source, text });
+  }
+
+  private triggers(): readonly string[] | undefined {
+    return this.commitTriggers;
+  }
+
+  /** Applies typed or pasted text. Returns true when it became (or cleared) the value. */
+  private applyText(
+    text: string,
+    source: DateTimeChangeSource,
+    final: boolean,
+  ): boolean {
+    const model = this.api('input');
+    const parsed = this.parseText(text);
+    if (parsed === 'empty') {
+      if (final || model.ms !== null) model.input(null, { source, text });
+      return true;
+    }
+    if ('reason' in parsed) {
+      if (final) {
+        model.inputInvalid(text, parsed.reason);
+        this.emit('parse-error', { text, reason: parsed.reason });
+        this.say('error', { text });
+      }
+      return false;
+    }
+    this.applyWall(parsed.wall, source, text);
+    if (this.parsedWith !== undefined)
+      this.emit('parsed', { text, format: this.parsedWith });
+    return true;
+  }
+
+  /** Inserts text the way a paste does; false when it was rejected. */
+  pasteText(text: string): boolean {
+    if (this.locked || !this.model || this.pasteMode === 'disabled') {
+      this.emit('paste-rejected', { text, reason: 'disabled' });
+      return false;
+    }
+    const parsed = this.parseText(text);
+    if (parsed === 'empty' || 'reason' in parsed) {
+      this.emit('paste-rejected', {
+        text,
+        reason: parsed === 'empty' ? 'empty' : parsed.reason,
+      });
+      this.say('error', { text });
+      return false;
+    }
+    this.applyWall(parsed.wall, 'typing', text);
+    this.model.commit();
+    this.emit('paste', { text, format: this.parsedWith });
+    this.editing = undefined;
+    this.syncEditor();
+    this.refresh();
+    return true;
+  }
+
+  private readonly onPaste = (event: ClipboardEvent): void => {
+    if (this.pasteMode === 'insert' && this.inputMode !== 'segments') return;
+    event.preventDefault();
+    const text = event.clipboardData?.getData('text') ?? '';
+    if (this.pasteMode === 'insert') {
+      for (const c of text) this.typeSegmentChar(c);
+      return;
+    }
+    this.pasteText(text);
+  };
+
+  // ---- announcements ----------------------------------------------------------------------
+
+  private say(
+    kind: 'segment' | 'commit' | 'error' | 'cleared' | 'reverted',
+    context: Record<string, string> = {},
+  ): void {
+    if (!this.announce) return;
+    const defaults: Record<string, string> = {
+      segment: this.announceVerbosity === 'full' ? '{name} {value}' : '{value}',
+      commit:
+        this.announceVerbosity === 'full' ? 'Value set to {text}' : '{text}',
+      error: 'Invalid date: {text}',
+      cleared: 'Value cleared',
+      reverted: 'Edits reverted',
+    };
+    const template = this.announcementMessages?.[kind] ?? defaults[kind] ?? '';
+    const message = template.replace(
+      /\{(\w+)\}/g,
+      (_, key: string) => context[key] ?? '',
+    );
+    this.live = message;
+    this.emit('announce', { kind, message });
+  }
+
+  // ---- segments -----------------------------------------------------------------------------
+
+  private editor: SegmentEditor | undefined;
+  private editorPattern = '';
+  private segDirty = false;
+
+  private get segmented(): boolean {
+    return this.inputMode === 'segments' && !this.native;
+  }
+
+  private ensureEditor(): SegmentEditor | undefined {
+    if (!this.segmented) return undefined;
+    const options = {
+      ...(this.locale === undefined ? {} : { locale: this.locale }),
+      autoAdvance: this.autoAdvance,
+      segmentWrap: this.segmentWrap,
+      minuteStep: this.minuteStep ?? 1,
+      secondStep: this.secondStep,
+      ...(this.pageStep === undefined ? {} : { pageStep: this.pageStep }),
+      expandYear: (yy: number) =>
+        parseTokens(String(yy).padStart(2, '0'), 'yy', {
+          twoDigitYear: this.twoDigitYearOptions,
+        })?.year,
+      bounds: this.wallBounds(),
+      reference: () => this.selectedWall() ?? this.nowWall(),
+    };
+    if (!this.editor || this.editorPattern !== this.effectiveFormat) {
+      this.editorPattern = this.effectiveFormat;
+      this.editor = new SegmentEditor(this.effectiveFormat, options);
+      this.segDirty = false;
+      this.syncEditor();
+    } else this.editor.configure(options);
+    return this.editor;
+  }
+
+  private wallBounds(): { min?: number; max?: number } {
+    const limits = this.model?.limits ?? {};
+    return {
+      ...(limits.min === undefined || !this.model
+        ? {}
+        : { min: this.model.toWall(limits.min) }),
+      ...(limits.max === undefined || !this.model
+        ? {}
+        : { max: this.model.toWall(limits.max) }),
+    };
+  }
+
+  /** Reloads the segments from the committed value (drops a partial entry). */
+  private syncEditor(): void {
+    if (!this.editor) return;
+    const active = this.editor.active;
+    this.editor.load(this.selectedWall() ?? null);
+    this.editor.active = active;
+    this.segDirty = false;
+  }
+
+  /** The current partial entry, e.g. `{ month: 3, day: 14, year: null }`. */
+  get partialState(): Record<string, number | null> {
+    return this.ensureEditor()?.partial() ?? {};
+  }
+
+  get isComplete(): boolean {
+    return this.ensureEditor()?.complete ?? this.model?.ms !== null;
+  }
+
+  /** The kind of the focused segment, e.g. `month`. */
+  get activeSegment(): string | undefined {
+    const e = this.editor;
+    return e?.activeSegment?.kind;
+  }
+
+  /** Focuses a segment by kind. */
+  focusSegment(kind: SegmentKind): boolean {
+    const e = this.ensureEditor();
+    if (!e || !e.focusKind(kind)) return false;
+    this.segTick++;
+    this.pendingSegmentFocus = true;
+    return true;
+  }
+
+  private pendingSegmentFocus = false;
+
+  private segmentName(kind: SegmentKind | undefined): string {
+    const names: Record<string, string> = {
+      year: 'Year',
+      month: 'Month',
+      monthName: 'Month',
+      day: 'Day',
+      hour: 'Hour',
+      minute: 'Minute',
+      second: 'Second',
+      millisecond: 'Millisecond',
+      period: 'AM/PM',
+      quarter: 'Quarter',
+      week: 'Week',
+      weekYear: 'Week year',
+    };
+    return kind ? (names[kind] ?? kind) : '';
+  }
+
+  /** After a segment edit: apply a complete entry, report a partial one. */
+  private afterSegmentEdit(source: DateTimeChangeSource): void {
+    const e = this.editor;
+    const model = this.model;
+    if (!e || !model) return;
+    this.segDirty = true;
+    const text = e.text();
+    this.emit('input-change', { text });
+    this.emit('partial-change', { partial: e.partial(), complete: e.complete });
+    if (e.empty && model.ms !== null) {
+      model.input(null, { source, text: '' });
+    } else if (e.complete) {
+      const wall = this.wallFromParts(e.parts());
+      if (wall !== 'bad' && wall !== undefined) {
+        this.applyWall(wall, source, text);
+        const t = this.triggers();
+        if (t === undefined || t.includes('complete')) model.commit();
+      } else model.inputInvalid(text, 'impossible-date');
+    }
+    this.refresh();
+    this.segTick++;
+  }
+
+  private typeSegmentChar(char: string): void {
+    const e = this.ensureEditor();
+    if (!e || this.locked || !this.inputEditable || !this.allowTyping) return;
+    const before = e.active;
+    const out = e.type(char);
+    if (out.advanced || e.active !== before) this.pendingSegmentFocus = true;
+    if (out.changed) {
+      const kind = e.segments[before]?.kind;
+      this.emit('segment-change', { segment: kind, partial: e.partial() });
+      this.say('segment', {
+        name: this.segmentName(kind),
+        value: e.segmentText(before),
+      });
+      this.afterSegmentEdit('typing');
+    } else this.segTick++;
+  }
+
+  private readonly onSegmentKey = (event: KeyboardEvent): void => {
+    const e = this.ensureEditor();
+    if (!e || this.disabled) return;
+    const index = Number((event.currentTarget as HTMLElement).dataset['index']);
+    if (!Number.isNaN(index) && e.active !== index) e.focus(index);
+    const key = event.key;
+    const stop = (): void => event.preventDefault();
+    if (event.altKey && key === 'ArrowDown' && this.openOnKey) {
+      stop();
+      this.show();
+      return;
+    }
+    if (key === 'Tab') {
+      if (this.tabNavigatesSegments && e.move(event.shiftKey ? -1 : 1)) {
+        stop();
+        this.pendingSegmentFocus = true;
+        this.segTick++;
+      }
+      return;
+    }
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const forward = (key === 'ArrowRight') !== this.rtlSign() < 0;
+      stop();
+      if (e.move(forward ? 1 : -1)) this.pendingSegmentFocus = true;
+      this.segTick++;
+      return;
+    }
+    if (
+      key === 'ArrowUp' ||
+      key === 'ArrowDown' ||
+      key === 'PageUp' ||
+      key === 'PageDown'
+    ) {
+      stop();
+      if (this.locked) return;
+      const page = key.startsWith('Page');
+      const up = key === 'ArrowUp' || key === 'PageUp';
+      const kind = e.segments[e.active]?.kind;
+      if (e.step(up ? 1 : -1, page)) {
+        this.emit('segment-change', { segment: kind, partial: e.partial() });
+        this.say('segment', {
+          name: this.segmentName(kind),
+          value: e.segmentText(e.active),
+        });
+        this.afterSegmentEdit('selection');
+      } else this.segTick++;
+      return;
+    }
+    if (key === 'Backspace' || key === 'Delete') {
+      stop();
+      if (this.locked) return;
+      if (
+        key === 'Backspace' &&
+        event.ctrlKey &&
+        this.clearAllShortcut === 'ctrl-backspace'
+      ) {
+        e.clearAll();
+        this.pendingSegmentFocus = true;
+        this.afterSegmentEdit('typing');
+        return;
+      }
+      const kind = e.segments[e.active]?.kind;
+      const result = e.backspace();
+      if (result === 'cleared') {
+        this.emit('segment-change', { segment: kind, partial: e.partial() });
+        this.afterSegmentEdit('typing');
+      } else if (result === 'moved') {
+        this.pendingSegmentFocus = true;
+        this.segTick++;
+      }
+      return;
+    }
+    if (key === 'Enter') {
+      stop();
+      this.commitSegments();
+      return;
+    }
+    if (key === 'Escape') {
+      if (this.escapeReverts && this.segDirty) {
+        stop();
+        this.revertEdits();
+      }
+      return;
+    }
+    if (key.length === 1 && !event.ctrlKey && !event.metaKey) {
+      stop();
+      if (/\d|\p{L}/u.test(key) || !this.separatorAdvances)
+        this.typeSegmentChar(key);
+      else if (this.separatorAdvances) this.typeSegmentChar(key);
+    }
+  };
+
+  private commitSegments(): void {
+    const model = this.model;
+    const e = this.editor;
+    if (!model || !e) return;
+    const t = this.triggers();
+    if (t === undefined || t.includes('enter')) {
+      if (model.commit())
+        this.say('commit', { text: this.formatMs(model.displayMs) });
+    }
+    this.refresh();
+  }
+
+  private readonly onSegmentBlur = (event: FocusEvent): void => {
+    const group = event.currentTarget as HTMLElement | null;
+    const next = event.relatedTarget as Node | null;
+    if (group && next && group.contains(next)) return;
+    this.handleBlur();
+  };
+
+  private revertEdits(): void {
+    const model = this.model;
+    if (!model) return;
+    model.revert();
+    this.editing = undefined;
+    this.syncEditor();
+    this.emit('reverted', { value: model.getValue() });
+    this.say('reverted');
+    this.refresh();
+  }
+
+  private handleBlur(): void {
+    const model = this.model;
+    if (this.locked || !model) return;
+    const t = this.triggers();
+    const text = this.segmented ? this.editor?.text() : this.editing;
+    if (
+      this.segmented &&
+      this.editor &&
+      this.segDirty &&
+      !this.editor.complete
+    ) {
+      if (this.editor.empty) {
+        model.input(null, { source: 'typing', text: '' });
+      } else if (this.allowPartialOnBlur) {
+        this.refresh();
+        return;
+      } else this.invalidBlur(text ?? '');
+    } else if (!this.segmented && text !== undefined) {
+      const ok = this.applyText(text, 'typing', true);
+      if (!ok) this.invalidBlur(text);
+    }
+    if (t === undefined || t.includes('blur')) {
+      if (model.commit())
+        this.say('commit', { text: this.formatMs(model.displayMs) });
+    }
+    this.editing = undefined;
+    if (model.invalid === undefined || this.invalidOnBlur !== 'keep')
+      this.syncEditor();
+    this.refresh();
+  }
+
+  private invalidBlur(text: string): void {
+    const model = this.model;
+    if (!model) return;
+    if (this.invalidOnBlur === 'revert') {
+      model.revert();
+      this.editing = undefined;
+      this.emit('reverted', { value: model.getValue() });
+    } else if (this.invalidOnBlur === 'clear') {
+      model.clear();
+      this.editing = undefined;
+      this.say('cleared');
+    } else if (this.segmented) {
+      model.inputInvalid(text, 'unparseable');
+      this.emit('parse-error', { text, reason: 'unparseable' });
+      this.say('error', { text });
+    }
+  }
+
+  private readonly onInput = (event: Event): void => {
+    if (this.locked || !this.model || !this.inputEditable || !this.allowTyping)
+      return;
+    const text = (event.target as HTMLInputElement).value;
+    this.editing = text;
+    this.emit('input-change', { text });
+    const ok = this.applyText(text, 'typing', false);
+    const t = this.triggers();
+    if (ok && t?.includes('complete') && this.parseText(text) !== 'empty')
+      this.model.commit();
+    this.refresh();
+  };
+
+  private readonly onKeydown = (event: KeyboardEvent): void => {
+    const model = this.model;
+    if (this.disabled || !model) return;
+    const editable = !this.locked && this.inputEditable && this.allowTyping;
+    const opens =
+      !this.readonly &&
+      this.display === 'popup' &&
+      this.openOnKey &&
+      (event.key === 'ArrowDown' && event.altKey
+        ? true
+        : !editable && (event.key === 'Enter' || event.key === ' '));
+    if (opens) {
+      event.preventDefault();
+      this.show();
+      return;
+    }
+    if (this.locked || !editable) return;
+    if (event.key === 'Enter') {
+      const text = this.editing;
+      if (text !== undefined && !this.applyText(text, 'typing', true))
+        this.invalidBlur(text);
+      const t = this.triggers();
+      if (t === undefined || t.includes('enter')) {
+        if (model.commit())
+          this.say('commit', { text: this.formatMs(model.displayMs) });
+      }
+      this.editing = undefined;
+      this.refresh();
+    } else if (event.key === 'Escape' && this.escapeReverts) {
+      this.revertEdits();
+    }
+  };
+
+  private readonly onBlur = (): void => {
+    this.handleBlur();
+  };
+
+  private readonly onInputClick = (): void => {
+    if (this.openOnInputClick && !this.readonly && !this.disabled) this.show();
+  };
+
+  private readonly onClear = (): void => {
+    this.clear();
+    this.emit('cleared', {});
+    this.say('cleared');
+    if (this.segmented) {
+      this.syncEditor();
+      this.pendingSegmentFocus = true;
+    } else this.input?.focus();
+  };
+
+  private readonly onNativeChange = (event: Event): void => {
+    if (this.locked || !this.model) return;
+    const raw = (event.target as HTMLInputElement).value.replace('T', ' ');
+    if (raw === '') {
+      this.model.input(null, { source: 'typing', text: '' });
+    } else {
+      const parts = isoParts(raw);
+      const wall = parts === undefined ? 'bad' : this.wallFromParts(parts);
+      if (wall === 'bad' || wall === undefined)
+        this.model.inputInvalid(raw, 'unparseable');
+      else this.applyWall(wall, 'typing', raw);
+    }
+    this.model.commit();
+    this.refresh();
+  };
+
+  // ---- panel ------------------------------------------------------------------------------
+
+  /** The view currently shown by the panel. */
+  get currentView(): ViewName {
+    return this.view;
+  }
+
+  /** Moves the panel to a view (clamped to minView..maxView). */
+  setView(view: ViewName): boolean {
+    const views = resolveViews(this.mode, this.viewConfig());
+    const ladder = viewLadder(this.mode);
+    if (
+      !ladder.includes(view) ||
+      ladder.indexOf(view) < ladder.indexOf(views.minView) ||
+      ladder.indexOf(view) > ladder.indexOf(views.maxView)
+    )
+      return false;
+    this.changeView(view, 'api');
+    return true;
+  }
+
+  private changeView(view: ViewName, reason: string): void {
+    if (view === this.view) return;
+    const previous = this.view;
+    this.view = view;
+    this.emit('view-change', { view, previousView: previous, reason });
+  }
+
+  private unitMode(view: ViewName): PickerMode {
+    return view === 'day' ? 'date' : view;
+  }
+
+  private sameUnit(view: ViewName, a: number, b: number): boolean {
+    const unit =
+      this.mode === 'week' && view === 'day' ? 'week' : this.unitMode(view);
+    return (
+      periodBounds(unit, a, this.periodOptions).start ===
+      periodBounds(unit, b, this.periodOptions).start
+    );
+  }
+
+  private blocked(start: number, end: number): boolean {
+    const model = this.model;
+    if (!model) return false;
+    const { min, max } = model.limits;
+    return (
+      (min !== undefined && end < model.toWall(min)) ||
+      (max !== undefined && start > model.toWall(max))
+    );
+  }
+
+  /** The years shown by the year view: 12 cells padded around a decade, or `yearsPerPage` plain cells. */
+  private yearPage(year: number): {
+    start: number;
+    count: number;
+    padded: boolean;
+    first: number;
+    last: number;
+  } {
+    const n = Math.max(1, Math.floor(this.yearsPerPage));
+    if (n === 12) {
+      const d = Math.floor(year / 10) * 10;
+      return { start: d - 1, count: 12, padded: true, first: d, last: d + 9 };
+    }
+    const start = Math.floor(year / n) * n;
+    return {
+      start,
+      count: n,
+      padded: false,
+      first: start,
+      last: start + n - 1,
+    };
+  }
+
+  private shiftCursor(amount: number): void {
+    const unit = this.view === 'day' ? 'month' : 'year';
+    const years =
+      this.view === 'year'
+        ? this.yearPage(wallParts(this.cursor).year).last -
+          this.yearPage(wallParts(this.cursor).year).first +
+          1
+        : this.view === 'decade'
+          ? 100
+          : 1;
+    this.cursor = addUnits(
+      this.cursor,
+      this.view === 'day' ? amount : amount * years,
+      unit,
+    );
+  }
+
+  private readonly onGridKey = (event: KeyboardEvent): void => {
+    const view = this.view;
+    const move = (n: number, unit: 'day' | 'month' | 'year'): void => {
+      event.preventDefault();
+      this.cursor = addUnits(this.cursor, n, unit);
+      this.pendingFocus = true;
+    };
+    const step: Record<
+      ViewName,
+      [
+        number,
+        'day' | 'month' | 'year',
+        number,
+        'day' | 'month' | 'year',
+        number,
+        'month' | 'year',
+      ]
+    > = {
+      day: [1, 'day', 7, 'day', 1, 'month'],
+      month: [1, 'month', 3, 'month', 1, 'year'],
+      quarter: [3, 'month', 6, 'month', 1, 'year'],
+      year: [1, 'year', 4, 'year', 10, 'year'],
+      decade: [10, 'year', 40, 'year', 100, 'year'],
+    };
+    const [h, hu, v, vu, page, pu] = step[view];
+    switch (event.key) {
+      case 'ArrowLeft':
+        move(this.rtlSign() * -h, hu);
+        break;
+      case 'ArrowRight':
+        move(this.rtlSign() * h, hu);
+        break;
+      case 'ArrowUp':
+        move(-v, vu);
+        break;
+      case 'ArrowDown':
+        move(v, vu);
+        break;
+      case 'PageUp':
+        move(-page, pu);
+        break;
+      case 'PageDown':
+        move(page, pu);
+        break;
+      case 'Home':
+      case 'End': {
+        if (view !== 'day') return;
+        event.preventDefault();
+        const start = periodBounds(
+          'week',
+          this.cursor,
+          this.periodOptions,
+        ).start;
+        this.cursor = event.key === 'Home' ? start : start + 6 * 86_400_000;
+        this.pendingFocus = true;
+        break;
+      }
+      default:
+    }
+  };
+
+  private rtlSign(): number {
+    return this.direction === 'rtl' ? -1 : 1;
+  }
+
+  private cellSelected(view: ViewName, wall: number): boolean {
+    const sel = this.draft ?? this.selectedWall();
+    return sel !== undefined && this.sameUnit(view, sel, wall);
+  }
+
+  private pickCell(view: ViewName, wall: number): void {
+    const views = resolveViews(this.mode, this.viewConfig());
+    const ladder = viewLadder(this.mode);
+    this.cursor = wall;
+    if (view !== views.minView) {
+      const finer = ladder[ladder.indexOf(view) - 1];
+      if (finer) this.changeView(finer, 'drill-down');
+      return;
+    }
+    if (this.locked) return;
+    const popts = this.periodOptions;
+    const unit = this.mode === 'datetime' ? 'datetime' : this.mode;
+    if (this.mode === 'date' || this.mode === 'datetime') {
+      const p = wallParts(wall);
+      if (this.commitMode === 'confirm') {
+        const base = this.draft ?? this.selectedWall();
+        const t = base === undefined ? undefined : wallParts(base);
+        this.draft = partsToWall({
+          year: p.year,
+          month: p.month,
+          day: p.day,
+          hour: t?.hour ?? 0,
+          minute: t?.minute ?? 0,
+          second: t?.second ?? 0,
+          millisecond: t?.millisecond ?? 0,
+        });
+      } else {
+        this.api('select').selectDate(
+          { year: p.year, month: p.month, day: p.day },
+          'selection',
+        );
+        this.editing = undefined;
+        this.refresh();
+      }
+      if (this.mode === 'datetime') {
+        if (this.datetimeLayout === 'tabs' && this.autoAdvanceToTime)
+          this.tab = 'time';
+        return;
+      }
+    } else {
+      const target = representative(unit, wall, this.periodValue, popts);
+      if (this.commitMode === 'confirm') this.draft = target;
+      else {
+        this.applyWall(target, 'selection');
+        this.editing = undefined;
+        this.refresh();
+      }
+    }
+    if (this.commitMode === 'immediate' && this.closeOnSelect) this.hide();
+  }
+
+  private pickTime(part: 'hour' | 'minute' | 'second', value: number): void {
+    if (this.locked) return;
+    const model = this.api('time');
+    const base = this.draft ?? this.selectedWall();
+    const t = wallParts(base ?? this.nowWall());
+    const next = {
+      hour: base === undefined ? 0 : t.hour,
+      minute: base === undefined ? 0 : t.minute,
+      second: base === undefined ? 0 : t.second,
+      millisecond: 0,
+      [part]: value,
+    };
+    if (this.commitMode === 'confirm') {
+      const day = startOfDay(base ?? this.nowWall());
+      this.draft =
+        day + ((next.hour * 60 + next.minute) * 60 + next.second) * 1000;
+      return;
+    }
+    const ms = model.completeParts(next);
+    if (ms !== undefined) model.input(ms, { source: 'selection' });
+    this.editing = undefined;
+    this.refresh();
+  }
+
+  private readonly onConfirm = (): void => {
+    if (this.draft !== undefined) this.applyWall(this.draft, 'selection');
+    this.draft = undefined;
+    this.editing = undefined;
+    this.refresh();
+    this.hide();
+  };
+
+  private readonly onCancel = (): void => {
+    this.draft = undefined;
+    this.hide();
+  };
+
+  private periodTitle(): string {
+    const f = this.formatOptions;
+    const p = wallParts(this.cursor);
+    switch (this.view) {
+      case 'day':
+        return formatTokens(this.cursor, 'MMMM yyyy', f);
+      case 'quarter':
+        if (this.fiscalYearStartMonth > 1) {
+          const start =
+            p.month >= this.fiscalYearStartMonth ? p.year : p.year - 1;
+          return `FY${this.fiscalYearLabel === 'end-year' ? start + 1 : start}`;
+        }
+        return String(p.year);
+      case 'month':
+        return String(p.year);
+      case 'year': {
+        const page = this.yearPage(p.year);
+        return `${page.first} – ${page.last}`;
+      }
+      case 'decade': {
+        const c = Math.floor(p.year / 100) * 100;
+        return `${c} – ${c + 99}`;
+      }
+    }
+  }
+
+  private cells(): { wall: number; label: string; outside?: boolean }[] {
+    const p = wallParts(this.cursor);
+    const make = (year: number, month: number) =>
+      partsToWall({ year, month, day: 1 }) ?? 0;
+    switch (this.view) {
+      case 'month':
+        return monthNames(this.locale, 'short').map((label, i) => ({
+          wall: make(p.year, i + 1),
+          label,
+        }));
+      case 'quarter': {
+        const fs = this.fiscalYearStartMonth;
+        const startYear = p.month >= fs ? p.year : p.year - 1;
+        return [0, 1, 2, 3].map((i) => {
+          const m0 = fs - 1 + i * 3;
+          return {
+            wall: make(startYear + Math.floor(m0 / 12), (m0 % 12) + 1),
+            label:
+              this.quarterLabelFormatter?.(
+                i + 1,
+                make(startYear + Math.floor(m0 / 12), (m0 % 12) + 1),
+              ) ?? `Q${i + 1}`,
+          };
+        });
+      }
+      case 'year': {
+        const page = this.yearPage(p.year);
+        return Array.from({ length: page.count }, (_, i) => ({
+          wall: make(page.start + i, 1),
+          label: String(page.start + i),
+          outside: page.padded && (i === 0 || i === page.count - 1),
+        }));
+      }
+      case 'decade': {
+        const c = Math.floor(p.year / 100) * 100;
+        return Array.from({ length: 12 }, (_, i) => ({
+          wall: make(c - 10 + i * 10, 1),
+          label:
+            this.decadeLabelFormatter?.(c - 10 + i * 10) ??
+            `${c - 10 + i * 10}s`,
+          outside: i === 0 || i === 11,
+        }));
+      }
+      default:
+        return [];
+    }
+  }
+
+  private cell(view: ViewName, wall: number, label: string, outside = false) {
+    const popts = this.periodOptions;
+    const unit =
+      this.mode === 'week' && view === 'day' ? 'week' : this.unitMode(view);
+    const bounds = periodBounds(
+      view === 'day' ? 'date' : this.unitMode(view),
+      wall,
+      popts,
+    );
+    void unit;
+    const selected = this.cellSelected(view, wall);
+    const today = this.sameUnit(view, wall, this.nowWall());
+    const focusable = this.sameUnit(view, wall, this.cursor);
+    const disabled = this.locked || this.blocked(bounds.start, bounds.end);
+    return html`<button
+      type="button"
+      role="gridcell"
+      data-cell
+      class="cell"
+      ?data-outside=${outside}
+      ?data-selected=${selected}
+      ?data-today=${today}
+      aria-selected=${selected ? 'true' : 'false'}
+      aria-current=${ifDefined(today ? 'date' : undefined)}
+      aria-label=${
+        view === 'day'
+          ? formatTokens(wall, 'EEEE, MMMM d, yyyy', this.formatOptions)
+          : label
+      }
+      tabindex=${focusable ? '0' : '-1'}
+      ?disabled=${disabled}
+      @click=${() => {
+        this.pickCell(view, wall);
+      }}
+    >
+      ${label}
+    </button>`;
+  }
+
+  private renderDays() {
+    const p = wallParts(this.cursor);
+    const system = this.system();
+    const grid = monthGrid(p.year, p.month, {
+      weekStartsOn: system.weekStartsOn,
+      fixedWeeks: true,
+    });
+    const names = weekdayNames(this.locale, 'short');
+    const order = Array.from(
+      { length: 7 },
+      (_, i) => names[(system.weekStartsOn + i) % 7] ?? '',
+    );
+    return html`<div
+      role="grid"
+      aria-label=${this.periodTitle()}
+      @keydown=${this.onGridKey}
+    >
+      <div role="row" class="row head">
+        ${
+          this.showWeekNumbers
+            ? html`<span role="columnheader" class="week-number">Wk</span>`
+            : nothing
+        }
+        ${order.map((n) => html`<span role="columnheader">${n}</span>`)}
+      </div>
+      ${grid.map(
+        (week) =>
+          html`<div role="row" class="row">
+            ${
+              this.showWeekNumbers
+                ? html`<span
+                    class="week-number"
+                    aria-label="Week ${weekNumber(week[0]?.wall ?? 0, system).week}"
+                    >${weekNumber(week[0]?.wall ?? 0, system).week}</span
+                  >`
+                : nothing
+            }
+            ${week.map((c) => this.cell('day', c.wall, String(c.day), c.outside))}
+          </div>`,
+      )}
+    </div>`;
+  }
+
+  private renderCells() {
+    const items = this.cells();
+    return html`<div
+      role="grid"
+      aria-label=${this.periodTitle()}
+      class="cells"
+      @keydown=${this.onGridKey}
+    >
+      ${items.map((c) => this.cell(this.view, c.wall, c.label, c.outside))}
+    </div>`;
+  }
+
+  private renderCalendar() {
+    const views = resolveViews(this.mode, this.viewConfig());
+    const ladder = viewLadder(this.mode);
+    const canUp = ladder.indexOf(this.view) < ladder.indexOf(views.maxView);
+    const labels: Record<ViewName, string> = {
+      day: 'month',
+      month: 'year',
+      quarter: 'year',
+      year: 'decade',
+      decade: 'century',
+    };
+    return html`<div class="calendar" part="calendar">
+      <div class="header">
+        <button
+          type="button"
+          part="previous"
+          aria-label=${this.ariaLabels?.previous ?? `Previous ${labels[this.view]}`}
+          @click=${() => {
+            this.shiftCursor(-1);
+          }}
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          part="title"
+          class="title"
+          aria-live="polite"
+          ?disabled=${!canUp}
+          @click=${() => {
+            const up = ladder[ladder.indexOf(this.view) + 1];
+            if (up && canUp) this.changeView(up, 'drill-up');
+          }}
+        >
+          ${this.periodTitle()}
+        </button>
+        <button
+          type="button"
+          part="next"
+          aria-label=${this.ariaLabels?.next ?? `Next ${labels[this.view]}`}
+          @click=${() => {
+            this.shiftCursor(1);
+          }}
+        >
+          ›
+        </button>
+      </div>
+      ${this.view === 'day' ? this.renderDays() : this.renderCells()}
+    </div>`;
+  }
+
+  private column(
+    label: string,
+    items: { label: string; value: number; selected: boolean }[],
+    pick: (value: number) => void,
+  ) {
+    return html`<div role="listbox" class="column" aria-label=${label}>
+      ${items.map(
+        (item) =>
+          html`<button
+            type="button"
+            role="option"
+            aria-selected=${item.selected ? 'true' : 'false'}
+            ?data-selected=${item.selected}
+            ?disabled=${this.locked}
+            @click=${() => {
+              pick(item.value);
+            }}
+          >
+            ${item.label}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private renderTime() {
+    const sel = this.draft ?? this.selectedWall();
+    const t = sel === undefined ? undefined : wallParts(sel);
+    const h12 = this.hourCycle === 'h12';
+    const step = Math.max(1, this.minuteStep ?? 1);
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    const hours = h12
+      ? [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => ({
+          label: pad(h),
+          value: h,
+          selected:
+            t !== undefined && (t.hour % 12 === 0 ? 12 : t.hour % 12) === h,
+        }))
+      : Array.from({ length: 24 }, (_, h) => ({
+          label: pad(h),
+          value: h,
+          selected: t?.hour === h,
+        }));
+    const minutes = Array.from({ length: Math.ceil(60 / step) }, (_, i) => ({
+      label: pad(i * step),
+      value: i * step,
+      selected: t?.minute === i * step,
+    }));
+    const sstep = Math.max(1, this.secondStep);
+    const seconds = Array.from({ length: Math.ceil(60 / sstep) }, (_, i) => ({
+      label: pad(i * sstep),
+      value: i * sstep,
+      selected: t?.second === i * sstep,
+    }));
+    const pm = t !== undefined && t.hour >= 12;
+    const periods = dayPeriods(this.locale);
+    return html`<div class="time" part="time" role="group" aria-label="Time">
+      ${this.column('Hours', hours, (v) => {
+        const hour = h12 ? (v % 12) + (pm ? 12 : 0) : v;
+        this.pickTime('hour', hour);
+      })}
+      ${this.column('Minutes', minutes, (v) => {
+        this.pickTime('minute', v);
+      })}
+      ${
+        this.withSeconds
+          ? this.column('Seconds', seconds, (v) => {
+              this.pickTime('second', v);
+            })
+          : nothing
+      }
+      ${
+        h12
+          ? this.column(
+              'Period',
+              [
+                {
+                  label: periods.am,
+                  value: 0,
+                  selected: t !== undefined && !pm,
+                },
+                { label: periods.pm, value: 1, selected: pm },
+              ],
+              (v) => {
+                const hour = (t?.hour ?? 0) % 12;
+                this.pickTime('hour', hour + (v === 1 ? 12 : 0));
+              },
+            )
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderSwitcher() {
+    const modes = this.allowedModes;
+    if (!modes || modes.length < 2 || this.showModeSwitcher === false)
+      return nothing;
+    return html`<div
+      class="modes"
+      part="mode-switcher"
+      role="group"
+      aria-label="Picker mode"
+    >
+      ${modes.map(
+        (m) =>
+          html`<button
+            type="button"
+            aria-pressed=${m === this.mode ? 'true' : 'false'}
+            @click=${() => {
+              this.setMode(m);
+            }}
+          >
+            ${m}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private renderPanel() {
+    const hasDate = this.mode !== 'time';
+    const hasTime = this.mode === 'time' || this.mode === 'datetime';
+    const layout = this.datetimeLayout;
+    const both = hasDate && hasTime;
+    return html`<div
+      class="panel"
+      part="panel"
+      data-mode=${this.mode}
+      data-layout=${both ? layout : 'single'}
+      data-variant=${this.resolvedVariant}
+    >
+      ${this.renderSwitcher()}
+      ${
+        both && layout === 'tabs'
+          ? html`<div role="tablist" class="tabs" aria-label="Date or time">
+              ${(['date', 'time'] as const).map(
+                (name) =>
+                  html`<button
+                    type="button"
+                    role="tab"
+                    aria-selected=${this.tab === name ? 'true' : 'false'}
+                    @click=${() => {
+                      this.tab = name;
+                    }}
+                  >
+                    ${name}
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
+      <div class="body">
+        ${
+          hasDate && (!both || layout !== 'tabs' || this.tab === 'date')
+            ? this.renderCalendar()
+            : nothing
+        }
+        ${
+          hasTime && (!both || layout !== 'tabs' || this.tab === 'time')
+            ? this.renderTime()
+            : nothing
+        }
+      </div>
+      ${
+        this.commitMode === 'confirm'
+          ? html`<div class="footer" part="footer">
+              <button type="button" part="cancel" @click=${this.onCancel}>
+                Cancel
+              </button>
+              <button type="button" part="confirm" @click=${this.onConfirm}>
+                OK
+              </button>
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private nativeType(): string {
+    return this.mode === 'time'
+      ? 'time'
+      : this.mode === 'date'
+        ? 'date'
+        : 'datetime-local';
+  }
+
+  private nativeValue(ms: number | null): string {
+    if (ms === null || !this.model) return '';
+    const pattern =
+      this.mode === 'time'
+        ? 'HH:mm'
+        : this.mode === 'date'
+          ? 'yyyy-MM-dd'
+          : "yyyy-MM-dd'T'HH:mm";
+    return formatTokens(this.model.toWall(ms), pattern);
+  }
+
+  private autoPlaceholder(): string {
+    return this.effectiveFormat
+      .replace(/'([^']*)'/g, '$1')
+      .replace(/\{q\}/g, 'q');
+  }
+
+  private hintText(): string {
+    return this.formatHint ?? `Format: ${this.autoPlaceholder().toUpperCase()}`;
+  }
+
+  private renderSegments(invalid: boolean, describedBy: string | undefined) {
+    const e = this.ensureEditor();
+    if (!e) return nothing;
+    const editable = !this.locked && this.inputEditable && this.allowTyping;
+    const activeIndex = e.editable().includes(e.active)
+      ? e.active
+      : (e.editable()[0] ?? 0);
+    return html`<div
+      part="input segments"
+      role="group"
+      aria-label=${ifDefined(this.label || undefined)}
+      aria-describedby=${ifDefined(describedBy)}
+      aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+      data-segment-count=${e.editable().length}
+      @paste=${this.onPaste}
+      @focusout=${this.onSegmentBlur}
+      @click=${this.onInputClick}
+    >
+      ${e.segments.map((s, i) => {
+        if (s.literal)
+          return html`<span part="separator" aria-hidden="true"
+            >${s.token}</span
+          >`;
+        const value = s.kind ? e.values[s.kind] : undefined;
+        const text = e.segmentText(i);
+        const active = i === activeIndex;
+        const tabbable = this.tabNavigatesSegments || active;
+        const month = s.kind === 'month' || s.kind === 'monthName';
+        const aria =
+          s.kind === 'period' ? (value === undefined ? 'Empty' : text) : text;
+        return html`<span
+          part="segment"
+          role="spinbutton"
+          data-index=${i}
+          data-kind=${ifDefined(s.kind)}
+          ?data-active=${active}
+          ?data-empty=${value === undefined}
+          tabindex=${tabbable && !this.disabled ? '0' : '-1'}
+          aria-label=${this.segmentName(s.kind)}
+          aria-valuemin=${s.min}
+          aria-valuemax=${s.max}
+          aria-valuenow=${ifDefined(value)}
+          aria-valuetext=${aria}
+          aria-readonly=${ifDefined(editable ? undefined : 'true')}
+          aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
+          @keydown=${this.onSegmentKey}
+          @focus=${() => {
+            if (e.active !== i) {
+              e.focus(i);
+              this.segTick++;
+            }
+          }}
+          @mousedown=${() => {
+            e.focus(i);
+          }}
+          >${month && s.kind === 'month' ? text : text}</span
+        >`;
+      })}
+    </div>`;
+  }
+
+  override render() {
+    const model = this.model;
+    const invalid = model?.validity.badInput === true;
+    const popup = this.display === 'popup';
+    const panelId = `${this.id || this.uid}-panel`;
+    const desktop = this.resolvedVariant === 'desktop';
+    const text =
+      this.editing ??
+      model?.invalid?.text ??
+      this.formatMs(model?.displayMs ?? null);
+    const hintId = `${this.id || this.uid}-hint`;
+    const errorId = `${this.id || this.uid}-error`;
+    const showError = invalid && this.errorMessage !== undefined;
+    const describedBy =
+      [this.showFormatHint ? hintId : '', showError ? errorId : '']
+        .filter((s) => s !== '')
+        .join(' ') || undefined;
+    const field = this.segmented
+      ? this.renderSegments(invalid, describedBy)
+      : this.native
+        ? html`<input
+            part="input"
+            type=${this.nativeType()}
+            aria-label=${ifDefined(this.label || undefined)}
+            aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+            .value=${this.nativeValue(model?.displayMs ?? null)}
+            ?disabled=${this.disabled}
+            ?readonly=${this.readonly}
+            @change=${this.onNativeChange}
+          />`
+        : html`<input
+            part="input"
+            type="text"
+            aria-label=${ifDefined(this.label || undefined)}
+            aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+            aria-required=${ifDefined(this.required ? 'true' : undefined)}
+            aria-haspopup=${ifDefined(popup ? 'dialog' : undefined)}
+            autocomplete=${this.autocomplete}
+            inputmode=${ifDefined(this.inputModeHint)}
+            enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
+            aria-describedby=${ifDefined(describedBy)}
+            placeholder=${this.placeholder === 'auto' ? this.autoPlaceholder() : this.placeholder}
+            .value=${text}
+            ?disabled=${this.disabled}
+            ?readonly=${this.readonly || !this.allowTyping || !this.inputEditable}
+            @input=${this.onInput}
+            @keydown=${this.onKeydown}
+            @blur=${this.onBlur}
+            @paste=${this.onPaste}
+            @click=${this.onInputClick}
+          />`;
+    const hint = this.showFormatHint
+      ? html`<div part="hint" id=${hintId} data-position=${this.hintPosition}>
+          ${this.hintText()}
+        </div>`
+      : nothing;
+    const error = showError
+      ? html`<div part="error" id=${errorId} role="alert">
+          ${this.errorMessage}
+        </div>`
+      : nothing;
+    const live = this.announce
+      ? html`<div
+          part="live"
+          role="status"
+          aria-live=${this.liveRegionPoliteness}
+          aria-atomic="true"
+        >
+          ${this.live}
+        </div>`
+      : nothing;
+    const input = html`<div part="base" ?data-invalid=${invalid}>
+        ${field}
+        ${
+          this.clearable &&
+          model &&
+          !this.locked &&
+          (this.clearButtonVisibility === 'always' || !model.isEmpty)
+            ? html`<button
+                part="clear"
+                type="button"
+                data-visibility=${this.clearButtonVisibility}
+                aria-label=${this.clearButtonLabel ?? this.ariaLabels?.clear ?? 'Clear'}
+                @click=${this.onClear}
+              >
+                ×
+              </button>`
+            : nothing
+        }
+        ${
+          popup && !this.native
+            ? html`<button
+                part="trigger"
+                type="button"
+                aria-label=${this.ariaLabels?.trigger ?? 'Open calendar'}
+                aria-haspopup="dialog"
+                aria-expanded=${this.open ? 'true' : 'false'}
+                aria-controls=${panelId}
+                ?disabled=${this.disabled || this.readonly}
+                @click=${() => {
+                  this.toggle();
+                }}
+              >
+                ▾
+              </button>`
+            : nothing
+        }
+        ${this.hintPosition === 'inline-suffix' ? hint : nothing}
+      </div>
+      ${this.hintPosition === 'below' ? hint : nothing} ${error} ${live}`;
+    if (!popup)
+      return html`<div
+        part="inline"
+        role="group"
+        aria-label=${ifDefined(this.label || undefined)}
+      >
+        ${this.showInput ? input : nothing} ${this.renderPanel()}
+      </div>`;
+    return html`${input}
+      <div
+        part="popup"
+        id=${panelId}
+        role="dialog"
+        aria-label=${ifDefined(this.label || undefined)}
+        hidden
+      >
+        ${this.open && desktop && !this.native ? this.renderPanel() : nothing}
+      </div>
+      <dialog
+        part="sheet"
+        data-presentation=${this.mobilePresentation}
+        aria-label=${ifDefined(this.label || undefined)}
+        hidden
+      >
+        ${this.open && !desktop && !this.native ? this.renderPanel() : nothing}
+      </dialog>`;
+  }
+}
+
+defineWarElement('date-time-picker', WarDateTimePicker);

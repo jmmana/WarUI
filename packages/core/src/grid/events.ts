@@ -1,10 +1,16 @@
+import type { GridGroupExpansion } from './grouping.js';
+import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
-import type { BatchInfo, GridSort } from './state.js';
+import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type {
   RemoteWindowFailed,
   RemoteWindowLoaded,
   TotalCountChanged,
+  EndOfDataReached,
+  BlockEvicted,
+  RemoteRefreshed,
+  RequestCancelled,
 } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
@@ -16,14 +22,32 @@ type LifecycleEvents = {
 };
 
 export interface GridEventMap extends LifecycleEvents {
+  groupExpandedChanged: GridGroupExpansion;
+  groupingChanged: {
+    readonly previous: readonly string[];
+    readonly groupBy: readonly string[];
+  };
+  'export:warning': { readonly code: 'empty-selection' };
+  'export:non-finite': { readonly columnId: string };
+  'export:xlsx-warning': {
+    readonly code: XlsxWarning;
+    readonly columnId?: string;
+  };
+  exportError: { readonly columnId: string; readonly error: unknown };
+  'export:duplicate-columns': { readonly columnIds: readonly string[] };
   'batch:committed': BatchInfo;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
   selectionChanged: { readonly rowIds: readonly string[] };
   cellFocused: { readonly rowId: string; readonly columnId: string };
+  'focus:changed': {
+    readonly previous: FocusPosition | undefined;
+    readonly next: FocusPosition | undefined;
+  };
   'rowModel:recomputed': { readonly stages: readonly RowModelStage[] };
   'query:changed': { readonly query: QueryDescriptor };
   queryChange: { readonly ast: WarQueryAst };
+  sortChange: { readonly sort: WarQueryAst['sort'] };
   'data:loading': { readonly requestId: number };
   'data:loaded': {
     readonly requestId: number;
@@ -37,6 +61,10 @@ export interface GridEventMap extends LifecycleEvents {
   totalCountChanged: TotalCountChanged;
   'plugin:registered': { readonly id: string; readonly version: string };
   'plugin:unregistered': { readonly id: string };
+  endOfDataReached: EndOfDataReached;
+  blockEvicted: BlockEvicted;
+  remoteRefreshed: RemoteRefreshed;
+  requestCancelled: RequestCancelled;
 }
 
 export interface ListenerOptions {

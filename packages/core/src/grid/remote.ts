@@ -7,6 +7,8 @@ export interface WindowRequest {
   readonly endIndex: number;
   /** Aborted when the grid is reset or disposed. */
   readonly signal: AbortSignal;
+  /** Cursor returned as nextCursor by the previous block. Absent for the first block. */
+  readonly cursor?: unknown;
 }
 
 export interface WindowResult<TRow extends object> {
@@ -15,6 +17,10 @@ export interface WindowResult<TRow extends object> {
   readonly totalCount?: number;
   /** How to read totalCount. Defaults to 'exact'. 'unknown' ignores totalCount. */
   readonly countKind?: CountKind;
+  /** Marks this block as the last one, which fixes the total count. */
+  readonly isLastBlock?: boolean;
+  /** Cursor to pass in the request of the following block. */
+  readonly nextCursor?: unknown;
 }
 
 export type CountKind = 'exact' | 'estimate' | 'unknown';
@@ -25,7 +31,92 @@ export interface TotalCountChanged {
   readonly kind: CountKind;
 }
 
+export interface EndOfDataReached {
+  readonly totalCount: number;
+}
+
+export type EvictionPolicy = 'lru' | 'distance';
+
+/** Why a request was aborted. */
+export type CancelReason =
+  | 'outOfRange'
+  | 'modelChanged'
+  | 'evicted'
+  | 'destroyed'
+  | 'manual'
+  | 'superseded';
+
+export interface RequestCancelled {
+  readonly requestId: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+  readonly reason: CancelReason;
+}
+
+/** `visible` refetches the viewport and marks the rest stale, `all` refetches every loaded block, `purge` clears the cache. */
+export type RefreshMode = 'visible' | 'all' | 'purge';
+
+/** What a refreshing row shows: its old values or a placeholder. */
+export type RefreshDisplay = 'staleWhileRevalidate' | 'placeholders';
+
+export interface RefreshOptions {
+  /** Defaults to 'visible'. */
+  readonly mode?: RefreshMode;
+  /** Defaults to the `refreshDisplay` grid option. */
+  readonly display?: RefreshDisplay;
+}
+
+export interface InvalidateOptions {
+  readonly display?: RefreshDisplay;
+}
+
+export interface RemoteRefreshed {
+  readonly mode: RefreshMode;
+  readonly display: RefreshDisplay;
+  /** Number of coalesced refreshRemote calls. */
+  readonly calls: number;
+}
+
+/** Where a remembered focus position resolves to after a reload. */
+export interface RemoteFocusRestore {
+  readonly index: number;
+  readonly columnId: string;
+  readonly id: string | undefined;
+  /** `id` when the row is loaded again, otherwise `index`. */
+  readonly by: 'id' | 'index';
+}
+
+export interface BlockInfo {
+  readonly index: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+}
+
+export interface BlockEvicted extends BlockInfo {
+  readonly policy: EvictionPolicy;
+}
+
+export interface CacheBlockInfo extends BlockInfo {
+  readonly state: 'loaded' | 'loading';
+  /** Logical access counter. Larger means more recent. */
+  readonly lastAccess: number;
+  readonly protected: boolean;
+  /** True when the block was invalidated and has not been refetched yet. */
+  readonly stale: boolean;
+}
+
+export interface CacheState {
+  readonly blockSize: number | undefined;
+  readonly maxCachedBlocks: number | undefined;
+  readonly evictionPolicy: EvictionPolicy;
+  readonly blocks: readonly CacheBlockInfo[];
+}
+
 export interface RemoteSource<TRow extends object> {
+  /** Optional: maps a group path to the row range [startIndex, endIndex) it covers. */
+  groupRange?(
+    path: readonly string[],
+  ): { startIndex: number; endIndex: number } | undefined;
   fetchWindow(
     request: WindowRequest,
   ): WindowResult<TRow> | PromiseLike<WindowResult<TRow>>;
@@ -130,42 +221,237 @@ export function createRemote<TRow extends object>(
     failed: (payload: RemoteWindowFailed) => void;
     warn: (message: string) => void;
     countChanged: (payload: TotalCountChanged) => void;
+    ended: (payload: EndOfDataReached) => void;
+    blockSize?: number;
+    maxCachedBlocks?: number;
+    evictionPolicy?: EvictionPolicy;
+    protectBlock?: (info: BlockInfo) => boolean;
+    evicted?: (payload: BlockEvicted) => void;
+    getId?: (row: TRow, index: number) => string | undefined;
+    cancelled?: (payload: RequestCancelled) => void;
+    cancelOutOfRange?: boolean;
   },
 ) {
   const cache = new Map<number, TRow>();
+  const ids = new Map<string, number>();
+  const idAt = new Map<number, string>();
+  function dropId(i: number): void {
+    const id = idAt.get(i);
+    if (id === undefined) return;
+    idAt.delete(i);
+    if (ids.get(id) === i) ids.delete(id);
+  }
+  function dropRow(i: number): void {
+    cache.delete(i);
+    dropId(i);
+  }
+  function store(i: number, row: TRow): void {
+    dropId(i);
+    cache.set(i, row);
+    let id: string | undefined;
+    try {
+      id = hooks.getId?.(row, i);
+    } catch {
+      id = undefined;
+    }
+    if (hooks.getId && id === undefined)
+      hooks.warn(
+        `invalidRowId: getRowId returned no id for the row at index ${i}. Index identity is used for it.`,
+      );
+    id ??= String(i);
+    const first = ids.get(id);
+    if (first !== undefined && first !== i) {
+      hooks.warn(
+        `duplicateRowId: id "${id}" at index ${i} duplicates index ${first}. The first occurrence is kept.`,
+      );
+      return;
+    }
+    ids.set(id, i);
+    idAt.set(i, id);
+  }
   const inflight = new Set<number>();
   const failedIdx = new Set<number>();
-  const controllers = new Set<AbortController>();
+  interface Pending {
+    readonly requestId: number;
+    readonly start: number;
+    readonly end: number;
+    readonly block: number | undefined;
+    cancel(reason: CancelReason): void;
+  }
+  const active = new Set<Pending>();
+  let suppressCancel = false;
+  function cancelActive(reason: CancelReason): void {
+    for (const p of [...active]) p.cancel(reason);
+  }
   let total: number | undefined;
   let countKind: CountKind = 'unknown';
   let countRequest = 0;
   let generation = 0;
   let nextId = 0;
   let pending = 0;
+  const blockSize = hooks.blockSize;
+  const blocksDone = new Set<number>();
+  const blockInflight = new Set<number>();
+  const cursors = new Map<number, unknown>();
+  let cursorMode = false;
+  let nextBlock = 0;
+  let wanted = -1;
+  let ended = false;
+  let highest = 0;
+  let deferred: [number, number] | undefined;
+  const access = new Map<number, number>();
+  let tick = 0;
+  let modeKnown = false;
+  let viewStart = -1;
+  let viewEnd = -1;
+  let warnedLimit = false;
+  let staleRanges: [number, number][] = [];
+  function staleIn(start: number, end: number): boolean {
+    return staleRanges.some(([a, b]) => a < end && b > start);
+  }
+  function markStale(start: number, end: number): void {
+    staleRanges.push([start, end]);
+  }
+  function clearStale(start: number, end: number): void {
+    const next: [number, number][] = [];
+    for (const [a, b] of staleRanges) {
+      if (end <= a || start >= b) next.push([a, b]);
+      else {
+        if (a < start) next.push([a, start]);
+        if (b > end) next.push([end, b]);
+      }
+    }
+    staleRanges = next;
+  }
+  function supersede(): void {
+    cancelActive('superseded');
+    generation++;
+    inflight.clear();
+    blockInflight.clear();
+    pending = 0;
+    deferred = undefined;
+    wanted = -1;
+  }
+  function drop(start: number, end: number): void {
+    let from = start;
+    let to = end;
+    if (blockSize !== undefined) {
+      for (const b of [...blocksDone]) {
+        const info = blockInfo(b);
+        if (info.startIndex < end && info.endIndex > start) {
+          blocksDone.delete(b);
+          access.delete(b);
+          from = Math.min(from, info.startIndex);
+          to = Math.max(to, info.endIndex);
+        }
+      }
+    }
+    for (const i of [...cache.keys()]) if (i >= from && i < to) dropRow(i);
+  }
+  const policy: EvictionPolicy = hooks.evictionPolicy ?? 'lru';
+  const blockInfo = (b: number): BlockInfo => {
+    const size = blockSize as number;
+    return { index: b, startIndex: b * size, endIndex: (b + 1) * size };
+  };
+  const isProtected = (b: number): boolean => {
+    const info = blockInfo(b);
+    if (info.startIndex < viewEnd && info.endIndex > viewStart) return true;
+    if (hooks.protectBlock) {
+      try {
+        return !!hooks.protectBlock(info);
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  };
+  function enforce(): void {
+    const max = hooks.maxCachedBlocks;
+    const size = blockSize;
+    if (max === undefined || size === undefined || cursorMode) return;
+    for (;;) {
+      const candidates = [...blocksDone].filter((b) => !isProtected(b));
+      if (candidates.length <= max) return;
+      const center = (viewStart + viewEnd) / 2 / size;
+      let victim = candidates[0] as number;
+      for (const b of candidates) {
+        const better =
+          policy === 'lru'
+            ? (access.get(b) ?? 0) < (access.get(victim) ?? 0)
+            : Math.abs(b + 0.5 - center) > Math.abs(victim + 0.5 - center) ||
+              (Math.abs(b + 0.5 - center) === Math.abs(victim + 0.5 - center) &&
+                (access.get(b) ?? 0) < (access.get(victim) ?? 0));
+        if (better) victim = b;
+      }
+      const info = blockInfo(victim);
+      for (let i = info.startIndex; i < info.endIndex; i++) {
+        dropRow(i);
+        failedIdx.delete(i);
+      }
+      blocksDone.delete(victim);
+      access.delete(victim);
+      hooks.evicted?.({ ...info, policy });
+    }
+  }
 
-  function load(start: number, end: number): void {
+  function load(start: number, end: number, cursor?: unknown): void {
+    const block = blockSize === undefined ? undefined : start / blockSize;
     const gen = generation;
     const requestId = ++nextId;
     const controller = new AbortController();
-    controllers.add(controller);
+    let done = false;
+    const entry: Pending = {
+      requestId,
+      start,
+      end,
+      block,
+      cancel(reason) {
+        if (done) return;
+        done = true;
+        active.delete(entry);
+        controller.abort();
+        for (let i = start; i < end; i++) inflight.delete(i);
+        if (block !== undefined) blockInflight.delete(block);
+        pending = Math.max(0, pending - 1);
+        hooks.cancelled?.({
+          requestId,
+          startIndex: start,
+          endIndex: end,
+          reason,
+        });
+      },
+    };
+    active.add(entry);
     for (let i = start; i < end; i++) {
       inflight.add(i);
       failedIdx.delete(i);
     }
     pending++;
+    if (block !== undefined) blockInflight.add(block);
     const release = (): boolean => {
-      controllers.delete(controller);
+      if (done) return false;
+      done = true;
+      active.delete(entry);
       if (gen !== generation) return false;
+      if (block !== undefined) blockInflight.delete(block);
       for (let i = start; i < end; i++) inflight.delete(i);
       pending--;
       return true;
     };
     const fail = (error: unknown) => {
+      if (done) return;
+      if ((error as { name?: unknown } | null)?.name === 'AbortError') {
+        release();
+        return;
+      }
       if (!release()) return;
       for (let i = start; i < end; i++) failedIdx.add(i);
+      wanted = -1;
+      deferred = undefined;
       hooks.failed({ requestId, startIndex: start, endIndex: end, error });
     };
     const succeed = (result: WindowResult<TRow>) => {
+      if (done) return;
       try {
         if (!result || !Array.isArray(result.rows))
           throw new TypeError(
@@ -194,7 +480,10 @@ export function createRemote<TRow extends object>(
           nowKind = reported;
           countRequest = requestId;
         }
-        if (rows.length < requested && (!valid || reported !== 'exact')) {
+        const endHit =
+          (rows.length < requested && (!valid || reported !== 'exact')) ||
+          result.isLastBlock === true;
+        if (endHit) {
           now = start + rows.length;
           nowKind = 'exact';
         } else if (
@@ -207,16 +496,24 @@ export function createRemote<TRow extends object>(
         total = now;
         countKind = nowKind;
         if (before !== undefined && now !== undefined && now < before)
-          for (const key of [...cache.keys()])
-            if (key >= now) cache.delete(key);
+          for (const key of [...cache.keys()]) if (key >= now) dropRow(key);
         if (now !== undefined && now !== before)
           hooks.countChanged({ previous: before, next: now, kind: nowKind });
+        clearStale(start, end);
+        for (let i = start + rows.length; i < end; i++) dropRow(i);
         let stored = 0;
         rows.forEach((row, i) => {
           if (total !== undefined && start + i >= total) return;
-          cache.set(start + i, row);
+          store(start + i, row);
+          highest = Math.max(highest, start + i + 1);
           stored++;
         });
+        if (block !== undefined) {
+          // Mark the block as cached before listeners read getCacheState().
+          blocksDone.add(block);
+          modeKnown = true;
+          access.set(block, ++tick);
+        }
         hooks.loaded({
           requestId,
           startIndex: start,
@@ -224,6 +521,24 @@ export function createRemote<TRow extends object>(
           rowCount: stored,
           ...(total !== undefined && { totalCount: total }),
         });
+        if (endHit && !ended) {
+          ended = true;
+          hooks.ended({ totalCount: total ?? 0 });
+        }
+        if (block !== undefined) {
+          blocksDone.add(block);
+          modeKnown = true;
+          access.set(block, ++tick);
+          cursors.set(block, result.nextCursor);
+          if (result.nextCursor !== undefined) cursorMode = true;
+          while (blocksDone.has(nextBlock)) nextBlock++;
+          enforce();
+          const queued = deferred;
+          if (queued && modeKnown) {
+            deferred = undefined;
+            requestBlocks(queued[0], queued[1]);
+          } else pump();
+        }
       } catch (error) {
         if (gen === generation && inflight.has(start)) fail(error);
         else if (gen === generation)
@@ -243,6 +558,7 @@ export function createRemote<TRow extends object>(
           startIndex: start,
           endIndex: end,
           signal: controller.signal,
+          ...(cursor !== undefined && { cursor }),
         }),
       );
     } catch (error) {
@@ -252,8 +568,84 @@ export function createRemote<TRow extends object>(
     void outcome.then(succeed, fail);
   }
 
+  function exactTotal(): number | undefined {
+    return countKind === 'exact' ? total : undefined;
+  }
+
+  function pump(): void {
+    const size = blockSize;
+    if (size === undefined) return;
+    if (nextBlock > wanted || blockInflight.has(nextBlock)) return;
+    const stop = exactTotal();
+    if (stop !== undefined && nextBlock * size >= stop) return;
+    load(
+      nextBlock * size,
+      (nextBlock + 1) * size,
+      nextBlock > 0 ? cursors.get(nextBlock - 1) : undefined,
+    );
+  }
+
+  function requestBlocks(start: number, end: number): void {
+    const size = blockSize as number;
+    const stop = exactTotal();
+    const limit = stop === undefined ? end : Math.min(end, stop);
+    if (limit <= start) return;
+    const first = Math.floor(start / size);
+    const last = Math.ceil(limit / size) - 1;
+    if (!cursorMode && !modeKnown && last > 0) {
+      deferred = [start, limit];
+      if (!blockInflight.has(0)) load(0, size);
+      return;
+    }
+    if (cursorMode) {
+      wanted = Math.max(wanted, last);
+      pump();
+      return;
+    }
+    for (let b = first; b <= last; b++) {
+      if (
+        (!blocksDone.has(b) || staleIn(b * size, (b + 1) * size)) &&
+        !blockInflight.has(b)
+      )
+        load(b * size, (b + 1) * size);
+    }
+  }
+
   return {
+    cancelAll(reason: CancelReason): void {
+      cancelActive(reason);
+      deferred = undefined;
+      wanted = -1;
+    },
     request(start: number, end: number): void {
+      if (hooks.cancelOutOfRange !== false && !suppressCancel && !cursorMode) {
+        for (const p of [...active])
+          if (
+            (p.end <= start || p.start >= end) &&
+            !(p.block === 0 && !modeKnown)
+          )
+            p.cancel('outOfRange');
+      }
+      viewStart = start;
+      viewEnd = end;
+      if (blockSize !== undefined) {
+        viewStart = start;
+        viewEnd = end;
+        const first = Math.floor(start / blockSize);
+        const last = Math.ceil(end / blockSize) - 1;
+        const max = hooks.maxCachedBlocks;
+        if (max !== undefined && last - first + 1 > max && !warnedLimit) {
+          warnedLimit = true;
+          hooks.warn(
+            `maxCachedBlocks (${max}) is smaller than the ${last - first + 1} blocks in view. Viewport blocks are never evicted, so the limit is exceeded.`,
+          );
+        }
+        for (let b = first; b <= last && b - first < 10_000; b++)
+          if (blocksDone.has(b)) access.set(b, ++tick);
+        requestBlocks(start, end);
+        enforce();
+        return;
+      }
       const limit =
         total === undefined || countKind === 'estimate'
           ? end
@@ -261,7 +653,7 @@ export function createRemote<TRow extends object>(
       const runs: [number, number][] = [];
       let run: number | undefined;
       for (let i = start; i < limit; i++) {
-        if (!cache.has(i) && !inflight.has(i)) {
+        if ((!cache.has(i) || staleIn(i, i + 1)) && !inflight.has(i)) {
           run ??= i;
         } else if (run !== undefined) {
           runs.push([run, i]);
@@ -271,23 +663,141 @@ export function createRemote<TRow extends object>(
       if (run !== undefined) runs.push([run, limit]);
       for (const [s, e] of runs) load(s, e);
     },
-    getRow: (index: number): TRow | undefined => cache.get(index),
+    getRow: (index: number): TRow | undefined => {
+      if (blockSize !== undefined) {
+        const b = Math.floor(index / blockSize);
+        if (blocksDone.has(b)) access.set(b, ++tick);
+      }
+      return cache.get(index);
+    },
+    nodeById(
+      id: string,
+    ): { id: string; index: number; data: TRow } | undefined {
+      const index = ids.get(id);
+      if (index === undefined) return undefined;
+      const data = cache.get(index);
+      return data === undefined ? undefined : { id, index, data };
+    },
+    idAt: (index: number): string | undefined => idAt.get(index),
+    purge(): void {
+      const keptTotal = total;
+      const keptKind = countKind;
+      const vs = viewStart;
+      const ve = viewEnd;
+      this.reset('superseded');
+      total = keptTotal;
+      countKind = keptKind;
+      if (vs >= 0) this.request(vs, ve);
+    },
+    refresh(mode: RefreshMode, display: RefreshDisplay): void {
+      if (mode === 'purge' || cursorMode) {
+        this.purge();
+        return;
+      }
+      const vs = viewStart;
+      const ve = viewEnd;
+      const loaded: [number, number][] = [];
+      if (mode === 'all') {
+        if (blockSize !== undefined) {
+          for (const b of blocksDone) {
+            const info = blockInfo(b);
+            loaded.push([info.startIndex, info.endIndex]);
+          }
+        } else {
+          const keys = [...cache.keys()].sort((a, b) => a - b);
+          let runStart: number | undefined;
+          let previous = 0;
+          for (const key of keys) {
+            if (runStart === undefined) runStart = key;
+            else if (key !== previous + 1) {
+              loaded.push([runStart, previous + 1]);
+              runStart = key;
+            }
+            previous = key;
+          }
+          if (runStart !== undefined) loaded.push([runStart, previous + 1]);
+        }
+      }
+      supersede();
+      suppressCancel = true;
+      markStale(0, Infinity);
+      if (display === 'placeholders') drop(0, Infinity);
+      for (const [s, e] of loaded) {
+        if (blockSize !== undefined) requestBlocks(s, e);
+        else this.request(s, e);
+      }
+      viewStart = vs;
+      viewEnd = ve;
+      if (vs >= 0) this.request(vs, ve);
+      suppressCancel = false;
+    },
+    invalidate(start: number, end: number, display: RefreshDisplay): void {
+      if (end <= start) return;
+      for (const i of inflight) {
+        if (i >= start && i < end) {
+          supersede();
+          break;
+        }
+      }
+      markStale(start, end);
+      if (display === 'placeholders') drop(start, end);
+      const vs = viewStart;
+      const ve = viewEnd;
+      if (vs >= 0) this.request(vs, ve);
+    },
     total: (): number | undefined => total,
     kind: (): CountKind => countKind,
     loading: (): boolean => pending > 0,
+    loadedEnd: (): number => highest,
     loadState: (index: number): 'loading' | 'loaded' | 'error' =>
       cache.has(index) ? 'loaded' : failedIdx.has(index) ? 'error' : 'loading',
-    reset(): void {
+    reset(reason: CancelReason = 'manual'): void {
+      cancelActive(reason);
+      suppressCancel = false;
       generation++;
-      for (const controller of controllers) controller.abort();
-      controllers.clear();
       cache.clear();
+      ids.clear();
+      idAt.clear();
       inflight.clear();
       failedIdx.clear();
       total = undefined;
       countKind = 'unknown';
       countRequest = 0;
       pending = 0;
+      blocksDone.clear();
+      blockInflight.clear();
+      cursors.clear();
+      cursorMode = false;
+      nextBlock = 0;
+      wanted = -1;
+      ended = false;
+      highest = 0;
+      deferred = undefined;
+      access.clear();
+      staleRanges = [];
+      modeKnown = false;
+      viewStart = -1;
+      viewEnd = -1;
+    },
+    cacheState(): CacheState {
+      const blocks: CacheBlockInfo[] = [];
+      if (blockSize !== undefined) {
+        const all = new Set([...blocksDone, ...blockInflight]);
+        for (const b of [...all].sort((x, y) => x - y))
+          blocks.push({
+            ...blockInfo(b),
+            state: blocksDone.has(b) ? 'loaded' : 'loading',
+            lastAccess: access.get(b) ?? 0,
+            protected: isProtected(b),
+            stale: staleIn(b * blockSize, (b + 1) * blockSize),
+          });
+      }
+      return {
+        blockSize,
+        maxCachedBlocks: hooks.maxCachedBlocks,
+        evictionPolicy: policy,
+        blocks,
+      };
     },
   };
 }
