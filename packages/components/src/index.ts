@@ -191,14 +191,6 @@ export {
 } from './components/button-group/war-button-group.js';
 
 export {
-  WarPinInput,
-  type WarPinInputBackspace,
-  type WarPinInputCase,
-  type WarPinInputRejectDetail,
-  type WarPinInputType,
-  type WarPinInputValueDetail,
-  type WarPinInputVariant,
-} from './components/pin-input/war-pin-input.js';
   WarCountdown,
   type WarCountdownAddDetail,
   type WarCountdownClock,
