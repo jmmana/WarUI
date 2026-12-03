@@ -1331,6 +1331,83 @@ recompute every value. A getter that throws is isolated: the value is
 not supported and raises a development warning. A circular `getValue`
 reference is reported and resolves to `undefined`.
 
+## Column virtualization (GRID-A06-F02)
+
+`createColVirtualizer({ columns, viewportWidth, scrollLeft })` maintains a
+prefix-sum offset index and returns the half-open range of rendered columns.
+Column offset lookups are O(1); first/last-visible-column lookups on scroll
+are O(log n) binary search over the prefix sums.
+
+```ts
+import { createColVirtualizer } from '@warlockcode/warui-core';
+
+const colV = createColVirtualizer({
+  columns: [{ width: 100 }, { width: 200 }, { width: 150 }],
+  viewportWidth: 200,
+  scrollLeft: 0,
+  overscanColumns: 1,
+  onRenderedRangeChange: ({ start, end }) => renderCols(start, end),
+});
+
+scroller.addEventListener('scroll', () =>
+  colV.setScrollLeft(scroller.scrollLeft),
+);
+```
+
+| Method | Description |
+|---|---|
+| `getRenderedColumnRange()` | Half-open `{start, end}` of rendered column indices |
+| `getColumnOffset(i)` | Left edge of column i in px — O(1) |
+| `getColumnWidth(i)` | Width of column i — O(1) |
+| `getTotalWidth()` | Sum of all column widths |
+| `setColumns(cols)` | Replace all columns and rebuild the offset index |
+| `setScrollLeft(px)` | Update horizontal scroll position |
+| `setViewportWidth(px)` | Update viewport width |
+| `setColumnVirtualization(bool)` | Enable or disable virtualization at runtime |
+| `onRenderedRangeChange(fn)` | Subscribe; returns unsubscribe |
+| `dispose()` | Release listeners; further calls throw `GridDisposedError` |
+
+The `computeRenderedColRange(input)` pure function and `buildOffsets(widths)`
+are also exported for callers that maintain their own state.
+Columns narrower than `MIN_COLUMN_WIDTH` (1 px) are clamped; zero-width and
+negative-width declarations are clamped to 1 px. When total column width is
+at or below the viewport width no virtualization overhead is applied.
+
+## Configurable overscan buffer (GRID-A06-F03)
+
+Both `createRowVirtualizer` and `createColVirtualizer` accept `overscanRows` /
+`overscanColumns` as mutable runtime options. `setOverscanRows(n)` and
+`setOverscanColumns(n)` update the buffer immediately and fire
+`onRenderedRangeChange` when the rendered range changes.
+
+```ts
+const rowV = createRowVirtualizer({
+  rowCount: 100_000, rowHeight: 32, viewportHeight: 320,
+  overscanRows: 5,
+  overscanMode: 'directional', // 'symmetric' | 'directional'
+  development: true,           // warn on clamping
+});
+
+rowV.setOverscanRows(10);       // larger buffer during animations
+rowV.setOverscanMode('symmetric');
+rowV.getOverscanMode();         // 'symmetric'
+```
+
+### Overscan modes
+
+| Mode | Behaviour |
+|---|---|
+| `symmetric` (default) | `overscan` rows/columns on each side of the viewport |
+| `directional` | 2/3 of the total budget ahead, 1/3 behind; rebalances on direction reversal |
+
+The total rendered count is the same in both modes: `visible + 2 * overscan`.
+
+### Clamping and validation
+
+Negative and non-integer values are clamped (`Math.max(0, Math.round(v))`).
+In `development: true` mode a `console.warn` is emitted when clamping occurs.
+Non-finite values throw `GridConfigError`. The `clampOverscan` and
+`resolveOverscan` helpers are exported for custom virtualization integrations.
 ## Transaction: add rows (GRID-A03-F16)
 
 `createRowTransactions(api, { getRowId, onRowsAdded })` returns an
