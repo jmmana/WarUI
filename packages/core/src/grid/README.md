@@ -1705,6 +1705,25 @@ Remap an action with `keymap.extendSelection`, for example `{ jumpDown:
 lists actions for a help dialog. `onAnnounce` receives a debounced polite
 message such as "B2 to B40, 39 rows selected".
 
+## Inline cell editing (GRID-A14-F01)
+
+`createCellEditing(api, { editMode: 'cell', columns, onCellValueChanged,
+onEditingChanged })` edits one cell at a time. `columns[].editable` defaults to
+false, and only columns bound to a top-level `field` can be edited.
+`startEditing(rowId, colId)` returns false for a non-editable cell and throws
+`GridConfigError` for an unknown row or column. Starting another edit commits
+the running one. `stopEditing(cancel?)` commits or cancels and does nothing
+when idle. `setEditorValue(text)` updates the editor text, and number cells
+parse it (invalid input keeps the editor open and `stopEditing` returns false).
+`isEditing()`, `getEditingCell()` and `getState()` (`idle`, `editing`,
+`committing`) read the state.
+
+`onCellValueChanged({ rowId, columnId, oldValue, newValue })` fires only when
+the value changed. Removing the edited row cancels the edit. Renderers open the
+editor on double-click, Enter or F2, name it with `getEditorLabel` (header and
+row id), commit on Enter or blur, cancel on Escape, return focus to the cell and
+announce "Editing <column>" in a polite live region.
+
 ## Safe rendering by default (GRID-A07-F26)
 
 Every built-in renderer, formatter result and tooltip is written with

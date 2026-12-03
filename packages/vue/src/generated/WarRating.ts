@@ -21,6 +21,9 @@ type NativeElement = HTMLElement & {
   icon?: 'star' | 'heart' | 'circle';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
 };
 
 export const WarRating = defineComponent({
@@ -42,6 +45,13 @@ export const WarRating = defineComponent({
     icon: { type: null as unknown as PropType<'star' | 'heart' | 'circle'> },
     tooltips: { type: null as unknown as PropType<string[] | null> },
     showLabel: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    invalid: { type: Boolean, default: undefined },
+    getItemLabel: {
+      type: null as unknown as PropType<
+        ((step: number, max: number, locale: string) => string) | null
+      >,
+    },
   },
   emits: {
     change: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -68,6 +78,10 @@ export const WarRating = defineComponent({
         if (props.icon !== undefined) node.icon = props.icon;
         if (props.tooltips !== undefined) node.tooltips = props.tooltips;
         if (props.showLabel !== undefined) node.showLabel = props.showLabel;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.getItemLabel !== undefined)
+          node.getItemLabel = props.getItemLabel;
       },
       { flush: 'post' },
     );

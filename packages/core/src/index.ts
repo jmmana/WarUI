@@ -910,3 +910,12 @@ export {
   type NumberParseType,
   type NumberValueParserOptions,
 } from './grid/number-parse.js';
+export {
+  createCellEditing,
+  type CellEditState,
+  type CellEditing,
+  type CellEditingColumn,
+  type CellEditingOptions,
+  type CellValueChanged,
+  type EditingCell,
+} from './grid/cell-editing.js';

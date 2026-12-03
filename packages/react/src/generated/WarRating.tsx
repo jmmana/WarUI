@@ -22,6 +22,9 @@ type NativeElement = HTMLElement & {
   icon?: 'star' | 'heart' | 'circle';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
 };
 
 export interface WarRatingProps extends Omit<
@@ -39,6 +42,9 @@ export interface WarRatingProps extends Omit<
   | 'icon'
   | 'tooltips'
   | 'showLabel'
+  | 'required'
+  | 'invalid'
+  | 'getItemLabel'
   | 'onChange'
   | 'onHoverChange'
 > {
@@ -55,6 +61,9 @@ export interface WarRatingProps extends Omit<
   icon?: 'star' | 'heart' | 'circle';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
   onChange?: (event: CustomEvent<unknown>) => void;
   onHoverChange?: (event: CustomEvent<unknown>) => void;
 }
@@ -75,6 +84,9 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       icon,
       tooltips,
       showLabel,
+      required,
+      invalid,
+      getItemLabel,
       onChange,
       onHoverChange,
       ...attributes
@@ -100,6 +112,9 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       if (icon !== undefined) node.icon = icon;
       if (tooltips !== undefined) node.tooltips = tooltips;
       if (showLabel !== undefined) node.showLabel = showLabel;
+      if (required !== undefined) node.required = required;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (getItemLabel !== undefined) node.getItemLabel = getItemLabel;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<unknown>);
       };
