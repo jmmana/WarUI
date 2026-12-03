@@ -7,6 +7,7 @@ export const defaultTags: readonly string[] = [
   'war-chip',
   'war-collapse',
   'war-fixture',
+  'war-backdrop',
 ];
 
 /** Reads `--only a,b` or `--only=a,b` (repeatable); returns undefined when absent. */
