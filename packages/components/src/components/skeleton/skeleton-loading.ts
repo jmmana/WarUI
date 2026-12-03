@@ -1,0 +1,95 @@
+/** Timing and group helpers of WarSkeleton; no DOM access, so they are easy to test. */
+
+export const DEFAULT_FADE_MS = 150;
+export const MAX_COUNT = 50;
+export const MAX_LINES = 20;
+export const SHIMMER_PERIOD_MS = 1600;
+
+const EPOCH = Date.now();
+
+/** Non-negative whole milliseconds; anything invalid becomes `fallback`. */
+export function sanitizeMs(value: unknown, fallback = 0): number {
+  const n =
+    typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0
+    ? Math.floor(n)
+    : fallback;
+}
+
+/** Whole number in `1..max`; anything invalid becomes `fallback`. */
+export function sanitizeCount(
+  value: unknown,
+  max: number,
+  fallback = 1,
+): number {
+  const n =
+    typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(1, Math.floor(n)));
+}
+
+const LENGTH = /^\d*\.?\d+(px|rem|em|%|ch|vw|vh|vmin|vmax)$/;
+const RATIO = /^\d*\.?\d+(\s*\/\s*\d*\.?\d+)?$/;
+
+/** A CSS length: bare numbers mean pixels, unsafe or unknown values are dropped. */
+export function sanitizeLength(value: unknown): string | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) && value >= 0 ? `${value}px` : undefined;
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  if (/^\d*\.?\d+$/.test(text)) return `${text}px`;
+  if (text.toLowerCase() === 'auto') return 'auto';
+  return LENGTH.test(text) ? text : undefined;
+}
+
+/** A safe CSS `aspect-ratio` such as `16/9` or `1`; `none`, empty and unsafe values give `undefined`. */
+export function sanitizeRatio(value: unknown): string | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) && value > 0 ? String(value) : undefined;
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  if (!RATIO.test(text)) return undefined;
+  const parts = text.split('/').map((part) => Number(part));
+  return parts.every((n) => n > 0) ? text : undefined;
+}
+
+/** Parses `lineWidths` from an array, a JSON array or a comma separated list. */
+export function parseLineWidths(value: unknown): string[] {
+  let list: unknown = value;
+  if (typeof value === 'string') {
+    const text = value.trim();
+    try {
+      list = text.startsWith('[') ? JSON.parse(text) : text.split(',');
+    } catch {
+      list = [];
+    }
+  }
+  return Array.isArray(list)
+    ? list.map((entry) => sanitizeLength(entry) ?? '')
+    : [];
+}
+
+/** Negative animation delay that puts every grouped skeleton in the same shimmer phase. */
+export function sharedPhase(now = Date.now()): string {
+  return `-${(now - EPOCH) % SHIMMER_PERIOD_MS}ms`;
+}
+
+/** Skeletons that share a `group` name, keyed by that name. */
+const groups = new Map<string, Set<object>>();
+
+export function joinGroup<T extends object>(name: string, member: T): void {
+  let set = groups.get(name);
+  if (!set) groups.set(name, (set = new Set()));
+  set.add(member);
+}
+
+export function leaveGroup(name: string, member: object): void {
+  const set = groups.get(name);
+  if (!set) return;
+  set.delete(member);
+  if (!set.size) groups.delete(name);
+}
+
+export function peersOf<T extends object>(name: string, member: T): T[] {
+  return [...(groups.get(name) ?? [])].filter((peer) => peer !== member) as T[];
+}
