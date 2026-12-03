@@ -1,4 +1,5 @@
 import { GridConfigError, GridDisposedError } from './create-grid.js';
+import { clampOverscan, resolveOverscan, type OverscanMode, type ResolvedOverscan } from './overscan.js';
 
 /** A half-open range [start, end) of row indices. */
 export interface RowRange {
@@ -12,6 +13,8 @@ export interface RowRangeInput {
   readonly scrollTop: number;
   readonly viewportHeight: number;
   readonly overscanRows?: number;
+  /** Pre-resolved directional overscan. Takes precedence over overscanRows. */
+  readonly resolvedOverscan?: ResolvedOverscan;
 }
 
 export interface RowVirtualizerOptions {
@@ -22,6 +25,13 @@ export interface RowVirtualizerOptions {
   readonly rowVirtualization?: boolean;
   /** Rows rendered beyond each viewport edge. Defaults to 3. */
   readonly overscanRows?: number;
+  /**
+   * Symmetric: equal buffer on both sides.
+   * Directional: larger buffer in the scroll direction (same total). Defaults to 'symmetric'.
+   */
+  readonly overscanMode?: OverscanMode;
+  /** Set to true to emit dev-mode warnings. */
+  readonly development?: boolean;
   readonly viewportHeight?: number;
   readonly scrollTop?: number;
   readonly onRenderedRangeChange?: (range: RowRange) => void;
@@ -36,6 +46,15 @@ export interface RowVirtualizer {
   setRowHeight(rowHeight: number): void;
   setRowCount(rowCount: number): void;
   setRowVirtualization(enabled: boolean): void;
+  /**
+   * Update the symmetric overscan row count. Negative and non-integer values
+   * are clamped with a dev-mode warning.
+   */
+  setOverscanRows(overscan: number): void;
+  /** Switch between 'symmetric' and 'directional' overscan. */
+  setOverscanMode(mode: OverscanMode): void;
+  /** Current overscan mode. */
+  getOverscanMode(): OverscanMode;
   onRenderedRangeChange(listener: (range: RowRange) => void): () => void;
   dispose(): void;
 }
@@ -81,7 +100,11 @@ function validate(input: RowRangeInput): void {
 export function computeRenderedRowRange(input: RowRangeInput): RowRange {
   validate(input);
   const { rowCount, rowHeight, viewportHeight } = input;
-  const overscan = input.overscanRows ?? 0;
+  const symmetric = input.overscanRows ?? 0;
+  const { before, after } = input.resolvedOverscan ?? {
+    before: symmetric,
+    after: symmetric,
+  };
   if (rowCount === 0 || viewportHeight === 0) return EMPTY;
   const maxTop = Math.max(0, rowCount * rowHeight - viewportHeight);
   const top = Math.min(input.scrollTop, maxTop);
@@ -90,8 +113,8 @@ export function computeRenderedRowRange(input: RowRangeInput): RowRange {
     rowCount,
     Math.ceil((top + viewportHeight) / rowHeight),
   );
-  const start = Math.max(0, first - overscan);
-  const end = Math.min(rowCount, last + overscan);
+  const start = Math.max(0, first - before);
+  const end = Math.min(rowCount, last + after);
   return end > start ? { start, end } : EMPTY;
 }
 
@@ -99,29 +122,32 @@ export function computeRenderedRowRange(input: RowRangeInput): RowRange {
 export function createRowVirtualizer(
   options: RowVirtualizerOptions,
 ): RowVirtualizer {
+  const dev = options.development ?? false;
   let rowCount = options.rowCount;
   let rowHeight = options.rowHeight ?? 32;
   let enabled = options.rowVirtualization ?? true;
   let scrollTop = options.scrollTop ?? 0;
   let viewportHeight = options.viewportHeight ?? 0;
-  const overscanRows = options.overscanRows ?? 3;
+  let overscanRows = clampOverscan(options.overscanRows ?? 3, 'overscanRows', dev);
+  let overscanMode: OverscanMode = options.overscanMode ?? 'symmetric';
+  let scrollDir: -1 | 0 | 1 = 0;
   const listeners = new Set<(range: RowRange) => void>();
   let disposed = false;
   if (options.onRenderedRangeChange)
     listeners.add(options.onRenderedRangeChange);
 
-  const compute = (): RowRange =>
-    enabled
-      ? computeRenderedRowRange({
-          rowCount,
-          rowHeight,
-          scrollTop,
-          viewportHeight,
-          overscanRows,
-        })
-      : rowCount === 0
-        ? EMPTY
-        : { start: 0, end: rowCount };
+  const compute = (): RowRange => {
+    if (!enabled) {
+      return rowCount === 0 ? EMPTY : { start: 0, end: rowCount };
+    }
+    return computeRenderedRowRange({
+      rowCount,
+      rowHeight,
+      scrollTop,
+      viewportHeight,
+      resolvedOverscan: resolveOverscan(overscanRows, overscanMode, scrollDir),
+    });
+  };
   validate({ rowCount, rowHeight, scrollTop, viewportHeight, overscanRows });
   let range = compute();
 
@@ -153,6 +179,7 @@ export function createRowVirtualizer(
     setScrollTop(value) {
       live();
       check('scrollTop', nonNegative(value), 'expected a non-negative number');
+      scrollDir = value > scrollTop ? 1 : value < scrollTop ? -1 : 0;
       scrollTop = value;
       update();
     },
@@ -186,6 +213,20 @@ export function createRowVirtualizer(
       live();
       enabled = value;
       update();
+    },
+    setOverscanRows(value) {
+      live();
+      overscanRows = clampOverscan(value, 'overscanRows', dev);
+      update();
+    },
+    setOverscanMode(mode) {
+      live();
+      overscanMode = mode;
+      update();
+    },
+    getOverscanMode() {
+      live();
+      return overscanMode;
     },
     onRenderedRangeChange(listener) {
       live();
