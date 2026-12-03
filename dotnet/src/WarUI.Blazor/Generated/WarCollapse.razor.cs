@@ -29,7 +29,34 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public bool? Lazy { get; set; }
     [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public double? ColorScale { get; set; }
+    [Parameter] public double? FontScale { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Header { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? IconPosition { get; set; }
+    [Parameter] public string? OpenIcon { get; set; }
+    [Parameter] public string? CloseIcon { get; set; }
+    [Parameter] public string? LoadingIcon { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public bool? StickyHeader { get; set; }
+    [Parameter] public double? StickyOffset { get; set; }
+    [Parameter] public double? HeadingLevel { get; set; }
+    [Parameter] public string? TriggerArea { get; set; }
+    [Parameter] public JsonElement? Progress { get; set; }
+    [Parameter] public string? ProgressLabel { get; set; }
+    [Parameter] public bool? HeaderTooltip { get; set; }
+    [Parameter] public double? TooltipDelay { get; set; }
+    [Parameter] public string? Hint { get; set; }
     [Parameter] public string? Trigger { get; set; }
     [Parameter] public double? EnterDelay { get; set; }
     [Parameter] public double? LeaveDelay { get; set; }
@@ -40,7 +67,6 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public string? AnnounceLevel { get; set; }
     [Parameter] public string? TextAlternative { get; set; }
     [Parameter] public string? Motion { get; set; }
-    [Parameter] public string? Size { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public bool? KeyHelp { get; set; }
     [Parameter] public string? Tooltip { get; set; }
@@ -71,6 +97,15 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public JsonElement? DateFormat { get; set; }
     [Parameter] public JsonElement? Collator { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? MaxHeight { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? HashSync { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public JsonElement? CollapsedSize { get; set; }
+    [Parameter] public JsonElement? Lines { get; set; }
+    [Parameter] public bool? AutoToggle { get; set; }
+    [Parameter] public bool? PrintExpand { get; set; }
+    [Parameter] public JsonElement? Validation { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggleRequest { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
@@ -78,8 +113,17 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public EventCallback<WarCollapseChangeSummaryDetail> OnChangeSummary { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNavigate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCollapseChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCollapseInteraction { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? ActionsContent { get; set; }
+    [Parameter] public RenderFragment? OpenIconContent { get; set; }
+    [Parameter] public RenderFragment? CloseIconContent { get; set; }
+    [Parameter] public RenderFragment? LoadingIconContent { get; set; }
     [Parameter] public RenderFragment? LoadingContent { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -92,7 +136,33 @@ public partial class WarCollapse : IAsyncDisposable
         ["lazy"] = Lazy,
         ["keep-mounted"] = KeepMounted,
         ["loading"] = Loading,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["tone"] = Tone,
+        ["appearance"] = Appearance,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["palette"] = Palette,
+        ["color-scale"] = ColorScale,
+        ["font-scale"] = FontScale,
         ["label"] = Label,
+        ["header"] = Header,
+        ["subtitle"] = Subtitle,
+        ["icon"] = Icon,
+        ["icon-position"] = IconPosition,
+        ["open-icon"] = OpenIcon,
+        ["close-icon"] = CloseIcon,
+        ["loading-icon"] = LoadingIcon,
+        ["disabled-reason"] = DisabledReason,
+        ["status"] = Status,
+        ["sticky-header"] = StickyHeader,
+        ["sticky-offset"] = StickyOffset,
+        ["heading-level"] = HeadingLevel,
+        ["trigger-area"] = TriggerArea,
+        ["progress-label"] = ProgressLabel,
+        ["header-tooltip"] = HeaderTooltip,
+        ["tooltip-delay"] = TooltipDelay,
+        ["hint"] = Hint,
         ["trigger"] = Trigger,
         ["enter-delay"] = EnterDelay,
         ["leave-delay"] = LeaveDelay,
@@ -103,7 +173,6 @@ public partial class WarCollapse : IAsyncDisposable
         ["announce-level"] = AnnounceLevel,
         ["text-alternative"] = TextAlternative,
         ["motion"] = Motion,
-        ["size"] = Size,
         ["touch-targets"] = TouchTargets,
         ["key-help"] = KeyHelp,
         ["tooltip"] = Tooltip,
@@ -127,6 +196,11 @@ public partial class WarCollapse : IAsyncDisposable
         ["abbreviate"] = Abbreviate,
         ["pseudo-locale"] = PseudoLocale,
         ["line-height"] = LineHeight,
+        ["persist-key"] = PersistKey,
+        ["hash-sync"] = HashSync,
+        ["orientation"] = Orientation,
+        ["auto-toggle"] = AutoToggle,
+        ["print-expand"] = PrintExpand,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -144,6 +218,8 @@ public partial class WarCollapse : IAsyncDisposable
                 ["war-change-summary"] = nameof(ReceiveOnChangeSummary),
                 ["war-navigate"] = nameof(ReceiveOnNavigate),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
+                ["war-collapse-change"] = nameof(ReceiveOnCollapseChange),
+                ["war-collapse-interaction"] = nameof(ReceiveOnCollapseInteraction),
             });
         }
 
@@ -160,7 +236,34 @@ public partial class WarCollapse : IAsyncDisposable
             ["lazy"] = Lazy,
             ["keepMounted"] = KeepMounted,
             ["loading"] = Loading,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["tone"] = Tone,
+            ["appearance"] = Appearance,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["palette"] = Palette,
+            ["colorScale"] = ColorScale,
+            ["fontScale"] = FontScale,
             ["label"] = Label,
+            ["header"] = Header,
+            ["subtitle"] = Subtitle,
+            ["icon"] = Icon,
+            ["iconPosition"] = IconPosition,
+            ["openIcon"] = OpenIcon,
+            ["closeIcon"] = CloseIcon,
+            ["loadingIcon"] = LoadingIcon,
+            ["disabledReason"] = DisabledReason,
+            ["status"] = Status,
+            ["stickyHeader"] = StickyHeader,
+            ["stickyOffset"] = StickyOffset,
+            ["headingLevel"] = HeadingLevel,
+            ["triggerArea"] = TriggerArea,
+            ["progress"] = Progress,
+            ["progressLabel"] = ProgressLabel,
+            ["headerTooltip"] = HeaderTooltip,
+            ["tooltipDelay"] = TooltipDelay,
+            ["hint"] = Hint,
             ["trigger"] = Trigger,
             ["enterDelay"] = EnterDelay,
             ["leaveDelay"] = LeaveDelay,
@@ -171,7 +274,6 @@ public partial class WarCollapse : IAsyncDisposable
             ["announceLevel"] = AnnounceLevel,
             ["textAlternative"] = TextAlternative,
             ["motion"] = Motion,
-            ["size"] = Size,
             ["touchTargets"] = TouchTargets,
             ["keyHelp"] = KeyHelp,
             ["tooltip"] = Tooltip,
@@ -202,6 +304,15 @@ public partial class WarCollapse : IAsyncDisposable
             ["dateFormat"] = DateFormat,
             ["collator"] = Collator,
             ["messages"] = Messages,
+            ["maxHeight"] = MaxHeight,
+            ["persistKey"] = PersistKey,
+            ["hashSync"] = HashSync,
+            ["orientation"] = Orientation,
+            ["collapsedSize"] = CollapsedSize,
+            ["lines"] = Lines,
+            ["autoToggle"] = AutoToggle,
+            ["printExpand"] = PrintExpand,
+            ["validation"] = Validation,
         });
     }
 
@@ -245,6 +356,18 @@ public partial class WarCollapse : IAsyncDisposable
     public async Task ReceiveOnLocaleChange(JsonElement detail)
     {
         await OnLocaleChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCollapseChange(JsonElement detail)
+    {
+        await OnCollapseChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCollapseInteraction(JsonElement detail)
+    {
+        await OnCollapseInteraction.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

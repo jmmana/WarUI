@@ -32,6 +32,20 @@ export function stage(
   return box;
 }
 
+/** Plain semantic host element (`ul`, `div`, `fieldset`, …) with optional attributes. */
+export function host(
+  doc: Document,
+  tag: string,
+  attributes: Record<string, string>,
+  ...children: Node[]
+): HTMLElement {
+  const element = doc.createElement(tag);
+  for (const [name, value] of Object.entries(attributes))
+    element.setAttribute(name, value);
+  element.append(...children);
+  return element;
+}
+
 /** Waits until a divider has rendered, so readouts see its final attributes. */
 export async function settled(element: HTMLElement): Promise<void> {
   await (element as HTMLElement & { updateComplete?: Promise<unknown> })

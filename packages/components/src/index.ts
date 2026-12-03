@@ -53,57 +53,6 @@ export {
   type OverlayOptions,
 } from './controllers/overlay/overlay-controller.js';
 export {
-  WarButton,
-  type WarButtonSize,
-  type WarButtonType,
-  type WarButtonVariant,
-} from './components/button/war-button.js';
-export {
-  WarSpinner,
-  type WarSpinnerArtworkMotion,
-  type WarSpinnerBarLayout,
-  type WarSpinnerDotMotion,
-  type WarSpinnerImageMotion,
-  type WarSpinnerLabelPosition,
-  type WarSpinnerEscalateDetail,
-  type WarSpinnerLifecycleDetail,
-  type WarSpinnerOutcome,
-  type WarSpinnerRetryDetail,
-  type WarSpinnerSettled,
-  type WarSpinnerStageChangeDetail,
-  type WarSpinnerType,
-} from './components/spinner/war-spinner.js';
-export {
-  WarSpinnerService,
-  warSpinnerService,
-  type WarSpinnerTarget,
-} from './components/spinner/spinner-service.js';
-export {
-  clearPersisted as clearWarSpinnerPersisted,
-  type WarSpinnerEscalationStep,
-  type WarSpinnerEtaEstimator,
-  type WarSpinnerProgressSample,
-  type WarSpinnerStage,
-  type WarSpinnerTask,
-  type WarSpinnerTaskSummary,
-} from './components/spinner/spinner-control.js';
-export {
-  WarCopyButton,
-  type WarClipboard,
-  type WarCopyDetail,
-  type WarCopyErrorDetail,
-  type WarCopyFailureReason,
-  type WarCopyFormat,
-  type WarCopySize,
-  type WarCopySource,
-  type WarCopyContext,
-  type WarCopyResult,
-  type WarCopySuccessDetail,
-} from './components/copy-button/war-copy-button.js';
-export { WarAutocomplete } from './components/autocomplete/war-autocomplete.js';
-export { WarMultiSelect } from './components/multi-select/war-multi-select.js';
-export { WarDateTimePicker } from './components/date-time-picker/war-date-time-picker.js';
-export {
   WarCalendar,
   type RegionContent,
   type RegionName,
@@ -113,6 +62,7 @@ export {
   type WarCalendarEventMap,
   type WarCalendarOptions,
 } from './calendar/war-calendar.js';
+export * from './components.generated.js';
 export {
   WarBackToTop,
   type WarBackToTopDirection,
@@ -120,7 +70,11 @@ export {
   type WarBackToTopFooterBehavior,
   type WarBackToTopHashHistory,
   type WarBackToTopHashMode,
+  type WarBackToTopIcon,
+  type WarBackToTopMode,
+  type WarBackToTopPosition,
   type WarBackToTopReason,
+  type WarBackToTopResponsiveRule,
   type WarBackToTopRestoreMode,
   type WarBackToTopScrollBehavior,
   type WarBackToTopScrollDetail,
@@ -159,8 +113,13 @@ export {
   type WarFabTooltipPlacement,
 } from './components/fab/war-fab.js';
 export {
+  CHIP_KEYMAP,
   WarChip,
   safeUrl,
+  type WarChipAnnounceLevel,
+  type WarChipKeyBinding,
+  type WarChipMotion,
+  type WarChipTextAlternative,
   type WarChipShape,
   type WarChipSize,
   type WarChipStatus,
@@ -230,6 +189,20 @@ export {
   type WarButtonGroupOverflowChange,
   type WarButtonGroupResponsiveChange,
 } from './components/button-group/war-button-group.js';
+
+export {
+  WarCountdown,
+  type WarCountdownAddDetail,
+  type WarCountdownClock,
+  type WarCountdownDirection,
+  type WarCountdownRepeat,
+  type WarCountdownState,
+  type WarCountdownStateDetail,
+  type WarCountdownTargetDetail,
+  type WarCountdownTargetValue,
+  type WarCountdownTickDetail,
+  type WarCountdownWorkCalendar,
+} from './components/countdown/war-countdown.js';
 export { WarPasswordInput, type WarPasswordVisibilityDetail } from './components/password-input/war-password-input.js';
 export {
   WarAvatarGroup,
@@ -237,3 +210,11 @@ export {
   type WarAvatarGroupSelectionMode,
   type WarAvatarGroupSpacing,
 } from './components/avatar/war-avatar-group.js';
+export {
+  WarSwitch,
+  type WarSwitchCause,
+  type WarSwitchChangeDetail,
+  type WarSwitchResolveMode,
+  type WarSwitchState,
+  type WarSwitchStep,
+} from './components/switch/war-switch.js';

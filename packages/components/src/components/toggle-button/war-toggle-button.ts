@@ -1,0 +1,485 @@
+import { css, html, type CSSResultGroup, type PropertyValues } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+import {
+  WAR_APPEARANCES,
+  WAR_SHAPES,
+  WAR_SIZES,
+  WAR_TONES,
+  enumOr,
+  toneStyles,
+} from '../../base/variants.js';
+
+/** Where a pressed-state change came from. */
+export type WarToggleSource = 'pointer' | 'keyboard' | 'programmatic';
+
+/** `detail` of `war-input` and `war-change`. */
+export interface WarToggleChangeDetail {
+  pressed: boolean;
+  previousPressed: boolean;
+  value: string;
+  source: WarToggleSource;
+}
+
+/** One entry of the optional transition history. */
+export interface WarToggleHistoryEntry {
+  pressed: boolean;
+  previousPressed: boolean;
+  source: WarToggleSource;
+  timestamp: number;
+}
+
+/** Maximum number of transitions kept while `track-history` is on. */
+export const WAR_TOGGLE_HISTORY_LIMIT = 100;
+
+/** Boolean attribute where `"false"` means false (so `pressed="false"` works). */
+const booleanFalseAware = {
+  fromAttribute: (value: string | null) => value !== null && value !== 'false',
+  toAttribute: (value: unknown) => (value ? '' : null),
+};
+
+/**
+ * Two-state button that exposes `aria-pressed`.
+ *
+ * Uncontrolled by default: the first state comes from `default-pressed` and
+ * user activation flips it. Assigning `pressed` (attribute or property) makes
+ * it controlled: user activation only requests the change through
+ * `war-input` / `war-change` and the host decides by updating `pressed`;
+ * assigning `undefined` to the property returns to uncontrolled mode.
+ *
+ * Events: user activation (pointer or keyboard) fires cancelable `war-input`
+ * and then cancelable `war-change` before the state commits. Programmatic
+ * changes (`setPressed`, `toggle`, `press`, `unpress`, `reset`, form reset)
+ * fire only a non-cancelable `war-change` with `source: 'programmatic'`
+ * after the state changed, and never `war-input`. Writing the `pressed`
+ * property or attribute is silent.
+ *
+ * @tag war-toggle-button
+ * @attr {boolean} pressed - Controlled pressed state (`pressed="false"` is false).
+ * @attr {boolean} default-pressed - Initial state of an uncontrolled button.
+ * @attr {string} pressed-value - Value while pressed (default `true`).
+ * @attr {string} unpressed-value - Value while unpressed (default `false`).
+ * @attr {string} name - Form field name.
+ * @attr {boolean} submit-when-unpressed - Submit `unpressed-value` while unpressed.
+ * @attr {boolean} disabled - Remove from the tab order and block activation.
+ * @attr {boolean} read-only - Stay focusable, show the state, block user toggling.
+ * @attr {boolean} track-history - Record transitions in a bounded buffer.
+ * @attr {string} label - Explicit accessible name.
+ * @attr {WarTone} tone - Semantic colour role. Invalid values are ignored.
+ * @attr {WarAppearance} appearance - Fill treatment of the pressed state. Invalid values are ignored.
+ * @attr {WarSize} size - Size (`xs | sm | md | lg | xl`, invalid falls back to `md`).
+ * @attr {WarShape} shape - Corner treatment. Invalid values are ignored.
+ * @slot - Visible label or icon.
+ * @slot start - Leading content.
+ * @slot end - Trailing content.
+ * @fires {CustomEvent<{pressed: boolean; previousPressed: boolean; value: string; source: 'pointer' | 'keyboard' | 'programmatic'}>} war-input - Cancelable, on user activation, before the change.
+ * @fires {CustomEvent<{pressed: boolean; previousPressed: boolean; value: string; source: 'pointer' | 'keyboard' | 'programmatic'}>} war-change - Cancelable on user activation, otherwise after a programmatic change.
+ * @csspart base - Native button.
+ * @csspart label - Label wrapper.
+ * @csspart start - Leading content wrapper.
+ * @csspart end - Trailing content wrapper.
+ * @cssprop --war-toggle-button-background - Pressed background.
+ * @cssprop --war-toggle-button-foreground - Pressed foreground.
+ * @cssprop --war-toggle-button-border - Border colour.
+ */
+export class WarToggleButton extends WarElement {
+  static readonly formAssociated = true;
+  static override properties = {
+    pressed: { converter: booleanFalseAware, reflect: true, noAccessor: true },
+    defaultPressed: {
+      attribute: 'default-pressed',
+      converter: booleanFalseAware,
+    },
+    pressedValue: { attribute: 'pressed-value' },
+    unpressedValue: { attribute: 'unpressed-value' },
+    value: { noAccessor: true },
+    name: { reflect: true },
+    submitWhenUnpressed: {
+      attribute: 'submit-when-unpressed',
+      type: Boolean,
+    },
+    disabled: { type: Boolean, reflect: true },
+    readOnly: { type: Boolean, attribute: 'read-only', reflect: true },
+    trackHistory: { type: Boolean, attribute: 'track-history' },
+    label: { reflect: true },
+    tone: { reflect: true },
+    appearance: { reflect: true },
+    size: { reflect: true },
+    shape: { reflect: true },
+    disabledByForm: { state: true },
+  };
+
+  static override styles: CSSResultGroup = [
+    WarElement.styles,
+    css`
+      :host {
+        display: inline-block;
+        --war-toggle-button-fill: var(--war-color-primary);
+        --war-toggle-button-text: var(--war-color-on-primary);
+        --war-toggle-button-stroke: var(--war-color-primary);
+      }
+      [part='base'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--war-space-xs);
+        min-block-size: var(--war-control-block-size);
+        padding-inline: var(--war-control-padding-inline);
+        border: var(--war-border-width) solid
+          var(--war-toggle-button-border, var(--war-toggle-button-stroke));
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-toggle-button-stroke);
+        font: inherit;
+        font-weight: var(--war-font-weight-semibold);
+        cursor: pointer;
+      }
+      [part='base'][aria-pressed='true'] {
+        background: var(
+          --war-toggle-button-background,
+          var(--war-toggle-button-fill)
+        );
+        color: var(
+          --war-toggle-button-foreground,
+          var(--war-toggle-button-text)
+        );
+      }
+      [part='base'][aria-readonly='true'] {
+        cursor: default;
+      }
+      [part='base'][aria-disabled='true'] {
+        background-color: var(--war-color-disabled);
+        color: var(--war-color-on-disabled);
+        cursor: default;
+      }
+      [part='start'],
+      [part='end'] {
+        display: contents;
+      }
+      :host([size='xs']) [part='base'],
+      :host([size='sm']) [part='base'] {
+        font-size: var(--war-font-size-sm);
+      }
+      :host([size='lg']) [part='base'],
+      :host([size='xl']) [part='base'] {
+        font-size: var(--war-font-size-lg);
+        min-block-size: calc(
+          var(--war-control-block-size) + var(--war-space-sm)
+        );
+      }
+      :host([shape='square']) [part='base'] {
+        border-radius: 0;
+      }
+      :host([shape='pill']) [part='base'] {
+        border-radius: 999px;
+      }
+      :host([shape='circle']) [part='base'] {
+        border-radius: 50%;
+        aspect-ratio: 1;
+        padding-inline: var(--war-space-xs);
+      }
+      ${toneStyles('toggle-button')}
+    `,
+  ];
+
+  declare defaultPressed: boolean;
+  declare pressedValue: string | undefined;
+  declare unpressedValue: string | undefined;
+  declare name: string;
+  declare submitWhenUnpressed: boolean;
+  declare disabled: boolean;
+  declare readOnly: boolean;
+  declare trackHistory: boolean;
+  declare label: string;
+  declare tone: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info' | undefined;
+  declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
+  declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  declare shape: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  declare private disabledByForm: boolean;
+
+  private pressedState = false;
+  private controlled = false;
+  private writing = false;
+  private initialized = false;
+  private interacted = false;
+  private keyActivation = false;
+  private isDirty = false;
+  private isTouched = false;
+  private history: WarToggleHistoryEntry[] = [];
+  private readonly internals =
+    typeof this.attachInternals === 'function'
+      ? this.attachInternals()
+      : undefined;
+
+  constructor() {
+    super();
+    this.defaultPressed = false;
+    this.name = '';
+    this.submitWhenUnpressed = false;
+    this.disabled = false;
+    this.readOnly = false;
+    this.trackHistory = false;
+    this.label = '';
+    this.size = 'md';
+    this.disabledByForm = false;
+  }
+
+  /** Current pressed state. Assigning it makes the button controlled; `undefined` makes it uncontrolled again. */
+  get pressed(): boolean {
+    return this.pressedState;
+  }
+
+  set pressed(next: boolean | undefined) {
+    const previous = this.pressedState;
+    if (next === undefined || next === null) {
+      if (!this.writing) this.controlled = false;
+      return;
+    }
+    if (!this.writing) this.controlled = true;
+    this.pressedState = Boolean(next);
+    this.requestUpdate('pressed', previous);
+  }
+
+  /** Resolved form/event value: `pressedValue` while pressed, `unpressedValue` otherwise. */
+  get value(): string {
+    return this.valueFor(this.pressedState);
+  }
+
+  /** Alias that sets `pressedValue` (so `value="yes"` works like a native button). */
+  set value(next: string | undefined) {
+    this.pressedValue = next ?? undefined;
+  }
+
+  /** True after a user toggle until `reset()` or `markAsPristine()`. */
+  get dirty(): boolean {
+    return this.isDirty;
+  }
+
+  /** True after the button lost focus or `markAsTouched()` was called. */
+  get touched(): boolean {
+    return this.isTouched;
+  }
+
+  get form(): HTMLFormElement | null {
+    return this.internals?.form ?? this.closest('form');
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.disabledByForm = disabled;
+  }
+
+  formResetCallback(): void {
+    this.reset();
+  }
+
+  override click(): void {
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(options);
+  }
+
+  isPressed(): boolean {
+    return this.pressedState;
+  }
+
+  /** Sets the state programmatically (not blocked by `readOnly`/`disabled`). Fires `war-change` only when it changes. */
+  setPressed(next: boolean): boolean {
+    this.commit(Boolean(next), 'programmatic');
+    return this.pressedState;
+  }
+
+  /** Flips the state; no-op while `disabled` or `read-only`. */
+  toggle(): boolean {
+    return this.guarded(!this.pressedState);
+  }
+
+  /** Presses the button; no-op while `disabled` or `read-only`. */
+  press(): boolean {
+    return this.guarded(true);
+  }
+
+  /** Releases the button; no-op while `disabled` or `read-only`. */
+  unpress(): boolean {
+    return this.guarded(false);
+  }
+
+  /** Restores `defaultPressed` (or `targetPressed`) and clears dirty/touched. */
+  reset(targetPressed?: boolean): void {
+    this.commit(targetPressed ?? this.defaultPressed, 'programmatic');
+    this.isDirty = false;
+    this.isTouched = false;
+    this.interacted = false;
+    this.syncFlags();
+  }
+
+  markAsTouched(): void {
+    this.isTouched = true;
+    this.syncFlags();
+  }
+
+  markAsPristine(): void {
+    this.isDirty = false;
+    this.syncFlags();
+  }
+
+  getToggleHistory(): WarToggleHistoryEntry[] {
+    return this.history.map((entry) => ({ ...entry }));
+  }
+
+  clearToggleHistory(): void {
+    this.history = [];
+  }
+
+  private valueFor(pressed: boolean): string {
+    return pressed
+      ? (this.pressedValue ?? 'true')
+      : (this.unpressedValue ?? 'false');
+  }
+
+  private get hardDisabled(): boolean {
+    return this.disabled || this.disabledByForm;
+  }
+
+  private guarded(next: boolean): boolean {
+    if (!this.hardDisabled && !this.readOnly) this.commit(next, 'programmatic');
+    return this.pressedState;
+  }
+
+  private write(next: boolean): void {
+    this.writing = true;
+    try {
+      this.pressed = next;
+    } finally {
+      this.writing = false;
+    }
+  }
+
+  private record(previous: boolean, source: WarToggleSource): void {
+    if (!this.trackHistory) return;
+    this.history.push({
+      pressed: this.pressedState,
+      previousPressed: previous,
+      source,
+      timestamp: Date.now(),
+    });
+    if (this.history.length > WAR_TOGGLE_HISTORY_LIMIT) this.history.shift();
+  }
+
+  /** Programmatic commit: apply, record, then notify. */
+  private commit(next: boolean, source: WarToggleSource): void {
+    const previous = this.pressedState;
+    if (next === previous) return;
+    this.write(next);
+    this.interacted = true;
+    this.record(previous, source);
+    this.emit<WarToggleChangeDetail>('change', {
+      pressed: next,
+      previousPressed: previous,
+      value: this.valueFor(next),
+      source,
+    });
+  }
+
+  private syncFlags(): void {
+    this.toggleAttribute('data-dirty', this.isDirty);
+    this.toggleAttribute('data-touched', this.isTouched);
+  }
+
+  private syncForm(): void {
+    if (!this.internals?.setFormValue) return;
+    const submit =
+      !this.hardDisabled && (this.pressedState || this.submitWhenUnpressed);
+    this.internals.setFormValue(submit ? this.value : null);
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (!this.initialized) {
+      this.initialized = true;
+      if (!this.controlled) this.write(this.defaultPressed);
+    } else if (
+      changed.has('defaultPressed') &&
+      !this.controlled &&
+      !this.interacted
+    ) {
+      this.write(this.defaultPressed);
+    }
+    if (changed.has('size')) this.size = enumOr(this.size, WAR_SIZES, 'md');
+    if (changed.has('tone') && this.tone !== undefined)
+      this.tone = enumOr(this.tone, WAR_TONES, undefined);
+    if (changed.has('appearance') && this.appearance !== undefined)
+      this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    if (changed.has('shape') && this.shape !== undefined)
+      this.shape = enumOr(this.shape, WAR_SHAPES, undefined);
+  }
+
+  protected override updated(): void {
+    this.syncForm();
+  }
+
+  private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Enter' || event.key === ' ') this.keyActivation = true;
+  };
+
+  private readonly handleBlur = (): void => {
+    this.keyActivation = false;
+    this.isTouched = true;
+    this.syncFlags();
+  };
+
+  private readonly handleClick = (event: MouseEvent): void => {
+    const keyboard = this.keyActivation || event.detail === 0;
+    this.keyActivation = false;
+    if (this.hardDisabled || this.readOnly) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    const previous = this.pressedState;
+    const next = !previous;
+    const detail: WarToggleChangeDetail = {
+      pressed: next,
+      previousPressed: previous,
+      value: this.valueFor(next),
+      source: keyboard ? 'keyboard' : 'pointer',
+    };
+    if (!this.emit('input', detail, { cancelable: true })) {
+      event.preventDefault();
+      return;
+    }
+    if (!this.emit('change', detail, { cancelable: true })) {
+      event.preventDefault();
+      return;
+    }
+    if (!this.controlled) this.write(next);
+    if (this.pressedState !== previous) {
+      this.interacted = true;
+      this.isDirty = true;
+      this.record(previous, detail.source);
+      this.syncFlags();
+    }
+  };
+
+  override render() {
+    return html`<button
+      part="base"
+      type="button"
+      ?disabled=${this.hardDisabled}
+      aria-pressed=${String(this.pressedState)}
+      aria-disabled=${ifDefined(this.hardDisabled ? 'true' : undefined)}
+      aria-readonly=${ifDefined(this.readOnly ? 'true' : undefined)}
+      aria-label=${ifDefined(this.label.trim() || undefined)}
+      @click=${this.handleClick}
+      @keydown=${this.handleKeydown}
+      @blur=${this.handleBlur}
+    >
+      <span part="start"><slot name="start"></slot></span>
+      <span part="label"><slot></slot></span>
+      <span part="end"><slot name="end"></slot></span>
+    </button>`;
+  }
+}
+
+defineWarElement('toggle-button', WarToggleButton);
