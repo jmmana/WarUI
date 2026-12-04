@@ -33,3 +33,16 @@ export {
   type WarCollapseBrandTheme,
   type WarCollapseContrast,
 } from './collapse-theme.js';
+export {
+  applyCollapseBinding,
+  collapseBooleanAdapter,
+  collapseDataAdapter,
+  collapseEventNames,
+  collapseRecordAdapter,
+  registerCollapse,
+  renderCollapseHtml,
+  type WarCollapseAdapter,
+  type WarCollapseBinding,
+  type WarCollapseEventMap,
+  type WarCollapseEventName,
+} from './framework.js';
