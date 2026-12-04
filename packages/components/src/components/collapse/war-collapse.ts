@@ -15,6 +15,23 @@ import {
   type WarTone,
 } from '../../base/variants.js';
 import { collapseStyles } from './collapse-styles.js';
+import {
+  FrameMeter,
+  LazyFeature,
+  observeResize,
+  observeVisible,
+  systemClock,
+  type WarCollapseDiagnostics,
+  type WarCollapseFeatureState,
+  type WarCollapseFrameReport,
+} from './reliability.js';
+import {
+  createTheme,
+  exportCollapseTokens,
+  resolveScopedTheme,
+  type WarCollapseBrandInput,
+  type WarCollapseBrandTheme,
+} from './collapse-theme.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { Messages } from '@warlockcode/warui-core';
@@ -218,6 +235,7 @@ export class WarCollapse extends WarElement {
     },
     loading: { type: Boolean, reflect: true },
     theme: { type: String, reflect: true },
+    brand: { type: String },
     density: { type: String, reflect: true },
     tone: { type: String, reflect: true },
     appearance: { type: String, reflect: true },
@@ -305,6 +323,19 @@ export class WarCollapse extends WarElement {
     overflows: { state: true },
     revealed: { state: true },
     mounted: { state: true },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    testHooks: { type: Boolean, attribute: 'test-hooks', reflect: true },
+    fixedLocale: { type: String, attribute: 'fixed-locale' },
+    resizeMode: { type: String, attribute: 'resize-mode' },
+    minSize: { type: Number, attribute: 'min-size' },
+    invalid: { type: Boolean, reflect: true },
+    emptyText: { type: String, attribute: 'empty-text' },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts' },
+    diagnose: { type: Boolean },
+    clock: { attribute: false },
+    contentProvider: { attribute: false },
+    partsReady: { state: true },
+    providing: { state: true },
   };
 
   static override styles = [
@@ -453,6 +484,10 @@ export class WarCollapse extends WarElement {
         cursor: default;
       }
       .title,
+      :host([compact]) .subtitle,
+      :host([compact]) [part='meta'] {
+        display: none;
+      }
       .subtitle {
         display: block;
         white-space: nowrap;
@@ -610,6 +645,8 @@ export class WarCollapse extends WarElement {
   declare loading: boolean;
   /** Local theme. Omit to inherit the page palette. */
   declare theme: WarCollapseTheme | undefined;
+  /** Brand color (hex). Generates a contrast-checked theme applied to this element without inline styles. */
+  declare brand: string | undefined;
   /** Local spacing density. Omit to inherit page density tokens. */
   declare density: WarCollapseDensity | undefined;
   /** Semantic color role. Omit both tone and appearance for the neutral surface. */
@@ -624,6 +661,35 @@ export class WarCollapse extends WarElement {
   declare palette: WarCollapsePalette;
   /** Accent index in the range 1–3. */
   declare colorScale: number;
+  /** Frame budget in milliseconds for one update; see `perf`. */
+  declare renderBudget: number;
+  /** Adds stable `data-testid` hooks and records an event log. Off by default, so production builds carry no hooks. */
+  declare testHooks: boolean;
+  /** Pins the language and formats so output is identical in every environment. */
+  declare fixedLocale: string;
+  /** `observe` adapts to the container size; `off` never observes. */
+  declare resizeMode: 'observe' | 'off';
+  /** Container width in pixels below which the panel switches to its compact layout. 0 disables it. */
+  declare minSize: number;
+  /** Shows the invalid-data state in the panel. */
+  declare invalid: boolean;
+  /** Text shown when the panel has no content. */
+  declare emptyText: string;
+  /** Creates the heavy parts only once the element is visible. */
+  declare lazyParts: boolean;
+  /** Collects local timings and warnings for `diagnostics()`. Nothing leaves the page. */
+  declare diagnose: boolean;
+  /** Replaceable timer source, for repeatable tests. */
+  declare clock: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  /** Produces the content when the panel opens. A failure shows an error state and keeps the last good content. */
+  declare contentProvider:
+    (() => string | Node | Promise<string | Node>) | undefined;
+  declare private partsReady: boolean;
+  declare private providing: boolean;
   /** Text size multiplier in the range 0.75–2. */
   declare fontScale: number;
   declare private empty: boolean;
@@ -738,8 +804,8 @@ export class WarCollapse extends WarElement {
   declare private mounted: boolean;
   private source: WarCollapseSource = 'property';
   private running?: Animation;
-  private hoverTimer?: ReturnType<typeof setTimeout>;
-  private resizeObserver?: ResizeObserver;
+  private hoverTimer?: number;
+  private stopMotionWatch?: () => void;
   private transition?: Promise<boolean>;
   private beforeHeight = 0;
   private outsidePointer?: number;
@@ -751,17 +817,37 @@ export class WarCollapse extends WarElement {
   private langOwned = false;
   private seenLocale?: { locale: string; direction: 'ltr' | 'rtl' };
   private pending = new Map<string, string>();
-  private flushTimer?: ReturnType<typeof setTimeout>;
-  private tooltipTimers: Partial<
-    Record<'hover' | 'tooltip', ReturnType<typeof setTimeout>>
-  > = {};
+  private flushTimer?: number;
+  private tooltipTimers: Partial<Record<'hover' | 'tooltip', number>> = {};
   private tooltipDismissed = false;
-  private tooltipOpenTimer?: ReturnType<typeof setTimeout>;
+  private tooltipOpenTimer?: number;
   private positioned = false;
   private warned = false;
   private baseline?: ChangeSnapshot;
   private summary = '';
   private textObserver?: MutationObserver;
+  private readonly meter = new FrameMeter();
+  private diagRenders = 0;
+  private diagWarnings: string[] = [];
+  private readonly log: { name: string; detail: unknown; at: number }[] = [];
+  private logCount = 0;
+  private provided?: HTMLElement;
+  private providedFailure?: unknown;
+  private providedLoaded = false;
+  private providedAttempt = 0;
+  private readonly exporter = new LazyFeature(
+    () => import('./export-state.js'),
+    (state) => {
+      this.featureState = state;
+      this.setAttribute('feature-state', state);
+      this.emit('feature-state', { feature: 'export', state });
+    },
+  );
+  /** State of the lazily loaded export feature. */
+  featureState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
+  private scopeObservers: MutationObserver[] = [];
+  private brandSheet?: CSSStyleSheet;
+  private brandStyle?: HTMLStyleElement;
   private tipState = { hover: false, tooltip: false, focus: false };
 
   /** Maximum content-region height in pixels. */
@@ -783,7 +869,7 @@ export class WarCollapse extends WarElement {
   /** Host-reported count of invalid form fields in this panel. */
   declare validation: number | undefined;
   declare private overflows: boolean;
-  private contentObserver?: ResizeObserver;
+  private stopPreview?: () => void;
 
   constructor() {
     super();
@@ -800,6 +886,19 @@ export class WarCollapse extends WarElement {
     this.shape = 'rounded';
     this.palette = 'none';
     this.colorScale = 1;
+    this.renderBudget = 16;
+    this.testHooks = false;
+    this.fixedLocale = '';
+    this.resizeMode = 'observe';
+    this.minSize = 0;
+    this.invalid = false;
+    this.emptyText = '';
+    this.lazyParts = false;
+    this.diagnose = false;
+    this.clock = systemClock;
+    this.contentProvider = undefined;
+    this.partsReady = false;
+    this.providing = false;
     this.fontScale = 1;
     this.empty = true;
     this.label = '';
@@ -896,6 +995,15 @@ export class WarCollapse extends WarElement {
       });
     }
     view?.addEventListener('hashchange', this.onHash);
+    this.syncScopedTheme();
+    this.disposables.add(() => this.unwatchScopes());
+    this.observeContainer();
+    if (this.lazyParts && !this.partsReady) {
+      const stop = observeVisible(this, () => {
+        this.partsReady = true;
+      });
+      this.disposables.add(stop);
+    }
     this.ownerDocument.addEventListener('invalid', this.onInvalid, true);
     this.ownerDocument.addEventListener('pointerdown', this.onPointerDown);
     this.ownerDocument.addEventListener('pointerup', this.onPointerUp);
@@ -905,23 +1013,23 @@ export class WarCollapse extends WarElement {
       this.removeEventListener('focusin', this.onFocus);
       this.removeEventListener('keydown', this.onKeydown);
       this.textObserver?.disconnect();
-      clearTimeout(this.flushTimer);
-      clearTimeout(this.tooltipTimers.hover);
-      clearTimeout(this.tooltipTimers.tooltip);
+      this.clock.clearTimeout(this.flushTimer);
+      this.clock.clearTimeout(this.tooltipTimers.hover);
+      this.clock.clearTimeout(this.tooltipTimers.tooltip);
       this.pending.clear();
       view?.removeEventListener('hashchange', this.onHash);
-      this.contentObserver?.disconnect();
+      this.stopPreview?.();
       this.ownerDocument.removeEventListener('invalid', this.onInvalid, true);
       this.ownerDocument.removeEventListener('pointerdown', this.onPointerDown);
       this.ownerDocument.removeEventListener('pointerup', this.onPointerUp);
-      clearTimeout(this.hoverTimer);
-      clearTimeout(this.tooltipOpenTimer);
+      this.clock.clearTimeout(this.hoverTimer);
+      this.clock.clearTimeout(this.tooltipOpenTimer);
       this.tooltipOpenTimer = undefined;
       this.tipState = { hover: false, tooltip: false, focus: false };
       this.tooltipDismissed = false;
       this.tooltipVisible = false;
       this.outsidePointer = undefined;
-      this.resizeObserver?.disconnect();
+      this.stopMotionWatch?.();
       this.running?.cancel();
       this.running = undefined;
       this.revealed = this.open === true;
@@ -1102,8 +1210,8 @@ export class WarCollapse extends WarElement {
   announce(message: string, key = message): void {
     if (this.announceLevel === 'off' || !message) return;
     this.pending.set(key, message);
-    clearTimeout(this.flushTimer);
-    this.flushTimer = setTimeout(this.flush, 120);
+    this.clock.clearTimeout(this.flushTimer);
+    this.flushTimer = this.clock.setTimeout(this.flush, 120);
   }
 
   private readonly flush = (): void => {
@@ -1214,6 +1322,281 @@ export class WarCollapse extends WarElement {
     return this.request(open, 'method');
   }
 
+  /** Timing of recent updates against the frame budget. */
+  get perf(): WarCollapseFrameReport {
+    this.meter.budget = FrameMeter.validBudget(this.renderBudget);
+    return this.meter.report();
+  }
+
+  protected override performUpdate(): void {
+    const started = performance.now();
+    super.performUpdate();
+    const took = performance.now() - started;
+    this.meter.budget = FrameMeter.validBudget(this.renderBudget);
+    this.meter.record(took);
+    if (this.diagnose) {
+      this.diagRenders += 1;
+      if (took > this.meter.budget && this.diagWarnings.length < 20)
+        this.diagWarnings.push(
+          `update took ${took.toFixed(1)} ms, over the ${this.meter.budget} ms budget`,
+        );
+    }
+  }
+
+  /** Local timings and warnings. Disabled unless `diagnose` is set; nothing is ever sent anywhere. */
+  diagnostics(): WarCollapseDiagnostics {
+    return {
+      enabled: this.diagnose === true,
+      renders: this.diagnose ? this.diagRenders : 0,
+      updateMs: this.meter.report(),
+      warnings: this.diagnose ? [...this.diagWarnings] : [],
+      events: this.diagnose ? this.logCount : 0,
+    };
+  }
+
+  /** Complete snapshot of the public state, for tests and diagnostics. */
+  getState(): Readonly<Record<string, unknown>> {
+    return {
+      open: this.open === true,
+      disabled: this.disabled === true,
+      loading: this.loading === true,
+      invalid: this.invalid === true,
+      controlled: this.controlled === true,
+      label: this.displayName,
+      theme: this.scopedTheme ?? this.theme ?? 'auto',
+      locale: this.i18n.locale,
+      compact: this.hasAttribute('compact'),
+      error: this.error?.message,
+      featureState: this.featureState,
+      partsReady: this.lazyParts !== true || this.partsReady,
+    };
+  }
+
+  /** Recent events, newest last. Recorded only while `testHooks` is on. */
+  get eventLog(): readonly { name: string; detail: unknown; at: number }[] {
+    return this.testHooks ? [...this.log] : [];
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    this.logCount += 1;
+    if (this.testHooks) {
+      this.log.push({ name: `war-${name}`, detail, at: this.logCount });
+      if (this.log.length > 50) this.log.shift();
+    }
+    return super.emit(name, detail, options);
+  }
+
+  /** Release everything now and remove the element. Safe to call twice. */
+  destroy(): void {
+    const cleanups = [...this.disposables];
+    this.disposables.clear();
+    for (const dispose of cleanups) {
+      try {
+        dispose();
+      } catch {
+        // Keep releasing the rest.
+      }
+    }
+    this.remove();
+  }
+
+  /** Last content error, if the provider failed. */
+  get error(): Error | undefined {
+    const failure = this.providedFailure;
+    if (failure === undefined) return undefined;
+    return failure instanceof Error
+      ? failure
+      : new Error(typeof failure === 'string' ? failure : 'Unknown error');
+  }
+
+  /** `error` while the last attempt failed, otherwise `none`. */
+  get errorState(): 'none' | 'error' {
+    return this.providedFailure === undefined ? 'none' : 'error';
+  }
+
+  /** Try the content provider again. Resolves true when it succeeded. */
+  async retry(): Promise<boolean> {
+    return this.loadProvided();
+  }
+
+  private async loadProvided(): Promise<boolean> {
+    const provider = this.contentProvider;
+    if (!provider || !this.isConnected) return false;
+    const attempt = (this.providedAttempt += 1);
+    this.providing = true;
+    try {
+      const value = await provider();
+      if (attempt !== this.providedAttempt) return false;
+      const holder = this.ownerDocument.createElement('div');
+      holder.setAttribute('data-war-provided', '');
+      if (typeof value === 'string') holder.textContent = value;
+      else if (value instanceof Node) holder.append(value);
+      else
+        throw new TypeError(
+          'The content provider returned an unsupported value',
+        );
+      this.provided?.remove();
+      this.provided = holder;
+      this.append(holder);
+      this.providedFailure = undefined;
+      this.providedLoaded = true;
+      this.removeProvidedError();
+      this.removeAttribute('data-error');
+      return true;
+    } catch (error) {
+      if (attempt !== this.providedAttempt) return false;
+      this.providedFailure = error;
+      this.setAttribute('data-error', '');
+      this.showProvidedError();
+      this.emit('collapse-error', {
+        error,
+        attempt,
+        message: error instanceof Error ? error.message : 'Unknown error',
+      });
+      return false;
+    } finally {
+      if (attempt === this.providedAttempt) this.providing = false;
+    }
+  }
+
+  private showProvidedError(): void {
+    this.removeProvidedError();
+    const box = this.ownerDocument.createElement('div');
+    box.setAttribute('data-war-error', '');
+    box.setAttribute('role', 'alert');
+    const text = this.ownerDocument.createElement('span');
+    text.textContent = this.i18n.message('collapseError');
+    const retry = this.ownerDocument.createElement('button');
+    retry.type = 'button';
+    retry.textContent = this.i18n.message('collapseRetry');
+    retry.addEventListener('click', () => void this.retry());
+    box.append(text, ' ', retry);
+    this.append(box);
+  }
+
+  private removeProvidedError(): void {
+    this.querySelector(':scope > [data-war-error]')?.remove();
+  }
+
+  /** Export the panel state as text. The feature loads on first use and falls back to plain JSON if loading fails. */
+  async exportState(format: 'json' | 'csv' = 'json'): Promise<string> {
+    const feature = await this.exporter.load();
+    const state = this.getState();
+    if (feature) return feature.exportState(state, format);
+    return JSON.stringify(state, null, 2);
+  }
+
+  private observeContainer(): void {
+    if (this.resizeMode === 'off') return;
+    this.disposables.add(
+      observeResize(this, ({ width, height }) => {
+        // A hidden container has no size and needs no work.
+        if (!width && !height) return;
+        const min = Number.isFinite(this.minSize) ? this.minSize : 0;
+        const compact = min > 0 && width < min;
+        if (compact !== this.hasAttribute('compact'))
+          this.toggleAttribute('compact', compact);
+        this.emit('resize', { width, height, compact });
+      }),
+    );
+  }
+
+  /** Open the panel. Resolves true once the committed change finishes, false when refused. Safe before mount. */
+  show(): Promise<boolean> {
+    return this.request(true, 'method');
+  }
+
+  /** Close the panel. Resolves true once the committed change finishes, false when refused. Safe before mount. */
+  hide(): Promise<boolean> {
+    return this.request(false, 'method');
+  }
+
+  /** Theme tokens generated from a few brand values; see `createTheme()`. */
+  static createTheme(input: WarCollapseBrandInput): WarCollapseBrandTheme {
+    return createTheme(input);
+  }
+
+  /** Every token with its default, as plain text for design tools. */
+  static exportTokens(): string {
+    return exportCollapseTokens();
+  }
+
+  /** Every token, including the values generated from `brand`, as plain text. */
+  exportTokens(): string {
+    return exportCollapseTokens(
+      this.brand ? createTheme({ brand: this.brand }).tokens : {},
+    );
+  }
+
+  /** Theme currently followed from the nearest `data-theme` region, if any. */
+  get scopedTheme(): string | undefined {
+    return this.getAttribute('scoped-theme') ?? undefined;
+  }
+
+  private unwatchScopes(): void {
+    for (const observer of this.scopeObservers) observer.disconnect();
+    this.scopeObservers = [];
+  }
+
+  private syncScopedTheme(): void {
+    this.unwatchScopes();
+    const { theme, roots } = resolveScopedTheme(this);
+    if (theme) this.setAttribute('scoped-theme', theme);
+    else this.removeAttribute('scoped-theme');
+    const Observer = this.ownerDocument.defaultView?.MutationObserver;
+    if (!Observer) return;
+    for (const root of roots) {
+      const observer = new Observer(() => this.syncScopedTheme());
+      observer.observe(root, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'data-theme-owner'],
+        subtree: true,
+      });
+      this.scopeObservers.push(observer);
+    }
+  }
+
+  private applyBrand(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const theme = this.brand ? createTheme({ brand: this.brand }) : undefined;
+    const text = theme
+      ? `:host {\n${Object.entries(theme.tokens)
+          .map(([name, value]) => `${name}: ${value};`)
+          .join('\n')}\n}`
+      : '';
+    // Adopted style sheets never need a nonce; the style element fallback carries it.
+    if (
+      Array.isArray(root.adoptedStyleSheets) &&
+      typeof CSSStyleSheet !== 'undefined'
+    ) {
+      const sheets = root.adoptedStyleSheets.filter(
+        (sheet) => sheet !== this.brandSheet,
+      );
+      if (text) {
+        this.brandSheet ??= new CSSStyleSheet();
+        this.brandSheet.replaceSync(text);
+        sheets.push(this.brandSheet);
+      }
+      root.adoptedStyleSheets = sheets;
+      return;
+    }
+    if (!text) {
+      this.brandStyle?.remove();
+      this.brandStyle = undefined;
+      return;
+    }
+    this.brandStyle ??= this.ownerDocument.createElement('style');
+    const nonce = this.nonce || this.getAttribute('nonce');
+    if (nonce) this.brandStyle.setAttribute('nonce', nonce);
+    this.brandStyle.textContent = text;
+    root.append(this.brandStyle);
+  }
+
   /** Restore the starting state. */
   reset(): Promise<boolean> {
     return this.request(this.defaultOpen === true, 'reset');
@@ -1305,11 +1688,11 @@ export class WarCollapse extends WarElement {
     const shouldShow =
       (hover || tooltip || focus) && !this.tooltipDismissed && hasContent;
     if (!shouldShow || !fullHeader) {
-      clearTimeout(this.tooltipOpenTimer);
+      this.clock.clearTimeout(this.tooltipOpenTimer);
       this.tooltipOpenTimer = undefined;
       this.tooltipVisible = shouldShow;
     } else if (!this.tooltipVisible && this.tooltipOpenTimer === undefined) {
-      this.tooltipOpenTimer = setTimeout(
+      this.tooltipOpenTimer = this.clock.setTimeout(
         () => {
           this.tooltipOpenTimer = undefined;
           this.tooltipVisible = true;
@@ -1321,17 +1704,17 @@ export class WarCollapse extends WarElement {
 
   private tipEnter(part: 'hover' | 'tooltip', event?: PointerEvent): void {
     if (event?.pointerType === 'touch') return;
-    clearTimeout(this.tooltipTimers.hover);
-    clearTimeout(this.tooltipTimers.tooltip);
+    this.clock.clearTimeout(this.tooltipTimers.hover);
+    this.clock.clearTimeout(this.tooltipTimers.tooltip);
     this.tipState[part] = true;
     this.tipState[part === 'tooltip' ? 'hover' : 'tooltip'] = false;
     this.syncTooltip();
   }
 
   private tipLeave(part: 'hover' | 'tooltip'): void {
-    clearTimeout(this.tooltipTimers[part]);
+    this.clock.clearTimeout(this.tooltipTimers[part]);
     // A short grace period lets the pointer travel onto the tooltip.
-    this.tooltipTimers[part] = setTimeout(() => {
+    this.tooltipTimers[part] = this.clock.setTimeout(() => {
       this.tipState[part] = false;
       this.syncTooltip();
     }, 150);
@@ -1388,9 +1771,9 @@ export class WarCollapse extends WarElement {
   };
 
   private readonly onPointerEnter = (event: PointerEvent): void => {
-    clearTimeout(this.hoverTimer);
+    this.clock.clearTimeout(this.hoverTimer);
     if (this.trigger === 'hover' && event.pointerType === 'mouse') {
-      this.hoverTimer = setTimeout(
+      this.hoverTimer = this.clock.setTimeout(
         () => {
           void this.request(true, 'hover');
         },
@@ -1400,13 +1783,13 @@ export class WarCollapse extends WarElement {
   };
 
   private readonly onPointerLeave = (event: PointerEvent): void => {
-    clearTimeout(this.hoverTimer);
+    this.clock.clearTimeout(this.hoverTimer);
     if (
       this.trigger === 'hover' &&
       event.pointerType === 'mouse' &&
       !this.matches(':focus-within')
     ) {
-      this.hoverTimer = setTimeout(
+      this.hoverTimer = this.clock.setTimeout(
         () => {
           void this.request(false, 'hover');
         },
@@ -1562,14 +1945,12 @@ export class WarCollapse extends WarElement {
   }
 
   private observePreview(): void {
-    this.contentObserver?.disconnect();
+    this.stopPreview?.();
+    this.stopPreview = undefined;
     if (!this.isConnected || !this.preview || !this.autoToggle) return;
     const content = this.renderRoot.querySelector('[part=content]');
-    const Observer = this.ownerDocument.defaultView?.ResizeObserver;
-    if (content && Observer) {
-      this.contentObserver = new Observer(() => this.updatePreview());
-      this.contentObserver.observe(content);
-    }
+    if (content)
+      this.stopPreview = observeResize(content, () => this.updatePreview());
     this.updatePreview();
   }
 
@@ -1592,6 +1973,11 @@ export class WarCollapse extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    const pinned = validLocale(this.fixedLocale);
+    if (pinned) {
+      this.locale = pinned;
+      this.formatLocale = pinned;
+    }
     this.theme = enumOr(this.theme, collapseThemes, undefined);
     this.density = enumOr(this.density, collapseDensities, undefined);
     this.tone = enumOr(this.tone, WAR_TONES, undefined);
@@ -1752,6 +2138,15 @@ export class WarCollapse extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('brand')) this.applyBrand();
+    if (
+      this.contentProvider &&
+      this.open === true &&
+      !this.providedLoaded &&
+      this.providedFailure === undefined &&
+      !this.providing
+    )
+      void this.loadProvided();
     this.syncItem();
     this.reportLocale();
     if (
@@ -1818,7 +2213,8 @@ export class WarCollapse extends WarElement {
   }
 
   private async runMotion(detail: WarCollapseToggleDetail): Promise<boolean> {
-    this.resizeObserver?.disconnect();
+    this.stopMotionWatch?.();
+    this.stopMotionWatch = undefined;
     this.running?.cancel();
     this.running = undefined;
     const duration = this.animationDuration;
@@ -1837,20 +2233,16 @@ export class WarCollapse extends WarElement {
       }
       this.running = effect;
       if (detail.open && this.autoHeight && this.animation === 'height') {
-        const Observer = this.ownerDocument.defaultView?.ResizeObserver;
-        if (Observer) {
-          this.resizeObserver = new Observer(() => {
-            if (
-              this.running === effect &&
-              effect.effect instanceof KeyframeEffect
-            ) {
-              effect.effect.setKeyframes(
-                this.keyframes(from, this.measure(content), true),
-              );
-            }
-          });
-          this.resizeObserver.observe(content);
-        }
+        this.stopMotionWatch = observeResize(content, () => {
+          if (
+            this.running === effect &&
+            effect.effect instanceof KeyframeEffect
+          ) {
+            effect.effect.setKeyframes(
+              this.keyframes(from, this.measure(content), true),
+            );
+          }
+        });
       }
       try {
         await effect.finished;
@@ -1858,7 +2250,8 @@ export class WarCollapse extends WarElement {
         return false;
       }
       if (this.running !== effect) return false;
-      this.resizeObserver?.disconnect();
+      this.stopMotionWatch?.();
+      this.stopMotionWatch = undefined;
       this.running = undefined;
     }
     if (this.open !== detail.open) return false;
@@ -2031,6 +2424,7 @@ export class WarCollapse extends WarElement {
         >
           <button
             id="trigger"
+            data-testid=${this.testHooks ? 'collapse-trigger' : nothing}
             type="button"
             part="trigger base"
             data-state=${this.open === true ? 'open' : 'closed'}
@@ -2119,6 +2513,7 @@ export class WarCollapse extends WarElement {
       <div
         id="panel"
         part="panel"
+        data-testid=${this.testHooks ? 'collapse-panel' : nothing}
         role="region"
         aria-labelledby="trigger"
         ?hidden=${!this.revealed && !showPreview}
@@ -2128,15 +2523,20 @@ export class WarCollapse extends WarElement {
         aria-busy=${String(this.loading === true)}
       >
         ${
-          this.mounted || this.revealed || this.preview || this.printExpand
-            ? html`<div part="content">
-                ${this.loading ? html`<div role="status"><slot name="loading">${this.i18n.visible('loading')}…</slot></div>` : html`<slot @slotchange=${() => this.updatePreview()}></slot>${this.empty ? html`<slot name="empty">No content.</slot>` : nothing}`}
+          (this.mounted || this.revealed || this.preview || this.printExpand) &&
+          (this.lazyParts !== true || this.partsReady || this.open === true)
+            ? html`<div
+                part="content"
+                data-testid=${this.testHooks ? 'collapse-content' : nothing}
+              >
+                ${this.loading || this.providing ? html`<div role="status"><slot name="loading">${this.i18n.visible('loading')}…</slot></div>` : html`${this.invalid ? html`<div role="alert" part="invalid"><slot name="invalid">${this.i18n.visible('collapseInvalid')}</slot></div>` : nothing}<slot @slotchange=${() => this.updatePreview()}></slot>${this.empty ? html`<slot name="empty">${this.emptyText || 'No content.'}</slot>` : nothing}`}
               </div>`
             : nothing
         }
       </div>
       <div
         part="live"
+        data-testid=${this.testHooks ? 'collapse-live' : nothing}
         class="visually-hidden"
         role="status"
         aria-live="polite"
@@ -2171,5 +2571,19 @@ declare global {
     'war-collapse-interaction': CustomEvent<
       Pick<WarCollapseToggleDetail, 'open' | 'source'>
     >;
+    'war-collapse-error': CustomEvent<{
+      error: unknown;
+      attempt: number;
+      message: string;
+    }>;
+    'war-resize': CustomEvent<{
+      width: number;
+      height: number;
+      compact: boolean;
+    }>;
+    'war-feature-state': CustomEvent<{
+      feature: string;
+      state: WarCollapseFeatureState;
+    }>;
   }
 }

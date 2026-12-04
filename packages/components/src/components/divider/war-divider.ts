@@ -242,7 +242,7 @@ export function parseLength(value: unknown): string | undefined {
  * @slot - Rich label content.
  * @slot icon - Icon beside the label.
  * @slot action - Custom action content.
- * @fires {CustomEvent<{}>} war-divider-action - The action button was activated.
+ * @fires {CustomEvent<Record<string, never>>} war-divider-action - The action button was activated.
  * @fires {CustomEvent<{expanded:boolean}>} war-divider-toggle - The collapsible state changed.
  * @csspart label - Label wrapper.
  * @csspart icon - Icon slot wrapper.
@@ -856,7 +856,9 @@ export class WarDivider extends WarElement {
   declare surface: string | undefined;
   declare hideWhenEmpty: boolean;
   declare loading: boolean;
-  declare items: readonly (string | WarDividerItem)[] | undefined;
+  declare items:
+    | readonly (string | { label?: string; tone?: string; hidden?: boolean })[]
+    | undefined;
   declare theme: string | undefined;
   private siblingObserver: MutationObserver | undefined;
   declare density: string | undefined;

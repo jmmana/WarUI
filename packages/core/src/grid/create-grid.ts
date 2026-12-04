@@ -79,6 +79,44 @@ import {
   type InvalidateOptions,
 } from './remote.js';
 import {
+  createSelectionEngine,
+  type GridSelectionMode,
+  type GridSelectionState,
+} from './selection-engine.js';
+import {
+  createHistoryEngine,
+  type HistoryHandler,
+  type HistoryKeyEvent,
+  type HistoryOptions,
+} from './history-engine.js';
+import {
+  createValidationEngine,
+  type CellValidationResult,
+  type GridValidationError,
+  type ValidationEngineOptions,
+  type ValidationSummary,
+} from './validation-engine.js';
+import {
+  createPluginGuard,
+  type ErrorPolicy,
+  type GridPluginError,
+} from './plugin-guard.js';
+import {
+  createViewportModel,
+  type ScrollAlign,
+  type ScrollTarget,
+  type ViewportState,
+} from './viewport.js';
+import {
+  exportPersistedState,
+  importPersistedState,
+  type ImportStateResult,
+  type PersistedState,
+  type StatePersistOptions,
+  type StateMigration,
+} from './persisted-state.js';
+import {
+  CapabilityMissingError,
   createGridCapabilities,
   type CapabilityProvider,
   type GridCapability,
@@ -128,6 +166,7 @@ import {
 import {
   createPluginEngine,
   type GridPlugin,
+  type PluginContext,
   type PluginInfo,
 } from './plugin.js';
 import {
@@ -239,6 +278,22 @@ export interface GridOptions<TRow extends object> {
   readonly onRendererError?: (error: unknown) => void;
   /** Plugins registered at creation, initialised in dependency order. */
   readonly plugins?: readonly GridPlugin<TRow>[];
+  /** Selection engine settings. */
+  readonly selection?: { readonly mode?: GridSelectionMode };
+  /** Providing this enables the `history` capability (undo and redo). */
+  readonly history?: HistoryOptions;
+  /** Providing this enables the `validation` capability. */
+  readonly validation?: ValidationEngineOptions<TRow>;
+  /** What happens when a plugin hook throws. Defaults to `quarantine`. */
+  readonly errorPolicy?: ErrorPolicy;
+  /** Logical viewport settings. Row height defaults to 32 pixels. */
+  readonly viewport?: {
+    readonly rowHeight?: number | ((rowId: string) => number);
+  };
+  /** Persisted state applied once at creation. */
+  readonly initialState?: PersistedState | string;
+  /** Migrations for older persisted states, keyed by the version they upgrade from. */
+  readonly stateMigrations?: Readonly<Record<number, StateMigration>>;
 }
 
 export class GridDisposedError extends Error {
@@ -266,6 +321,50 @@ export interface GridApi<TRow extends object> {
   hasCapability(this: void, capability: GridCapability): boolean;
   provideCapability(provider: CapabilityProvider): Unsubscribe;
   undo(this: void): void;
+  redo(this: void): void;
+  canUndo(this: void): boolean;
+  canRedo(this: void): boolean;
+  /** Ends the open history entry so following changes undo separately. */
+  historyCheckpoint(this: void): void;
+  /** Registers the inverse of a custom command type. Requires the history option. */
+  registerHistoryHandler<TPayload>(
+    type: string,
+    handler: HistoryHandler<TPayload>,
+  ): void;
+  /** Records a custom reversible command. Returns false when excluded. */
+  recordHistory<TPayload>(type: string, payload: TPayload): boolean;
+  /** Handles Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Returns true when handled. */
+  handleHistoryKeydown(event: HistoryKeyEvent): boolean;
+  selectRows(rowIds: readonly string[]): void;
+  deselectRows(rowIds: readonly string[]): void;
+  /** Selects every row matching the query as "all except these ids". */
+  selectAll(): void;
+  clearSelection(): void;
+  getSelection(): GridSelectionState;
+  /** Number of selected rows, without enumerating them. */
+  getSelectedCount(): number;
+  validate(): Promise<ValidationSummary>;
+  validateCell(
+    rowId: string,
+    columnId: string,
+    value: unknown,
+  ): Promise<CellValidationResult>;
+  getValidationErrors(): readonly GridValidationError[];
+  getQuarantinedPlugins(): readonly string[];
+  reenablePlugin(pluginId: string): boolean;
+  getViewport(): ViewportState;
+  scrollToRow(rowId: string, align?: ScrollAlign): boolean;
+  scrollToColumn(columnId: string): void;
+  /** The renderer hands over the container it owns. Pending scrolls apply now. */
+  attachScrollContainer(target: ScrollTarget): void;
+  /** Call from the container scroll event. `viewport:changed` is coalesced per frame. */
+  notifyScroll(): void;
+  exportState(options?: StatePersistOptions): PersistedState;
+  /** Atomic: an invalid payload throws and changes nothing. */
+  importState(
+    input: string | PersistedState,
+    options?: StatePersistOptions,
+  ): ImportStateResult;
   getVisibleRows(): readonly TRow[];
   exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
   getExportRowCount(scope?: GridExportScope): number;
@@ -1187,6 +1286,109 @@ export function createGrid<TRow extends object>(
       store.afterBatch(() => events.emit('query:changed', { query: next }));
     });
   };
+  let selectionSync = false;
+  let replaying = false;
+  const replayResult = <T>(run: () => T): T => {
+    const was = replaying;
+    replaying = true;
+    try {
+      return run();
+    } finally {
+      replaying = was;
+    }
+  };
+  let restoredViewport: ViewportState | undefined;
+  let pendingSelection: readonly string[] = [];
+  const selectionEngine = createSelectionEngine({
+    mode: options.selection?.mode,
+  });
+  const allRowIds = () =>
+    [...(identities.get(active().rows)?.values() ?? [])].map((node) => node.id);
+  const withSelectionSync = (run: () => void) => {
+    const was = selectionSync;
+    selectionSync = true;
+    try {
+      run();
+    } finally {
+      selectionSync = was;
+    }
+  };
+  const mirrorSelection = () => {
+    const state = selectionEngine.getSelection();
+    const ids = state.inclusive
+      ? state.ids
+      : allRowIds().filter((id) => !state.except.includes(id));
+    withSelectionSync(() => applySelection(ids, true));
+  };
+  selectionEngine.on((change) => {
+    events.emit('selection:changed', change);
+    if (!selectionSync) mirrorSelection();
+  });
+  const history = options.history
+    ? createHistoryEngine(options.history)
+    : undefined;
+  const validation = options.validation
+    ? createValidationEngine<TRow>(options.validation)
+    : undefined;
+  const record = (type: string, payload: unknown) => {
+    if (history && !replaying) history.record(type, payload);
+  };
+  const visibleRowIds = (): readonly string[] => {
+    const byData = new Map<unknown, string>();
+    for (const node of identities.get(active().rows)?.values() ?? [])
+      if (!byData.has(node.data)) byData.set(node.data, node.id);
+    return getRowModel().visible.map((row) => byData.get(row) ?? '');
+  };
+  const viewport = createViewportModel({
+    getRowIds: visibleRowIds,
+    rowHeight: options.viewport?.rowHeight ?? 32,
+    prefersReducedMotion: () =>
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
+  viewport.on((state) => events.emit('viewport:changed', state));
+  const guard = createPluginGuard({
+    errorPolicy: options.errorPolicy,
+    onError: (error: GridPluginError) => events.emit('grid:error', error),
+    checkInvariants: () => {
+      const snapshot = active();
+      if (!isArray(snapshot.rows) || !isArray(snapshot.columns))
+        throw new Error('Grid state invariant violated');
+    },
+    onQuarantine: () => void api.focusGrid(),
+  });
+  const guardPlugin = (plugin: GridPlugin<TRow>): GridPlugin<TRow> => {
+    const wrap =
+      (hook: 'setup' | 'teardown') => (context: PluginContext<TRow>) => {
+        let failure: { error: unknown } | undefined;
+        let result: void | PromiseLike<void> = undefined;
+        guard.run(plugin.id, hook, () => {
+          try {
+            result = plugin[hook]?.(context);
+          } catch (error) {
+            failure = { error };
+            throw error;
+          }
+          if (
+            typeof (result as { then?: unknown } | undefined)?.then ===
+            'function'
+          )
+            result = Promise.resolve(result).catch((error: unknown) => {
+              guard.run(plugin.id, hook, () => {
+                throw error;
+              });
+              throw error;
+            });
+        });
+        if (failure) throw failure.error;
+        return result;
+      };
+    return {
+      ...plugin,
+      ...(plugin.setup && { setup: wrap('setup') }),
+      ...(plugin.teardown && { teardown: wrap('teardown') }),
+    };
+  };
   const plugins = createPluginEngine<TRow>(() => api, {
     registered: (info) => events.emit('plugin:registered', info),
     unregistered: (info) => events.emit('plugin:unregistered', info),
@@ -1211,6 +1413,38 @@ export function createGrid<TRow extends object>(
     const position = (at + 1) % cycle.length;
     return { step: cycle[position] ?? null, position };
   };
+  function applySelection(
+    rowIds: readonly string[],
+    fromEngine: boolean,
+  ): void {
+    active();
+    const next = freeze([...new Set(rowIds)]);
+    let before: readonly string[] = [];
+    store.change(
+      (snapshot) => {
+        const previous = snapshot.selection.rowIds;
+        if (
+          next.length === previous.length &&
+          next.every((id, i) => id === previous[i])
+        )
+          return snapshot;
+        before = previous;
+        return { ...snapshot, selection: freeze({ rowIds: next }) };
+      },
+      () => {
+        events.emit('selectionChanged', { rowIds: next });
+        record('selection', { previous: before, next });
+        if (!fromEngine && !selectionSync)
+          withSelectionSync(() =>
+            selectionEngine.batch(() => {
+              selectionEngine.clear();
+              selectionEngine.selectRows(next);
+            }),
+          );
+      },
+      commandLog.enabled ? { type: 'selection', rowIds: next } : undefined,
+    );
+  }
   const api: GridApi<TRow> = {
     version: VERSION,
     getCapabilities() {
@@ -1228,6 +1462,225 @@ export function createGrid<TRow extends object>(
     undo() {
       active();
       capabilities.undo();
+    },
+    redo() {
+      active();
+      if (!history) throw new CapabilityMissingError('history');
+      history.redo();
+    },
+    canUndo: () => (active(), history?.canUndo() ?? false),
+    canRedo: () => (active(), history?.canRedo() ?? false),
+    historyCheckpoint() {
+      active();
+      history?.historyCheckpoint();
+    },
+    registerHistoryHandler(type, handler) {
+      active();
+      if (!history) throw new CapabilityMissingError('history');
+      history.register<unknown>(type, {
+        ...handler,
+        undo: (payload) => replayResult(() => handler.undo(payload as never)),
+        redo: (payload) => replayResult(() => handler.redo(payload as never)),
+      });
+    },
+    recordHistory(type, payload) {
+      active();
+      return history && !replaying ? history.record(type, payload) : false;
+    },
+    handleHistoryKeydown(event) {
+      active();
+      return history?.handleKeydown(event) ?? false;
+    },
+    selectRows(rowIds) {
+      active();
+      selectionEngine.selectRows(rowIds);
+    },
+    deselectRows(rowIds) {
+      active();
+      selectionEngine.deselectRows(rowIds);
+    },
+    selectAll() {
+      active();
+      selectionEngine.selectAll();
+    },
+    clearSelection() {
+      active();
+      selectionEngine.clear();
+    },
+    getSelection() {
+      active();
+      return selectionEngine.getSelection();
+    },
+    getSelectedCount() {
+      active();
+      return selectionEngine.getCount(allRowIds().length);
+    },
+    validate() {
+      active();
+      if (!validation)
+        return Promise.reject(new CapabilityMissingError('validation'));
+      const rows = [...(identities.get(active().rows)?.values() ?? [])].map(
+        (node) => ({ id: node.id, row: node.data }),
+      );
+      return validation.validate(rows);
+    },
+    validateCell(rowId, columnId, value) {
+      active();
+      if (!validation)
+        return Promise.reject(new CapabilityMissingError('validation'));
+      const node = identities.get(active().rows)?.get(rowId);
+      if (!node)
+        throw new GridConfigError('validateCell', `unknown row "${rowId}"`);
+      return validation.validateCell(rowId, columnId, value, node.data);
+    },
+    getValidationErrors() {
+      active();
+      return validation?.getValidationErrors() ?? [];
+    },
+    getQuarantinedPlugins() {
+      active();
+      return guard.getQuarantinedPlugins();
+    },
+    reenablePlugin(pluginId) {
+      active();
+      return guard.reenablePlugin(pluginId);
+    },
+    getViewport() {
+      active();
+      const live = viewport.getViewport();
+      return live.anchorRowId === undefined && restoredViewport
+        ? restoredViewport
+        : live;
+    },
+    scrollToRow(rowId, align) {
+      active();
+      restoredViewport = undefined;
+      return viewport.scrollToRow(rowId, align);
+    },
+    scrollToColumn(columnId) {
+      active();
+      if (!columnLookup.has(columnId))
+        throw new GridConfigError(
+          'scrollToColumn',
+          `unknown column "${columnId}"`,
+        );
+      viewport.scrollToColumn(columnId);
+    },
+    attachScrollContainer(target) {
+      active();
+      viewport.attach(target);
+    },
+    notifyScroll() {
+      active();
+      restoredViewport = undefined;
+      viewport.notifyScroll();
+    },
+    exportState(persist) {
+      const snapshot = active();
+      const selection = selectionEngine.getSelection();
+      const live = api.getViewport();
+      return exportPersistedState(
+        {
+          columns: snapshot.columns.map((column) => ({
+            id: column.id,
+            ...(column.width !== undefined && { width: column.width }),
+            ...(column.hidden !== undefined && { hidden: column.hidden }),
+          })),
+          query: {
+            sort: snapshot.query.sort.map(({ columnId, direction }) => ({
+              columnId,
+              direction,
+            })),
+          },
+          selection: {
+            inclusive: selection.inclusive,
+            ids: selection.inclusive ? selection.ids : selection.except,
+          },
+          viewport: { anchorRowId: live.anchorRowId, offset: live.offset },
+          expandedGroups: (snapshot.query.groupExpansion ?? [])
+            .filter((entry) => entry.expanded)
+            .map((entry) => JSON.stringify(entry.path)),
+        },
+        persist,
+      );
+    },
+    importState(input, persist) {
+      const snapshot = active();
+      const loaded = new Set(allRowIds());
+      const result = importPersistedState(input, {
+        ...persist,
+        stateMigrations: options.stateMigrations,
+        knownColumnIds: new Set(snapshot.columns.map((column) => column.id)),
+        loadedRowIds: loaded,
+      });
+      const state = result.state;
+      api.batch(() => {
+        const saved = state.columns;
+        if (saved)
+          store.change((current) => {
+            const byId = new Map(
+              saved.map((column, position) => [
+                column.id,
+                { column, position },
+              ]),
+            );
+            const columns = current.columns
+              .map((column) => {
+                const entry = byId.get(column.id);
+                if (!entry) return column;
+                const { width, hidden } = entry.column;
+                return freeze({
+                  ...column,
+                  ...(width !== undefined && { width }),
+                  ...(hidden !== undefined && { hidden }),
+                });
+              })
+              .sort(
+                (a, b) =>
+                  (byId.get(a.id)?.position ?? Infinity) -
+                  (byId.get(b.id)?.position ?? Infinity),
+              );
+            return { ...current, columns: freeze(columns) };
+          });
+        if (state.query?.sort) api.setSort(state.query.sort);
+        const picked = state.selection;
+        if (picked) {
+          const known = picked.ids.filter((id) => loaded.has(id));
+          pendingSelection = picked.inclusive
+            ? picked.ids.filter((id) => !loaded.has(id))
+            : [];
+          selectionEngine.batch(() => {
+            selectionEngine.clear();
+            if (picked.inclusive) selectionEngine.selectRows(known);
+            else {
+              selectionEngine.selectAll();
+              selectionEngine.deselectRows(known);
+            }
+          });
+          mirrorSelection();
+        }
+        for (const path of state.expandedGroups ?? []) {
+          try {
+            api.expandGroup(JSON.parse(path) as GridGroupPath);
+          } catch {
+            // The group no longer exists; the saved view still loads.
+          }
+        }
+        if (state.viewport) {
+          restoredViewport = {
+            anchorRowId: state.viewport.anchorRowId,
+            offset: state.viewport.offset,
+            columnAnchorId: undefined,
+          };
+          viewport.restore(restoredViewport);
+        }
+      });
+      events.emit('state:imported', {
+        warnings: result.warnings,
+        migratedFrom: result.migratedFrom,
+        announcement: result.announcement,
+      });
+      return result;
     },
     getVisibleRows: () => getRowModel().visible,
     getExportRowCount: (scope) => getExportRows(scope).length,
@@ -1384,6 +1837,20 @@ export function createGrid<TRow extends object>(
         },
         () => {
           for (const event of focusEvents) events.emit('focus:changed', event);
+          const present = new Set(replacementIndex?.keys());
+          withSelectionSync(() => selectionEngine.pruneRows(present));
+          for (const rowError of validation?.getValidationErrors() ?? [])
+            if (!present.has(rowError.rowId))
+              validation?.removeRow(rowError.rowId);
+          if (pendingSelection.length) {
+            const arrived = pendingSelection.filter((id) => present.has(id));
+            if (arrived.length) {
+              pendingSelection = pendingSelection.filter(
+                (id) => !present.has(id),
+              );
+              selectionEngine.selectRows(arrived);
+            }
+          }
         },
         recorded ? { type: 'rows', rows: recorded } : undefined,
       );
@@ -1413,11 +1880,15 @@ export function createGrid<TRow extends object>(
           };
         },
         () => {
-          if (filterChanged)
+          if (filterChanged) {
             events.emit('filterChanged', {
               active:
                 next.filter !== undefined || next.filterText !== undefined,
             });
+            const wasAll = !selectionEngine.getSelection().inclusive;
+            selectionEngine.notifyQueryChange('filter');
+            if (wasAll) mirrorSelection();
+          }
         },
         commandLog.enabled ? { type: 'pipeline', config: next } : undefined,
       );
@@ -1429,6 +1900,7 @@ export function createGrid<TRow extends object>(
           'columnWidth',
           'expected an existing column and positive width',
         );
+      let beforeWidth: number | undefined;
       store.change(
         (snapshot) => {
           if (
@@ -1437,12 +1909,14 @@ export function createGrid<TRow extends object>(
             )
           )
             return snapshot;
+          beforeWidth = snapshot.columns.find((c) => c.id === id)?.width;
           const columns = snapshot.columns.map((column) =>
             column.id === id ? freeze({ ...column, width }) : column,
           );
           return { ...snapshot, columns: freeze(columns) };
         },
-        undefined,
+        () =>
+          record('column-width', { id, previous: beforeWidth, next: width }),
         commandLog.enabled ? { type: 'column-width', id, width } : undefined,
       );
     },
@@ -1546,9 +2020,11 @@ export function createGrid<TRow extends object>(
           return freeze({ columnId, direction, ...(nulls && { nulls }) });
         }),
       );
+      let beforeSort: readonly GridSort[] = [];
       store.change(
         (snapshot) => {
           const previous = snapshot.query.sort;
+          beforeSort = previous;
           if (
             next.length === previous.length &&
             next.every(
@@ -1564,7 +2040,11 @@ export function createGrid<TRow extends object>(
             query: freeze({ ...snapshot.query, sort: next }),
           };
         },
-        () => events.emit('sortChanged', { sort: next }),
+        () => {
+          events.emit('sortChanged', { sort: next });
+          record('sort', { previous: beforeSort, next });
+          selectionEngine.notifyQueryChange('sort');
+        },
         commandLog.enabled ? { type: 'sort', sort: next } : undefined,
       );
     },
@@ -1598,35 +2078,31 @@ export function createGrid<TRow extends object>(
           : 'descending'
         : 'none';
     },
-    setSelection(rowIds) {
-      active();
-      const next = freeze([...new Set(rowIds)]);
-      store.change(
-        (snapshot) => {
-          const previous = snapshot.selection.rowIds;
-          if (
-            next.length === previous.length &&
-            next.every((id, i) => id === previous[i])
-          )
-            return snapshot;
-          return { ...snapshot, selection: freeze({ rowIds: next }) };
-        },
-        () => events.emit('selectionChanged', { rowIds: next }),
-        commandLog.enabled ? { type: 'selection', rowIds: next } : undefined,
-      );
-    },
+    setSelection: (rowIds) => applySelection(rowIds, false),
     batch(work) {
       active();
       if (Object.prototype.toString.call(work) === '[object AsyncFunction]')
         throw new GridConfigError('batch', 'expected a synchronous callback');
-      return store.batch(() => {
-        const result = work();
-        if (typeof (result as { then?: unknown } | null)?.then === 'function') {
-          void Promise.resolve(result).catch(() => undefined);
-          throw new GridConfigError('batch', 'expected a synchronous callback');
-        }
-        return result;
-      });
+      let output!: ReturnType<typeof work>;
+      const run = () =>
+        selectionEngine.batch(() => {
+          output = store.batch(() => {
+            const result = work();
+            if (
+              typeof (result as { then?: unknown } | null)?.then === 'function'
+            ) {
+              void Promise.resolve(result).catch(() => undefined);
+              throw new GridConfigError(
+                'batch',
+                'expected a synchronous callback',
+              );
+            }
+            return result;
+          });
+        });
+      if (history) history.batch(run);
+      else run();
+      return output;
     },
     flush() {
       active();
@@ -1714,6 +2190,7 @@ export function createGrid<TRow extends object>(
       dataAbort?.abort();
       dataAbort = undefined;
       dataSource = source;
+      history?.clear();
       dataState = {
         loading: false,
         error: undefined,
@@ -1772,7 +2249,7 @@ export function createGrid<TRow extends object>(
     },
     async registerPlugin(plugin) {
       active();
-      await plugins.add(plugin);
+      await plugins.add(guardPlugin(plugin));
     },
     async unregisterPlugin(id) {
       active();
@@ -2059,12 +2536,51 @@ export function createGrid<TRow extends object>(
     },
   };
   lifecycle.onDispose(() => groupReader.clear());
+  if (history) {
+    capabilities.provide({
+      capability: 'history',
+      undo: () => void history.undo(),
+    });
+    history.on((change) => events.emit('history:changed', change));
+    history.register<{ previous: readonly string[]; next: readonly string[] }>(
+      'selection',
+      {
+        undo: (p) => replayResult(() => api.setSelection(p.previous)),
+        redo: (p) => replayResult(() => api.setSelection(p.next)),
+      },
+    );
+    history.register<{
+      previous: readonly GridSort[];
+      next: readonly GridSort[];
+    }>('sort', {
+      category: 'query',
+      undo: (p) => replayResult(() => api.setSort(p.previous)),
+      redo: (p) => replayResult(() => api.setSort(p.next)),
+    });
+    history.register<{ id: string; previous?: number; next: number }>(
+      'column-width',
+      {
+        undo: (p) =>
+          p.previous === undefined
+            ? false
+            : replayResult(() =>
+                api.setColumnWidth(p.id, p.previous as number),
+              ),
+        redo: (p) => replayResult(() => api.setColumnWidth(p.id, p.next)),
+      },
+    );
+  }
+  if (validation) {
+    capabilities.provide({ capability: 'validation' });
+    validation.on((errors) => events.emit('validation:changed', { errors }));
+  }
   lifecycle.onDispose(() => plugins.disposeAll());
   if (options.plugins !== undefined) {
     if (!isArray(options.plugins))
       throw new GridConfigError('plugins', 'expected an array');
-    plugins.addAll(options.plugins);
+    plugins.addAll(options.plugins.map(guardPlugin));
   }
+  if (options.initialState !== undefined) api.importState(options.initialState);
   store.subscribe(
     (snapshot) => snapshot.version,
     () => renderers.update(),

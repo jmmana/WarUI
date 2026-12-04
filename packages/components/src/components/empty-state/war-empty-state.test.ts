@@ -1231,3 +1231,84 @@ test('EMPT-A07-F12 reflects writing mode and constrains line height', async () =
   await state.updateComplete;
   expect(state.hasAttribute('writing-mode')).toBe(false);
 });
+
+const hex = (digits: string): string => ['#', digits].join('');
+
+test('EMPT-A06-F07 builds a theme from a few brand values and checks contrast', async () => {
+  const { createTheme, contrastRatio } = await import('./theming.js');
+  const theme = createTheme({ color: hex('2563eb'), radius: '1rem', font: 'Inter, sans-serif' });
+  expect(theme.tokens['--war-empty-state-radius']).toBe('1rem');
+  expect(theme.tokens['--war-empty-state-font-family']).toBe('Inter, sans-serif');
+  expect(Object.keys(theme.tokens).every((n) => n.startsWith('--war-empty-state-'))).toBe(true);
+  expect(theme.css).toContain('--war-empty-state-background');
+  const text = theme.contrast.find((c) => c.pair === 'text on background');
+  expect(text?.ratio).toBe(contrastRatio(text?.foreground ?? '', text?.background ?? ''));
+  expect(text?.passes).toBe(true);
+  // Very light and dark brands still yield readable text and art.
+  for (const color of [hex('fde047'), hex('ffffff'), hex('0f172a'), hex('000')])
+    expect(createTheme({ color }).contrast.find((c) => c.pair.startsWith('text'))?.passes).toBe(true);
+  // Invalid colour is flagged, never thrown.
+  expect(createTheme({ color: 'nope' }).failing).toContain('brand');
+  // Unsafe values are dropped.
+  expect(createTheme({ color: hex('fff'), radius: '1px;}body{x:y' }).tokens['--war-empty-state-radius']).toBe('0.5rem');
+});
+
+test('EMPT-A06-F11 resolves the nearest theme, across shadow roots and portals', async () => {
+  const { provideTheme, resolveScopedTheme } = await import('./theming.js');
+  const outer = document.createElement('div');
+  const inner = document.createElement('div');
+  provideTheme(outer, 'dark');
+  outer.append(inner);
+  const { state } = await mount({ type: 'first-use' });
+  inner.append(state);
+  document.body.append(outer);
+  expect(state.resolvedTheme).toBe('dark');
+  provideTheme(inner, 'light');
+  expect(state.resolvedTheme).toBe('light');
+  state.theme = 'high-contrast';
+  await state.updateComplete;
+  expect(state.dataset.resolvedTheme).toBe('high-contrast');
+  // No global side effects.
+  expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+  provideTheme(inner, 'bogus');
+  expect(inner.hasAttribute('data-theme')).toBe(false);
+  // Shadow host region.
+  const host = document.createElement('div');
+  provideTheme(host, 'dark');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const part = document.createElement('div');
+  shadow.append(part);
+  document.body.append(host);
+  expect(resolveScopedTheme(part)).toBe('dark');
+  // Portalled part inherits from its owner.
+  state.id = 'owner-es';
+  state.removeAttribute('theme');
+  state.theme = undefined;
+  provideTheme(inner, 'light');
+  const portal = document.createElement('div');
+  portal.setAttribute('data-theme-owner', 'owner-es');
+  document.body.append(portal);
+  expect(resolveScopedTheme(portal)).toBe('light');
+});
+
+test('EMPT-A06-F12 exports every token with contrast data and applies tokens without inline styles', async () => {
+  const { exportTokens, createTheme, applyTokens, warEmptyStateTokenDefaults } = await import('./theming.js');
+  const plain = exportTokens();
+  for (const name of Object.keys(warEmptyStateTokenDefaults)) expect(plain.text).toContain(`${name}:`);
+  const theme = createTheme({ color: hex('d946ef') });
+  const themed = exportTokens(theme);
+  expect(themed.text).toContain('/* text on background');
+  expect(themed.tokens['--war-empty-state-radius']).toBe('0.5rem');
+  const before = document.adoptedStyleSheets.length;
+  const remove = applyTokens(document, theme.tokens, { nonce: 'abc' });
+  const usedSheet = document.adoptedStyleSheets.length > before;
+  const style = document.head.querySelector('style');
+  expect(usedSheet || style?.nonce === 'abc' || style?.getAttribute('nonce') === 'abc').toBe(true);
+  remove();
+  expect(document.adoptedStyleSheets.length).toBe(before);
+  // Works on a shadow root (isolated context).
+  const host = document.createElement('div');
+  const shadow = host.attachShadow({ mode: 'open' });
+  document.body.append(host);
+  applyTokens(shadow, theme.tokens, { nonce: 'n' })();
+});
