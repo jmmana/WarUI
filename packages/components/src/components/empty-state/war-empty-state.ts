@@ -43,6 +43,7 @@ import {
   type WarEmptyStateProducer,
   type WarEmptyStateSampling,
 } from './reliability.js';
+import { resolveScopedTheme } from './theming.js';
 
 export type {
   WarEmptyStateClock,
@@ -511,6 +512,7 @@ export class WarEmptyState extends WarElement {
           var(--war-control-padding-inline, var(--war-space-md))
         );
         border-radius: var(--war-empty-state-radius, 0);
+        font-family: var(--war-empty-state-font-family, inherit);
         box-shadow: var(--war-empty-state-elevation, var(--war-elevation-none));
         font-size: var(--war-empty-state-font-size, var(--war-font-size-md));
       }
@@ -858,6 +860,10 @@ export class WarEmptyState extends WarElement {
 
   /** Scoped theme. Omit to inherit the surrounding theme. */
   declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  /** Theme in effect: own theme, else the nearest `data-theme` region. */
+  get resolvedTheme(): string | undefined {
+    return resolveScopedTheme(this);
+  }
   /** Layout density, independent of illustration scale. */
   declare density: 'compact' | 'comfortable' | 'spacious' | undefined;
   /** Named illustration colour scale. */
@@ -1745,6 +1751,9 @@ export class WarEmptyState extends WarElement {
   }
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
+    const resolved = this.resolvedTheme;
+    if (resolved) this.dataset.resolvedTheme = resolved;
+    else delete this.dataset.resolvedTheme;
     if (this.updateStarted !== undefined) {
       const duration = performance.now() - this.updateStarted;
       const budget = clamp(this.renderBudget ?? 8, 1, 1000, 8);
