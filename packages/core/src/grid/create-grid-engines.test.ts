@@ -266,6 +266,6 @@ it('F24: initialState, unknown columns, migrations and deferred selection', () =
   const result = migrated.importState({ version: 1 });
   expect(result.migratedFrom).toEqual([1]);
   expect(warned).toHaveBeenCalledWith(
-    expect.objectContaining({ announcement: expect.stringContaining('View') }),
+    expect.objectContaining({ announcement: 'View loaded: 0 selected row(s)' }),
   );
 });

@@ -110,7 +110,6 @@ import {
 import {
   exportPersistedState,
   importPersistedState,
-  type ImportStateOptions,
   type ImportStateResult,
   type PersistedState,
   type StatePersistOptions,
@@ -1381,7 +1380,7 @@ export function createGrid<TRow extends object>(
               throw error;
             });
         });
-        if (failure) throw (failure as { error: unknown }).error;
+        if (failure) throw failure.error;
         return result;
       };
     return {
@@ -1609,11 +1608,11 @@ export function createGrid<TRow extends object>(
       const snapshot = active();
       const loaded = new Set(allRowIds());
       const result = importPersistedState(input, {
-        ...(persist as ImportStateOptions | undefined),
+        ...persist,
         stateMigrations: options.stateMigrations,
         knownColumnIds: new Set(snapshot.columns.map((column) => column.id)),
         loadedRowIds: loaded,
-      } as ImportStateOptions);
+      });
       const state = result.state;
       api.batch(() => {
         const saved = state.columns;
