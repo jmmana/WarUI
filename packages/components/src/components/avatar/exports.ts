@@ -3,6 +3,7 @@ export {
   formatBadge,
   initialsOf,
   type WarAvatarClickDetail,
+  type WarAvatarCopyDetail,
   type WarAvatarEventMap,
   type WarAvatarTextAlternative,
   type WarAvatarStatus,
@@ -72,4 +73,6 @@ export {
   type WarAvatarGroupLayout,
   type WarAvatarGroupSelectionMode,
   type WarAvatarGroupSpacing,
+  type WarAvatarGroupFields,
+  type WarAvatarGroupItem,
 } from './war-avatar-group.js';

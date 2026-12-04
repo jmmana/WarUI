@@ -2,8 +2,12 @@
 import type {
   WarAvatarAnnounceLevel,
   WarAvatarClickDetail,
+  WarAvatarColorScale,
+  WarAvatarCopyDetail,
   WarAvatarCorner,
+  WarAvatarDensity,
   WarAvatarFit,
+  WarAvatarFontScale,
   WarAvatarInitialsCase,
   WarAvatarMember,
   WarAvatarMotion,
@@ -17,6 +21,7 @@ import type {
   WarAvatarShape,
   WarAvatarSprite,
   WarAvatarTextAlternative,
+  WarAvatarTheme,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -30,6 +35,8 @@ type NativeElement = HTMLElement & {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  lastSeen?: string | undefined;
+  copyValue?: string | undefined;
   value?: string | undefined;
   initials?: string | undefined;
   fallbackIcon?: string | undefined;
@@ -40,6 +47,10 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   colorFromName?: boolean;
   palette?: readonly string[] | undefined;
+  theme?: WarAvatarTheme;
+  density?: WarAvatarDensity | undefined;
+  colorScale?: WarAvatarColorScale;
+  fontScale?: WarAvatarFontScale;
   resolver?: WarAvatarResolver | undefined;
   identity?: string | undefined;
   focalPoint?: string | undefined;
@@ -98,6 +109,8 @@ export const WarAvatar = defineComponent({
     src: { type: null as unknown as PropType<string | undefined> },
     alt: { type: null as unknown as PropType<string | undefined> },
     name: { type: null as unknown as PropType<string | undefined> },
+    lastSeen: { type: null as unknown as PropType<string | undefined> },
+    copyValue: { type: null as unknown as PropType<string | undefined> },
     value: { type: null as unknown as PropType<string | undefined> },
     initials: { type: null as unknown as PropType<string | undefined> },
     fallbackIcon: { type: null as unknown as PropType<string | undefined> },
@@ -110,6 +123,12 @@ export const WarAvatar = defineComponent({
     palette: {
       type: null as unknown as PropType<readonly string[] | undefined>,
     },
+    theme: { type: null as unknown as PropType<WarAvatarTheme> },
+    density: {
+      type: null as unknown as PropType<WarAvatarDensity | undefined>,
+    },
+    colorScale: { type: null as unknown as PropType<WarAvatarColorScale> },
+    fontScale: { type: null as unknown as PropType<WarAvatarFontScale> },
     resolver: {
       type: null as unknown as PropType<WarAvatarResolver | undefined>,
     },
@@ -187,6 +206,8 @@ export const WarAvatar = defineComponent({
       event instanceof CustomEvent,
     select: (event: CustomEvent<WarAvatarSelectDetail>) =>
       event instanceof CustomEvent,
+    copy: (event: CustomEvent<WarAvatarCopyDetail>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -197,6 +218,8 @@ export const WarAvatar = defineComponent({
         if (props.src !== undefined) node.src = props.src;
         if (props.alt !== undefined) node.alt = props.alt;
         if (props.name !== undefined) node.name = props.name;
+        if (props.lastSeen !== undefined) node.lastSeen = props.lastSeen;
+        if (props.copyValue !== undefined) node.copyValue = props.copyValue;
         if (props.value !== undefined) node.value = props.value;
         if (props.initials !== undefined) node.initials = props.initials;
         if (props.fallbackIcon !== undefined)
@@ -211,6 +234,10 @@ export const WarAvatar = defineComponent({
         if (props.colorFromName !== undefined)
           node.colorFromName = props.colorFromName;
         if (props.palette !== undefined) node.palette = props.palette;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.resolver !== undefined) node.resolver = props.resolver;
         if (props.identity !== undefined) node.identity = props.identity;
         if (props.focalPoint !== undefined) node.focalPoint = props.focalPoint;
@@ -317,6 +344,9 @@ export const WarAvatar = defineComponent({
           'on:war-select': (event: CustomEvent<WarAvatarSelectDetail>) => {
             emit('select', event);
           },
+          'on:war-copy': (event: CustomEvent<WarAvatarCopyDetail>) => {
+            emit('copy', event);
+          },
         },
         [
           ...(slots.default?.() ?? []),
@@ -346,6 +376,20 @@ export const WarAvatar = defineComponent({
                 'span',
                 { slot: 'overlay', style: 'display: contents' },
                 slots['overlay']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],
