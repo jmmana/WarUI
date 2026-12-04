@@ -131,6 +131,18 @@ type NativeElement = HTMLElement & {
     | undefined;
   formatter?: ((count: number) => string) | undefined;
   focusReturn?: HTMLElement | undefined;
+  items?:
+    | readonly {
+        key?: string | number;
+        text?: string;
+        value?: number;
+        label?: string;
+        variant?: string;
+        selected?: boolean;
+        disabled?: boolean;
+        hidden?: boolean;
+      }[]
+    | undefined;
 };
 
 export const WarBadge = defineComponent({
@@ -318,6 +330,21 @@ export const WarBadge = defineComponent({
       >,
     },
     focusReturn: { type: null as unknown as PropType<HTMLElement | undefined> },
+    items: {
+      type: null as unknown as PropType<
+        | readonly {
+            key?: string | number;
+            text?: string;
+            value?: number;
+            label?: string;
+            variant?: string;
+            selected?: boolean;
+            disabled?: boolean;
+            hidden?: boolean;
+          }[]
+        | undefined
+      >,
+    },
   },
   emits: {
     'locale-change': (
@@ -493,6 +520,7 @@ export const WarBadge = defineComponent({
         if (props.formatter !== undefined) node.formatter = props.formatter;
         if (props.focusReturn !== undefined)
           node.focusReturn = props.focusReturn;
+        if (props.items !== undefined) node.items = props.items;
       },
       { flush: 'post' },
     );

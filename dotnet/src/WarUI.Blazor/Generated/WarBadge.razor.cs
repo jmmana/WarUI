@@ -122,6 +122,7 @@ public partial class WarBadge : IAsyncDisposable
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public JsonElement? Formatter { get; set; }
     [Parameter] public JsonElement? FocusReturn { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
@@ -353,6 +354,7 @@ public partial class WarBadge : IAsyncDisposable
             ["clock"] = Clock,
             ["formatter"] = Formatter,
             ["focusReturn"] = FocusReturn,
+            ["items"] = Items,
         });
     }
 
