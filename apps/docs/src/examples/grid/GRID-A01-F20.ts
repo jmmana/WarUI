@@ -1,14 +1,12 @@
-import { createPluginGuard, type ErrorPolicy } from '@warlockcode/warui-core';
+import { createGrid, type ErrorPolicy } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { action } from '../../lib/grid-demo.js';
 
-const source = `const guard = createPluginGuard({
-  errorPolicy: 'quarantine', // default
-  onError: ({ source, error }) => log(source.pluginId, source.hook, error),
-});
-guard.run('faulty', 'sort', () => { throw new Error('boom'); });
-guard.getQuarantinedPlugins(); // ['faulty']
-guard.reenablePlugin('faulty');`;
+const source = `const api = createGrid({ columns, rows, errorPolicy: 'quarantine' }); // default
+api.on('grid:error', ({ source, error }) => log(source.pluginId, source.hook, error));
+await api.registerPlugin(faulty).catch(() => undefined); // setup threw
+api.getQuarantinedPlugins(); // ['faulty']
+api.reenablePlugin('faulty');`;
 
 export default {
   featureId: 'GRID-A01-F20',
@@ -39,7 +37,7 @@ export default {
   api: [
     {
       kind: 'Function',
-      name: 'createPluginGuard',
+      name: 'GridOptions.errorPolicy',
       description: 'Creates the plugin error boundary.',
     },
     {
@@ -78,12 +76,16 @@ export default {
     log.setAttribute('aria-label', 'Error log');
     const status = doc.createElement('p');
     status.setAttribute('role', 'status');
-    const guard = createPluginGuard({
+    const api = createGrid<{ id: string }>({
+      batching: 'sync',
+      rows: [3, 1, 2].map((n) => ({ id: String(n) })),
+      columns: [{ id: 'id', field: 'id' }],
       errorPolicy: String(values.policy ?? 'quarantine') as ErrorPolicy,
-      onError: ({ source: s, error }) => {
-        log.textContent += `${s.pluginId}.${s.hook}: ${(error as Error).message}\n`;
-      },
     });
+    api.on('grid:error', ({ source: s, error }) => {
+      log.textContent += `${s.pluginId}.${s.hook}: ${(error as Error).message}\n`;
+    });
+    const guard = { getQuarantinedPlugins: () => api.getQuarantinedPlugins() };
     const rows = [3, 1, 2];
     let order = [...rows];
     const refresh = () => {
@@ -95,18 +97,24 @@ export default {
       action(doc, 'Sort', () => {
         order = [...order].sort();
         if (values.enabled) {
-          try {
-            guard.run('faulty', 'sort', () => {
-              throw new Error('plugin failed');
+          void api
+            .registerPlugin({
+              id: 'faulty',
+              version: '1.0.0',
+              setup() {
+                throw new Error('plugin failed');
+              },
+            })
+            .catch((error: unknown) => {
+              if (values.policy === 'rethrow')
+                log.textContent += `rethrown: ${(error as Error).message}\n`;
+              refresh();
             });
-          } catch (error) {
-            log.textContent += `rethrown: ${(error as Error).message}\n`;
-          }
         }
         refresh();
       }),
       action(doc, 'Re-enable plugin', () => {
-        guard.reenablePlugin('faulty');
+        api.reenablePlugin('faulty');
         refresh();
       }),
       status,
