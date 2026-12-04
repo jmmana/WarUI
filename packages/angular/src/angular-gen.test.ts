@@ -16,3 +16,20 @@ test('matches the committed Angular fixture wrapper and its snapshot', async () 
   );
   expect(code).toMatchSnapshot();
 });
+
+test('imports Avatar event types without emitting an empty import', async () => {
+  const avatar = {
+    name: 'WarAvatar',
+    tag: 'war-avatar',
+    formAssociated: false,
+    slots: [],
+    properties: [{ name: 'members', type: 'WarAvatarMember[]' }],
+    events: [{ name: 'war-click', callback: 'onClick', type: 'WarAvatarClickDetail' }],
+  };
+  const code = await angularOutput(avatar);
+
+  expect(code).toContain(
+    "import type { WarAvatarClickDetail, WarAvatarMember } from '@warlockcode/warui';",
+  );
+  expect(code).not.toContain('import type {  }');
+});
