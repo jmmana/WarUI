@@ -1,3 +1,5 @@
+> New features document themselves in `grid/docs/<feature>.md`; do not add to this file.
+
 # WarGrid headless instance
 
 `createGrid({ rows, columns })` creates a grid in Node 18+, in a Web Worker,
