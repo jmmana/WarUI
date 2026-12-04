@@ -1,4 +1,9 @@
 import {
+  createDiagnostics,
+  type DiagnosticsReport,
+  type StageTiming,
+} from './dev-diagnostics.js';
+import {
   getDefaultGridEnvironment,
   type GridEnvironment,
 } from './grid-environment.js';
@@ -219,6 +224,8 @@ export type AriaSortValue = 'ascending' | 'descending' | 'none';
 export interface GridOptions<TRow extends object> {
   /** Unique id of this instance within its environment. Generated when omitted. */
   readonly instanceId?: string;
+  /** Opt-in invariant checks and local performance marks (`wargrid:*`). Nothing is sent anywhere. */
+  readonly devMode?: boolean;
   /** Registry for instance ids, shared listeners and name checks. Defaults to the shared one. */
   readonly environment?: GridEnvironment;
   /** Accessible name of the grid. A dev warning appears when two grids share it. */
@@ -329,6 +336,15 @@ export interface GridApi<TRow extends object> {
   readonly version: typeof VERSION;
   /** The unique id of this instance. */
   getInstanceId(this: void): string;
+  /** Turns local diagnostics on or off at runtime. Off adds no overhead and clears all marks. */
+  setDevMode(this: void, enabled: boolean): void;
+  /** Local-only diagnostics: stage timings, frame timings and invariant violations. */
+  getDiagnostics(this: void): DiagnosticsReport;
+  getStageTimings(this: void): readonly StageTiming[];
+  /** Renderers report the number of elements carrying tabindex=0; more than one is a violation. */
+  reportTabStops(this: void, count: number): void;
+  /** Renderers report the duration of a render frame in milliseconds. */
+  reportRenderFrame(this: void, ms: number): void;
   getCapabilities(this: void): readonly GridCapability[];
   hasCapability(this: void, capability: GridCapability): boolean;
   provideCapability(provider: CapabilityProvider): Unsubscribe;
@@ -697,6 +713,12 @@ function createGridCore<TRow extends object>(
     () => new GridDisposedError(),
   );
   const capabilities = createGridCapabilities();
+  const diagnostics = createDiagnostics({
+    enabled: options.devMode === true,
+    onViolation: (violation) =>
+      events.emit('diagnostics:invariantViolation', violation),
+  });
+  lifecycle.onDispose(() => diagnostics.dispose());
   const commandLog = createCommandLog(options.commandLog ?? false, report);
   const validateLogLimit = (limit: number) => {
     if (!Number.isSafeInteger(limit) || limit < 1)
@@ -1015,23 +1037,37 @@ function createGridCore<TRow extends object>(
     const column = columnLookup.get(columnId);
     if (!column)
       throw new GridConfigError('columnId', `unknown column "${columnId}"`);
-    if (column.valueGetter) return column.valueGetter(row);
+    if (column.valueGetter) {
+      const getter = column.valueGetter;
+      return diagnostics.isEnabled()
+        ? diagnostics.checkGetter(column.id, row, () => getter(row))
+        : getter(row);
+    }
     return column.field === undefined
       ? undefined
       : resolveFieldPath(row, column.field, suppressDots);
   };
 
+  let recomputes = 0;
   const pipeline = createPipeline<TRow>(
     getCellValue,
-    (stages) =>
-      store.afterBatch(() => events.emit('rowModel:recomputed', { stages })),
+    (stages) => {
+      recomputes++;
+      store.afterBatch(() => events.emit('rowModel:recomputed', { stages }));
+    },
     freeze,
     defaultNulls,
   );
   let warnedAboutUnsafeExport = false;
   const getRowModel = () => {
     const { rows, query } = active();
-    return pipeline.read(rows, query.sort, query.pipeline);
+    if (!diagnostics.isEnabled())
+      return pipeline.read(rows, query.sort, query.pipeline);
+    const before = recomputes;
+    const startedAt = diagnostics.start();
+    const model = pipeline.read(rows, query.sort, query.pipeline);
+    if (recomputes !== before) diagnostics.record('rowModel', startedAt);
+    return model;
   };
 
   const groupReader = createGroupReader(getCellValue);
@@ -1397,7 +1433,9 @@ function createGridCore<TRow extends object>(
         let result: void | PromiseLike<void> = undefined;
         guard.run(plugin.id, hook, () => {
           try {
-            result = plugin[hook]?.(context);
+            result = diagnostics.attribute(plugin.id, () =>
+              plugin[hook]?.(context),
+            );
           } catch (error) {
             failure = { error };
             throw error;
@@ -1481,6 +1519,27 @@ function createGridCore<TRow extends object>(
   const api: GridApi<TRow> = {
     version: VERSION,
     getInstanceId: () => instance.id,
+    setDevMode(enabled) {
+      const snapshot = active();
+      diagnostics.setEnabled(enabled);
+      if (enabled) diagnostics.snapshotRows(snapshot.rows, rowIdOf);
+    },
+    getDiagnostics() {
+      active();
+      return diagnostics.getReport();
+    },
+    getStageTimings() {
+      active();
+      return diagnostics.getStageTimings();
+    },
+    reportTabStops(count) {
+      active();
+      diagnostics.checkTabStops(count);
+    },
+    reportRenderFrame(ms) {
+      active();
+      diagnostics.recordFrame(ms);
+    },
     getCapabilities() {
       active();
       return capabilities.list();
@@ -2617,6 +2676,22 @@ function createGridCore<TRow extends object>(
     validation.on((errors) => events.emit('validation:changed', { errors }));
   }
   lifecycle.onDispose(() => plugins.disposeAll());
+  const rowIdOf = (row: object) => String(active().rows.indexOf(row as TRow));
+  if (diagnostics.isEnabled()) diagnostics.snapshotRows(rows, rowIdOf);
+  store.subscribe(
+    (snapshot) => snapshot.version,
+    () => {
+      if (!diagnostics.isEnabled()) return;
+      const snapshot = active();
+      diagnostics.checkVersion(snapshot.version);
+      diagnostics.verifyRows(snapshot.rows, rowIdOf);
+      diagnostics.checkRowIds(
+        snapshot.rows.map((row, i) => String(getRowId ? getRowId(row, i) : i)),
+      );
+    },
+    {},
+    active(),
+  );
   if (options.plugins !== undefined) {
     if (!isArray(options.plugins))
       throw new GridConfigError('plugins', 'expected an array');
