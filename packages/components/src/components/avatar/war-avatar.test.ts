@@ -44,6 +44,50 @@ test('initials come from the first and last word of the name', () => {
   expect(initialsOf(42)).toBe('');
 });
 
+test('AVAT-A09 emits deterministic opt-in render diagnostics and a stable test selector', async () => {
+  const avatar = new WarAvatar();
+  avatar.perf = true;
+  avatar.renderBudget = 16;
+  avatar.testId = 'avatar-fixture';
+  avatar.testClock = () => 12;
+  const metrics: Array<{ duration: number; budget: number; withinBudget: boolean; renderCount: number }> = [];
+  avatar.addEventListener('war-perf', (event) => metrics.push((event as CustomEvent<typeof metrics[number]>).detail));
+  document.body.append(avatar);
+  await avatar.updateComplete;
+  expect(avatar.getAttribute('data-testid')).toBe('avatar-fixture');
+  expect(metrics.at(-1)).toEqual(expect.objectContaining({ duration: 0, budget: 16, withinBudget: true }));
+  avatar.remove();
+  const silent = new WarAvatar();
+  silent.testClock = () => 20;
+  const event = vi.fn();
+  silent.addEventListener('war-perf', event);
+  document.body.append(silent);
+  await silent.updateComplete;
+  expect(event).not.toHaveBeenCalled();
+});
+
+test('AVAT-A09 emits deterministic opt-in render diagnostics and a stable test selector', async () => {
+  const avatar = new WarAvatar();
+  avatar.perf = true;
+  avatar.renderBudget = 16;
+  avatar.testId = 'avatar-fixture';
+  avatar.testClock = () => 12;
+  const metrics: Array<{ duration: number; budget: number; withinBudget: boolean; renderCount: number }> = [];
+  avatar.addEventListener('war-perf', (event) => metrics.push((event as CustomEvent<typeof metrics[number]>).detail));
+  document.body.append(avatar);
+  await avatar.updateComplete;
+  expect(avatar.getAttribute('data-testid')).toBe('avatar-fixture');
+  expect(metrics.at(-1)).toEqual(expect.objectContaining({ duration: 0, budget: 16, withinBudget: true }));
+  avatar.remove();
+  const silent = new WarAvatar();
+  silent.testClock = () => 20;
+  const event = vi.fn();
+  silent.addEventListener('war-perf', event);
+  document.body.append(silent);
+  await silent.updateComplete;
+  expect(event).not.toHaveBeenCalled();
+});
+
 test('a static avatar is an image named by the name', async () => {
   const avatar = await add({ name: 'Ada Lovelace' });
   expect(avatar.getAttribute('role')).toBe('img');

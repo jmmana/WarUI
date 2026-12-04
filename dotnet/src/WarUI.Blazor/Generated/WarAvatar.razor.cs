@@ -25,6 +25,10 @@ public partial class WarAvatar : IAsyncDisposable
     [Parameter] public string? Src { get; set; }
     [Parameter] public string? Alt { get; set; }
     [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? Perf { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? TestClock { get; set; }
     [Parameter] public string? LastSeen { get; set; }
     [Parameter] public string? CopyValue { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -99,6 +103,7 @@ public partial class WarAvatar : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCopy { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPerf { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
     [Parameter] public RenderFragment? MarkContent { get; set; }
     [Parameter] public RenderFragment? PlaceholderContent { get; set; }
@@ -111,6 +116,9 @@ public partial class WarAvatar : IAsyncDisposable
         ["src"] = Src,
         ["alt"] = Alt,
         ["name"] = Name,
+        ["perf"] = Perf,
+        ["render-budget"] = RenderBudget,
+        ["test-id"] = TestId,
         ["last-seen"] = LastSeen,
         ["copy-value"] = CopyValue,
         ["value"] = Value,
@@ -172,6 +180,7 @@ public partial class WarAvatar : IAsyncDisposable
                 ["war-click"] = nameof(ReceiveOnClick),
                 ["war-select"] = nameof(ReceiveOnSelect),
                 ["war-copy"] = nameof(ReceiveOnCopy),
+                ["war-perf"] = nameof(ReceiveOnPerf),
             });
         }
 
@@ -181,6 +190,10 @@ public partial class WarAvatar : IAsyncDisposable
             ["src"] = Src,
             ["alt"] = Alt,
             ["name"] = Name,
+            ["perf"] = Perf,
+            ["renderBudget"] = RenderBudget,
+            ["testId"] = TestId,
+            ["testClock"] = TestClock,
             ["lastSeen"] = LastSeen,
             ["copyValue"] = CopyValue,
             ["value"] = Value,
@@ -301,6 +314,12 @@ public partial class WarAvatar : IAsyncDisposable
     public async Task ReceiveOnCopy(JsonElement detail)
     {
         await OnCopy.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPerf(JsonElement detail)
+    {
+        await OnPerf.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -194,6 +194,14 @@ export interface WarAvatarCopyDetail {
   copied: boolean;
 }
 
+/** Opt-in render diagnostic emitted after an avatar update completes. */
+export interface WarAvatarPerformanceDetail {
+  duration: number;
+  budget: number;
+  withinBudget: boolean;
+  renderCount: number;
+}
+
 /** Typed payloads of every event of `war-avatar`. */
 export interface WarAvatarEventMap {
   'war-load': CustomEvent<WarAvatarLoadDetail>;
@@ -203,6 +211,7 @@ export interface WarAvatarEventMap {
   'war-click': CustomEvent<WarAvatarClickDetail>;
   'war-select': CustomEvent<WarAvatarSelectDetail>;
   'war-copy': CustomEvent<WarAvatarCopyDetail>;
+  'war-perf': CustomEvent<WarAvatarPerformanceDetail>;
 }
 
 type Display = 'image' | 'initials' | 'placeholder';
@@ -329,6 +338,9 @@ function parseCustomSize(value: unknown): number | undefined {
  * @attr {string} name - Person name; source of the initials, of the colour, of the tooltip text and the accessible name.
  * @attr {string} last-seen - ISO timestamp appended to the tooltip as locale-aware relative time.
  * @attr {string} copy-value - Identity value copied by `copyIdentity()`; defaults to the resolved avatar value.
+ * @attr {boolean} perf - Emits an opt-in `war-perf` diagnostic after each update.
+ * @attr {number} render-budget - Render budget in milliseconds (default 16.7).
+ * @attr {string} test-id - Stable value reflected as `data-testid` for tests and automation.
  * @attr {string} value - Identifier reported by events (default: the name).
  * @attr {string} initials - Explicit initials (at most two characters) that override the name.
  * @attr {string} fallback-icon - Text or glyph shown instead of the built-in icon when neither image nor name is available. Use the `icon` slot for markup.
@@ -408,6 +420,7 @@ function parseCustomSize(value: unknown): number | undefined {
  * @fires {CustomEvent<WarAvatarClickDetail>} war-click - The avatar was clicked or activated by keyboard; cancel it to stop navigation and selection. Disabled avatars stay silent.
  * @fires {CustomEvent<WarAvatarSelectDetail>} war-select - A selectable avatar is about to toggle; cancel it to keep the state.
  * @fires {CustomEvent<WarAvatarCopyDetail>} war-copy - Identity copy succeeded or failed.
+ * @fires {CustomEvent<WarAvatarPerformanceDetail>} war-perf - Opt-in render timing and budget result.
  * @csspart frame - Sized wrapper of the picture and the mark.
  * @csspart avatar - Alias of `frame` for styling the complete avatar.
  * @csspart mark - Mark of a bot or system account, or a role mark.
@@ -517,6 +530,10 @@ export class WarAvatar extends WarElement {
     src: { reflect: true },
     alt: { reflect: true },
     name: { reflect: true },
+    perf: { type: Boolean, reflect: true },
+    renderBudget: { type: Number, attribute: 'render-budget', reflect: true },
+    testId: { attribute: 'test-id', reflect: true },
+    testClock: { attribute: false },
     lastSeen: { attribute: 'last-seen', reflect: true },
     copyValue: { attribute: 'copy-value', reflect: true },
     value: { reflect: true },
@@ -1334,6 +1351,10 @@ export class WarAvatar extends WarElement {
   declare src: string | undefined;
   declare alt: string | undefined;
   declare name: string | undefined;
+  declare perf: boolean;
+  declare renderBudget: number;
+  declare testId: string | undefined;
+  declare testClock: (() => number) | undefined;
   declare lastSeen: string | undefined;
   declare copyValue: string | undefined;
   declare value: string | undefined;
@@ -1435,9 +1456,13 @@ export class WarAvatar extends WarElement {
   private groupTimer: ReturnType<typeof setTimeout> | undefined;
   private hovered = false;
   private focused = false;
+  private renderCount = 0;
+  private renderStartedAt = 0;
 
   constructor() {
     super();
+    this.perf = false;
+    this.renderBudget = 16.7;
     this.placeholder = 'skeleton';
     this.placeholderDelay = 100;
     this.lazy = false;
@@ -1916,6 +1941,7 @@ export class WarAvatar extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.renderStartedAt = this.now();
     if (changed.has('theme')) this.theme = enumOr(this.theme, AVATAR_THEMES, 'auto');
     if (changed.has('density') && this.density !== undefined)
       this.density = enumOr(this.density, AVATAR_DENSITIES, undefined);
@@ -2067,6 +2093,14 @@ export class WarAvatar extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     this.syncTheme();
+    this.renderCount += 1;
+    if (this.testId) this.setAttribute('data-testid', this.testId);
+    else this.removeAttribute('data-testid');
+    if (this.perf) {
+      const duration = Math.max(0, this.now() - this.renderStartedAt);
+      const budget = clamp(Number(this.renderBudget), 0.1, 1000, 16.7);
+      this.emit('perf', { duration, budget, withinBudget: duration <= budget, renderCount: this.renderCount });
+    }
     if (
       changed.has('phase') ||
       changed.has('placeholderDelay') ||
@@ -2138,6 +2172,10 @@ export class WarAvatar extends WarElement {
     if (!this.announced) this.announced = current;
     else if (changesBetween(this.announced, current).length)
       this.queueAnnouncement();
+  }
+
+  private now(): number {
+    return this.testClock?.() ?? this.ownerDocument.defaultView?.performance.now() ?? 0;
   }
 
   /** Reflects local theme, density and states without writing global styles. */
