@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>WarSkeleton fixture</title>
+    <link rel="stylesheet" href="/packages/themes/dist/tokens.css" />
+    <script type="module">
+      import '/packages/components/dist/index.js';
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>WarSkeleton fixture</h1>
+      <section data-theme="light" aria-label="Light">
+        <war-skeleton id="light" loading variant="card" lines="3"></war-skeleton>
+      </section>
+      <section data-theme="dark" aria-label="Dark">
+        <war-skeleton id="dark" loading variant="card" lines="3"></war-skeleton>
+      </section>
+      <war-skeleton id="wrapped" loading>
+        <button type="button">Save</button>
+        <a href="/e2e/fixtures/war-skeleton.html">Details</a>
+      </war-skeleton>
+    </main>
+  </body>
+</html>

@@ -2,6 +2,7 @@ import {
   css,
   html,
   nothing,
+  type PropertyDeclaration,
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
@@ -9,7 +10,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
-import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { WarUITestMode, devWarn, isDevMode } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   DEFAULT_FADE_MS,
@@ -27,9 +28,11 @@ import {
   sanitizeMs,
   sharedPhase,
 } from './skeleton-loading.js';
+import { adoptSharedSheet } from './skeleton-styles.js';
 
 const VARIANTS = ['text', 'rect', 'circle', 'card', 'list-item'] as const;
 const ANIMATIONS = ['wave', 'pulse', 'none'] as const;
+const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
 
 /** Detail of `war-loading-change`. */
 export interface WarLoadingChangeDetail {
@@ -75,6 +78,7 @@ const trueByDefault = {
  * @attr {boolean} inline - Renders the placeholder inline with the surrounding text (default false).
  * @attr {string} aspect-ratio - Aspect ratio of `rect` and `card` media such as `16/9`; `none` clears it.
  * @attr {string} animation - `wave | pulse | none` placeholder animation (default `wave`).
+ * @attr {string} density - `compact | comfortable | spacious`; mirrored to `data-war-density` when valid, unknown values are ignored.
  * @attr {boolean} keep-mounted - Keeps the slotted content rendered but inert and invisible while loading, so its local state survives refreshes (default false).
  * @attr {string} group - Skeletons that share a group name load and shimmer together.
  * @attr {boolean} respect-reduced-motion - Stops the shimmer, pulse and fade when the user prefers reduced motion (default true).
@@ -119,6 +123,7 @@ export class WarSkeleton extends WarElement {
     inline: { converter: booleanText, reflect: true },
     aspectRatio: { attribute: 'aspect-ratio', reflect: true },
     animation: { reflect: true },
+    density: { reflect: true },
     group: { reflect: true },
     keepMounted: { converter: booleanText, attribute: 'keep-mounted', reflect: true },
     respectReducedMotion: {
@@ -170,6 +175,17 @@ export class WarSkeleton extends WarElement {
         clip-path: inset(50%);
         white-space: nowrap;
         border: 0;
+      }
+      :host([data-war-test-mode]) {
+        --_dur: 0ms;
+      }
+      :host([data-war-test-mode]) .block,
+      :host([data-war-test-mode]) .block::after,
+      :host([data-war-test-mode]) ::slotted([slot='placeholder']),
+      :host([data-war-test-mode]) .content.reveal {
+        animation-duration: 0ms !important;
+        animation-delay: 0ms !important;
+        animation-iteration-count: 1 !important;
       }
       :host([inline]) {
         display: inline-block;
@@ -376,6 +392,7 @@ export class WarSkeleton extends WarElement {
   declare inline: boolean;
   declare aspectRatio: string | undefined;
   declare animation: string;
+  declare density: string | undefined;
   declare group: string | undefined;
   declare keepMounted: boolean;
   declare respectReducedMotion: boolean;
@@ -398,6 +415,8 @@ export class WarSkeleton extends WarElement {
   private shownAt = 0;
   private fromGroup = false;
   private joinedGroup: string | undefined;
+  private ready = false;
+  private densityWritten = false;
 
   constructor() {
     super();
@@ -417,6 +436,7 @@ export class WarSkeleton extends WarElement {
     this.shown = false;
     this.revealing = false;
     this.announcement = '';
+    this.ready = true;
   }
 
   /** True while `loading` is requested. */
@@ -463,9 +483,55 @@ export class WarSkeleton extends WarElement {
 
   /** Fade length in milliseconds after `animated` and reduced motion are applied. */
   get effectiveFadeDuration(): number {
-    return !this.animated || this.prefersReducedMotion()
+    return !this.animated ||
+      WarUITestMode.disableAnimations ||
+      this.prefersReducedMotion()
       ? 0
       : sanitizeMs(this.fadeDuration, DEFAULT_FADE_MS);
+  }
+
+  /** Adopts one stylesheet per `Document`; engines without constructable sheets keep Lit's fallback. */
+  protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    const root = super.createRenderRoot();
+    if (root instanceof ShadowRoot)
+      adoptSharedSheet(
+        root,
+        this.ownerDocument,
+        (this.constructor as typeof WarSkeleton).elementStyles,
+      );
+    return root;
+  }
+
+  /** Keeps the `data-war-*` hooks and `aria-busy` in step with every property change, synchronously. */
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: PropertyDeclaration,
+  ): void {
+    super.requestUpdate(name, oldValue, options);
+    this.syncHooks();
+  }
+
+  private syncHooks(): void {
+    if (!this.ready) return;
+    const put = (attribute: string, value: string): void => {
+      if (this.getAttribute(attribute) !== value)
+        this.setAttribute(attribute, value);
+    };
+    put('data-war-loading', String(Boolean(this.loading)));
+    put('data-war-variant', this.getVariant());
+    put('data-war-animation', enumOr(this.animation, ANIMATIONS, 'wave'));
+    const density = enumOr(this.density, DENSITIES, undefined);
+    if (density) {
+      put('data-war-density', density);
+      this.densityWritten = true;
+    } else if (this.densityWritten) {
+      this.removeAttribute('data-war-density');
+      this.densityWritten = false;
+    }
+    if (WarUITestMode.disableAnimations) put('data-war-test-mode', '');
+    else this.removeAttribute('data-war-test-mode');
+    put('aria-busy', String(Boolean(this.loading) || this.shown === true));
   }
 
   override connectedCallback(): void {
@@ -476,12 +542,14 @@ export class WarSkeleton extends WarElement {
       this.reconcile();
       this.syncGroup();
     }
+    this.syncHooks();
   }
 
   override disconnectedCallback(): void {
     this.clearTimers();
     if (this.joinedGroup) leaveGroup(this.joinedGroup, this);
     this.joinedGroup = undefined;
+    this.removeAttribute('aria-busy');
     super.disconnectedCallback();
   }
 
@@ -501,7 +569,7 @@ export class WarSkeleton extends WarElement {
       }
     }
     if (changed.has('group')) this.syncGroup();
-    this.setAttribute('aria-busy', String(this.loading || this.shown));
+    this.syncHooks();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
