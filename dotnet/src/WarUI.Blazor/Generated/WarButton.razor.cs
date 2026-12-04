@@ -38,6 +38,8 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public string? Type { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public string? Value { get; set; }
+    [Parameter] public JsonElement? Pressed { get; set; }
+    [Parameter] public string? Description { get; set; }
     [Parameter] public EventCallback<WarButtonClickDetail> OnClick { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? StartContent { get; set; }
@@ -68,6 +70,7 @@ public partial class WarButton : IAsyncDisposable
         ["type"] = Type,
         ["name"] = Name,
         ["value"] = Value,
+        ["description"] = Description,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -105,6 +108,8 @@ public partial class WarButton : IAsyncDisposable
             ["type"] = Type,
             ["name"] = Name,
             ["value"] = Value,
+            ["pressed"] = Pressed,
+            ["description"] = Description,
         });
     }
 

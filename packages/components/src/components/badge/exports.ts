@@ -10,6 +10,13 @@ export {
   type WarBadgeStatus,
   type WarBadgeVariant,
 } from './war-badge.js';
+export type {
+  WarBadgeAdapter,
+  WarBadgeBinding,
+  WarBadgeEventMap,
+  WarBadgeEventName,
+  WarBadgeKeyActionDetail,
+} from './framework.js';
 export {
   WAR_BADGE_ICONS,
   type WarBadgeChangeDetail,

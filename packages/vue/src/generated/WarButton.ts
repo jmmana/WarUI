@@ -35,6 +35,8 @@ type NativeElement = HTMLElement & {
   type?: 'button' | 'submit' | 'reset';
   name?: string;
   value?: string;
+  pressed?: boolean | undefined;
+  description?: string | undefined;
 };
 
 export const WarButton = defineComponent({
@@ -81,6 +83,8 @@ export const WarButton = defineComponent({
     type: { type: null as unknown as PropType<'button' | 'submit' | 'reset'> },
     name: String,
     value: String,
+    pressed: { type: null as unknown as PropType<boolean | undefined> },
+    description: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
     click: (event: CustomEvent<{ type: string }>) =>
@@ -116,6 +120,9 @@ export const WarButton = defineComponent({
         if (props.type !== undefined) node.type = props.type;
         if (props.name !== undefined) node.name = props.name;
         if (props.value !== undefined) node.value = props.value;
+        if (props.pressed !== undefined) node.pressed = props.pressed;
+        if (props.description !== undefined)
+          node.description = props.description;
       },
       { flush: 'post' },
     );
