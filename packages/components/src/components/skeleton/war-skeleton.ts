@@ -273,21 +273,42 @@ export class WarSkeleton extends WarElement {
           var(--war-skeleton-radius, var(--war-radius-sm, 0.25rem))
         );
         --_gap: var(--war-skeleton-gap, var(--_dgap));
-        --_lh: var(--war-skel-line-height, var(--war-skeleton-line-height, var(--_dlh)));
-        --_lg: var(--war-skel-line-gap, var(--war-skeleton-line-gap, var(--_gap)));
+        --_lh: var(
+          --war-skel-line-height,
+          var(--war-skeleton-line-height, var(--_dlh))
+        );
+        --_lg: var(
+          --war-skel-line-gap,
+          var(--war-skeleton-line-gap, var(--_gap))
+        );
         --_border: var(
           --war-skel-border,
-          var(--war-color-border, color-mix(in oklab, CanvasText 20%, transparent))
+          var(
+            --war-color-border,
+            color-mix(in oklab, CanvasText 20%, transparent)
+          )
         );
         min-inline-size: 0;
         box-sizing: border-box;
         --_pitch: var(--war-skeleton-line-pitch, 1.625em);
         font-family:
           var(--war-skel-font-family, var(--war-font-family, system-ui)),
-          system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
-          'Noto Sans Arabic', 'Noto Sans Hebrew', 'Noto Sans Devanagari',
-          'Noto Sans Thai', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK SC',
-          'Microsoft YaHei', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Noto Sans',
+          'Noto Sans Arabic',
+          'Noto Sans Hebrew',
+          'Noto Sans Devanagari',
+          'Noto Sans Thai',
+          'Hiragino Sans',
+          'Yu Gothic',
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          'Apple SD Gothic Neo',
+          'Malgun Gothic',
+          sans-serif;
         --_dur: max(
           0.4s,
           var(
@@ -604,7 +625,8 @@ export class WarSkeleton extends WarElement {
       @media (prefers-reduced-motion: reduce) {
         :host(:not([respect-reduced-motion='false'])) .block,
         :host(:not([respect-reduced-motion='false'])) .shimmer,
-        :host(:not([respect-reduced-motion='false'])) ::slotted([slot='placeholder']),
+        :host(:not([respect-reduced-motion='false']))
+          ::slotted([slot='placeholder']),
         :host(:not([respect-reduced-motion='false'])) .content.reveal {
           animation: none !important;
         }
@@ -980,6 +1002,7 @@ export class WarSkeleton extends WarElement {
     return (
       enumOr(this.density, SKELETON_DENSITIES, undefined) ??
       inheritedDensity(this) ??
+      enumOr(WarUIConfig.get().density, SKELETON_DENSITIES, undefined) ??
       'comfortable'
     );
   }
@@ -1023,9 +1046,12 @@ export class WarSkeleton extends WarElement {
   /** Watches the ancestors and the system scheme so an `auto` theme follows them. */
   private watchTheme(): void {
     this.unwatchTheme();
-    if (enumOr(this.theme, SKELETON_THEMES, 'auto') !== 'auto') return;
-    this.schemeQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
-    this.schemeQuery?.addEventListener?.('change', this.onSchemeChange);
+    if (enumOr(this.theme, SKELETON_THEMES, 'auto') === 'auto') {
+      this.schemeQuery = globalThis.matchMedia?.(
+        '(prefers-color-scheme: dark)',
+      );
+      this.schemeQuery?.addEventListener?.('change', this.onSchemeChange);
+    }
     if (typeof MutationObserver === 'undefined') return;
     this.themeObserver = new MutationObserver(() => this.syncVisuals());
     for (const element of ancestorsOf(this))
@@ -1047,7 +1073,10 @@ export class WarSkeleton extends WarElement {
     this.unwatchLocale?.();
     this.unwatchLocale = watchLocale(this, this.handleLocaleChange);
     this.unwatchConfig?.();
-    this.unwatchConfig = WarUIConfig.subscribe(this.handleLocaleChange);
+    this.unwatchConfig = WarUIConfig.subscribe(() => {
+      this.handleLocaleChange();
+      this.syncVisuals();
+    });
     this.unwatchRegistry?.();
     this.unwatchRegistry = subscribeSkeletonLocales(this.handleLocaleChange);
     this.syncVisuals();
