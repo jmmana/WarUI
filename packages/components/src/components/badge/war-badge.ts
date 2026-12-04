@@ -12,6 +12,7 @@ import {
   formatMessage,
   normalizeDigits,
   resolveDirection,
+  resolveLocale,
   validateMessage,
   type Message,
 } from '@warlockcode/warui-core';
@@ -54,6 +55,19 @@ import {
   type WarBadgePseudo,
   type WarBadgeWritingMode,
 } from './badge-locale.js';
+
+import {
+  DEFAULT_RENDER_BUDGET_MS,
+  RingLog,
+  sharedNumberFormat,
+  systemClock,
+  type WarBadgeClock,
+  type WarBadgeFeature,
+  type WarBadgeFeatureState,
+  type WarBadgeHealth,
+} from './reliability.js';
+
+const badgeMessages = new Messages();
 
 export {
   type WarBadgeBidi,
@@ -118,14 +132,93 @@ const MAX_LISTED_CHANGES = 3;
  * to dismiss content. Tab and arrow keys are never taken from the browser.
  */
 export const BADGE_KEYMAP = [
-  { key: 'Enter', action: 'toggle-details', description: 'Show or hide the details' },
-  { key: ' ', action: 'toggle-details', description: 'Show or hide the details' },
-  { key: 'Escape', action: 'dismiss-details', description: 'Dismiss the details' },
+  {
+    key: 'Enter',
+    action: 'toggle-details',
+    description: 'Show or hide the details',
+  },
+  {
+    key: ' ',
+    action: 'toggle-details',
+    description: 'Show or hide the details',
+  },
+  {
+    key: 'Escape',
+    action: 'dismiss-details',
+    description: 'Dismiss the details',
+  },
 ] as const;
 
 export type WarBadgeMotion = (typeof MOTIONS)[number];
 export type WarBadgeTextAlternative = (typeof TEXT_ALTERNATIVES)[number];
 export type WarBadgeAnnounceLevel = (typeof ANNOUNCE_LEVELS)[number];
+
+const EVENT_LOG_SIZE = 50;
+
+/** What went wrong last, and where. */
+export interface WarBadgeErrorState {
+  /** `render`, `formatter`, `update`, `async` or `feature:<name>`. */
+  source: string;
+  message: string;
+  /** How many distinct faults were reported since the last `retry()`. */
+  count: number;
+}
+
+/** Detail of the `war-error` event. */
+export interface WarBadgeErrorDetail {
+  source: string;
+  error: unknown;
+  recoverable: boolean;
+}
+
+/** One entry of `eventLog`. */
+export interface WarBadgeLogEntry {
+  type: string;
+  at: number;
+}
+
+/** Render timing of the badge. */
+export interface WarBadgePerf {
+  renders: number;
+  lastMs: number;
+  maxMs: number;
+  averageMs: number;
+  budgetMs: number;
+  overBudget: number;
+  /** Synchronous layout reads (`getBoundingClientRect`) made by the badge. */
+  layoutReads: number;
+}
+
+/** The complete state snapshot returned by `getState()`. */
+export interface WarBadgeSnapshot {
+  health: WarBadgeHealth;
+  display: string;
+  full: string;
+  value: number | undefined;
+  count: unknown;
+  text: string;
+  status: WarBadgeStatus | undefined;
+  variant: WarBadgeVariant;
+  disabled: boolean;
+  dismissed: boolean;
+  loading: boolean;
+  paused: boolean;
+  summarised: boolean;
+  compact: boolean;
+  partsReady: boolean;
+  connected: boolean;
+  error: WarBadgeErrorState | undefined;
+  features: readonly WarBadgeFeature[];
+  perf: WarBadgePerf;
+}
+
+/** The output of `diagnostics()`. Local only; never sent anywhere. */
+export interface WarBadgeDiagnostics {
+  perf: WarBadgePerf;
+  events: readonly WarBadgeLogEntry[];
+  warnings: readonly string[];
+  state: WarBadgeSnapshot;
+}
 
 interface ChangeSnapshot {
   text: string;
@@ -184,20 +277,24 @@ export function parseCount(value: unknown): number | undefined {
 }
 
 /** Splits text into user-perceived characters (wide glyphs and emoji stay whole). */
+type GraphemeSegmenter = {
+  segment(input: string): Iterable<{ segment: string }>;
+};
+let sharedSegmenter: GraphemeSegmenter | undefined;
+
 function graphemes(text: string): string[] {
   const Segmenter = (
     Intl as unknown as {
       Segmenter?: new (
         locale?: string,
         options?: { granularity: 'grapheme' },
-      ) => { segment(input: string): Iterable<{ segment: string }> };
+      ) => GraphemeSegmenter;
     }
   ).Segmenter;
   if (Segmenter) {
-    return Array.from(
-      new Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
-      (part) => part.segment,
-    );
+    // One segmenter is shared by every badge: creating it is the costly part.
+    sharedSegmenter ??= new Segmenter(undefined, { granularity: 'grapheme' });
+    return Array.from(sharedSegmenter.segment(text), (part) => part.segment);
   }
   return Array.from(text);
 }
@@ -232,7 +329,8 @@ export function formatCount(
   }
   if (format === 'locale') {
     try {
-      return new Intl.NumberFormat(options.locale || undefined).format(n);
+      if (options.locale) Intl.getCanonicalLocales(options.locale);
+      return sharedNumberFormat(options.locale).format(n);
     } catch {
       return String(n);
     }
@@ -495,10 +593,7 @@ export function parseRgb(value: string): [number, number, number] | undefined {
   const text = value.trim();
   const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text)?.[1];
   if (hex) {
-    const full =
-      hex.length <= 4
-        ? [...hex].map((c) => c + c).join('')
-        : hex;
+    const full = hex.length <= 4 ? [...hex].map((c) => c + c).join('') : hex;
     return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as [
       number,
       number,
@@ -753,6 +848,13 @@ function forcedRules(prefix: string): string {
  */
 export class WarBadge extends WarElement {
   static development = false;
+  /**
+   * Stable `data-testid` attributes and the event log. Set to `false` in
+   * production bundles to remove them; names and roles never depend on them.
+   */
+  static testHooks = true;
+  /** Turns the local diagnostics on (`diagnostics()`); also on in development mode. */
+  static diagnosticsEnabled = false;
   static override properties = {
     variant: { reflect: true },
     size: { reflect: true },
@@ -858,7 +960,11 @@ export class WarBadge extends WarElement {
     announceLevel: { attribute: 'announce-level', reflect: true },
     motion: { reflect: true },
     touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
-    forcedPreview: { type: Boolean, attribute: 'forced-preview', reflect: true },
+    forcedPreview: {
+      type: Boolean,
+      attribute: 'forced-preview',
+      reflect: true,
+    },
     changeSummary: { state: true },
     announcement: { state: true },
     tooltipOpen: { state: true },
@@ -866,6 +972,24 @@ export class WarBadge extends WarElement {
     slottedIcon: { state: true },
     slottedTooltip: { state: true },
     slottedEmpty: { state: true },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points', reflect: true },
+    sampling: { reflect: true },
+    paused: { type: Boolean, reflect: true },
+    lazy: { type: Boolean, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size', reflect: true },
+    fixedLocale: { attribute: 'fixed-locale', reflect: true },
+    emptyText: { attribute: 'empty-text' },
+    invalidContent: { attribute: 'invalid-content' },
+    clock: { attribute: false },
+    formatter: { attribute: false },
+    focusReturn: { attribute: false },
+    errorInfo: { state: true },
+    compact: { state: true },
+    partsReady: { state: true },
+    featureStates: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -875,7 +999,9 @@ export class WarBadge extends WarElement {
         display: inline-flex;
         max-inline-size: min(100%, var(--war-badge-max-inline-size, 20rem));
         vertical-align: middle;
-        --war-badge-box: calc(var(--war-indicator-size-md) + var(--war-space-xs));
+        --war-badge-box: calc(
+          var(--war-indicator-size-md) + var(--war-space-xs)
+        );
         --war-badge-font: var(--war-font-size-sm);
         --war-badge-stack: 0px;
         --war-badge-edge-x: calc(
@@ -918,7 +1044,10 @@ export class WarBadge extends WarElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: var(--war-badge-gap, var(--war-badge-density-gap, var(--war-space-xs)));
+        gap: var(
+          --war-badge-gap,
+          var(--war-badge-density-gap, var(--war-space-xs))
+        );
         min-block-size: var(--war-badge-box);
         max-inline-size: 100%;
         padding-inline: var(
@@ -936,7 +1065,10 @@ export class WarBadge extends WarElement {
         color: var(--war-badge-foreground, var(--war-badge-text));
         font-family: var(--war-badge-font-family, var(--war-font-family));
         font-size: var(--war-badge-font-size, var(--war-badge-font));
-        font-weight: var(--war-badge-font-weight, var(--war-font-weight-semibold));
+        font-weight: var(
+          --war-badge-font-weight,
+          var(--war-font-weight-semibold)
+        );
         font-variant-numeric: var(--war-badge-numeric, tabular-nums);
         line-height: 1;
         white-space: nowrap;
@@ -1154,7 +1286,10 @@ export class WarBadge extends WarElement {
       [part='base'][data-custom='gradient'],
       [part='base'][data-custom='solid'][data-appearance='filled'] {
         --war-badge-custom-fill: var(--war-badge-custom-value);
-        --war-badge-text: var(--war-badge-custom-foreground, var(--war-color-on-primary));
+        --war-badge-text: var(
+          --war-badge-custom-foreground,
+          var(--war-color-on-primary)
+        );
         --war-badge-stroke: transparent;
       }
       [part='base'][data-custom='solid'][data-appearance='soft'] {
@@ -1163,11 +1298,17 @@ export class WarBadge extends WarElement {
           var(--war-badge-custom-value) 18%,
           var(--war-color-surface)
         );
-        --war-badge-text: var(--war-badge-custom-foreground, var(--war-color-on-surface));
+        --war-badge-text: var(
+          --war-badge-custom-foreground,
+          var(--war-color-on-surface)
+        );
         --war-badge-stroke: transparent;
       }
       [part='base'][data-custom='solid'][data-appearance='outlined'] {
-        --war-badge-text: var(--war-badge-custom-foreground, var(--war-badge-custom-value));
+        --war-badge-text: var(
+          --war-badge-custom-foreground,
+          var(--war-badge-custom-value)
+        );
         --war-badge-stroke: var(--war-badge-custom-value);
       }
       [part='base'][data-ring] {
@@ -1267,32 +1408,54 @@ export class WarBadge extends WarElement {
         border-end-start-radius: 0;
         border-start-start-radius: var(--war-radius-md);
       }
-      :host([placement]:not([ribbon]):not([fixed]):not([standalone]):not([inline])),
+      :host(
+        [placement]:not([ribbon]):not([fixed]):not([standalone]):not([inline])
+      ),
       :host([fixed]:not([ribbon]):not([standalone]):not([inline])) {
         position: absolute;
         z-index: var(--war-badge-z-index, var(--war-z-base));
       }
-      :host([placement][host='interactive']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+      :host(
+        [placement][host='interactive']:not([ribbon]):not([fixed]):not(
+            [standalone]
+          ):not([inline])
+      ) {
         pointer-events: none;
       }
-      :host([placement^='top']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+      :host(
+        [placement^='top']:not([ribbon]):not([fixed]):not([standalone]):not(
+            [inline]
+          )
+      ) {
         inset-block-start: calc(
           var(--war-badge-edge-y) + var(--war-badge-offset-y, 0px) +
             var(--war-badge-stack)
         );
       }
-      :host([placement^='bottom']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+      :host(
+        [placement^='bottom']:not([ribbon]):not([fixed]):not([standalone]):not(
+            [inline]
+          )
+      ) {
         inset-block-end: calc(
           var(--war-badge-edge-y) + var(--war-badge-offset-y, 0px) +
             var(--war-badge-stack)
         );
       }
-      :host([placement$='start']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+      :host(
+        [placement$='start']:not([ribbon]):not([fixed]):not([standalone]):not(
+            [inline]
+          )
+      ) {
         inset-inline-start: calc(
           var(--war-badge-edge-x) + var(--war-badge-offset-x, 0px)
         );
       }
-      :host([placement$='end']:not([ribbon]):not([fixed]):not([standalone]):not([inline])) {
+      :host(
+        [placement$='end']:not([ribbon]):not([fixed]):not([standalone]):not(
+            [inline]
+          )
+      ) {
         inset-inline-end: calc(
           var(--war-badge-edge-x) + var(--war-badge-offset-x, 0px)
         );
@@ -1577,6 +1740,68 @@ export class WarBadge extends WarElement {
   declare private slottedIcon: boolean;
   declare private slottedTooltip: boolean;
   declare private slottedEmpty: boolean;
+  /** Time budget of one render in milliseconds; renders above it are counted. */
+  declare renderBudget: number;
+  /** Counts above this are summarised (see `sampling`); 0 shows every count in full. */
+  declare maxPoints: number;
+  /** How a count above `maxPoints` is summarised: `cap`, `compact` or `round`. */
+  declare sampling: string;
+  /** While true the badge does no rendering work; changes are applied on `resume()`. */
+  declare paused: boolean;
+  /** When true, registered features load on first use; when false they load at once. */
+  declare lazy: boolean;
+  /** Creates the decorative heavy parts (delta, pulse) only once the badge is visible. */
+  declare lazyParts: boolean;
+  /** `none` (default), `observe` (track the container size) or `adapt` (also drop detail when narrow). */
+  declare resizeMode: string;
+  /** Container width in pixels below which `resizeMode="adapt"` drops detail. */
+  declare minSize: number;
+  /** A locale that wins over every other source so output is identical everywhere. */
+  declare fixedLocale: string | undefined;
+  /** Shown when there is no data at all. */
+  declare emptyText: string;
+  /** Shown when the data is invalid (NaN, negative, text). */
+  declare invalidContent: string;
+  /** Replaces the time source and timers of the badge (tests, demos). */
+  declare clock: WarBadgeClock | undefined;
+  /** Optional custom text for a count; a throwing formatter is contained. */
+  declare formatter: ((count: number) => string) | undefined;
+  /** Where focus goes when `destroy()` removes a focused badge. */
+  declare focusReturn: HTMLElement | undefined;
+  declare private errorInfo: WarBadgeErrorState | undefined;
+  declare private compact: boolean;
+  declare private partsReady: boolean;
+  declare private featureStates: Record<string, WarBadgeFeatureState>;
+  private invalidValue = false;
+  private pendingFault: { source: string; error: unknown } | undefined;
+  private faultCount = 0;
+  private lastGoodView: unknown;
+  private lastGoodDisplay: string | undefined;
+  private lastHealth: WarBadgeHealth | undefined;
+  private heldChanges = new Map<PropertyKey, unknown>();
+  private readonly log = new RingLog<WarBadgeLogEntry>(EVENT_LOG_SIZE);
+  private readonly warnings = new RingLog<string>(EVENT_LOG_SIZE);
+  private readonly stats = {
+    renders: 0,
+    totalMs: 0,
+    lastMs: 0,
+    maxMs: 0,
+    overBudget: 0,
+    layoutReads: 0,
+  };
+  private readonly features = new Map<
+    string,
+    {
+      loader: () => Promise<unknown>;
+      state: WarBadgeFeatureState;
+      loads: number;
+      promise?: Promise<unknown>;
+      result?: unknown;
+    }
+  >();
+  private stopSize: (() => void) | undefined;
+  private stopVisible: (() => void) | undefined;
+  private lastSize: { width: number; height: number } | undefined;
 
   constructor() {
     super();
@@ -1649,6 +1874,19 @@ export class WarBadge extends WarElement {
     this.slottedEmpty = false;
     this.selected = false;
     this.loading = false;
+    this.renderBudget = DEFAULT_RENDER_BUDGET_MS;
+    this.maxPoints = 0;
+    this.sampling = 'cap';
+    this.paused = false;
+    this.lazy = true;
+    this.lazyParts = false;
+    this.resizeMode = 'none';
+    this.minSize = 0;
+    this.emptyText = '';
+    this.invalidContent = '';
+    this.compact = false;
+    this.partsReady = false;
+    this.featureStates = {};
     try {
       this.internals = this.attachInternals();
     } catch {
@@ -1662,12 +1900,13 @@ export class WarBadge extends WarElement {
     detail: T,
     options: { cancelable?: boolean } = {},
   ): boolean {
+    if (WarBadge.testHooks)
+      this.log.push({ type: `war-${name}`, at: this.activeClock.now() });
     try {
       return super.emit(name, detail, options);
     } catch (error) {
-      const report = (
-        globalThis as { reportError?: (reason: unknown) => void }
-      ).reportError;
+      const report = (globalThis as { reportError?: (reason: unknown) => void })
+        .reportError;
       if (report) report(error);
       else console.error(error);
       return true;
@@ -1675,7 +1914,41 @@ export class WarBadge extends WarElement {
   }
 
   private warn(message: string): void {
+    if (this.diagnosticsOn) this.warnings.push(message);
     devWarn('war-badge', message, WarBadge.development || isDevMode());
+  }
+
+  private get diagnosticsOn(): boolean {
+    return WarBadge.diagnosticsEnabled || isDevMode();
+  }
+
+  private get activeClock(): WarBadgeClock {
+    return this.clock ?? systemClock;
+  }
+
+  private later(
+    callback: () => void,
+    delay: number,
+  ): ReturnType<typeof setTimeout> {
+    return this.activeClock.setTimeout(callback, delay) as ReturnType<
+      typeof setTimeout
+    >;
+  }
+
+  private cancel(handle: ReturnType<typeof setTimeout> | undefined): void {
+    if (handle !== undefined) this.activeClock.clearTimeout(handle);
+  }
+
+  /** Looks a message up in the badge catalog; the English text is the fallback. */
+  private say(
+    key: string,
+    fallback: string,
+    values?: Record<string, string>,
+  ): string {
+    const locale = resolveLocale(this.language);
+    if (locale !== 'en') void badgeMessages.load(locale);
+    const text = badgeMessages.format(key, locale, values);
+    return text === key ? fallback : text;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -1699,7 +1972,11 @@ export class WarBadge extends WarElement {
     if (changed.has('ribbon') && this.ribbon !== undefined)
       this.ribbon = enumOr(this.ribbon, BADGE_RIBBONS, undefined);
     if (changed.has('ribbonStyle'))
-      this.ribbonStyle = enumOr(this.ribbonStyle, BADGE_RIBBON_STYLES, 'ribbon');
+      this.ribbonStyle = enumOr(
+        this.ribbonStyle,
+        BADGE_RIBBON_STYLES,
+        'ribbon',
+      );
     for (const name of ['placement', 'fixed'] as const) {
       const value = this[name];
       if (changed.has(name) && value != null) {
@@ -1719,7 +1996,11 @@ export class WarBadge extends WarElement {
       this.host = enumOr(this.host, BADGE_HOSTS, 'interactive');
     for (const name of ['offsetX', 'offsetY'] as const) {
       const value = this[name];
-      if (changed.has(name) && value != null && parseOffset(value) === undefined) {
+      if (
+        changed.has(name) &&
+        value != null &&
+        parseOffset(value) === undefined
+      ) {
         this.warn(`invalid ${name} "${String(value)}" ignored.`);
         this[name] = undefined;
       }
@@ -1748,11 +2029,20 @@ export class WarBadge extends WarElement {
       this.motion = enumOr(this.motion, MOTIONS, 'auto');
     this.validateLocale(changed);
     if (changed.has('textAlternative'))
-      this.textAlternative = enumOr(this.textAlternative, TEXT_ALTERNATIVES, 'sr');
+      this.textAlternative = enumOr(
+        this.textAlternative,
+        TEXT_ALTERNATIVES,
+        'sr',
+      );
     if (changed.has('announceLevel'))
-      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'concise');
+      this.announceLevel = enumOr(
+        this.announceLevel,
+        ANNOUNCE_LEVELS,
+        'concise',
+      );
     if (changed.has('tooltip'))
-      this.tooltip = typeof this.tooltip === 'string' ? this.tooltip.trim() : '';
+      this.tooltip =
+        typeof this.tooltip === 'string' ? this.tooltip.trim() : '';
     if (changed.has('color') && this.color !== undefined && !this.customFill)
       this.warn(`invalid color "${String(this.color)}" ignored.`);
     this.validateInteraction(changed);
@@ -1762,10 +2052,13 @@ export class WarBadge extends WarElement {
   private validateLocale(changed: PropertyValues<this>): void {
     if (changed.has('pseudoLocale'))
       this.pseudoLocale = enumOr(this.pseudoLocale, BADGE_PSEUDO, 'off');
-    if (changed.has('bidi'))
-      this.bidi = enumOr(this.bidi, BADGE_BIDI, 'auto');
+    if (changed.has('bidi')) this.bidi = enumOr(this.bidi, BADGE_BIDI, 'auto');
     if (changed.has('writingMode'))
-      this.writingMode = enumOr(this.writingMode, BADGE_WRITING_MODES, 'horizontal-tb');
+      this.writingMode = enumOr(
+        this.writingMode,
+        BADGE_WRITING_MODES,
+        'horizontal-tb',
+      );
     for (const name of [
       'numberingSystem',
       'currency',
@@ -1779,7 +2072,9 @@ export class WarBadge extends WarElement {
       for (const [language, catalog] of Object.entries(this.messages ?? {})) {
         const rejected = this.catalog.register(language, catalog);
         for (const [key, issues] of Object.entries(rejected))
-          this.warn(`invalid message "${key}" for ${language}: ${issues.join(', ')}.`);
+          this.warn(
+            `invalid message "${key}" for ${language}: ${issues.join(', ')}.`,
+          );
       }
     if (changed.has('messageFormat') && this.messageFormat != null) {
       const issues = validateMessage(this.messageFormat);
@@ -1898,7 +2193,7 @@ export class WarBadge extends WarElement {
     this.disposables.add(this.clearTimers);
     this.disposables.add(() => this.unbindAsync());
     this.disposables.add(() => {
-      if (this.popTimer !== undefined) clearTimeout(this.popTimer);
+      this.cancel(this.popTimer);
       this.popTimer = undefined;
       this.removeAttribute('data-pop');
     });
@@ -1932,7 +2227,10 @@ export class WarBadge extends WarElement {
     });
   }
 
-  private setInteraction(change: { hovered?: boolean; focused?: boolean }): void {
+  private setInteraction(change: {
+    hovered?: boolean;
+    focused?: boolean;
+  }): void {
     this.stateHovered = change.hovered ?? this.stateHovered;
     this.stateFocused = change.focused ?? this.stateFocused;
     this.syncStates();
@@ -2013,8 +2311,12 @@ export class WarBadge extends WarElement {
           : undefined,
       '--war-badge-custom-value': custom?.value,
       '--war-badge-custom-foreground': this.customForeground,
-      '--war-badge-ring-custom': isValidColor(ringValue) ? ringValue : undefined,
-      '--war-badge-pulse-count': this.pulse ? String(this.pulseCount) : undefined,
+      '--war-badge-ring-custom': isValidColor(ringValue)
+        ? ringValue
+        : undefined,
+      '--war-badge-pulse-count': this.pulse
+        ? String(this.pulseCount)
+        : undefined,
     };
     for (const [name, value] of Object.entries(values)) {
       if (value !== undefined) {
@@ -2026,14 +2328,13 @@ export class WarBadge extends WarElement {
   }
 
   private readonly clearTimers = (): void => {
-    clearTimeout(this.tipTimer);
-    clearTimeout(this.announceTimer);
-    clearTimeout(this.messageTimer);
+    this.cancel(this.tipTimer);
+    this.cancel(this.announceTimer);
+    this.cancel(this.messageTimer);
     this.tipTimer = undefined;
     this.announceTimer = undefined;
     this.messageTimer = undefined;
   };
-
 
   private unbindAsync(): void {
     this.asyncToken += 1;
@@ -2334,11 +2635,14 @@ export class WarBadge extends WarElement {
   }
 
   private get deltaInfo():
-    | { trend: WarBadgeTrend; text: string; label: string }
-    | undefined {
+    { trend: WarBadgeTrend; text: string; label: string } | undefined {
     let value: number | undefined;
     if (this.delta === 'auto') value = this.autoDelta;
-    else if (this.delta !== undefined && this.delta !== null && this.delta !== '') {
+    else if (
+      this.delta !== undefined &&
+      this.delta !== null &&
+      this.delta !== ''
+    ) {
       const n = Number(this.delta);
       value = Number.isFinite(n) ? Math.trunc(n) : undefined;
     }
@@ -2355,11 +2659,7 @@ export class WarBadge extends WarElement {
       this.maxCharsValue,
     );
     const text =
-      trend === 'up'
-        ? `▲ +${size}`
-        : trend === 'down'
-          ? `▼ −${size}`
-          : '▬ 0';
+      trend === 'up' ? `▲ +${size}` : trend === 'down' ? `▼ −${size}` : '▬ 0';
     const label =
       trend === 'flat'
         ? this.t('badgeDeltaNone')
@@ -2419,7 +2719,9 @@ export class WarBadge extends WarElement {
       this.dot && info.display === ''
         ? this.labelText || this.t('badgeNew')
         : this.labelText,
-      info.display === '' ? '' : `${info.spoken ?? info.full}${this.suffixText}`,
+      info.display === ''
+        ? ''
+        : `${info.spoken ?? info.full}${this.suffixText}`,
       delta?.label ?? '',
     ]
       .filter((part) => part)
@@ -2459,7 +2761,7 @@ export class WarBadge extends WarElement {
     if (!this.animateChanges || this.reducedMotion) return;
     if (this.popTimer !== undefined) return;
     this.setAttribute('data-pop', '');
-    this.popTimer = setTimeout(() => {
+    this.popTimer = this.later(() => {
       this.popTimer = undefined;
       this.removeAttribute('data-pop');
     }, POP_MS);
@@ -2472,14 +2774,16 @@ export class WarBadge extends WarElement {
   }
 
   private scheduleAnnounce(immediate: boolean): void {
-    clearTimeout(this.announceTimer);
+    this.cancel(this.announceTimer);
     this.announceTimer = undefined;
     const settle = (): void => {
       this.announceTimer = undefined;
-      this.announced = [this.counterText ?? '', this.labelText].join(' ').trim();
+      this.announced = [this.counterText ?? '', this.labelText]
+        .join(' ')
+        .trim();
     };
     if (immediate) settle();
-    else this.announceTimer = setTimeout(settle, ANNOUNCE_DELAY);
+    else this.announceTimer = this.later(settle, ANNOUNCE_DELAY);
   }
 
   private get isLink(): boolean {
@@ -2512,7 +2816,11 @@ export class WarBadge extends WarElement {
     this.pendingOverflow = over;
     this.overflow = over;
     this.value = next;
-    this.emit<WarBadgeChangeDetail>('change', { value: next, previous, reason });
+    this.emit<WarBadgeChangeDetail>('change', {
+      value: next,
+      previous,
+      reason,
+    });
     return true;
   }
 
@@ -2558,7 +2866,13 @@ export class WarBadge extends WarElement {
   /** Hides the badge after a cancelable `war-dismiss`. Repeated calls do nothing. */
   dismiss(): boolean {
     if (this.dismissed || this.disabled) return false;
-    if (!this.emit<WarBadgeDismissDetail>('dismiss', { value: this.value ?? null }, { cancelable: true }))
+    if (
+      !this.emit<WarBadgeDismissDetail>(
+        'dismiss',
+        { value: this.value ?? null },
+        { cancelable: true },
+      )
+    )
       return false;
     this.dismissed = true;
     this.hideTip();
@@ -2589,7 +2903,9 @@ export class WarBadge extends WarElement {
       return;
     }
     const type = this.isLink ? 'link' : 'button';
-    if (!this.emit<WarBadgeClickDetail>('click', { type }, { cancelable: true })) {
+    if (
+      !this.emit<WarBadgeClickDetail>('click', { type }, { cancelable: true })
+    ) {
       event.preventDefault();
       return;
     }
@@ -2713,11 +3029,7 @@ export class WarBadge extends WarElement {
   private clippedByAncestor(): boolean {
     const view = this.ownerDocument.defaultView;
     if (!view) return false;
-    for (
-      let node = this.parentElement;
-      node;
-      node = node.parentElement
-    ) {
+    for (let node = this.parentElement; node; node = node.parentElement) {
       const style = view.getComputedStyle(node);
       if (
         [style.overflow, style.overflowX, style.overflowY].some(
@@ -2813,10 +3125,7 @@ export class WarBadge extends WarElement {
         '--war-badge-column-size',
         this.column != null ? String(this.column) : undefined,
       );
-    this.toggleAttribute(
-      'data-empty',
-      this.hideZero && this.value === 0,
-    );
+    this.toggleAttribute('data-empty', this.hideZero && this.value === 0);
     if (
       (changed.has('label') ||
         changed.has('text') ||
@@ -2868,12 +3177,19 @@ export class WarBadge extends WarElement {
     else if (NUMERIC.test(visible))
       parts.push(this.t('badgeCount', { value: visible }));
     const status = this.statusName;
-    if (status && this.statusText(status).toLowerCase() !== visible.toLowerCase())
+    if (
+      status &&
+      this.statusText(status).toLowerCase() !== visible.toLowerCase()
+    )
       parts.push(this.t('badgeStatusIs', { status: this.statusText(status) }));
     if (this.ribbon)
-      parts.push(this.t('badgeRibbonAt', { corner: this.cornerText(this.ribbon) }));
+      parts.push(
+        this.t('badgeRibbonAt', { corner: this.cornerText(this.ribbon) }),
+      );
     else if (this.fixed)
-      parts.push(this.t('badgeFixedTo', { corner: this.cornerText(this.fixed) }));
+      parts.push(
+        this.t('badgeFixedTo', { corner: this.cornerText(this.fixed) }),
+      );
     else if (this.placed && this.placement)
       parts.push(
         this.t('badgeAnchoredTo', { corner: this.cornerText(this.placement) }),
@@ -2978,7 +3294,9 @@ export class WarBadge extends WarElement {
       );
     const listed = changes.slice(0, MAX_LISTED_CHANGES);
     if (changes.length > listed.length)
-      listed.push(this.t('badgeChangeMore', { n: changes.length - listed.length }));
+      listed.push(
+        this.t('badgeChangeMore', { n: changes.length - listed.length }),
+      );
     const summary = listed.length
       ? this.t('badgeChanged', { changes: listed.join('; ') })
       : this.t('badgeNoChanges');
@@ -2991,8 +3309,8 @@ export class WarBadge extends WarElement {
   /** Groups a burst of messages (the latest per key) into one live-region update. */
   private queueAnnouncement(key: string, message: string): void {
     this.pending.set(key, message);
-    clearTimeout(this.messageTimer);
-    this.messageTimer = setTimeout(() => {
+    this.cancel(this.messageTimer);
+    this.messageTimer = this.later(() => {
       this.messageTimer = undefined;
       const message = [...this.pending.values()].join('. ');
       this.pending.clear();
@@ -3095,8 +3413,7 @@ export class WarBadge extends WarElement {
 
   /** The validated custom colour or gradient, if any. */
   private get customFill():
-    | { value: string; kind: 'solid' | 'gradient' }
-    | undefined {
+    { value: string; kind: 'solid' | 'gradient' } | undefined {
     const value = String(this.color ?? '').trim();
     if (isValidColor(value)) return { value, kind: 'solid' };
     if (isValidGradient(value)) return { value, kind: 'gradient' };
@@ -3137,7 +3454,9 @@ export class WarBadge extends WarElement {
       const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
       const foreground =
         this.customForeground ??
-        (base ? this.ownerDocument.defaultView?.getComputedStyle(base).color : undefined);
+        (base
+          ? this.ownerDocument.defaultView?.getComputedStyle(base).color
+          : undefined);
       if (foreground) {
         const ratios = (
           fill.kind === 'gradient' ? colorStops(fill.value) : [fill.value]
@@ -3184,9 +3503,7 @@ export class WarBadge extends WarElement {
     const replaced =
       label !== '' && label.toLowerCase() !== visible.toLowerCase();
     const spokenStatus =
-      status !== undefined &&
-      !replaced &&
-      visible.toLowerCase() !== status;
+      status !== undefined && !replaced && visible.toLowerCase() !== status;
     const showIcon = this.icon !== '' || this.slottedIcon;
     const empty = this.isEmpty;
     const counter = this.counterText;
@@ -3195,12 +3512,18 @@ export class WarBadge extends WarElement {
     const asyncLoading = this.isAsync && this.asyncStatus === 'loading';
     const info = this.content;
     const fullTitle =
-      this.value == null && info.display !== '' && `${info.full}${suffix}` !== info.display
+      this.value == null &&
+      info.display !== '' &&
+      `${info.full}${suffix}` !== info.display
         ? `${info.full}${suffix}`
         : undefined;
-    const text = this.slottedText || counter || this.text.trim() || status || '';
+    const text =
+      this.slottedText || counter || this.text.trim() || status || '';
     const numeric = NUMERIC_TEXT.test(text);
-    const stateText = [this.selected ? 'selected' : '', this.disabled ? 'disabled' : '']
+    const stateText = [
+      this.selected ? 'selected' : '',
+      this.disabled ? 'disabled' : '',
+    ]
       .filter(Boolean)
       .join(', ');
     const control = this.isControl;
@@ -3220,35 +3543,50 @@ export class WarBadge extends WarElement {
       ]
         .filter(Boolean)
         .join(' ') || undefined;
-    const content = html`${replaced
-        ? html`<span class="sr-only">${label}</span>`
-        : nothing}
+    const content = html`${
+        replaced ? html`<span class="sr-only">${label}</span>` : nothing
+      }
       ${stateText ? html`<span class="sr-only">(${stateText}) </span>` : nothing}
-      ${spokenStatus && !replaced
-        ? html`<span class="sr-only">${status}: </span>`
-        : nothing}
-      ${definition
-        ? html`<span part="status" aria-hidden="true">${definition.glyph}</span>`
-        : nothing}
+      ${
+        spokenStatus && !replaced
+          ? html`<span class="sr-only">${status}: </span>`
+          : nothing
+      }
+      ${
+        definition
+          ? html`<span part="status" aria-hidden="true"
+              >${definition.glyph}</span
+            >`
+          : nothing
+      }
       <span part="icon" aria-hidden="true" ?hidden=${!showIcon}
-        ><slot name="icon" @slotchange=${this.handleSlot}>${this.iconGlyph}</slot></span
+        ><slot name="icon" @slotchange=${this.handleSlot}
+          >${this.iconGlyph}</slot
+        ></span
       >
       <span
         part="label"
         aria-hidden=${ifDefined(replaced || valueLive ? 'true' : undefined)}
         ><span part=${ifDefined(numeric ? 'count' : undefined)}
-          ><slot @slotchange=${this.handleSlot}>${counter ??
-          (truncate(this.text.trim(), this.maxCharsValue) ||
-            status ||
-            nothing)}</slot
+          ><slot @slotchange=${this.handleSlot}
+            >${
+              counter ??
+              (truncate(this.text.trim(), this.maxCharsValue) ||
+                status ||
+                nothing)
+            }</slot
           ></span
         ></span
-      >${suffix
-        ? html`<span part="suffix">${suffix}</span>`
-        : nothing}${delta
-        ? html`<span part="delta" aria-hidden="true">${delta.text}</span>`
-        : nothing}
-      <span part="dot" aria-hidden="true" ?hidden=${!empty || this.slottedEmpty}></span>
+      >${suffix ? html`<span part="suffix">${suffix}</span>` : nothing}${
+        delta
+          ? html`<span part="delta" aria-hidden="true">${delta.text}</span>`
+          : nothing
+      }
+      <span
+        part="dot"
+        aria-hidden="true"
+        ?hidden=${!empty || this.slottedEmpty}
+      ></span>
       <span part="empty" ?hidden=${!empty || !this.slottedEmpty}
         ><slot name="empty" @slotchange=${this.handleSlot}></slot
       ></span>`;
@@ -3280,91 +3618,107 @@ export class WarBadge extends WarElement {
       </button>`;
     }
     return html`<span
-      part="base"
-      role=${ifDefined(
-        this.live && !valueLive ? 'status' : selfFocusable ? 'group' : undefined,
-      )}
-      tabindex=${ifDefined(selfFocusable ? '0' : undefined)}
-      aria-label=${ifDefined(
-        selfFocusable && this.accessibleName ? this.accessibleName : undefined,
-      )}
-      aria-describedby=${ifDefined(baseDescribedBy)}
-      title=${ifDefined(
-        fullTitle ??
-          (visible && !replaced && !focusable && !slotTip ? visible : undefined),
-      )}
-      aria-busy=${ifDefined(this.loading || asyncLoading ? 'true' : undefined)}
-      ?data-empty=${empty}
-      ?data-selected=${this.selected}
-      ?data-loading=${this.loading || asyncLoading}
-      ?data-error=${this.isAsync && this.asyncStatus === 'error'}
-      ?data-dot=${this.dot}
-      data-trend=${ifDefined(delta?.trend)}
-      ?data-interactive=${control || this.dismissible || focusable}
-      ?data-clickable=${control && !this.disabled}
-      ?data-disabled=${this.disabled}
-      @pointerenter=${this.handlePointerEnter}
-      @pointerleave=${this.handlePointerLeave}
-      @focus=${this.handleFocus}
-      @focusin=${this.handleFocus}
-      @blur=${this.handleBlur}
-      @focusout=${this.handleBlur}
-      @keydown=${this.handleKeydown}
-      data-variant=${variant}
-      data-appearance=${this.appearance}
-      data-shape=${this.shape}
-      data-elevation=${this.elevation}
-      data-custom=${ifDefined(custom?.kind)}
-      ?data-custom-size=${!keyword && customSize !== undefined}
-      ?data-ring=${this.ring || this.bordered}
-      ?data-bordered=${this.bordered}
-      ?data-pulse=${this.pulse}
-    >
-      ${body}
-      ${valueLive
-        ? html`<span class="sr-only" role="status">${this.announced}</span>`
-        : nothing}
-      ${this.dismissible
-        ? html`<button
-            part="dismiss"
-            type="button"
-            aria-label=${this.dismissLabel.trim() || 'Dismiss'}
-            aria-describedby=${ifDefined(control ? undefined : describedby)}
-            ?disabled=${this.disabled}
-            @click=${this.handleDismissClick}
-          >
-            <span aria-hidden="true">✕</span>
-          </button>`
-        : nothing}
-      <span
-        part=${slotTip ? 'tooltip' : 'tooltip-slot'}
-        id=${ifDefined(slotTip ? 'tooltip' : undefined)}
-        role=${ifDefined(slotTip ? 'tooltip' : undefined)}
-        ?hidden=${!slotTip}
-        ><slot name="tooltip" @slotchange=${this.handleSlot}></slot
-      ></span>
-      ${focusable
-        ? html`<span
-            id="tooltip"
-            part="tooltip"
-            role="tooltip"
-            ?hidden=${!this.tooltipOpen}
-            ><span part="tooltip-content">${this.tooltip}</span></span
-          >`
-        : nothing}
-    </span>
-    ${alternative
-      ? html`<span
-          id="description"
-          part="description"
-          ?data-visible=${mode === 'visible'}
-          ?hidden=${mode !== 'visible'}
-          >${alternative}</span
-        >`
-      : nothing}
-    <span part="announcer" aria-live="polite" aria-atomic="true"
-      >${this.announcement}</span
-    >`;
+        part="base"
+        role=${ifDefined(
+          this.live && !valueLive
+            ? 'status'
+            : selfFocusable
+              ? 'group'
+              : undefined,
+        )}
+        tabindex=${ifDefined(selfFocusable ? '0' : undefined)}
+        aria-label=${ifDefined(
+          selfFocusable && this.accessibleName
+            ? this.accessibleName
+            : undefined,
+        )}
+        aria-describedby=${ifDefined(baseDescribedBy)}
+        title=${ifDefined(
+          fullTitle ??
+            (visible && !replaced && !focusable && !slotTip
+              ? visible
+              : undefined),
+        )}
+        aria-busy=${ifDefined(this.loading || asyncLoading ? 'true' : undefined)}
+        ?data-empty=${empty}
+        ?data-selected=${this.selected}
+        ?data-loading=${this.loading || asyncLoading}
+        ?data-error=${this.isAsync && this.asyncStatus === 'error'}
+        ?data-dot=${this.dot}
+        data-trend=${ifDefined(delta?.trend)}
+        ?data-interactive=${control || this.dismissible || focusable}
+        ?data-clickable=${control && !this.disabled}
+        ?data-disabled=${this.disabled}
+        @pointerenter=${this.handlePointerEnter}
+        @pointerleave=${this.handlePointerLeave}
+        @focus=${this.handleFocus}
+        @focusin=${this.handleFocus}
+        @blur=${this.handleBlur}
+        @focusout=${this.handleBlur}
+        @keydown=${this.handleKeydown}
+        data-variant=${variant}
+        data-appearance=${this.appearance}
+        data-shape=${this.shape}
+        data-elevation=${this.elevation}
+        data-custom=${ifDefined(custom?.kind)}
+        ?data-custom-size=${!keyword && customSize !== undefined}
+        ?data-ring=${this.ring || this.bordered}
+        ?data-bordered=${this.bordered}
+        ?data-pulse=${this.pulse}
+      >
+        ${body}
+        ${
+          valueLive
+            ? html`<span class="sr-only" role="status">${this.announced}</span>`
+            : nothing
+        }
+        ${
+          this.dismissible
+            ? html`<button
+                part="dismiss"
+                type="button"
+                aria-label=${this.dismissLabel.trim() || 'Dismiss'}
+                aria-describedby=${ifDefined(control ? undefined : describedby)}
+                ?disabled=${this.disabled}
+                @click=${this.handleDismissClick}
+              >
+                <span aria-hidden="true">✕</span>
+              </button>`
+            : nothing
+        }
+        <span
+          part=${slotTip ? 'tooltip' : 'tooltip-slot'}
+          id=${ifDefined(slotTip ? 'tooltip' : undefined)}
+          role=${ifDefined(slotTip ? 'tooltip' : undefined)}
+          ?hidden=${!slotTip}
+          ><slot name="tooltip" @slotchange=${this.handleSlot}></slot
+        ></span>
+        ${
+          focusable
+            ? html`<span
+                id="tooltip"
+                part="tooltip"
+                role="tooltip"
+                ?hidden=${!this.tooltipOpen}
+                ><span part="tooltip-content">${this.tooltip}</span></span
+              >`
+            : nothing
+        }
+      </span>
+      ${
+        alternative
+          ? html`<span
+              id="description"
+              part="description"
+              ?data-visible=${mode === 'visible'}
+              ?hidden=${mode !== 'visible'}
+              >${alternative}</span
+            >`
+          : nothing
+      }
+      <span part="announcer" aria-live="polite" aria-atomic="true"
+        >${this.announcement}</span
+      >`;
   }
 }
 

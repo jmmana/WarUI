@@ -112,6 +112,26 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   forcedPreview?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: string;
+  paused?: boolean;
+  lazy?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: string;
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  emptyText?: string;
+  invalidContent?: string;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 export interface WarBadgeProps extends Omit<
@@ -207,6 +227,20 @@ export interface WarBadgeProps extends Omit<
   | 'touchTargets'
   | 'forcedPreview'
   | 'changeSummary'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'paused'
+  | 'lazy'
+  | 'lazyParts'
+  | 'resizeMode'
+  | 'minSize'
+  | 'fixedLocale'
+  | 'emptyText'
+  | 'invalidContent'
+  | 'clock'
+  | 'formatter'
+  | 'focusReturn'
   | 'onLocaleChange'
   | 'onError'
   | 'onClick'
@@ -319,6 +353,26 @@ export interface WarBadgeProps extends Omit<
   touchTargets?: boolean;
   forcedPreview?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: string;
+  paused?: boolean;
+  lazy?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: string;
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  emptyText?: string;
+  invalidContent?: string;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
   onLocaleChange?: (
     event: CustomEvent<{
       locale: string;
@@ -450,6 +504,20 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       touchTargets,
       forcedPreview,
       changeSummary,
+      renderBudget,
+      maxPoints,
+      sampling,
+      paused,
+      lazy,
+      lazyParts,
+      resizeMode,
+      minSize,
+      fixedLocale,
+      emptyText,
+      invalidContent,
+      clock,
+      formatter,
+      focusReturn,
       onLocaleChange,
       onError,
       onClick,
@@ -559,6 +627,20 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (forcedPreview !== undefined) node.forcedPreview = forcedPreview;
       if (changeSummary !== undefined) node.changeSummary = changeSummary;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (paused !== undefined) node.paused = paused;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (invalidContent !== undefined) node.invalidContent = invalidContent;
+      if (clock !== undefined) node.clock = clock;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (focusReturn !== undefined) node.focusReturn = focusReturn;
       const handleonLocaleChange = (event: Event) => {
         onLocaleChange?.(
           event as CustomEvent<{

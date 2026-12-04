@@ -113,6 +113,26 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   forcedPreview?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: string;
+  paused?: boolean;
+  lazy?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: string;
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  emptyText?: string;
+  invalidContent?: string;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 @Component({
@@ -258,6 +278,27 @@ export class WarBadge {
   readonly touchTargets = input<boolean>();
   readonly forcedPreview = input<boolean>();
   readonly changeSummary = input<string>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<string>();
+  readonly paused = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly resizeMode = input<string>();
+  readonly minSize = input<number>();
+  readonly fixedLocale = input<string | undefined>();
+  readonly emptyText = input<string>();
+  readonly invalidContent = input<string>();
+  readonly clock = input<
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined
+  >();
+  readonly formatter = input<((count: number) => string) | undefined>();
+  readonly focusReturn = input<HTMLElement | undefined>();
   readonly localeChange =
     output<
       CustomEvent<{
@@ -487,6 +528,34 @@ export class WarBadge {
       if (forcedPreview !== undefined) control.forcedPreview = forcedPreview;
       const changeSummary = this.changeSummary();
       if (changeSummary !== undefined) control.changeSummary = changeSummary;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
+      const invalidContent = this.invalidContent();
+      if (invalidContent !== undefined) control.invalidContent = invalidContent;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const formatter = this.formatter();
+      if (formatter !== undefined) control.formatter = formatter;
+      const focusReturn = this.focusReturn();
+      if (focusReturn !== undefined) control.focusReturn = focusReturn;
     });
   }
 

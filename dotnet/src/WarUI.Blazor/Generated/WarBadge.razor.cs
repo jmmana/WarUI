@@ -108,6 +108,20 @@ public partial class WarBadge : IAsyncDisposable
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public bool? ForcedPreview { get; set; }
     [Parameter] public string? ChangeSummary { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? InvalidContent { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public JsonElement? FocusReturn { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
@@ -199,6 +213,17 @@ public partial class WarBadge : IAsyncDisposable
         ["touch-targets"] = TouchTargets,
         ["forced-preview"] = ForcedPreview,
         ["changeSummary"] = ChangeSummary,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["paused"] = Paused,
+        ["lazy"] = Lazy,
+        ["lazy-parts"] = LazyParts,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
+        ["empty-text"] = EmptyText,
+        ["invalid-content"] = InvalidContent,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -314,6 +339,20 @@ public partial class WarBadge : IAsyncDisposable
             ["touchTargets"] = TouchTargets,
             ["forcedPreview"] = ForcedPreview,
             ["changeSummary"] = ChangeSummary,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["paused"] = Paused,
+            ["lazy"] = Lazy,
+            ["lazyParts"] = LazyParts,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["fixedLocale"] = FixedLocale,
+            ["emptyText"] = EmptyText,
+            ["invalidContent"] = InvalidContent,
+            ["clock"] = Clock,
+            ["formatter"] = Formatter,
+            ["focusReturn"] = FocusReturn,
         });
     }
 

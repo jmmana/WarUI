@@ -111,6 +111,26 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   forcedPreview?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: string;
+  paused?: boolean;
+  lazy?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: string;
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  emptyText?: string;
+  invalidContent?: string;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 export const WarBadge = defineComponent({
@@ -271,6 +291,33 @@ export const WarBadge = defineComponent({
     touchTargets: { type: Boolean, default: undefined },
     forcedPreview: { type: Boolean, default: undefined },
     changeSummary: String,
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: String,
+    paused: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    resizeMode: String,
+    minSize: Number,
+    fixedLocale: { type: null as unknown as PropType<string | undefined> },
+    emptyText: String,
+    invalidContent: String,
+    clock: {
+      type: null as unknown as PropType<
+        | {
+            now(): number;
+            setTimeout(callback: () => void, delay: number): unknown;
+            clearTimeout(handle: unknown): void;
+          }
+        | undefined
+      >,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        ((count: number) => string) | undefined
+      >,
+    },
+    focusReturn: { type: null as unknown as PropType<HTMLElement | undefined> },
   },
   emits: {
     'locale-change': (
@@ -428,6 +475,24 @@ export const WarBadge = defineComponent({
           node.forcedPreview = props.forcedPreview;
         if (props.changeSummary !== undefined)
           node.changeSummary = props.changeSummary;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.invalidContent !== undefined)
+          node.invalidContent = props.invalidContent;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.focusReturn !== undefined)
+          node.focusReturn = props.focusReturn;
       },
       { flush: 'post' },
     );
