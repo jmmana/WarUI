@@ -30,6 +30,11 @@ type NativeElement = HTMLElement & {
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
+  ariaLabel?: string | null;
+  ariaLabelledby?: string | null;
+  announceChange?: boolean;
+  animated?: boolean;
+  respectReducedMotion?: boolean;
 };
 
 @Component({
@@ -74,6 +79,11 @@ export class WarRating {
   readonly getItemLabel = input<
     ((step: number, max: number, locale: string) => string) | null
   >();
+  readonly ariaLabel = input<string | null>();
+  readonly ariaLabelledby = input<string | null>();
+  readonly announceChange = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly respectReducedMotion = input<boolean>();
   readonly change = output<CustomEvent<unknown>>();
   readonly hoverChange = output<CustomEvent<unknown>>();
 
@@ -123,6 +133,17 @@ export class WarRating {
       if (invalid !== undefined) control.invalid = invalid;
       const getItemLabel = this.getItemLabel();
       if (getItemLabel !== undefined) control.getItemLabel = getItemLabel;
+      const ariaLabel = this.ariaLabel();
+      if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
+      const ariaLabelledby = this.ariaLabelledby();
+      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
+      const announceChange = this.announceChange();
+      if (announceChange !== undefined) control.announceChange = announceChange;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
     });
   }
 

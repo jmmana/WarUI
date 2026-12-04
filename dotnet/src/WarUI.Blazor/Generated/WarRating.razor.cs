@@ -37,6 +37,11 @@ public partial class WarRating : IAsyncDisposable
     [Parameter] public bool? Required { get; set; }
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public JsonElement? GetItemLabel { get; set; }
+    [Parameter] public JsonElement? AriaLabel { get; set; }
+    [Parameter] public JsonElement? AriaLabelledby { get; set; }
+    [Parameter] public bool? AnnounceChange { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHoverChange { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
@@ -56,6 +61,9 @@ public partial class WarRating : IAsyncDisposable
         ["unstyled"] = Unstyled,
         ["required"] = Required,
         ["invalid"] = Invalid,
+        ["announce-change"] = AnnounceChange,
+        ["animated"] = Animated,
+        ["respect-reduced-motion"] = RespectReducedMotion,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -94,6 +102,11 @@ public partial class WarRating : IAsyncDisposable
             ["required"] = Required,
             ["invalid"] = Invalid,
             ["getItemLabel"] = GetItemLabel,
+            ["ariaLabel"] = AriaLabel,
+            ["ariaLabelledby"] = AriaLabelledby,
+            ["announceChange"] = AnnounceChange,
+            ["animated"] = Animated,
+            ["respectReducedMotion"] = RespectReducedMotion,
         });
     }
 

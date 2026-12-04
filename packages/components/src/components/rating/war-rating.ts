@@ -3,8 +3,14 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr, WAR_SIZES } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import { LiveRegionController } from '../../controllers/live-region.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { parseTheme, resolveScheme, watchTheme } from '../spinner/spinner-theme.js';
+import {
+  parseTheme,
+  resolveScheme,
+  watchTheme,
+} from '../spinner/spinner-theme.js';
 import {
   booleanAttribute,
   defaultOnAttribute,
@@ -56,10 +62,29 @@ const keyboardSteps: Readonly<Record<string, number>> = {
   PageDown: -2,
 };
 
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+/** Development diagnostics are never reported when `NODE_ENV` is `production`. */
+function notProduction(): boolean {
+  const env = (
+    globalThis as { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env;
+  return env?.['NODE_ENV'] !== 'production';
+}
+
 /**
  * A numeric rating scale (stars by default) with optional half steps. It is a
- * form-associated `role="slider"` with arrow, Page, Home and End keys.
+ * form-associated `role="slider"` with arrow, Page, Home and End keys, plus
+ * Enter / Space activation. The slider is the single tab stop of the group
+ * (a roving tabindex is not needed because the steps are not focusable).
  * @tag war-rating
+ * @attr {string} aria-label - Accessible name of the rating group.
+ * @attr {string} aria-labelledby - Id(s) of the element(s) that name the group; wins over `aria-label`.
+ * @attr {boolean} announce-change - Announces the new value politely through a live region. Defaults to `false`.
+ * @attr {boolean} animated - Set `false` for instant hover and fill transitions. Defaults to `true`.
+ * @attr {boolean} respect-reduced-motion - Follows `prefers-reduced-motion`. Defaults to `true`.
+ * @cssprop --war-rating-focus-ring - Colour of the `:focus-visible` ring (alias `--war-rati-focus-ring`).
+ * @cssprop --war-rating-label-color - Colour of the visible label.
  * @fires war-change - The value changed. Detail: `{ value, previousValue }`.
  * @fires war-hover-change - The hover preview changed. Detail: `{ hoverValue }`, `null` on leave.
  * @attr {WarRatingTheme} theme - `auto | light | dark | high-contrast`. `auto` follows `[data-theme]`, `.dark` ancestors and `prefers-color-scheme`. Never changes `value`.
@@ -117,7 +142,19 @@ export class WarRating extends WarElement {
     required: { type: Boolean, reflect: true },
     invalid: { type: Boolean, reflect: true },
     getItemLabel: { attribute: false },
+    ariaLabel: { attribute: 'aria-label' },
+    ariaLabelledby: { attribute: 'aria-labelledby' },
+    announceChange: {
+      attribute: 'announce-change',
+      converter: booleanAttribute,
+    },
+    animated: { converter: defaultOnAttribute },
+    respectReducedMotion: {
+      attribute: 'respect-reduced-motion',
+      converter: defaultOnAttribute,
+    },
     hover: { state: true },
+    reduced: { state: true },
   };
 
   static override styles = [
@@ -166,9 +203,15 @@ export class WarRating extends WarElement {
         outline: 2px solid
           var(
             --war-rati-focus-ring,
-            var(--war-color-focus, var(--war-color-primary, Highlight))
+            var(
+              --war-rating-focus-ring,
+              var(--war-color-focus, var(--war-color-primary, Highlight))
+            )
           );
         outline-offset: 2px;
+      }
+      .base:focus:not(:focus-visible) {
+        outline: none;
       }
       .base[data-density='compact'] {
         --_item-gap: var(--war-rati-gap, 0px);
@@ -225,6 +268,16 @@ export class WarRating extends WarElement {
         aspect-ratio: 1;
         cursor: pointer;
         color: var(--_inactive);
+        transition: transform var(--war-rating-duration, 120ms) ease-out;
+      }
+      .base[data-hovering] .item:hover {
+        transform: scale(1.1);
+      }
+      .base[data-motion='reduce'] .item {
+        transition-duration: 0ms;
+      }
+      .base[data-motion='reduce'] .item:hover {
+        transform: none;
       }
       .base[data-interactive='false'] .item {
         cursor: default;
@@ -287,7 +340,25 @@ export class WarRating extends WarElement {
         line-height: var(--war-rating-size);
         block-size: var(--war-rating-size);
         font-size: calc(var(--war-rating-size) * 0.55);
-        color: var(--war-rati-label-color, var(--war-color-text, currentColor));
+        color: var(--war-rati-label-color, var(--war-rating-label-color, var(--war-color-text, currentColor)));
+      }
+      }
+      @media (pointer: coarse) {
+        .base {
+          --war-rating-size: 32px;
+        }
+        .base[data-size='xs'] {
+          --war-rating-size: 24px;
+        }
+        .base[data-size='sm'] {
+          --war-rating-size: 28px;
+        }
+        .base[data-size='lg'] {
+          --war-rating-size: 36px;
+        }
+        .base[data-size='xl'] {
+          --war-rating-size: 44px;
+        }
       }
       @media print {
         .base[data-disabled] {
@@ -312,8 +383,43 @@ export class WarRating extends WarElement {
         .item {
           color: GrayText;
         }
+        .off {
+          fill: Canvas;
+          stroke: GrayText;
+          stroke-width: 1.5;
+        }
         .on {
           color: Highlight;
+          fill: Highlight;
+          stroke: Highlight;
+        }
+        .label {
+          color: CanvasText;
+        }
+        .base:focus-visible {
+          outline-color: Highlight;
+        }
+        .base[data-disabled] {
+          opacity: 1;
+        }
+        .base[data-disabled] .item,
+        .base[data-disabled] .on,
+        .base[data-disabled] .label,
+        .base[aria-readonly='true'] .item {
+          color: GrayText;
+        }
+        .base[data-disabled] .off,
+        .base[data-disabled] .on {
+          stroke: GrayText;
+        }
+        .base[data-disabled] .on,
+        .base[aria-readonly='true'] .on {
+          fill: GrayText;
+        }
+        .base[aria-readonly='true'] .on {
+          color: CanvasText;
+          fill: CanvasText;
+          stroke: CanvasText;
         }
       }
     `,
@@ -343,13 +449,30 @@ export class WarRating extends WarElement {
   /** Custom accessible label per step; empty or throwing falls back to the default. */
   declare getItemLabel:
     ((step: number, max: number, locale: string) => string) | null;
+  /** Accessible name of the group (`aria-label`). */
+  declare ariaLabel: string | null;
+  /** Id(s) of the element(s) naming the group (`aria-labelledby`). */
+  declare ariaLabelledby: string | null;
+  /** Announce value changes through a polite live region. */
+  declare announceChange: boolean;
+  /** `false` makes hover and fill transitions instant. */
+  declare animated: boolean;
+  /** Follow `prefers-reduced-motion: reduce` (default) and update live. */
+  declare respectReducedMotion: boolean;
   declare private hover: number | null;
+  declare private reduced: boolean;
 
   readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
       : undefined;
   private readonly localize = new LocalizeController(this);
+  private readonly live = new LiveRegionController(this, { debounce: 0 });
+  private motionQuery: MediaQueryList | undefined;
+  private warnedName = false;
+  private readonly onMotionChange = (event: { matches: boolean }): void => {
+    this.reduced = event.matches;
+  };
   /** True while `value` still mirrors `defaultValue` (nobody set it). */
   private fromDefault = true;
   private derived: number | undefined;
@@ -377,7 +500,13 @@ export class WarRating extends WarElement {
     this.required = false;
     this.invalid = false;
     this.getItemLabel = null;
+    this.ariaLabel = null;
+    this.ariaLabelledby = null;
+    this.announceChange = false;
+    this.animated = true;
+    this.respectReducedMotion = true;
     this.hover = null;
+    this.reduced = false;
   }
 
   /** The current rating, clamped into `0..max` and snapped to the step. */
@@ -413,6 +542,11 @@ export class WarRating extends WarElement {
     this.unwatchConfig = WarUIConfig.subscribe(() => this.requestUpdate());
     this.syncTheme();
     this.watchIcon();
+    const query = this.ownerDocument.defaultView?.matchMedia?.(REDUCED_MOTION);
+    if (!query) return;
+    this.motionQuery = query;
+    this.reduced = query.matches;
+    query.addEventListener?.('change', this.onMotionChange);
   }
 
   override disconnectedCallback(): void {
@@ -423,6 +557,13 @@ export class WarRating extends WarElement {
     this.unwatchConfig = undefined;
     this.iconObserver?.disconnect();
     this.hover = null;
+    this.motionQuery?.removeEventListener?.('change', this.onMotionChange);
+    this.motionQuery = undefined;
+  }
+
+  /** True when hover and fill transitions run instantly (`0ms`). */
+  get motionReduced(): boolean {
+    return !this.animated || (this.respectReducedMotion && this.reduced);
   }
 
   /** Resolves `theme` and maps it onto the WarUI tokens of this instance. */
@@ -461,8 +602,9 @@ export class WarRating extends WarElement {
   /** The first light-DOM child with `slot="icon"`, or `null`. */
   private refreshIcon(): void {
     const next =
-      [...this.children].find((child) => child.getAttribute('slot') === 'icon') ??
-      null;
+      [...this.children].find(
+        (child) => child.getAttribute('slot') === 'icon',
+      ) ?? null;
     if (next !== this.customIcon) this.customIcon = next;
   }
 
@@ -548,7 +690,14 @@ export class WarRating extends WarElement {
     this.fromDefault = false;
     this.value = value;
     if (value > 0 && this.required) this.invalid = false;
-    if (value !== previousValue) this.emit('change', { value, previousValue });
+    if (value === previousValue) return;
+    this.emit('change', { value, previousValue });
+    if (this.announceChange)
+      this.live.announce(
+        value > 0
+          ? this.valueText(value, this.scale)
+          : this.localize.message('ratingCleared'),
+      );
   }
 
   private setHover(hoverValue: number | null): void {
@@ -584,15 +733,22 @@ export class WarRating extends WarElement {
     const step = stepOf(this.allowHalf);
     const rtl = this.localize.direction === 'rtl';
     const current = this.getValue();
-    let next: number;
-    if (event.key === 'Enter' || event.key === ' ') {
+    if (
+      event.key === 'Enter' ||
+      event.key === ' ' ||
+      event.key === 'Spacebar'
+    ) {
       event.preventDefault();
-      if (this.hover !== null) {
-        this.commit(this.hover);
-        this.setHover(null);
-      }
+      if (event.repeat) return;
+      const target = this.hover ?? current;
+      if (target === 0) return;
+      if (target === current) {
+        if (this.allowClear) this.commit(0);
+      } else this.commit(target);
+      this.setHover(null);
       return;
     }
+    let next: number;
     if (event.key === 'ArrowRight') next = current + (rtl ? -step : step);
     else if (event.key === 'ArrowLeft') next = current + (rtl ? step : -step);
     else if (event.key in keyboardSteps)
@@ -631,6 +787,20 @@ export class WarRating extends WarElement {
       : this.localize.message('ratingValue', { value, max });
   }
 
+  /** Accessible name: `aria-labelledby` text, then `label`, then `aria-label`; `''` when none. */
+  private groupName(): string {
+    const ids = (this.ariaLabelledby ?? '').split(/\s+/).filter(Boolean);
+    if (ids.length > 0) {
+      const root = this.getRootNode() as Document | ShadowRoot;
+      const text = ids
+        .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+        .filter(Boolean)
+        .join(' ');
+      if (text) return text;
+    }
+    return this.label || (this.ariaLabel ?? '').trim() || '';
+  }
+
   protected override render() {
     const max = this.scale;
     const value = this.getValue();
@@ -640,9 +810,17 @@ export class WarRating extends WarElement {
         enumOr(this.icon, ['star', 'heart', 'circle', 'thumb'] as const, 'star')
       ];
     const tooltips = normalizeTooltips(this.tooltips);
-    const hostLabel = this.getAttribute('aria-label');
-    const name =
-      this.label || hostLabel || this.localize.message('ratingField');
+    const named = this.groupName();
+    const name = named || this.localize.message('ratingField');
+    if (!named && this.interactive) {
+      if (!this.warnedName && isDevMode() && notProduction()) {
+        this.warnedName = true;
+        devWarn(
+          'war-rating',
+          'no accessible name: set label, aria-label or aria-labelledby.',
+        );
+      }
+    } else this.warnedName = false;
     const custom = this.customIcon;
     const glyph = (on: boolean) =>
       custom
@@ -696,6 +874,7 @@ export class WarRating extends WarElement {
       aria-disabled=${this.disabled ? 'true' : nothing}
       data-size=${enumOr(this.size, WAR_SIZES, 'md')}
       data-dir=${this.localize.direction}
+      data-motion=${this.motionReduced ? 'reduce' : 'full'}
       data-interactive=${String(this.interactive)}
       ?data-disabled=${this.disabled}
       @keydown=${(event: KeyboardEvent) => this.onKeyDown(event)}
