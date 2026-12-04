@@ -126,6 +126,29 @@ test('COLL-A01-F07 cancels before mutation and reports an ordered completed chan
   expect(order).toEqual(['before', 'before', 'after']);
 });
 
+test('COLL-A01-F08 show and hide resolve after the change, also before mount and on rapid calls', async () => {
+  const early = new WarCollapse();
+  early.duration = 0;
+  expect(await early.show()).toBe(true);
+  expect(early.open).toBe(true);
+  expect(await early.hide()).toBe(true);
+  expect(early.open).toBe(false);
+  const { element, panel } = await mount();
+  expect(await element.show()).toBe(true);
+  expect(panel?.hidden).toBe(false);
+  expect(await element.show()).toBe(false);
+  const [a, b] = [element.hide(), element.hide()];
+  expect(await a).toBe(true);
+  expect(await b).toBe(false);
+  expect(element.open).toBe(false);
+  element.disabled = true;
+  expect(await element.show()).toBe(false);
+  element.disabled = false;
+  const pending = element.show();
+  element.remove();
+  expect(typeof (await pending)).toBe('boolean');
+});
+
 test('COLL-A01-F09 uses pointer delays for mouse and retains touch activation', async () => {
   vi.useFakeTimers();
   const { element, button } = await mount({

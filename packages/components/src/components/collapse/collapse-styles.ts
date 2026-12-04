@@ -12,6 +12,21 @@ const explicitColors = (theme: keyof typeof themes) =>
     .map((key) => `--war-color-${key}: var(--collapse-default-${key});`)
     .join('\n');
 
+// A theme inherited from the nearest data-theme region, used only without an own theme.
+const scopedRules = () =>
+  (['light', 'dark', 'high-contrast'] as const)
+    .map((name) => {
+      const tokens = `${colorDefaults(name)}\n${explicitColors(name)}`;
+      const scheme = name === 'light' ? 'light' : 'dark';
+      const extra =
+        name === 'high-contrast'
+          ? '--collapse-border-width: 2px; --collapse-focus-width: 3px;'
+          : '';
+      return `:host([scoped-theme='${name}']:not([theme])) { color-scheme: ${scheme}; ${tokens} ${extra} }`;
+    })
+    .join('\n') +
+  `\n:host([scoped-theme='auto']:not([theme])) { color-scheme: light dark; ${explicitColors('light')} }`;
+
 export const collapseStyles = [
   css`
     :host {
@@ -74,6 +89,8 @@ export const collapseStyles = [
       --collapse-border-width: 2px;
       --collapse-focus-width: 3px;
     }
+
+    ${unsafeCSS(scopedRules())}
 
     :host([size='xs']) {
       --collapse-size: var(--war-font-size-xs, 0.75rem);

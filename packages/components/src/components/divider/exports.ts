@@ -14,5 +14,7 @@ export {
 } from './war-divider.js';
 export {
   inspectDivider,
+  interactDivider,
+  setDividerProperties,
   type WarDividerSnapshot,
 } from './testing.js';

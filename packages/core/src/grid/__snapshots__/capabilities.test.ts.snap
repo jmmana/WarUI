@@ -64,6 +64,12 @@ import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipe
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
 import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore, type RefreshDisplay, type RefreshOptions, type InvalidateOptions } from './remote.js';
+import { type GridSelectionMode, type GridSelectionState } from './selection-engine.js';
+import { type HistoryHandler, type HistoryKeyEvent, type HistoryOptions } from './history-engine.js';
+import { type CellValidationResult, type GridValidationError, type ValidationEngineOptions, type ValidationSummary } from './validation-engine.js';
+import { type ErrorPolicy } from './plugin-guard.js';
+import { type ScrollAlign, type ScrollTarget, type ViewportState } from './viewport.js';
+import { type ImportStateResult, type PersistedState, type StatePersistOptions, type StateMigration } from './persisted-state.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
 import { type PlaceholderRenderer, type PlaceholderStyle, type RemoteRowNode, type RowPlaceholder } from './placeholder.js';
@@ -167,6 +173,24 @@ export interface GridOptions<TRow extends object> {
     readonly onRendererError?: (error: unknown) => void;
     /** Plugins registered at creation, initialised in dependency order. */
     readonly plugins?: readonly GridPlugin<TRow>[];
+    /** Selection engine settings. */
+    readonly selection?: {
+        readonly mode?: GridSelectionMode;
+    };
+    /** Providing this enables the \`history\` capability (undo and redo). */
+    readonly history?: HistoryOptions;
+    /** Providing this enables the \`validation\` capability. */
+    readonly validation?: ValidationEngineOptions<TRow>;
+    /** What happens when a plugin hook throws. Defaults to \`quarantine\`. */
+    readonly errorPolicy?: ErrorPolicy;
+    /** Logical viewport settings. Row height defaults to 32 pixels. */
+    readonly viewport?: {
+        readonly rowHeight?: number | ((rowId: string) => number);
+    };
+    /** Persisted state applied once at creation. */
+    readonly initialState?: PersistedState | string;
+    /** Migrations for older persisted states, keyed by the version they upgrade from. */
+    readonly stateMigrations?: Readonly<Record<number, StateMigration>>;
 }
 export declare class GridDisposedError extends Error {
     name: string;
@@ -183,6 +207,40 @@ export interface GridApi<TRow extends object> {
     hasCapability(this: void, capability: GridCapability): boolean;
     provideCapability(provider: CapabilityProvider): Unsubscribe;
     undo(this: void): void;
+    redo(this: void): void;
+    canUndo(this: void): boolean;
+    canRedo(this: void): boolean;
+    /** Ends the open history entry so following changes undo separately. */
+    historyCheckpoint(this: void): void;
+    /** Registers the inverse of a custom command type. Requires the history option. */
+    registerHistoryHandler<TPayload>(type: string, handler: HistoryHandler<TPayload>): void;
+    /** Records a custom reversible command. Returns false when excluded. */
+    recordHistory<TPayload>(type: string, payload: TPayload): boolean;
+    /** Handles Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Returns true when handled. */
+    handleHistoryKeydown(event: HistoryKeyEvent): boolean;
+    selectRows(rowIds: readonly string[]): void;
+    deselectRows(rowIds: readonly string[]): void;
+    /** Selects every row matching the query as "all except these ids". */
+    selectAll(): void;
+    clearSelection(): void;
+    getSelection(): GridSelectionState;
+    /** Number of selected rows, without enumerating them. */
+    getSelectedCount(): number;
+    validate(): Promise<ValidationSummary>;
+    validateCell(rowId: string, columnId: string, value: unknown): Promise<CellValidationResult>;
+    getValidationErrors(): readonly GridValidationError[];
+    getQuarantinedPlugins(): readonly string[];
+    reenablePlugin(pluginId: string): boolean;
+    getViewport(): ViewportState;
+    scrollToRow(rowId: string, align?: ScrollAlign): boolean;
+    scrollToColumn(columnId: string): void;
+    /** The renderer hands over the container it owns. Pending scrolls apply now. */
+    attachScrollContainer(target: ScrollTarget): void;
+    /** Call from the container scroll event. \`viewport:changed\` is coalesced per frame. */
+    notifyScroll(): void;
+    exportState(options?: StatePersistOptions): PersistedState;
+    /** Atomic: an invalid payload throws and changes nothing. */
+    importState(input: string | PersistedState, options?: StatePersistOptions): ImportStateResult;
     getVisibleRows(): readonly TRow[];
     exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
     getExportRowCount(scope?: GridExportScope): number;
@@ -425,6 +483,11 @@ import type { GridLifecyclePhase } from './lifecycle.js';
 import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed, RequestCancelled } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
+import type { GridSelectionChange } from './selection-engine.js';
+import type { HistoryChange } from './history-engine.js';
+import type { GridValidationError } from './validation-engine.js';
+import type { GridPluginError } from './plugin-guard.js';
+import type { ViewportState } from './viewport.js';
 type LifecycleEvents = {
     [Phase in Exclude<GridLifecyclePhase, 'created'> as \`lifecycle:\${Phase}\`]: {
         readonly phase: Phase;
@@ -499,6 +562,18 @@ export interface GridEventMap extends LifecycleEvents {
     remoteWindowLoaded: RemoteWindowLoaded;
     remoteWindowFailed: RemoteWindowFailed;
     totalCountChanged: TotalCountChanged;
+    'selection:changed': GridSelectionChange;
+    'history:changed': HistoryChange;
+    'validation:changed': {
+        readonly errors: readonly GridValidationError[];
+    };
+    'grid:error': GridPluginError;
+    'viewport:changed': ViewportState;
+    'state:imported': {
+        readonly warnings: readonly string[];
+        readonly migratedFrom: readonly number[];
+        readonly announcement: string;
+    };
     'plugin:registered': {
         readonly id: string;
         readonly version: string;
@@ -546,6 +621,65 @@ export interface GridGroupExpansion {
     readonly path: GridGroupPath;
     readonly expanded: boolean;
 }",
+  "history-engine.d.ts": "/** A reversible command. \`payload\` carries what the engine's handlers need. */
+export interface HistoryCommand<TPayload = unknown> {
+    readonly type: string;
+    readonly payload: TPayload;
+}
+/** Inverse registration. \`undo\` and \`redo\` return false when the target no longer exists. */
+export interface HistoryHandler<TPayload = unknown> {
+    undo(payload: TPayload): boolean | void;
+    redo(payload: TPayload): boolean | void;
+    /** Query commands (sort, filter) are recorded only when includeQuery is on. */
+    readonly category?: 'data' | 'query';
+}
+export interface HistoryChange {
+    readonly canUndo: boolean;
+    readonly canRedo: boolean;
+    readonly size: number;
+    /** Text for a polite live region, set after undo and redo. */
+    readonly announcement?: string;
+}
+export interface HistoryOptions {
+    /** Maximum number of entries. 0 disables history. Defaults to 100. */
+    readonly limit?: number;
+    readonly includeQuery?: boolean;
+}
+export interface HistoryKeyEvent {
+    readonly key: string;
+    readonly ctrlKey: boolean;
+    readonly metaKey: boolean;
+    readonly shiftKey: boolean;
+    /** True when focus is inside a cell editor or text input. */
+    readonly inEditor?: boolean;
+}
+export interface HistoryEngine {
+    /** Registers the inverse for a command type. Unregistered types are never recorded. */
+    register<TPayload>(type: string, handler: HistoryHandler<TPayload>): void;
+    /** Records a command. Returns false when it was excluded. */
+    record<TPayload>(type: string, payload: TPayload): boolean;
+    /** Everything recorded inside one batch becomes one entry. */
+    batch(run: () => void): void;
+    /** Starts a new entry boundary so following commands are not merged. */
+    historyCheckpoint(): void;
+    undo(): boolean;
+    redo(): boolean;
+    canUndo(): boolean;
+    canRedo(): boolean;
+    /** Entry sizes, oldest first. */
+    getEntries(): readonly {
+        readonly commands: number;
+    }[];
+    /** Types that were offered but excluded because they have no registered inverse. */
+    getExcludedTypes(): readonly string[];
+    setIncludeQuery(include: boolean): void;
+    /** Clears history, for example after a data source swap. */
+    clear(): void;
+    /** Handles Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Returns true when handled. */
+    handleKeydown(event: HistoryKeyEvent): boolean;
+    on(listener: (change: HistoryChange) => void): () => void;
+}
+export declare function createHistoryEngine(options?: HistoryOptions): HistoryEngine;",
   "identity.d.ts": "export interface RowNode<TRow extends object> {
     readonly id: string;
     readonly index: number;
@@ -594,6 +728,78 @@ export interface GridAttachment {
 export declare class GridLifecycleError extends Error {
     name: string;
 }",
+  "persisted-state.d.ts": "export type PersistedSlice = 'columns' | 'query' | 'selection' | 'viewport' | 'expandedGroups' | 'focus';
+export interface PersistedColumn {
+    readonly id: string;
+    readonly width?: number;
+    readonly hidden?: boolean;
+}
+export interface PersistedState {
+    readonly version: number;
+    readonly columns?: readonly PersistedColumn[];
+    readonly query?: {
+        readonly sort?: readonly {
+            readonly columnId: string;
+            readonly direction: 'asc' | 'desc';
+        }[];
+        readonly filter?: Readonly<Record<string, unknown>>;
+    };
+    readonly selection?: {
+        readonly inclusive: boolean;
+        readonly ids: readonly string[];
+    };
+    readonly viewport?: {
+        readonly anchorRowId?: string;
+        readonly offset: number;
+    };
+    readonly expandedGroups?: readonly string[];
+    readonly focus?: {
+        readonly rowId: string;
+        readonly columnId: string;
+    };
+}
+export interface StatePersistOptions {
+    /** Slices to export or import. Defaults to all except focus. */
+    readonly include?: readonly PersistedSlice[];
+}
+export type StateMigration = (state: Record<string, unknown>) => Record<string, unknown>;
+export interface ImportStateOptions extends StatePersistOptions {
+    /** Current schema version. Defaults to CURRENT_STATE_VERSION. */
+    readonly currentVersion?: number;
+    /** Migrations keyed by the version they upgrade FROM (to version + 1). */
+    readonly stateMigrations?: Readonly<Record<number, StateMigration>>;
+    /** Column ids that exist; others are dropped with a warning. */
+    readonly knownColumnIds?: ReadonlySet<string>;
+    /** Row ids currently loaded; selected ids outside it are reported as deferred. */
+    readonly loadedRowIds?: ReadonlySet<string>;
+}
+export interface ImportStateResult {
+    /** The state to apply atomically in a single commit. */
+    readonly state: PersistedState;
+    readonly warnings: readonly string[];
+    /** Versions that were migrated through, in order. */
+    readonly migratedFrom: readonly number[];
+    /** Selected ids that are not loaded yet; apply them when rows arrive. */
+    readonly deferredSelection: readonly string[];
+    /** Text for a polite live region. */
+    readonly announcement: string;
+}
+export declare const CURRENT_STATE_VERSION = 2;
+export declare class PersistedStateError extends Error {
+    name: string;
+}
+/** Exports the included slices as a plain, versioned object. */
+export declare function exportPersistedState(source: Omit<PersistedState, 'version'>, options?: StatePersistOptions & {
+    readonly version?: number;
+}): PersistedState;
+/** Stable FNV-1a hash of a persisted state, independent of key order. */
+export declare function hashPersistedState(state: PersistedState): string;
+/**
+ * Validates, migrates and filters an imported state without side effects.
+ * Throws PersistedStateError for invalid JSON or an unsupported (newer) version,
+ * so a rejected import never changes the current state.
+ */
+export declare function importPersistedState(input: string | PersistedState | Record<string, unknown>, options?: ImportStateOptions): ImportStateResult;",
   "pipeline.d.ts": "export declare const rowModelStages: readonly ["source", "filter", "sort", "group", "flatten", "paginate", "visible"];
 export type RowModelStage = (typeof rowModelStages)[number];
 export interface GridPipelineDescriptor {
@@ -635,6 +841,49 @@ export interface RowPlaceholder {
     readonly selectable: false;
     readonly editable: false;
 }",
+  "plugin-guard.d.ts": "export type ErrorPolicy = 'report' | 'quarantine' | 'rethrow';
+/** Where a plugin failure happened. */
+export interface GridErrorSource {
+    readonly pluginId: string;
+    readonly hook: string;
+}
+export interface GridPluginError {
+    readonly source: GridErrorSource;
+    readonly error: unknown;
+    /** True when this failure quarantined the plugin. */
+    readonly quarantined: boolean;
+}
+export interface PluginGuardOptions {
+    /** Defaults to 'quarantine'. */
+    readonly errorPolicy?: ErrorPolicy;
+    /** Receives every reported error (rate limited). Errors thrown here are swallowed. */
+    readonly onError?: (error: GridPluginError) => void;
+    /** Reports allowed per window before further ones are dropped. Defaults to 10. */
+    readonly maxReportsPerWindow?: number;
+    readonly windowMs?: number;
+    readonly now?: () => number;
+    /** Runs after each error to verify core invariants. Should throw when violated. */
+    readonly checkInvariants?: () => void;
+    /** Called after a plugin is quarantined so focus can move to the nearest grid cell. */
+    readonly onQuarantine?: (pluginId: string) => void;
+}
+export interface GuardContext {
+    /** Registers something the plugin contributes; it is released if the hook fails. */
+    contribute(release: () => void): void;
+}
+export interface PluginGuard {
+    /**
+     * Runs a plugin hook inside the error boundary. Returns undefined on failure
+     * (or when the plugin is quarantined). Only this plugin's contributions are rolled back.
+     */
+    run<T>(pluginId: string, hook: string, fn: (context: GuardContext) => T): T | undefined;
+    getQuarantinedPlugins(): readonly string[];
+    reenablePlugin(pluginId: string): boolean;
+    isQuarantined(pluginId: string): boolean;
+    /** Number of errors dropped by rate limiting. */
+    getDroppedReports(): number;
+}
+export declare function createPluginGuard(options?: PluginGuardOptions): PluginGuard;",
   "plugin.d.ts": "import type { CapabilityProvider, GridCapability } from './capabilities.js';
 import type { GridEventMap, GridListener, ListenerOptions } from './events.js';
 import type { GridState, SubscribeOptions, Unsubscribe } from './state.js';
@@ -944,6 +1193,51 @@ export interface RendererAdapter {
 }
 /** Writes the default grid cell as literal, direction-isolated text. */
 export declare function renderGridCellText(element: HTMLElement, value: unknown): void;",
+  "selection-engine.d.ts": "export type GridSelectionMode = 'single' | 'multi' | 'range';
+/** Selection keyed by row id. \`inclusive: false\` means "all matching the query except these ids". */
+export type GridSelectionState = {
+    readonly mode: GridSelectionMode;
+    readonly inclusive: true;
+    readonly ids: readonly string[];
+} | {
+    readonly mode: GridSelectionMode;
+    readonly inclusive: false;
+    readonly except: readonly string[];
+};
+export interface GridSelectionChange {
+    readonly added: readonly string[];
+    readonly removed: readonly string[];
+    /** True when the change switched select-all-matching on. */
+    readonly allMatching: boolean;
+}
+export interface SelectionEngineOptions {
+    readonly mode?: GridSelectionMode;
+    /** Rows that cannot be selected, such as group rows. */
+    readonly isSelectable?: (rowId: string) => boolean;
+}
+export interface SelectionEngine {
+    getSelection(): GridSelectionState;
+    selectRows(ids: readonly string[]): void;
+    deselectRows(ids: readonly string[]): void;
+    /** Selects every row matching the current query without enumerating rows. */
+    selectAll(): void;
+    clear(): void;
+    isSelected(rowId: string): boolean;
+    /** Selected count given the number of rows matching the query. Independent of row count to compute. */
+    getCount(matchingRowCount: number): number;
+    /** Selects the rows between two ids (inclusive) in the given display order. Group rows are skipped. */
+    selectRange(orderedIds: readonly string[], fromId: string, toId: string): void;
+    /** Drops selected ids that no longer exist in the data. */
+    pruneRows(existingIds: ReadonlySet<string>): void;
+    /** Sorting keeps selection; a filter or query change ends select-all but keeps explicit ids. */
+    notifyQueryChange(kind: 'sort' | 'filter'): void;
+    /** Runs several changes and emits one selection:changed. */
+    batch(run: () => void): void;
+    on(listener: (change: GridSelectionChange) => void): () => void;
+    setMode(mode: GridSelectionMode): void;
+}
+/** Headless selection engine. Other engines read selection only through this API. */
+export declare function createSelectionEngine(options?: SelectionEngineOptions): SelectionEngine;",
   "spreadsheet-formulas.d.ts": "export type GridFormulaEscapeStrategy = 'prefixQuote' | 'prefixSpace' | 'strip';
 export type GridFormulaGuardMode = 'prefix' | 'typed-text' | 'off';
 export interface GridGuardedCell {
@@ -1045,6 +1339,111 @@ export interface GridTrustedTypesOptions {
 export declare function gridTrustedTypesFactory(document: Document): PolicyFactory | undefined;
 export declare function gridTrustedTypesPolicy(document: Document, options: GridTrustedTypesOptions): GridTrustedTypesPolicy | undefined;
 export {};",
+  "validation-engine.d.ts": "export type ValidationPolicy = 'block' | 'commit-with-error' | 'warn';
+export interface GridValidatorContext<TRow extends object = object> {
+    readonly rowId: string;
+    readonly columnId: string;
+    readonly row: TRow;
+    /** Aborted when a newer edit supersedes this validation or the row is removed. */
+    readonly signal: AbortSignal;
+}
+/** Returns an error message, or nothing when the value is valid. */
+export type Validator<TRow extends object = object> = (value: unknown, context: GridValidatorContext<TRow>) => string | null | undefined | PromiseLike<string | null | undefined>;
+export type RowValidator<TRow extends object = object> = (row: TRow, context: {
+    readonly rowId: string;
+    readonly signal: AbortSignal;
+}) => string | null | undefined | PromiseLike<string | null | undefined>;
+export interface GridValidationError {
+    readonly rowId: string;
+    /** Absent for row-level errors. */
+    readonly columnId?: string;
+    readonly message: string;
+}
+export interface CellValidationResult {
+    readonly valid: boolean;
+    /** Whether the edit may commit under the active policy. */
+    readonly commit: boolean;
+    readonly errors: readonly GridValidationError[];
+    /** True when a newer validation of the same cell replaced this one. */
+    readonly superseded: boolean;
+}
+export interface ValidationSummary {
+    readonly total: number;
+    readonly invalid: number;
+    readonly errors: readonly GridValidationError[];
+    /** Text for a role=status region. */
+    readonly message: string;
+}
+export interface ValidationEngineOptions<TRow extends object = object> {
+    readonly validators?: Readonly<Record<string, readonly Validator<TRow>[]>>;
+    readonly rowValidators?: readonly RowValidator<TRow>[];
+    readonly policy?: ValidationPolicy;
+    /** Rows validated per slice by validateAll. Defaults to 500. */
+    readonly chunkSize?: number;
+    /** Awaited between chunks so the UI stays responsive. Defaults to a macrotask. */
+    readonly yieldControl?: () => Promise<void>;
+}
+export interface ValidationEngine<TRow extends object = object> {
+    setPolicy(policy: ValidationPolicy): void;
+    validateCell(rowId: string, columnId: string, value: unknown, row: TRow): Promise<CellValidationResult>;
+    /** Validates all rows in chunks and resolves with a summary. */
+    validate(rows: readonly {
+        readonly id: string;
+        readonly row: TRow;
+    }[]): Promise<ValidationSummary>;
+    getValidationErrors(): readonly GridValidationError[];
+    isPending(rowId: string, columnId: string): boolean;
+    /** Forgets results and aborts pending work for a removed row. */
+    removeRow(rowId: string): void;
+    /** ARIA attributes for a cell. \`describedBy\` is the id of the error text element. */
+    getCellAria(rowId: string, columnId: string, errorElementId: string): Record<string, string>;
+    on(listener: (errors: readonly GridValidationError[]) => void): () => void;
+}
+/** Headless validation engine: proposes decide-to-commit and stores results by row and column id. */
+export declare function createValidationEngine<TRow extends object = object>(options?: ValidationEngineOptions<TRow>): ValidationEngine<TRow>;",
+  "viewport.d.ts": "export type ScrollAlign = 'start' | 'center' | 'end' | 'nearest';
+/** Logical viewport: a row anchor plus offset, never raw pixels. */
+export interface ViewportState {
+    /** Id of the first visible row. */
+    readonly anchorRowId: string | undefined;
+    /** Pixels the anchor row is scrolled past the top edge. */
+    readonly offset: number;
+    readonly columnAnchorId: string | undefined;
+}
+/** The container the renderer owns. The model reads and writes only this. */
+export interface ScrollTarget {
+    getScrollTop(): number;
+    setScrollTop(top: number, behavior: 'auto' | 'smooth'): void;
+    getHeight(): number;
+}
+export interface ViewportModelOptions {
+    readonly getRowIds: () => readonly string[];
+    /** Row height in pixels; may vary per row. */
+    readonly rowHeight: number | ((rowId: string) => number);
+    /** Schedules a callback for the next frame. Defaults to requestAnimationFrame or a timeout. */
+    readonly schedule?: (run: () => void) => void;
+    readonly prefersReducedMotion?: () => boolean;
+}
+export interface ViewportModel {
+    /** Attaches the renderer's scroll container and applies any scrollToRow made before ready. */
+    attach(target: ScrollTarget): void;
+    getViewport(): ViewportState;
+    /** Returns false when the row id is unknown. Queued until attach() when not ready. */
+    scrollToRow(rowId: string, align?: ScrollAlign): boolean;
+    scrollToColumn(columnId: string): void;
+    /** Call from the container's scroll event. viewport:changed is coalesced per frame. */
+    notifyScroll(): void;
+    save(): ViewportState;
+    /** Restores by row id. A removed anchor falls back to the nearest surviving row. */
+    restore(state: ViewportState): void;
+    on(listener: (state: ViewportState) => void): () => void;
+}
+/**
+ * Converts a horizontal scrollLeft into a logical distance from the start edge.
+ * RTL containers report zero or negative values depending on the browser.
+ */
+export declare function logicalScrollStart(scrollLeft: number, scrollWidth: number, clientWidth: number, direction: 'ltr' | 'rtl'): number;
+export declare function createViewportModel(options: ViewportModelOptions): ViewportModel;",
   "xlsx-export.d.ts": "import type { GridApi } from './create-grid.js';
 import { type GridExportOptions } from './csv-export.js';
 export type XlsxCellType = 'string' | 'number' | 'boolean' | 'date';

@@ -11,7 +11,11 @@ export function renderAngular(element: ElementModel): string {
   if (isForm && !element.properties.some(({ name }) => name === 'disabled'))
     fields.push('  disabled?: boolean;');
   const outputs = element.events.map(({ callback, type }) => {
-    const output = callback.charAt(2).toLowerCase() + callback.slice(3);
+    const base = callback.charAt(2).toLowerCase() + callback.slice(3);
+    // An event never shadows an input of the same name.
+    const output = element.properties.some(({ name }) => name === base)
+      ? `${base}Event`
+      : base;
     return { callback, output, type };
   });
   const bindings = element.events

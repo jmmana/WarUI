@@ -18,7 +18,7 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  icon?: 'star' | 'heart' | 'circle';
+  icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
   required?: boolean;
@@ -42,7 +42,9 @@ export const WarRating = defineComponent({
     size: {
       type: null as unknown as PropType<'xs' | 'sm' | 'md' | 'lg' | 'xl'>,
     },
-    icon: { type: null as unknown as PropType<'star' | 'heart' | 'circle'> },
+    icon: {
+      type: null as unknown as PropType<'star' | 'heart' | 'circle' | 'thumb'>,
+    },
     tooltips: { type: null as unknown as PropType<string[] | null> },
     showLabel: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
