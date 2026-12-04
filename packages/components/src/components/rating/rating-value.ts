@@ -5,7 +5,8 @@ const MAX_LIMIT = 100;
 
 /** Normalizes the scale size to an integer in `1..100`; anything invalid becomes 5. */
 export function normalizeMax(max: unknown): number {
-  const count = typeof max === 'number' ? Math.floor(max) : Number.NaN;
+  const raw = typeof max === 'string' && max.trim() !== '' ? Number(max) : max;
+  const count = typeof raw === 'number' ? Math.floor(raw) : Number.NaN;
   return Number.isFinite(count) && count >= 1
     ? Math.min(count, MAX_LIMIT)
     : DEFAULT_MAX;
