@@ -13,3 +13,5 @@ export {
 } from './war-grid-options.js';
 export { WarPasswordInput } from './generated/WarPasswordInput.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
+
+export { WarCollapse } from './generated/WarCollapse.js';
