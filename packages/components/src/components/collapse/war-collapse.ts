@@ -15,6 +15,13 @@ import {
   type WarTone,
 } from '../../base/variants.js';
 import { collapseStyles } from './collapse-styles.js';
+import {
+  createTheme,
+  exportCollapseTokens,
+  resolveScopedTheme,
+  type WarCollapseBrandInput,
+  type WarCollapseBrandTheme,
+} from './collapse-theme.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { Messages } from '@warlockcode/warui-core';
@@ -218,6 +225,7 @@ export class WarCollapse extends WarElement {
     },
     loading: { type: Boolean, reflect: true },
     theme: { type: String, reflect: true },
+    brand: { type: String },
     density: { type: String, reflect: true },
     tone: { type: String, reflect: true },
     appearance: { type: String, reflect: true },
@@ -610,6 +618,8 @@ export class WarCollapse extends WarElement {
   declare loading: boolean;
   /** Local theme. Omit to inherit the page palette. */
   declare theme: WarCollapseTheme | undefined;
+  /** Brand color (hex). Generates a contrast-checked theme applied to this element without inline styles. */
+  declare brand: string | undefined;
   /** Local spacing density. Omit to inherit page density tokens. */
   declare density: WarCollapseDensity | undefined;
   /** Semantic color role. Omit both tone and appearance for the neutral surface. */
@@ -762,6 +772,9 @@ export class WarCollapse extends WarElement {
   private baseline?: ChangeSnapshot;
   private summary = '';
   private textObserver?: MutationObserver;
+  private scopeObservers: MutationObserver[] = [];
+  private brandSheet?: CSSStyleSheet;
+  private brandStyle?: HTMLStyleElement;
   private tipState = { hover: false, tooltip: false, focus: false };
 
   /** Maximum content-region height in pixels. */
@@ -896,6 +909,8 @@ export class WarCollapse extends WarElement {
       });
     }
     view?.addEventListener('hashchange', this.onHash);
+    this.syncScopedTheme();
+    this.disposables.add(() => this.unwatchScopes());
     this.ownerDocument.addEventListener('invalid', this.onInvalid, true);
     this.ownerDocument.addEventListener('pointerdown', this.onPointerDown);
     this.ownerDocument.addEventListener('pointerup', this.onPointerUp);
@@ -1222,6 +1237,88 @@ export class WarCollapse extends WarElement {
   /** Close the panel. Resolves true once the committed change finishes, false when refused. Safe before mount. */
   hide(): Promise<boolean> {
     return this.request(false, 'method');
+  }
+
+  /** Theme tokens generated from a few brand values; see `createTheme()`. */
+  static createTheme(input: WarCollapseBrandInput): WarCollapseBrandTheme {
+    return createTheme(input);
+  }
+
+  /** Every token with its default, as plain text for design tools. */
+  static exportTokens(): string {
+    return exportCollapseTokens();
+  }
+
+  /** Every token, including the values generated from `brand`, as plain text. */
+  exportTokens(): string {
+    return exportCollapseTokens(
+      this.brand ? createTheme({ brand: this.brand }).tokens : {},
+    );
+  }
+
+  /** Theme currently followed from the nearest `data-theme` region, if any. */
+  get scopedTheme(): string | undefined {
+    return this.getAttribute('scoped-theme') ?? undefined;
+  }
+
+  private unwatchScopes(): void {
+    for (const observer of this.scopeObservers) observer.disconnect();
+    this.scopeObservers = [];
+  }
+
+  private syncScopedTheme(): void {
+    this.unwatchScopes();
+    const { theme, roots } = resolveScopedTheme(this);
+    if (theme) this.setAttribute('scoped-theme', theme);
+    else this.removeAttribute('scoped-theme');
+    const Observer = this.ownerDocument.defaultView?.MutationObserver;
+    if (!Observer) return;
+    for (const root of roots) {
+      const observer = new Observer(() => this.syncScopedTheme());
+      observer.observe(root, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'data-theme-owner'],
+        subtree: true,
+      });
+      this.scopeObservers.push(observer);
+    }
+  }
+
+  private applyBrand(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const theme = this.brand ? createTheme({ brand: this.brand }) : undefined;
+    const text = theme
+      ? `:host {\n${Object.entries(theme.tokens)
+          .map(([name, value]) => `${name}: ${value};`)
+          .join('\n')}\n}`
+      : '';
+    // Adopted style sheets never need a nonce; the style element fallback carries it.
+    if (
+      Array.isArray(root.adoptedStyleSheets) &&
+      typeof CSSStyleSheet !== 'undefined'
+    ) {
+      const sheets = root.adoptedStyleSheets.filter(
+        (sheet) => sheet !== this.brandSheet,
+      );
+      if (text) {
+        this.brandSheet ??= new CSSStyleSheet();
+        this.brandSheet.replaceSync(text);
+        sheets.push(this.brandSheet);
+      }
+      root.adoptedStyleSheets = sheets;
+      return;
+    }
+    if (!text) {
+      this.brandStyle?.remove();
+      this.brandStyle = undefined;
+      return;
+    }
+    this.brandStyle ??= this.ownerDocument.createElement('style');
+    const nonce = this.nonce || this.getAttribute('nonce');
+    if (nonce) this.brandStyle.setAttribute('nonce', nonce);
+    this.brandStyle.textContent = text;
+    root.append(this.brandStyle);
   }
 
   /** Restore the starting state. */
@@ -1762,6 +1859,7 @@ export class WarCollapse extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('brand')) this.applyBrand();
     this.syncItem();
     this.reportLocale();
     if (

@@ -19,6 +19,7 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   loading?: boolean;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  brand?: string | undefined;
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   tone?:
     | 'primary'
@@ -132,6 +133,7 @@ export const WarCollapse = defineComponent({
         'light' | 'dark' | 'auto' | 'high-contrast' | undefined
       >,
     },
+    brand: { type: null as unknown as PropType<string | undefined> },
     density: {
       type: null as unknown as PropType<
         'compact' | 'comfortable' | 'spacious' | undefined
@@ -358,6 +360,7 @@ export const WarCollapse = defineComponent({
           node.keepMounted = props.keepMounted;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.theme !== undefined) node.theme = props.theme;
+        if (props.brand !== undefined) node.brand = props.brand;
         if (props.density !== undefined) node.density = props.density;
         if (props.tone !== undefined) node.tone = props.tone;
         if (props.appearance !== undefined) node.appearance = props.appearance;
