@@ -438,6 +438,26 @@ function parseCustomSize(value: unknown): number | undefined {
  */
 export class WarAvatar extends WarElement {
   static development = false;
+
+  /** Registers an isolated custom-element name for microfrontends. */
+  static registerAs(
+    tagName: string,
+    registry: CustomElementRegistry = customElements,
+  ): typeof WarAvatar {
+    if (!/^[a-z][.0-9_a-z-]*-[.0-9_a-z-]*$/.test(tagName)) {
+      throw new TypeError(`Invalid custom element name: ${tagName}`);
+    }
+    const existing = registry.get(tagName);
+    if (existing) {
+      if (!(existing.prototype instanceof WarAvatar)) {
+        throw new DOMException(`Custom element already defined: ${tagName}`, 'NotSupportedError');
+      }
+      return existing as typeof WarAvatar;
+    }
+    class ScopedWarAvatar extends WarAvatar {}
+    registry.define(tagName, ScopedWarAvatar);
+    return ScopedWarAvatar;
+  }
   /** Milliseconds a resolved URL stays cached. */
   static resolverTtl = RESOLVER_TTL_MS;
 

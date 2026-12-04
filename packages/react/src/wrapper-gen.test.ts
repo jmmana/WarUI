@@ -36,3 +36,10 @@ test('matches the committed React fixture and its snapshot', async () => {
   );
   expect(code).toMatchSnapshot();
 });
+
+test('AVAT-A08-F02 generates the typed WarAvatar React wrapper', () => {
+  const code = readFileSync(new URL('./generated/WarAvatar.tsx', import.meta.url), 'utf8');
+  expect(code).toContain('forwardRef');
+  expect(code).toContain('WarAvatarClickDetail');
+  expect(code).toContain("from '@warlockcode/warui'");
+});
