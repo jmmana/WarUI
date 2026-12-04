@@ -1229,7 +1229,5 @@ it('RATI-A02-F12: renders half values at 4.5 legibly with value text', async () 
   });
   expect(items()[4]!.dataset.fill).toBe('half');
   expect(base().getAttribute('aria-valuetext')).toBe('4.5 out of 5');
-  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe(
-    '4.5 / 5',
-  );
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('4.5 / 5');
 });
