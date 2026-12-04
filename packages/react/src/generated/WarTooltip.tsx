@@ -24,6 +24,34 @@ type NativeElement = HTMLElement & {
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
   placement?: string;
+  logical?: boolean;
+  flip?: boolean;
+  shift?: boolean;
+  padding?: number;
+  fallbackPlacements?: string;
+  gap?: number | null;
+  offset?: number | null;
+  arrow?: boolean;
+  arrowSize?: number;
+  arrowShape?: 'triangle' | 'diamond';
+  arrowOffset?: number;
+  followCursor?: boolean;
+  cursorSmoothing?: number;
+  boundary?: string | HTMLElement;
+  container?: string | HTMLElement;
+  virtualAnchor?:
+    | { x: number; y: number; width?: number; height?: number }
+    | Range
+    | readonly HTMLElement[]
+    | null;
+  matchWidth?: 'none' | 'exact' | 'minimum';
+  maxWidth?: string | number | null;
+  avoid?: string | readonly HTMLElement[];
+  stacking?: 'allow' | 'avoid' | 'close-oldest';
+  animation?: 'none' | 'fade' | 'scale';
+  duration?: number;
+  easing?: string;
+  autoUpdate?: boolean;
   touch?: 'tap' | 'none';
   open?: boolean;
 };
@@ -45,6 +73,30 @@ export interface WarTooltipProps extends Omit<
   | 'target'
   | 'anchor'
   | 'placement'
+  | 'logical'
+  | 'flip'
+  | 'shift'
+  | 'padding'
+  | 'fallbackPlacements'
+  | 'gap'
+  | 'offset'
+  | 'arrow'
+  | 'arrowSize'
+  | 'arrowShape'
+  | 'arrowOffset'
+  | 'followCursor'
+  | 'cursorSmoothing'
+  | 'boundary'
+  | 'container'
+  | 'virtualAnchor'
+  | 'matchWidth'
+  | 'maxWidth'
+  | 'avoid'
+  | 'stacking'
+  | 'animation'
+  | 'duration'
+  | 'easing'
+  | 'autoUpdate'
   | 'touch'
   | 'open'
   | 'onBeforeShow'
@@ -68,6 +120,34 @@ export interface WarTooltipProps extends Omit<
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
   placement?: string;
+  logical?: boolean;
+  flip?: boolean;
+  shift?: boolean;
+  padding?: number;
+  fallbackPlacements?: string;
+  gap?: number | null;
+  offset?: number | null;
+  arrow?: boolean;
+  arrowSize?: number;
+  arrowShape?: 'triangle' | 'diamond';
+  arrowOffset?: number;
+  followCursor?: boolean;
+  cursorSmoothing?: number;
+  boundary?: string | HTMLElement;
+  container?: string | HTMLElement;
+  virtualAnchor?:
+    | { x: number; y: number; width?: number; height?: number }
+    | Range
+    | readonly HTMLElement[]
+    | null;
+  matchWidth?: 'none' | 'exact' | 'minimum';
+  maxWidth?: string | number | null;
+  avoid?: string | readonly HTMLElement[];
+  stacking?: 'allow' | 'avoid' | 'close-oldest';
+  animation?: 'none' | 'fade' | 'scale';
+  duration?: number;
+  easing?: string;
+  autoUpdate?: boolean;
   touch?: 'tap' | 'none';
   open?: boolean;
   onBeforeShow?: (
@@ -125,6 +205,30 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       target,
       anchor,
       placement,
+      logical,
+      flip,
+      shift,
+      padding,
+      fallbackPlacements,
+      gap,
+      offset,
+      arrow,
+      arrowSize,
+      arrowShape,
+      arrowOffset,
+      followCursor,
+      cursorSmoothing,
+      boundary,
+      container,
+      virtualAnchor,
+      matchWidth,
+      maxWidth,
+      avoid,
+      stacking,
+      animation,
+      duration,
+      easing,
+      autoUpdate,
       touch,
       open,
       onBeforeShow,
@@ -159,6 +263,31 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (target !== undefined) node.target = target;
       if (anchor !== undefined) node.anchor = anchor;
       if (placement !== undefined) node.placement = placement;
+      if (logical !== undefined) node.logical = logical;
+      if (flip !== undefined) node.flip = flip;
+      if (shift !== undefined) node.shift = shift;
+      if (padding !== undefined) node.padding = padding;
+      if (fallbackPlacements !== undefined)
+        node.fallbackPlacements = fallbackPlacements;
+      if (gap !== undefined) node.gap = gap;
+      if (offset !== undefined) node.offset = offset;
+      if (arrow !== undefined) node.arrow = arrow;
+      if (arrowSize !== undefined) node.arrowSize = arrowSize;
+      if (arrowShape !== undefined) node.arrowShape = arrowShape;
+      if (arrowOffset !== undefined) node.arrowOffset = arrowOffset;
+      if (followCursor !== undefined) node.followCursor = followCursor;
+      if (cursorSmoothing !== undefined) node.cursorSmoothing = cursorSmoothing;
+      if (boundary !== undefined) node.boundary = boundary;
+      if (container !== undefined) node.container = container;
+      if (virtualAnchor !== undefined) node.virtualAnchor = virtualAnchor;
+      if (matchWidth !== undefined) node.matchWidth = matchWidth;
+      if (maxWidth !== undefined) node.maxWidth = maxWidth;
+      if (avoid !== undefined) node.avoid = avoid;
+      if (stacking !== undefined) node.stacking = stacking;
+      if (animation !== undefined) node.animation = animation;
+      if (duration !== undefined) node.duration = duration;
+      if (easing !== undefined) node.easing = easing;
+      if (autoUpdate !== undefined) node.autoUpdate = autoUpdate;
       if (touch !== undefined) node.touch = touch;
       if (open !== undefined) node.open = open;
       const handleonBeforeShow = (event: Event) => {

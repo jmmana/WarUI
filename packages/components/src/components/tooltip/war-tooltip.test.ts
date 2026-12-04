@@ -18,6 +18,8 @@ vi.mock('@floating-ui/dom', () => ({
   flip: vi.fn(),
   offset: vi.fn(),
   shift: vi.fn(),
+  size: vi.fn(),
+  platform: {},
 }));
 
 function pointer(

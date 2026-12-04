@@ -243,3 +243,56 @@ test('A03-F12 self-align maps to flex and grid self alignment and ignores invali
   await d.updateComplete;
   expect(d.resolvedSelfAlign).toBeUndefined();
 });
+
+async function stack(
+  attributes: Record<string, string>,
+  count: number,
+): Promise<HTMLElement> {
+  const el = document.createElement('war-stack');
+  for (const [name, value] of Object.entries(attributes))
+    el.setAttribute(name, value);
+  for (let i = 0; i < count; i++) {
+    const item = document.createElement('div');
+    item.textContent = `Item ${i}`;
+    el.append(item);
+  }
+  document.body.append(el);
+  await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+  return el;
+}
+const divided = (el: HTMLElement) =>
+  [...el.children].map((c) => c.hasAttribute('data-war-divided'));
+
+test('A03-F06 stack divider draws a line between visible children only', async () => {
+  await import('../stack/war-stack.js');
+  const el = await stack({ divider: '' }, 3);
+  expect(divided(el)).toEqual([false, true, true]);
+  (el.children[0] as HTMLElement).hidden = true;
+  await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+  await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+  expect(divided(el)).toEqual([false, false, true]);
+});
+
+test('A03-F06 a single child gets no divider and turning it off clears them', async () => {
+  await import('../stack/war-stack.js');
+  const one = await stack({ divider: '' }, 1);
+  expect(divided(one)).toEqual([false]);
+  const el = await stack({ divider: '' }, 2);
+  el.removeAttribute('divider');
+  await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+  expect(divided(el)).toEqual([false, false]);
+});
+
+test('A03-F06 stackDividerFlags skips hidden items, wrapped line starts and invalid input', async () => {
+  const { stackDividerFlags } = await import('./divider-contexts.js');
+  expect(
+    stackDividerFlags([
+      { visible: false },
+      { visible: true },
+      { visible: true },
+      { visible: true, line: 1 },
+    ]),
+  ).toEqual([false, false, true, false]);
+  expect(stackDividerFlags([])).toEqual([]);
+});
