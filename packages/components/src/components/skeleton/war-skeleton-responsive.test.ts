@@ -21,7 +21,7 @@ async function mount(
   return el;
 }
 const part = (el: WarSkeleton, name: string) =>
-  el.shadowRoot!.querySelector<HTMLElement>(`[part=${name}]`)!;
+  el.shadowRoot!.querySelector<HTMLElement>(`[part~=${name}]`)!;
 const lineCount = (el: WarSkeleton) =>
   el.shadowRoot!.querySelectorAll('[part=line]').length;
 const css = (el: WarSkeleton, name: string) =>

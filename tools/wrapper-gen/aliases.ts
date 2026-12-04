@@ -54,6 +54,8 @@ export const typeAliases: Readonly<Record<string, string>> = {
     '{ now(): number; setTimeout(callback: () => void, delay: number): unknown; clearTimeout(handle: unknown): void }',
   ResponsiveLines:
     '{ base?: number; sm?: number; md?: number; lg?: number; xl?: number }',
+  WarSkeletonTheme: "'auto' | 'light' | 'dark' | 'high-contrast'",
+  WarSkeletonDensity: "'compact' | 'comfortable' | 'spacious'",
   WarBadgeBidi: "'auto' | 'ltr' | 'rtl'",
   WarBadgePseudo: "'off' | 'expand' | 'mirror' | 'full'",
   WarBadgeWritingMode:

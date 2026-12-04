@@ -35,6 +35,13 @@ type NativeElement = HTMLElement & {
     | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  radius?: string | undefined;
+  color?: string | undefined;
+  highlightColor?: string | undefined;
+  bordered?: boolean;
+  unstyled?: boolean;
   group?: string | undefined;
   keepMounted?: boolean;
   respectReducedMotion?: boolean;
@@ -68,6 +75,13 @@ export interface WarSkeletonProps extends Omit<
   | 'responsiveLines'
   | 'aspectRatio'
   | 'animation'
+  | 'theme'
+  | 'density'
+  | 'radius'
+  | 'color'
+  | 'highlightColor'
+  | 'bordered'
+  | 'unstyled'
   | 'group'
   | 'keepMounted'
   | 'respectReducedMotion'
@@ -102,6 +116,13 @@ export interface WarSkeletonProps extends Omit<
     | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  radius?: string | undefined;
+  color?: string | undefined;
+  highlightColor?: string | undefined;
+  bordered?: boolean;
+  unstyled?: boolean;
   group?: string | undefined;
   keepMounted?: boolean;
   respectReducedMotion?: boolean;
@@ -139,6 +160,13 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       responsiveLines,
       aspectRatio,
       animation,
+      theme,
+      density,
+      radius,
+      color,
+      highlightColor,
+      bordered,
+      unstyled,
       group,
       keepMounted,
       respectReducedMotion,
@@ -179,6 +207,13 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       if (responsiveLines !== undefined) node.responsiveLines = responsiveLines;
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (animation !== undefined) node.animation = animation;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (radius !== undefined) node.radius = radius;
+      if (color !== undefined) node.color = color;
+      if (highlightColor !== undefined) node.highlightColor = highlightColor;
+      if (bordered !== undefined) node.bordered = bordered;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       if (group !== undefined) node.group = group;
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (respectReducedMotion !== undefined)

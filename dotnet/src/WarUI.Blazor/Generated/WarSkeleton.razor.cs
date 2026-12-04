@@ -41,6 +41,13 @@ public partial class WarSkeleton : IAsyncDisposable
     [Parameter] public JsonElement? ResponsiveLines { get; set; }
     [Parameter] public string? AspectRatio { get; set; }
     [Parameter] public string? Animation { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Radius { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public string? HighlightColor { get; set; }
+    [Parameter] public bool? Bordered { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public string? Group { get; set; }
     [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public bool? RespectReducedMotion { get; set; }
@@ -69,6 +76,13 @@ public partial class WarSkeleton : IAsyncDisposable
         ["inline"] = Inline,
         ["aspect-ratio"] = AspectRatio,
         ["animation"] = Animation,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["radius"] = Radius,
+        ["color"] = Color,
+        ["highlight-color"] = HighlightColor,
+        ["bordered"] = Bordered,
+        ["unstyled"] = Unstyled,
         ["group"] = Group,
         ["keep-mounted"] = KeepMounted,
         ["respect-reduced-motion"] = RespectReducedMotion,
@@ -115,6 +129,13 @@ public partial class WarSkeleton : IAsyncDisposable
             ["responsiveLines"] = ResponsiveLines,
             ["aspectRatio"] = AspectRatio,
             ["animation"] = Animation,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["radius"] = Radius,
+            ["color"] = Color,
+            ["highlightColor"] = HighlightColor,
+            ["bordered"] = Bordered,
+            ["unstyled"] = Unstyled,
             ["group"] = Group,
             ["keepMounted"] = KeepMounted,
             ["respectReducedMotion"] = RespectReducedMotion,

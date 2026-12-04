@@ -10,7 +10,7 @@ async function mount(props: Partial<WarSkeleton> = {}, child?: Node) {
   return el;
 }
 const part = (el: WarSkeleton, name: string) =>
-  el.shadowRoot!.querySelector<HTMLElement>(`[part=${name}]`)!;
+  el.shadowRoot!.querySelector<HTMLElement>(`[part~=${name}]`)!;
 const items = (el: WarSkeleton) =>
   part(el, 'placeholder').querySelectorAll('[part=item]').length;
 const tick = async (el: WarSkeleton, ms: number) => {

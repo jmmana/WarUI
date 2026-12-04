@@ -34,6 +34,13 @@ type NativeElement = HTMLElement & {
     | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  radius?: string | undefined;
+  color?: string | undefined;
+  highlightColor?: string | undefined;
+  bordered?: boolean;
+  unstyled?: boolean;
   group?: string | undefined;
   keepMounted?: boolean;
   respectReducedMotion?: boolean;
@@ -85,6 +92,21 @@ export const WarSkeleton = defineComponent({
     },
     aspectRatio: { type: null as unknown as PropType<string | undefined> },
     animation: String,
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    radius: { type: null as unknown as PropType<string | undefined> },
+    color: { type: null as unknown as PropType<string | undefined> },
+    highlightColor: { type: null as unknown as PropType<string | undefined> },
+    bordered: { type: Boolean, default: undefined },
+    unstyled: { type: Boolean, default: undefined },
     group: { type: null as unknown as PropType<string | undefined> },
     keepMounted: { type: Boolean, default: undefined },
     respectReducedMotion: { type: Boolean, default: undefined },
@@ -131,6 +153,14 @@ export const WarSkeleton = defineComponent({
         if (props.aspectRatio !== undefined)
           node.aspectRatio = props.aspectRatio;
         if (props.animation !== undefined) node.animation = props.animation;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.radius !== undefined) node.radius = props.radius;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.highlightColor !== undefined)
+          node.highlightColor = props.highlightColor;
+        if (props.bordered !== undefined) node.bordered = props.bordered;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.group !== undefined) node.group = props.group;
         if (props.keepMounted !== undefined)
           node.keepMounted = props.keepMounted;

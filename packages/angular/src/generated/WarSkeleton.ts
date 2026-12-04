@@ -36,6 +36,13 @@ type NativeElement = HTMLElement & {
     | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  radius?: string | undefined;
+  color?: string | undefined;
+  highlightColor?: string | undefined;
+  bordered?: boolean;
+  unstyled?: boolean;
   group?: string | undefined;
   keepMounted?: boolean;
   respectReducedMotion?: boolean;
@@ -84,6 +91,17 @@ export class WarSkeleton {
   >();
   readonly aspectRatio = input<string | undefined>();
   readonly animation = input<string>();
+  readonly theme = input<
+    'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+  >();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly radius = input<string | undefined>();
+  readonly color = input<string | undefined>();
+  readonly highlightColor = input<string | undefined>();
+  readonly bordered = input<boolean>();
+  readonly unstyled = input<boolean>();
   readonly group = input<string | undefined>();
   readonly keepMounted = input<boolean>();
   readonly respectReducedMotion = input<boolean>();
@@ -146,6 +164,20 @@ export class WarSkeleton {
       if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
       const animation = this.animation();
       if (animation !== undefined) control.animation = animation;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const radius = this.radius();
+      if (radius !== undefined) control.radius = radius;
+      const color = this.color();
+      if (color !== undefined) control.color = color;
+      const highlightColor = this.highlightColor();
+      if (highlightColor !== undefined) control.highlightColor = highlightColor;
+      const bordered = this.bordered();
+      if (bordered !== undefined) control.bordered = bordered;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
       const group = this.group();
       if (group !== undefined) control.group = group;
       const keepMounted = this.keepMounted();

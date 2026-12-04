@@ -14,7 +14,7 @@ const all = (el: WarSkeleton, sel: string) => [
   ...root(el).querySelectorAll<HTMLElement>(sel),
 ];
 const box = (el: WarSkeleton) =>
-  root(el).querySelector<HTMLElement>('[part=placeholder]')!;
+  root(el).querySelector<HTMLElement>('[part~=placeholder]')!;
 const lines = (el: WarSkeleton) => all(el, '[part=line]');
 const width = (node: HTMLElement) => node.style.getPropertyValue('inline-size');
 
