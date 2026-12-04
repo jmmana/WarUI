@@ -55,7 +55,7 @@ type NativeElement = HTMLElement & {
   touch?: 'tap' | 'none';
   title?: string;
   shortcut?: string;
-  type?: WarTooltipType;
+  type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
   interactive?: boolean;
   image?: string;
@@ -65,7 +65,7 @@ type NativeElement = HTMLElement & {
   maxHeight?: string;
   showMore?: boolean;
   value?: number;
-  format?: WarTooltipFormat;
+  format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
   currency?: string;
   unit?: string;
@@ -189,7 +189,7 @@ export interface WarTooltipProps extends Omit<
   touch?: 'tap' | 'none';
   title?: string;
   shortcut?: string;
-  type?: WarTooltipType;
+  type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
   interactive?: boolean;
   image?: string;
@@ -199,7 +199,7 @@ export interface WarTooltipProps extends Omit<
   maxHeight?: string;
   showMore?: boolean;
   value?: number;
-  format?: WarTooltipFormat;
+  format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
   currency?: string;
   unit?: string;

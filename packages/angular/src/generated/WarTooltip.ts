@@ -56,7 +56,7 @@ type NativeElement = HTMLElement & {
   touch?: 'tap' | 'none';
   title?: string;
   shortcut?: string;
-  type?: WarTooltipType;
+  type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
   interactive?: boolean;
   image?: string;
@@ -66,7 +66,7 @@ type NativeElement = HTMLElement & {
   maxHeight?: string;
   showMore?: boolean;
   value?: number;
-  format?: WarTooltipFormat;
+  format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
   currency?: string;
   unit?: string;
@@ -144,7 +144,7 @@ export class WarTooltip {
   readonly touch = input<'tap' | 'none'>();
   readonly title = input<string>();
   readonly shortcut = input<string>();
-  readonly type = input<WarTooltipType>();
+  readonly type = input<'default' | 'info' | 'success' | 'warning' | 'error'>();
   readonly icon = input<string>();
   readonly interactive = input<boolean>();
   readonly image = input<string>();
@@ -154,7 +154,7 @@ export class WarTooltip {
   readonly maxHeight = input<string>();
   readonly showMore = input<boolean>();
   readonly value = input<number>();
-  readonly format = input<WarTooltipFormat>();
+  readonly format = input<'number' | 'currency' | 'percent' | 'date'>();
   readonly locale = input<string>();
   readonly currency = input<string>();
   readonly unit = input<string>();

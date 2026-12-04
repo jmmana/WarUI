@@ -59,7 +59,7 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public string? Touch { get; set; }
     [Parameter] public string? Title { get; set; }
     [Parameter] public string? Shortcut { get; set; }
-    [Parameter] public JsonElement? Type { get; set; }
+    [Parameter] public string? Type { get; set; }
     [Parameter] public string? Icon { get; set; }
     [Parameter] public bool? Interactive { get; set; }
     [Parameter] public string? Image { get; set; }
@@ -69,7 +69,7 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public string? MaxHeight { get; set; }
     [Parameter] public bool? ShowMore { get; set; }
     [Parameter] public double? Value { get; set; }
-    [Parameter] public JsonElement? Format { get; set; }
+    [Parameter] public string? Format { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? Currency { get; set; }
     [Parameter] public string? Unit { get; set; }
@@ -121,6 +121,7 @@ public partial class WarTooltip : IAsyncDisposable
         ["touch"] = Touch,
         ["title"] = Title,
         ["shortcut"] = Shortcut,
+        ["type"] = Type,
         ["icon"] = Icon,
         ["interactive"] = Interactive,
         ["image"] = Image,
@@ -130,6 +131,7 @@ public partial class WarTooltip : IAsyncDisposable
         ["max-height"] = MaxHeight,
         ["show-more"] = ShowMore,
         ["value"] = Value,
+        ["format"] = Format,
         ["locale"] = Locale,
         ["currency"] = Currency,
         ["unit"] = Unit,

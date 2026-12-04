@@ -43,9 +43,8 @@ export interface WarTooltipVisibilityDetail {
   target: HTMLElement | null;
 }
 
-export type WarTooltipType =
-  'default' | 'info' | 'success' | 'warning' | 'error';
-export type WarTooltipFormat = 'number' | 'currency' | 'percent' | 'date';
+export type WarTooltipType = WarTooltip['type'];
+export type WarTooltipFormat = WarTooltip['format'];
 
 export interface WarTooltipRule {
   key: string;
@@ -396,7 +395,7 @@ export class WarTooltip extends WarElement {
   /** Shortcut such as `mod+s`; platform aliases adapt to Meta or Ctrl. */
   declare shortcut: string;
   /** Status type; the visible label keeps meaning in forced-colour modes. */
-  declare type: WarTooltipType;
+  declare type: 'default' | 'info' | 'success' | 'warning' | 'error';
   /** Optional text icon. If omitted, status types use a text symbol. */
   declare icon: string;
   /** Enables a nonmodal dialog tooltip with reachable links and actions. */
@@ -416,7 +415,7 @@ export class WarTooltip extends WarElement {
   /** Numeric value used by `format`. */
   declare value: number;
   /** Intl value format. */
-  declare format: WarTooltipFormat;
+  declare format: 'number' | 'currency' | 'percent' | 'date';
   /** BCP 47 locale for formatted values. */
   declare locale: string;
   /** ISO 4217 currency code when format is `currency`. */

@@ -54,7 +54,7 @@ type NativeElement = HTMLElement & {
   touch?: 'tap' | 'none';
   title?: string;
   shortcut?: string;
-  type?: WarTooltipType;
+  type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
   interactive?: boolean;
   image?: string;
@@ -64,7 +64,7 @@ type NativeElement = HTMLElement & {
   maxHeight?: string;
   showMore?: boolean;
   value?: number;
-  format?: WarTooltipFormat;
+  format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
   currency?: string;
   unit?: string;
@@ -137,7 +137,11 @@ export const WarTooltip = defineComponent({
     touch: { type: null as unknown as PropType<'tap' | 'none'> },
     title: String,
     shortcut: String,
-    type: { type: null as unknown as PropType<WarTooltipType> },
+    type: {
+      type: null as unknown as PropType<
+        'default' | 'info' | 'success' | 'warning' | 'error'
+      >,
+    },
     icon: String,
     interactive: { type: Boolean, default: undefined },
     image: String,
@@ -147,7 +151,11 @@ export const WarTooltip = defineComponent({
     maxHeight: String,
     showMore: { type: Boolean, default: undefined },
     value: Number,
-    format: { type: null as unknown as PropType<WarTooltipFormat> },
+    format: {
+      type: null as unknown as PropType<
+        'number' | 'currency' | 'percent' | 'date'
+      >,
+    },
     locale: String,
     currency: String,
     unit: String,
