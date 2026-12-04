@@ -509,15 +509,6 @@ export class WarRating extends WarElement {
     this.reduced = false;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    const query = this.ownerDocument.defaultView?.matchMedia?.(REDUCED_MOTION);
-    if (!query) return;
-    this.motionQuery = query;
-    this.reduced = query.matches;
-    query.addEventListener?.('change', this.onMotionChange);
-  }
-
   /** The current rating, clamped into `0..max` and snapped to the step. */
   getValue(): number {
     return normalizeValue(this.value, this.scale, this.allowHalf);
@@ -551,6 +542,11 @@ export class WarRating extends WarElement {
     this.unwatchConfig = WarUIConfig.subscribe(() => this.requestUpdate());
     this.syncTheme();
     this.watchIcon();
+    const query = this.ownerDocument.defaultView?.matchMedia?.(REDUCED_MOTION);
+    if (!query) return;
+    this.motionQuery = query;
+    this.reduced = query.matches;
+    query.addEventListener?.('change', this.onMotionChange);
   }
 
   override disconnectedCallback(): void {
