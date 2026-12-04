@@ -1,17 +1,8 @@
-import {
-  autoUpdate,
-  computePosition,
-  flip,
-  offset,
-  shift,
-  type Placement,
-  type VirtualElement,
-} from '@floating-ui/dom';
+import type { VirtualElement } from '@floating-ui/dom';
 import { css, html, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
-  composedParent,
   isComposedAncestor,
   isWarm,
   milliseconds,
@@ -19,6 +10,14 @@ import {
   warmGroup,
 } from './tooltip-geometry.js';
 
+import { defaultTrue, virtualReference } from './tooltip-placement.js';
+import { TooltipPosition } from './tooltip-position.js';
+import { tooltipSurfaceStyles } from './tooltip-surface.js';
+
+export type {
+  WarTooltipRectangle,
+  WarTooltipVirtualAnchor,
+} from './tooltip-placement.js';
 export type { WarTooltipPoint } from './tooltip-geometry.js';
 
 export type WarTooltipCause =
@@ -34,7 +33,8 @@ export type WarTooltipCause =
   | 'scroll'
   | 'activation'
   | 'truncation'
-  | 'target';
+  | 'target'
+  | 'collision';
 
 export interface WarTooltipVisibilityDetail {
   open: boolean;
@@ -51,20 +51,31 @@ interface TouchPress {
 
 const defaultTriggers = 'hover focus';
 const defaultDismissal = 'escape outside';
-const placements = new Set<string>([
-  'top',
-  'top-start',
-  'top-end',
-  'bottom',
-  'bottom-start',
-  'bottom-end',
-  'right',
-  'right-start',
-  'right-end',
-  'left',
-  'left-start',
-  'left-end',
-]);
+const positioningProperties = [
+  'anchor',
+  'target',
+  'placement',
+  'logical',
+  'flip',
+  'shift',
+  'padding',
+  'fallbackPlacements',
+  'gap',
+  'offset',
+  'arrow',
+  'arrowSize',
+  'arrowShape',
+  'arrowOffset',
+  'followCursor',
+  'boundary',
+  'container',
+  'virtualAnchor',
+  'matchWidth',
+  'maxWidth',
+  'avoid',
+  'stacking',
+  'autoUpdate',
+] as const;
 const disabledControl = ':disabled, [aria-disabled="true"]';
 let descriptionId = 0;
 
@@ -80,7 +91,10 @@ function words(value: string, fallback: string): Set<string> {
  * @slot - Trigger element.
  * @slot content - Tooltip content. Keep tooltip content non-interactive.
  * @csspart trigger - Trigger wrapper, optionally keyboard-focusable for a disabled child.
- * @csspart tooltip - Visible tooltip.
+ * @csspart tooltip - Visible tooltip in the component layer.
+ * @csspart arrow - Decorative pointer.
+ * @cssprop --war-tooltip-gap - Default gap, any CSS length.
+ * @cssprop --war-tooltip-offset - Default cross-axis offset, any CSS length.
  * @cssprop --war-tooltip-background - Tooltip surface colour.
  * @cssprop --war-tooltip-color - Tooltip text colour.
  * @cssprop --war-tooltip-max-width - Tooltip inline-size limit.
@@ -108,11 +122,40 @@ export class WarTooltip extends WarElement {
     target: {},
     anchor: { attribute: false },
     placement: { type: String },
+    logical: { type: Boolean, converter: defaultTrue },
+    flip: { type: Boolean, converter: defaultTrue },
+    shift: { type: Boolean, converter: defaultTrue },
+    padding: { type: Number },
+    fallbackPlacements: { type: String, attribute: 'fallback-placements' },
+    gap: { type: Number },
+    offset: { type: Number },
+    arrow: { type: Boolean },
+    arrowSize: { type: Number, attribute: 'arrow-size' },
+    arrowShape: { type: String, attribute: 'arrow-shape' },
+    arrowOffset: { type: Number, attribute: 'arrow-offset' },
+    followCursor: { type: Boolean, attribute: 'follow-cursor' },
+    cursorSmoothing: { type: Number, attribute: 'cursor-smoothing' },
+    boundary: {},
+    container: {},
+    virtualAnchor: { attribute: false },
+    matchWidth: { type: String, attribute: 'match-width' },
+    maxWidth: { attribute: 'max-width' },
+    avoid: {},
+    stacking: { type: String },
+    animation: { type: String },
+    duration: { type: Number },
+    easing: { type: String },
+    autoUpdate: {
+      type: Boolean,
+      converter: defaultTrue,
+      attribute: 'auto-update',
+    },
     touch: { type: String },
   };
 
   static override styles = [
     WarElement.styles,
+    tooltipSurfaceStyles,
     css`
       :host {
         display: inline;
@@ -126,50 +169,6 @@ export class WarTooltip extends WarElement {
       [part='trigger'][data-disabled] ::slotted([disabled]),
       [part='trigger'][data-disabled] ::slotted([aria-disabled='true']) {
         pointer-events: none;
-      }
-      [part='tooltip'] {
-        position: fixed;
-        z-index: var(--war-z-tooltip, 1600);
-        inset: auto;
-        margin: 0;
-        padding: var(--war-space-xs, 0.25rem) var(--war-space-sm, 0.5rem);
-        max-inline-size: min(
-          var(--war-tooltip-max-width, 22rem),
-          calc(100vw - 16px)
-        );
-        border: 1px solid transparent;
-        border-radius: var(--war-radius-sm, 0.25rem);
-        background: var(
-          --war-tooltip-background,
-          var(--war-color-on-surface, CanvasText)
-        );
-        color: var(--war-tooltip-color, var(--war-color-surface, Canvas));
-        font-size: var(--war-font-size-sm, 0.875rem);
-        overflow: visible;
-        overflow-wrap: anywhere;
-        pointer-events: auto;
-      }
-      [part='tooltip'][hidden],
-      [part='tooltip'][data-positioning] {
-        visibility: hidden;
-      }
-      [part='tooltip']::before {
-        content: '';
-        position: absolute;
-        inset: -8px;
-        z-index: -1;
-      }
-      @media print {
-        [part='tooltip'] {
-          display: none !important;
-        }
-      }
-      @media (forced-colors: active) {
-        [part='tooltip'] {
-          color: CanvasText;
-          background: Canvas;
-          border-color: CanvasText;
-        }
       }
     `,
   ];
@@ -202,8 +201,60 @@ export class WarTooltip extends WarElement {
   declare target: string | HTMLElement | null;
   /** Optional element or viewport-coordinate anchor for positioning. */
   declare anchor: HTMLElement | { x: number; y: number } | null;
-  /** Preferred Floating UI placement. */
+  /** Preferred physical or logical side and optional start/end alignment. */
   declare placement: string;
+  /** Align to direction and writing mode. */
+  declare logical: boolean;
+  /** Use another side when the preferred side overflows. */
+  declare flip: boolean;
+  /** Move along the boundary edge. */
+  declare shift: boolean;
+  /** Boundary inset in CSS pixels. */
+  declare padding: number;
+  /** Ordered fallback placements, separated by spaces or commas. */
+  declare fallbackPlacements: string;
+  /** Distance along the placement axis, before arrow clearance. */
+  declare gap: number | null;
+  /** Cross-axis displacement in CSS pixels. */
+  declare offset: number | null;
+  /** Show a decorative arrow. */
+  declare arrow: boolean;
+  /** Arrow side length in CSS pixels. */
+  declare arrowSize: number;
+  /** Arrow silhouette. */
+  declare arrowShape: 'triangle' | 'diamond';
+  /** Distance from the surface corners. */
+  declare arrowOffset: number;
+  /** Follow a hover pointer. Keyboard focus uses the element. */
+  declare followCursor: boolean;
+  /** Pointer smoothing between zero and 0.95. */
+  declare cursorSmoothing: number;
+  /** Viewport, clipping ancestors, or a boundary element or selector. */
+  declare boundary: string | HTMLElement;
+  /** Select a viewport, local, or portal container layer. */
+  declare container: string | HTMLElement;
+  /** Viewport rectangle, Range or union of element bounds. */
+  declare virtualAnchor:
+    | { x: number; y: number; width?: number; height?: number }
+    | Range
+    | readonly HTMLElement[]
+    | null;
+  /** Match the anchor width exactly or as a minimum. */
+  declare matchWidth: 'none' | 'exact' | 'minimum';
+  /** Maximum width as CSS length or pixels. */
+  declare maxWidth: string | number | null;
+  /** Elements or selector the tooltip should avoid covering. */
+  declare avoid: string | readonly HTMLElement[];
+  /** Control collisions with earlier tooltips. */
+  declare stacking: 'allow' | 'avoid' | 'close-oldest';
+  /** Optional entrance and exit motion. */
+  declare animation: 'none' | 'fade' | 'scale';
+  /** Animation time in milliseconds. */
+  declare duration: number;
+  /** CSS timing function for animation. */
+  declare easing: string;
+  /** Observe anchor geometry while open. */
+  declare autoUpdate: boolean;
   /** Tap mode keeps the native click. 'none' disables implicit touch tooltips. */
   declare touch: 'tap' | 'none';
 
@@ -222,8 +273,7 @@ export class WarTooltip extends WarElement {
   #described?: HTMLElement;
   #ariaExpanded: string | null = null;
   #describedId = `war-tooltip-description-${++descriptionId}`;
-  #positionAbort?: () => void;
-  #positionRevision = 0;
+  #position = new TooltipPosition(this);
   #releaseGroup?: () => void;
   #timer?: ReturnType<typeof setTimeout>;
   #pressTimer?: ReturnType<typeof setTimeout>;
@@ -234,7 +284,6 @@ export class WarTooltip extends WarElement {
   #overTip = false;
   #focused = false;
   #pinned = false;
-  #usingPopover = false;
 
   constructor() {
     super();
@@ -253,6 +302,30 @@ export class WarTooltip extends WarElement {
     this.target = null;
     this.anchor = null;
     this.placement = 'top';
+    this.logical = true;
+    this.flip = true;
+    this.shift = true;
+    this.padding = 8;
+    this.fallbackPlacements = '';
+    this.gap = null;
+    this.offset = null;
+    this.arrow = false;
+    this.arrowSize = 8;
+    this.arrowShape = 'triangle';
+    this.arrowOffset = 4;
+    this.followCursor = false;
+    this.cursorSmoothing = 0;
+    this.boundary = 'viewport';
+    this.container = 'viewport';
+    this.virtualAnchor = null;
+    this.matchWidth = 'none';
+    this.maxWidth = null;
+    this.avoid = '';
+    this.stacking = 'allow';
+    this.animation = 'none';
+    this.duration = 140;
+    this.easing = 'ease-out';
+    this.autoUpdate = true;
     this.touch = 'tap';
   }
 
@@ -280,6 +353,11 @@ export class WarTooltip extends WarElement {
     return this.#request(false, 'api');
   }
 
+  /** Repositions an open tooltip, including when observation is disabled. */
+  refreshPosition(): void {
+    this.#position.refresh();
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.#contentObserver = new MutationObserver(this.#onSlotChange);
@@ -299,7 +377,7 @@ export class WarTooltip extends WarElement {
     this.#targetObserver = undefined;
     this.#contentObserver?.disconnect();
     this.#contentObserver = undefined;
-    this.#stopPositioning();
+    this.#position.stop();
     this.#releaseGroup?.();
     this.#releaseGroup = undefined;
     this.#visible = false;
@@ -319,8 +397,10 @@ export class WarTooltip extends WarElement {
         @pointercancel=${this.#leaveTip}
       >
         <slot name="content" @slotchange=${this.#onSlotChange}></slot
-        ><span data-text></span>
-      </div>`;
+        ><span data-text></span
+        ><span part="arrow" aria-hidden="true" hidden></span>
+      </div>
+      <span data-tooltip-measure aria-hidden="true"></span>`;
   }
 
   protected override updated(changes: PropertyValues<this>): void {
@@ -331,9 +411,7 @@ export class WarTooltip extends WarElement {
     if (this.#open && !this.#visible) this.#apply(true, 'property');
     else if (
       this.#visible &&
-      (changes.has('anchor') ||
-        changes.has('target') ||
-        changes.has('placement'))
+      positioningProperties.some((key) => changes.has(key))
     )
       this.#startPositioning();
     if (this.#visible && this.onlyWhenTruncated && !this.#truncated())
@@ -353,6 +431,8 @@ export class WarTooltip extends WarElement {
   }
 
   #anchorReference(): HTMLElement | VirtualElement | undefined {
+    if (this.virtualAnchor)
+      return virtualReference(this.virtualAnchor, this.#source);
     const anchor = this.anchor;
     if (
       anchor &&
@@ -554,6 +634,7 @@ export class WarTooltip extends WarElement {
     const textNode = this.#panel()?.querySelector('[data-text]');
     if (textNode && textNode.textContent !== (content ? '' : text))
       textNode.textContent = content ? '' : text;
+    this.#position.syncContent(this.#panel());
     const target = this.#listener;
     if (!target) return;
     if (!this.#described) {
@@ -608,83 +689,24 @@ export class WarTooltip extends WarElement {
       this.#request(true, this.#focused ? 'focus' : 'hover');
   };
 
-  #startPositioning(): void {
-    this.#stopPositioning(false);
-    const tooltip = this.#panel();
-    const reference = this.#anchorReference();
-    if (!tooltip || !reference) return;
-    tooltip.hidden = false;
-    tooltip.toggleAttribute('data-positioning', true);
-    if (!this.#usingPopover && typeof tooltip.showPopover === 'function') {
-      try {
-        tooltip.setAttribute('popover', 'manual');
-        tooltip.showPopover();
-        this.#usingPopover = true;
-      } catch {
-        tooltip.removeAttribute('popover');
-      }
-    }
-    const revision = this.#positionRevision;
-    const preferred = placements.has(this.placement)
-      ? (this.placement as Placement)
-      : 'top';
-    const update = () => {
-      if (reference instanceof HTMLElement && !reference.isConnected) {
-        this.#apply(false, 'target', true);
-        return;
-      }
-      void computePosition(reference, tooltip, {
-        strategy: 'fixed',
-        placement: preferred,
-        middleware: [offset(8), flip(), shift({ padding: 8 })],
-      }).then(
-        ({ x, y }) => {
-          if (revision !== this.#positionRevision || !this.#visible) return;
-          tooltip.style.left = `${x}px`;
-          tooltip.style.top = `${y}px`;
-          tooltip.removeAttribute('data-positioning');
+  #startPositioning(enter = false): void {
+    const natural = this.#panel();
+    if (!natural) return;
+    this.#position.start(
+      {
+        natural,
+        anchor: () => this.#anchorReference(),
+        visible: () => this.#visible,
+        missing: () => {
+          this.#apply(false, 'target', true);
         },
-        () => {
-          if (revision === this.#positionRevision)
-            tooltip.removeAttribute('data-positioning');
-        },
-      );
-    };
-    const scroll = new AbortController();
-    if (reference instanceof HTMLElement) {
-      for (
-        let node: Node | null = reference;
-        node;
-        node = composedParent(node)
-      ) {
-        if (node instanceof ShadowRoot) {
-          node.addEventListener('scroll', this.#scroll, {
-            capture: true,
-            signal: scroll.signal,
-          });
-        }
-      }
-    }
-    const untrack = autoUpdate(reference, tooltip, update, {
-      animationFrame: true,
-    });
-    this.#positionAbort = () => {
-      scroll.abort();
-      untrack();
-    };
-  }
-
-  #stopPositioning(hide = true): void {
-    this.#positionRevision++;
-    this.#positionAbort?.();
-    this.#positionAbort = undefined;
-    if (!hide) return;
-    const tooltip = this.#panel();
-    if (!tooltip) return;
-    if (this.#usingPopover) tooltip.hidePopover?.();
-    this.#usingPopover = false;
-    tooltip.removeAttribute('popover');
-    tooltip.hidden = true;
+        dismiss: () => this.#request(false, 'collision'),
+        scroll: this.#scroll,
+        enter: this.#enterTip,
+        leave: this.#leaveTip,
+      },
+      enter,
+    );
   }
 
   #apply(next: boolean, cause: WarTooltipCause, force = false): boolean {
@@ -727,12 +749,12 @@ export class WarTooltip extends WarElement {
           this.group,
           milliseconds(this.warmup, 700),
         );
-      this.#startPositioning();
+      this.#startPositioning(true);
     } else {
       this.#pinned = false;
       this.#releaseGroup?.();
       this.#releaseGroup = undefined;
-      this.#stopPositioning();
+      this.#position.stop(true, true);
     }
     const revision = ++this.#stateRevision;
     queueMicrotask(() => {
@@ -807,6 +829,10 @@ export class WarTooltip extends WarElement {
   #enterTrigger = (event: PointerEvent): void => {
     if (event.pointerType === 'touch' || !this.#triggers('hover')) return;
     this.#overTrigger = true;
+    if (this.followCursor && !this.#focused) {
+      this.#position.pointer(event, true);
+      if (this.#visible) this.#startPositioning();
+    }
     this.#delay(
       true,
       isWarm(this.ownerDocument, this.group)
@@ -848,6 +874,8 @@ export class WarTooltip extends WarElement {
     )
       return;
     this.#focused = true;
+    if (this.#position.clearPointer() && this.#visible)
+      this.#startPositioning();
     this.#clearDelay();
     this.#request(true, 'focus');
   };
@@ -937,6 +965,13 @@ export class WarTooltip extends WarElement {
 
   #pointerMove = (event: PointerEvent): void => {
     if (
+      this.followCursor &&
+      this.#overTrigger &&
+      !this.#focused &&
+      event.pointerType !== 'touch'
+    )
+      this.#position.pointer(event);
+    if (
       this.#press?.id === event.pointerId &&
       Math.hypot(event.clientX - this.#press.x, event.clientY - this.#press.y) >
         10
@@ -969,7 +1004,7 @@ export class WarTooltip extends WarElement {
   #outside = (event: PointerEvent): void => {
     if (!this.#dismisses('outside')) return;
     const path = event.composedPath();
-    const panel = this.#panel();
+    const panel = this.#position.panel ?? this.#panel();
     if (
       (!this.#listener || !path.includes(this.#listener)) &&
       (!panel || !path.includes(panel)) &&
@@ -991,7 +1026,11 @@ export class WarTooltip extends WarElement {
       target &&
       (target === this.ownerDocument.defaultView ||
         target === this.ownerDocument ||
-        (source instanceof HTMLElement && isComposedAncestor(target, source)))
+        (source instanceof HTMLElement && isComposedAncestor(target, source)) ||
+        (!!source &&
+          'contextElement' in source &&
+          !!source.contextElement &&
+          isComposedAncestor(target, source.contextElement)))
     )
       this.#dismiss('scroll');
   };

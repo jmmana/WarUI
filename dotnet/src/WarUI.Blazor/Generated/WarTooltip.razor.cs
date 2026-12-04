@@ -32,6 +32,30 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public JsonElement? Target { get; set; }
     [Parameter] public JsonElement? Anchor { get; set; }
     [Parameter] public string? Placement { get; set; }
+    [Parameter] public bool? Logical { get; set; }
+    [Parameter] public bool? Flip { get; set; }
+    [Parameter] public bool? Shift { get; set; }
+    [Parameter] public double? Padding { get; set; }
+    [Parameter] public string? FallbackPlacements { get; set; }
+    [Parameter] public JsonElement? Gap { get; set; }
+    [Parameter] public JsonElement? Offset { get; set; }
+    [Parameter] public bool? Arrow { get; set; }
+    [Parameter] public double? ArrowSize { get; set; }
+    [Parameter] public string? ArrowShape { get; set; }
+    [Parameter] public double? ArrowOffset { get; set; }
+    [Parameter] public bool? FollowCursor { get; set; }
+    [Parameter] public double? CursorSmoothing { get; set; }
+    [Parameter] public JsonElement? Boundary { get; set; }
+    [Parameter] public JsonElement? Container { get; set; }
+    [Parameter] public JsonElement? VirtualAnchor { get; set; }
+    [Parameter] public string? MatchWidth { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
+    [Parameter] public JsonElement? Avoid { get; set; }
+    [Parameter] public string? Stacking { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public bool? AutoUpdate { get; set; }
     [Parameter] public string? Touch { get; set; }
     [Parameter] public bool? Open { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeShow { get; set; }
@@ -57,6 +81,23 @@ public partial class WarTooltip : IAsyncDisposable
         ["group"] = Group,
         ["warmup"] = Warmup,
         ["placement"] = Placement,
+        ["logical"] = Logical,
+        ["flip"] = Flip,
+        ["shift"] = Shift,
+        ["padding"] = Padding,
+        ["fallback-placements"] = FallbackPlacements,
+        ["arrow"] = Arrow,
+        ["arrow-size"] = ArrowSize,
+        ["arrow-shape"] = ArrowShape,
+        ["arrow-offset"] = ArrowOffset,
+        ["follow-cursor"] = FollowCursor,
+        ["cursor-smoothing"] = CursorSmoothing,
+        ["match-width"] = MatchWidth,
+        ["stacking"] = Stacking,
+        ["animation"] = Animation,
+        ["duration"] = Duration,
+        ["easing"] = Easing,
+        ["auto-update"] = AutoUpdate,
         ["touch"] = Touch,
         ["open"] = Open,
     };
@@ -95,6 +136,30 @@ public partial class WarTooltip : IAsyncDisposable
             ["target"] = Target,
             ["anchor"] = Anchor,
             ["placement"] = Placement,
+            ["logical"] = Logical,
+            ["flip"] = Flip,
+            ["shift"] = Shift,
+            ["padding"] = Padding,
+            ["fallbackPlacements"] = FallbackPlacements,
+            ["gap"] = Gap,
+            ["offset"] = Offset,
+            ["arrow"] = Arrow,
+            ["arrowSize"] = ArrowSize,
+            ["arrowShape"] = ArrowShape,
+            ["arrowOffset"] = ArrowOffset,
+            ["followCursor"] = FollowCursor,
+            ["cursorSmoothing"] = CursorSmoothing,
+            ["boundary"] = Boundary,
+            ["container"] = Container,
+            ["virtualAnchor"] = VirtualAnchor,
+            ["matchWidth"] = MatchWidth,
+            ["maxWidth"] = MaxWidth,
+            ["avoid"] = Avoid,
+            ["stacking"] = Stacking,
+            ["animation"] = Animation,
+            ["duration"] = Duration,
+            ["easing"] = Easing,
+            ["autoUpdate"] = AutoUpdate,
             ["touch"] = Touch,
             ["open"] = Open,
         });
