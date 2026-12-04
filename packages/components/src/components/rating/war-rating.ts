@@ -10,6 +10,10 @@ import {
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
+import {
+  ratingProviderValues,
+  subscribeRatingConfig,
+} from './rating-config.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr, WAR_SIZES } from '../../base/variants.js';
 import {
@@ -554,6 +558,7 @@ export class WarRating extends WarElement {
   static registerLocale = registerLocale;
   private unwatchLocale: (() => void) | undefined;
   private unwatchConfig: (() => void) | undefined;
+  private unwatchProvider: (() => void) | undefined;
   private unwatchRegistry: (() => void) | undefined;
   private loadedLocale: string | undefined;
   private readonly live = new LiveRegionController(this, { debounce: 0 });
@@ -606,6 +611,7 @@ export class WarRating extends WarElement {
     const i18nLocale =
       typeof this.i18n?.locale === 'string' ? this.i18n.locale : '';
     return resolveLocale(this.locale, i18nLocale, [
+      ratingProviderValues(this).locale ?? '',
       WarUIConfig.get().locale ?? '',
       closestAttribute(this, 'lang') ?? '',
     ]);
@@ -631,6 +637,7 @@ export class WarRating extends WarElement {
   get resolvedRespectReducedMotion(): boolean {
     return (
       this.respectReducedMotion ??
+      ratingProviderValues(this).respectReducedMotion ??
       WarUIConfig.get().respectReducedMotion ??
       true
     );
@@ -647,9 +654,11 @@ export class WarRating extends WarElement {
   ): string {
     const locale = this.resolvedLocale;
     const own = (this.i18n as Readonly<Record<string, unknown>> | null)?.[key];
+    const provided = ratingProviderValues(this).i18n[key];
     const global = WarUIConfig.get().i18n?.[key];
     const template =
       (typeof own === 'string' && own) ||
+      provided ||
       (typeof global === 'string' && global) ||
       lookupTemplate(locale, key);
     return template
@@ -688,6 +697,12 @@ export class WarRating extends WarElement {
     this.unwatchConfig?.();
     this.unwatchConfig = WarUIConfig.subscribe(() => {
       this.handleLocaleChange();
+      this.requestUpdate();
+    });
+    this.unwatchProvider?.();
+    this.unwatchProvider = subscribeRatingConfig(() => {
+      this.handleLocaleChange();
+      this.syncTheme();
       this.requestUpdate();
     });
     this.unwatchRegistry?.();
@@ -736,6 +751,8 @@ export class WarRating extends WarElement {
       this.unwatchLocale = undefined;
       this.unwatchConfig?.();
       this.unwatchConfig = undefined;
+      this.unwatchProvider?.();
+      this.unwatchProvider = undefined;
       this.unwatchRegistry?.();
       this.unwatchRegistry = undefined;
       this.loadedLocale = undefined;
@@ -779,7 +796,11 @@ export class WarRating extends WarElement {
       this.ownerDocument.defaultView?.matchMedia?.(
         '(prefers-color-scheme: dark)',
       )?.matches ?? false;
-    const requested = enumOr(this.theme, THEMES, 'auto');
+    const own = enumOr(this.theme, THEMES, 'auto');
+    const requested =
+      own === 'auto'
+        ? enumOr(ratingProviderValues(this).theme, THEMES, 'auto')
+        : own;
     const { scheme, source } =
       requested === 'high-contrast'
         ? { scheme: requested, source: 'explicit' as const }
@@ -800,6 +821,7 @@ export class WarRating extends WarElement {
       (DENSITIES as readonly unknown[]).includes(this.density)
         ? this.density
         : (regionDensity(this) ??
+          ratingProviderValues(this).density ??
           enumOr(WarUIConfig.get().density, DENSITIES, 'comfortable'))
     ) as WarRatingDensity;
   }
