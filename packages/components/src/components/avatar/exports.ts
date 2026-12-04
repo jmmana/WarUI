@@ -3,9 +3,11 @@ export {
   formatBadge,
   initialsOf,
   type WarAvatarClickDetail,
+  type WarAvatarEventMap,
   type WarAvatarTextAlternative,
   type WarAvatarStatus,
   type WarAvatarMotion,
+  type WarAvatarNameRules,
   type WarAvatarKeyboardAlternative,
   type WarAvatarKeyBinding,
   type WarAvatarAnnounceLevel,
@@ -24,6 +26,8 @@ export {
   type WarAvatarShape,
   type WarAvatarSize,
   type WarAvatarState,
+  type WarAvatarMember,
+  type WarAvatarSprite,
 } from './war-avatar.js';
 export {
   colorFromName,
@@ -33,7 +37,15 @@ export {
   type WarAvatarCrossOrigin,
   type WarAvatarReferrerPolicy,
   type WarAvatarResolver,
+  type WarAvatarKind,
 } from './avatar-helpers.js';
+export {
+  createAvatarDataAdapter,
+  createAvatarTestDriver,
+  type WarAvatarAdapterFields,
+  type WarAvatarDataAdapter,
+  type WarAvatarTestState,
+} from './avatar-integration.js';
 export {
   WarAvatarGroup,
   type WarAvatarGroupLayout,
