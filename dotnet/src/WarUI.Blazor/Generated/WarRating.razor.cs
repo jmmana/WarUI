@@ -31,8 +31,8 @@ public partial class WarRating : IAsyncDisposable
     [Parameter] public JsonElement? Tooltips { get; set; }
     [Parameter] public bool? ShowLabel { get; set; }
     [Parameter] public JsonElement? LabelFormat { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public bool? Required { get; set; }
     [Parameter] public bool? Invalid { get; set; }
@@ -51,6 +51,8 @@ public partial class WarRating : IAsyncDisposable
         ["size"] = Size,
         ["icon"] = Icon,
         ["show-label"] = ShowLabel,
+        ["theme"] = Theme,
+        ["density"] = Density,
         ["unstyled"] = Unstyled,
         ["required"] = Required,
         ["invalid"] = Invalid,

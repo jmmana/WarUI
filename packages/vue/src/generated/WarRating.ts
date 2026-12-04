@@ -22,8 +22,8 @@ type NativeElement = HTMLElement & {
   tooltips?: string[] | null;
   showLabel?: boolean;
   labelFormat?: string | ((value: number, max: number) => string) | null;
-  theme?: WarRatingTheme;
-  density?: WarRatingDensity | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
@@ -56,9 +56,15 @@ export const WarRating = defineComponent({
         string | ((value: number, max: number) => string) | null
       >,
     },
-    theme: { type: null as unknown as PropType<WarRatingTheme> },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
     density: {
-      type: null as unknown as PropType<WarRatingDensity | undefined>,
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
     },
     unstyled: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },

@@ -23,8 +23,8 @@ type NativeElement = HTMLElement & {
   tooltips?: string[] | null;
   showLabel?: boolean;
   labelFormat?: string | ((value: number, max: number) => string) | null;
-  theme?: WarRatingTheme;
-  density?: WarRatingDensity | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
@@ -70,8 +70,8 @@ export interface WarRatingProps extends Omit<
   tooltips?: string[] | null;
   showLabel?: boolean;
   labelFormat?: string | ((value: number, max: number) => string) | null;
-  theme?: WarRatingTheme;
-  density?: WarRatingDensity | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;

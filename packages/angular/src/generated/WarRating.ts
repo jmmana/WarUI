@@ -24,8 +24,8 @@ type NativeElement = HTMLElement & {
   tooltips?: string[] | null;
   showLabel?: boolean;
   labelFormat?: string | ((value: number, max: number) => string) | null;
-  theme?: WarRatingTheme;
-  density?: WarRatingDensity | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
@@ -64,8 +64,10 @@ export class WarRating {
   readonly labelFormat = input<
     string | ((value: number, max: number) => string) | null
   >();
-  readonly theme = input<WarRatingTheme>();
-  readonly density = input<WarRatingDensity | undefined>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
   readonly unstyled = input<boolean>();
   readonly required = input<boolean>();
   readonly invalid = input<boolean>();
