@@ -19,7 +19,14 @@ export type WarSkeletonRadius = (typeof SKELETON_RADII)[number];
 export type ResolvedSkeletonTheme = Exclude<WarSkeletonTheme, 'auto'>;
 
 /** Attributes that can carry a theme on an ancestor; watched while the theme is `auto`. */
-export const THEME_ATTRIBUTES = ['data-theme', 'data-war-theme', 'class'];
+export const THEME_ATTRIBUTES = [
+  'data-theme',
+  'data-war-theme',
+  'class',
+  'theme',
+  'density',
+  'data-war-density',
+];
 
 const THEME_VALUES = ['light', 'dark', 'high-contrast'];
 
@@ -47,7 +54,9 @@ function themeOfElement(element: Element): ResolvedSkeletonTheme | undefined {
   return undefined;
 }
 
-function colorSchemeOf(element: Element | undefined): 'light' | 'dark' | undefined {
+function colorSchemeOf(
+  element: Element | undefined,
+): 'light' | 'dark' | undefined {
   if (!element || typeof globalThis.getComputedStyle !== 'function')
     return undefined;
   const value = globalThis.getComputedStyle(element).colorScheme;
@@ -71,6 +80,9 @@ export function resolveSkeletonTheme(
 ): ResolvedSkeletonTheme {
   if (theme !== 'auto') return theme;
   const ancestors = ancestorsOf(host);
+  const provided = providerValue(ancestors, 'theme');
+  if (provided && THEME_VALUES.includes(provided))
+    return provided as ResolvedSkeletonTheme;
   for (const element of ancestors) {
     const found = themeOfElement(element);
     if (found) return found;
@@ -78,8 +90,23 @@ export function resolveSkeletonTheme(
   return colorSchemeOf(ancestors[0]) ?? (prefersDark ? 'dark' : 'light');
 }
 
+/** Attribute of the nearest `<war-ui-config>` provider that sets it, lower-cased. */
+export function providerValue(
+  ancestors: readonly Element[],
+  name: string,
+): string | undefined {
+  for (const element of ancestors) {
+    if (element.localName !== 'war-ui-config') continue;
+    const value = element.getAttribute(name)?.trim().toLowerCase();
+    if (value) return value;
+  }
+  return undefined;
+}
+
 /** Density of the nearest page region (`data-war-density`), mapped onto the skeleton scale. */
-export function inheritedDensity(host: Element): WarSkeletonDensity | undefined {
+export function inheritedDensity(
+  host: Element,
+): WarSkeletonDensity | undefined {
   const map: Record<string, WarSkeletonDensity> = {
     compact: 'compact',
     normal: 'comfortable',
@@ -87,6 +114,11 @@ export function inheritedDensity(host: Element): WarSkeletonDensity | undefined 
     spacious: 'spacious',
   };
   for (const element of ancestorsOf(host)) {
+    if (element.localName === 'war-ui-config') {
+      const own = element.getAttribute('density')?.trim().toLowerCase();
+      if (own && (SKELETON_DENSITIES as readonly string[]).includes(own))
+        return own as WarSkeletonDensity;
+    }
     const value = element.getAttribute('data-war-density');
     if (value !== null && map[value]) return map[value];
   }
