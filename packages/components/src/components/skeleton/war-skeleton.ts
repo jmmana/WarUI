@@ -31,6 +31,11 @@ import {
 const VARIANTS = ['text', 'rect', 'circle', 'card', 'list-item'] as const;
 const ANIMATIONS = ['wave', 'pulse', 'none'] as const;
 
+/** Placeholder shapes accepted by `variant`. */
+export type SkeletonVariant = (typeof VARIANTS)[number];
+/** Placeholder animations accepted by `animation`. */
+export type SkeletonAnimation = (typeof ANIMATIONS)[number];
+
 /** Detail of `war-loading-change`. */
 export interface WarLoadingChangeDetail {
   loading: boolean;
@@ -57,6 +62,10 @@ const trueByDefault = {
 
 /**
  * Loading placeholder that stands alone or wraps real content and reveals it when loading ends.
+ *
+ * Accessibility: the host carries `aria-busy="true"` while placeholders are shown, the placeholder
+ * container is always `aria-hidden="true"` and inert, and the shimmer, pulse and fade stop under
+ * `prefers-reduced-motion: reduce` unless `respect-reduced-motion="false"`.
  * @tag war-skeleton
  * @attr {boolean} loading - Shows the placeholders; `loading="false"` reveals the content (default false).
  * @attr {number} min-duration - Milliseconds a shown skeleton stays visible before the content is revealed (default 0).
