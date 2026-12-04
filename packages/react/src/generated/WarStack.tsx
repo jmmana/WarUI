@@ -43,6 +43,9 @@ type NativeElement = HTMLElement & {
     | string
     | null;
   divider?: boolean;
+  dividerInset?: string;
+  hideDividerOnWrap?: boolean;
+  variant?: string;
 };
 
 export interface WarStackProps extends Omit<
@@ -72,6 +75,9 @@ export interface WarStackProps extends Omit<
   | 'alignContent'
   | 'responsiveAlign'
   | 'divider'
+  | 'dividerInset'
+  | 'hideDividerOnWrap'
+  | 'variant'
   | 'onItemsChange'
 > {
   axis?: string;
@@ -108,6 +114,9 @@ export interface WarStackProps extends Omit<
     | string
     | null;
   divider?: boolean;
+  dividerInset?: string;
+  hideDividerOnWrap?: boolean;
+  variant?: string;
   onItemsChange?: (
     event: CustomEvent<{ count: number; previousCount: number }>,
   ) => void;
@@ -141,6 +150,9 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       alignContent,
       responsiveAlign,
       divider,
+      dividerInset,
+      hideDividerOnWrap,
+      variant,
       onItemsChange,
       ...attributes
     },
@@ -177,6 +189,10 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       if (alignContent !== undefined) node.alignContent = alignContent;
       if (responsiveAlign !== undefined) node.responsiveAlign = responsiveAlign;
       if (divider !== undefined) node.divider = divider;
+      if (dividerInset !== undefined) node.dividerInset = dividerInset;
+      if (hideDividerOnWrap !== undefined)
+        node.hideDividerOnWrap = hideDividerOnWrap;
+      if (variant !== undefined) node.variant = variant;
       const handleonItemsChange = (event: Event) => {
         onItemsChange?.(
           event as CustomEvent<{ count: number; previousCount: number }>,
