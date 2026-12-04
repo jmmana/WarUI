@@ -124,9 +124,7 @@ export function createSelectionEngine(
       mutate(() => {
         // Single mode keeps only the last selectable id of a multi-select call.
         const chosen =
-          mode === 'single'
-            ? list.filter(selectable).slice(-1)
-            : [...list];
+          mode === 'single' ? list.filter(selectable).slice(-1) : [...list];
         if (mode === 'single') {
           for (const id of [...ids]) if (!chosen.includes(id)) remove(id);
         }

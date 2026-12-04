@@ -36,14 +36,41 @@ export default {
         { value: 'warn', label: 'Warn only' },
       ],
     },
-    { name: 'latency', label: 'Async latency (ms)', type: 'number', default: 500, min: 0, max: 2000 },
+    {
+      name: 'latency',
+      label: 'Async latency (ms)',
+      type: 'number',
+      default: 500,
+      min: 0,
+      max: 2000,
+    },
   ],
   api: [
-    { kind: 'Function', name: 'createValidationEngine', description: 'Creates the validation engine.' },
-    { kind: 'Method', name: 'validateCell', description: 'Validates one proposed value.' },
-    { kind: 'Method', name: 'validate', description: 'Validates all rows in chunks and resolves with a summary.' },
-    { kind: 'Method', name: 'getValidationErrors', description: 'Returns stored errors keyed by row and column id.' },
-    { kind: 'Event', name: 'validation:changed', description: 'Fires when stored errors change.' },
+    {
+      kind: 'Function',
+      name: 'createValidationEngine',
+      description: 'Creates the validation engine.',
+    },
+    {
+      kind: 'Method',
+      name: 'validateCell',
+      description: 'Validates one proposed value.',
+    },
+    {
+      kind: 'Method',
+      name: 'validate',
+      description: 'Validates all rows in chunks and resolves with a summary.',
+    },
+    {
+      kind: 'Method',
+      name: 'getValidationErrors',
+      description: 'Returns stored errors keyed by row and column id.',
+    },
+    {
+      kind: 'Event',
+      name: 'validation:changed',
+      description: 'Fires when stored errors change.',
+    },
   ],
   sources: {
     html: source,
@@ -64,7 +91,10 @@ export default {
           (v, { signal }) =>
             new Promise((resolve) => {
               const timer = setTimeout(
-                () => resolve(taken.has(String(v)) ? 'SKU already exists' : undefined),
+                () =>
+                  resolve(
+                    taken.has(String(v)) ? 'SKU already exists' : undefined,
+                  ),
                 latency,
               );
               signal.addEventListener('abort', () => clearTimeout(timer));
@@ -87,7 +117,9 @@ export default {
         const result = await engine.validateCell('1', columnId, value, row);
         if (result.superseded) return;
         error.textContent = result.errors[0]?.message ?? '';
-        for (const [name, v] of Object.entries(engine.getCellAria('1', columnId, error.id)))
+        for (const [name, v] of Object.entries(
+          engine.getCellAria('1', columnId, error.id),
+        ))
           input.setAttribute(name, v);
         if (result.valid) input.removeAttribute('aria-invalid');
         if (result.commit) row[columnId] = value as never;
@@ -102,9 +134,11 @@ export default {
       ...make('qty'),
       ...make('sku'),
       action(doc, 'Validate all', () => {
-        void engine.validate(items.map((row) => ({ id: row.id, row }))).then((summary) => {
-          status.textContent = summary.message;
-        });
+        void engine
+          .validate(items.map((row) => ({ id: row.id, row })))
+          .then((summary) => {
+            status.textContent = summary.message;
+          });
       }),
       status,
     );

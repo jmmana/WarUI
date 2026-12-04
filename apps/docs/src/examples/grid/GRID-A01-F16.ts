@@ -32,12 +32,33 @@ export default {
     },
   ],
   api: [
-    { kind: 'Function', name: 'createSelectionEngine', description: 'Creates a headless selection engine.' },
+    {
+      kind: 'Function',
+      name: 'createSelectionEngine',
+      description: 'Creates a headless selection engine.',
+    },
     { kind: 'Method', name: 'selectRows', description: 'Selects rows by id.' },
-    { kind: 'Method', name: 'deselectRows', description: 'Deselects rows by id.' },
-    { kind: 'Method', name: 'selectAll', description: 'Selects every row matching the query without enumerating rows.' },
-    { kind: 'Method', name: 'getSelection', description: 'Returns the SelectionState.' },
-    { kind: 'Event', name: 'selection:changed', description: 'Fires once per batch with added and removed ids.' },
+    {
+      kind: 'Method',
+      name: 'deselectRows',
+      description: 'Deselects rows by id.',
+    },
+    {
+      kind: 'Method',
+      name: 'selectAll',
+      description:
+        'Selects every row matching the query without enumerating rows.',
+    },
+    {
+      kind: 'Method',
+      name: 'getSelection',
+      description: 'Returns the SelectionState.',
+    },
+    {
+      kind: 'Event',
+      name: 'selection:changed',
+      description: 'Fires once per batch with added and removed ids.',
+    },
   ],
   sources: {
     html: source,
@@ -80,7 +101,8 @@ export default {
           row.tabIndex = 0;
           row.textContent = `Row ${id}`;
           const toggle = () => {
-            if (mode === 'range' && anchor) selection.selectRange(visible, anchor, id);
+            if (mode === 'range' && anchor)
+              selection.selectRange(visible, anchor, id);
             else if (selection.isSelected(id)) selection.deselectRows([id]);
             else selection.selectRows([id]);
             anchor = id;

@@ -17,11 +17,7 @@ export type Validator<TRow extends object = object> = (
 export type RowValidator<TRow extends object = object> = (
   row: TRow,
   context: { readonly rowId: string; readonly signal: AbortSignal },
-) =>
-  | string
-  | null
-  | undefined
-  | PromiseLike<string | null | undefined>;
+) => string | null | undefined | PromiseLike<string | null | undefined>;
 
 export interface GridValidationError {
   readonly rowId: string;
@@ -59,7 +55,8 @@ export interface ValidationEngineOptions<TRow extends object = object> {
 
 const key = (rowId: string, columnId?: string) =>
   `${rowId}\u0000${columnId ?? ''}`;
-const defaultYield = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const defaultYield = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 export interface ValidationEngine<TRow extends object = object> {
   setPolicy(policy: ValidationPolicy): void;
@@ -115,7 +112,12 @@ export function createValidationEngine<TRow extends object = object>(
     for (const validator of options.validators?.[columnId] ?? []) {
       if (signal.aborted) return undefined;
       try {
-        const message = await validator(value, { rowId, columnId, row, signal });
+        const message = await validator(value, {
+          rowId,
+          columnId,
+          row,
+          signal,
+        });
         if (message) return message;
       } catch (error) {
         return messageOf(error);
@@ -150,7 +152,13 @@ export function createValidationEngine<TRow extends object = object>(
       const controller = new AbortController();
       controllers.set(id, controller);
       // Cell-level validators run first, then row-level ones.
-      let message = await runCell(rowId, columnId, value, row, controller.signal);
+      let message = await runCell(
+        rowId,
+        columnId,
+        value,
+        row,
+        controller.signal,
+      );
       if (!message && !controller.signal.aborted)
         message = await runRow(rowId, row, controller.signal);
       if (controller.signal.aborted)

@@ -32,7 +32,10 @@ it('passes an AbortSignal and cancels an older pending validation', async () => 
         (value, { signal }) => {
           signals.push(signal);
           return new Promise((resolve) =>
-            setTimeout(() => resolve(value === 'dup' ? 'Duplicate SKU' : null), 10),
+            setTimeout(
+              () => resolve(value === 'dup' ? 'Duplicate SKU' : null),
+              10,
+            ),
           );
         },
       ],
@@ -86,7 +89,9 @@ it('treats a throwing validator as an error', async () => {
 
 it('drops a removed row, aborting its pending validation', async () => {
   const engine = createValidationEngine<Row>({
-    validators: { sku: [() => new Promise((r) => setTimeout(() => r('bad'), 10))] },
+    validators: {
+      sku: [() => new Promise((r) => setTimeout(() => r('bad'), 10))],
+    },
   });
   const pending = engine.validateCell('1', 'sku', 'x', row);
   engine.removeRow('1');
@@ -112,7 +117,9 @@ it('validates 10k rows in chunks and resolves with a summary', async () => {
 });
 
 it('exposes aria-invalid and aria-describedby for invalid cells only', async () => {
-  const engine = createValidationEngine<Row>({ validators: { qty: [positive] } });
+  const engine = createValidationEngine<Row>({
+    validators: { qty: [positive] },
+  });
   const listener = vi.fn();
   engine.on(listener);
   await engine.validateCell('1', 'qty', -1, row);
