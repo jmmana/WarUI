@@ -126,13 +126,17 @@ jobs:
     name: e2e (${{ matrix.browser }})
     if: github.event_name != 'pull_request' || github.head_ref != 'develop'
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
     timeout-minutes: 30
     permissions:
       contents: read
     env:
       # The image has no ICU libraries; .NET does not need them for the Blazor samples.
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+      # Firefox refuses to start when $HOME (/github/home) is not owned by the running user (root).
+      HOME: /root
     strategy:
       fail-fast: false
       matrix:
