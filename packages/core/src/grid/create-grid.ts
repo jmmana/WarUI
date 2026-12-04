@@ -1,4 +1,9 @@
 import {
+  createInputRouter,
+  type InputRoutingOptions,
+  type InputTarget,
+} from './input-router.js';
+import {
   createDiagnostics,
   type DiagnosticsReport,
   type StageTiming,
@@ -224,6 +229,10 @@ export type AriaSortValue = 'ascending' | 'descending' | 'none';
 export interface GridOptions<TRow extends object> {
   /** Unique id of this instance within its environment. Generated when omitted. */
   readonly instanceId?: string;
+  /** Explicit event target that routes keyboard and pointer input to this grid. */
+  readonly inputTarget?: InputTarget;
+  /** Called after `setInputTarget` replaces the target. */
+  readonly onInputTargetChange?: InputRoutingOptions<TRow>['onInputTargetChange'];
   /** Opt-in invariant checks and local performance marks (`wargrid:*`). Nothing is sent anywhere. */
   readonly devMode?: boolean;
   /** Registry for instance ids, shared listeners and name checks. Defaults to the shared one. */
@@ -336,6 +345,9 @@ export interface GridApi<TRow extends object> {
   readonly version: typeof VERSION;
   /** The unique id of this instance. */
   getInstanceId(this: void): string;
+  /** Rebinds input routing to another target, or unbinds with undefined. Focus is preserved. */
+  setInputTarget(this: void, target: InputTarget | undefined): void;
+  getInputTarget(this: void): InputTarget | undefined;
   /** Turns local diagnostics on or off at runtime. Off adds no overhead and clears all marks. */
   setDevMode(this: void, enabled: boolean): void;
   /** Local-only diagnostics: stage timings, frame timings and invariant violations. */
@@ -1519,6 +1531,11 @@ function createGridCore<TRow extends object>(
   const api: GridApi<TRow> = {
     version: VERSION,
     getInstanceId: () => instance.id,
+    setInputTarget(target) {
+      active();
+      inputRouter.setInputTarget(target);
+    },
+    getInputTarget: () => inputRouter.getInputTarget(),
     setDevMode(enabled) {
       const snapshot = active();
       diagnostics.setEnabled(enabled);
@@ -2676,6 +2693,14 @@ function createGridCore<TRow extends object>(
     validation.on((errors) => events.emit('validation:changed', { errors }));
   }
   lifecycle.onDispose(() => plugins.disposeAll());
+  const inputRouter = createInputRouter(api, instance.environment, {
+    inputTarget: options.inputTarget,
+    ...(options.onInputTargetChange && {
+      onInputTargetChange: options.onInputTargetChange,
+    }),
+    ...(options.getRowId && { getRowId: options.getRowId }),
+  });
+  lifecycle.onDispose(() => inputRouter.dispose());
   const rowIdOf = (row: object) => String(active().rows.indexOf(row as TRow));
   if (diagnostics.isEnabled()) diagnostics.snapshotRows(rows, rowIdOf);
   store.subscribe(
