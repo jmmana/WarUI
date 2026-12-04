@@ -102,6 +102,8 @@ test('AVAT-A06-F05 stable exposed parts include the full avatar and every render
   const avatar = await add({ name: '', initials: 'AL', status: 'online', badge: '5' });
   expect(AVATAR_PARTS).toContain('frame');
   expect(part(avatar, 'frame')).not.toBeNull();
+  expect(AVATAR_PARTS).toContain('avatar');
+  expect(part(avatar, 'avatar')).not.toBeNull();
   expect(part(avatar, 'base')).not.toBeNull();
   expect(part(avatar, 'initials')).not.toBeNull();
   expect(part(avatar, 'status')).not.toBeNull();

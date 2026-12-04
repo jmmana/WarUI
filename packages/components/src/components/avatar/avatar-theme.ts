@@ -37,6 +37,7 @@ export type WarAvatarStateName = (typeof AVATAR_STATES)[number];
 /** Stable public names exposed by `::part()`. */
 export const AVATAR_PARTS = [
   'frame',
+  'avatar',
   'base',
   'image',
   'placeholder',

@@ -2634,7 +2634,7 @@ export class WarAvatar extends WarElement {
     }
     return html`<span
         class="frame"
-        part="frame"
+        part="frame avatar"
         ?data-touch-target=${touch}
         data-elevation=${this.elevation}
         ?data-ring=${ring !== undefined}

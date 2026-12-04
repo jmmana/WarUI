@@ -1,4 +1,5 @@
 import { avatarThemeExample } from '../../lib/avatar-theme-example.js';
+import { choice } from '../../lib/avatar-example.js';
 
 export default avatarThemeExample(
   {
@@ -6,12 +7,12 @@ export default avatarThemeExample(
     title: 'Theme tokens and defaults',
     description: 'Avatar styling reads design tokens through the cascade and keeps component defaults overridable.',
     expectedBehavior: 'Change the inherited surface tokens to see the avatar update without inline forced values.',
-    controls: [],
-    render(target) {
+    controls: [choice('background', 'Background token', 'var(--war-color-border-subtle)', ['var(--war-color-border-subtle)', 'var(--war-color-primary)', 'var(--war-color-success)'])],
+    api: [{ kind: 'CSS custom property', name: '--war-avatar-background', type: 'CSS color', description: 'Background token cascades from the page or a local theme scope.' }],
+    render(target, values) {
       const doc = target.ownerDocument;
       const box = doc.createElement('div');
-      box.style.setProperty('--war-color-border-subtle', 'slategray');
-      box.style.setProperty('--war-color-on-surface', 'midnightblue');
+      box.style.setProperty('--war-avatar-background', String(values.background ?? 'var(--war-color-border-subtle)'));
       const avatar = doc.createElement('war-avatar');
       avatar.setAttribute('name', 'Ada Lovelace');
       box.append(avatar);

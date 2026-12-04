@@ -18,7 +18,7 @@ function part<T extends HTMLElement = HTMLElement>(
   avatar: WarAvatar,
   name: string,
 ): T | null {
-  return avatar.shadowRoot?.querySelector<T>(`[part="${name}"]`) ?? null;
+  return avatar.shadowRoot?.querySelector<T>(`[part~="${name}"]`) ?? null;
 }
 
 function liveText(): string {
