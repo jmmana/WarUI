@@ -5,6 +5,7 @@ export type {
   WarStackJustify,
   WarStackAxis,
   WarStackBreakpoint,
+  WarStackBreakpoints,
   WarStackEqualize,
   WarStackGapPreset,
   WarStackOverflow,

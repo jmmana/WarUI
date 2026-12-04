@@ -163,6 +163,29 @@ export function sharedPhase(now = Date.now()): string {
   return `-${(now - EPOCH) % SHIMMER_PERIOD_MS}ms`;
 }
 
+/** Selector of elements that can take keyboard focus. */
+export const FOCUSABLE_SELECTOR =
+  'a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex^="-"])';
+
+/** Focusable elements inside (or equal to) the given nodes. */
+export function findFocusable(nodes: readonly Node[]): Element[] {
+  const found: Element[] = [];
+  for (const node of nodes) {
+    if (!(node instanceof Element)) continue;
+    if (node.matches(FOCUSABLE_SELECTOR)) found.push(node);
+    found.push(...node.querySelectorAll(FOCUSABLE_SELECTOR));
+  }
+  return found;
+}
+
+/** True outside production builds; `NODE_ENV` unset (plain browsers) counts as production. */
+export function isDevelopmentBuild(): boolean {
+  const env = (
+    globalThis as { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env?.['NODE_ENV'];
+  return env !== undefined && env !== 'production';
+}
+
 /** Skeletons that share a `group` name, keyed by that name. */
 const groups = new Map<string, Set<object>>();
 

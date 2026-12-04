@@ -33,3 +33,32 @@ export {
   type WarCollapseBrandTheme,
   type WarCollapseContrast,
 } from './collapse-theme.js';
+export {
+  applyCollapseBinding,
+  collapseBooleanAdapter,
+  collapseDataAdapter,
+  collapseEventNames,
+  collapseRecordAdapter,
+  registerCollapse,
+  renderCollapseHtml,
+  type WarCollapseAdapter,
+  type WarCollapseBinding,
+  type WarCollapseEventMap,
+  type WarCollapseEventName,
+} from './framework.js';
+export {
+  CollapseFeed,
+  FrameMeter,
+  LazyFeature,
+  classifyData,
+  collapseReferenceStates,
+  createFakeClock,
+  limitItems,
+  seededStates,
+  type WarCollapseClock,
+  type WarCollapseDiagnostics,
+  type WarCollapseFeatureState,
+  type WarCollapseFeedRow,
+  type WarCollapseFrameReport,
+  type WarCollapseLimited,
+} from './reliability.js';

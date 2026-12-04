@@ -23,10 +23,23 @@ type NativeElement = HTMLElement & {
   lineGap?: string | undefined;
   lineWidths?: string[] | undefined;
   inline?: boolean;
+  maxWidth?: string | number | null | undefined;
+  minWidth?: string | number | null | undefined;
+  maxHeight?: string | number | null | undefined;
+  minHeight?: string | number | null | undefined;
+  gap?: string | number | null | undefined;
+  responsiveLines?:
+    | { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+    | string
+    | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
   keepMounted?: boolean;
+  respectReducedMotion?: boolean;
+  announceComplete?: boolean;
+  completeLabel?: string | undefined;
+  loadingLabel?: string | undefined;
 };
 
 export const WarSkeleton = defineComponent({
@@ -48,10 +61,36 @@ export const WarSkeleton = defineComponent({
     lineGap: { type: null as unknown as PropType<string | undefined> },
     lineWidths: { type: null as unknown as PropType<string[] | undefined> },
     inline: { type: Boolean, default: undefined },
+    maxWidth: {
+      type: null as unknown as PropType<string | number | null | undefined>,
+    },
+    minWidth: {
+      type: null as unknown as PropType<string | number | null | undefined>,
+    },
+    maxHeight: {
+      type: null as unknown as PropType<string | number | null | undefined>,
+    },
+    minHeight: {
+      type: null as unknown as PropType<string | number | null | undefined>,
+    },
+    gap: {
+      type: null as unknown as PropType<string | number | null | undefined>,
+    },
+    responsiveLines: {
+      type: null as unknown as PropType<
+        | { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+        | string
+        | undefined
+      >,
+    },
     aspectRatio: { type: null as unknown as PropType<string | undefined> },
     animation: String,
     group: { type: null as unknown as PropType<string | undefined> },
     keepMounted: { type: Boolean, default: undefined },
+    respectReducedMotion: { type: Boolean, default: undefined },
+    announceComplete: { type: Boolean, default: undefined },
+    completeLabel: { type: null as unknown as PropType<string | undefined> },
+    loadingLabel: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
     'loading-change': (
@@ -82,12 +121,27 @@ export const WarSkeleton = defineComponent({
         if (props.lineGap !== undefined) node.lineGap = props.lineGap;
         if (props.lineWidths !== undefined) node.lineWidths = props.lineWidths;
         if (props.inline !== undefined) node.inline = props.inline;
+        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
+        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
+        if (props.gap !== undefined) node.gap = props.gap;
+        if (props.responsiveLines !== undefined)
+          node.responsiveLines = props.responsiveLines;
         if (props.aspectRatio !== undefined)
           node.aspectRatio = props.aspectRatio;
         if (props.animation !== undefined) node.animation = props.animation;
         if (props.group !== undefined) node.group = props.group;
         if (props.keepMounted !== undefined)
           node.keepMounted = props.keepMounted;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.announceComplete !== undefined)
+          node.announceComplete = props.announceComplete;
+        if (props.completeLabel !== undefined)
+          node.completeLabel = props.completeLabel;
+        if (props.loadingLabel !== undefined)
+          node.loadingLabel = props.loadingLabel;
       },
       { flush: 'post' },
     );

@@ -25,10 +25,23 @@ type NativeElement = HTMLElement & {
   lineGap?: string | undefined;
   lineWidths?: string[] | undefined;
   inline?: boolean;
+  maxWidth?: string | number | null | undefined;
+  minWidth?: string | number | null | undefined;
+  maxHeight?: string | number | null | undefined;
+  minHeight?: string | number | null | undefined;
+  gap?: string | number | null | undefined;
+  responsiveLines?:
+    | { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+    | string
+    | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
   keepMounted?: boolean;
+  respectReducedMotion?: boolean;
+  announceComplete?: boolean;
+  completeLabel?: string | undefined;
+  loadingLabel?: string | undefined;
 };
 
 @Component({
@@ -59,10 +72,24 @@ export class WarSkeleton {
   readonly lineGap = input<string | undefined>();
   readonly lineWidths = input<string[] | undefined>();
   readonly inline = input<boolean>();
+  readonly maxWidth = input<string | number | null | undefined>();
+  readonly minWidth = input<string | number | null | undefined>();
+  readonly maxHeight = input<string | number | null | undefined>();
+  readonly minHeight = input<string | number | null | undefined>();
+  readonly gap = input<string | number | null | undefined>();
+  readonly responsiveLines = input<
+    | { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+    | string
+    | undefined
+  >();
   readonly aspectRatio = input<string | undefined>();
   readonly animation = input<string>();
   readonly group = input<string | undefined>();
   readonly keepMounted = input<boolean>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly announceComplete = input<boolean>();
+  readonly completeLabel = input<string | undefined>();
+  readonly loadingLabel = input<string | undefined>();
   readonly loadingChange =
     output<CustomEvent<{ loading: boolean; previousLoading: boolean }>>();
 
@@ -102,6 +129,19 @@ export class WarSkeleton {
       if (lineWidths !== undefined) control.lineWidths = lineWidths;
       const inline = this.inline();
       if (inline !== undefined) control.inline = inline;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
+      const minWidth = this.minWidth();
+      if (minWidth !== undefined) control.minWidth = minWidth;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const minHeight = this.minHeight();
+      if (minHeight !== undefined) control.minHeight = minHeight;
+      const gap = this.gap();
+      if (gap !== undefined) control.gap = gap;
+      const responsiveLines = this.responsiveLines();
+      if (responsiveLines !== undefined)
+        control.responsiveLines = responsiveLines;
       const aspectRatio = this.aspectRatio();
       if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
       const animation = this.animation();
@@ -110,6 +150,16 @@ export class WarSkeleton {
       if (group !== undefined) control.group = group;
       const keepMounted = this.keepMounted();
       if (keepMounted !== undefined) control.keepMounted = keepMounted;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const announceComplete = this.announceComplete();
+      if (announceComplete !== undefined)
+        control.announceComplete = announceComplete;
+      const completeLabel = this.completeLabel();
+      if (completeLabel !== undefined) control.completeLabel = completeLabel;
+      const loadingLabel = this.loadingLabel();
+      if (loadingLabel !== undefined) control.loadingLabel = loadingLabel;
     });
   }
 

@@ -33,10 +33,20 @@ public partial class WarSkeleton : IAsyncDisposable
     [Parameter] public string? LineGap { get; set; }
     [Parameter] public JsonElement? LineWidths { get; set; }
     [Parameter] public bool? Inline { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
+    [Parameter] public JsonElement? MinWidth { get; set; }
+    [Parameter] public JsonElement? MaxHeight { get; set; }
+    [Parameter] public JsonElement? MinHeight { get; set; }
+    [Parameter] public JsonElement? Gap { get; set; }
+    [Parameter] public JsonElement? ResponsiveLines { get; set; }
     [Parameter] public string? AspectRatio { get; set; }
     [Parameter] public string? Animation { get; set; }
     [Parameter] public string? Group { get; set; }
     [Parameter] public bool? KeepMounted { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public bool? AnnounceComplete { get; set; }
+    [Parameter] public string? CompleteLabel { get; set; }
+    [Parameter] public string? LoadingLabel { get; set; }
     [Parameter] public EventCallback<WarSkeletonLoadingChangeDetail> OnLoadingChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? PlaceholderContent { get; set; }
@@ -61,6 +71,10 @@ public partial class WarSkeleton : IAsyncDisposable
         ["animation"] = Animation,
         ["group"] = Group,
         ["keep-mounted"] = KeepMounted,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["announce-complete"] = AnnounceComplete,
+        ["complete-label"] = CompleteLabel,
+        ["loading-label"] = LoadingLabel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -93,10 +107,20 @@ public partial class WarSkeleton : IAsyncDisposable
             ["lineGap"] = LineGap,
             ["lineWidths"] = LineWidths,
             ["inline"] = Inline,
+            ["maxWidth"] = MaxWidth,
+            ["minWidth"] = MinWidth,
+            ["maxHeight"] = MaxHeight,
+            ["minHeight"] = MinHeight,
+            ["gap"] = Gap,
+            ["responsiveLines"] = ResponsiveLines,
             ["aspectRatio"] = AspectRatio,
             ["animation"] = Animation,
             ["group"] = Group,
             ["keepMounted"] = KeepMounted,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["announceComplete"] = AnnounceComplete,
+            ["completeLabel"] = CompleteLabel,
+            ["loadingLabel"] = LoadingLabel,
         });
     }
 

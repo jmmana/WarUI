@@ -1,7 +1,7 @@
 name: Contributors
 
 # Only allowed people and AI agents may author, commit or co-author changes:
-# Juan (jmmana), María Alejandra (Alejagop12), Claude, OpenAI Codex/ChatGPT and Google Gemini.
+# Juan (jmmana), María Alejandra (Alejagop12), Claude, OpenAI Codex/ChatGPT, Google Gemini and GitHub Copilot.
 # Every commit author/committer must map to an allowed GitHub account, and every
 # Co-authored-by trailer must use an allowed address. Unknown identities fail the check.
 
@@ -36,12 +36,13 @@ jobs:
               "claude", "claude[bot]",                                   # Anthropic Claude
               "chatgpt-codex-connector[bot]", "openai-codex[bot]",       # OpenAI Codex / ChatGPT
               "gemini-code-assist[bot]", "google-labs-jules[bot]",       # Google Gemini
+              "Copilot", "copilot-swe-agent[bot]",                       # GitHub Copilot
           }
           PLATFORM = {"web-flow", "github-actions[bot]"}                 # GitHub's own merge/committer identities
           ALLOWED = PEOPLE | AGENTS | PLATFORM
           COAUTHOR_EMAIL = re.compile(
               r"^(noreply@anthropic\.com|[^@\s]+@(anthropic|openai|google)\.com|"
-              r"\d+\+(jmmana|Alejagop12)@users\.noreply\.github\.com)$", re.I)
+              r"\d+\+(jmmana|Alejagop12|Copilot)@users\.noreply\.github\.com)$", re.I)
 
           errors = []
           if os.environ["PR_AUTHOR"] not in ALLOWED:
@@ -63,7 +64,7 @@ jobs:
 
           print(f"Checked {len(commits)} commit(s).")
           if errors:
-              print("Contributions are accepted only from Juan, María Alejandra, Claude, Codex and Gemini.")
+              print("Contributions are accepted only from Juan, María Alejandra, Claude, Codex, Gemini and GitHub Copilot.")
               print("Use your GitHub noreply address (Settings → Emails) for commits and co-author trailers.")
               for e in errors:
                   print("::error::" + e)

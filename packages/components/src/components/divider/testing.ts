@@ -43,3 +43,28 @@ export function inspectDivider(divider: WarDivider): WarDividerSnapshot {
     hidden: divider.hasAttribute('data-empty-neighbour'),
   };
 }
+
+/** Sets public component properties and waits for the next Lit update. */
+export async function setDividerProperties(
+  divider: WarDivider,
+  properties: Partial<WarDivider>,
+): Promise<void> {
+  Object.assign(divider, properties);
+  await divider.updateComplete;
+}
+
+/** Runs a supported user action and returns the public interaction event detail. */
+export function interactDivider(
+  divider: WarDivider,
+  action: 'toggle' | 'activate',
+): { type: string; expanded?: boolean } | undefined {
+  let detail: { type: string; expanded?: boolean } | undefined;
+  const capture = (event: Event) => {
+    detail = (event as CustomEvent<typeof detail>).detail;
+  };
+  divider.addEventListener('war-divider-interaction', capture, { once: true });
+  if (action === 'toggle') divider.toggle();
+  else divider.triggerAction();
+  divider.removeEventListener('war-divider-interaction', capture);
+  return detail;
+}

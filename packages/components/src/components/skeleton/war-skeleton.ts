@@ -9,11 +9,15 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   type ResponsiveLines,
   DEFAULT_FADE_MS,
   MAX_COUNT,
   MAX_LINES,
+  findFocusable,
+  isDevelopmentBuild,
   joinGroup,
   leaveGroup,
   peersOf,
@@ -31,6 +35,11 @@ import {
 
 const VARIANTS = ['text', 'rect', 'circle', 'card', 'list-item'] as const;
 const ANIMATIONS = ['wave', 'pulse', 'none'] as const;
+
+/** Placeholder shapes accepted by `variant`. */
+export type SkeletonVariant = (typeof VARIANTS)[number];
+/** Placeholder animations accepted by `animation`. */
+export type SkeletonAnimation = (typeof ANIMATIONS)[number];
 
 /** Detail of `war-loading-change`. */
 export interface WarLoadingChangeDetail {
@@ -62,6 +71,10 @@ const trueByDefault = {
 
 /**
  * Loading placeholder that stands alone or wraps real content and reveals it when loading ends.
+ *
+ * Accessibility: the host carries `aria-busy="true"` while placeholders are shown, the placeholder
+ * container is always `aria-hidden="true"` and inert, and the shimmer, pulse and fade stop under
+ * `prefers-reduced-motion: reduce` unless `respect-reduced-motion="false"`.
  * @tag war-skeleton
  * @attr {boolean} loading - Shows the placeholders; `loading="false"` reveals the content (default false).
  * @attr {number} min-duration - Milliseconds a shown skeleton stays visible before the content is revealed (default 0).
@@ -88,6 +101,10 @@ const trueByDefault = {
  * @attr {string} animation - `wave | pulse | none` placeholder animation (default `wave`).
  * @attr {boolean} keep-mounted - Keeps the slotted content rendered but inert and invisible while loading, so its local state survives refreshes (default false).
  * @attr {string} group - Skeletons that share a group name load and shimmer together.
+ * @attr {boolean} respect-reduced-motion - Stops the shimmer, pulse and fade when the user prefers reduced motion (default true).
+ * @attr {boolean} announce-complete - Announces `complete-label` politely when loading finishes (default false).
+ * @attr {string} complete-label - Text of the completion announcement (default: localized "Content loaded").
+ * @attr {string} loading-label - Screen-reader-only text that names the loading region while it loads; nothing when empty.
  * @fires {CustomEvent<{ loading: boolean; previousLoading: boolean }>} war-loading-change - The `loading` state changed.
  * @slot - Content shown when loading is finished.
  * @slot placeholder - Custom placeholder shapes shown while loading instead of the built-in variant.
@@ -96,12 +113,16 @@ const trueByDefault = {
  * @csspart line - One text line.
  * @csspart media - Image area of a card or the avatar of a list item.
  * @csspart content - Wrapper of the slotted content.
+ * @csspart label - Screen-reader-only loading label.
+ * @csspart announcement - Screen-reader-only polite live region of the completion notice.
  * @cssprop --war-skeleton-color - Placeholder base color.
  * @cssprop --war-skeleton-highlight - Shimmer highlight color.
  * @cssprop --war-skeleton-radius - Placeholder corner radius.
  * @cssprop --war-skeleton-gap - Space between lines and items.
  * @cssprop --war-skeleton-line-height - Default height of a text line.
  * @cssprop --war-skeleton-line-gap - Default space between text lines.
+ * @cssprop --war-skeleton-animation-duration - Length of one shimmer or pulse cycle (default 1.6s, never below 0.4s).
+ * @cssprop --war-skel-animation-duration - Alias of `--war-skeleton-animation-duration`.
  */
 export class WarSkeleton extends WarElement {
   static override properties = {
@@ -133,13 +154,22 @@ export class WarSkeleton extends WarElement {
     aspectRatio: { attribute: 'aspect-ratio', reflect: true },
     animation: { reflect: true },
     group: { reflect: true },
-    keepMounted: {
-      converter: booleanText,
-      attribute: 'keep-mounted',
+    keepMounted: { converter: booleanText, attribute: 'keep-mounted', reflect: true },
+    respectReducedMotion: {
+      converter: trueByDefault,
+      attribute: 'respect-reduced-motion',
       reflect: true,
     },
+    announceComplete: {
+      converter: booleanText,
+      attribute: 'announce-complete',
+      reflect: true,
+    },
+    completeLabel: { attribute: 'complete-label', reflect: true },
+    loadingLabel: { attribute: 'loading-label', reflect: true },
     shown: { state: true },
     revealing: { state: true },
+    announcement: { state: true },
   };
 
   static override styles = [
@@ -158,6 +188,24 @@ export class WarSkeleton extends WarElement {
         --_lg: var(--war-skeleton-line-gap, var(--_gap));
         min-inline-size: 0;
         box-sizing: border-box;
+        --_dur: max(
+          0.4s,
+          var(
+            --war-skeleton-animation-duration,
+            var(--war-skel-animation-duration, 1.6s)
+          )
+        );
+      }
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
       }
       :host([inline]) {
         display: inline-block;
@@ -246,7 +294,7 @@ export class WarSkeleton extends WarElement {
         );
         background-size: 300% 100%;
         border-radius: var(--_radius);
-        animation: war-skeleton-slot 1.6s linear infinite;
+        animation: war-skeleton-slot var(--_dur) linear infinite;
         animation-delay: var(--_phase, 0s);
       }
       :host([animation='none']) ::slotted([slot='placeholder']),
@@ -255,7 +303,7 @@ export class WarSkeleton extends WarElement {
         animation: none;
       }
       :host([animation='pulse']) ::slotted([slot='placeholder']) {
-        animation: war-skeleton-pulse 1.6s ease-in-out infinite;
+        animation: war-skeleton-pulse var(--_dur) ease-in-out infinite;
       }
       :host([animated='false']) ::slotted([slot='placeholder']) {
         animation: none;
@@ -277,14 +325,14 @@ export class WarSkeleton extends WarElement {
           transparent
         );
         transform: translateX(-100%);
-        animation: war-skeleton-wave 1.6s linear infinite;
+        animation: war-skeleton-wave var(--_dur) linear infinite;
         animation-delay: var(--_phase, 0s);
       }
       :host(:dir(rtl)) .block::after {
         animation-name: war-skeleton-wave-rtl;
       }
       :host([animation='pulse']) .block {
-        animation: war-skeleton-pulse 1.6s ease-in-out infinite;
+        animation: war-skeleton-pulse var(--_dur) ease-in-out infinite;
         animation-delay: var(--_phase, 0s);
       }
       :host([animated='false']) .block,
@@ -335,10 +383,10 @@ export class WarSkeleton extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .block,
-        .block::after,
-        ::slotted([slot='placeholder']),
-        .content.reveal {
+        :host(:not([respect-reduced-motion='false'])) .block,
+        :host(:not([respect-reduced-motion='false'])) .block::after,
+        :host(:not([respect-reduced-motion='false'])) ::slotted([slot='placeholder']),
+        :host(:not([respect-reduced-motion='false'])) .content.reveal {
           animation: none !important;
         }
       }
@@ -353,11 +401,16 @@ export class WarSkeleton extends WarElement {
       }
       @media (forced-colors: active) {
         .block {
-          background-color: GrayText;
+          background-color: Canvas;
+          border: var(--war-border-width, 1px) solid ButtonBorder;
           forced-color-adjust: none;
         }
         .block::after {
           display: none;
+        }
+        ::slotted([slot='placeholder']) {
+          background: Canvas;
+          outline: var(--war-border-width, 1px) solid CanvasText;
         }
       }
     `,
@@ -389,8 +442,19 @@ export class WarSkeleton extends WarElement {
   declare animation: string;
   declare group: string | undefined;
   declare keepMounted: boolean;
+  declare respectReducedMotion: boolean;
+  declare announceComplete: boolean;
+  declare completeLabel: string | undefined;
+  declare loadingLabel: string | undefined;
   declare private shown: boolean;
   declare private revealing: boolean;
+  declare private announcement: string;
+
+  /** Turns the dev-mode accessibility diagnostics on for every skeleton, in addition to `setDevMode`. */
+  static development = false;
+
+  private readonly localize = new LocalizeController(this);
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
 
   private observer: ResizeObserver | undefined;
   private watchingResize = false;
@@ -417,9 +481,12 @@ export class WarSkeleton extends WarElement {
     this.inline = false;
     this.keepMounted = false;
     this.animation = 'wave';
+    this.respectReducedMotion = true;
+    this.announceComplete = false;
     this.shown = false;
     this.revealing = false;
     this.containerWidth = 0;
+    this.announcement = '';
   }
 
   /** True while `loading` is requested. */
@@ -563,13 +630,63 @@ export class WarSkeleton extends WarElement {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     this.syncResizeWatch();
+    if (this.shown && ((changed as Map<PropertyKey, unknown>).has('shown') || changed.has('loading')))
+      this.checkAccessibility();
+  }
+
+  /**
+   * Looks for focusable elements inside custom placeholders and warns about them in
+   * development; returns the problems found (empty while no placeholder is shown).
+   * Never throws and does nothing in production builds.
+   */
+  checkAccessibility(): string[] {
+    const problems: string[] = [];
+    if (!this.shown) return problems;
+    const custom = [...this.querySelectorAll(':scope > [slot=placeholder]')];
+    const traps = findFocusable(custom);
+    if (traps.length)
+      problems.push(
+        `${traps.length} focusable element(s) inside the placeholder slot; placeholders must not be interactive.`,
+      );
+    if (problems.length) {
+      const enabled =
+        WarSkeleton.development || isDevMode() || isDevelopmentBuild();
+      for (const problem of problems) devWarn('war-skeleton', problem, enabled);
+    }
+    return problems;
   }
 
   private prefersReducedMotion(): boolean {
+    if (!this.respectReducedMotion) return false;
     return (
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
       false
     );
+  }
+
+  /** Text of the loading region label, empty when not set. */
+  get loadingText(): string {
+    return typeof this.loadingLabel === 'string' ? this.loadingLabel.trim() : '';
+  }
+
+  private announceDone(): void {
+    if (!this.announceComplete) return;
+    const label =
+      typeof this.completeLabel === 'string' && this.completeLabel.trim() !== ''
+        ? this.completeLabel.trim()
+        : this.localize.message('skeletonLoaded');
+    this.clearAnnounce();
+    this.announcement = label;
+    this.announceTimer = setTimeout(() => {
+      this.announceTimer = undefined;
+      this.announcement = '';
+    }, 1000);
+  }
+
+  private clearAnnounce(): void {
+    clearTimeout(this.announceTimer);
+    this.announceTimer = undefined;
+    this.announcement = '';
   }
 
   /** Decides whether placeholders show, wait for `delay` or are held by `min-duration`. */
@@ -603,6 +720,7 @@ export class WarSkeleton extends WarElement {
   }
 
   private show(): void {
+    this.clearAnnounce();
     this.clearFade();
     this.revealing = false;
     this.shownAt = Date.now();
@@ -611,6 +729,7 @@ export class WarSkeleton extends WarElement {
 
   private hide(): void {
     this.shown = false;
+    this.announceDone();
     const fade = this.effectiveFadeDuration;
     if (fade <= 0) return;
     this.revealing = true;
@@ -639,6 +758,7 @@ export class WarSkeleton extends WarElement {
     this.clearDelay();
     this.clearHold();
     this.clearFade();
+    this.clearAnnounce();
   }
 
   private syncGroup(): void {
@@ -744,6 +864,7 @@ export class WarSkeleton extends WarElement {
         }
         part="placeholder"
         aria-hidden="true"
+        inert
         data-animation=${animation}
         style=${styleMap(style)}
         ?hidden=${!this.shown}
@@ -758,6 +879,24 @@ export class WarSkeleton extends WarElement {
           @slotchange=${() => this.requestUpdate()}
         ></slot>
       </div>
+      ${
+        this.shown && this.loadingText
+          ? html`<span class="sr-only" part="label">${this.loadingText}</span>`
+          : nothing
+      }
+      ${
+        this.announceComplete
+          ? html`<div
+              class="sr-only"
+              part="announcement"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              ${this.announcement}
+            </div>`
+          : nothing
+      }
       <div
         class=${
           this.shown && this.keepMounted

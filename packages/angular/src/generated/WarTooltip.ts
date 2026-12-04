@@ -25,7 +25,54 @@ type NativeElement = HTMLElement & {
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
   placement?: string;
+  logical?: boolean;
+  flip?: boolean;
+  shift?: boolean;
+  padding?: number;
+  fallbackPlacements?: string;
+  gap?: number | null;
+  offset?: number | null;
+  arrow?: boolean;
+  arrowSize?: number;
+  arrowShape?: 'triangle' | 'diamond';
+  arrowOffset?: number;
+  followCursor?: boolean;
+  cursorSmoothing?: number;
+  boundary?: string | HTMLElement;
+  container?: string | HTMLElement;
+  virtualAnchor?:
+    | { x: number; y: number; width?: number; height?: number }
+    | Range
+    | readonly HTMLElement[]
+    | null;
+  matchWidth?: 'none' | 'exact' | 'minimum';
+  maxWidth?: string | number | null;
+  avoid?: string | readonly HTMLElement[];
+  stacking?: 'allow' | 'avoid' | 'close-oldest';
+  animation?: 'none' | 'fade' | 'scale';
+  duration?: number;
+  easing?: string;
+  autoUpdate?: boolean;
   touch?: 'tap' | 'none';
+  title?: string;
+  shortcut?: string;
+  type?: 'default' | 'info' | 'success' | 'warning' | 'error';
+  icon?: string;
+  interactive?: boolean;
+  image?: string;
+  imageAlt?: string;
+  loading?: boolean;
+  maxLines?: number;
+  maxHeight?: string;
+  showMore?: boolean;
+  value?: number;
+  format?: 'number' | 'currency' | 'percent' | 'date';
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  rules?: string;
+  context?: Readonly<Record<string, string | number | boolean>>;
+  cache?: boolean;
   open?: boolean;
 };
 
@@ -45,6 +92,7 @@ type NativeElement = HTMLElement & {
     >
       <ng-content></ng-content>
       <ng-content select="[slot='content']"></ng-content>
+      <ng-content select="[slot='actions']"></ng-content>
     </war-tooltip>
   `,
 })
@@ -64,7 +112,56 @@ export class WarTooltip {
   readonly target = input<string | HTMLElement | null>();
   readonly anchor = input<HTMLElement | { x: number; y: number } | null>();
   readonly placement = input<string>();
+  readonly logical = input<boolean>();
+  readonly flip = input<boolean>();
+  readonly shift = input<boolean>();
+  readonly padding = input<number>();
+  readonly fallbackPlacements = input<string>();
+  readonly gap = input<number | null>();
+  readonly offset = input<number | null>();
+  readonly arrow = input<boolean>();
+  readonly arrowSize = input<number>();
+  readonly arrowShape = input<'triangle' | 'diamond'>();
+  readonly arrowOffset = input<number>();
+  readonly followCursor = input<boolean>();
+  readonly cursorSmoothing = input<number>();
+  readonly boundary = input<string | HTMLElement>();
+  readonly container = input<string | HTMLElement>();
+  readonly virtualAnchor = input<
+    | { x: number; y: number; width?: number; height?: number }
+    | Range
+    | readonly HTMLElement[]
+    | null
+  >();
+  readonly matchWidth = input<'none' | 'exact' | 'minimum'>();
+  readonly maxWidth = input<string | number | null>();
+  readonly avoid = input<string | readonly HTMLElement[]>();
+  readonly stacking = input<'allow' | 'avoid' | 'close-oldest'>();
+  readonly animation = input<'none' | 'fade' | 'scale'>();
+  readonly duration = input<number>();
+  readonly easing = input<string>();
+  readonly autoUpdate = input<boolean>();
   readonly touch = input<'tap' | 'none'>();
+  readonly title = input<string>();
+  readonly shortcut = input<string>();
+  readonly type = input<'default' | 'info' | 'success' | 'warning' | 'error'>();
+  readonly icon = input<string>();
+  readonly interactive = input<boolean>();
+  readonly image = input<string>();
+  readonly imageAlt = input<string>();
+  readonly loading = input<boolean>();
+  readonly maxLines = input<number>();
+  readonly maxHeight = input<string>();
+  readonly showMore = input<boolean>();
+  readonly value = input<number>();
+  readonly format = input<'number' | 'currency' | 'percent' | 'date'>();
+  readonly locale = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly rules = input<string>();
+  readonly context =
+    input<Readonly<Record<string, string | number | boolean>>>();
+  readonly cache = input<boolean>();
   readonly open = input<boolean>();
   readonly beforeShow =
     output<
@@ -125,8 +222,96 @@ export class WarTooltip {
       if (anchor !== undefined) control.anchor = anchor;
       const placement = this.placement();
       if (placement !== undefined) control.placement = placement;
+      const logical = this.logical();
+      if (logical !== undefined) control.logical = logical;
+      const flip = this.flip();
+      if (flip !== undefined) control.flip = flip;
+      const shift = this.shift();
+      if (shift !== undefined) control.shift = shift;
+      const padding = this.padding();
+      if (padding !== undefined) control.padding = padding;
+      const fallbackPlacements = this.fallbackPlacements();
+      if (fallbackPlacements !== undefined)
+        control.fallbackPlacements = fallbackPlacements;
+      const gap = this.gap();
+      if (gap !== undefined) control.gap = gap;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const arrow = this.arrow();
+      if (arrow !== undefined) control.arrow = arrow;
+      const arrowSize = this.arrowSize();
+      if (arrowSize !== undefined) control.arrowSize = arrowSize;
+      const arrowShape = this.arrowShape();
+      if (arrowShape !== undefined) control.arrowShape = arrowShape;
+      const arrowOffset = this.arrowOffset();
+      if (arrowOffset !== undefined) control.arrowOffset = arrowOffset;
+      const followCursor = this.followCursor();
+      if (followCursor !== undefined) control.followCursor = followCursor;
+      const cursorSmoothing = this.cursorSmoothing();
+      if (cursorSmoothing !== undefined)
+        control.cursorSmoothing = cursorSmoothing;
+      const boundary = this.boundary();
+      if (boundary !== undefined) control.boundary = boundary;
+      const container = this.container();
+      if (container !== undefined) control.container = container;
+      const virtualAnchor = this.virtualAnchor();
+      if (virtualAnchor !== undefined) control.virtualAnchor = virtualAnchor;
+      const matchWidth = this.matchWidth();
+      if (matchWidth !== undefined) control.matchWidth = matchWidth;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
+      const avoid = this.avoid();
+      if (avoid !== undefined) control.avoid = avoid;
+      const stacking = this.stacking();
+      if (stacking !== undefined) control.stacking = stacking;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const easing = this.easing();
+      if (easing !== undefined) control.easing = easing;
+      const autoUpdate = this.autoUpdate();
+      if (autoUpdate !== undefined) control.autoUpdate = autoUpdate;
       const touch = this.touch();
       if (touch !== undefined) control.touch = touch;
+      const title = this.title();
+      if (title !== undefined) control.title = title;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const type = this.type();
+      if (type !== undefined) control.type = type;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const interactive = this.interactive();
+      if (interactive !== undefined) control.interactive = interactive;
+      const image = this.image();
+      if (image !== undefined) control.image = image;
+      const imageAlt = this.imageAlt();
+      if (imageAlt !== undefined) control.imageAlt = imageAlt;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const maxLines = this.maxLines();
+      if (maxLines !== undefined) control.maxLines = maxLines;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const showMore = this.showMore();
+      if (showMore !== undefined) control.showMore = showMore;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const format = this.format();
+      if (format !== undefined) control.format = format;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const rules = this.rules();
+      if (rules !== undefined) control.rules = rules;
+      const context = this.context();
+      if (context !== undefined) control.context = context;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
       const open = this.open();
       if (open !== undefined) control.open = open;
     });

@@ -24,6 +24,25 @@ type NativeElement = HTMLElement & {
     | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
     | string
     | null;
+  responsiveWrap?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | boolean
+    | null;
+  responsiveJustify?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
+  breakpoints?:
+    | {
+        sm?: string | number;
+        md?: string | number;
+        lg?: string | number;
+        xl?: string | number;
+      }
+    | string
+    | null;
+  responsiveBasis?: string;
   viewportWidth?: number | null;
   inline?: boolean;
   fullWidth?: boolean;
@@ -74,6 +93,28 @@ export class WarStack {
     | string
     | null
   >();
+  readonly responsiveWrap = input<
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | boolean
+    | null
+  >();
+  readonly responsiveJustify = input<
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null
+  >();
+  readonly breakpoints = input<
+    | {
+        sm?: string | number;
+        md?: string | number;
+        lg?: string | number;
+        xl?: string | number;
+      }
+    | string
+    | null
+  >();
+  readonly responsiveBasis = input<string>();
   readonly viewportWidth = input<number | null>();
   readonly inline = input<boolean>();
   readonly fullWidth = input<boolean>();
@@ -120,6 +161,16 @@ export class WarStack {
       if (responsiveAxis !== undefined) control.responsiveAxis = responsiveAxis;
       const responsiveGap = this.responsiveGap();
       if (responsiveGap !== undefined) control.responsiveGap = responsiveGap;
+      const responsiveWrap = this.responsiveWrap();
+      if (responsiveWrap !== undefined) control.responsiveWrap = responsiveWrap;
+      const responsiveJustify = this.responsiveJustify();
+      if (responsiveJustify !== undefined)
+        control.responsiveJustify = responsiveJustify;
+      const breakpoints = this.breakpoints();
+      if (breakpoints !== undefined) control.breakpoints = breakpoints;
+      const responsiveBasis = this.responsiveBasis();
+      if (responsiveBasis !== undefined)
+        control.responsiveBasis = responsiveBasis;
       const viewportWidth = this.viewportWidth();
       if (viewportWidth !== undefined) control.viewportWidth = viewportWidth;
       const inline = this.inline();

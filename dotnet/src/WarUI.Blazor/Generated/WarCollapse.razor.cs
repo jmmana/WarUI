@@ -38,6 +38,17 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public string? Shape { get; set; }
     [Parameter] public string? Palette { get; set; }
     [Parameter] public double? ColorScale { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Diagnose { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? ContentProvider { get; set; }
     [Parameter] public double? FontScale { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Header { get; set; }
@@ -98,6 +109,7 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public JsonElement? DateFormat { get; set; }
     [Parameter] public JsonElement? Collator { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? FeatureState { get; set; }
     [Parameter] public JsonElement? MaxHeight { get; set; }
     [Parameter] public string? PersistKey { get; set; }
     [Parameter] public string? HashSync { get; set; }
@@ -146,6 +158,15 @@ public partial class WarCollapse : IAsyncDisposable
         ["shape"] = Shape,
         ["palette"] = Palette,
         ["color-scale"] = ColorScale,
+        ["render-budget"] = RenderBudget,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["invalid"] = Invalid,
+        ["empty-text"] = EmptyText,
+        ["lazy-parts"] = LazyParts,
+        ["diagnose"] = Diagnose,
         ["font-scale"] = FontScale,
         ["label"] = Label,
         ["header"] = Header,
@@ -247,6 +268,17 @@ public partial class WarCollapse : IAsyncDisposable
             ["shape"] = Shape,
             ["palette"] = Palette,
             ["colorScale"] = ColorScale,
+            ["renderBudget"] = RenderBudget,
+            ["testHooks"] = TestHooks,
+            ["fixedLocale"] = FixedLocale,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["invalid"] = Invalid,
+            ["emptyText"] = EmptyText,
+            ["lazyParts"] = LazyParts,
+            ["diagnose"] = Diagnose,
+            ["clock"] = Clock,
+            ["contentProvider"] = ContentProvider,
             ["fontScale"] = FontScale,
             ["label"] = Label,
             ["header"] = Header,
@@ -307,6 +339,7 @@ public partial class WarCollapse : IAsyncDisposable
             ["dateFormat"] = DateFormat,
             ["collator"] = Collator,
             ["messages"] = Messages,
+            ["featureState"] = FeatureState,
             ["maxHeight"] = MaxHeight,
             ["persistKey"] = PersistKey,
             ["hashSync"] = HashSync,
