@@ -75,6 +75,9 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  controlled?: boolean;
+  visible?: boolean;
+  liveUpdates?: boolean;
   loading?: boolean;
   skeletonLines?: number;
   empty?: string;
@@ -275,6 +278,9 @@ export const WarCard = defineComponent({
     showDivider: { type: Boolean, default: undefined },
     collapsible: { type: Boolean, default: undefined },
     expanded: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    visible: { type: Boolean, default: undefined },
+    liveUpdates: { type: Boolean, default: undefined },
     loading: { type: Boolean, default: undefined },
     skeletonLines: Number,
     empty: String,
@@ -563,6 +569,10 @@ export const WarCard = defineComponent({
         if (props.collapsible !== undefined)
           node.collapsible = props.collapsible;
         if (props.expanded !== undefined) node.expanded = props.expanded;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.visible !== undefined) node.visible = props.visible;
+        if (props.liveUpdates !== undefined)
+          node.liveUpdates = props.liveUpdates;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.skeletonLines !== undefined)
           node.skeletonLines = props.skeletonLines;

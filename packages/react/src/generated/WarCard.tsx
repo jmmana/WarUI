@@ -76,6 +76,9 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  controlled?: boolean;
+  visible?: boolean;
+  liveUpdates?: boolean;
   loading?: boolean;
   skeletonLines?: number;
   empty?: string;
@@ -241,6 +244,9 @@ export interface WarCardProps extends Omit<
   | 'showDivider'
   | 'collapsible'
   | 'expanded'
+  | 'controlled'
+  | 'visible'
+  | 'liveUpdates'
   | 'loading'
   | 'skeletonLines'
   | 'empty'
@@ -380,6 +386,9 @@ export interface WarCardProps extends Omit<
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  controlled?: boolean;
+  visible?: boolean;
+  liveUpdates?: boolean;
   loading?: boolean;
   skeletonLines?: number;
   empty?: string;
@@ -592,6 +601,9 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     showDivider,
     collapsible,
     expanded,
+    controlled,
+    visible,
+    liveUpdates,
     loading,
     skeletonLines,
     empty,
@@ -736,6 +748,9 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (showDivider !== undefined) node.showDivider = showDivider;
     if (collapsible !== undefined) node.collapsible = collapsible;
     if (expanded !== undefined) node.expanded = expanded;
+    if (controlled !== undefined) node.controlled = controlled;
+    if (visible !== undefined) node.visible = visible;
+    if (liveUpdates !== undefined) node.liveUpdates = liveUpdates;
     if (loading !== undefined) node.loading = loading;
     if (skeletonLines !== undefined) node.skeletonLines = skeletonLines;
     if (empty !== undefined) node.empty = empty;
