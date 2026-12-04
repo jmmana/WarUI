@@ -367,6 +367,14 @@ export class WarRating extends WarElement {
     const rtl = this.localize.direction === 'rtl';
     const current = this.getValue();
     let next: number;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (this.hover !== null) {
+        this.commit(this.hover);
+        this.setHover(null);
+      }
+      return;
+    }
     if (event.key === 'ArrowRight') next = current + (rtl ? -step : step);
     else if (event.key === 'ArrowLeft') next = current + (rtl ? step : -step);
     else if (event.key in keyboardSteps)
