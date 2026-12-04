@@ -61,9 +61,16 @@ import {
 import {
   DEFAULT_RENDER_BUDGET_MS,
   RingLog,
+  WAR_BADGE_REFERENCE_STATES,
+  isInvalidCount,
+  observeSize,
+  observeVisibility,
   sharedNumberFormat,
+  sharedObserverStats,
+  summariseCount,
   systemClock,
   type WarBadgeClock,
+  type WarBadgeReferenceState,
   type WarBadgeFeature,
   type WarBadgeFeatureState,
   type WarBadgeHealth,
@@ -2254,6 +2261,8 @@ export class WarBadge extends WarElement {
       this.syncAnchoring();
       this.syncIntegration();
     }
+    this.disposables.add(() => this.unbindObservers());
+    this.bindObservers();
     this.bindStateEvents();
   }
 
@@ -2449,6 +2458,7 @@ export class WarBadge extends WarElement {
 
   private get language(): string | undefined {
     return (
+      validLocale(this.fixedLocale) ||
       validLocale(this.locale) ||
       this.lang ||
       this.ownerDocument.documentElement.lang ||
@@ -2497,6 +2507,22 @@ export class WarBadge extends WarElement {
 
   /** The count as shown: localised, capped or compact by `format`. */
   private shownCount(n: number): string {
+    if (this.maxPoints > 0 && n > this.maxPoints)
+      return this.digits(
+        summariseCount(n, {
+          maxPoints: this.maxPoints,
+          sampling: this.sampling,
+          locale: this.language,
+        }).text,
+      );
+    if (typeof this.formatter === 'function') {
+      try {
+        const custom = this.formatter(n);
+        if (typeof custom === 'string') return custom;
+      } catch (error) {
+        this.recordFault('formatter', error);
+      }
+    }
     if (this.measured) return this.measure(n, false) || String(n);
     return this.digits(
       formatCount(n, {
@@ -2626,7 +2652,54 @@ export class WarBadge extends WarElement {
   }
 
   /** Display and full form of the count, formatted, capped and truncated. */
+  /** What the badge shows: invalid and empty data show their own content when it is set. */
   private get content(): ContentInfo {
+    const base = this.baseContent;
+    const max = this.maxCharsValue;
+    if (this.isInvalid && this.invalidContent.trim() !== '') {
+      const text = this.invalidContent.trim();
+      return { display: truncate(text, max), full: text, count: undefined };
+    }
+    if (
+      base.display === '' &&
+      this.emptyText.trim() !== '' &&
+      this.hasNoContent
+    ) {
+      const text = this.emptyText.trim();
+      return { display: truncate(text, max), full: text, count: undefined };
+    }
+    return base;
+  }
+
+  /** The exact count, spoken next to a summarised one. */
+  private get summarisedExact(): string | undefined {
+    const n = this.baseContent.count;
+    return this.maxPoints > 0 && n !== undefined && n > this.maxPoints
+      ? this.digits(String(n))
+      : undefined;
+  }
+
+  /** True when no text, icon, status or dot gives the badge content. */
+  private get hasNoContent(): boolean {
+    return (
+      !this.dot &&
+      !this.isAsync &&
+      !this.slottedText &&
+      !this.text.trim() &&
+      !this.statusName &&
+      this.icon === '' &&
+      !this.slottedIcon
+    );
+  }
+
+  /** True when the data cannot be shown as given (NaN, negative, text). */
+  private get isInvalid(): boolean {
+    if (this.isAsync) return false;
+    if (typeof this.value === 'number' && Number.isNaN(this.value)) return true;
+    return this.count != null && isInvalidCount(this.count);
+  }
+
+  private get baseContent(): ContentInfo {
     const maxChars = this.maxCharsValue;
     const none: ContentInfo = { display: '', full: '', count: undefined };
     const spokenOf = (n: number): string | undefined => {
@@ -3162,6 +3235,13 @@ export class WarBadge extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.setAttribute('data-health', this.health);
+    if (
+      changed.has('lazyParts') ||
+      changed.has('resizeMode') ||
+      changed.has('minSize')
+    )
+      this.bindObservers();
     this.reportContentChange();
     this.syncTheme();
     this.syncBaseVars();
@@ -3543,6 +3623,270 @@ export class WarBadge extends WarElement {
     }
   };
 
+  /** Time budget in milliseconds for one render. */
+  private get budget(): number {
+    const value = Number(this.renderBudget);
+    return Number.isFinite(value) && value > 0
+      ? value
+      : DEFAULT_RENDER_BUDGET_MS;
+  }
+
+  /** Render timing since the badge was created. */
+  get perf(): WarBadgePerf {
+    const { renders, totalMs, lastMs, maxMs, overBudget, layoutReads } =
+      this.stats;
+    return {
+      renders,
+      lastMs,
+      maxMs,
+      averageMs: renders === 0 ? 0 : totalMs / renders,
+      budgetMs: this.budget,
+      overBudget,
+      layoutReads,
+    };
+  }
+
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
+    if (!this.paused) {
+      this.heldChanges.clear();
+      return true;
+    }
+    for (const key of changed.keys()) this.heldChanges.set(key, true);
+    return false;
+  }
+
+  protected override update(changed: PropertyValues<this>): void {
+    const start = this.activeClock.now();
+    try {
+      super.update(changed);
+    } catch (error) {
+      this.recordFault('update', error);
+    }
+    const ms = Math.max(0, this.activeClock.now() - start);
+    this.stats.renders += 1;
+    this.stats.totalMs += ms;
+    this.stats.lastMs = ms;
+    this.stats.maxMs = Math.max(this.stats.maxMs, ms);
+    if (ms > this.budget) this.stats.overBudget += 1;
+  }
+
+  /** Stops rendering; changes are applied together on `resume()`. */
+  pause(): void {
+    this.paused = true;
+    this.setAttribute('paused', '');
+  }
+
+  /** Applies the changes made while paused in one render. */
+  resume(): void {
+    this.paused = false;
+    this.removeAttribute('paused');
+    this.requestUpdate();
+  }
+
+  /** Sets several properties in one render; unknown names are ignored. Returns when rendered. */
+  updateData(changes: Readonly<Record<string, unknown>>): Promise<boolean> {
+    const known = WarBadge.properties as Record<string, { state?: boolean }>;
+    for (const [name, value] of Object.entries(changes)) {
+      if (known[name] && !known[name].state)
+        (this as unknown as Record<string, unknown>)[name] = value;
+      else this.warn(`updateData ignored unknown property "${name}".`);
+    }
+    return this.updateComplete;
+  }
+
+  /** Removes the badge, stops every observer and timer and returns focus to `focusReturn`. */
+  destroy(): void {
+    let focused = false;
+    try {
+      focused = this.matches(':focus-within');
+    } catch {
+      focused = false;
+    }
+    this.remove();
+    this.unbindObservers();
+    this.log.clear();
+    if (focused) this.focusReturn?.focus();
+  }
+
+  /** Counters of the observers shared by every badge on the page. */
+  static observerStats(): ReturnType<typeof sharedObserverStats> {
+    return sharedObserverStats();
+  }
+
+  /** The reference states used for screenshot and accessibility checks. */
+  static get referenceStates(): readonly WarBadgeReferenceState[] {
+    return WAR_BADGE_REFERENCE_STATES;
+  }
+
+  private bindObservers(): void {
+    this.unbindObservers();
+    if (this.lazyParts && !this.partsReady) {
+      this.stopVisible = observeVisibility(this, (visible) => {
+        if (visible) this.partsReady = true;
+      });
+      if (this.partsReady) this.unbindObservers();
+    }
+    if (this.resizeMode === 'observe' || this.resizeMode === 'adapt')
+      this.stopSize = observeSize(this, (size) => {
+        this.lastSize = size;
+        this.compact =
+          this.resizeMode === 'adapt' &&
+          this.minSize > 0 &&
+          size.width < this.minSize;
+      });
+  }
+
+  private unbindObservers(): void {
+    this.stopVisible?.();
+    this.stopVisible = undefined;
+    this.stopSize?.();
+    this.stopSize = undefined;
+  }
+
+  /** The view state: `ready`, `empty`, `loading`, `partial`, `invalid` or `error`. */
+  get health(): WarBadgeHealth {
+    if (this.errorInfo) return 'error';
+    if (this.loading || (this.isAsync && this.asyncStatus === 'loading'))
+      return 'loading';
+    if (this.isInvalid) return 'invalid';
+    if (this.isAsync && this.asyncStatus === 'error') return 'partial';
+    if (this.baseContent.display === '' && this.hasNoContent) return 'empty';
+    return 'ready';
+  }
+
+  /** What went wrong last, or `undefined`. */
+  get errorState(): WarBadgeErrorState | undefined {
+    return this.errorInfo;
+  }
+
+  private recordFault(source: string, error: unknown): void {
+    this.pendingFault = { source, error };
+    queueMicrotask(() => this.flushFault());
+  }
+
+  private flushFault(): void {
+    const fault = this.pendingFault;
+    if (!fault) return;
+    this.pendingFault = undefined;
+    this.faultCount += 1;
+    const message =
+      fault.error instanceof Error ? fault.error.message : String(fault.error);
+    const same =
+      this.errorInfo?.source === fault.source &&
+      this.errorInfo.message === message;
+    this.errorInfo = {
+      source: fault.source,
+      message,
+      count: this.faultCount,
+    };
+    this.warn(`${fault.source} fault: ${message}`);
+    if (!same)
+      this.emit<WarBadgeErrorDetail>('error', {
+        source: fault.source,
+        error: fault.error,
+        recoverable: true,
+      });
+  }
+
+  /** Clears the error state and renders again; returns true when there was an error. */
+  retry(): boolean {
+    const had = this.errorInfo !== undefined;
+    this.errorInfo = undefined;
+    this.pendingFault = undefined;
+    this.faultCount = 0;
+    this.requestUpdate();
+    return had;
+  }
+
+  /** Registers a rarely used feature; it loads on first use (`loadFeature`) or at once when `lazy` is false. */
+  registerFeature(name: string, loader: () => Promise<unknown>): void {
+    this.features.set(name, { loader, state: 'idle', loads: 0 });
+    this.syncFeatures();
+    if (!this.lazy) void this.loadFeature(name);
+  }
+
+  /** Loads a feature once; concurrent calls share the load. Resolves to true when it is ready. */
+  async loadFeature(name: string): Promise<boolean> {
+    const feature = this.features.get(name);
+    if (!feature) return false;
+    if (feature.state === 'ready') return true;
+    if (!feature.promise) {
+      feature.state = 'loading';
+      feature.loads += 1;
+      this.syncFeatures();
+      feature.promise = Promise.resolve()
+        .then(() => feature.loader())
+        .then((result) => {
+          feature.result = result;
+          feature.state = 'ready';
+        })
+        .catch((error: unknown) => {
+          feature.state = 'failed';
+          feature.promise = undefined;
+          this.recordFault(`feature:${name}`, error);
+        })
+        .finally(() => this.syncFeatures());
+    }
+    await feature.promise;
+    return (feature.state as WarBadgeFeatureState) === 'ready';
+  }
+
+  /** The registered features and their load state. */
+  get featureList(): WarBadgeFeature[] {
+    return [...this.features].map(([name, f]) => ({
+      name,
+      state: f.state,
+      loads: f.loads,
+    }));
+  }
+
+  private syncFeatures(): void {
+    this.featureStates = Object.fromEntries(
+      [...this.features].map(([name, f]) => [name, f.state]),
+    );
+  }
+
+  /** Recent events (`war-*`) in order, newest last. Empty when `testHooks` is off. */
+  get eventLog(): readonly WarBadgeLogEntry[] {
+    return this.log.entries;
+  }
+
+  /** The complete public state in one plain object. */
+  getState(): WarBadgeSnapshot {
+    const info = this.content;
+    return {
+      health: this.health,
+      display: info.display,
+      full: info.full,
+      value: this.value,
+      count: this.count,
+      text: this.text,
+      status: this.status,
+      variant: this.variant,
+      disabled: this.disabled,
+      dismissed: this.dismissed,
+      loading: this.loading,
+      paused: this.paused,
+      summarised: this.maxPoints > 0 && (info.count ?? 0) > this.maxPoints,
+      compact: this.compact,
+      partsReady: this.partsReady,
+      connected: this.isConnected,
+      error: this.errorInfo,
+      features: this.featureList,
+      perf: this.perf,
+    };
+  }
+
+  /** Local timings, events and warnings for debugging. Warnings are kept only when diagnostics are on. */
+  diagnostics(): WarBadgeDiagnostics {
+    return {
+      perf: this.perf,
+      events: this.log.entries,
+      warnings: this.diagnosticsOn ? this.warnings.entries : [],
+      state: this.getState(),
+    };
+  }
+
   /** Data-driven list of badges; entries are validated and keyed. */
   declare items: readonly WarBadgeItem[] | undefined;
 
@@ -3629,6 +3973,43 @@ export class WarBadge extends WarElement {
   }
 
   override render() {
+    try {
+      const view = this.renderView();
+      this.lastGoodView = view;
+      return view;
+    } catch (error) {
+      this.recordFault('render', error);
+      return (this.lastGoodView ??
+        html`<span part="base" data-error role="status"
+          >${this.t('badgeError')}</span
+        >`) as ReturnType<typeof html>;
+    }
+  }
+
+  /** Visually hidden sentence for loading, invalid, partial, error and feature states. */
+  private renderStateMessage() {
+    const health = this.health;
+    const features = Object.entries(this.featureStates);
+    const parts: string[] = [];
+    if (health === 'loading') parts.push(this.t('badgeLoading'));
+    else if (health === 'invalid' && !this.invalidContent.trim())
+      parts.push(this.t('badgeInvalid'));
+    else if (health === 'partial') parts.push(this.t('badgePartial'));
+    else if (health === 'error') parts.push(this.t('badgeError'));
+    for (const [name, state] of features) {
+      if (state === 'loading')
+        parts.push(this.t('badgeFeatureLoading', { name }));
+      if (state === 'failed')
+        parts.push(this.t('badgeFeatureFailed', { name }));
+    }
+    return parts.length
+      ? html`<span class="sr-only" part="state-message" role="status"
+          >${parts.join(' ')}</span
+        >`
+      : nothing;
+  }
+
+  private renderView() {
     if (this.validItems.length > 0) return this.renderItems();
     const status = this.statusName;
     const definition = status ? STATUSES[status] : undefined;
@@ -3644,6 +4025,7 @@ export class WarBadge extends WarElement {
       status !== undefined && !replaced && visible.toLowerCase() !== status;
     const showIcon = this.icon !== '' || this.slottedIcon;
     const empty = this.isEmpty;
+    const parts = !this.lazyParts || this.partsReady;
     const counter = this.counterText;
     const delta = this.deltaInfo;
     const suffix = this.suffixText;
@@ -3704,6 +4086,7 @@ export class WarBadge extends WarElement {
       >
       <span
         part="label"
+        data-testid=${ifDefined(WarBadge.testHooks ? 'war-badge-label' : undefined)}
         aria-hidden=${ifDefined(replaced || valueLive ? 'true' : undefined)}
         ><span part=${ifDefined(numeric ? 'count' : undefined)}
           ><slot @slotchange=${this.handleSlot}
@@ -3716,8 +4099,12 @@ export class WarBadge extends WarElement {
             }</slot
           ></span
         ></span
-      >${suffix ? html`<span part="suffix">${suffix}</span>` : nothing}${
-        delta
+      >${
+        this.summarisedExact
+          ? html`<span class="sr-only"> (${this.summarisedExact})</span>`
+          : nothing
+      }${suffix && !this.compact ? html`<span part="suffix">${suffix}</span>` : nothing}${
+        delta && parts && !this.compact
           ? html`<span part="delta" aria-hidden="true">${delta.text}</span>`
           : nothing
       }
@@ -3803,9 +4190,11 @@ export class WarBadge extends WarElement {
         ?data-custom-size=${!keyword && customSize !== undefined}
         ?data-ring=${this.ring || this.bordered}
         ?data-bordered=${this.bordered}
-        ?data-pulse=${this.pulse}
+        ?data-pulse=${this.pulse && parts}
+        ?data-compact=${this.compact}
+        data-testid=${ifDefined(WarBadge.testHooks ? 'war-badge' : undefined)}
       >
-        ${body}
+        ${body} ${this.renderStateMessage()}
         ${
           valueLive
             ? html`<span class="sr-only" role="status">${this.announced}</span>`
