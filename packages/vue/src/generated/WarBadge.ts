@@ -59,6 +59,37 @@ type NativeElement = HTMLElement & {
   showZero?: boolean;
   format?: string;
   locale?: string | undefined;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number | undefined;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  messages?: Record<string, Record<string, unknown>>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  collator?: Intl.CollatorOptions;
+  pluralRules?: Intl.PluralRulesOptions;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      };
   animateChanges?: boolean;
   hideWhenEmpty?: boolean;
   maxChars?: number;
@@ -166,6 +197,53 @@ export const WarBadge = defineComponent({
     showZero: { type: Boolean, default: undefined },
     format: String,
     locale: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: String,
+    currency: String,
+    unit: String,
+    unitSystem: String,
+    date: { type: null as unknown as PropType<string | number | undefined> },
+    relativeDate: { type: Boolean, default: undefined },
+    calendar: String,
+    timeZone: String,
+    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
+    isolate: { type: Boolean, default: undefined },
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: {
+      type: null as unknown as PropType<'off' | 'expand' | 'mirror' | 'full'>,
+    },
+    writingMode: {
+      type: null as unknown as PropType<
+        | 'horizontal-tb'
+        | 'vertical-rl'
+        | 'vertical-lr'
+        | 'sideways-rl'
+        | 'sideways-lr'
+      >,
+    },
+    lineHeight: Number,
+    messages: {
+      type: null as unknown as PropType<
+        Record<string, Record<string, unknown>>
+      >,
+    },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions>,
+    },
+    collator: { type: null as unknown as PropType<Intl.CollatorOptions> },
+    pluralRules: { type: null as unknown as PropType<Intl.PluralRulesOptions> },
+    messageFormat: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: Record<string, unknown>;
+          }
+      >,
+    },
     animateChanges: { type: Boolean, default: undefined },
     hideWhenEmpty: { type: Boolean, default: undefined },
     maxChars: Number,
@@ -195,6 +273,13 @@ export const WarBadge = defineComponent({
     changeSummary: String,
   },
   emits: {
+    'locale-change': (
+      event: CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>,
+    ) => event instanceof CustomEvent,
     error: (event: CustomEvent<{ error: unknown }>) =>
       event instanceof CustomEvent,
     click: (event: CustomEvent<{ type: 'link' | 'button' }>) =>
@@ -286,6 +371,33 @@ export const WarBadge = defineComponent({
         if (props.showZero !== undefined) node.showZero = props.showZero;
         if (props.format !== undefined) node.format = props.format;
         if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.date !== undefined) node.date = props.date;
+        if (props.relativeDate !== undefined)
+          node.relativeDate = props.relativeDate;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.pluralRules !== undefined)
+          node.pluralRules = props.pluralRules;
+        if (props.messageFormat !== undefined)
+          node.messageFormat = props.messageFormat;
         if (props.animateChanges !== undefined)
           node.animateChanges = props.animateChanges;
         if (props.hideWhenEmpty !== undefined)
@@ -326,6 +438,15 @@ export const WarBadge = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-locale-change': (
+            event: CustomEvent<{
+              locale: string;
+              previous: string;
+              direction: 'ltr' | 'rtl';
+            }>,
+          ) => {
+            emit('locale-change', event);
+          },
           'on:war-error': (event: CustomEvent<{ error: unknown }>) => {
             emit('error', event);
           },

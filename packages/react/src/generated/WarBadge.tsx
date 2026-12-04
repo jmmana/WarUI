@@ -60,6 +60,37 @@ type NativeElement = HTMLElement & {
   showZero?: boolean;
   format?: string;
   locale?: string | undefined;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number | undefined;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  messages?: Record<string, Record<string, unknown>>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  collator?: Intl.CollatorOptions;
+  pluralRules?: Intl.PluralRulesOptions;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      };
   animateChanges?: boolean;
   hideWhenEmpty?: boolean;
   maxChars?: number;
@@ -135,6 +166,26 @@ export interface WarBadgeProps extends Omit<
   | 'showZero'
   | 'format'
   | 'locale'
+  | 'numberingSystem'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'date'
+  | 'relativeDate'
+  | 'calendar'
+  | 'timeZone'
+  | 'bidi'
+  | 'isolate'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'messages'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'collator'
+  | 'pluralRules'
+  | 'messageFormat'
   | 'animateChanges'
   | 'hideWhenEmpty'
   | 'maxChars'
@@ -156,6 +207,7 @@ export interface WarBadgeProps extends Omit<
   | 'touchTargets'
   | 'forcedPreview'
   | 'changeSummary'
+  | 'onLocaleChange'
   | 'onError'
   | 'onClick'
   | 'onChange'
@@ -215,6 +267,37 @@ export interface WarBadgeProps extends Omit<
   showZero?: boolean;
   format?: string;
   locale?: string | undefined;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number | undefined;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  messages?: Record<string, Record<string, unknown>>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  collator?: Intl.CollatorOptions;
+  pluralRules?: Intl.PluralRulesOptions;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      };
   animateChanges?: boolean;
   hideWhenEmpty?: boolean;
   maxChars?: number;
@@ -236,6 +319,13 @@ export interface WarBadgeProps extends Omit<
   touchTargets?: boolean;
   forcedPreview?: boolean;
   changeSummary?: string;
+  onLocaleChange?: (
+    event: CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>,
+  ) => void;
   onError?: (event: CustomEvent<{ error: unknown }>) => void;
   onClick?: (event: CustomEvent<{ type: 'link' | 'button' }>) => void;
   onChange?: (
@@ -319,6 +409,26 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       showZero,
       format,
       locale,
+      numberingSystem,
+      currency,
+      unit,
+      unitSystem,
+      date,
+      relativeDate,
+      calendar,
+      timeZone,
+      bidi,
+      isolate,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      messages,
+      numberFormat,
+      dateFormat,
+      collator,
+      pluralRules,
+      messageFormat,
       animateChanges,
       hideWhenEmpty,
       maxChars,
@@ -340,6 +450,7 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       touchTargets,
       forcedPreview,
       changeSummary,
+      onLocaleChange,
       onError,
       onClick,
       onChange,
@@ -407,6 +518,26 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       if (showZero !== undefined) node.showZero = showZero;
       if (format !== undefined) node.format = format;
       if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (date !== undefined) node.date = date;
+      if (relativeDate !== undefined) node.relativeDate = relativeDate;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (collator !== undefined) node.collator = collator;
+      if (pluralRules !== undefined) node.pluralRules = pluralRules;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
       if (animateChanges !== undefined) node.animateChanges = animateChanges;
       if (hideWhenEmpty !== undefined) node.hideWhenEmpty = hideWhenEmpty;
       if (maxChars !== undefined) node.maxChars = maxChars;
@@ -428,6 +559,16 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (forcedPreview !== undefined) node.forcedPreview = forcedPreview;
       if (changeSummary !== undefined) node.changeSummary = changeSummary;
+      const handleonLocaleChange = (event: Event) => {
+        onLocaleChange?.(
+          event as CustomEvent<{
+            locale: string;
+            previous: string;
+            direction: 'ltr' | 'rtl';
+          }>,
+        );
+      };
+      node.addEventListener('war-locale-change', handleonLocaleChange);
       const handleonError = (event: Event) => {
         onError?.(event as CustomEvent<{ error: unknown }>);
       };
@@ -478,6 +619,7 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       };
       node.addEventListener('war-key-action', handleonKeyAction);
       return () => {
+        node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener('war-error', handleonError);
         node.removeEventListener('war-click', handleonClick);
         node.removeEventListener('war-change', handleonChange);

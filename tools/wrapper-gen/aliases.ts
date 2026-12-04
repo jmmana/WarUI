@@ -50,6 +50,12 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarBadgeClickDetail: "{ type: 'link' | 'button' }",
   WarBadgeChangeDetail:
     "{ value: number; previous: number; reason: 'increment' | 'decrement' | 'reset' | 'clear' | 'aggregate' | 'restore' | 'display'; count?: number | undefined; display?: string; full?: string }",
+  WarBadgeBidi: "'auto' | 'ltr' | 'rtl'",
+  WarBadgePseudo: "'off' | 'expand' | 'mirror' | 'full'",
+  WarBadgeWritingMode:
+    "'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | 'sideways-rl' | 'sideways-lr'",
+  WarBadgeLocaleChangeDetail:
+    "{ locale: string; previous: string; direction: 'ltr' | 'rtl' }",
   WarBadgeDismissDetail: '{ value: number | null }',
   WarBadgeInteractionDetail:
     "{ action: 'click' | 'dismiss' | 'restore' | 'clear' | 'tooltip'; value: number | null }",
