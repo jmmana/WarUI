@@ -222,7 +222,7 @@ function part<T extends Element = HTMLElement>(
   avatar: WarAvatar,
   name: string,
 ): T | null {
-  return avatar.shadowRoot?.querySelector<T>(`[part="${name}"]`) ?? null;
+  return avatar.shadowRoot?.querySelector<T>(`[part~="${name}"]`) ?? null;
 }
 
 function detailOf(spy: { mock: { calls: unknown[][] } }): Record<string, string> {
@@ -909,7 +909,7 @@ describe('shape, size and decoration (A02)', () => {
     avatar: WarAvatar,
     name: string,
   ): T | null =>
-    avatar.shadowRoot?.querySelector<T>(`[part="${name}"]`) ?? null;
+    avatar.shadowRoot?.querySelector<T>(`[part~="${name}"]`) ?? null;
   const set = async (avatar: WarAvatar, props: Partial<Record<string, unknown>>) => {
     Object.assign(avatar, props);
     await avatar.updateComplete;
