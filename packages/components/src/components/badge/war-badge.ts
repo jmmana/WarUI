@@ -7,6 +7,14 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import {
+  Messages,
+  formatMessage,
+  normalizeDigits,
+  resolveDirection,
+  validateMessage,
+  type Message,
+} from '@warlockcode/warui-core';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -29,7 +37,30 @@ import {
   type WarBadgeState,
   type WarBadgeTheme,
 } from './badge-theme.js';
+import {
+  BADGE_BIDI,
+  BADGE_PSEUDO,
+  BADGE_WRITING_MODES,
+  BadgeText,
+  arrowMove,
+  formatMeasure,
+  formatWhen,
+  inheritedDirection,
+  labelDirection,
+  localizeDigits,
+  parseDate,
+  validLocale,
+  type WarBadgeBidi,
+  type WarBadgePseudo,
+  type WarBadgeWritingMode,
+} from './badge-locale.js';
 
+export {
+  type WarBadgeBidi,
+  type WarBadgeLocaleChangeDetail,
+  type WarBadgePseudo,
+  type WarBadgeWritingMode,
+} from './badge-locale.js';
 export {
   BADGE_DENSITIES,
   BADGE_PARTS,
@@ -42,7 +73,7 @@ export {
 } from './badge-theme.js';
 
 const BADGE_SIZES = ['sm', 'md', 'lg'] as const;
-const NUMERIC_TEXT = /^\+?\d[\d.,\s]*[+%kKmM]?$/;
+const NUMERIC_TEXT = /^\+?\p{Nd}[\p{Nd}.,\s٫٬]*[+%kKmM]?$/u;
 const BADGE_SHAPES = ['circle', 'rounded', 'pill'] as const;
 const BADGE_RIBBONS = [
   'top-start',
@@ -103,7 +134,7 @@ interface ChangeSnapshot {
   placement: string;
 }
 
-const NUMERIC = /^-?\d+$/;
+const NUMERIC = /^-?\p{Nd}+$/u;
 
 const FORMATS = ['cap', 'compact', 'locale'] as const;
 const DEFAULT_MAX_CHARS = 12;
@@ -246,6 +277,8 @@ interface ContentInfo {
   display: string;
   full: string;
   count: number | undefined;
+  /** Spoken form (full unit and currency names, native digits) when it differs from `full`. */
+  spoken?: string;
 }
 
 /** Status vocabulary: the tone and the non-colour glyph of each status. */
@@ -631,6 +664,28 @@ function forcedRules(prefix: string): string {
  * @attr {string} suffix - Unit appended to a count, such as `%`; supply a translated string.
  * @attr {string} delta - Change marker: a number, or `auto` for the difference from the previous count.
  * @attr {string} fallback - Shown when an async `value` fails; default an en dash.
+ * @attr {string} dir - `ltr | rtl | auto`. Mirrors the layout, corner placement and number format; `auto` follows the first strong letter of the text. Without it the direction is inherited from the nearest ancestor `dir`, then the locale or the page.
+ * @attr {string} numbering-system - Digits to display, such as `arab` or `deva`; data and events stay plain numbers.
+ * @attr {string} currency - ISO 4217 code; the count is shown as money in the locale's form (spoken with the full currency name).
+ * @attr {string} unit - Intl unit such as `kilometer` or `percent`; localised and spoken in full.
+ * @attr {string} unit-system - `metric | imperial`; converts known units to that system.
+ * @attr {string|number} date - Timestamp or ISO date shown when the badge has no text, value or count.
+ * @attr {boolean} relative-date - Shows `date` relative to now ("yesterday").
+ * @attr {string} calendar - Calendar of `date`, such as `islamic` or `buddhist`; unsupported values fall back to the locale calendar.
+ * @attr {string} time-zone - IANA time zone of `date`; invalid values fall back.
+ * @attr {string} bidi - `auto | ltr | rtl`; direction of the text, detected per label with `auto`.
+ * @attr {boolean} isolate - Isolates the text from the surrounding direction (default true; `"false"` turns it off).
+ * @attr {boolean} abbreviate - Shortens text longer than `max-chars` to locale-cased initials instead of an ellipsis.
+ * @attr {string} pseudo-locale - `off | expand | mirror | full`; layout test mode that lengthens and mirrors text and marks untranslated strings. Never spoken.
+ * @attr {string} writing-mode - `horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr`.
+ * @attr {number} line-height - Line height of the text (0.5 to 4); defaults to a taller value for scripts that need it.
+ * @prop {Record<string, Record<string, unknown>>} messages - Message catalogs by language, replacing built-in texts. Invalid templates are skipped.
+ * @prop {Intl.NumberFormatOptions} numberFormat - Options of the number format (compact notation, digits). Implies locale formatting.
+ * @prop {Intl.DateTimeFormatOptions} dateFormat - Options of the date format.
+ * @prop {Intl.CollatorOptions} collator - Options of `sortLabels()`.
+ * @prop {Intl.PluralRulesOptions} pluralRules - Options of `pluralCategory()`.
+ * @prop {Message} messageFormat - Plural or select template (argument `count`) that names the badge when it has no `label`.
+ * @fires {CustomEvent<WarBadgeLocaleChangeDetail>} war-locale-change - The language or direction changed; state and focus are kept.
  * @prop {WarBadgeValue} value - Besides a number, accepts a promise, async iterable or observable of counts; shows `…` and `aria-busy` until the first value.
  * @fires {CustomEvent<{error:unknown}>} war-error - The async `value` source failed; the detail is the error.
  * @csspart suffix - Unit of the count.
@@ -749,6 +804,32 @@ export class WarBadge extends WarElement {
     showZero: { type: Boolean, attribute: 'show-zero', reflect: true },
     format: { reflect: true },
     locale: { reflect: false },
+    numberingSystem: { attribute: 'numbering-system', reflect: false },
+    currency: { reflect: false },
+    unit: { reflect: false },
+    unitSystem: { attribute: 'unit-system', reflect: false },
+    date: { reflect: false },
+    relativeDate: { type: Boolean, attribute: 'relative-date', reflect: false },
+    calendar: { reflect: false },
+    timeZone: { attribute: 'time-zone', reflect: false },
+    bidi: { reflect: false },
+    isolate: {
+      attribute: 'isolate',
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value !== null && value !== 'false',
+      },
+    },
+    abbreviate: { type: Boolean, reflect: false },
+    pseudoLocale: { attribute: 'pseudo-locale', reflect: false },
+    writingMode: { attribute: 'writing-mode', reflect: false },
+    lineHeight: { type: Number, attribute: 'line-height', reflect: false },
+    messages: { attribute: false },
+    numberFormat: { attribute: false },
+    dateFormat: { attribute: false },
+    collator: { attribute: false },
+    pluralRules: { attribute: false },
+    messageFormat: { attribute: false },
     animateChanges: { type: Boolean, attribute: 'animate', reflect: true },
     hideWhenEmpty: {
       attribute: 'hide-when-empty',
@@ -1404,6 +1485,33 @@ export class WarBadge extends WarElement {
   declare showZero: boolean;
   declare format: string;
   declare locale: string | undefined;
+  declare numberingSystem: string;
+  declare currency: string;
+  declare unit: string;
+  declare unitSystem: string;
+  declare date: string | number | undefined;
+  declare relativeDate: boolean;
+  declare calendar: string;
+  declare timeZone: string;
+  declare bidi: WarBadgeBidi;
+  declare isolate: boolean;
+  declare abbreviate: boolean;
+  declare pseudoLocale: WarBadgePseudo;
+  declare writingMode: WarBadgeWritingMode;
+  declare lineHeight: number;
+  declare messages: Record<string, Record<string, unknown>> | undefined;
+  declare numberFormat: Record<string, string | number | boolean> | undefined;
+  declare dateFormat: Record<string, string | number | boolean> | undefined;
+  declare collator: Record<string, string | number | boolean> | undefined;
+  declare pluralRules: Intl.PluralRulesOptions | undefined;
+  declare messageFormat: Message | undefined;
+  private readonly catalog = new Messages();
+  private readonly i18n = new BadgeText(this, this.catalog, () => ({
+    numberingSystem: this.numberingSystem,
+    pseudo: this.pseudoLocale,
+  }));
+  private langOwned = false;
+  private seenLocale: { locale: string; direction: 'ltr' | 'rtl' } | undefined;
   /** Property of the `animate` attribute (`Element.animate` is taken by the DOM). */
   declare animateChanges: boolean;
   declare hideWhenEmpty: boolean;
@@ -1502,6 +1610,19 @@ export class WarBadge extends WarElement {
     this.showZero = false;
     this.dot = false;
     this.format = 'cap';
+    this.numberingSystem = '';
+    this.currency = '';
+    this.unit = '';
+    this.unitSystem = '';
+    this.relativeDate = false;
+    this.calendar = '';
+    this.timeZone = '';
+    this.bidi = 'auto';
+    this.isolate = true;
+    this.abbreviate = false;
+    this.pseudoLocale = 'off';
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = 0;
     this.animateChanges = false;
     this.hideWhenEmpty = false;
     this.maxChars = DEFAULT_MAX_CHARS;
@@ -1625,6 +1746,7 @@ export class WarBadge extends WarElement {
     }
     if (changed.has('motion'))
       this.motion = enumOr(this.motion, MOTIONS, 'auto');
+    this.validateLocale(changed);
     if (changed.has('textAlternative'))
       this.textAlternative = enumOr(this.textAlternative, TEXT_ALTERNATIVES, 'sr');
     if (changed.has('announceLevel'))
@@ -1634,6 +1756,51 @@ export class WarBadge extends WarElement {
     if (changed.has('color') && this.color !== undefined && !this.customFill)
       this.warn(`invalid color "${String(this.color)}" ignored.`);
     this.validateInteraction(changed);
+  }
+
+  /** Validates the localisation properties and mirrors `locale` onto `lang`. */
+  private validateLocale(changed: PropertyValues<this>): void {
+    if (changed.has('pseudoLocale'))
+      this.pseudoLocale = enumOr(this.pseudoLocale, BADGE_PSEUDO, 'off');
+    if (changed.has('bidi'))
+      this.bidi = enumOr(this.bidi, BADGE_BIDI, 'auto');
+    if (changed.has('writingMode'))
+      this.writingMode = enumOr(this.writingMode, BADGE_WRITING_MODES, 'horizontal-tb');
+    for (const name of [
+      'numberingSystem',
+      'currency',
+      'unit',
+      'unitSystem',
+      'calendar',
+      'timeZone',
+    ] as const)
+      if (changed.has(name) && typeof this[name] !== 'string') this[name] = '';
+    if (changed.has('messages'))
+      for (const [language, catalog] of Object.entries(this.messages ?? {})) {
+        const rejected = this.catalog.register(language, catalog);
+        for (const [key, issues] of Object.entries(rejected))
+          this.warn(`invalid message "${key}" for ${language}: ${issues.join(', ')}.`);
+      }
+    if (changed.has('messageFormat') && this.messageFormat != null) {
+      const issues = validateMessage(this.messageFormat);
+      if (issues.length) {
+        this.warn(`invalid messageFormat ignored: ${issues.join(', ')}.`);
+        this.messageFormat = undefined;
+      }
+    }
+    if (changed.has('locale')) {
+      const locale = validLocale(this.locale);
+      if (this.locale != null && this.locale !== '' && !locale)
+        this.warn(`invalid locale "${String(this.locale)}" ignored.`);
+      if (locale) {
+        this.setAttribute('lang', locale);
+        this.langOwned = true;
+      } else if (this.langOwned) {
+        this.removeAttribute('lang');
+        this.langOwned = false;
+      }
+      this.i18n.refresh();
+    }
   }
 
   /** Validates the interaction and integration attributes (links, counter, tooltip, column, persistence). */
@@ -1929,10 +2096,170 @@ export class WarBadge extends WarElement {
 
   private get language(): string | undefined {
     return (
-      this.locale ||
+      validLocale(this.locale) ||
       this.lang ||
       this.ownerDocument.documentElement.lang ||
       undefined
+    );
+  }
+
+  /** Locale of numbers and dates: the element locale, else the page language. */
+  private get numberLocale(): string {
+    return validLocale(this.language) ?? this.i18n.locale;
+  }
+
+  /** Translated text of a built-in message. */
+  private t(key: string, values?: Record<string, string | number>): string {
+    return this.i18n.message(key, values);
+  }
+
+  /** Digits of the chosen numbering system; plain text when none is set. */
+  private digits(text: string): string {
+    return this.numberingSystem
+      ? localizeDigits(text, this.numberLocale, this.numberingSystem)
+      : text;
+  }
+
+  /** True when the count is formatted by the locale (currency, unit, options or `format="locale"`). */
+  private get measured(): boolean {
+    return (
+      this.format === 'locale' ||
+      this.currency !== '' ||
+      this.unit !== '' ||
+      Object.keys(this.numberFormat ?? {}).length > 0
+    );
+  }
+
+  private measure(n: number, long: boolean): string {
+    return formatMeasure(n, {
+      locale: this.numberLocale,
+      numberFormat: this.numberFormat ?? {},
+      numberingSystem: this.numberingSystem,
+      currency: this.currency,
+      unit: this.unit,
+      unitSystem: this.unitSystem,
+      long,
+    });
+  }
+
+  /** The count as shown: localised, capped or compact by `format`. */
+  private shownCount(n: number): string {
+    if (this.measured) return this.measure(n, false) || String(n);
+    return this.digits(
+      formatCount(n, {
+        max: this.max,
+        format: this.format,
+        locale: this.language,
+      }),
+    );
+  }
+
+  private get dateValue(): Date | undefined {
+    return parseDate(this.date);
+  }
+
+  private dateText(long: boolean): string {
+    return formatWhen(this.dateValue, {
+      locale: this.numberLocale,
+      dateFormat: this.dateFormat ?? (long ? { dateStyle: 'full' } : {}),
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+      relative: this.relativeDate,
+      now: new Date(),
+    });
+  }
+
+  /** Writing direction in use: pseudo mirror, `dir`, the locale, an ancestor or the page. */
+  override get direction(): 'ltr' | 'rtl' {
+    if (this.pseudoLocale === 'mirror' || this.pseudoLocale === 'full')
+      return 'rtl';
+    const own = this.getAttribute('dir')?.trim().toLowerCase();
+    if (own === 'ltr' || own === 'rtl') return own;
+    if (own === 'auto')
+      return labelDirection(this.directionText) ?? this.i18n.direction;
+    const locale = validLocale(this.locale);
+    if (locale) return resolveDirection(locale);
+    return inheritedDirection(this) ?? this.i18n.direction;
+  }
+
+  private get directionText(): string {
+    return this.slottedText || this.text.trim() || this.label.trim();
+  }
+
+  /** Moves for an arrow key in the current direction: horizontal arrows mirror in right-to-left text. */
+  arrowMove(key: string): 'previous' | 'next' | undefined {
+    return arrowMove(key, this.direction);
+  }
+
+  /** Replaces or adds messages for a language; returns the invalid keys with their problems. */
+  setMessages(
+    locale: string,
+    catalog: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    const rejected = this.catalog.register(locale, catalog);
+    this.requestUpdate();
+    return rejected;
+  }
+
+  /** Formats a message of the catalog (plain, plural or select) in the current language. */
+  formatMessage(key: string, values?: Record<string, string | number>): string {
+    return this.i18n.message(key, values);
+  }
+
+  /** Plural category (`one`, `few`, …) of a count in the current language. */
+  pluralCategory(count: number): Intl.LDMLPluralRule {
+    try {
+      return new Intl.PluralRules(this.i18n.locale, this.pluralRules).select(
+        count,
+      );
+    } catch {
+      return new Intl.PluralRules(this.i18n.locale).select(count);
+    }
+  }
+
+  /** Sorts labels by the locale's rules; empty or missing labels go last. */
+  sortLabels(labels: readonly (string | null | undefined)[]): string[] {
+    let collator: Intl.Collator;
+    try {
+      collator = new Intl.Collator(this.numberLocale, this.collator);
+    } catch {
+      collator = new Intl.Collator(this.numberLocale);
+    }
+    return labels
+      .map((label) => (typeof label === 'string' ? label : ''))
+      .sort((a, b) =>
+        a && b ? collator.compare(a, b) : Number(!a) - Number(!b),
+      );
+  }
+
+  /** Name from the `messageFormat` template, rendered for the current count. */
+  private get templateLabel(): string {
+    if (this.messageFormat == null) return '';
+    const n = this.content.count ?? 0;
+    try {
+      return formatMessage(this.messageFormat, this.i18n.locale, { count: n });
+    } catch {
+      return '';
+    }
+  }
+
+  /** The author's `label`, else the rendered `messageFormat`. */
+  private get labelText(): string {
+    return this.label.trim() || this.templateLabel;
+  }
+
+  /** Translated name of a status. */
+  private statusText(status: WarBadgeStatus): string {
+    return this.t(`badgeStatus${status[0]?.toUpperCase()}${status.slice(1)}`);
+  }
+
+  private cornerText(corner: string): string {
+    return this.t(
+      `badgeCorner${corner
+        .split('-')
+        .map((part) => `${part[0]?.toUpperCase()}${part.slice(1)}`)
+        .join('')}`,
     );
   }
 
@@ -1948,8 +2275,13 @@ export class WarBadge extends WarElement {
   /** Display and full form of the count, formatted, capped and truncated. */
   private get content(): ContentInfo {
     const maxChars = this.maxCharsValue;
-    const options = { max: this.max, format: this.format, locale: this.language };
     const none: ContentInfo = { display: '', full: '', count: undefined };
+    const spokenOf = (n: number): string | undefined => {
+      const spoken = this.measured
+        ? this.measure(n, true)
+        : this.digits(String(n));
+      return spoken !== String(n) ? spoken : undefined;
+    };
     if (this.isAsync) {
       if (this.asyncStatus === 'loading')
         return { display: ELLIPSIS, full: ELLIPSIS, count: undefined };
@@ -1965,19 +2297,33 @@ export class WarBadge extends WarElement {
     if (this.value != null && !this.isAsync) {
       const n = this.value;
       const shown = this.overflow
-        ? `${this.max}+`
-        : this.format === 'cap'
-          ? String(n)
-          : formatCount(n, options);
-      return { display: truncate(shown, maxChars), full: String(n), count: n };
+        ? `${this.measured ? this.shownCount(this.max) : this.digits(String(this.max))}+`
+        : this.shownCount(n);
+      return {
+        display: truncate(shown, maxChars),
+        full: String(n),
+        count: n,
+        spoken: spokenOf(n),
+      };
     }
     if (typeof this.text === 'string' && this.text.trim() !== '') return none;
     const n = parseCount(this.isAsync ? this.resolved : this.count);
-    if (n === undefined || (n === 0 && !this.showZero)) return none;
+    if (n === undefined || (n === 0 && !this.showZero)) {
+      const when = n === undefined && !this.isAsync ? this.dateText(false) : '';
+      return when
+        ? {
+            display: when,
+            full: when,
+            count: undefined,
+            spoken: this.dateText(true),
+          }
+        : none;
+    }
     return {
-      display: truncate(formatCount(n, options), maxChars),
+      display: truncate(this.shownCount(n), maxChars),
       full: String(n),
       count: n,
+      spoken: spokenOf(n),
     };
   }
 
@@ -1999,11 +2345,13 @@ export class WarBadge extends WarElement {
     if (value === undefined) return undefined;
     const trend: WarBadgeTrend = value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
     const size = truncate(
-      formatCount(Math.min(Math.abs(value), Number.MAX_SAFE_INTEGER), {
-        max: this.max,
-        locale: this.language,
-        format: this.format === 'locale' ? 'locale' : 'compact',
-      }),
+      this.digits(
+        formatCount(Math.min(Math.abs(value), Number.MAX_SAFE_INTEGER), {
+          max: this.max,
+          locale: this.language,
+          format: this.format === 'locale' ? 'locale' : 'compact',
+        }),
+      ),
       this.maxCharsValue,
     );
     const text =
@@ -2013,7 +2361,9 @@ export class WarBadge extends WarElement {
           ? `▼ −${size}`
           : '▬ 0';
     const label =
-      trend === 'flat' ? 'no change' : `${trend === 'up' ? 'up' : 'down'} ${size}`;
+      trend === 'flat'
+        ? this.t('badgeDeltaNone')
+        : this.t(trend === 'up' ? 'badgeDeltaUp' : 'badgeDeltaDown', { size });
     return { trend, text, label };
   }
 
@@ -2023,6 +2373,7 @@ export class WarBadge extends WarElement {
       this.dot ||
       this.isAsync ||
       this.count != null ||
+      this.dateValue !== undefined ||
       this.deltaInfo !== undefined
     );
   }
@@ -2066,9 +2417,9 @@ export class WarBadge extends WarElement {
     const delta = this.deltaInfo;
     const name = [
       this.dot && info.display === ''
-        ? this.label.trim() || 'New'
-        : this.label.trim(),
-      info.display === '' ? '' : `${info.full}${this.suffixText}`,
+        ? this.labelText || this.t('badgeNew')
+        : this.labelText,
+      info.display === '' ? '' : `${info.spoken ?? info.full}${this.suffixText}`,
       delta?.label ?? '',
     ]
       .filter((part) => part)
@@ -2125,8 +2476,7 @@ export class WarBadge extends WarElement {
     this.announceTimer = undefined;
     const settle = (): void => {
       this.announceTimer = undefined;
-      const label = this.label.trim();
-      this.announced = [this.counterText ?? '', label].join(' ').trim();
+      this.announced = [this.counterText ?? '', this.labelText].join(' ').trim();
     };
     if (immediate) settle();
     else this.announceTimer = setTimeout(settle, ANNOUNCE_DELAY);
@@ -2506,23 +2856,28 @@ export class WarBadge extends WarElement {
 
   /** The computed accessible name: the label, else the visible text. */
   get accessibleName(): string {
-    return this.label.trim() || this.visibleText;
+    return this.labelText || this.visibleText;
   }
 
   /** Text form of the badge's details: kind, status and anchor. */
   private details(): string[] {
     const visible = this.visibleText;
     const parts: string[] = [];
-    if (!visible && !this.icon && !this.slottedIcon) parts.push('dot indicator');
-    else if (NUMERIC.test(visible)) parts.push(`count ${visible}`);
+    if (!visible && !this.icon && !this.slottedIcon)
+      parts.push(this.t('badgeDot'));
+    else if (NUMERIC.test(visible))
+      parts.push(this.t('badgeCount', { value: visible }));
     const status = this.statusName;
-    if (status && status !== visible.toLowerCase()) parts.push(`status ${status}`);
-    const corner = (value: string): string => value.replace('-', ' ');
-    if (this.ribbon) parts.push(`ribbon at the ${corner(this.ribbon)} corner`);
+    if (status && this.statusText(status).toLowerCase() !== visible.toLowerCase())
+      parts.push(this.t('badgeStatusIs', { status: this.statusText(status) }));
+    if (this.ribbon)
+      parts.push(this.t('badgeRibbonAt', { corner: this.cornerText(this.ribbon) }));
     else if (this.fixed)
-      parts.push(`fixed to the ${corner(this.fixed)} corner of the viewport`);
+      parts.push(this.t('badgeFixedTo', { corner: this.cornerText(this.fixed) }));
     else if (this.placed && this.placement)
-      parts.push(`anchored to the ${corner(this.placement)} corner of its host`);
+      parts.push(
+        this.t('badgeAnchoredTo', { corner: this.cornerText(this.placement) }),
+      );
     return parts;
   }
 
@@ -2553,12 +2908,12 @@ export class WarBadge extends WarElement {
       {
         pointer: 'hover',
         keys: ['Tab', 'Enter', 'Space'],
-        label: 'Focus the badge, or press Enter or Space, to show the details',
+        label: this.t('badgeAltHover'),
       },
       {
         pointer: 'leave',
         keys: ['Escape'],
-        label: 'Press Escape to dismiss the details',
+        label: this.t('badgeAltLeave'),
       },
     ];
   }
@@ -2581,33 +2936,52 @@ export class WarBadge extends WarElement {
     const before = this.baseline ?? this.snapshot();
     const now = this.snapshot();
     const changes: string[] = [];
+    const none = this.t('badgeNone');
+    const statusName = (status: string): string =>
+      status ? this.statusText(status as WarBadgeStatus) : none;
     if (before.text !== now.text) {
       if (NUMERIC.test(before.text) && NUMERIC.test(now.text)) {
-        const delta = Number(now.text) - Number(before.text);
+        const delta =
+          Number(normalizeDigits(now.text)) -
+          Number(normalizeDigits(before.text));
         changes.push(
-          `count ${delta > 0 ? 'up' : 'down'} by ${Math.abs(delta)} from ${before.text} to ${now.text}`,
+          this.t(delta > 0 ? 'badgeChangeCountUp' : 'badgeChangeCountDown', {
+            delta: this.digits(String(Math.abs(delta))),
+            from: before.text,
+            to: now.text,
+          }),
         );
       } else
         changes.push(
-          `text changed from "${before.text}" to "${now.text}"`,
+          this.t('badgeChangeText', { from: before.text, to: now.text }),
         );
     }
     if (before.status !== now.status)
       changes.push(
-        `status ${before.status ? `changed from ${before.status} to` : 'set to'} ${now.status || 'none'}`,
+        before.status
+          ? this.t('badgeChangeStatusFrom', {
+              from: statusName(before.status),
+              to: statusName(now.status),
+            })
+          : this.t('badgeChangeStatusSet', { to: statusName(now.status) }),
       );
     if (before.variant !== now.variant)
-      changes.push(`tone changed from ${before.variant} to ${now.variant}`);
+      changes.push(
+        this.t('badgeChangeTone', { from: before.variant, to: now.variant }),
+      );
     if (before.placement !== now.placement)
       changes.push(
-        `anchor changed from ${before.placement || 'none'} to ${now.placement || 'none'}`,
+        this.t('badgeChangeAnchor', {
+          from: before.placement ? this.cornerText(before.placement) : none,
+          to: now.placement ? this.cornerText(now.placement) : none,
+        }),
       );
     const listed = changes.slice(0, MAX_LISTED_CHANGES);
     if (changes.length > listed.length)
-      listed.push(`and ${changes.length - listed.length} more`);
+      listed.push(this.t('badgeChangeMore', { n: changes.length - listed.length }));
     const summary = listed.length
-      ? `Changed: ${listed.join('; ')}.`
-      : 'No changes since the last update.';
+      ? this.t('badgeChanged', { changes: listed.join('; ') })
+      : this.t('badgeNoChanges');
     this.baseline = now;
     this.changeSummary = summary;
     this.queueAnnouncement('summary', summary);
