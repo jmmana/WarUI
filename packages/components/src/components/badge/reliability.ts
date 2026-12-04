@@ -306,7 +306,7 @@ export const WAR_BADGE_REFERENCE_STATES: readonly WarBadgeReferenceState[] = [
   {
     id: 'empty',
     description: 'No data with empty content',
-    props: { emptyContent: 'No data' },
+    props: { emptyText: 'No data' },
   },
   {
     id: 'invalid',

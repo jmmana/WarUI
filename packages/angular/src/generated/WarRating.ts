@@ -23,9 +23,27 @@ type NativeElement = HTMLElement & {
   icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  labelFormat?: string | ((value: number, max: number) => string) | null;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
+  locale?: string;
+  i18n?: {
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  };
+  respectReducedMotion?: boolean | undefined;
+  ariaLabel?: string | null;
+  ariaLabelledby?: string | null;
+  announceChange?: boolean;
+  animated?: boolean;
 };
 
 @Component({
@@ -39,6 +57,7 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (war-hover-change)="handleonHoverChange($event)"
     >
+      <ng-content select="[slot='icon']"></ng-content>
     </war-rating>
   `,
 })
@@ -56,11 +75,33 @@ export class WarRating {
   readonly icon = input<'star' | 'heart' | 'circle' | 'thumb'>();
   readonly tooltips = input<string[] | null>();
   readonly showLabel = input<boolean>();
+  readonly labelFormat = input<
+    string | ((value: number, max: number) => string) | null
+  >();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly unstyled = input<boolean>();
   readonly required = input<boolean>();
   readonly invalid = input<boolean>();
   readonly getItemLabel = input<
     ((step: number, max: number, locale: string) => string) | null
   >();
+  readonly locale = input<string>();
+  readonly i18n = input<{
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  }>();
+  readonly respectReducedMotion = input<boolean | undefined>();
+  readonly ariaLabel = input<string | null>();
+  readonly ariaLabelledby = input<string | null>();
+  readonly announceChange = input<boolean>();
+  readonly animated = input<boolean>();
   readonly change = output<CustomEvent<unknown>>();
   readonly hoverChange = output<CustomEvent<unknown>>();
 
@@ -96,12 +137,35 @@ export class WarRating {
       if (tooltips !== undefined) control.tooltips = tooltips;
       const showLabel = this.showLabel();
       if (showLabel !== undefined) control.showLabel = showLabel;
+      const labelFormat = this.labelFormat();
+      if (labelFormat !== undefined) control.labelFormat = labelFormat;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
       const required = this.required();
       if (required !== undefined) control.required = required;
       const invalid = this.invalid();
       if (invalid !== undefined) control.invalid = invalid;
       const getItemLabel = this.getItemLabel();
       if (getItemLabel !== undefined) control.getItemLabel = getItemLabel;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const ariaLabel = this.ariaLabel();
+      if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
+      const ariaLabelledby = this.ariaLabelledby();
+      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
+      const announceChange = this.announceChange();
+      if (announceChange !== undefined) control.announceChange = announceChange;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
     });
   }
 
