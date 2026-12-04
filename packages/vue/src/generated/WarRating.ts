@@ -28,6 +28,20 @@ type NativeElement = HTMLElement & {
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
+  locale?: string;
+  i18n?: {
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  };
+  respectReducedMotion?: boolean | undefined;
+  ariaLabel?: string | null;
+  ariaLabelledby?: string | null;
+  announceChange?: boolean;
+  animated?: boolean;
 };
 
 export const WarRating = defineComponent({
@@ -74,6 +88,24 @@ export const WarRating = defineComponent({
         ((step: number, max: number, locale: string) => string) | null
       >,
     },
+    locale: String,
+    i18n: {
+      type: null as unknown as PropType<{
+        locale?: string;
+        ratingField?: string;
+        ratingValue?: string;
+        ratingValueLabel?: string;
+        ratingScore?: string;
+        ratingRequired?: string;
+      }>,
+    },
+    respectReducedMotion: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    ariaLabel: { type: null as unknown as PropType<string | null> },
+    ariaLabelledby: { type: null as unknown as PropType<string | null> },
+    announceChange: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
   },
   emits: {
     change: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -109,6 +141,16 @@ export const WarRating = defineComponent({
         if (props.invalid !== undefined) node.invalid = props.invalid;
         if (props.getItemLabel !== undefined)
           node.getItemLabel = props.getItemLabel;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.i18n !== undefined) node.i18n = props.i18n;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.ariaLabel !== undefined) node.ariaLabel = props.ariaLabel;
+        if (props.ariaLabelledby !== undefined)
+          node.ariaLabelledby = props.ariaLabelledby;
+        if (props.announceChange !== undefined)
+          node.announceChange = props.announceChange;
+        if (props.animated !== undefined) node.animated = props.animated;
       },
       { flush: 'post' },
     );

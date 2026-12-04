@@ -10,9 +10,18 @@
 [![GitHub stars](https://img.shields.io/github/stars/jmmana/warui?style=flat)](https://github.com/jmmana/warui/stargazers)
 [![Issues](https://img.shields.io/github/issues/jmmana/warui)](https://github.com/jmmana/warui/issues)
 
+[![npm version](https://img.shields.io/npm/v/@warlockcode/warui?style=for-the-badge&logo=npm&logoColor=white&label=npm&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
+[![NuGet version](https://img.shields.io/nuget/v/WarUI.Blazor?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
+[![PyPI version](https://img.shields.io/pypi/v/warui?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warui/)
+
+[![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/warui?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
+[![NuGet total downloads](https://img.shields.io/nuget/dt/WarUI.Blazor?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
+[![PyPI total downloads](https://img.shields.io/pepy/dt/warui?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warui)
+[![Total downloads across npm, NuGet and PyPI](https://img.shields.io/endpoint?url=https%3A%2F%2Fui.warlockcode.com%2Fassets%2Ftotal-downloads.json&style=for-the-badge)](https://warui.warlockcode.com)
+
 **137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
 
-[Website](https://warui.warlockcode.com) · [Live examples](https://jmmana.github.io/warui/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
+[Website](https://warui.warlockcode.com) · [Live examples](https://ui.warlockcode.com/components/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
 
 </div>
 
@@ -32,7 +41,20 @@ Powerful UI should not be locked behind a licence key. WarUI is an open-source p
 | **Decisions in the open** | Architecture choices are recorded as ADRs and discussed in public issues |
 
 > [!NOTE]
-> **WarUI is being built in public.** The foundations are done (monorepo, framework-free core, themes, CI, docs portal) and components land every day. **Nothing is published to npm or NuGet yet.** Follow the [progress table](#progress-by-component) to see exactly what exists.
+> **WarUI is being built in public.** Version **1.0.0** is published on [npm](https://www.npmjs.com/package/@warlockcode/warui), [NuGet](https://www.nuget.org/packages/WarUI.Blazor) and [PyPI](https://pypi.org/project/warui/) with the first three components complete: **WarCollapse, WarDivider and WarEmptyState**. The other components land every day and ship in the next minor versions. Follow the [progress table](#progress-by-component) to see what is done.
+
+## Install
+
+| Store | Package | Command |
+| --- | --- | --- |
+| **npm** | [`@warlockcode/warui`](https://www.npmjs.com/package/@warlockcode/warui) (Web Components) | `npm install @warlockcode/warui @warlockcode/warui-themes` |
+| **npm** | [`@warlockcode/warui-react`](https://www.npmjs.com/package/@warlockcode/warui-react) | `npm install @warlockcode/warui-react` |
+| **npm** | [`@warlockcode/warui-vue`](https://www.npmjs.com/package/@warlockcode/warui-vue) | `npm install @warlockcode/warui-vue` |
+| **npm** | [`@warlockcode/warui-angular`](https://www.npmjs.com/package/@warlockcode/warui-angular) | `npm install @warlockcode/warui-angular` |
+| **NuGet** | [`WarUI.Blazor`](https://www.nuget.org/packages/WarUI.Blazor) | `dotnet add package WarUI.Blazor` |
+| **PyPI** | [`warui`](https://pypi.org/project/warui/) (themes and styles for Python apps) | `pip install warui` |
+
+The framework-free core is [`@warlockcode/warui-core`](https://www.npmjs.com/package/@warlockcode/warui-core).
 
 ## How it is built
 
@@ -40,13 +62,27 @@ TypeScript (strict) with **Lit 3 Web Components** over a framework-free core. Wr
 
 ```mermaid
 flowchart TB
-    CORE["@warlockcode/warui-core<br/>framework-free logic"] --> WC["@warlockcode/warui<br/>Lit 3 Web Components"]
-    TH["@warlockcode/warui-themes<br/>design tokens"] --> WC
+    CORE["Core"] --> WC["Web Components"]
+    TH["Themes"] --> WC
     WC --> R["React"]
     WC --> A["Angular"]
     WC --> V["Vue"]
-    WC --> B["Blazor · WarUI.Blazor"]
-    WC --> J["Plain JS / TS"]
+    WC --> B["Blazor"]
+    WC --> J["Plain JS"]
+    R --> APP["Your app"]
+    A --> APP
+    V --> APP
+    B --> APP
+    J --> APP
+
+    classDef base fill:#1e1b4b,stroke:#7c3aed,color:#fff
+    classDef hub fill:#4c1d95,stroke:#a78bfa,color:#fff,stroke-width:2px
+    classDef target fill:#0f172a,stroke:#22d3ee,color:#fff
+    classDef app fill:#0e7490,stroke:#22d3ee,color:#fff,stroke-width:2px
+    class CORE,TH base
+    class WC hub
+    class R,A,V,B,J target
+    class APP app
 ```
 
 | Target | Status |
@@ -244,7 +280,7 @@ Performance targets are hypotheses until independently measured.
 
 ## Learn by doing
 
-The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (also on [GitHub Pages](https://jmmana.github.io/warui/)) shows every shipped feature with a live example, controls you can change, source for each framework, the API reference and the expected behaviour. Every example links to its issue, so you can follow a feature from idea to release.
+The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (live examples at [ui.warlockcode.com/components](https://ui.warlockcode.com/components/)) shows every shipped feature with a live example, controls you can change, source for each framework, the API reference and the expected behaviour. Every example links to its issue, so you can follow a feature from idea to release.
 
 ## Roadmap
 

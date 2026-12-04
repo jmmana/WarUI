@@ -1,5 +1,8 @@
-import { integrationExample } from '../../lib/tooltip-integration-example.js';
-import { check, demo } from '../../lib/tooltip-example.js';
+import {
+  integrationDemo,
+  integrationExample,
+} from '../../lib/tooltip-integration-example.js';
+import { check } from '../../lib/tooltip-example.js';
 
 export default integrationExample(
   {
@@ -11,7 +14,7 @@ export default integrationExample(
       'Focus either action, then switch the placement. The first tooltip follows the provider even while open, and the second stays on the right.',
     controls: [check('below', 'Start below', true)],
     render(target, { below }) {
-      const { doc, stage, button, tip } = demo(target);
+      const { doc, stage, button, tip } = integrationDemo(target);
       const provider = doc.createElement('war-tooltip-provider');
       const inherited = button('Uses provider');
       const overridden = button('Overrides provider');

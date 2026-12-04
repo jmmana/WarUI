@@ -1,5 +1,8 @@
-import { integrationExample } from '../../lib/tooltip-integration-example.js';
-import { check, demo } from '../../lib/tooltip-example.js';
+import {
+  integrationDemo,
+  integrationExample,
+} from '../../lib/tooltip-integration-example.js';
+import { check } from '../../lib/tooltip-example.js';
 
 export default integrationExample(
   {
@@ -10,7 +13,7 @@ export default integrationExample(
       'Open the dialog and focus the action. Escape closes the tooltip first. A second Escape closes the dialog.',
     controls: [check('top', 'Use the browser tooltip layer')],
     render(target, { top }) {
-      const { doc, stage, button, tip } = demo(target);
+      const { doc, stage, button, tip } = integrationDemo(target);
       const dialog = doc.createElement('dialog');
       dialog.setAttribute('aria-label', 'Export settings');
       stage.append(dialog);

@@ -34,7 +34,7 @@ export const WarTooltipProvider = defineComponent({
     },
   },
   emits: {},
-  setup(props, { attrs, slots, emit }) {
+  setup(props, { attrs, slots }) {
     const control = shallowRef<NativeElement | null>(null);
     watchEffect(
       () => {

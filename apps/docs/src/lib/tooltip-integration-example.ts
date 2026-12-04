@@ -1,4 +1,4 @@
-import { tooltipExample, tooltipSource } from './tooltip-example.js';
+import { demo, tooltipExample, tooltipSource } from './tooltip-example.js';
 import type { Attribute } from './element-example.js';
 import type { Example } from './examples.js';
 
@@ -18,4 +18,16 @@ export function integrationExample(
       ? `${sample}\n<script type="module">\n${script}\n</script>`
       : `${sample}\n\n${script}`;
   });
+}
+
+export function integrationDemo(parent: HTMLElement) {
+  const view = demo(parent);
+  return {
+    ...view,
+    button(label: string, action?: () => void) {
+      const control = view.button(label, action);
+      view.stage.append(control);
+      return control;
+    },
+  };
 }

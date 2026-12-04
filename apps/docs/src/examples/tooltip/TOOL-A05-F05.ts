@@ -1,5 +1,8 @@
-import { integrationExample } from '../../lib/tooltip-integration-example.js';
-import { demo, numeric } from '../../lib/tooltip-example.js';
+import {
+  integrationDemo,
+  integrationExample,
+} from '../../lib/tooltip-integration-example.js';
+import { numeric } from '../../lib/tooltip-example.js';
 
 export default integrationExample(
   {
@@ -10,7 +13,7 @@ export default integrationExample(
       'Tab to the column help or the visible rows. Recycle the rows and see their current descriptions without recreating the tooltip.',
     controls: [numeric('width', 'Cell width', 110, 70, 240)],
     render(target, { width }) {
-      const { doc, stage, button, tip } = demo(target);
+      const { doc, stage, button, tip } = integrationDemo(target);
       const table = doc.createElement('table');
       table.setAttribute('aria-label', 'Orders');
       const column = table.createTHead().insertRow().insertCell();

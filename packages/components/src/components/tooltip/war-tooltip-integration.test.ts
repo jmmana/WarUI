@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { tooltipTesting } from './tooltip-testing.js';
-import { WarTooltip, type WarTooltipPositionDetail } from './war-tooltip.js';
+import type { WarTooltipPositionDetail } from './tooltip-integration.js';
+import { WarTooltip } from './war-tooltip.js';
 import { WarTooltipProvider } from './war-tooltip-provider.js';
 
 vi.mock('@floating-ui/dom', () => ({

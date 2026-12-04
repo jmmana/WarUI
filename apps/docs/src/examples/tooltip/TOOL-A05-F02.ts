@@ -1,5 +1,8 @@
-import { integrationExample } from '../../lib/tooltip-integration-example.js';
-import { demo, numeric } from '../../lib/tooltip-example.js';
+import {
+  integrationDemo,
+  integrationExample,
+} from '../../lib/tooltip-integration-example.js';
+import { numeric } from '../../lib/tooltip-example.js';
 
 export default integrationExample(
   {
@@ -10,7 +13,7 @@ export default integrationExample(
       'Hover or tab to actions to see different hints in one bubble. Newly added actions work immediately.',
     controls: [numeric('count', 'Initial actions', 5, 2, 12)],
     render(target, { count }) {
-      const { doc, stage, button, tip } = demo(target);
+      const { doc, stage, button, tip } = integrationDemo(target);
       const region = doc.createElement('div');
       region.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem';
       stage.append(region);

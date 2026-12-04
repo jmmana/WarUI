@@ -1,5 +1,7 @@
-import { integrationExample } from '../../lib/tooltip-integration-example.js';
-import { demo } from '../../lib/tooltip-example.js';
+import {
+  integrationDemo,
+  integrationExample,
+} from '../../lib/tooltip-integration-example.js';
 
 export default integrationExample(
   {
@@ -11,7 +13,7 @@ export default integrationExample(
       'Open the tooltip through pointer or keyboard and read the counters below. Reset clears the local count.',
     controls: [],
     render(target) {
-      const { doc, button, tip } = demo(target);
+      const { doc, button, tip } = integrationDemo(target);
       const summary = doc.createElement('p');
       target.append(summary);
       const tooltip = tip(button('Usage example'), {

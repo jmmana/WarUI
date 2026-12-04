@@ -1,5 +1,8 @@
-import { integrationExample } from '../../lib/tooltip-integration-example.js';
-import { check, demo } from '../../lib/tooltip-example.js';
+import {
+  integrationDemo,
+  integrationExample,
+} from '../../lib/tooltip-integration-example.js';
+import { check } from '../../lib/tooltip-example.js';
 
 export default integrationExample(
   {
@@ -11,10 +14,11 @@ export default integrationExample(
       'Show the tip, change its content and hide it. The event log shows the committed sequence. Cancel show to see a before-show event without visibility changes.',
     controls: [check('cancel', 'Cancel show')],
     render(target, { cancel }) {
-      const { button, tip, output } = demo(target);
+      const { button, tip, output } = integrationDemo(target);
       const status = output('No events yet');
       const tooltip = tip(button('Report'), {
         trigger: 'manual',
+        dismissOn: 'escape',
         content: 'First report hint',
       });
       const log: string[] = [];
@@ -46,6 +50,7 @@ export default integrationExample(
   '<button type="button">Report</button>',
   [
     ['trigger', 'manual'],
+    ['dismiss-on', 'escape'],
     ['content', 'Report hint'],
   ],
   "tip.addEventListener('war-position', event => console.log(event.detail));\ntip.show();",

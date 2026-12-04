@@ -1,5 +1,8 @@
-import { integrationExample } from '../../lib/tooltip-integration-example.js';
-import { check, demo } from '../../lib/tooltip-example.js';
+import {
+  integrationDemo,
+  integrationExample,
+} from '../../lib/tooltip-integration-example.js';
+import { check } from '../../lib/tooltip-example.js';
 
 export default integrationExample(
   {
@@ -12,7 +15,7 @@ export default integrationExample(
     controls: [check('debug', 'Show diagnostics', true)],
     async render(target, { debug }) {
       const { tooltipTesting } = await import('@warlockcode/warui');
-      const { button, tip, output } = demo(target);
+      const { button, tip, output } = integrationDemo(target);
       const action = button('Debug target');
       const tooltip = tip(action, {
         debug: debug === true,
