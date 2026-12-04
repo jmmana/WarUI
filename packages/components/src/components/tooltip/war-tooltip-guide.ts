@@ -362,11 +362,10 @@ export class WarTooltipGuide extends WarElement {
       Array.isArray(this.steps) && this.steps.length
         ? this.steps
         : this.sequence;
-    return Array.isArray(source)
-      ? source.filter(
-          (item) => typeof item?.text === 'string' && item.text.trim(),
-        )
-      : [];
+    if (!Array.isArray(source)) return [];
+    return (source as readonly WarTooltipGuideStep[]).filter(
+      (item) => typeof item?.text === 'string' && item.text.trim(),
+    );
   }
 
   #activeIndex(data = this.#data()): number {
@@ -926,14 +925,14 @@ export class WarTooltipGuide extends WarElement {
                 }
                 ${
                   data.length
-                    ? html` ${this.steps.length ? html`<button type="button" ?disabled=${current === 0} @click=${this.previous}>${text('tooltipGuidePrevious')}</button>` : nothing}
-                        <button type="button" @click=${this.next}>
+                    ? html` ${this.steps?.length ? html`<button type="button" ?disabled=${current === 0} @click=${() => this.previous()}>${text('tooltipGuidePrevious')}</button>` : nothing}
+                        <button type="button" @click=${() => this.next()}>
                           ${text(current === data.length - 1 ? 'tooltipGuideFinish' : 'tooltipGuideNext')}
                         </button>
-                        <button type="button" @click=${this.skip}>
+                        <button type="button" @click=${() => this.skip()}>
                           ${text('tooltipGuideSkip')}
                         </button>`
-                    : html`<button type="button" @click=${this.hide}>
+                    : html`<button type="button" @click=${() => this.hide()}>
                         ${text('tooltipGuideDismiss')}
                       </button>`
                 }
