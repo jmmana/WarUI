@@ -20,6 +20,15 @@ const icons = {
   thumb: svg`<path d="M2 10h4v11H2zM8 21V10l4.3-7.2c.4-.7 1.2-.9 1.9-.6.7.3 1 1 .9 1.7L14.4 8H20c1.3 0 2.2 1.2 1.9 2.4l-1.8 8.4c-.3 1.2-1.3 2.2-2.6 2.2z"/>`,
 } as const;
 
+/** Detail of the `war-change` event. */
+export interface WarRatingChangeDetail {
+  value: number;
+  previousValue: number;
+}
+
+/** Built-in icon presets for `<war-rating>`. */
+export type RatingIconPreset = 'star' | 'heart' | 'circle' | 'thumb';
+
 const keyboardSteps: Readonly<Record<string, number>> = {
   ArrowUp: 1,
   ArrowDown: -1,
@@ -199,7 +208,7 @@ export class WarRating extends WarElement {
   declare name: string;
   declare label: string | null;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  declare icon: 'star' | 'heart' | 'circle' | 'thumb';
+  declare icon: RatingIconPreset;
   declare tooltips: string[] | null;
   declare showLabel: boolean;
   declare required: boolean;
@@ -473,4 +482,18 @@ export class WarRating extends WarElement {
   }
 }
 
+/** The element type of `<war-rating>`. */
+export type WarRatingElement = WarRating;
+
 defineWarElement('rating', WarRating);
+
+/**
+ * Registers the rating under a custom tag name (for micro-frontends). It is
+ * idempotent: an already defined tag is left untouched and never throws.
+ */
+export function registerWarRating(tagName = 'war-rating'): string {
+  const registry = globalThis.customElements;
+  if (!registry || registry.get(tagName)) return tagName;
+  registry.define(tagName, class extends WarRating {});
+  return tagName;
+}

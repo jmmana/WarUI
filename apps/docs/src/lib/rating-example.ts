@@ -23,6 +23,23 @@ export interface RatingDemo {
   wire?(element: HTMLElement, out: (text: string) => void): void;
 }
 
+/** Appends one button per entry below the demo element. */
+export function addButtons(
+  element: HTMLElement,
+  entries: readonly (readonly [string, () => void])[],
+): void {
+  const doc = element.ownerDocument;
+  const bar = doc.createElement('div');
+  for (const [text, run] of entries) {
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    button.addEventListener('click', run);
+    bar.append(button);
+  }
+  element.parentElement?.append(bar);
+}
+
 export function ratingExample(
   featureId: string,
   title: string,
