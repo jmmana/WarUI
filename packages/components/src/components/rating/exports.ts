@@ -12,3 +12,9 @@ export {
   type WarRatingI18n,
   type WarRatingStrings,
 } from './rating-locale.js';
+export {
+  ratingBundleAudit,
+  externalImports as ratingExternalImports,
+  type RatingBundleAudit,
+} from './bundle-audit.js';
+export { WarUIConfigElement, ratingProviderValues } from './rating-config.js';
