@@ -20,7 +20,11 @@ export interface RatingDemo {
   /** Properties assigned after creation (arrays, null and so on). */
   props?(values: Values): Readonly<Record<string, unknown>>;
   /** Extra output below the element; receives the element and a log writer. */
-  wire?(element: HTMLElement, out: (text: string) => void): void;
+  wire?(
+    element: HTMLElement,
+    out: (text: string) => void,
+    values: Values,
+  ): void;
 }
 
 export function ratingExample(
@@ -51,7 +55,7 @@ export function ratingExample(
           out(JSON.stringify((event as CustomEvent).detail)),
         );
         target.append(element, output);
-        demo.wire?.(element, out);
+        demo.wire?.(element, out, values);
       },
     },
     (frame) => source(frame, '', defaults),

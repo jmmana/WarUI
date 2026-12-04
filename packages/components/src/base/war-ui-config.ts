@@ -2,6 +2,8 @@
 export interface WarUIConfigValues {
   /** BCP 47 tag used when a component has no explicit `locale` (wins over the `lang` of an ancestor). */
   locale?: string;
+  /** Default for components with a `respectReducedMotion` option that is not set locally. */
+  respectReducedMotion?: boolean;
   /** Flat string overrides, keyed by the message keys of each component. */
   i18n?: Readonly<Record<string, string | undefined>>;
 }
