@@ -10,6 +10,14 @@
 [![GitHub stars](https://img.shields.io/github/stars/jmmana/warui?style=flat)](https://github.com/jmmana/warui/stargazers)
 [![Issues](https://img.shields.io/github/issues/jmmana/warui)](https://github.com/jmmana/warui/issues)
 
+[![npm version](https://img.shields.io/npm/v/@warlockcode/warui?style=for-the-badge&logo=npm&logoColor=white&label=npm&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
+[![NuGet version](https://img.shields.io/nuget/v/WarUI.Blazor?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
+[![PyPI version](https://img.shields.io/pypi/v/warui?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warui/)
+
+[![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/warui?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
+[![NuGet total downloads](https://img.shields.io/nuget/dt/WarUI.Blazor?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
+[![PyPI total downloads](https://img.shields.io/pepy/dt/warui?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warui)
+
 **137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
 
 [Website](https://warui.warlockcode.com) · [Live examples](https://jmmana.github.io/warui/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
@@ -32,7 +40,20 @@ Powerful UI should not be locked behind a licence key. WarUI is an open-source p
 | **Decisions in the open** | Architecture choices are recorded as ADRs and discussed in public issues |
 
 > [!NOTE]
-> **WarUI is being built in public.** The foundations are done (monorepo, framework-free core, themes, CI, docs portal) and components land every day. **Nothing is published to npm or NuGet yet.** Follow the [progress table](#progress-by-component) to see exactly what exists.
+> **WarUI is being built in public.** Version **1.0.0** is published on [npm](https://www.npmjs.com/package/@warlockcode/warui), [NuGet](https://www.nuget.org/packages/WarUI.Blazor) and [PyPI](https://pypi.org/project/warui/) with the first three components complete: **WarCollapse, WarDivider and WarEmptyState**. The other components land every day and ship in the next minor versions. Follow the [progress table](#progress-by-component) to see what is done.
+
+## Install
+
+| Store | Package | Command |
+| --- | --- | --- |
+| **npm** | [`@warlockcode/warui`](https://www.npmjs.com/package/@warlockcode/warui) (Web Components) | `npm install @warlockcode/warui @warlockcode/warui-themes` |
+| **npm** | [`@warlockcode/warui-react`](https://www.npmjs.com/package/@warlockcode/warui-react) | `npm install @warlockcode/warui-react` |
+| **npm** | [`@warlockcode/warui-vue`](https://www.npmjs.com/package/@warlockcode/warui-vue) | `npm install @warlockcode/warui-vue` |
+| **npm** | [`@warlockcode/warui-angular`](https://www.npmjs.com/package/@warlockcode/warui-angular) | `npm install @warlockcode/warui-angular` |
+| **NuGet** | [`WarUI.Blazor`](https://www.nuget.org/packages/WarUI.Blazor) | `dotnet add package WarUI.Blazor` |
+| **PyPI** | [`warui`](https://pypi.org/project/warui/) (themes and styles for Python apps) | `pip install warui` |
+
+The framework-free core is [`@warlockcode/warui-core`](https://www.npmjs.com/package/@warlockcode/warui-core).
 
 ## How it is built
 
