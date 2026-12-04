@@ -1,4 +1,9 @@
 import {
+  createFeatureHost,
+  type FeatureApi,
+  type GridFeature,
+} from './features.js';
+import {
   jsonEquals,
   type FilterSlice,
   type GridSliceName,
@@ -237,6 +242,8 @@ export type AriaSortValue = 'ascending' | 'descending' | 'none';
 export interface GridOptions<TRow extends object> {
   /** Unique id of this instance within its environment. Generated when omitted. */
   readonly instanceId?: string;
+  /** Features registered at creation; their typed methods appear on the returned grid. */
+  readonly features?: readonly GridFeature[];
   /** Host-owned atoms that are the shared source of truth for individual state slices. */
   readonly stateAtoms?: GridStateAtoms;
   /** Explicit event target that routes keyboard and pointer input to this grid. */
@@ -355,6 +362,14 @@ export interface GridApi<TRow extends object> {
   readonly version: typeof VERSION;
   /** The unique id of this instance. */
   getInstanceId(this: void): string;
+  /**
+   * Registers a feature after creation and returns its methods, which are also
+   * added to this grid at runtime. Types widen only for features given at creation.
+   */
+  registerFeature<A extends object>(
+    this: void,
+    feature: GridFeature<string, A>,
+  ): A;
   /** Subscribes to one state slice only; other slices never notify the listener. */
   subscribeSlice<K extends GridSliceName>(
     this: void,
@@ -581,6 +596,15 @@ export interface GridApi<TRow extends object> {
 const isArray: (value: unknown) => boolean = Array.isArray;
 
 /** Creates an isolated instance without a renderer or access to the DOM. */
+export function createGrid<
+  TRow extends object,
+  const F extends readonly GridFeature[],
+>(
+  options: GridOptions<TRow> & { readonly features: F },
+): GridApi<TRow> & FeatureApi<F>;
+export function createGrid<TRow extends object>(
+  options: GridOptions<TRow>,
+): GridApi<TRow>;
 export function createGrid<TRow extends object>(
   options: GridOptions<TRow>,
 ): GridApi<TRow> {
@@ -589,6 +613,19 @@ export function createGrid<TRow extends object>(
   try {
     const api = createGridCore(options, { id: instanceId, environment });
     api.onDispose(() => environment.releaseInstanceId(instanceId));
+    const host = createFeatureHost(api, api);
+    api.onDispose(() => host.dispose());
+    Object.assign(api, {
+      registerFeature(feature: GridFeature) {
+        if (api.isDisposed()) throw new GridDisposedError();
+        return host.register([feature]);
+      },
+    });
+    if (options.features !== undefined) {
+      if (!Array.isArray(options.features))
+        throw new GridConfigError('features', 'expected an array');
+      host.register(options.features);
+    }
     return api;
   } catch (error) {
     environment.releaseInstanceId(instanceId);
@@ -1547,6 +1584,9 @@ function createGridCore<TRow extends object>(
   const api: GridApi<TRow> = {
     version: VERSION,
     getInstanceId: () => instance.id,
+    registerFeature() {
+      throw new GridConfigError('features', 'not available during creation');
+    },
     subscribeSlice(slice, listener) {
       active();
       return store.subscribe(

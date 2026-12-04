@@ -51,7 +51,12 @@ export interface CommandLogOptions {
     readonly maxBatches?: number;
     readonly redact?: (command: GridCommand) => GridCommand | undefined;
 }",
-  "create-grid.d.ts": "import { type GridAggregator } from './aggregation.js';
+  "create-grid.d.ts": "import { type FeatureApi, type GridFeature } from './features.js';
+import { type GridSliceName, type GridStateAtoms, type GridStateSlices } from './state-atoms.js';
+import { type InputRoutingOptions, type InputTarget } from './input-router.js';
+import { type DiagnosticsReport, type StageTiming } from './dev-diagnostics.js';
+import { type GridEnvironment } from './grid-environment.js';
+import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
@@ -109,6 +114,22 @@ export type SortCycleStep = 'asc' | 'desc' | null;
 /** Aria sort state of a column header. */
 export type AriaSortValue = 'ascending' | 'descending' | 'none';
 export interface GridOptions<TRow extends object> {
+    /** Unique id of this instance within its environment. Generated when omitted. */
+    readonly instanceId?: string;
+    /** Features registered at creation; their typed methods appear on the returned grid. */
+    readonly features?: readonly GridFeature[];
+    /** Host-owned atoms that are the shared source of truth for individual state slices. */
+    readonly stateAtoms?: GridStateAtoms;
+    /** Explicit event target that routes keyboard and pointer input to this grid. */
+    readonly inputTarget?: InputTarget;
+    /** Called after \`setInputTarget\` replaces the target. */
+    readonly onInputTargetChange?: InputRoutingOptions<TRow>['onInputTargetChange'];
+    /** Opt-in invariant checks and local performance marks (\`wargrid:*\`). Nothing is sent anywhere. */
+    readonly devMode?: boolean;
+    /** Registry for instance ids, shared listeners and name checks. Defaults to the shared one. */
+    readonly environment?: GridEnvironment;
+    /** Accessible name of the grid. A dev warning appears when two grids share it. */
+    readonly accessibleName?: string;
     /** Treat dots in \`field\` as literal key characters. Defaults to false. */
     readonly suppressFieldDotNotation?: boolean;
     readonly rows: readonly TRow[];
@@ -203,6 +224,27 @@ export declare class GridConfigError extends Error {
 }
 export interface GridApi<TRow extends object> {
     readonly version: typeof VERSION;
+    /** The unique id of this instance. */
+    getInstanceId(this: void): string;
+    /**
+     * Registers a feature after creation and returns its methods, which are also
+     * added to this grid at runtime. Types widen only for features given at creation.
+     */
+    registerFeature<A extends object>(this: void, feature: GridFeature<string, A>): A;
+    /** Subscribes to one state slice only; other slices never notify the listener. */
+    subscribeSlice<K extends GridSliceName>(this: void, slice: K, listener: (value: GridStateSlices[K], previous: GridStateSlices[K]) => void): Unsubscribe;
+    /** Rebinds input routing to another target, or unbinds with undefined. Focus is preserved. */
+    setInputTarget(this: void, target: InputTarget | undefined): void;
+    getInputTarget(this: void): InputTarget | undefined;
+    /** Turns local diagnostics on or off at runtime. Off adds no overhead and clears all marks. */
+    setDevMode(this: void, enabled: boolean): void;
+    /** Local-only diagnostics: stage timings, frame timings and invariant violations. */
+    getDiagnostics(this: void): DiagnosticsReport;
+    getStageTimings(this: void): readonly StageTiming[];
+    /** Renderers report the number of elements carrying tabindex=0; more than one is a violation. */
+    reportTabStops(this: void, count: number): void;
+    /** Renderers report the duration of a render frame in milliseconds. */
+    reportRenderFrame(this: void, ms: number): void;
     getCapabilities(this: void): readonly GridCapability[];
     hasCapability(this: void, capability: GridCapability): boolean;
     provideCapability(provider: CapabilityProvider): Unsubscribe;
@@ -379,6 +421,9 @@ export interface GridApi<TRow extends object> {
     dispose(): void;
 }
 /** Creates an isolated instance without a renderer or access to the DOM. */
+export declare function createGrid<TRow extends object, const F extends readonly GridFeature[]>(options: GridOptions<TRow> & {
+    readonly features: F;
+}): GridApi<TRow> & FeatureApi<F>;
 export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
   "csv-export.d.ts": "import { type GridFormulaOptions } from './spreadsheet-formulas.js';
 import type { ColumnDef, GridApi } from './create-grid.js';
@@ -475,7 +520,87 @@ export declare class AsyncDataSource<TRow extends object> implements DataSource<
     });
     getRows(request: DataRequest): DataResponse<TRow> | PromiseLike<DataResponse<TRow>>;
 }",
-  "events.d.ts": "import type { GridGroupExpansion } from './grouping.js';
+  "dev-diagnostics.d.ts": "/**
+ * Opt-in local diagnostics: invariant checks, stage timings and performance
+ * marks. Nothing here performs network I/O or sends data anywhere.
+ */
+export type InvariantCode = 'multiple-tab-stops' | 'duplicate-row-id' | 'row-mutated' | 'getter-mutated-row' | 'version-regression';
+export interface InvariantViolation {
+    readonly code: InvariantCode;
+    readonly message: string;
+    readonly columnId?: string;
+    readonly rowId?: string;
+    /** Set when the violation happened inside a plugin hook. */
+    readonly pluginId?: string;
+    readonly at: number;
+}
+export interface StageTiming {
+    readonly stage: string;
+    readonly count: number;
+    readonly totalMs: number;
+    readonly lastMs: number;
+    readonly maxMs: number;
+}
+export interface DiagnosticsReport {
+    readonly enabled: boolean;
+    readonly stageTimings: readonly StageTiming[];
+    readonly frameTimings: {
+        readonly count: number;
+        readonly lastMs: number;
+        readonly maxMs: number;
+    };
+    readonly violations: readonly InvariantViolation[];
+    /** Names of the performance marks this grid created (all start with \`wargrid:\`). */
+    readonly marks: readonly string[];
+}
+/** The subset of the Performance API used. Optional: everything works without it. */
+export interface PerformanceLike {
+    mark(name: string): unknown;
+    clearMarks?(name?: string): void;
+    now?(): number;
+}
+export interface DiagnosticsOptions {
+    readonly enabled?: boolean;
+    readonly now?: () => number;
+    /** Pass \`null\` to disable performance marks. Defaults to the global \`performance\` when present. */
+    readonly performance?: PerformanceLike | null;
+    /** Called synchronously for each new violation. Errors thrown here are swallowed. */
+    readonly onViolation?: (violation: InvariantViolation) => void;
+    /** Violations kept in memory. Defaults to 100. */
+    readonly maxViolations?: number;
+}
+export declare const MARK_PREFIX = "wargrid:";
+export interface Diagnostics {
+    isEnabled(): boolean;
+    setEnabled(enabled: boolean): void;
+    /** Cheap clock for callers that time manually; returns 0 when disabled. */
+    start(): number;
+    /** Records a stage duration (and a performance mark). No-op when disabled. */
+    record(stage: string, startedAt: number): void;
+    /** Runs \`fn\`, timing it only when enabled. */
+    time<T>(stage: string, fn: () => T): T;
+    recordFrame(ms: number): void;
+    checkVersion(version: number): void;
+    checkRowIds(ids: readonly string[]): void;
+    checkTabStops(count: number): void;
+    /** Remembers a shallow copy of each row; later \`verifyRows\` reports mutated ones. */
+    snapshotRows(rows: readonly object[], idOf: (row: object) => string): void;
+    verifyRows(rows: readonly object[], idOf: (row: object) => string): void;
+    /** Calls the getter and reports when it changed the row. */
+    checkGetter<T>(columnId: string, row: object, getter: () => T): T;
+    /** Violations raised while \`fn\` runs are attributed to the plugin. */
+    attribute<T>(pluginId: string, fn: () => T): T;
+    getReport(): DiagnosticsReport;
+    getStageTimings(): readonly StageTiming[];
+    clear(): void;
+    /** Removes the marks and recorded data. */
+    dispose(): void;
+}
+export declare function createDiagnostics(options?: DiagnosticsOptions): Diagnostics;
+/** Serialises a report for local download. Never sent anywhere by the grid. */
+export declare function exportDiagnosticsJson(report: DiagnosticsReport): string;",
+  "events.d.ts": "import type { InvariantViolation } from './dev-diagnostics.js';
+import type { GridGroupExpansion } from './grouping.js';
 import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
@@ -568,6 +693,7 @@ export interface GridEventMap extends LifecycleEvents {
         readonly errors: readonly GridValidationError[];
     };
     'grid:error': GridPluginError;
+    'diagnostics:invariantViolation': InvariantViolation;
     'viewport:changed': ViewportState;
     'state:imported': {
         readonly warnings: readonly string[];
@@ -592,12 +718,79 @@ export interface ListenerOptions {
 }
 export type GridListener<K extends keyof GridEventMap> = (event: GridEventMap[K]) => void;
 export {};",
+  "features.d.ts": "import { type GridApi } from './create-grid.js';
+/**
+ * A feature adds typed methods to a grid. It lives in its own module, so an
+ * application that never imports it never bundles it.
+ */
+export interface GridFeature<Id extends string = string, Api extends object = object> {
+    readonly id: Id;
+    /** Ids of features that must be registered first. */
+    readonly requires?: readonly string[];
+    install<TRow extends object>(grid: GridApi<TRow>): Api;
+    /** Called when the grid is disposed. */
+    dispose?(): void;
+}
+type ApiOf<F> = F extends GridFeature<string, infer A> ? A : never;
+type Intersect<U> = (U extends unknown ? (k: U) => void : never) extends (k: infer I) => void ? I : never;
+/** The methods contributed by a tuple of features. */
+export type FeatureApi<F extends readonly GridFeature[]> = [F[number]] extends [
+    never
+] ? unknown : Intersect<ApiOf<F[number]>>;
+/** Validates and freezes a feature definition. */
+export declare function defineFeature<Id extends string, Api extends object>(feature: GridFeature<Id, Api>): GridFeature<Id, Api>;
+export interface FeatureHost {
+    /** Installs features in dependency order and returns the contributed methods. */
+    register(features: readonly GridFeature[]): object;
+    getFeatureIds(): readonly string[];
+    hasFeature(id: string): boolean;
+    dispose(): void;
+}
+export {};",
   "field-path.d.ts": "/**
  * Reads a nested value. \`a.b.c\` resolves to \`source.a.b.c\`. A null, undefined
  * or primitive intermediate yields undefined. Numeric segments index arrays.
  * With \`suppress\` the whole string is one key. The source is never mutated.
  */
 export declare function resolveFieldPath(source: unknown, field: string, suppress?: boolean): unknown;",
+  "grid-environment.d.ts": "/** Minimal event target the shared listeners attach to (a window, a document or an element). */
+export interface GridEventTarget {
+    addEventListener(type: string, listener: (event: Event) => void, options?: boolean | AddEventListenerOptions): void;
+    removeEventListener(type: string, listener: (event: Event) => void, options?: boolean | EventListenerOptions): void;
+}
+export interface GridEnvironmentOptions {
+    /** Force server mode. Defaults to detecting a missing \`document\`. */
+    readonly server?: boolean;
+    /** Called with development warnings such as duplicate accessible names. */
+    readonly onWarning?: (message: string) => void;
+}
+export interface GridEnvironment {
+    /** True when no DOM is available. Nothing in the core touches window or document then. */
+    isServer(): boolean;
+    /**
+     * Reserves an instance id. A supplied id must be unused in this environment
+     * (throws GridConfigError otherwise); without one a unique id is generated.
+     */
+    claimInstanceId(requested?: string): string;
+    releaseInstanceId(id: string): void;
+    getInstanceIds(): readonly string[];
+    /**
+     * Adds a listener on a shared target. One native listener per target and type
+     * is installed and removed only when the last subscriber is released.
+     */
+    acquireListener<E = Event>(target: GridEventTarget, type: string, handler: (event: E) => void): () => void;
+    /** Number of native listeners currently installed by this environment. */
+    getNativeListenerCount(): number;
+    /** Registers an accessible name; warns once per name when another instance shares it. */
+    registerAccessibleName(instanceId: string, name: string, onWarning?: (message: string) => void): () => void;
+}
+/**
+ * Creates an isolated environment. Every grid uses one; instances in the same
+ * environment never share mutable state beyond this explicit registry.
+ */
+export declare function createGridEnvironment(options?: GridEnvironmentOptions): GridEnvironment;
+/** The environment used when \`GridOptions.environment\` is omitted. Holds only ids and ref counts. */
+export declare function getDefaultGridEnvironment(): GridEnvironment;",
   "grouping.d.ts": "export interface GridGroupingOptions {
     readonly groupBy: readonly string[];
     readonly showChildCount?: boolean;
@@ -703,6 +896,34 @@ export declare class InvalidRowIdError extends Error {
     name: string;
     constructor(index: number);
 }",
+  "input-router.d.ts": "import type { GridApi } from './create-grid.js';
+import type { GridEnvironment, GridEventTarget } from './grid-environment.js';
+/** Attribute a renderer puts on the grid root so delegated input can be scoped to its instance. */
+export declare const INSTANCE_ATTRIBUTE = "data-war-grid-instance";
+/** An element or other event target that input is routed through. */
+export type InputTarget = GridEventTarget & Partial<Pick<Element, 'releasePointerCapture' | 'hasPointerCapture'>>;
+export interface InputRoutingOptions<TRow extends object> {
+    /** Where keyboard and pointer input is observed. Handlers are bound only while this is set. */
+    readonly inputTarget?: InputTarget | undefined;
+    /** Called after the target is replaced (including set to or from undefined). */
+    readonly onInputTargetChange?: (next: InputTarget | undefined, previous: InputTarget | undefined) => void;
+    /** Must match the grid's \`getRowId\`. Defaults to the row position. */
+    readonly getRowId?: (row: TRow, index: number) => string | number | bigint | boolean;
+}
+export interface InputRouter {
+    getInputTarget(): InputTarget | undefined;
+    /** Rebinds to a new target (or unbinds with undefined). The focused cell is unaffected. */
+    setInputTarget(target: InputTarget | undefined): void;
+    isBound(): boolean;
+    isPointerActive(): boolean;
+    dispose(): void;
+}
+/**
+ * Routes grid input through an explicit event target. Handlers exist only while
+ * a target is set, ignore events that belong to another grid instance, and are
+ * released on dispose so a later dispatch invokes nothing.
+ */
+export declare function createInputRouter<TRow extends object>(grid: GridApi<TRow>, environment: GridEnvironment, options?: InputRoutingOptions<TRow>): InputRouter;",
   "json-export.d.ts": "import type { GridApi } from './create-grid.js';
 import { type CsvExport, type GridExportOptions } from './csv-export.js';
 export interface JsonDialect {
@@ -1255,6 +1476,36 @@ export interface GridFormulaOptions {
     readonly formulaEscapeStrategy?: GridFormulaEscapeStrategy;
 }
 export declare function protectSpreadsheetValue(value: unknown, options: GridFormulaOptions, context?: Omit<GridGuardedCell, 'value'>, format?: 'csv' | 'xlsx'): unknown;",
+  "state-atoms.d.ts": "import type { GridSort } from './state.js';
+/** A host-owned value cell. The grid reads and writes one state slice through it. */
+export interface StateAtom<T> {
+    get(): T;
+    /** Returns false when the atom rejected the write; the value is then unchanged. */
+    set(next: T): boolean;
+    /** The listener runs after each accepted change, in order, even for reentrant writes. */
+    subscribe(listener: (value: T, previous: T) => void): () => void;
+}
+export interface AtomOptions<T> {
+    /** Return false to reject a write. */
+    readonly validate?: (next: T, current: T) => boolean;
+    /** Defaults to structural JSON equality. */
+    readonly equals?: (a: T, b: T) => boolean;
+}
+export declare const jsonEquals: (a: unknown, b: unknown) => boolean;
+export declare function createAtom<T>(initial: T, options?: AtomOptions<T>): StateAtom<T>;
+export interface FilterSlice {
+    readonly columnId: string;
+    readonly text: string;
+}
+export interface GridStateSlices {
+    readonly sort: readonly GridSort[];
+    readonly filter: FilterSlice | undefined;
+    readonly selection: readonly string[];
+}
+export type GridSliceName = keyof GridStateSlices;
+export type GridStateAtoms = {
+    readonly [K in GridSliceName]?: StateAtom<GridStateSlices[K]>;
+};",
   "state.d.ts": "import type { GridGroupExpansion } from './grouping.js';
 import type { ColumnDef } from './create-grid.js';
 import type { GridPipeline } from './pipeline.js';
