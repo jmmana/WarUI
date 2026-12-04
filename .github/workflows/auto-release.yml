@@ -1,6 +1,6 @@
 name: Auto release
 
-# Merging the release PR (develop -> main) publishes the next prerelease to npm and NuGet
+# Merging the release PR (develop -> main) publishes the next prerelease to npm, NuGet and PyPI
 # without anyone creating a release by hand. The release is made here and the publish
 # workflow is started with workflow_dispatch, because events created with GITHUB_TOKEN do not
 # start other workflows.
@@ -41,3 +41,4 @@ jobs:
           echo "Releasing $tag from $SHA"
           gh release create "$tag" --repo "$REPO" --target "$SHA" --prerelease --title "WarUI ${base}-alpha.${next}" --generate-notes
           gh workflow run package-preview.yml --repo "$REPO" --ref main -f tag="$tag"
+          gh workflow run publish-pypi.yml --repo "$REPO" --ref main -f tag="$tag"

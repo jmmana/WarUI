@@ -6,6 +6,12 @@ on:
       - .github/workflows/publish-pypi.yml
       - 'python/**'
       - 'packages/themes/**'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish to PyPI (ui-vX.Y.Z[-alpha.N|-beta.N|-rc.N]); empty builds only
+        required: false
+        type: string
   release:
     types: [published]
 
@@ -13,7 +19,7 @@ permissions: {}
 
 jobs:
   build:
-    if: github.event_name == 'pull_request' || startsWith(github.event.release.tag_name, 'pypi-v')
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'pypi-v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -22,7 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event.release.tag_name || github.sha }}
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -43,6 +49,11 @@ jobs:
           if os.environ["GITHUB_REF_NAME"] != f"pypi-v{version}":
               raise SystemExit(f"Expected a pypi-v{version} release tag")
           PY
+      - name: Derive version from the ui-v tag
+        if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python .github/scripts/pypi_version.py "$RELEASE_TAG"
       - name: Generate and stage stylesheets
         run: |
           pnpm install --frozen-lockfile
@@ -71,7 +82,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name == 'release' && github.repository == 'jmmana/warui'
+    if: >-
+      github.repository == 'jmmana/WarUI' &&
+      ((github.event_name == 'release' && startsWith(github.event.release.tag_name, 'pypi-v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
