@@ -13,3 +13,7 @@ export {
   WarEmptyState,
   type WarEmptyStateProps,
 } from './generated/WarEmptyState.js';
+export {
+  WarProgressBar,
+  type WarProgressBarProps,
+} from './generated/WarProgressBar.js';

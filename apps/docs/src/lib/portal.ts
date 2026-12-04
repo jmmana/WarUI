@@ -54,6 +54,7 @@ const FOLDER: Record<string, string> = {
   WarEmptyState: 'empty-state',
   WarCalendar: 'calendar',
   WarDockManager: 'dock',
+  WarProgressBar: 'progress-bar',
 };
 export const slugOf = (name: string): string =>
   FOLDER[name] ?? name.replace(/^War/, '').toLowerCase();
