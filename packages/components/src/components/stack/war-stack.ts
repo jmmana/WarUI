@@ -101,6 +101,7 @@ const flag = {
  * start or end of a scrolling stack (`max-height` with `overflow="auto"`).
  * @slot - The stacked items.
  * @csspart base - The flex container.
+ * @cssprop --war-stack-divider-color - Colour of the dividers (default `currentColor`).
  */
 export class WarStack extends WarElement {
   static override properties = {
