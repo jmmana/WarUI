@@ -51,6 +51,7 @@ import {
   labelDirection,
   localizeDigits,
   parseDate,
+  pseudoText,
   validLocale,
   type WarBadgeBidi,
   type WarBadgePseudo,
@@ -69,6 +70,12 @@ import {
 } from './reliability.js';
 
 const badgeMessages = new Messages();
+
+/** Visible text in pseudo-locale mode (a test aid; the spoken name is never changed). */
+function pseudoLabel(text: string | undefined, mode: WarBadgePseudo) {
+  if (!text) return nothing;
+  return mode === 'off' ? text : pseudoText(text, mode, false);
+}
 
 export {
   type WarBadgeBidi,
@@ -3702,9 +3709,10 @@ export class WarBadge extends WarElement {
           ><slot @slotchange=${this.handleSlot}
             >${
               counter ??
-              (truncate(this.text.trim(), this.maxCharsValue) ||
-                status ||
-                nothing)
+              pseudoLabel(
+                truncate(this.text.trim(), this.maxCharsValue) || status,
+                this.pseudoLocale,
+              )
             }</slot
           ></span
         ></span
