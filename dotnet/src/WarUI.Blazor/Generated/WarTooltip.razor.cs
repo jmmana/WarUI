@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarTooltipContentChangeDetail([property: JsonPropertyName("content")] string Content, [property: JsonPropertyName("previous")] string Previous);
+public sealed record WarTooltipInteractionDetail([property: JsonPropertyName("cause")] string Cause, [property: JsonPropertyName("opens")] double Opens);
 
 public partial class WarTooltip : IAsyncDisposable
 {
@@ -19,8 +21,6 @@ public partial class WarTooltip : IAsyncDisposable
 
     [Parameter] public string? Trigger { get; set; }
     [Parameter] public string? Content { get; set; }
-    [Parameter] public double? OpenDelay { get; set; }
-    [Parameter] public double? CloseDelay { get; set; }
     [Parameter] public double? LongPressDelay { get; set; }
     [Parameter] public bool? FocusVisibleOnly { get; set; }
     [Parameter] public bool? Controlled { get; set; }
@@ -31,23 +31,93 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public double? Warmup { get; set; }
     [Parameter] public JsonElement? Target { get; set; }
     [Parameter] public JsonElement? Anchor { get; set; }
-    [Parameter] public string? Placement { get; set; }
+    [Parameter] public bool? Logical { get; set; }
+    [Parameter] public bool? Flip { get; set; }
+    [Parameter] public bool? Shift { get; set; }
+    [Parameter] public double? Padding { get; set; }
+    [Parameter] public string? FallbackPlacements { get; set; }
+    [Parameter] public JsonElement? Gap { get; set; }
+    [Parameter] public JsonElement? Offset { get; set; }
+    [Parameter] public bool? Arrow { get; set; }
+    [Parameter] public double? ArrowSize { get; set; }
+    [Parameter] public string? ArrowShape { get; set; }
+    [Parameter] public double? ArrowOffset { get; set; }
+    [Parameter] public bool? FollowCursor { get; set; }
+    [Parameter] public double? CursorSmoothing { get; set; }
+    [Parameter] public JsonElement? Boundary { get; set; }
+    [Parameter] public JsonElement? Container { get; set; }
+    [Parameter] public JsonElement? VirtualAnchor { get; set; }
+    [Parameter] public string? MatchWidth { get; set; }
+    [Parameter] public JsonElement? Avoid { get; set; }
+    [Parameter] public string? Stacking { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public bool? AutoUpdate { get; set; }
     [Parameter] public string? Touch { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool? Interactive { get; set; }
+    [Parameter] public string? Image { get; set; }
+    [Parameter] public string? ImageAlt { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? MaxLines { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public bool? ShowMore { get; set; }
+    [Parameter] public double? Value { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Rules { get; set; }
+    [Parameter] public JsonElement? Context { get; set; }
+    [Parameter] public bool? Cache { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? TextAlign { get; set; }
+    [Parameter] public JsonElement? Opacity { get; set; }
+    [Parameter] public JsonElement? BlurRadius { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public string? Print { get; set; }
+    [Parameter] public bool? Skeleton { get; set; }
+    [Parameter] public double? SkeletonMinDuration { get; set; }
+    [Parameter] public JsonElement? Provider { get; set; }
+    [Parameter] public JsonElement? Delegate { get; set; }
+    [Parameter] public string? Selector { get; set; }
+    [Parameter] public JsonElement? Pattern { get; set; }
+    [Parameter] public JsonElement? ChartPoints { get; set; }
+    [Parameter] public JsonElement? ChartTemplate { get; set; }
+    [Parameter] public double? Lines { get; set; }
+    [Parameter] public double? FeedbackDuration { get; set; }
+    [Parameter] public bool? Interaction { get; set; }
+    [Parameter] public bool? Progressive { get; set; }
+    [Parameter] public bool? Debug { get; set; }
+    [Parameter] public double? OpenDelay { get; set; }
+    [Parameter] public double? CloseDelay { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
     [Parameter] public bool? Open { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeShow { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPosition { get; set; }
+    [Parameter] public EventCallback<WarTooltipContentChangeDetail> OnContentChange { get; set; }
+    [Parameter] public EventCallback<WarTooltipInteractionDetail> OnInteraction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeHide { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHide { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenRequest { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ContentContent { get; set; }
+    [Parameter] public RenderFragment? ActionsContent { get; set; }
+    [Parameter] public RenderFragment? IconContent { get; set; }
+    [Parameter] public RenderFragment? PrintContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["trigger"] = Trigger,
         ["content"] = Content,
-        ["open-delay"] = OpenDelay,
-        ["close-delay"] = CloseDelay,
         ["long-press-delay"] = LongPressDelay,
         ["focus-visible-only"] = FocusVisibleOnly,
         ["controlled"] = Controlled,
@@ -56,8 +126,58 @@ public partial class WarTooltip : IAsyncDisposable
         ["only-when-truncated"] = OnlyWhenTruncated,
         ["group"] = Group,
         ["warmup"] = Warmup,
-        ["placement"] = Placement,
+        ["logical"] = Logical,
+        ["flip"] = Flip,
+        ["shift"] = Shift,
+        ["padding"] = Padding,
+        ["fallback-placements"] = FallbackPlacements,
+        ["arrow"] = Arrow,
+        ["arrow-size"] = ArrowSize,
+        ["arrow-shape"] = ArrowShape,
+        ["arrow-offset"] = ArrowOffset,
+        ["follow-cursor"] = FollowCursor,
+        ["cursor-smoothing"] = CursorSmoothing,
+        ["match-width"] = MatchWidth,
+        ["stacking"] = Stacking,
+        ["animation"] = Animation,
+        ["duration"] = Duration,
+        ["easing"] = Easing,
+        ["auto-update"] = AutoUpdate,
         ["touch"] = Touch,
+        ["title"] = Title,
+        ["shortcut"] = Shortcut,
+        ["type"] = Type,
+        ["icon"] = Icon,
+        ["interactive"] = Interactive,
+        ["image"] = Image,
+        ["image-alt"] = ImageAlt,
+        ["loading"] = Loading,
+        ["max-lines"] = MaxLines,
+        ["max-height"] = MaxHeight,
+        ["show-more"] = ShowMore,
+        ["value"] = Value,
+        ["format"] = Format,
+        ["locale"] = Locale,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["rules"] = Rules,
+        ["cache"] = Cache,
+        ["size"] = Size,
+        ["density"] = Density,
+        ["variant"] = Variant,
+        ["text-align"] = TextAlign,
+        ["print"] = Print,
+        ["skeleton"] = Skeleton,
+        ["skeleton-min-duration"] = SkeletonMinDuration,
+        ["selector"] = Selector,
+        ["lines"] = Lines,
+        ["feedback-duration"] = FeedbackDuration,
+        ["interaction"] = Interaction,
+        ["progressive"] = Progressive,
+        ["debug"] = Debug,
+        ["open-delay"] = OpenDelay,
+        ["close-delay"] = CloseDelay,
+        ["placement"] = Placement,
         ["open"] = Open,
     };
 
@@ -70,6 +190,9 @@ public partial class WarTooltip : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-before-show"] = nameof(ReceiveOnBeforeShow),
+                ["war-position"] = nameof(ReceiveOnPosition),
+                ["war-content-change"] = nameof(ReceiveOnContentChange),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
                 ["war-show"] = nameof(ReceiveOnShow),
                 ["war-before-hide"] = nameof(ReceiveOnBeforeHide),
                 ["war-hide"] = nameof(ReceiveOnHide),
@@ -82,8 +205,6 @@ public partial class WarTooltip : IAsyncDisposable
         {
             ["trigger"] = Trigger,
             ["content"] = Content,
-            ["openDelay"] = OpenDelay,
-            ["closeDelay"] = CloseDelay,
             ["longPressDelay"] = LongPressDelay,
             ["focusVisibleOnly"] = FocusVisibleOnly,
             ["controlled"] = Controlled,
@@ -94,8 +215,74 @@ public partial class WarTooltip : IAsyncDisposable
             ["warmup"] = Warmup,
             ["target"] = Target,
             ["anchor"] = Anchor,
-            ["placement"] = Placement,
+            ["logical"] = Logical,
+            ["flip"] = Flip,
+            ["shift"] = Shift,
+            ["padding"] = Padding,
+            ["fallbackPlacements"] = FallbackPlacements,
+            ["gap"] = Gap,
+            ["offset"] = Offset,
+            ["arrow"] = Arrow,
+            ["arrowSize"] = ArrowSize,
+            ["arrowShape"] = ArrowShape,
+            ["arrowOffset"] = ArrowOffset,
+            ["followCursor"] = FollowCursor,
+            ["cursorSmoothing"] = CursorSmoothing,
+            ["boundary"] = Boundary,
+            ["container"] = Container,
+            ["virtualAnchor"] = VirtualAnchor,
+            ["matchWidth"] = MatchWidth,
+            ["avoid"] = Avoid,
+            ["stacking"] = Stacking,
+            ["animation"] = Animation,
+            ["duration"] = Duration,
+            ["easing"] = Easing,
+            ["autoUpdate"] = AutoUpdate,
             ["touch"] = Touch,
+            ["title"] = Title,
+            ["shortcut"] = Shortcut,
+            ["type"] = Type,
+            ["icon"] = Icon,
+            ["interactive"] = Interactive,
+            ["image"] = Image,
+            ["imageAlt"] = ImageAlt,
+            ["loading"] = Loading,
+            ["maxLines"] = MaxLines,
+            ["maxHeight"] = MaxHeight,
+            ["showMore"] = ShowMore,
+            ["value"] = Value,
+            ["format"] = Format,
+            ["locale"] = Locale,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["rules"] = Rules,
+            ["context"] = Context,
+            ["cache"] = Cache,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["variant"] = Variant,
+            ["textAlign"] = TextAlign,
+            ["opacity"] = Opacity,
+            ["blurRadius"] = BlurRadius,
+            ["zIndex"] = ZIndex,
+            ["print"] = Print,
+            ["skeleton"] = Skeleton,
+            ["skeletonMinDuration"] = SkeletonMinDuration,
+            ["provider"] = Provider,
+            ["delegate"] = Delegate,
+            ["selector"] = Selector,
+            ["pattern"] = Pattern,
+            ["chartPoints"] = ChartPoints,
+            ["chartTemplate"] = ChartTemplate,
+            ["lines"] = Lines,
+            ["feedbackDuration"] = FeedbackDuration,
+            ["interaction"] = Interaction,
+            ["progressive"] = Progressive,
+            ["debug"] = Debug,
+            ["openDelay"] = OpenDelay,
+            ["closeDelay"] = CloseDelay,
+            ["placement"] = Placement,
+            ["maxWidth"] = MaxWidth,
             ["open"] = Open,
         });
     }
@@ -104,6 +291,24 @@ public partial class WarTooltip : IAsyncDisposable
     public async Task ReceiveOnBeforeShow(JsonElement detail)
     {
         await OnBeforeShow.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPosition(JsonElement detail)
+    {
+        await OnPosition.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentChange(WarTooltipContentChangeDetail detail)
+    {
+        await OnContentChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(WarTooltipInteractionDetail detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
     }
 
     [JSInvokable]

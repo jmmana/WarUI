@@ -10,8 +10,6 @@ import {
 type NativeElement = HTMLElement & {
   trigger?: string;
   content?: string;
-  openDelay?: number;
-  closeDelay?: number;
   longPressDelay?: number;
   focusVisibleOnly?: boolean;
   controlled?: boolean;
@@ -22,8 +20,79 @@ type NativeElement = HTMLElement & {
   warmup?: number;
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
-  placement?: string;
+  logical?: boolean;
+  flip?: boolean;
+  shift?: boolean;
+  padding?: number;
+  fallbackPlacements?: string;
+  gap?: number | null;
+  offset?: number | null;
+  arrow?: boolean;
+  arrowSize?: number;
+  arrowShape?: 'triangle' | 'diamond';
+  arrowOffset?: number;
+  followCursor?: boolean;
+  cursorSmoothing?: number;
+  boundary?: string | HTMLElement;
+  container?: string | HTMLElement;
+  virtualAnchor?:
+    | { x: number; y: number; width?: number; height?: number }
+    | Range
+    | readonly HTMLElement[]
+    | null;
+  matchWidth?: 'none' | 'exact' | 'minimum';
+  avoid?: string | readonly HTMLElement[];
+  stacking?: 'allow' | 'avoid' | 'close-oldest';
+  animation?: 'none' | 'fade' | 'scale';
+  duration?: number;
+  easing?: string;
+  autoUpdate?: boolean;
   touch?: 'tap' | 'none';
+  title?: string;
+  shortcut?: string;
+  type?: 'default' | 'info' | 'success' | 'warning' | 'error';
+  icon?: string;
+  interactive?: boolean;
+  image?: string;
+  imageAlt?: string;
+  loading?: boolean;
+  maxLines?: number;
+  maxHeight?: string;
+  showMore?: boolean;
+  value?: number;
+  format?: 'number' | 'currency' | 'percent' | 'date';
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  rules?: string;
+  context?: Readonly<Record<string, string | number | boolean>>;
+  cache?: boolean;
+  size?: 'small' | 'medium' | 'large';
+  density?: 'normal' | 'compact';
+  variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
+  textAlign?: 'start' | 'center' | 'end';
+  opacity?: number | null;
+  blurRadius?: number | null;
+  zIndex?: number | null;
+  print?: 'hide' | 'static';
+  skeleton?: boolean;
+  skeletonMinDuration?: number;
+  provider?: string | HTMLElement | null;
+  delegate?: string | HTMLElement | null;
+  selector?: string;
+  pattern?: 'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | '';
+  chartPoints?: readonly { x: number; y: number; label: string }[];
+  chartTemplate?:
+    ((point: { x: number; y: number; label: string }) => string) | null;
+  lines?: number;
+  feedbackDuration?: number;
+  interaction?: boolean;
+  progressive?: boolean;
+  debug?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   open?: boolean;
 };
 
@@ -33,8 +102,6 @@ export const WarTooltip = defineComponent({
   props: {
     trigger: String,
     content: String,
-    openDelay: Number,
-    closeDelay: Number,
     longPressDelay: Number,
     focusVisibleOnly: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
@@ -49,8 +116,121 @@ export const WarTooltip = defineComponent({
         HTMLElement | { x: number; y: number } | null
       >,
     },
-    placement: String,
+    logical: { type: Boolean, default: undefined },
+    flip: { type: Boolean, default: undefined },
+    shift: { type: Boolean, default: undefined },
+    padding: Number,
+    fallbackPlacements: String,
+    gap: { type: null as unknown as PropType<number | null> },
+    offset: { type: null as unknown as PropType<number | null> },
+    arrow: { type: Boolean, default: undefined },
+    arrowSize: Number,
+    arrowShape: { type: null as unknown as PropType<'triangle' | 'diamond'> },
+    arrowOffset: Number,
+    followCursor: { type: Boolean, default: undefined },
+    cursorSmoothing: Number,
+    boundary: { type: null as unknown as PropType<string | HTMLElement> },
+    container: { type: null as unknown as PropType<string | HTMLElement> },
+    virtualAnchor: {
+      type: null as unknown as PropType<
+        | { x: number; y: number; width?: number; height?: number }
+        | Range
+        | readonly HTMLElement[]
+        | null
+      >,
+    },
+    matchWidth: {
+      type: null as unknown as PropType<'none' | 'exact' | 'minimum'>,
+    },
+    avoid: {
+      type: null as unknown as PropType<string | readonly HTMLElement[]>,
+    },
+    stacking: {
+      type: null as unknown as PropType<'allow' | 'avoid' | 'close-oldest'>,
+    },
+    animation: { type: null as unknown as PropType<'none' | 'fade' | 'scale'> },
+    duration: Number,
+    easing: String,
+    autoUpdate: { type: Boolean, default: undefined },
     touch: { type: null as unknown as PropType<'tap' | 'none'> },
+    title: String,
+    shortcut: String,
+    type: {
+      type: null as unknown as PropType<
+        'default' | 'info' | 'success' | 'warning' | 'error'
+      >,
+    },
+    icon: String,
+    interactive: { type: Boolean, default: undefined },
+    image: String,
+    imageAlt: String,
+    loading: { type: Boolean, default: undefined },
+    maxLines: Number,
+    maxHeight: String,
+    showMore: { type: Boolean, default: undefined },
+    value: Number,
+    format: {
+      type: null as unknown as PropType<
+        'number' | 'currency' | 'percent' | 'date'
+      >,
+    },
+    locale: String,
+    currency: String,
+    unit: String,
+    rules: String,
+    context: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string | number | boolean>>
+      >,
+    },
+    cache: { type: Boolean, default: undefined },
+    size: { type: null as unknown as PropType<'small' | 'medium' | 'large'> },
+    density: { type: null as unknown as PropType<'normal' | 'compact'> },
+    variant: {
+      type: null as unknown as PropType<
+        'auto' | 'dark' | 'light' | 'brand' | 'label'
+      >,
+    },
+    textAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end'>,
+    },
+    opacity: { type: null as unknown as PropType<number | null> },
+    blurRadius: { type: null as unknown as PropType<number | null> },
+    zIndex: { type: null as unknown as PropType<number | null> },
+    print: { type: null as unknown as PropType<'hide' | 'static'> },
+    skeleton: { type: Boolean, default: undefined },
+    skeletonMinDuration: Number,
+    provider: {
+      type: null as unknown as PropType<string | HTMLElement | null>,
+    },
+    delegate: {
+      type: null as unknown as PropType<string | HTMLElement | null>,
+    },
+    selector: String,
+    pattern: {
+      type: null as unknown as PropType<
+        'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | ''
+      >,
+    },
+    chartPoints: {
+      type: null as unknown as PropType<
+        readonly { x: number; y: number; label: string }[]
+      >,
+    },
+    chartTemplate: {
+      type: null as unknown as PropType<
+        ((point: { x: number; y: number; label: string }) => string) | null
+      >,
+    },
+    lines: Number,
+    feedbackDuration: Number,
+    interaction: { type: Boolean, default: undefined },
+    progressive: { type: Boolean, default: undefined },
+    debug: { type: Boolean, default: undefined },
+    openDelay: Number,
+    closeDelay: Number,
+    placement: String,
+    maxWidth: { type: null as unknown as PropType<string | number | null> },
     open: { type: Boolean, default: undefined },
   },
   emits: {
@@ -61,6 +241,19 @@ export const WarTooltip = defineComponent({
         target: HTMLElement | null;
       }>,
     ) => event instanceof CustomEvent,
+    position: (
+      event: CustomEvent<{
+        x: number;
+        y: number;
+        placement: string;
+        middleware: readonly string[];
+      }>,
+    ) => event instanceof CustomEvent,
+    'content-change': (
+      event: CustomEvent<{ content: string; previous: string }>,
+    ) => event instanceof CustomEvent,
+    interaction: (event: CustomEvent<{ cause: string; opens: number }>) =>
+      event instanceof CustomEvent,
     show: (
       event: CustomEvent<{
         open: boolean;
@@ -98,8 +291,6 @@ export const WarTooltip = defineComponent({
         if (!node) return;
         if (props.trigger !== undefined) node.trigger = props.trigger;
         if (props.content !== undefined) node.content = props.content;
-        if (props.openDelay !== undefined) node.openDelay = props.openDelay;
-        if (props.closeDelay !== undefined) node.closeDelay = props.closeDelay;
         if (props.longPressDelay !== undefined)
           node.longPressDelay = props.longPressDelay;
         if (props.focusVisibleOnly !== undefined)
@@ -114,8 +305,86 @@ export const WarTooltip = defineComponent({
         if (props.warmup !== undefined) node.warmup = props.warmup;
         if (props.target !== undefined) node.target = props.target;
         if (props.anchor !== undefined) node.anchor = props.anchor;
-        if (props.placement !== undefined) node.placement = props.placement;
+        if (props.logical !== undefined) node.logical = props.logical;
+        if (props.flip !== undefined) node.flip = props.flip;
+        if (props.shift !== undefined) node.shift = props.shift;
+        if (props.padding !== undefined) node.padding = props.padding;
+        if (props.fallbackPlacements !== undefined)
+          node.fallbackPlacements = props.fallbackPlacements;
+        if (props.gap !== undefined) node.gap = props.gap;
+        if (props.offset !== undefined) node.offset = props.offset;
+        if (props.arrow !== undefined) node.arrow = props.arrow;
+        if (props.arrowSize !== undefined) node.arrowSize = props.arrowSize;
+        if (props.arrowShape !== undefined) node.arrowShape = props.arrowShape;
+        if (props.arrowOffset !== undefined)
+          node.arrowOffset = props.arrowOffset;
+        if (props.followCursor !== undefined)
+          node.followCursor = props.followCursor;
+        if (props.cursorSmoothing !== undefined)
+          node.cursorSmoothing = props.cursorSmoothing;
+        if (props.boundary !== undefined) node.boundary = props.boundary;
+        if (props.container !== undefined) node.container = props.container;
+        if (props.virtualAnchor !== undefined)
+          node.virtualAnchor = props.virtualAnchor;
+        if (props.matchWidth !== undefined) node.matchWidth = props.matchWidth;
+        if (props.avoid !== undefined) node.avoid = props.avoid;
+        if (props.stacking !== undefined) node.stacking = props.stacking;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.easing !== undefined) node.easing = props.easing;
+        if (props.autoUpdate !== undefined) node.autoUpdate = props.autoUpdate;
         if (props.touch !== undefined) node.touch = props.touch;
+        if (props.title !== undefined) node.title = props.title;
+        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
+        if (props.type !== undefined) node.type = props.type;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.interactive !== undefined)
+          node.interactive = props.interactive;
+        if (props.image !== undefined) node.image = props.image;
+        if (props.imageAlt !== undefined) node.imageAlt = props.imageAlt;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.showMore !== undefined) node.showMore = props.showMore;
+        if (props.value !== undefined) node.value = props.value;
+        if (props.format !== undefined) node.format = props.format;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.rules !== undefined) node.rules = props.rules;
+        if (props.context !== undefined) node.context = props.context;
+        if (props.cache !== undefined) node.cache = props.cache;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.textAlign !== undefined) node.textAlign = props.textAlign;
+        if (props.opacity !== undefined) node.opacity = props.opacity;
+        if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
+        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
+        if (props.print !== undefined) node.print = props.print;
+        if (props.skeleton !== undefined) node.skeleton = props.skeleton;
+        if (props.skeletonMinDuration !== undefined)
+          node.skeletonMinDuration = props.skeletonMinDuration;
+        if (props.provider !== undefined) node.provider = props.provider;
+        if (props.delegate !== undefined) node.delegate = props.delegate;
+        if (props.selector !== undefined) node.selector = props.selector;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.chartPoints !== undefined)
+          node.chartPoints = props.chartPoints;
+        if (props.chartTemplate !== undefined)
+          node.chartTemplate = props.chartTemplate;
+        if (props.lines !== undefined) node.lines = props.lines;
+        if (props.feedbackDuration !== undefined)
+          node.feedbackDuration = props.feedbackDuration;
+        if (props.interaction !== undefined)
+          node.interaction = props.interaction;
+        if (props.progressive !== undefined)
+          node.progressive = props.progressive;
+        if (props.debug !== undefined) node.debug = props.debug;
+        if (props.openDelay !== undefined) node.openDelay = props.openDelay;
+        if (props.closeDelay !== undefined) node.closeDelay = props.closeDelay;
+        if (props.placement !== undefined) node.placement = props.placement;
+        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
         if (props.open !== undefined) node.open = props.open;
       },
       { flush: 'post' },
@@ -135,6 +404,26 @@ export const WarTooltip = defineComponent({
             }>,
           ) => {
             emit('before-show', event);
+          },
+          'on:war-position': (
+            event: CustomEvent<{
+              x: number;
+              y: number;
+              placement: string;
+              middleware: readonly string[];
+            }>,
+          ) => {
+            emit('position', event);
+          },
+          'on:war-content-change': (
+            event: CustomEvent<{ content: string; previous: string }>,
+          ) => {
+            emit('content-change', event);
+          },
+          'on:war-interaction': (
+            event: CustomEvent<{ cause: string; opens: number }>,
+          ) => {
+            emit('interaction', event);
           },
           'on:war-show': (
             event: CustomEvent<{
@@ -180,6 +469,27 @@ export const WarTooltip = defineComponent({
                 'span',
                 { slot: 'content', style: 'display: contents' },
                 slots['content']?.(),
+              )
+            : null,
+          slots['actions']
+            ? h(
+                'span',
+                { slot: 'actions', style: 'display: contents' },
+                slots['actions']?.(),
+              )
+            : null,
+          slots['icon']
+            ? h(
+                'span',
+                { slot: 'icon', style: 'display: contents' },
+                slots['icon']?.(),
+              )
+            : null,
+          slots['print']
+            ? h(
+                'span',
+                { slot: 'print', style: 'display: contents' },
+                slots['print']?.(),
               )
             : null,
         ],

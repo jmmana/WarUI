@@ -27,7 +27,7 @@ async function mount(
 }
 const settle = () => new Promise<void>((done) => setTimeout(done, 0));
 const part = (el: WarSkeleton, name: string) =>
-  el.shadowRoot!.querySelector<HTMLElement>(`[part=${name}]`);
+  el.shadowRoot!.querySelector<HTMLElement>(`[part~=${name}]`);
 const placeholder = (el: WarSkeleton) => part(el, 'placeholder')!;
 const css = () =>
   WarSkeleton.styles
@@ -399,7 +399,7 @@ it('SKEL-A07-F12: the card variant mirrors in rtl and reveals loaded content', a
   body.textContent = 'Card';
   const el = await mount({ dir: 'rtl' }, { loading: true, variant: 'card' }, document.body, body);
   expect(placeholder(el).getAttribute('dir')).toBe('rtl');
-  expect(el.shadowRoot!.querySelector('.card [part=media]')).not.toBeNull();
+  expect(el.shadowRoot!.querySelector('.card [part~=media]')).not.toBeNull();
   expect(placeholder(el).getAttribute('aria-hidden')).toBe('true');
   el.loading = false;
   await el.updateComplete;

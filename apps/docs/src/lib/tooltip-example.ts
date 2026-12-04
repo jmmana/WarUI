@@ -26,24 +26,54 @@ export function tooltipSource(
   label: string,
   properties: readonly Attribute[] = [],
 ): string {
+  const camel = (name: string): string =>
+    name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
   const attrs =
     frame === 'angular'
-      ? properties.map(([name, value]): Attribute => [
-          name.replace(/-([a-z])/g, (_, letter: string) =>
-            letter.toUpperCase(),
-          ),
-          value,
-        ])
+      ? properties.map(([name, value]): Attribute => [camel(name), value])
       : properties;
-  const sample = source(frame, label, attrs);
-  if (frame !== 'blazor') return sample;
-  const external = properties.find(([name]) => name === 'target')?.[1];
-  return typeof external === 'string'
-    ? sample.replace(
-        `Target="${external}"`,
-        `Target='@System.Text.Json.JsonSerializer.SerializeToElement(${JSON.stringify(external)})'`,
-      )
-    : sample;
+  let sample = source(frame, label, attrs);
+  const jsonParameters = [
+    'target',
+    'boundary',
+    'container',
+    'avoid',
+    'gap',
+    'offset',
+    'max-width',
+  ];
+  const numericParameters = [
+    'open-delay',
+    'close-delay',
+    'long-press-delay',
+    'warmup',
+    'padding',
+    'gap',
+    'offset',
+    'arrow-size',
+    'arrow-offset',
+    'cursor-smoothing',
+    'duration',
+  ];
+  for (const [name, value] of properties) {
+    if (typeof value !== 'string' || frame === 'html') continue;
+    const prop = camel(name);
+    const numeric =
+      numericParameters.includes(name) && /^-?\d+(?:\.\d+)?$/.test(value);
+    if (frame === 'blazor' && jsonParameters.includes(name)) {
+      const parameter = prop[0]?.toUpperCase() + prop.slice(1);
+      sample = sample.replace(
+        `${parameter}="${value}"`,
+        `${parameter}='@System.Text.Json.JsonSerializer.SerializeToElement(${numeric ? value : JSON.stringify(value)})'`,
+      );
+    } else if (numeric && frame === 'react')
+      sample = sample.replace(`${prop}="${value}"`, `${prop}={${value}}`);
+    else if (numeric && frame === 'angular')
+      sample = sample.replace(`${prop}="${value}"`, `[${prop}]="${value}"`);
+    else if (numeric && frame === 'vue')
+      sample = sample.replace(`${name}="${value}"`, `:${name}="${value}"`);
+  }
+  return sample;
 }
 
 export function numeric(

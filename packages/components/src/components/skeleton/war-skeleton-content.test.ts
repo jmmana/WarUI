@@ -20,7 +20,7 @@ const q = (el: WarSkeleton, sel: string) =>
 const qa = (el: WarSkeleton, sel: string) => [
   ...root(el).querySelectorAll<HTMLElement>(sel),
 ];
-const placeholder = (el: WarSkeleton) => q(el, '[part=placeholder]');
+const placeholder = (el: WarSkeleton) => q(el, '[part~=placeholder]');
 const content = (el: WarSkeleton) => q(el, '[part=content]');
 const toggle = async (el: WarSkeleton, loading: boolean) => {
   el.loading = loading;
