@@ -14,6 +14,8 @@ public sealed record WarDividerResizeDetail([property: JsonPropertyName("value")
 public sealed record WarDividerResizeEndDetail([property: JsonPropertyName("value")] double Value);
 public sealed record WarDividerDividerInteractionDetail([property: JsonPropertyName("type")] string Type);
 public sealed record WarDividerDividerKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action);
+public sealed record WarDividerDividerSizeDetail([property: JsonPropertyName("width")] double Width, [property: JsonPropertyName("height")] double Height, [property: JsonPropertyName("compact")] bool Compact);
+public sealed record WarDividerDividerFeatureStateDetail([property: JsonPropertyName("feature")] string Feature, [property: JsonPropertyName("state")] string State);
 public sealed record WarDividerDividerToggleDetail([property: JsonPropertyName("expanded")] bool Expanded);
 
 public partial class WarDivider : IAsyncDisposable
@@ -80,6 +82,25 @@ public partial class WarDivider : IAsyncDisposable
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public string? ChangeSummary { get; set; }
     [Parameter] public bool? TooltipOpen { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? Diagnose { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public double? WindowStart { get; set; }
+    [Parameter] public bool? AnimateUpdates { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? ItemsProvider { get; set; }
+    [Parameter] public JsonElement? LabelFormatter { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public string? FeatureState { get; set; }
     [Parameter] public double? PixelRatio { get; set; }
     [Parameter] public string? For { get; set; }
     [Parameter] public string? HideBelow { get; set; }
@@ -97,6 +118,9 @@ public partial class WarDivider : IAsyncDisposable
     [Parameter] public EventCallback<WarDividerResizeEndDetail> OnResizeEnd { get; set; }
     [Parameter] public EventCallback<WarDividerDividerInteractionDetail> OnDividerInteraction { get; set; }
     [Parameter] public EventCallback<WarDividerDividerKeyDetail> OnDividerKey { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDividerError { get; set; }
+    [Parameter] public EventCallback<WarDividerDividerSizeDetail> OnDividerSize { get; set; }
+    [Parameter] public EventCallback<WarDividerDividerFeatureStateDetail> OnDividerFeatureState { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDividerAction { get; set; }
     [Parameter] public EventCallback<WarDividerDividerToggleDetail> OnDividerToggle { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
@@ -160,6 +184,21 @@ public partial class WarDivider : IAsyncDisposable
         ["touch-targets"] = TouchTargets,
         ["changeSummary"] = ChangeSummary,
         ["tooltipOpen"] = TooltipOpen,
+        ["render-budget"] = RenderBudget,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["invalid"] = Invalid,
+        ["empty-content"] = EmptyContent,
+        ["lazy-parts"] = LazyParts,
+        ["lazy"] = Lazy,
+        ["diagnose"] = Diagnose,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["window-start"] = WindowStart,
+        ["animate-updates"] = AnimateUpdates,
+        ["paused"] = Paused,
         ["pixelRatio"] = PixelRatio,
         ["for"] = For,
         ["hide-below"] = HideBelow,
@@ -183,6 +222,9 @@ public partial class WarDivider : IAsyncDisposable
                 ["war-resize-end"] = nameof(ReceiveOnResizeEnd),
                 ["war-divider-interaction"] = nameof(ReceiveOnDividerInteraction),
                 ["war-divider-key"] = nameof(ReceiveOnDividerKey),
+                ["war-divider-error"] = nameof(ReceiveOnDividerError),
+                ["war-divider-size"] = nameof(ReceiveOnDividerSize),
+                ["war-divider-feature-state"] = nameof(ReceiveOnDividerFeatureState),
                 ["war-divider-action"] = nameof(ReceiveOnDividerAction),
                 ["war-divider-toggle"] = nameof(ReceiveOnDividerToggle),
             });
@@ -247,6 +289,25 @@ public partial class WarDivider : IAsyncDisposable
             ["touchTargets"] = TouchTargets,
             ["changeSummary"] = ChangeSummary,
             ["tooltipOpen"] = TooltipOpen,
+            ["renderBudget"] = RenderBudget,
+            ["testHooks"] = TestHooks,
+            ["fixedLocale"] = FixedLocale,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["invalid"] = Invalid,
+            ["emptyContent"] = EmptyContent,
+            ["lazyParts"] = LazyParts,
+            ["lazy"] = Lazy,
+            ["diagnose"] = Diagnose,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowStart"] = WindowStart,
+            ["animateUpdates"] = AnimateUpdates,
+            ["clock"] = Clock,
+            ["itemsProvider"] = ItemsProvider,
+            ["labelFormatter"] = LabelFormatter,
+            ["paused"] = Paused,
+            ["featureState"] = FeatureState,
             ["pixelRatio"] = PixelRatio,
             ["for"] = For,
             ["hideBelow"] = HideBelow,
@@ -295,6 +356,24 @@ public partial class WarDivider : IAsyncDisposable
     public async Task ReceiveOnDividerKey(WarDividerDividerKeyDetail detail)
     {
         await OnDividerKey.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDividerError(JsonElement detail)
+    {
+        await OnDividerError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDividerSize(WarDividerDividerSizeDetail detail)
+    {
+        await OnDividerSize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDividerFeatureState(WarDividerDividerFeatureStateDetail detail)
+    {
+        await OnDividerFeatureState.InvokeAsync(detail);
     }
 
     [JSInvokable]

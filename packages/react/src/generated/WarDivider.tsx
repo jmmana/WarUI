@@ -67,6 +67,39 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   changeSummary?: string;
   tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   pixelRatio?: number;
   for?: string | undefined;
   hideBelow?: string | undefined;
@@ -138,6 +171,25 @@ export interface WarDividerProps extends Omit<
   | 'touchTargets'
   | 'changeSummary'
   | 'tooltipOpen'
+  | 'renderBudget'
+  | 'testHooks'
+  | 'fixedLocale'
+  | 'resizeMode'
+  | 'minSize'
+  | 'invalid'
+  | 'emptyContent'
+  | 'lazyParts'
+  | 'lazy'
+  | 'diagnose'
+  | 'maxPoints'
+  | 'sampling'
+  | 'windowStart'
+  | 'animateUpdates'
+  | 'clock'
+  | 'itemsProvider'
+  | 'labelFormatter'
+  | 'paused'
+  | 'featureState'
   | 'pixelRatio'
   | 'for'
   | 'hideBelow'
@@ -155,6 +207,9 @@ export interface WarDividerProps extends Omit<
   | 'onResizeEnd'
   | 'onDividerInteraction'
   | 'onDividerKey'
+  | 'onDividerError'
+  | 'onDividerSize'
+  | 'onDividerFeatureState'
   | 'onDividerAction'
   | 'onDividerToggle'
 > {
@@ -216,6 +271,39 @@ export interface WarDividerProps extends Omit<
   touchTargets?: boolean;
   changeSummary?: string;
   tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   pixelRatio?: number;
   for?: string | undefined;
   hideBelow?: string | undefined;
@@ -235,6 +323,15 @@ export interface WarDividerProps extends Omit<
   onResizeEnd?: (event: CustomEvent<{ value: number }>) => void;
   onDividerInteraction?: (event: CustomEvent<{ type: string }>) => void;
   onDividerKey?: (event: CustomEvent<{ key: string; action: string }>) => void;
+  onDividerError?: (
+    event: CustomEvent<{ error: unknown; message: string }>,
+  ) => void;
+  onDividerSize?: (
+    event: CustomEvent<{ width: number; height: number; compact: boolean }>,
+  ) => void;
+  onDividerFeatureState?: (
+    event: CustomEvent<{ feature: string; state: string }>,
+  ) => void;
   onDividerAction?: (event: CustomEvent<Record<string, never>>) => void;
   onDividerToggle?: (event: CustomEvent<{ expanded: boolean }>) => void;
 }
@@ -298,6 +395,25 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       touchTargets,
       changeSummary,
       tooltipOpen,
+      renderBudget,
+      testHooks,
+      fixedLocale,
+      resizeMode,
+      minSize,
+      invalid,
+      emptyContent,
+      lazyParts,
+      lazy,
+      diagnose,
+      maxPoints,
+      sampling,
+      windowStart,
+      animateUpdates,
+      clock,
+      itemsProvider,
+      labelFormatter,
+      paused,
+      featureState,
       pixelRatio,
       for: forTarget,
       hideBelow,
@@ -315,6 +431,9 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       onResizeEnd,
       onDividerInteraction,
       onDividerKey,
+      onDividerError,
+      onDividerSize,
+      onDividerFeatureState,
       onDividerAction,
       onDividerToggle,
       ...attributes
@@ -384,6 +503,25 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (changeSummary !== undefined) node.changeSummary = changeSummary;
       if (tooltipOpen !== undefined) node.tooltipOpen = tooltipOpen;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (diagnose !== undefined) node.diagnose = diagnose;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (windowStart !== undefined) node.windowStart = windowStart;
+      if (animateUpdates !== undefined) node.animateUpdates = animateUpdates;
+      if (clock !== undefined) node.clock = clock;
+      if (itemsProvider !== undefined) node.itemsProvider = itemsProvider;
+      if (labelFormatter !== undefined) node.labelFormatter = labelFormatter;
+      if (paused !== undefined) node.paused = paused;
+      if (featureState !== undefined) node.featureState = featureState;
       if (pixelRatio !== undefined) node.pixelRatio = pixelRatio;
       if (forTarget !== undefined) node.for = forTarget;
       if (hideBelow !== undefined) node.hideBelow = hideBelow;
@@ -424,6 +562,31 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
         onDividerKey?.(event as CustomEvent<{ key: string; action: string }>);
       };
       node.addEventListener('war-divider-key', handleonDividerKey);
+      const handleonDividerError = (event: Event) => {
+        onDividerError?.(
+          event as CustomEvent<{ error: unknown; message: string }>,
+        );
+      };
+      node.addEventListener('war-divider-error', handleonDividerError);
+      const handleonDividerSize = (event: Event) => {
+        onDividerSize?.(
+          event as CustomEvent<{
+            width: number;
+            height: number;
+            compact: boolean;
+          }>,
+        );
+      };
+      node.addEventListener('war-divider-size', handleonDividerSize);
+      const handleonDividerFeatureState = (event: Event) => {
+        onDividerFeatureState?.(
+          event as CustomEvent<{ feature: string; state: string }>,
+        );
+      };
+      node.addEventListener(
+        'war-divider-feature-state',
+        handleonDividerFeatureState,
+      );
       const handleonDividerAction = (event: Event) => {
         onDividerAction?.(event as CustomEvent<Record<string, never>>);
       };
@@ -442,6 +605,12 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
           handleonDividerInteraction,
         );
         node.removeEventListener('war-divider-key', handleonDividerKey);
+        node.removeEventListener('war-divider-error', handleonDividerError);
+        node.removeEventListener('war-divider-size', handleonDividerSize);
+        node.removeEventListener(
+          'war-divider-feature-state',
+          handleonDividerFeatureState,
+        );
         node.removeEventListener('war-divider-action', handleonDividerAction);
         node.removeEventListener('war-divider-toggle', handleonDividerToggle);
       };
