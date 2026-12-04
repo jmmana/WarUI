@@ -5,8 +5,13 @@ export type {
   WarStackJustify,
   WarStackAxis,
   WarStackBreakpoint,
+  WarStackDensity,
+  WarStackDividerStyle,
   WarStackEqualize,
   WarStackGapPreset,
   WarStackOverflow,
+  WarStackPaddingPreset,
   WarStackResponsive,
+  WarStackRounded,
+  WarStackTheme,
 } from './stack-geometry.js';
