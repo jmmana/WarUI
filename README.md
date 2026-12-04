@@ -17,10 +17,11 @@
 [![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/warui?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
 [![NuGet total downloads](https://img.shields.io/nuget/dt/WarUI.Blazor?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
 [![PyPI total downloads](https://img.shields.io/pepy/dt/warui?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warui)
+[![Total downloads across npm, NuGet and PyPI](https://img.shields.io/endpoint?url=https%3A%2F%2Fui.warlockcode.com%2Fassets%2Ftotal-downloads.json&style=for-the-badge)](https://warui.warlockcode.com)
 
 **137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
 
-[Website](https://warui.warlockcode.com) · [Live examples](https://jmmana.github.io/warui/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
+[Website](https://warui.warlockcode.com) · [Live examples](https://ui.warlockcode.com/components/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
 
 </div>
 
@@ -265,7 +266,7 @@ Performance targets are hypotheses until independently measured.
 
 ## Learn by doing
 
-The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (also on [GitHub Pages](https://jmmana.github.io/warui/)) shows every shipped feature with a live example, controls you can change, source for each framework, the API reference and the expected behaviour. Every example links to its issue, so you can follow a feature from idea to release.
+The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (live examples at [ui.warlockcode.com/components](https://ui.warlockcode.com/components/)) shows every shipped feature with a live example, controls you can change, source for each framework, the API reference and the expected behaviour. Every example links to its issue, so you can follow a feature from idea to release.
 
 ## Roadmap
 
