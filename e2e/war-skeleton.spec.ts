@@ -14,10 +14,24 @@ test('SKEL-A09-F07 has no axe violations while loading and after loading, in bot
     (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations,
   ).toEqual([]);
   await skeletons.evaluateAll((all) =>
-    all.forEach((el) => ((el as HTMLElement & { loading: boolean }).loading = false)),
+    all.forEach(
+      (el) => ((el as HTMLElement & { loading: boolean }).loading = false),
+    ),
   );
   await expect(skeletons.first()).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
+  // Let the reveal fade finish: axe would read the half-transparent text mid-fade.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('war-skeleton')].every((el) =>
+          [...(el.shadowRoot?.querySelectorAll('.content') ?? [])].every(
+            (c) => getComputedStyle(c).opacity === '1',
+          ),
+        ),
+      ),
+    )
+    .toBe(true);
   expect(
     (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations,
   ).toEqual([]);
@@ -29,9 +43,12 @@ test('SKEL-A09-F08 makes no outbound request besides the fixture assets', async 
   const requested: string[] = [];
   page.on('request', (request) => requested.push(request.url()));
   await page.goto('/e2e/fixtures/war-skeleton.html');
-  await page.locator('war-skeleton').first().evaluate((el) => {
-    (el as HTMLElement & { loading: boolean }).loading = false;
-  });
+  await page
+    .locator('war-skeleton')
+    .first()
+    .evaluate((el) => {
+      (el as HTMLElement & { loading: boolean }).loading = false;
+    });
   const base = new URL(page.url()).hostname;
   expect(
     requested.filter(
