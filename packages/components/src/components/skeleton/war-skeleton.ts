@@ -2,6 +2,7 @@ import {
   css,
   html,
   nothing,
+  type PropertyDeclaration,
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
@@ -9,7 +10,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
-import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { WarUITestMode, devWarn, isDevMode } from '../../base/dev-warn.js';
 import {
   detectDirection,
   resolveDirection,
@@ -48,6 +49,7 @@ import {
   sanitizeMs,
   sharedPhase,
 } from './skeleton-loading.js';
+import { adoptSharedSheet } from './skeleton-styles.js';
 import {
   SKELETON_DENSITIES,
   SKELETON_THEMES,
@@ -134,6 +136,7 @@ const trueByDefault = {
  * @attr {string} responsive-lines - Breakpoint-aware line counts as JSON, such as `{"base":2,"md":4}`; keys `base | sm | md | lg | xl` (480, 768, 1024 and 1280px of container width). Missing keys fall back to the nearest smaller one, then to `lines`.
  * @attr {string} aspect-ratio - Aspect ratio of `rect` and `card` media such as `16/9`; `none` clears it.
  * @attr {string} animation - `wave | pulse | none` placeholder animation (default `wave`).
+ * @attr {string} density - `compact | comfortable | spacious`; mirrored to `data-war-density` when valid, unknown values are ignored.
  * @attr {boolean} keep-mounted - Keeps the slotted content rendered but inert and invisible while loading, so its local state survives refreshes (default false).
  * @attr {string} group - Skeletons that share a group name load and shimmer together.
  * @attr {boolean} respect-reduced-motion - Stops the shimmer, pulse and fade when the user prefers reduced motion (default true).
@@ -366,6 +369,17 @@ export class WarSkeleton extends WarElement {
         white-space: nowrap;
         border: 0;
       }
+      :host([data-war-test-mode]) {
+        --_dur: 0ms;
+      }
+      :host([data-war-test-mode]) .block,
+      :host([data-war-test-mode]) .block::after,
+      :host([data-war-test-mode]) ::slotted([slot='placeholder']),
+      :host([data-war-test-mode]) .content.reveal {
+        animation-duration: 0ms !important;
+        animation-delay: 0ms !important;
+        animation-iteration-count: 1 !important;
+      }
       :host([density='compact']) {
         --_pitch: var(--war-skeleton-line-pitch, 1.4em);
       }
@@ -520,6 +534,7 @@ export class WarSkeleton extends WarElement {
       }
       .placeholder[dir='ltr'] .block::after {
         animation-name: war-skeleton-wave;
+      }
       :host(:dir(rtl)) .shimmer {
         animation-name: war-skeleton-wave-rtl;
       }
@@ -713,6 +728,8 @@ export class WarSkeleton extends WarElement {
   private shownAt = 0;
   private fromGroup = false;
   private joinedGroup: string | undefined;
+  private ready = false;
+  private densityWritten = false;
 
   constructor() {
     super();
@@ -735,6 +752,7 @@ export class WarSkeleton extends WarElement {
     this.revealing = false;
     this.containerWidth = 0;
     this.announcement = '';
+    this.ready = true;
     this.localeStamp = 0;
   }
 
@@ -897,9 +915,55 @@ export class WarSkeleton extends WarElement {
 
   /** Fade length in milliseconds after `animated` and reduced motion are applied. */
   get effectiveFadeDuration(): number {
-    return !this.animated || this.prefersReducedMotion()
+    return !this.animated ||
+      WarUITestMode.instantTransitions ||
+      this.prefersReducedMotion()
       ? 0
       : sanitizeMs(this.fadeDuration, DEFAULT_FADE_MS);
+  }
+
+  /** Adopts one stylesheet per `Document`; engines without constructable sheets keep Lit's fallback. */
+  protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    const root = super.createRenderRoot();
+    if (root instanceof ShadowRoot)
+      adoptSharedSheet(
+        root,
+        this.ownerDocument,
+        (this.constructor as typeof WarSkeleton).elementStyles,
+      );
+    return root;
+  }
+
+  /** Keeps the `data-war-*` hooks and `aria-busy` in step with every property change, synchronously. */
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: PropertyDeclaration,
+  ): void {
+    super.requestUpdate(name, oldValue, options);
+    this.syncHooks();
+  }
+
+  private syncHooks(): void {
+    if (!this.ready) return;
+    const put = (attribute: string, value: string): void => {
+      if (this.getAttribute(attribute) !== value)
+        this.setAttribute(attribute, value);
+    };
+    put('data-war-loading', String(Boolean(this.loading)));
+    put('data-war-variant', this.getVariant());
+    put('data-war-animation', enumOr(this.animation, ANIMATIONS, 'wave'));
+    const density = enumOr(this.density, DENSITIES, undefined);
+    if (density) {
+      put('data-war-density', density);
+      this.densityWritten = true;
+    } else if (this.densityWritten) {
+      this.removeAttribute('data-war-density');
+      this.densityWritten = false;
+    }
+    if (WarUITestMode.instantTransitions) put('data-war-test-mode', '');
+    else this.removeAttribute('data-war-test-mode');
+    put('aria-busy', String(Boolean(this.loading) || this.shown === true));
   }
 
   /** The theme the skeleton currently renders in. */
@@ -994,6 +1058,7 @@ export class WarSkeleton extends WarElement {
       this.reconcile();
       this.syncGroup();
     }
+    this.syncHooks();
   }
 
   override disconnectedCallback(): void {
@@ -1008,6 +1073,7 @@ export class WarSkeleton extends WarElement {
     this.stopResizeWatch();
     if (this.joinedGroup) leaveGroup(this.joinedGroup, this);
     this.joinedGroup = undefined;
+    this.removeAttribute('aria-busy');
     super.disconnectedCallback();
   }
 
@@ -1027,12 +1093,12 @@ export class WarSkeleton extends WarElement {
       }
     }
     if (changed.has('group')) this.syncGroup();
+    this.syncHooks();
     if (changed.has('theme') && this.hasUpdated && this.isConnected)
       this.watchTheme();
     if (changed.has('responsiveLines') && this.responsiveLines !== undefined)
       this.containerWidth = this.measure();
     this.syncVisuals();
-    this.setAttribute('aria-busy', String(this.loading || this.shown));
   }
 
   protected override updated(changed: PropertyValues<this>): void {
