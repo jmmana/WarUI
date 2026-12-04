@@ -4,12 +4,12 @@ import { GridConfigError } from './create-grid.js';
 export interface GridEventTarget {
   addEventListener(
     type: string,
-    listener: (event: never) => void,
+    listener: (event: Event) => void,
     options?: boolean | AddEventListenerOptions,
   ): void;
   removeEventListener(
     type: string,
-    listener: (event: never) => void,
+    listener: (event: Event) => void,
     options?: boolean | EventListenerOptions,
   ): void;
 }
@@ -51,8 +51,8 @@ export interface GridEnvironment {
 }
 
 interface SharedListener {
-  readonly handlers: Set<(event: never) => void>;
-  readonly native: (event: never) => void;
+  readonly handlers: Set<(event: Event) => void>;
+  readonly native: (event: Event) => void;
 }
 
 /**
@@ -106,15 +106,15 @@ export function createGridEnvironment(
         shared.set(target, (byType = new Map<string, SharedListener>()));
       let entry = byType.get(type);
       if (!entry) {
-        const handlers = new Set<(event: never) => void>();
-        const native = (event: never) => {
+        const handlers = new Set<(event: Event) => void>();
+        const native = (event: Event) => {
           for (const each of [...handlers]) each(event);
         };
         entry = { handlers, native };
         byType.set(type, entry);
         target.addEventListener(type, native);
       }
-      const typed = handler as (event: never) => void;
+      const typed = handler as unknown as (event: Event) => void;
       entry.handlers.add(typed);
       const owner = entry;
       let released = false;

@@ -255,7 +255,7 @@ it('reports the same violation only once until cleared', () => {
   const onViolation = vi.fn();
   const d = createDiagnostics({ enabled: true, onViolation });
   for (let i = 0; i < 1000; i++)
-    d.checkGetter('c', { a: 1 } as object, () => 1);
+    d.checkGetter('c', { a: 1 }, () => 1);
   d.checkTabStops(2);
   d.checkTabStops(2);
   expect(onViolation).toHaveBeenCalledTimes(1);

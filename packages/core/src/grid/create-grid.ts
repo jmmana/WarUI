@@ -1,4 +1,12 @@
 import {
+  jsonEquals,
+  type FilterSlice,
+  type GridSliceName,
+  type GridStateAtoms,
+  type GridStateSlices,
+  type StateAtom,
+} from './state-atoms.js';
+import {
   createInputRouter,
   type InputRoutingOptions,
   type InputTarget,
@@ -229,6 +237,8 @@ export type AriaSortValue = 'ascending' | 'descending' | 'none';
 export interface GridOptions<TRow extends object> {
   /** Unique id of this instance within its environment. Generated when omitted. */
   readonly instanceId?: string;
+  /** Host-owned atoms that are the shared source of truth for individual state slices. */
+  readonly stateAtoms?: GridStateAtoms;
   /** Explicit event target that routes keyboard and pointer input to this grid. */
   readonly inputTarget?: InputTarget;
   /** Called after `setInputTarget` replaces the target. */
@@ -345,6 +355,12 @@ export interface GridApi<TRow extends object> {
   readonly version: typeof VERSION;
   /** The unique id of this instance. */
   getInstanceId(this: void): string;
+  /** Subscribes to one state slice only; other slices never notify the listener. */
+  subscribeSlice<K extends GridSliceName>(
+    this: void,
+    slice: K,
+    listener: (value: GridStateSlices[K], previous: GridStateSlices[K]) => void,
+  ): Unsubscribe;
   /** Rebinds input routing to another target, or unbinds with undefined. Focus is preserved. */
   setInputTarget(this: void, target: InputTarget | undefined): void;
   getInputTarget(this: void): InputTarget | undefined;
@@ -1531,6 +1547,15 @@ function createGridCore<TRow extends object>(
   const api: GridApi<TRow> = {
     version: VERSION,
     getInstanceId: () => instance.id,
+    subscribeSlice(slice, listener) {
+      active();
+      return store.subscribe(
+        (snapshot) => selectSlice(snapshot, slice),
+        listener as (value: unknown, previous: unknown) => void,
+        { equalityFn: jsonEquals },
+        active(),
+      );
+    },
     setInputTarget(target) {
       active();
       inputRouter.setInputTarget(target);
@@ -2693,6 +2718,60 @@ function createGridCore<TRow extends object>(
     validation.on((errors) => events.emit('validation:changed', { errors }));
   }
   lifecycle.onDispose(() => plugins.disposeAll());
+  if (options.stateAtoms) {
+    const atoms = options.stateAtoms;
+    let syncing = false;
+    const applySlice = (slice: GridSliceName, value: unknown) => {
+      const snapshot = active();
+      if (slice === 'sort') api.setSort(value as readonly GridSort[]);
+      else if (slice === 'selection')
+        api.setSelection(value as readonly string[]);
+      else {
+        const { filterText: _previous, ...rest } = snapshot.query.pipeline;
+        void _previous;
+        api.setPipeline({
+          ...rest,
+          ...(value !== undefined && { filterText: value as FilterSlice }),
+        });
+      }
+    };
+    for (const slice of ['sort', 'filter', 'selection'] as const) {
+      const atom = atoms[slice] as StateAtom<unknown> | undefined;
+      if (!atom) continue;
+      const initial = atom.get();
+      if (!jsonEquals(initial, selectSlice(active(), slice)))
+        applySlice(slice, initial);
+      const stop = atom.subscribe((value) => {
+        if (syncing || lifecycle.phase() === 'disposed') return;
+        syncing = true;
+        try {
+          applySlice(slice, value);
+        } catch (error) {
+          report(error);
+        } finally {
+          syncing = false;
+        }
+      });
+      lifecycle.onDispose(stop);
+      const stopGrid = store.subscribe(
+        (snapshot) => selectSlice(snapshot, slice),
+        (value) => {
+          if (syncing) return;
+          syncing = true;
+          try {
+            if (!atom.set(value)) applySlice(slice, atom.get());
+          } catch (error) {
+            report(error);
+          } finally {
+            syncing = false;
+          }
+        },
+        { equalityFn: jsonEquals },
+        active(),
+      );
+      lifecycle.onDispose(stopGrid);
+    }
+  }
   const inputRouter = createInputRouter(api, instance.environment, {
     inputTarget: options.inputTarget,
     ...(options.onInputTargetChange && {
@@ -2774,6 +2853,15 @@ function createGridCore<TRow extends object>(
     );
   }
   return api;
+}
+
+function selectSlice<TRow extends object>(
+  snapshot: GridState<TRow>,
+  slice: GridSliceName,
+): unknown {
+  if (slice === 'sort') return snapshot.query.sort;
+  if (slice === 'selection') return snapshot.selection.rowIds;
+  return snapshot.query.pipeline.filterText;
 }
 
 function cloneLogRows<TRow extends object>(

@@ -90,7 +90,7 @@ it('12 instances sharing one dataset stay isolated and never mutate shared rows'
 });
 
 const fakeTarget = () => {
-  const map = new Map<string, Set<(e: never) => void>>();
+  const map = new Map<string, Set<(e: Event) => void>>();
   const target: GridEventTarget & {
     fire(type: string): void;
     count(): number;
@@ -100,7 +100,7 @@ const fakeTarget = () => {
       map.get(t)?.add(l);
     },
     removeEventListener: (t, l) => void map.get(t)?.delete(l),
-    fire: (t) => map.get(t)?.forEach((l) => l(undefined as never)),
+    fire: (t) => map.get(t)?.forEach((l) => l(undefined as unknown as Event)),
     count: () => [...map.values()].reduce((n, s) => n + s.size, 0),
   };
   return target;
