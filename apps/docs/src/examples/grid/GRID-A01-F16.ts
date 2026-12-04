@@ -99,7 +99,10 @@ export default {
           row.setAttribute('role', 'row');
           row.setAttribute('aria-selected', String(selection.isSelected(id)));
           row.tabIndex = 0;
-          row.textContent = `Row ${id}`;
+          const cell = doc.createElement('div');
+          cell.setAttribute('role', 'gridcell');
+          cell.textContent = `Row ${id}`;
+          row.append(cell);
           const toggle = () => {
             if (mode === 'range' && anchor)
               selection.selectRange(visible, anchor, id);
