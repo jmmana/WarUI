@@ -20,6 +20,16 @@ import {
   type WarDividerContext,
 } from './divider-contexts.js';
 import { devWarn } from '../../base/dev-warn.js';
+import {
+  Messages,
+  detectDirection,
+  formatDate,
+  formatNumber,
+  normalizeDigits,
+  resolveDirection,
+  type MessageValues,
+} from '@warlockcode/warui-core';
+import { LocalizeController } from '../../controllers/localize-controller.js';
 
 const ANNOUNCE_LEVELS = ['off', 'minimal', 'verbose'] as const;
 const TEXT_ALTERNATIVES = ['none', 'visible', 'sr-only'] as const;
@@ -182,6 +192,18 @@ export function parseLength(value: unknown): string | undefined {
  * @attr {string} action - Text of an action button; fires `war-divider-action`.
  * @attr {number} count - Counted label, announced politely when it changes.
  * @attr {string} date - ISO date shown as a locale-aware label (`Today`, `Yesterday`).
+ * @attr {string} locale - BCP 47 locale for labels, dates and numbers; defaults to `lang` or the page.
+ * @attr {string} numbering-system - Numbering system such as `arab` or `deva`.
+ * @attr {string} calendar - Optional Intl calendar for dates.
+ * @attr {string} time-zone - Optional IANA time zone for dates.
+ * @attr {string} currency - ISO currency code for numeric labels.
+ * @attr {string} unit - Intl unit identifier for numeric labels.
+ * @attr {string} unit-system - `metric | imperial`; converts a supported unit for display only.
+ * @attr {string} writing-mode - CSS writing mode for the label.
+ * @attr {string} pseudo-locale - `off | expand | mirror | full`; visual stress mode for localization QA.
+ * @attr {string} bidi - `isolate | plaintext | none`; label text is isolated by default.
+ * @prop {Intl.NumberFormatOptions} numberFormat - Locale-aware number formatting options.
+ * @fires {CustomEvent<{locale:string,direction:string}>} war-localechange - Effective locale or direction changed.
  * @attr {boolean} collapsible - Label becomes a toggle; exposes `aria-expanded` and fires `war-divider-toggle`.
  * @attr {boolean} expanded - Collapsible state, defaults to true.
  * @attr {number} max-lines - Wraps the label onto at most this many lines (1-6); overflow is exposed in the title.
@@ -244,6 +266,17 @@ export function parseLength(value: unknown): string | undefined {
 export class WarDivider extends WarElement {
   static override properties = {
     orientation: { reflect: true },
+    locale: { reflect: true },
+    numberingSystem: { attribute: 'numbering-system', reflect: true },
+    numberFormat: { attribute: false },
+    calendar: { reflect: true },
+    timeZone: { attribute: 'time-zone', reflect: true },
+    currency: { reflect: true },
+    unit: { reflect: true },
+    unitSystem: { attribute: 'unit-system', reflect: true },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    pseudoLocale: { attribute: 'pseudo-locale', reflect: true },
+    bidi: { reflect: true },
     lineStyle: { attribute: 'line-style', reflect: true },
     thickness: { reflect: true },
     length: { reflect: true },
@@ -562,10 +595,17 @@ export class WarDivider extends WarElement {
         }
       }
       [part='label'] .text {
+        unicode-bidi: isolate;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         display: block;
+      }
+      :host([bidi='none']) [part='label'] .text {
+        unicode-bidi: normal;
+      }
+      :host([bidi='plaintext']) [part='label'] .text {
+        unicode-bidi: plaintext;
       }
       :host([max-lines]) [part='label'] .text {
         display: -webkit-box;
@@ -635,7 +675,8 @@ export class WarDivider extends WarElement {
         color: var(--war-divider-line);
         letter-spacing: var(--war-divider-text-spacing, 0.5em);
       }
-      :host([variant='text']:not([orientation='vertical'])) [part='line']::before {
+      :host([variant='text']:not([orientation='vertical']))
+        [part='line']::before {
         content: var(--war-divider-text, '•••');
       }
       :host([resizable]) {
@@ -783,6 +824,17 @@ export class WarDivider extends WarElement {
   ];
 
   declare orientation: string;
+  declare locale: string | undefined;
+  declare numberingSystem: string | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare calendar: string | undefined;
+  declare timeZone: string | undefined;
+  declare currency: string | undefined;
+  declare unit: string | undefined;
+  declare unitSystem: 'metric' | 'imperial' | undefined;
+  declare writingMode: string | undefined;
+  declare pseudoLocale: 'off' | 'expand' | 'mirror' | 'full' | undefined;
+  declare bidi: 'isolate' | 'plaintext' | 'none' | undefined;
   declare lineStyle: string;
   declare thickness: string | undefined;
   declare length: string | undefined;
@@ -855,6 +907,10 @@ export class WarDivider extends WarElement {
   declare step: number | undefined;
   declare variant: string;
   declare selfAlign: string | undefined;
+  private readonly catalog = new Messages();
+  private readonly i18n = new LocalizeController(this, this.catalog);
+  private lastLocale: string | undefined;
+  private langOwned = false;
   private autoRole = false;
   private autoTabindex = false;
   private baseOrientation: string | undefined;
@@ -1036,7 +1092,8 @@ export class WarDivider extends WarElement {
 
   private applyRole(): void {
     const decorative = this.contextDecorative;
-    if (this.autoRole) this.setAttribute('role', decorative ? 'none' : 'separator');
+    if (this.autoRole)
+      this.setAttribute('role', decorative ? 'none' : 'separator');
     if (decorative) this.removeAttribute('aria-orientation');
     else this.setAttribute('aria-orientation', this.resolvedOrientation);
     if (this.resizable) {
@@ -1066,7 +1123,7 @@ export class WarDivider extends WarElement {
       this.resolvedValue,
       this.limits,
       this.resolvedOrientation === 'vertical',
-      this.direction === 'rtl',
+      this.resolvedDirection === 'rtl',
     );
     if (next === undefined) return;
     event.preventDefault();
@@ -1096,7 +1153,7 @@ export class WarDivider extends WarElement {
     const vertical = this.resolvedOrientation === 'vertical';
     const { min, max } = this.limits;
     let delta = (vertical ? event.clientX : event.clientY) - drag.start;
-    if (vertical && this.direction === 'rtl') delta = -delta;
+    if (vertical && this.resolvedDirection === 'rtl') delta = -delta;
     this.setValue(
       clamp(drag.origin + (delta / drag.size) * (max - min), min, max),
     );
@@ -1121,12 +1178,242 @@ export class WarDivider extends WarElement {
     return enumOr(this.orientation, ORIENTATIONS, 'horizontal');
   }
 
+  /** Effective canonical BCP 47 locale for this divider. */
+  get effectiveLocale(): string {
+    try {
+      return (
+        Intl.getCanonicalLocales(
+          this.locale?.trim() || this.lang || this.i18n.locale,
+        )[0] ?? this.i18n.locale
+      );
+    } catch {
+      return this.i18n.locale;
+    }
+  }
+
+  /** Writing direction after `dir`, label auto-detection, locale, and inheritance. */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const dir = this.getAttribute('dir')?.trim().toLowerCase();
+    if (dir === 'ltr' || dir === 'rtl') return dir;
+    if (this.pseudoLocale === 'mirror' || this.pseudoLocale === 'full')
+      return 'rtl';
+    if (dir === 'auto')
+      return detectDirection(this.labelText) ?? this.direction;
+    return resolveDirection(
+      this.effectiveLocale,
+      undefined,
+      this.ownerDocument.documentElement.dir || this.direction,
+    );
+  }
+
+  /** Registers locale messages. Invalid templates are returned by key. */
+  setMessages(
+    locale: string,
+    messages: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    const rejected = this.catalog.register(locale, messages);
+    this.requestUpdate();
+    return rejected;
+  }
+
+  /** Formats a built-in or custom plural/select message. */
+  formatMessage(key: string, values?: MessageValues): string {
+    return this.catalog.format(key, this.effectiveLocale, values);
+  }
+
+  /** Locale plural category. */
+  pluralCategory(count: number): Intl.LDMLPluralRule {
+    return new Intl.PluralRules(this.effectiveLocale).select(count);
+  }
+
+  /** Sorts labels using locale collation; empty values stay at the end. */
+  sortLabels(labels: readonly (string | null | undefined)[]): string[] {
+    let collator: Intl.Collator;
+    try {
+      collator = new Intl.Collator(this.effectiveLocale);
+    } catch {
+      collator = new Intl.Collator();
+    }
+    return labels
+      .map((value, index) => ({ value: value ?? '', index }))
+      .sort(
+        (a, b) =>
+          (!a.value ? 1 : !b.value ? -1 : collator.compare(a.value, b.value)) ||
+          a.index - b.index,
+      )
+      .map(({ value }) => value);
+  }
+
+  /** Converts supported measurements for display without changing the source value. */
+  private convertUnit(
+    value: number,
+    unit: string,
+    system: string | undefined,
+  ): { value: number; unit: string } {
+    const conversions: Record<
+      string,
+      {
+        target: string;
+        system: 'metric' | 'imperial';
+        convert: (n: number) => number;
+      }
+    > = {
+      kilometer: {
+        target: 'mile',
+        system: 'metric',
+        convert: (n) => n * 0.621371,
+      },
+      mile: {
+        target: 'kilometer',
+        system: 'imperial',
+        convert: (n) => n * 1.609344,
+      },
+      meter: { target: 'foot', system: 'metric', convert: (n) => n * 3.28084 },
+      foot: { target: 'meter', system: 'imperial', convert: (n) => n * 0.3048 },
+      kilogram: {
+        target: 'pound',
+        system: 'metric',
+        convert: (n) => n * 2.204623,
+      },
+      pound: {
+        target: 'kilogram',
+        system: 'imperial',
+        convert: (n) => n * 0.453592,
+      },
+      celsius: {
+        target: 'fahrenheit',
+        system: 'metric',
+        convert: (n) => (n * 9) / 5 + 32,
+      },
+      fahrenheit: {
+        target: 'celsius',
+        system: 'imperial',
+        convert: (n) => ((n - 32) * 5) / 9,
+      },
+    };
+    const conversion = conversions[unit];
+    return conversion && system && conversion.system !== system
+      ? { value: conversion.convert(value), unit: conversion.target }
+      : { value, unit };
+  }
+
+  /** Locale-aware abbreviation using whole graphemes. */
+  abbreviateLabel(value: string, max = 24): string {
+    const Segmenter = (
+      Intl as typeof Intl & {
+        Segmenter?: new (
+          locale?: string,
+          options?: { granularity: 'grapheme' },
+        ) => { segment(input: string): Iterable<{ segment: string }> };
+      }
+    ).Segmenter;
+    const graphemes = (text: string) =>
+      Segmenter
+        ? [
+            ...new Segmenter(this.effectiveLocale, {
+              granularity: 'grapheme',
+            }).segment(text),
+          ].map((part) => part.segment)
+        : Array.from(text);
+    const chars = graphemes(value);
+    if (max < 2 || chars.length <= max) return value;
+    const words = value.trim().split(/\s+/).filter(Boolean);
+    if (words.length > 1)
+      return words
+        .map((word) => graphemes(word)[0] ?? '')
+        .join('')
+        .toLocaleUpperCase(this.effectiveLocale);
+    const keep = max - 1;
+    const head = Math.ceil(keep / 2);
+    return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - (keep - head)).join('')}`;
+  }
+
+  /** Formats a displayed value while leaving the underlying count untouched. */
+  formatValue(value: number): string {
+    const locale = this.effectiveLocale;
+    const options = {
+      ...this.numberFormat,
+      ...(this.numberingSystem
+        ? { numberingSystem: this.numberingSystem }
+        : {}),
+    };
+    try {
+      if (this.currency)
+        return new Intl.NumberFormat(locale, {
+          ...options,
+          style: 'currency',
+          currency: this.currency,
+        }).format(value);
+      if (this.unit) {
+        const converted = this.convertUnit(value, this.unit, this.unitSystem);
+        return new Intl.NumberFormat(locale, {
+          ...options,
+          style: 'unit',
+          unit: converted.unit,
+          unitDisplay: 'short',
+        }).format(converted.value);
+      }
+      return formatNumber(value, locale, options);
+    } catch {
+      return String(value);
+    }
+  }
+
+  private get needsTallLineHeight(): boolean {
+    try {
+      const script = new Intl.Locale(this.effectiveLocale).maximize().script;
+      return [
+        'Arab',
+        'Deva',
+        'Beng',
+        'Taml',
+        'Telu',
+        'Knda',
+        'Mlym',
+        'Thai',
+        'Khmr',
+        'Mymr',
+        'Laoo',
+        'Tibt',
+        'Sinh',
+        'Guru',
+        'Gujr',
+      ].includes(script ?? '');
+    } catch {
+      return false;
+    }
+  }
+
+  private pseudoText(value: string): string {
+    if (!value || !this.pseudoLocale || this.pseudoLocale === 'off')
+      return value;
+    if (this.pseudoLocale === 'mirror') return `⁧${value}⁩`;
+    const accents: Record<string, string> = {
+      a: 'à',
+      e: 'é',
+      i: 'î',
+      o: 'ö',
+      u: 'ü',
+      c: 'ç',
+      n: 'ñ',
+      A: 'Å',
+      E: 'É',
+      I: 'Î',
+      O: 'Ö',
+      U: 'Ü',
+    };
+    const translated = value.replace(
+      /[aeioucAEIOUC]/g,
+      (char) => accents[char] ?? char,
+    );
+    return `!! [${translated}${'~'.repeat(Math.ceil(value.length * 0.4))}]`;
+  }
+
   private get labelText(): string {
     if (this.date) {
       const date = new Date(this.date);
       if (!Number.isNaN(date.getTime())) {
-        const locale =
-          this.lang || this.ownerDocument.documentElement.lang || undefined;
+        const locale = this.effectiveLocale;
         const days = Math.round(
           (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
             (() => {
@@ -1139,18 +1426,27 @@ export class WarDivider extends WarElement {
           return new Intl.RelativeTimeFormat(locale, {
             numeric: 'auto',
           }).format(days, 'day');
-        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
-          date,
-        );
+        try {
+          return formatDate(date, locale, {
+            dateStyle: 'medium',
+            ...(this.calendar ? { calendar: this.calendar } : {}),
+            ...(this.timeZone ? { timeZone: this.timeZone } : {}),
+            ...(this.numberingSystem
+              ? { numberingSystem: this.numberingSystem }
+              : {}),
+          });
+        } catch {
+          return date.toISOString().slice(0, 10);
+        }
       }
     }
     const count =
-      this.count === undefined || this.count === '' ? NaN : Number(this.count);
+      this.count === undefined || this.count === ''
+        ? NaN
+        : Number(normalizeDigits(this.count));
     const base = this.label ?? '';
     if (Number.isFinite(count)) {
-      const n = new Intl.NumberFormat(this.lang || undefined).format(
-        Math.max(0, count),
-      );
+      const n = this.formatValue(Math.max(0, count));
       return base ? `${n} ${base}` : n;
     }
     return base;
@@ -1369,10 +1665,10 @@ export class WarDivider extends WarElement {
   }
 
   private summarise(changes: string[]): string {
-    if (changes.length === 0) return 'No changes.';
+    if (changes.length === 0) return this.formatMessage('dividerNoChanges');
     const shown = changes.slice(0, MAX_CHANGES).join('; ');
     const more = changes.length - MAX_CHANGES;
-    return `${shown}${more > 0 ? `; and ${more} more` : ''}.`;
+    return `${shown}${more > 0 ? `; ${this.formatMessage('dividerMoreChanges', { count: more })}` : ''}.`;
   }
 
   /**
@@ -1525,7 +1821,9 @@ export class WarDivider extends WarElement {
     this.emit('divider-interaction', { type: 'toggle', expanded: next });
     const name = this.accessibleName || this.labelText;
     this.announce(
-      `${name ? `${name} ` : ''}${next ? 'expanded' : 'collapsed'}.`,
+      this.formatMessage(next ? 'dividerExpanded' : 'dividerCollapsed', {
+        name,
+      }),
     );
     return next;
   }
@@ -1577,10 +1875,33 @@ export class WarDivider extends WarElement {
   private activate = (): void => {
     this.emit('divider-action', {});
     this.emit('divider-interaction', { type: 'action' });
-    this.announce(`${this.action ?? 'Action'} activated.`);
+    this.announce(
+      this.formatMessage('dividerActionActivated', {
+        action: this.action ?? this.formatMessage('dividerAction'),
+      }),
+    );
   };
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('locale')) {
+      const candidate = this.locale?.trim();
+      if (candidate) {
+        try {
+          this.setAttribute(
+            'lang',
+            Intl.getCanonicalLocales(candidate)[0] ?? candidate,
+          );
+          this.langOwned = true;
+        } catch {
+          if (this.langOwned) this.removeAttribute('lang');
+          this.langOwned = false;
+        }
+      } else if (this.langOwned) {
+        this.removeAttribute('lang');
+        this.langOwned = false;
+      }
+      this.i18n.refresh();
+    }
     this.hadFocus = (this.shadowRoot?.activeElement ?? null) !== null;
     this.syncQueries();
     this.applyOrientation(changed);
@@ -1603,6 +1924,24 @@ export class WarDivider extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-labelled', this.labelled);
+    const localeKey = `${this.effectiveLocale}|${this.resolvedDirection}`;
+    if (this.lastLocale && this.lastLocale !== localeKey) {
+      this.emit('localechange', {
+        locale: this.effectiveLocale,
+        direction: this.resolvedDirection,
+      });
+      let language = this.effectiveLocale;
+      try {
+        language =
+          new Intl.DisplayNames(this.effectiveLocale, { type: 'language' }).of(
+            this.effectiveLocale,
+          ) ?? language;
+      } catch {
+        /* Keep the language tag. */
+      }
+      this.announce(this.formatMessage('dividerLocaleChanged', { language }));
+    }
+    this.lastLocale = localeKey;
     this.syncScope('data-war-theme', this.theme, THEMES);
     this.syncScope('data-war-density', this.density, DENSITIES);
     this.syncState();
@@ -1623,7 +1962,11 @@ export class WarDivider extends WarElement {
         this.announce(this.labelText);
       if (this.loading !== this.lastLoading) {
         this.lastLoading = this.loading;
-        this.announce(this.loading ? 'Loading.' : 'Finished loading.');
+        this.announce(
+          this.formatMessage(
+            this.loading ? 'loading' : 'dividerLoadingFinished',
+          ),
+        );
       }
       if (this.resolvedAnnounceLevel === 'verbose') {
         const changes = this.diff(this.announceBase, now, ['state', 'count']);
@@ -1741,6 +2084,7 @@ export class WarDivider extends WarElement {
     }
     if (!this.labelled) return line;
     const text = this.labelText;
+    const displayText = this.pseudoText(text);
     const level = enumOr(
       this.heading,
       ['1', '2', '3', '4', '5', '6'] as const,
@@ -1748,8 +2092,14 @@ export class WarDivider extends WarElement {
     );
     const inner = html`<span part="icon"><slot name="icon"></slot></span
       ><slot name="tooltip" hidden @slotchange=${this.onTooltip}></slot
-      ><span part="text" class="text" title=${this.tooltip || text || nothing}
-        >${text}<slot @slotchange=${this.onSlot}></slot></span
+      ><span
+        part="text"
+        class="text"
+        dir=${this.getAttribute('dir') === 'auto' ? 'auto' : this.resolvedDirection}
+        style=${styleMap({ writingMode: this.writingMode || '', lineHeight: this.needsTallLineHeight ? '1.7' : '' })}
+        title=${this.tooltip || text || nothing}
+        aria-label=${this.pseudoLocale && this.pseudoLocale !== 'off' ? text : nothing}
+        >${displayText}<slot @slotchange=${this.onSlot}></slot></span
       ><slot name="action"
         >${
           this.action
