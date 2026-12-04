@@ -26,6 +26,27 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarChipAnnounceLevel: "'off' | 'brief' | 'verbose'",
   WarChipTextAlternative: "'hidden' | 'visible' | 'assistive'",
   WarChipMotion: "'auto' | 'reduce' | 'full'",
+  WarBadgeVariant: "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
+  WarBadgeShape: "'circle' | 'rounded' | 'pill'",
+  WarBadgeStatus: "'online' | 'busy' | 'away' | 'error' | 'offline'",
+  WarBadgeRibbon: "'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'",
+  WarBadgeRibbonStyle: "'ribbon' | 'corner'",
+  WarBadgePlacement: "'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'",
+  WarBadgeOverlap: "'rectangular' | 'circular'",
+  WarBadgeHost: "'interactive' | 'static'",
+  WarBadgeTheme: "'light' | 'dark' | 'auto' | 'high-contrast'",
+  WarBadgeDensity: "'compact' | 'comfortable' | 'spacious'",
+  WarBadgeValue: 'unknown',
+  WarBadgeClearOn: "'none' | 'click' | 'focus' | 'visible'",
+  WarBadgeTextAlternative: "'sr' | 'visible' | 'hidden'",
+  WarBadgeAnnounceLevel: "'off' | 'concise' | 'verbose'",
+  WarBadgeMotion: "'auto' | 'reduce' | 'full'",
+  WarBadgeClickDetail: "{ type: 'link' | 'button' }",
+  WarBadgeChangeDetail:
+    "{ value: number; previous: number; reason: 'increment' | 'decrement' | 'reset' | 'clear' | 'aggregate' | 'restore' | 'display'; count?: number | undefined; display?: string; full?: string }",
+  WarBadgeDismissDetail: '{ value: number | null }',
+  WarBadgeInteractionDetail:
+    "{ action: 'click' | 'dismiss' | 'restore' | 'clear' | 'tooltip'; value: number | null }",
   Message:
     "string | { type: 'plural' | 'select'; argument: string; variants: Record<string, unknown> }",
 };

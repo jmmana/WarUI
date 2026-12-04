@@ -36,6 +36,8 @@ type NativeElement = HTMLElement & {
   type?: 'button' | 'submit' | 'reset';
   name?: string;
   value?: string;
+  pressed?: boolean | undefined;
+  description?: string | undefined;
 };
 
 export interface WarButtonProps extends Omit<
@@ -60,6 +62,8 @@ export interface WarButtonProps extends Omit<
   | 'type'
   | 'name'
   | 'value'
+  | 'pressed'
+  | 'description'
   | 'onClick'
 > {
   variant?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
@@ -89,6 +93,8 @@ export interface WarButtonProps extends Omit<
   type?: 'button' | 'submit' | 'reset';
   name?: string;
   value?: string;
+  pressed?: boolean | undefined;
+  description?: string | undefined;
   onClick?: (event: CustomEvent<{ type: string }>) => void;
 }
 
@@ -115,6 +121,8 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       type,
       name,
       value,
+      pressed,
+      description,
       onClick,
       ...attributes
     },
@@ -147,6 +155,8 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       if (type !== undefined) node.type = type;
       if (name !== undefined) node.name = name;
       if (value !== undefined) node.value = value;
+      if (pressed !== undefined) node.pressed = pressed;
+      if (description !== undefined) node.description = description;
       const handleonClick = (event: Event) => {
         onClick?.(event as CustomEvent<{ type: string }>);
       };

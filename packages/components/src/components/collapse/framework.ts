@@ -18,6 +18,20 @@ export interface WarCollapseEventMap {
   'war-collapse-interaction': CustomEvent<
     Pick<WarCollapseToggleDetail, 'open' | 'source'>
   >;
+  'war-collapse-error': CustomEvent<{
+    error: unknown;
+    attempt: number;
+    message: string;
+  }>;
+  'war-resize': CustomEvent<{
+    width: number;
+    height: number;
+    compact: boolean;
+  }>;
+  'war-feature-state': CustomEvent<{
+    feature: string;
+    state: 'idle' | 'loading' | 'ready' | 'failed';
+  }>;
 }
 
 export type WarCollapseEventName = keyof WarCollapseEventMap;
@@ -34,6 +48,9 @@ export const collapseEventNames: readonly WarCollapseEventName[] =
     'war-locale-change',
     'war-collapse-change',
     'war-collapse-interaction',
+    'war-collapse-error',
+    'war-resize',
+    'war-feature-state',
   ]);
 
 const prefixedElements = new Map<string, CustomElementConstructor>();
