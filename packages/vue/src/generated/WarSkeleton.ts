@@ -47,6 +47,9 @@ type NativeElement = HTMLElement & {
   announceComplete?: boolean;
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
+  labelCount?: number | undefined;
 };
 
 export const WarSkeleton = defineComponent({
@@ -113,6 +116,15 @@ export const WarSkeleton = defineComponent({
     announceComplete: { type: Boolean, default: undefined },
     completeLabel: { type: null as unknown as PropType<string | undefined> },
     loadingLabel: { type: null as unknown as PropType<string | undefined> },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    i18n: {
+      type: null as unknown as PropType<{
+        locale?: string;
+        loadingLabel?: string;
+        completeLabel?: string;
+      }>,
+    },
+    labelCount: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
     'loading-change': (
@@ -172,6 +184,9 @@ export const WarSkeleton = defineComponent({
           node.completeLabel = props.completeLabel;
         if (props.loadingLabel !== undefined)
           node.loadingLabel = props.loadingLabel;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.i18n !== undefined) node.i18n = props.i18n;
+        if (props.labelCount !== undefined) node.labelCount = props.labelCount;
       },
       { flush: 'post' },
     );

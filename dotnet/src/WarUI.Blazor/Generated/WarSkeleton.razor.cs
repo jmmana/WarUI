@@ -54,6 +54,9 @@ public partial class WarSkeleton : IAsyncDisposable
     [Parameter] public bool? AnnounceComplete { get; set; }
     [Parameter] public string? CompleteLabel { get; set; }
     [Parameter] public string? LoadingLabel { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? I18n { get; set; }
+    [Parameter] public JsonElement? LabelCount { get; set; }
     [Parameter] public EventCallback<WarSkeletonLoadingChangeDetail> OnLoadingChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? PlaceholderContent { get; set; }
@@ -89,6 +92,7 @@ public partial class WarSkeleton : IAsyncDisposable
         ["announce-complete"] = AnnounceComplete,
         ["complete-label"] = CompleteLabel,
         ["loading-label"] = LoadingLabel,
+        ["locale"] = Locale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -142,6 +146,9 @@ public partial class WarSkeleton : IAsyncDisposable
             ["announceComplete"] = AnnounceComplete,
             ["completeLabel"] = CompleteLabel,
             ["loadingLabel"] = LoadingLabel,
+            ["locale"] = Locale,
+            ["i18n"] = I18n,
+            ["labelCount"] = LabelCount,
         });
     }
 

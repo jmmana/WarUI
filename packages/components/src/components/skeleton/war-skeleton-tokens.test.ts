@@ -130,13 +130,14 @@ it('SKEL-A06-F02: explicit themes override the surroundings (dark inside a light
 it('SKEL-A06-F02: theme changes apply immediately without altering layout dimensions', async () => {
   const el = await mount({ loading: true, width: '10rem', height: '3rem', variant: 'rect' });
   const box = root(el).querySelector<HTMLElement>('.placeholder')!;
-  const before = box.getAttribute('style');
+  const norm = (value: string | null) => (value ?? '').replace(/\s+/g, '');
+  const before = norm(box.getAttribute('style'));
   el.theme = 'dark';
   await el.updateComplete;
-  expect(box.getAttribute('style')).toBe(before);
+  expect(norm(box.getAttribute('style'))).toBe(before);
   el.theme = 'high-contrast';
   await el.updateComplete;
-  expect(box.getAttribute('style')).toBe(before);
+  expect(norm(box.getAttribute('style'))).toBe(before);
 });
 
 it('SKEL-A06-F02: an auto skeleton follows its ancestor theme when it changes', async () => {

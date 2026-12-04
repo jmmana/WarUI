@@ -56,6 +56,8 @@ export const typeAliases: Readonly<Record<string, string>> = {
     '{ base?: number; sm?: number; md?: number; lg?: number; xl?: number }',
   WarSkeletonTheme: "'auto' | 'light' | 'dark' | 'high-contrast'",
   WarSkeletonDensity: "'compact' | 'comfortable' | 'spacious'",
+  WarSkeletonI18n:
+    '{ locale?: string; loadingLabel?: string; completeLabel?: string }',
   WarBadgeBidi: "'auto' | 'ltr' | 'rtl'",
   WarBadgePseudo: "'off' | 'expand' | 'mirror' | 'full'",
   WarBadgeWritingMode:

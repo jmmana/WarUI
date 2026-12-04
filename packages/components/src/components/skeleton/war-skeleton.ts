@@ -10,7 +10,23 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  detectDirection,
+  resolveDirection,
+  resolveLocale,
+} from '@warlockcode/warui-core';
+import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
+import {
+  formatLabelCount,
+  hasSkeletonOverride,
+  interpolate,
+  registerSkeletonLocale,
+  resolveSkeletonStrings,
+  subscribeSkeletonLocales,
+  type WarSkeletonI18n,
+  type WarSkeletonStrings,
+} from './skeleton-i18n.js';
 import {
   type ResponsiveLines,
   DEFAULT_FADE_MS,
@@ -48,6 +64,11 @@ import {
 } from './skeleton-theme.js';
 
 const VARIANTS = ['text', 'rect', 'circle', 'card', 'list-item'] as const;
+const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
+const ENGLISH_LOADING = 'Loading';
+const ENGLISH_COMPLETE = 'Content loaded';
+
+export type { WarSkeletonI18n, WarSkeletonStrings } from './skeleton-i18n.js';
 const ANIMATIONS = ['wave', 'pulse', 'none'] as const;
 
 /** Placeholder shapes accepted by `variant`. */
@@ -117,8 +138,13 @@ const trueByDefault = {
  * @attr {string} group - Skeletons that share a group name load and shimmer together.
  * @attr {boolean} respect-reduced-motion - Stops the shimmer, pulse and fade when the user prefers reduced motion (default true).
  * @attr {boolean} announce-complete - Announces `complete-label` politely when loading finishes (default false).
- * @attr {string} complete-label - Text of the completion announcement (default: localized "Content loaded").
- * @attr {string} loading-label - Screen-reader-only text that names the loading region while it loads; nothing when empty.
+ * @attr {string} complete-label - Text of the completion announcement (default: localized "Content loaded"). A label that still has the English default is localized; `{count}` is replaced by the localized item count.
+ * @attr {string} loading-label - Screen-reader-only text that names the loading region while it loads; nothing when empty. The English default `Loading` is localized; `{count}` is replaced by the localized item count.
+ * @attr {string} locale - BCP 47 tag for the built-in strings and number formats (`es`, `ar-SA`). Order: `locale`, `i18n.locale`, `WarUIConfig.locale`, the nearest `lang` ancestor, `en`. Regional tags use their base dictionary (`es-MX` uses `es`, `zh-Hant` uses `zh-TW`); unknown tags fall back to English strings. Changes of `lang` and `dir` on the page are observed while connected and never reset `loading`.
+ * @attr {string} dir - Native `ltr | rtl | auto`. Composite placeholders (`card`, `list-item`) and the shimmer sweep mirror with the resolved direction; `auto` follows the loading label, then the locale script. An explicit value wins over the page direction.
+ * @prop {WarSkeletonI18n} i18n - Partial override of the built-in strings (`loadingLabel`, `completeLabel`) and optional `locale`. Strings that are left out keep their built-in text. `WarSkeleton.registerLocale(code, dictionary)` adds a dictionary for a whole language.
+ * @attr {number} label-count - Number that replaces `{count}` in labels, formatted with `Intl.NumberFormat(locale)` (default: `count`). Invalid values give 0.
+ * @attr {string} density - `compact | comfortable | spacious` vertical rhythm of text lines (default `comfortable`), sized for CJK, Indic and accented scripts.
  * @fires {CustomEvent<{ loading: boolean; previousLoading: boolean }>} war-loading-change - The `loading` state changed.
  * @slot - Content shown when loading is finished.
  * @slot placeholder - Custom placeholder shapes shown while loading instead of the built-in variant.
@@ -155,6 +181,8 @@ const trueByDefault = {
  * @cssprop --war-skeleton-line-gap - Default space between text lines.
  * @cssprop --war-skeleton-animation-duration - Length of one shimmer or pulse cycle (default 1.6s, never below 0.4s).
  * @cssprop --war-skel-animation-duration - Alias of `--war-skeleton-animation-duration`.
+ * @cssprop --war-skeleton-line-pitch - Distance from one text line to the next (default follows `density`); the gap is the pitch minus the line height.
+ * @cssprop --war-skel-font-family - Font stack of the skeleton and its content (default: `--war-font-family`, then a system multi-script stack without web fonts).
  */
 export class WarSkeleton extends WarElement {
   static override properties = {
@@ -193,7 +221,11 @@ export class WarSkeleton extends WarElement {
     bordered: { converter: booleanText, reflect: true },
     unstyled: { converter: booleanText, reflect: true },
     group: { reflect: true },
-    keepMounted: { converter: booleanText, attribute: 'keep-mounted', reflect: true },
+    keepMounted: {
+      converter: booleanText,
+      attribute: 'keep-mounted',
+      reflect: true,
+    },
     respectReducedMotion: {
       converter: trueByDefault,
       attribute: 'respect-reduced-motion',
@@ -206,6 +238,10 @@ export class WarSkeleton extends WarElement {
     },
     completeLabel: { attribute: 'complete-label', reflect: true },
     loadingLabel: { attribute: 'loading-label', reflect: true },
+    locale: { reflect: true },
+    i18n: { attribute: false },
+    labelCount: { type: Number, attribute: 'label-count', reflect: true },
+    localeStamp: { state: true },
     shown: { state: true },
     revealing: { state: true },
     announcement: { state: true },
@@ -242,6 +278,13 @@ export class WarSkeleton extends WarElement {
         );
         min-inline-size: 0;
         box-sizing: border-box;
+        --_pitch: var(--war-skeleton-line-pitch, 1.625em);
+        font-family:
+          var(--war-skel-font-family, var(--war-font-family, system-ui)),
+          system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
+          'Noto Sans Arabic', 'Noto Sans Hebrew', 'Noto Sans Devanagari',
+          'Noto Sans Thai', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK SC',
+          'Microsoft YaHei', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
         --_dur: max(
           0.4s,
           var(
@@ -323,6 +366,12 @@ export class WarSkeleton extends WarElement {
         white-space: nowrap;
         border: 0;
       }
+      :host([density='compact']) {
+        --_pitch: var(--war-skeleton-line-pitch, 1.4em);
+      }
+      :host([density='spacious']) {
+        --_pitch: var(--war-skeleton-line-pitch, 1.9em);
+      }
       :host([inline]) {
         display: inline-block;
         vertical-align: middle;
@@ -348,6 +397,10 @@ export class WarSkeleton extends WarElement {
         pointer-events: none;
       }
       .placeholder {
+        --_lg: var(
+          --war-skel-line-gap,
+          var(--war-skeleton-line-gap, calc(var(--_pitch) - var(--_lh)))
+        );
         display: grid;
         gap: var(--_ig, calc(var(--_gap) * 2));
         inline-size: var(--_w, 100%);
@@ -363,6 +416,9 @@ export class WarSkeleton extends WarElement {
       }
       .placeholder.clip {
         overflow: hidden;
+      }
+      .sr-only bdi {
+        unicode-bidi: isolate;
       }
       .item {
         display: grid;
@@ -392,6 +448,8 @@ export class WarSkeleton extends WarElement {
       }
       .line {
         block-size: var(--_lh);
+        inline-size: 100%;
+        justify-self: start;
       }
       .rect,
       .card .media {
@@ -418,6 +476,9 @@ export class WarSkeleton extends WarElement {
         border-radius: var(--_radius);
         animation: war-skeleton-slot var(--_dur) linear infinite;
         animation-delay: var(--_phase, 0s);
+      }
+      .placeholder[dir='rtl'] ::slotted([slot='placeholder']) {
+        animation-direction: reverse;
       }
       :host([animation='none']) ::slotted([slot='placeholder']),
       :host([animation='pulse']) ::slotted([slot='placeholder']) {
@@ -454,6 +515,11 @@ export class WarSkeleton extends WarElement {
         animation: war-skeleton-wave var(--_dur) linear infinite;
         animation-delay: var(--_phase, 0s);
       }
+      .placeholder[dir='rtl'] .block::after {
+        animation-name: war-skeleton-wave-rtl;
+      }
+      .placeholder[dir='ltr'] .block::after {
+        animation-name: war-skeleton-wave;
       :host(:dir(rtl)) .shimmer {
         animation-name: war-skeleton-wave-rtl;
       }
@@ -609,6 +675,10 @@ export class WarSkeleton extends WarElement {
   declare announceComplete: boolean;
   declare completeLabel: string | undefined;
   declare loadingLabel: string | undefined;
+  declare locale: string | undefined;
+  declare i18n: WarSkeletonI18n | undefined;
+  declare labelCount: number | undefined;
+  declare private localeStamp: number;
   declare private shown: boolean;
   declare private revealing: boolean;
   declare private announcement: string;
@@ -616,7 +686,20 @@ export class WarSkeleton extends WarElement {
   /** Turns the dev-mode accessibility diagnostics on for every skeleton, in addition to `setDevMode`. */
   static development = false;
 
-  private readonly localize = new LocalizeController(this);
+  /** Adds or replaces the built-in strings of a language, for example `es` or `pt-BR`; returns a function that removes them. */
+  static registerLocale(
+    code: string,
+    dictionary: Partial<WarSkeletonStrings>,
+  ): () => void {
+    return registerSkeletonLocale(code, dictionary);
+  }
+
+  private unwatchLocale: (() => void) | undefined;
+  private unwatchConfig: (() => void) | undefined;
+  private unwatchRegistry: (() => void) | undefined;
+  private readonly handleLocaleChange = (): void => {
+    this.localeStamp += 1;
+  };
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
 
   private observer: ResizeObserver | undefined;
@@ -652,6 +735,67 @@ export class WarSkeleton extends WarElement {
     this.revealing = false;
     this.containerWidth = 0;
     this.announcement = '';
+    this.localeStamp = 0;
+  }
+
+  /** Locale used for the strings and numbers (see the `locale` attribute). */
+  get resolvedLocale(): string {
+    const config = WarUIConfig.get();
+    return resolveLocale(this.locale, this.i18n?.locale, [
+      config.locale ?? '',
+      closestAttribute(this, 'lang') ?? '',
+    ]);
+  }
+
+  /** Direction the placeholder layout follows: `ltr` or `rtl`. */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const own = this.getAttribute('dir')?.trim().toLowerCase();
+    if (own === 'ltr' || own === 'rtl') return own;
+    if (own === 'auto')
+      return (
+        detectDirection(this.loadingText) ??
+        resolveDirection(this.resolvedLocale, 'auto')
+      );
+    const inherited = closestAttribute(
+      this,
+      'dir',
+      (value) => value === 'ltr' || value === 'rtl',
+      false,
+    );
+    return inherited === 'rtl' ? 'rtl' : 'ltr';
+  }
+
+  /** Built-in strings of the resolved locale with the `i18n` overrides on top. */
+  get strings(): WarSkeletonStrings {
+    return resolveSkeletonStrings(
+      this.resolvedLocale,
+      WarUIConfig.get().i18n,
+      this.i18n,
+    );
+  }
+
+  /** Localized item count used for `{count}` in the labels. */
+  get formattedCount(): string {
+    const value = this.labelCount ?? sanitizeCount(this.count, MAX_COUNT);
+    return formatLabelCount(value, this.resolvedLocale);
+  }
+
+  private localizedLabel(
+    own: string | undefined,
+    key: keyof WarSkeletonStrings,
+    english: string,
+  ): string {
+    const text = typeof own === 'string' ? own.trim() : '';
+    let label: string;
+    if (text && text !== english) label = text;
+    else if (
+      text ||
+      key === 'completeLabel' ||
+      hasSkeletonOverride(key, WarUIConfig.get().i18n, this.i18n)
+    )
+      label = this.strings[key];
+    else return '';
+    return interpolate(label, { count: this.formattedCount });
   }
 
   /** True while `loading` is requested. */
@@ -662,6 +806,11 @@ export class WarSkeleton extends WarElement {
   /** The variant in use: `variant` normalized to a known value (`text` when invalid). */
   getVariant(): 'text' | 'rect' | 'circle' | 'card' | 'list-item' {
     return enumOr(this.variant, VARIANTS, 'text');
+  }
+
+  /** The density in use: `density` normalized to a known value (`comfortable` when invalid). */
+  getDensity(): 'compact' | 'comfortable' | 'spacious' {
+    return enumOr(this.density, DENSITIES, 'comfortable');
   }
 
   /** The number of text lines in use: `lines` normalized to 1..20 (1 when `inline`). */
@@ -780,17 +929,21 @@ export class WarSkeleton extends WarElement {
   private syncVisuals(): void {
     const theme = enumOr(this.theme, SKELETON_THEMES, 'auto');
     const resolved = this.resolvedTheme;
-    const marker = theme === 'auto' && resolved === 'light' ? undefined : resolved;
+    const marker =
+      theme === 'auto' && resolved === 'light' ? undefined : resolved;
     const set = (name: string, value: string | undefined): void => {
       if (value === undefined) this.removeAttribute(name);
-      else if (this.getAttribute(name) !== value) this.setAttribute(name, value);
+      else if (this.getAttribute(name) !== value)
+        this.setAttribute(name, value);
     };
     set('data-skel-theme', marker);
     set('data-density', this.resolvedDensity);
     const color = sanitizeColor(this.color);
     const tint: Record<string, string | undefined> = {
       '--_color': color,
-      '--_highlight': sanitizeColor(this.highlightColor) ?? (color ? deriveHighlight(color) : undefined),
+      '--_highlight':
+        sanitizeColor(this.highlightColor) ??
+        (color ? deriveHighlight(color) : undefined),
       '--_radius': radiusValue(this.radius),
     };
     for (const name of this.tintApplied)
@@ -827,6 +980,12 @@ export class WarSkeleton extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.unwatchLocale?.();
+    this.unwatchLocale = watchLocale(this, this.handleLocaleChange);
+    this.unwatchConfig?.();
+    this.unwatchConfig = WarUIConfig.subscribe(this.handleLocaleChange);
+    this.unwatchRegistry?.();
+    this.unwatchRegistry = subscribeSkeletonLocales(this.handleLocaleChange);
     this.syncVisuals();
     this.watchTheme();
     if (this.hasUpdated) {
@@ -840,6 +999,12 @@ export class WarSkeleton extends WarElement {
   override disconnectedCallback(): void {
     this.unwatchTheme();
     this.clearTimers();
+    this.unwatchLocale?.();
+    this.unwatchLocale = undefined;
+    this.unwatchConfig?.();
+    this.unwatchConfig = undefined;
+    this.unwatchRegistry?.();
+    this.unwatchRegistry = undefined;
     this.stopResizeWatch();
     if (this.joinedGroup) leaveGroup(this.joinedGroup, this);
     this.joinedGroup = undefined;
@@ -873,7 +1038,11 @@ export class WarSkeleton extends WarElement {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     this.syncResizeWatch();
-    if (this.shown && ((changed as Map<PropertyKey, unknown>).has('shown') || changed.has('loading')))
+    if (
+      this.shown &&
+      ((changed as Map<PropertyKey, unknown>).has('shown') ||
+        changed.has('loading'))
+    )
       this.checkAccessibility();
   }
 
@@ -909,15 +1078,25 @@ export class WarSkeleton extends WarElement {
 
   /** Text of the loading region label, empty when not set. */
   get loadingText(): string {
-    return typeof this.loadingLabel === 'string' ? this.loadingLabel.trim() : '';
+    return this.localizedLabel(
+      this.loadingLabel,
+      'loadingLabel',
+      ENGLISH_LOADING,
+    );
+  }
+
+  /** Text of the completion announcement in the active locale. */
+  get completeText(): string {
+    return this.localizedLabel(
+      this.completeLabel,
+      'completeLabel',
+      ENGLISH_COMPLETE,
+    );
   }
 
   private announceDone(): void {
     if (!this.announceComplete) return;
-    const label =
-      typeof this.completeLabel === 'string' && this.completeLabel.trim() !== ''
-        ? this.completeLabel.trim()
-        : this.localize.message('skeletonLoaded');
+    const label = this.completeText;
     this.clearAnnounce();
     this.announcement = label;
     this.announceTimer = setTimeout(() => {
@@ -1087,6 +1266,8 @@ export class WarSkeleton extends WarElement {
     const animation = enumOr(this.animation, ANIMATIONS, 'wave');
     const grouped = Boolean(this.joinedGroup);
     const ratio = sanitizeRatio(this.aspectRatio);
+    const direction = this.resolvedDirection;
+    const loadingText = this.loadingText;
     const maxHeight = sanitizeBound(this.maxHeight, true);
     const style = {
       '--_w': width,
@@ -1114,6 +1295,7 @@ export class WarSkeleton extends WarElement {
         aria-hidden="true"
         inert
         data-animation=${animation}
+        dir=${direction}
         style=${styleMap(style)}
         ?hidden=${!this.shown}
       >
@@ -1128,8 +1310,10 @@ export class WarSkeleton extends WarElement {
         ></slot>
       </div>
       ${
-        this.shown && this.loadingText
-          ? html`<span class="sr-only" part="label">${this.loadingText}</span>`
+        this.shown && loadingText
+          ? html`<span class="sr-only" part="label" dir=${direction}
+              ><bdi dir="auto">${loadingText}</bdi></span
+            >`
           : nothing
       }
       ${
@@ -1141,7 +1325,11 @@ export class WarSkeleton extends WarElement {
               aria-live="polite"
               aria-atomic="true"
             >
-              ${this.announcement}
+              ${
+                this.announcement
+                  ? html`<bdi dir="auto">${this.announcement}</bdi>`
+                  : nothing
+              }
             </div>`
           : nothing
       }

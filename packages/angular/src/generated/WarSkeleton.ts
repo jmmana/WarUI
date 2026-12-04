@@ -49,6 +49,9 @@ type NativeElement = HTMLElement & {
   announceComplete?: boolean;
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
+  labelCount?: number | undefined;
 };
 
 @Component({
@@ -108,6 +111,13 @@ export class WarSkeleton {
   readonly announceComplete = input<boolean>();
   readonly completeLabel = input<string | undefined>();
   readonly loadingLabel = input<string | undefined>();
+  readonly locale = input<string | undefined>();
+  readonly i18n = input<{
+    locale?: string;
+    loadingLabel?: string;
+    completeLabel?: string;
+  }>();
+  readonly labelCount = input<number | undefined>();
   readonly loadingChange =
     output<CustomEvent<{ loading: boolean; previousLoading: boolean }>>();
 
@@ -192,6 +202,12 @@ export class WarSkeleton {
       if (completeLabel !== undefined) control.completeLabel = completeLabel;
       const loadingLabel = this.loadingLabel();
       if (loadingLabel !== undefined) control.loadingLabel = loadingLabel;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
+      const labelCount = this.labelCount();
+      if (labelCount !== undefined) control.labelCount = labelCount;
     });
   }
 

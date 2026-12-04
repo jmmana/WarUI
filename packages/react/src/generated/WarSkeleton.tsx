@@ -48,6 +48,9 @@ type NativeElement = HTMLElement & {
   announceComplete?: boolean;
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
+  labelCount?: number | undefined;
 };
 
 export interface WarSkeletonProps extends Omit<
@@ -88,6 +91,9 @@ export interface WarSkeletonProps extends Omit<
   | 'announceComplete'
   | 'completeLabel'
   | 'loadingLabel'
+  | 'locale'
+  | 'i18n'
+  | 'labelCount'
   | 'onLoadingChange'
 > {
   loading?: boolean;
@@ -129,6 +135,9 @@ export interface WarSkeletonProps extends Omit<
   announceComplete?: boolean;
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
+  labelCount?: number | undefined;
   onLoadingChange?: (
     event: CustomEvent<{ loading: boolean; previousLoading: boolean }>,
   ) => void;
@@ -173,6 +182,9 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       announceComplete,
       completeLabel,
       loadingLabel,
+      locale,
+      i18n,
+      labelCount,
       onLoadingChange,
       ...attributes
     },
@@ -222,6 +234,9 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
         node.announceComplete = announceComplete;
       if (completeLabel !== undefined) node.completeLabel = completeLabel;
       if (loadingLabel !== undefined) node.loadingLabel = loadingLabel;
+      if (locale !== undefined) node.locale = locale;
+      if (i18n !== undefined) node.i18n = i18n;
+      if (labelCount !== undefined) node.labelCount = labelCount;
       const handleonLoadingChange = (event: Event) => {
         onLoadingChange?.(
           event as CustomEvent<{ loading: boolean; previousLoading: boolean }>,
