@@ -3,5 +3,8 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-rating @ref="element" @attributes="ElementAttributes">
-
+    @if (IconContent is not null)
+    {
+        <span slot="icon">@IconContent</span>
+    }
 </war-rating>

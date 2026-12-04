@@ -4,9 +4,24 @@ name: Auto release
 # without anyone creating a release by hand. The release is made here and the publish
 # workflow is started with workflow_dispatch, because events created with GITHUB_TOKEN do not
 # start other workflows.
+#
+# A maintainer can also publish a chosen version by hand (stable such as 1.0.0, or a prerelease such
+# as 1.1.0-rc.1) with workflow_dispatch from main:
+#   gh workflow run auto-release.yml -f version=1.0.0 -f confirm=true --ref main
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: SemVer version to release without the ui-v prefix (1.0.0, or 1.1.0-rc.1 for a prerelease)
+        required: true
+        type: string
+      confirm:
+        description: Must be true. Publishes to npm, NuGet and PyPI and cannot be undone
+        required: true
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -28,7 +43,43 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Create the manual release and start the publish
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+          VERSION: ${{ inputs.version }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRM" == "true" ]] || { echo "::error::confirm must be true"; exit 1; }
+          [[ "$REF" == "refs/heads/main" ]] || { echo "::error::Run this workflow from main (--ref main)"; exit 1; }
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?$'
+          [[ "$VERSION" =~ $semver ]] || { echo "::error::version must be strict SemVer without build metadata, got '$VERSION'"; exit 1; }
+          # pypi_version.py only accepts alpha, beta and rc prereleases of the form name.N
+          if [[ "$VERSION" == *-* && ! "$VERSION" =~ -(alpha|beta|rc)\.[0-9]+$ ]]; then
+            echo "::error::prerelease must look like 1.1.0-rc.1 (alpha, beta or rc), got '$VERSION'"; exit 1
+          fi
+          tag="ui-v${VERSION}"
+          if git ls-remote --exit-code --tags "https://github.com/$REPO.git" "refs/tags/$tag" >/dev/null; then
+            echo "::error::Tag $tag already exists"; exit 1
+          fi
+          # main must have a green required CI on its head commit (develop moves continuously, so it is not compared)
+          checks=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --jq '[.check_runs[] | {name, conclusion}]')
+          for job in node dotnet contributors; do
+            ok=$(jq -r --arg j "$job" '[.[] | select(.name == $j and .conclusion == "success")] | length' <<<"$checks")
+            [[ "$ok" -ge 1 ]] || { echo "::error::Required CI check '$job' is not successful on main head $SHA"; exit 1; }
+          done
+          flags=(--latest)
+          [[ "$VERSION" == *-* ]] && flags=(--prerelease)
+          echo "Releasing $tag from $SHA"
+          gh release create "$tag" --repo "$REPO" --target "$SHA" "${flags[@]}" --title "WarUI ${VERSION}" --generate-notes
+          gh workflow run package-preview.yml --repo "$REPO" --ref main -f tag="$tag"
+          gh workflow run publish-pypi.yml --repo "$REPO" --ref main -f tag="$tag"
       - name: Create the next prerelease and start the publish
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

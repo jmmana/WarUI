@@ -14,6 +14,8 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarCollapseDensity: "'compact' | 'comfortable' | 'spacious'",
   WarCollapsePalette:
     "'none' | 'sequential' | 'diverging' | 'categorical' | 'custom'",
+  WarRatingTheme: "'auto' | 'light' | 'dark' | 'high-contrast'",
+  WarRatingDensity: "'compact' | 'comfortable' | 'spacious'",
   WarButtonSize: "'sm' | 'md' | 'lg'",
   WarChipVariant: "'default' | 'filter' | 'choice' | 'input' | 'suggestion'",
   WarChipSize: "'sm' | 'md' | 'lg'",

@@ -10,7 +10,7 @@ Read README.md, docs/planning/foundation-policy.md, docs/planning/backlog-index.
 - Link changes to issues; record scope, acceptance criteria, dependencies, evidence and risks. Agents cannot approve gates.
 - WarGrid minimum reference is UI-Grid (#40); independently author implementation and documentation.
 - Every supported capability requires tested examples and live documentation (#41).
-- Use branches and reviewed PRs; never auto-merge or fabricate benchmarks, tests or bugs.
+- Use branches and PRs; never fabricate benchmarks, tests or bugs. Auto-merge (`gh pr merge <n> --auto --squash`) is allowed on component PRs, as the maintainer decided: the required checks (`node`, `dotnet`, `contributors`) still gate it, so never merge with failing checks, never bypass branch protection and never push to `develop` or `main` directly.
 - At handoff record actual validation, limitations and remaining tasks.
 
 ## Token and model policy (applies to Claude, Codex, Gemini, Kiro and any other coding agent)
