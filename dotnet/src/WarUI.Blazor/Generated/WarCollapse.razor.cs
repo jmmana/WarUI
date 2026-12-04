@@ -30,6 +30,7 @@ public partial class WarCollapse : IAsyncDisposable
     [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Brand { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? Tone { get; set; }
     [Parameter] public string? Appearance { get; set; }
@@ -137,6 +138,7 @@ public partial class WarCollapse : IAsyncDisposable
         ["keep-mounted"] = KeepMounted,
         ["loading"] = Loading,
         ["theme"] = Theme,
+        ["brand"] = Brand,
         ["density"] = Density,
         ["tone"] = Tone,
         ["appearance"] = Appearance,
@@ -237,6 +239,7 @@ public partial class WarCollapse : IAsyncDisposable
             ["keepMounted"] = KeepMounted,
             ["loading"] = Loading,
             ["theme"] = Theme,
+            ["brand"] = Brand,
             ["density"] = Density,
             ["tone"] = Tone,
             ["appearance"] = Appearance,

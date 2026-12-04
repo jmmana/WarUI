@@ -20,6 +20,7 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   loading?: boolean;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  brand?: string | undefined;
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   tone?:
     | 'primary'
@@ -123,6 +124,7 @@ export interface WarCollapseProps extends Omit<
   | 'keepMounted'
   | 'loading'
   | 'theme'
+  | 'brand'
   | 'density'
   | 'tone'
   | 'appearance'
@@ -220,6 +222,7 @@ export interface WarCollapseProps extends Omit<
   keepMounted?: boolean;
   loading?: boolean;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  brand?: string | undefined;
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   tone?:
     | 'primary'
@@ -386,6 +389,7 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       keepMounted,
       loading,
       theme,
+      brand,
       density,
       tone,
       appearance,
@@ -492,6 +496,7 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (loading !== undefined) node.loading = loading;
       if (theme !== undefined) node.theme = theme;
+      if (brand !== undefined) node.brand = brand;
       if (density !== undefined) node.density = density;
       if (tone !== undefined) node.tone = tone;
       if (appearance !== undefined) node.appearance = appearance;

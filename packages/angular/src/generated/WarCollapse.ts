@@ -21,6 +21,7 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   loading?: boolean;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  brand?: string | undefined;
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   tone?:
     | 'primary'
@@ -155,6 +156,7 @@ export class WarCollapse {
   readonly theme = input<
     'light' | 'dark' | 'auto' | 'high-contrast' | undefined
   >();
+  readonly brand = input<string | undefined>();
   readonly density = input<
     'compact' | 'comfortable' | 'spacious' | undefined
   >();
@@ -343,6 +345,8 @@ export class WarCollapse {
       if (loading !== undefined) control.loading = loading;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
       const density = this.density();
       if (density !== undefined) control.density = density;
       const tone = this.tone();
