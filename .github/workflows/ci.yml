@@ -81,25 +81,66 @@ jobs:
 
   # One job per browser. Chromium follows the runner choice; Firefox and WebKit always
   # run on GitHub-hosted runners, in parallel, to keep load off our server.
+  # Chromium follows the runner choice (our server when free, GitHub otherwise).
   e2e:
-    name: e2e (${{ matrix.browser }})
+    name: e2e (chromium)
     # The release PR (develop -> main) repeats a commit that already ran on the push to develop.
     if: github.event_name != 'pull_request' || github.head_ref != 'develop'
     needs: pick
-    runs-on: ${{ fromJSON(matrix.runner) }}
+    runs-on: ${{ fromJSON(needs.pick.outputs.runner) }}
     timeout-minutes: 30
     permissions:
       contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm run build
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Browser tests (chromium)
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec playwright test --project=chromium --workers=2
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-chromium
+          path: playwright-report/
+          retention-days: 3
+
+  # Firefox and WebKit always run on GitHub-hosted runners, inside the official Playwright
+  # image: the browsers and their system libraries are already there, so nothing is fetched
+  # from the slow Ubuntu mirror (`playwright install --with-deps` once took 23 minutes).
+  e2e-hosted:
+    name: e2e (${{ matrix.browser }})
+    if: github.event_name != 'pull_request' || github.head_ref != 'develop'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      # The image has no ICU libraries; .NET does not need them for the Blazor samples.
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+      # Firefox refuses to start when $HOME (/github/home) is not owned by the running user (root).
+      HOME: /root
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - browser: chromium
-            runner: ${{ needs.pick.outputs.runner }}
-          - browser: firefox
-            runner: '["ubuntu-latest"]'
-          - browser: webkit
-            runner: '["ubuntu-latest"]'
+        browser: [firefox, webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,9 +158,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Browser tests (${{ matrix.browser }})
-        run: |
-          pnpm exec playwright install --with-deps ${{ matrix.browser }}
-          pnpm exec playwright test --project=${{ matrix.browser }} --workers=2
+        run: pnpm exec playwright test --project=${{ matrix.browser }} --workers=2
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -131,7 +170,7 @@ jobs:
   # The single required check `node`: green only when lint/tests/build and every browser pass.
   node:
     name: node
-    needs: [build-test, e2e]
+    needs: [build-test, e2e, e2e-hosted]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -139,7 +178,8 @@ jobs:
       - run: |
           echo "build-test: ${{ needs.build-test.result }}"
           echo "e2e: ${{ needs.e2e.result }}"
-          for result in "${{ needs.build-test.result }}" "${{ needs.e2e.result }}"; do
+          echo "e2e-hosted: ${{ needs.e2e-hosted.result }}"
+          for result in "${{ needs.build-test.result }}" "${{ needs.e2e.result }}" "${{ needs.e2e-hosted.result }}"; do
             case "$result" in success|skipped) ;; *) echo "A required part did not pass."; exit 1;; esac
           done
 
