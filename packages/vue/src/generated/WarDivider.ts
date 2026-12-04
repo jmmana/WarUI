@@ -98,7 +98,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   labelFormatter?: ((label: string, index: number) => string) | undefined;
   paused?: boolean;
-  featureState?: WarDividerFeatureState;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   pixelRatio?: number;
   for?: string | undefined;
   hideBelow?: string | undefined;
@@ -232,7 +232,11 @@ export const WarDivider = defineComponent({
       >,
     },
     paused: { type: Boolean, default: undefined },
-    featureState: { type: null as unknown as PropType<WarDividerFeatureState> },
+    featureState: {
+      type: null as unknown as PropType<
+        'idle' | 'loading' | 'ready' | 'failed'
+      >,
+    },
     pixelRatio: Number,
     for: { type: null as unknown as PropType<string | undefined> },
     hideBelow: { type: null as unknown as PropType<string | undefined> },

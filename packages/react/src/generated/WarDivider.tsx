@@ -99,7 +99,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   labelFormatter?: ((label: string, index: number) => string) | undefined;
   paused?: boolean;
-  featureState?: WarDividerFeatureState;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   pixelRatio?: number;
   for?: string | undefined;
   hideBelow?: string | undefined;
@@ -303,7 +303,7 @@ export interface WarDividerProps extends Omit<
     | undefined;
   labelFormatter?: ((label: string, index: number) => string) | undefined;
   paused?: boolean;
-  featureState?: WarDividerFeatureState;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   pixelRatio?: number;
   for?: string | undefined;
   hideBelow?: string | undefined;

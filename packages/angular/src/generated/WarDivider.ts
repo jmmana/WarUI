@@ -100,7 +100,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   labelFormatter?: ((label: string, index: number) => string) | undefined;
   paused?: boolean;
-  featureState?: WarDividerFeatureState;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   pixelRatio?: number;
   for?: string | undefined;
   hideBelow?: string | undefined;
@@ -238,7 +238,7 @@ export class WarDivider {
     ((label: string, index: number) => string) | undefined
   >();
   readonly paused = input<boolean>();
-  readonly featureState = input<WarDividerFeatureState>();
+  readonly featureState = input<'idle' | 'loading' | 'ready' | 'failed'>();
   readonly pixelRatio = input<number>();
   readonly for = input<string | undefined>();
   readonly hideBelow = input<string | undefined>();

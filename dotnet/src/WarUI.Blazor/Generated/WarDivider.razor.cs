@@ -100,7 +100,7 @@ public partial class WarDivider : IAsyncDisposable
     [Parameter] public JsonElement? ItemsProvider { get; set; }
     [Parameter] public JsonElement? LabelFormatter { get; set; }
     [Parameter] public bool? Paused { get; set; }
-    [Parameter] public JsonElement? FeatureState { get; set; }
+    [Parameter] public string? FeatureState { get; set; }
     [Parameter] public double? PixelRatio { get; set; }
     [Parameter] public string? For { get; set; }
     [Parameter] public string? HideBelow { get; set; }

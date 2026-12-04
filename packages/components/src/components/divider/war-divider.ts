@@ -39,7 +39,6 @@ import {
   observeVisible,
   systemClock,
   type WarDividerDiagnostics,
-  type WarDividerFeatureState,
   type WarDividerFrameReport,
   type WarDividerLimitMethod,
 } from './reliability.js';
@@ -1042,7 +1041,7 @@ export class WarDivider extends WarElement {
     },
   );
   /** State of the lazily loaded export feature. */
-  featureState: WarDividerFeatureState = 'idle';
+  featureState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
   private initialised = false;
   private announceBase: Record<string, string> = {};
   private describeBase: Record<string, string> = {};
