@@ -3,6 +3,7 @@ export interface GridGroupingOptions {
   readonly showChildCount?: boolean;
   readonly indentPerLevel?: number;
   readonly defaultExpanded?: boolean | number;
+  readonly aggregateOnlyVisibleLevels?: boolean;
   readonly panel?: {
     readonly visible?: boolean;
     readonly placeholderText?: string;
@@ -91,19 +92,26 @@ export function sameGroupPath(
 }
 
 /** @internal */
+export function findGroup<TRow>(
+  groups: readonly GridRowGroup<TRow>[],
+  path: GridGroupPath,
+): GridRowGroup<TRow> | undefined {
+  let siblings = groups;
+  let group: GridRowGroup<TRow> | undefined;
+  for (const key of path) {
+    group = siblings.find(
+      (entry) => entry.key === key || Object.is(entry.key, key),
+    );
+    if (!group) return undefined;
+    siblings = group.children ?? [];
+  }
+  return group;
+}
+
+/** @internal */
 export function hasGroupPath<TRow>(
   groups: readonly GridRowGroup<TRow>[],
   path: GridGroupPath,
 ): boolean {
-  if (!path.length) return false;
-  let siblings = groups;
-  for (let index = 0; index < path.length; index++) {
-    const key = path[index];
-    const group = siblings.find(
-      (entry) => entry.key === key || Object.is(entry.key, key),
-    );
-    if (!group) return false;
-    siblings = group.children ?? [];
-  }
-  return true;
+  return findGroup(groups, path) !== undefined;
 }

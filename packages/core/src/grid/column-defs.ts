@@ -1,3 +1,6 @@
+import type { XlsxCellType } from './xlsx-export.js';
+import type { GridExportValueContext } from './csv-export.js';
+import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { isDevelopment } from '../listbox/dev.js';
 import { GridConfigError, type ColumnDef } from './create-grid.js';
 import { checkFieldPath, resolveFieldPath } from './field-path.js';
@@ -39,6 +42,17 @@ export interface TypedColumnDef<TRow extends object, TValue = unknown> {
   readonly header?: string;
   readonly exportable?: boolean;
   readonly exportHeader?: string;
+  readonly renderMode?: GridCellRenderMode;
+  readonly valueFormatter?: (value: unknown, row: TRow) => string;
+  readonly exportType?: XlsxCellType;
+  readonly allowFormula?: boolean;
+  readonly exportValueGetter?: (
+    context: GridExportValueContext<TRow>,
+  ) => unknown;
+  readonly exportFormatter?: (value: unknown) => string;
+  readonly hidden?: boolean;
+  readonly exportOrder?: number;
+  readonly utility?: 'selection' | 'drag-handle' | 'actions';
   /** Required when `header` is an empty string. */
   readonly ariaLabel?: string;
   readonly width?: number;
@@ -160,6 +174,19 @@ export function resolveColumnDefs<TRow extends object>(
       header,
       ...(def.exportable !== undefined && { exportable: def.exportable }),
       ...(def.exportHeader !== undefined && { exportHeader: def.exportHeader }),
+      ...(def.renderMode && { renderMode: def.renderMode }),
+      ...(def.valueFormatter && { valueFormatter: def.valueFormatter }),
+      ...(def.exportType !== undefined && { exportType: def.exportType }),
+      ...(def.allowFormula !== undefined && { allowFormula: def.allowFormula }),
+      ...(def.exportValueGetter !== undefined && {
+        exportValueGetter: def.exportValueGetter,
+      }),
+      ...(def.exportFormatter !== undefined && {
+        exportFormatter: def.exportFormatter,
+      }),
+      ...(def.hidden !== undefined && { hidden: def.hidden }),
+      ...(def.exportOrder !== undefined && { exportOrder: def.exportOrder }),
+      ...(def.utility !== undefined && { utility: def.utility }),
       ...(read && { valueGetter: read }),
       ...(width !== undefined && { width }),
     });

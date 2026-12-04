@@ -9,14 +9,15 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./components/*": {
+      "types": "./dist/components/*.d.ts",
+      "import": "./dist/components/*.js"
+    },
     "./custom-elements.json": "./dist/custom-elements.json"
   },
   "sideEffects": [
     "./dist/index.js",
-    "./dist/components/button/war-button.js",
-    "./dist/components/autocomplete/war-autocomplete.js",
-    "./dist/components/multi-select/war-multi-select.js",
-    "./dist/components/date-time-picker/war-date-time-picker.js"
+    "./dist/components/**/war-*.js"
   ],
   "files": [
     "dist"
@@ -29,15 +30,20 @@
   },
   "homepage": "https://github.com/jmmana/warui/tree/main/packages/components",
   "scripts": {
+    "prelint": "node ../../tools/gen-barrels.mjs",
     "lint": "eslint src",
+    "pretypecheck": "node ../../tools/gen-barrels.mjs",
     "typecheck": "tsc --project tsconfig.test.json --noEmit",
+    "pretest": "node ../../tools/gen-barrels.mjs",
     "test": "vitest run --config ../../vitest.config.ts --project components",
+    "prebuild": "node ../../tools/gen-barrels.mjs",
     "build": "tsc -b && pnpm run manifest",
     "manifest": "cem analyze"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
     "@warlockcode/warui-core": "workspace:*",
+    "@warlockcode/warui-themes": "workspace:*",
     "lit": "3.3.3"
   },
   "customElements": "dist/custom-elements.json"

@@ -28,9 +28,13 @@
     "build": "tsc -b"
   },
   "peerDependencies": {
+    "@warlockcode/warui": "workspace:*",
     "react": ">=19"
   },
   "devDependencies": {
     "@types/react": "19.3.3"
+  },
+  "dependencies": {
+    "@warlockcode/warui-core": "workspace:*"
   }
 }

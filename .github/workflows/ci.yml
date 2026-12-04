@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main, develop]
   workflow_dispatch:
@@ -10,73 +11,164 @@ permissions: {}
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
-  node:
-    name: node
+  # Chooses where the work runs. Our own runners (WarlockServer) take the job when at
+  # most LIMIT other CI runs are active; otherwise, and for forks, it overflows to the
+  # free GitHub-hosted runners (public repository: standard runners cost nothing).
+  pick:
+    name: pick runner
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 3
+    permissions:
+      actions: read
+    outputs:
+      runner: ${{ steps.pick.outputs.runner }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          FORK: ${{ github.event.pull_request.head.repo.fork }}
+          LIMIT: "2"
+        run: |
+          own='["self-hosted","warui"]'
+          hosted='["ubuntu-latest"]'
+          if [ "$FORK" = "true" ]; then echo "runner=$hosted" >> "$GITHUB_OUTPUT"; echo "Fork: GitHub-hosted."; exit 0; fi
+          busy=0
+          for status in in_progress queued; do
+            n=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?status=$status&per_page=100" --jq "[.workflow_runs[] | select(.id != $RUN_ID)] | length" 2>/dev/null || echo 0)
+            busy=$((busy + n))
+          done
+          if [ "$busy" -ge "$LIMIT" ]; then runner="$hosted"; else runner="$own"; fi
+          echo "Other active CI runs: $busy (limit $LIMIT) -> $runner"
+          echo "runner=$runner" >> "$GITHUB_OUTPUT"
+
+  # Lint, types, unit tests and build. Browser tests run in the e2e jobs below.
+  build-test:
+    name: build-test
+    # The release PR (develop -> main) repeats a commit that already ran on the push to develop.
+    if: github.event_name != 'pull_request' || github.head_ref != 'develop'
+    needs: pick
+    runs-on: ${{ fromJSON(needs.pick.outputs.runner) }}
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Detect Node workspace
-        id: detect
-        run: |
-          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No package.json yet: Node checks skipped."; fi
-          if ls playwright.config.* >/dev/null 2>&1; then echo "e2e=true" >> "$GITHUB_OUTPUT"; else echo "e2e=false" >> "$GITHUB_OUTPUT"; fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        if: steps.detect.outputs.present == 'true'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: steps.detect.outputs.present == 'true'
         with:
           node-version: 22
           cache: pnpm
       - name: Install
-        if: steps.detect.outputs.present == 'true'
         run: pnpm install --frozen-lockfile
       - name: Lint
-        if: steps.detect.outputs.present == 'true'
         run: pnpm run lint
+      - name: README progress table (warning only)
+        continue-on-error: true
+        run: pnpm run progress:check
       - name: Typecheck
-        if: steps.detect.outputs.present == 'true'
         run: pnpm run typecheck
       - name: Unit tests
-        if: steps.detect.outputs.present == 'true'
         run: pnpm run test
       - name: Build
-        if: steps.detect.outputs.present == 'true'
         run: pnpm run build
-      - name: Browser tests (Chromium, Firefox, WebKit)
-        if: steps.detect.outputs.e2e == 'true'
-        run: |
-          pnpm exec playwright install --with-deps
-          pnpm run test:e2e
-      - name: Upload Playwright report
-        if: failure() && steps.detect.outputs.e2e == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
 
-  dotnet:
-    name: dotnet
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  # One job per browser. Chromium follows the runner choice; Firefox and WebKit always
+  # run on GitHub-hosted runners, in parallel, to keep load off our server.
+  e2e:
+    name: e2e (${{ matrix.browser }})
+    # The release PR (develop -> main) repeats a commit that already ran on the push to develop.
+    if: github.event_name != 'pull_request' || github.head_ref != 'develop'
+    needs: pick
+    runs-on: ${{ fromJSON(matrix.runner) }}
+    timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            runner: ${{ needs.pick.outputs.runner }}
+          - browser: firefox
+            runner: '["ubuntu-latest"]'
+          - browser: webkit
+            runner: '["ubuntu-latest"]'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Detect .NET projects
-        id: detect
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm run build
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Browser tests (${{ matrix.browser }})
         run: |
-          if find dotnet -name '*.csproj' 2>/dev/null | grep -q .; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No .NET projects yet: .NET checks skipped."; fi
+          pnpm exec playwright install --with-deps ${{ matrix.browser }}
+          pnpm exec playwright test --project=${{ matrix.browser }} --workers=2
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 3
+
+  # The single required check `node`: green only when lint/tests/build and every browser pass.
+  node:
+    name: node
+    needs: [build-test, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          echo "build-test: ${{ needs.build-test.result }}"
+          echo "e2e: ${{ needs.e2e.result }}"
+          for result in "${{ needs.build-test.result }}" "${{ needs.e2e.result }}"; do
+            case "$result" in success|skipped) ;; *) echo "A required part did not pass."; exit 1;; esac
+          done
+
+  dotnet:
+    name: dotnet
+    # The release PR (develop -> main) repeats a commit that already ran on the push to develop.
+    if: github.event_name != 'pull_request' || github.head_ref != 'develop'
+    needs: pick
+    runs-on: ${{ fromJSON(needs.pick.outputs.runner) }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detect .NET projects and whether this change can affect them
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          present=false
+          if find dotnet -name '*.csproj' 2>/dev/null | grep -q .; then present=true; else echo "No .NET projects yet: .NET checks skipped."; fi
+          if [ "$present" = true ] && [ "${{ github.event_name }}" = "pull_request" ]; then
+            files=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --paginate -q '.[].filename')
+            if ! echo "$files" | grep -qE '^(dotnet/|packages/.*/src/|packages/components/|tools/wrapper-gen/|\.github/workflows/ci\.yml|package\.json|pnpm-lock\.yaml)'; then present=false; echo "This PR does not touch .NET or generated wrappers: .NET checks skipped."; fi
+          fi
+          echo "present=$present" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         if: steps.detect.outputs.present == 'true'
         with:

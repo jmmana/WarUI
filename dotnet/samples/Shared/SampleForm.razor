@@ -1,3 +1,4 @@
+@using System.Text.Json
 @using WarUI.Blazor.Generated
 @namespace WarUI.Samples
 
@@ -9,4 +10,18 @@
         <WarButton IconOnly="true" Label="More options"><span aria-hidden="true">⋯</span></WarButton>
         <output aria-label="Submitted value"></output>
     </form>
+    <WarEmptyState Type="@FirstUse" Title="@emptyTitle" OnAction="HandleEmptyAction">
+        <BodyContent><p>Supporting content from a render fragment.</p></BodyContent>
+    </WarEmptyState>
+    <output aria-label="Blazor model">@emptyTitle</output>
 </main>
+
+@code {
+    private static readonly JsonElement FirstUse = JsonSerializer.SerializeToElement("first-use");
+    private string emptyTitle = "Ready to create";
+
+    private void HandleEmptyAction(JsonElement detail)
+    {
+        emptyTitle = detail.GetProperty("action").GetString() ?? emptyTitle;
+    }
+}

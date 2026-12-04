@@ -1,0 +1,953 @@
+import {
+  css,
+  html,
+  nothing,
+  svg,
+  type CSSResultGroup,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { keyed } from 'lit/directives/keyed.js';
+import { styleMap } from 'lit/directives/style-map.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+import {
+  WAR_APPEARANCES,
+  WAR_SHAPES,
+  WAR_SIZES,
+  WAR_TONES,
+  clamp,
+  enumOr,
+  toneStyles,
+  type WarSize,
+} from '../../base/variants.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import { MISSING_ICON } from './icon-builtins.js';
+import {
+  DEFAULT_ICON_SET,
+  isIconName,
+  resolveWarIcon,
+  type WarIconLookup,
+  type WarResolvedIcon,
+} from './icon-registry.js';
+import { safeHref, safeIconUrl, sanitizeSvg } from './icon-sanitizer.js';
+
+export {
+  clearWarIconCache,
+  registerWarIconSet,
+  registerWarIcons,
+  unregisterWarIconSet,
+  type WarFontIconSet,
+  type WarIconSet,
+  type WarSpriteIconSet,
+  type WarSvgIconSet,
+} from './icon-registry.js';
+export { safeHref, safeIconUrl, sanitizeSvg } from './icon-sanitizer.js';
+
+/** Icon names that are flipped in right-to-left layouts by `mirror="auto"`. Plain data: add or remove names. */
+export const WAR_MIRRORED_ICONS: Set<string> = new Set([
+  'arrow-left',
+  'arrow-right',
+  'chevron-left',
+  'chevron-right',
+  'undo',
+  'redo',
+  'back',
+  'forward',
+  'send',
+  'reply',
+]);
+
+/** Animation presets, played once per state change. */
+export const WAR_ICON_ANIMATIONS = [
+  'none',
+  'spin',
+  'bounce',
+  'pulse',
+  'shake',
+] as const;
+const LABEL_POSITIONS = ['end', 'start', 'top', 'bottom'] as const;
+const MIRRORS = ['auto', 'always', 'never'] as const;
+const TYPES = ['button', 'submit', 'reset'] as const;
+const FONT_SHEETS = new WeakMap<object, CSSStyleSheet>();
+const MIN_ICON_PX = 8;
+const MAX_ICON_PX = 128;
+const COLOR =
+  /^(#[\da-f]{3,8}|[a-z]{3,30}|(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\([\d\s.,%/a-z-]{1,60}\)|var\(--[\w-]{1,60}\))$/i;
+
+export type WarIconButtonSize = WarSize;
+export type WarIconButtonLabelPosition = (typeof LABEL_POSITIONS)[number];
+export type WarIconButtonMirror = (typeof MIRRORS)[number];
+export type WarIconButtonAnimation = (typeof WAR_ICON_ANIMATIONS)[number];
+export type WarIconButtonType = (typeof TYPES)[number];
+/** Read-only: `idle` (no icon), `loading` (lazy or async), `ready`, or `fallback` (missing/invalid/failed). */
+export type WarIconState = 'idle' | 'loading' | 'ready' | 'fallback';
+export type WarIconErrorReason = 'not-found' | 'invalid' | 'load-failed';
+export interface WarIconButtonErrorDetail {
+  reason: WarIconErrorReason;
+  icon: string;
+}
+
+type IconView =
+  | { state: 'idle' | 'loading' | 'fallback' }
+  | { state: 'ready'; node: Element }
+  | { state: 'ready'; font: string; css?: string; owner: object }
+  | { state: 'ready'; sprite: string }
+  | { state: 'ready'; url: string };
+
+/** Parses `icon-size`: a number or `<n>px` (8-128) or `<n>rem|em` (0.5-8). Anything else is `undefined`. */
+export function parseIconSize(value: unknown): string | undefined {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*(px|rem|em)?\s*$/.exec(
+    typeof value === 'number' || typeof value === 'string' ? String(value) : '',
+  );
+  if (!match) return undefined;
+  const n = Number(match[1]);
+  if (match[2] === 'rem' || match[2] === 'em')
+    return `${clamp(n, 0.5, 8)}${match[2]}`;
+  return `${clamp(n, MIN_ICON_PX, MAX_ICON_PX)}px`;
+}
+
+/** Validates `color`: a safe CSS colour or a tone name. `currentColor`/`inherit` resolve to `undefined` (inherit). */
+export function parseIconColor(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  if (/^(currentcolor|inherit)$/i.test(text) || !COLOR.test(text))
+    return undefined;
+  return (WAR_TONES as readonly string[]).includes(text)
+    ? `var(--war-color-${text})`
+    : text;
+}
+
+/**
+ * Icon-only action: a native button (or link) whose accessible name is `label`.
+ * @tag war-icon-button
+ * @attr {string} icon - Icon: a name (`heart`, or `set:name`), SVG markup (starts with `<`, sanitised) or a URL (`https:`, relative or `data:image/*`).
+ * @attr {string} icon-set - Set used for plain names (`default` holds the built-ins). Font and sprite sets are registered with `registerWarIconSet`.
+ * @attr {boolean} filled - Prefer the filled pair (`<name>-filled`); falls back to the outlined icon.
+ * @attr {boolean} active - Active/selected state: shows `active-icon`, or the filled pair when none is set.
+ * @attr {string} active-icon - Icon for the active state (same forms as `icon`).
+ * @attr {boolean} toggle - Click toggles `active` and exposes `aria-pressed`.
+ * @attr {string} label - Required accessible name (a development warning is printed when missing).
+ * @attr {boolean} show-label - Also show the label as text.
+ * @attr {string} label-position - `end` (default), `start`, `top` or `bottom` (logical, follows direction).
+ * @attr {number} label-min-width-px - Hide the visible label when the viewport is narrower than this many pixels.
+ * @attr {string} icon-size - Custom icon size: number or `px` (8-128), `rem`/`em` (0.5-8). Overrides `size` for the icon.
+ * @attr {string} color - Icon colour override: safe CSS colour or tone name. Default is `currentColor`.
+ * @attr {WarSize} size - `xs | sm | md | lg | xl`; invalid values fall back to `md`.
+ * @attr {WarTone} tone - Semantic colour role. Invalid values are ignored.
+ * @attr {WarAppearance} appearance - `filled | outlined | soft`. Invalid values are ignored.
+ * @attr {WarShape} shape - `circle | rounded | square | pill`; invalid values fall back to `rounded`.
+ * @attr {string} mirror - `auto` (flip directional names in RTL), `always` or `never`.
+ * @attr {boolean} lazy - Resolve the icon only once the button is visible, showing a placeholder meanwhile.
+ * @attr {string} image - Image URL shown instead of an icon (avatar); `label` is its text alternative.
+ * @attr {string} animation - `none | spin | bounce | pulse | shake`, played on icon or `active` changes (never under reduced motion).
+ * @attr {boolean} disabled - Remove from the tab order and block activation.
+ * @attr {string} href - Render a link (`http(s):`, `mailto:`, `tel:` or relative only).
+ * @attr {string} target - Link target context.
+ * @attr {string} rel - Link relationship.
+ * @attr {string} type - `button | submit | reset`.
+ * @attr {string} form - ID of the associated form.
+ * @attr {string} name - Submitter name.
+ * @attr {string} value - Submitter value.
+ * @slot - Custom icon (author-owned DOM, such as an inline `<svg>`); takes precedence over `icon`.
+ * @fires {CustomEvent<{type:string}>} war-icon-button-click - Cancelable, before activation.
+ * @fires {CustomEvent<{active:boolean}>} war-icon-button-toggle - After `toggle` changes `active`.
+ * @fires {CustomEvent<{reason:string,icon:string}>} war-icon-button-error - The fallback icon is shown.
+ * @csspart base - Native control.
+ * @csspart icon - Icon wrapper.
+ * @csspart label - Visible label text.
+ * @cssprop --war-icon-button-icon-size - Icon size.
+ * @cssprop --war-icon-button-icon-color - Icon colour (also `-hover`, `-active`, `-disabled`).
+ * @cssprop --war-icon-button-animation-duration - Animation duration.
+ */
+export class WarIconButton extends WarElement {
+  static readonly formAssociated = true;
+  static development = false;
+  static override properties = {
+    icon: { reflect: true },
+    iconSet: { attribute: 'icon-set', reflect: true },
+    filled: { type: Boolean, reflect: true },
+    active: { type: Boolean, reflect: true },
+    activeIcon: { attribute: 'active-icon', reflect: true },
+    toggle: { type: Boolean, reflect: true },
+    label: { reflect: true },
+    showLabel: { type: Boolean, attribute: 'show-label', reflect: true },
+    labelPosition: { attribute: 'label-position', reflect: true },
+    labelMinWidthPx: { type: Number, attribute: 'label-min-width-px' },
+    iconSize: { attribute: 'icon-size', reflect: true },
+    color: { reflect: true },
+    size: { reflect: true },
+    tone: { reflect: true },
+    appearance: { reflect: true },
+    shape: { reflect: true },
+    mirror: { reflect: true },
+    lazy: { type: Boolean, reflect: true },
+    image: { reflect: true },
+    animation: { reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    href: { reflect: true },
+    target: { reflect: true },
+    rel: { reflect: true },
+    type: { reflect: true },
+    name: { reflect: true },
+    value: { reflect: true },
+    view: { state: true },
+    hasSlotted: { state: true },
+    labelNarrow: { state: true },
+    imageFailed: { state: true },
+    visible: { state: true },
+    disabledByForm: { state: true },
+  };
+
+  static override styles: CSSResultGroup = [
+    WarElement.styles,
+    css`
+      :host {
+        display: inline-block;
+        --war-icon-button-fill: var(--war-color-primary);
+        --war-icon-button-text: var(--war-color-on-primary);
+        --war-icon-button-stroke: var(--war-color-primary);
+        --_icon: 1.5rem;
+        --_radius: var(--war-radius-md);
+      }
+      :host([size='xs']) {
+        --_icon: 1rem;
+      }
+      :host([size='sm']) {
+        --_icon: 1.25rem;
+      }
+      :host([size='lg']) {
+        --_icon: 1.75rem;
+      }
+      :host([size='xl']) {
+        --_icon: 2rem;
+      }
+      :host([shape='circle']) {
+        --_radius: 50%;
+      }
+      :host([shape='square']) {
+        --_radius: 0;
+      }
+      :host([shape='pill']) {
+        --_radius: 9999px;
+      }
+      ${toneStyles('icon-button')}
+      [part='base'] {
+        --_size: var(--war-icon-button-icon-size, var(--_icon));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--war-space-xs);
+        min-inline-size: calc(var(--_size) + 2 * var(--war-space-sm));
+        min-block-size: calc(var(--_size) + 2 * var(--war-space-sm));
+        padding: var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-icon-button-stroke);
+        border-radius: var(--_radius);
+        background: var(
+          --war-icon-button-background,
+          var(--war-icon-button-fill)
+        );
+        color: var(--war-icon-button-foreground, var(--war-icon-button-text));
+        font: inherit;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      [part='base'][data-label='start'] {
+        flex-direction: row-reverse;
+      }
+      [part='base'][data-label='top'] {
+        flex-direction: column-reverse;
+      }
+      [part='base'][data-label='bottom'] {
+        flex-direction: column;
+      }
+      [part='base'][data-label] {
+        padding-inline: var(--war-space-md);
+      }
+      [part='base'][aria-disabled='true'] {
+        background: var(--war-color-disabled);
+        border-color: var(--war-color-disabled);
+        color: var(--war-color-on-disabled);
+        cursor: default;
+      }
+      [part='icon'],
+      [part='icon'] > .glyph,
+      .image {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--_size);
+        block-size: var(--_size);
+        flex: none;
+        line-height: 1;
+        color: var(--war-icon-button-icon-color, currentColor);
+      }
+      [part='base']:hover [part='icon'] {
+        color: var(
+          --war-icon-button-icon-color-hover,
+          var(--war-icon-button-icon-color, currentColor)
+        );
+      }
+      [part='base']:active [part='icon'] {
+        color: var(
+          --war-icon-button-icon-color-active,
+          var(--war-icon-button-icon-color, currentColor)
+        );
+      }
+      [part='base'][aria-disabled='true'] [part='icon'] {
+        color: var(--war-icon-button-icon-color-disabled, currentColor);
+      }
+      [part='icon'] {
+        contain: paint;
+      }
+      [part='icon'] svg {
+        inline-size: 100%;
+        block-size: 100%;
+        overflow: hidden;
+        fill: currentColor;
+      }
+      ::slotted(svg),
+      ::slotted(img) {
+        inline-size: 100%;
+        block-size: 100%;
+        overflow: visible;
+        fill: currentColor;
+      }
+      ::slotted(*) {
+        inline-size: var(--_size);
+        block-size: var(--_size);
+      }
+      [part='icon'] svg[stroke] {
+        fill: none;
+      }
+      .image {
+        object-fit: cover;
+        border-radius: var(--_radius);
+      }
+      [part='icon'] img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: contain;
+      }
+      [part='icon'][data-mirrored] {
+        transform: scaleX(-1);
+      }
+      [part='icon'][data-state='loading'] {
+        background: currentColor;
+        opacity: 0.2;
+        border-radius: var(--war-radius-sm);
+      }
+      [part='label'] {
+        font-weight: var(--war-font-weight-semibold);
+        white-space: nowrap;
+      }
+      [part='icon'][data-animation] {
+        animation-duration: var(
+          --war-icon-button-animation-duration,
+          var(--war-duration-slow, 300ms)
+        );
+        animation-timing-function: ease-out;
+      }
+      [data-animation='spin'] {
+        animation-name: war-icon-spin;
+      }
+      [data-animation='bounce'] {
+        animation-name: war-icon-bounce;
+      }
+      [data-animation='pulse'] {
+        animation-name: war-icon-pulse;
+      }
+      [data-animation='shake'] {
+        animation-name: war-icon-shake;
+      }
+      @keyframes war-icon-spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @keyframes war-icon-bounce {
+        40% {
+          transform: translateY(-25%);
+        }
+        70% {
+          transform: translateY(5%);
+        }
+      }
+      @keyframes war-icon-pulse {
+        50% {
+          transform: scale(1.25);
+        }
+      }
+      @keyframes war-icon-shake {
+        25% {
+          translate: -10% 0;
+        }
+        75% {
+          translate: 10% 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='icon'][data-animation] {
+          animation: none;
+        }
+      }
+      @media (forced-colors: active) {
+        [part='base'] {
+          border-color: ButtonText;
+          color: ButtonText;
+          background: ButtonFace;
+        }
+        [part='icon'] {
+          color: ButtonText;
+          forced-color-adjust: none;
+        }
+        [part='base'][aria-disabled='true'],
+        [part='base'][aria-disabled='true'] [part='icon'] {
+          color: GrayText;
+          border-color: GrayText;
+        }
+      }
+    `,
+  ];
+
+  declare icon: string;
+  declare iconSet: string;
+  declare filled: boolean;
+  declare active: boolean;
+  declare activeIcon: string;
+  declare toggle: boolean;
+  declare label: string;
+  declare showLabel: boolean;
+  declare labelPosition: 'end' | 'start' | 'top' | 'bottom';
+  declare labelMinWidthPx: number | undefined;
+  declare iconSize: string | undefined;
+  declare color: string | undefined;
+  declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  declare tone:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
+  declare shape: 'circle' | 'rounded' | 'square' | 'pill';
+  declare mirror: 'auto' | 'always' | 'never';
+  declare lazy: boolean;
+  declare image: string | undefined;
+  declare animation: 'none' | 'spin' | 'bounce' | 'pulse' | 'shake';
+  declare disabled: boolean;
+  declare href: string | undefined;
+  declare target: string | undefined;
+  declare rel: string | undefined;
+  declare type: 'button' | 'submit' | 'reset';
+  declare name: string;
+  declare value: string;
+  declare private view: IconView;
+  declare private hasSlotted: boolean;
+  declare private labelNarrow: boolean;
+  declare private imageFailed: boolean;
+  declare private visible: boolean;
+  declare private disabledByForm: boolean;
+
+  private readonly localize = new LocalizeController(this);
+  private readonly internals =
+    typeof this.attachInternals === 'function'
+      ? this.attachInternals()
+      : undefined;
+  private requestKey = '';
+  private token = 0;
+  private animationRun = 0;
+  private pendingError: WarIconButtonErrorDetail | undefined;
+  private stopWidth: (() => void) | undefined;
+  private stopVisible: (() => void) | undefined;
+  private fontSheet: CSSStyleSheet | undefined;
+  private missingNode: Element | null | undefined;
+
+  constructor() {
+    super();
+    this.icon = '';
+    this.iconSet = DEFAULT_ICON_SET;
+    this.filled = false;
+    this.active = false;
+    this.activeIcon = '';
+    this.toggle = false;
+    this.label = '';
+    this.showLabel = false;
+    this.labelPosition = 'end';
+    this.size = 'md';
+    this.shape = 'rounded';
+    this.mirror = 'auto';
+    this.lazy = false;
+    this.animation = 'none';
+    this.disabled = false;
+    this.type = 'button';
+    this.name = '';
+    this.value = '';
+    this.view = { state: 'idle' };
+    this.hasSlotted = false;
+    this.labelNarrow = false;
+    this.imageFailed = false;
+    this.visible = false;
+    this.disabledByForm = false;
+  }
+
+  /** Read-only icon state. */
+  get iconState(): WarIconState {
+    return this.view.state;
+  }
+
+  get form(): HTMLFormElement | null {
+    if (this.internals) return this.internals.form;
+    const id = this.getAttribute('form');
+    const owner = id
+      ? this.ownerDocument.getElementById(id)
+      : this.closest('form');
+    return owner instanceof HTMLFormElement ? owner : null;
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.disabledByForm = disabled;
+  }
+
+  override click(): void {
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(options);
+  }
+
+  /** Replays the animation preset once. Returns `false` when there is none or motion is reduced. */
+  play(): boolean {
+    if (this.animation === 'none' || this.prefersReducedMotion()) return false;
+    this.animationRun++;
+    this.requestUpdate();
+    return true;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.watchWidth();
+    this.watchVisibility();
+  }
+
+  private prefersReducedMotion(): boolean {
+    return (
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      )?.matches === true
+    );
+  }
+
+  private watchWidth(): void {
+    this.stopWidth?.();
+    this.stopWidth = undefined;
+    const min = this.labelMinWidthPx;
+    const query =
+      min !== undefined && Number.isFinite(min) && min > 0
+        ? this.ownerDocument.defaultView?.matchMedia?.(`(min-width: ${min}px)`)
+        : undefined;
+    if (!query || !this.isConnected) {
+      this.labelNarrow = false;
+      return;
+    }
+    const sync = (): void => {
+      this.labelNarrow = !query.matches;
+    };
+    sync();
+    query.addEventListener('change', sync);
+    const stop = (): void => {
+      query.removeEventListener('change', sync);
+      this.disposables.delete(stop);
+    };
+    this.disposables.add(stop);
+    this.stopWidth = stop;
+  }
+
+  private watchVisibility(): void {
+    this.stopVisible?.();
+    this.stopVisible = undefined;
+    if (!this.lazy || this.visible || !this.isConnected) return;
+    const View = this.ownerDocument.defaultView?.IntersectionObserver;
+    if (!View) {
+      this.visible = true;
+      return;
+    }
+    const observer = new View((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        this.visible = true;
+        stop();
+      }
+    });
+    const stop = (): void => {
+      observer.disconnect();
+      this.disposables.delete(stop);
+    };
+    observer.observe(this);
+    this.disposables.add(stop);
+    this.stopVisible = stop;
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('size')) this.size = enumOr(this.size, WAR_SIZES, 'md');
+    if (changed.has('shape'))
+      this.shape = enumOr(this.shape, WAR_SHAPES, 'rounded');
+    if (changed.has('mirror'))
+      this.mirror = enumOr(this.mirror, MIRRORS, 'auto');
+    if (changed.has('type')) this.type = enumOr(this.type, TYPES, 'button');
+    if (changed.has('animation'))
+      this.animation = enumOr(this.animation, WAR_ICON_ANIMATIONS, 'none');
+    if (changed.has('labelPosition')) {
+      this.labelPosition = enumOr(this.labelPosition, LABEL_POSITIONS, 'end');
+    }
+    if (changed.has('tone') && this.tone !== undefined) {
+      this.tone = enumOr(this.tone, WAR_TONES, undefined);
+    }
+    if (changed.has('appearance') && this.appearance !== undefined) {
+      this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    }
+    if (changed.has('labelMinWidthPx') && this.hasUpdated) this.watchWidth();
+    if (changed.has('lazy') && this.hasUpdated) this.watchVisibility();
+    if (changed.has('image')) this.imageFailed = false;
+    if (
+      this.hasUpdated &&
+      (changed.has('active') ||
+        changed.has('icon') ||
+        changed.has('activeIcon')) &&
+      this.animation !== 'none' &&
+      !this.prefersReducedMotion()
+    ) {
+      this.animationRun++;
+    }
+    this.refreshIcon();
+  }
+
+  protected override firstUpdated(): void {
+    this.syncSlotted();
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    const error = this.pendingError;
+    this.pendingError = undefined;
+    if (error) this.emit('icon-button-error', error);
+    if (changed.has('label') || changed.has('image')) this.warnWithoutLabel();
+  }
+
+  private warnWithoutLabel(): void {
+    if (!String(this.label ?? '').trim()) {
+      devWarn(
+        'war-icon-button',
+        'requires a label: it is the accessible name of an icon-only button.',
+        WarIconButton.development || isDevMode(),
+      );
+    }
+  }
+
+  private get effectiveSpec(): string {
+    const active = String(this.activeIcon ?? '').trim();
+    return this.active && active ? active : String(this.icon ?? '').trim();
+  }
+
+  private get effectiveFilled(): boolean {
+    return (
+      this.filled || (this.active && !String(this.activeIcon ?? '').trim())
+    );
+  }
+
+  private refreshIcon(): void {
+    const spec = this.effectiveSpec;
+    const waiting = this.lazy && !this.visible;
+    const set = this.iconSet || DEFAULT_ICON_SET;
+    const key = [spec, set, this.effectiveFilled, waiting].join('\0');
+    if (key === this.requestKey) return;
+    this.requestKey = key;
+    const token = ++this.token;
+    if (!spec) {
+      this.view = { state: 'idle' };
+      return;
+    }
+    if (waiting) {
+      this.view = { state: 'loading' };
+      return;
+    }
+    if (spec.startsWith('<')) {
+      const node = sanitizeSvg(spec, this.ownerDocument);
+      this.view = node ? { state: 'ready', node } : this.fail('invalid', spec);
+      return;
+    }
+    if (/^(https?:|data:|\/|\.\.?\/|\/\/)/i.test(spec) || /[./]/.test(spec)) {
+      const url = safeIconUrl(spec);
+      this.view = url ? { state: 'ready', url } : this.fail('invalid', spec);
+      return;
+    }
+    if (spec.split(':').length > 2) {
+      this.view = this.fail('invalid', spec);
+      return;
+    }
+    const [setName, name] = spec.includes(':') ? spec.split(':') : [set, spec];
+    if (!isIconName(setName) || !isIconName(name)) {
+      this.view = this.fail('invalid', spec);
+      return;
+    }
+    const result = resolveWarIcon(setName, name, this.effectiveFilled);
+    if (result instanceof Promise) {
+      this.view = { state: 'loading' };
+      result.then(
+        (lookup) => {
+          if (token === this.token) this.view = this.viewOf(lookup, spec);
+        },
+        () => {
+          if (token === this.token) this.view = this.fail('load-failed', spec);
+        },
+      );
+    } else {
+      this.view = this.viewOf(result, spec);
+    }
+  }
+
+  private viewOf(lookup: WarIconLookup, spec: string): IconView {
+    const icon: WarResolvedIcon | undefined = lookup.icon;
+    if (!icon)
+      return this.fail(lookup.failed ? 'load-failed' : 'not-found', spec);
+    if (lookup.pairMissing) {
+      devWarn(
+        'war-icon-button',
+        `no filled pair for "${spec}"; showing the outlined icon.`,
+        WarIconButton.development || isDevMode(),
+      );
+    }
+    if (icon.kind === 'font') {
+      return {
+        state: 'ready',
+        font: icon.className,
+        owner: icon.owner,
+        ...(icon.css ? { css: icon.css } : {}),
+      };
+    }
+    if (icon.kind === 'sprite') {
+      const sprite = this.spriteHref(icon.href, icon.id);
+      return sprite ? { state: 'ready', sprite } : this.fail('invalid', spec);
+    }
+    const node = sanitizeSvg(icon.markup, this.ownerDocument);
+    return node ? { state: 'ready', node } : this.fail('invalid', spec);
+  }
+
+  private spriteHref(href: string, id: string): string | undefined {
+    const base = safeIconUrl(href)?.split('#')[0];
+    if (!base || /^data:/i.test(base)) return undefined;
+    // Only same-origin sprite files are used; anything else is refused.
+    try {
+      const view = this.ownerDocument.defaultView;
+      const origin = new URL(base, this.ownerDocument.baseURI).origin;
+      if (!view || origin !== view.location.origin) return undefined;
+    } catch {
+      return undefined;
+    }
+    return `${base}#${id}`;
+  }
+
+  private fail(reason: WarIconErrorReason, icon: string): IconView {
+    this.pendingError = { reason, icon };
+    this.requestUpdate();
+    return { state: 'fallback' };
+  }
+
+  private syncSlotted(): void {
+    const slot =
+      this.renderRoot.querySelector<HTMLSlotElement>('slot:not([name])');
+    const nodes = slot?.assignedNodes({ flatten: true }) ?? [];
+    this.hasSlotted = nodes.some(
+      (node) =>
+        node.nodeType === 1 ||
+        (node.nodeType === 3 && !!node.textContent?.trim()),
+    );
+  }
+
+  private get rtl(): boolean {
+    const own = this.closest('[dir]')?.getAttribute('dir');
+    return own === 'rtl' || own === 'ltr'
+      ? own === 'rtl'
+      : this.localize.direction === 'rtl';
+  }
+
+  private get mirrored(): boolean {
+    if (this.mirror === 'never' || !this.rtl) return false;
+    if (this.mirror === 'always') return true;
+    const spec = this.effectiveSpec;
+    const base = (spec.split(':').at(-1) ?? '').replace(/-filled$/, '');
+    return !spec.startsWith('<') && WAR_MIRRORED_ICONS.has(base);
+  }
+
+  private get hardDisabled(): boolean {
+    return this.disabled || this.disabledByForm;
+  }
+
+  private readonly handleClick = (event: MouseEvent): void => {
+    if (this.hardDisabled) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (
+      !this.emit('icon-button-click', { type: this.type }, { cancelable: true })
+    ) {
+      event.preventDefault();
+      return;
+    }
+    if (this.toggle) {
+      this.active = !this.active;
+      this.emit('icon-button-toggle', { active: this.active });
+    }
+    if (this.href !== undefined) return;
+    const form = this.form;
+    if (!form) return;
+    if (this.type === 'reset') form.reset();
+    if (this.type !== 'submit') return;
+    const submitter = this.ownerDocument.createElement('button');
+    submitter.hidden = true;
+    submitter.type = 'submit';
+    submitter.name = this.name;
+    submitter.value = this.value;
+    form.append(submitter);
+    try {
+      form.requestSubmit(submitter);
+    } finally {
+      submitter.remove();
+    }
+  };
+
+  private renderGlyph(): unknown {
+    const view = this.view;
+    if (view.state === 'fallback') {
+      this.missingNode ??= sanitizeSvg(MISSING_ICON, this.ownerDocument);
+      return this.missingNode ?? nothing;
+    }
+    if (view.state !== 'ready') return nothing;
+    if ('node' in view) return view.node;
+    if ('font' in view) {
+      this.adoptCss(view.owner, view.css);
+      return html`<span class="glyph ${view.font}" aria-hidden="true"></span>`;
+    }
+    if ('sprite' in view) {
+      return svg`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href=${view.sprite}></use></svg>`;
+    }
+    return html`<img
+      src=${view.url}
+      alt=""
+      decoding="async"
+      referrerpolicy="no-referrer"
+      @error=${this.handleIconError}
+    />`;
+  }
+
+  private adoptCss(owner: object, css: string | undefined): void {
+    if (!css || typeof CSSStyleSheet === 'undefined') return;
+    let sheet = FONT_SHEETS.get(owner);
+    if (!sheet) {
+      try {
+        sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+      } catch {
+        return;
+      }
+      FONT_SHEETS.set(owner, sheet);
+    }
+    const root = this.renderRoot as ShadowRoot;
+    if (!root.adoptedStyleSheets || this.fontSheet === sheet) return;
+    const rest = root.adoptedStyleSheets.filter((x) => x !== this.fontSheet);
+    root.adoptedStyleSheets = [...rest, sheet];
+    this.fontSheet = sheet;
+  }
+
+  private readonly handleIconError = (): void => {
+    this.view = this.fail('load-failed', this.effectiveSpec);
+  };
+
+  private readonly handleImageError = (): void => {
+    this.imageFailed = true;
+    this.pendingError = { reason: 'load-failed', icon: this.image ?? '' };
+  };
+
+  private renderIcon(): TemplateResult {
+    const image =
+      this.image && !this.imageFailed ? safeIconUrl(this.image) : undefined;
+    const color = parseIconColor(this.color);
+    const animating = this.animationRun > 0 && this.animation !== 'none';
+    const content = image
+      ? html`<img
+          class="image"
+          src=${image}
+          alt=""
+          decoding="async"
+          referrerpolicy="no-referrer"
+          @error=${this.handleImageError}
+        />`
+      : html`<slot @slotchange=${() => this.syncSlotted()}></slot
+          >${this.hasSlotted ? nothing : this.renderGlyph()}`;
+    return html`${keyed(
+      this.animationRun,
+      html`<span
+        part="icon"
+        data-state=${this.view.state}
+        ?data-mirrored=${this.mirrored}
+        data-animation=${ifDefined(animating ? this.animation : undefined)}
+        style=${styleMap({ '--war-icon-button-icon-color': color })}
+        >${content}</span
+      >`,
+    )}`;
+  }
+
+  override render() {
+    const label = String(this.label ?? '').trim();
+    const baseStyle = styleMap({
+      '--war-icon-button-icon-size': parseIconSize(this.iconSize),
+    });
+    const textVisible = this.showLabel && !!label && !this.labelNarrow;
+    const common = {
+      'aria-label': label || undefined,
+      title: !textVisible && label ? label : undefined,
+    };
+    const contents = html`${this.renderIcon()}${
+      textVisible ? html`<span part="label">${label}</span>` : nothing
+    }`;
+    const position = textVisible ? this.labelPosition : undefined;
+    if (this.href !== undefined) {
+      const href = this.hardDisabled ? undefined : safeHref(this.href);
+      return html`<a
+        part="base"
+        href=${ifDefined(href)}
+        target=${ifDefined(this.target)}
+        rel=${ifDefined(this.rel ?? (this.target === '_blank' ? 'noopener' : undefined))}
+        role=${ifDefined(href === undefined ? 'link' : undefined)}
+        tabindex=${ifDefined(this.hardDisabled ? -1 : undefined)}
+        aria-disabled=${String(this.hardDisabled)}
+        aria-label=${ifDefined(common['aria-label'])}
+        title=${ifDefined(common.title)}
+        data-label=${ifDefined(position)}
+        style=${baseStyle}
+        @click=${this.handleClick}
+        >${contents}</a
+      >`;
+    }
+    return html`<button
+      part="base"
+      type="button"
+      ?disabled=${this.hardDisabled}
+      aria-disabled=${String(this.hardDisabled)}
+      aria-pressed=${ifDefined(this.toggle ? String(this.active) : undefined)}
+      aria-label=${ifDefined(common['aria-label'])}
+      title=${ifDefined(common.title)}
+      data-label=${ifDefined(position)}
+      style=${baseStyle}
+      @click=${this.handleClick}
+    >
+      ${contents}
+    </button>`;
+  }
+}
+
+defineWarElement('icon-button', WarIconButton);
