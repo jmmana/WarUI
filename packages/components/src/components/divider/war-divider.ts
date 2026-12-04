@@ -220,7 +220,7 @@ export function parseLength(value: unknown): string | undefined {
  * @slot - Rich label content.
  * @slot icon - Icon beside the label.
  * @slot action - Custom action content.
- * @fires {CustomEvent<{}>} war-divider-action - The action button was activated.
+ * @fires {CustomEvent<Record<string, never>>} war-divider-action - The action button was activated.
  * @fires {CustomEvent<{expanded:boolean}>} war-divider-toggle - The collapsible state changed.
  * @csspart label - Label wrapper.
  * @csspart icon - Icon slot wrapper.
@@ -635,7 +635,8 @@ export class WarDivider extends WarElement {
         color: var(--war-divider-line);
         letter-spacing: var(--war-divider-text-spacing, 0.5em);
       }
-      :host([variant='text']:not([orientation='vertical'])) [part='line']::before {
+      :host([variant='text']:not([orientation='vertical']))
+        [part='line']::before {
         content: var(--war-divider-text, '•••');
       }
       :host([resizable]) {
@@ -804,7 +805,9 @@ export class WarDivider extends WarElement {
   declare surface: string | undefined;
   declare hideWhenEmpty: boolean;
   declare loading: boolean;
-  declare items: readonly (string | WarDividerItem)[] | undefined;
+  declare items:
+    | readonly (string | { label?: string; tone?: string; hidden?: boolean })[]
+    | undefined;
   declare theme: string | undefined;
   private siblingObserver: MutationObserver | undefined;
   declare density: string | undefined;
@@ -1036,7 +1039,8 @@ export class WarDivider extends WarElement {
 
   private applyRole(): void {
     const decorative = this.contextDecorative;
-    if (this.autoRole) this.setAttribute('role', decorative ? 'none' : 'separator');
+    if (this.autoRole)
+      this.setAttribute('role', decorative ? 'none' : 'separator');
     if (decorative) this.removeAttribute('aria-orientation');
     else this.setAttribute('aria-orientation', this.resolvedOrientation);
     if (this.resizable) {
