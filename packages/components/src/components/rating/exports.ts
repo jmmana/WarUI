@@ -1,4 +1,5 @@
 export { WarRating, registerWarRating } from './war-rating.js';
+export { createRatingDriver, type WarRatingDriver } from './testing.js';
 export type {
   RatingIconPreset,
   WarRatingChangeDetail,

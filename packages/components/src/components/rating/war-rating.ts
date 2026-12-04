@@ -1,4 +1,5 @@
 import { css, html, nothing, svg, type PropertyValues } from 'lit';
+import { WarUITestMode } from '../../base/dev-warn.js';
 import {
   formatMessage,
   formatNumber,
@@ -203,6 +204,10 @@ export class WarRating extends WarElement {
       :host([hidden]) {
         display: none;
       }
+      :host([data-war-test-mode]) {
+        --war-rating-transition-duration: 0ms;
+        --war-rating-duration: 0ms;
+      }
       .base {
         font-family:
           var(--war-rati-font-family, var(--war-font-family, system-ui)),
@@ -354,6 +359,7 @@ export class WarRating extends WarElement {
         block-size: 100%;
         fill: currentColor;
         pointer-events: none;
+        transition: color var(--war-rating-transition-duration, 120ms);
         shape-rendering: geometricPrecision;
       }
       .glyph {
@@ -366,6 +372,12 @@ export class WarRating extends WarElement {
         block-size: 100%;
         fill: currentColor;
         object-fit: contain;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        svg {
+          transition-duration: 0ms;
+        }
+        }
       }
       .on {
         color: var(--_active);
@@ -717,20 +729,41 @@ export class WarRating extends WarElement {
   private resolvedTheme = 'light';
 
   override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.unwatchLocale?.();
-    this.unwatchLocale = undefined;
-    this.unwatchConfig?.();
-    this.unwatchConfig = undefined;
-    this.unwatchRegistry?.();
-    this.unwatchRegistry = undefined;
-    this.loadedLocale = undefined;
-    this.unwatchTheme?.();
-    this.unwatchTheme = undefined;
-    this.iconObserver?.disconnect();
-    this.hover = null;
-    this.motionQuery?.removeEventListener?.('change', this.onMotionChange);
-    this.motionQuery = undefined;
+    try {
+      super.disconnectedCallback();
+    } finally {
+      this.unwatchLocale?.();
+      this.unwatchLocale = undefined;
+      this.unwatchConfig?.();
+      this.unwatchConfig = undefined;
+      this.unwatchRegistry?.();
+      this.unwatchRegistry = undefined;
+      this.loadedLocale = undefined;
+      this.unwatchTheme?.();
+      this.unwatchTheme = undefined;
+      this.iconObserver?.disconnect();
+      this.hover = null;
+      this.motionQuery?.removeEventListener?.('change', this.onMotionChange);
+      this.motionQuery = undefined;
+      this.syncHostAttrs();
+    }
+  }
+
+  /**
+   * Mirrors the state onto `data-war-*` host attributes for test tooling. Runs
+   * on every state change, so the attributes never lag behind the component.
+   */
+  private syncHostAttrs(): void {
+    const set = (name: string, value: string) => {
+      if (this.getAttribute(name) !== value) this.setAttribute(name, value);
+    };
+    set('data-war-value', String(this.getValue()));
+    set('data-war-size', enumOr(this.size, WAR_SIZES, 'md'));
+    set('data-war-readonly', String(this.readonly));
+    set('data-war-disabled', String(this.disabled));
+    set('data-war-hovering', String(this.hover !== null));
+    if (WarUITestMode.instantTransitions) set('data-war-test-mode', '');
+    else this.removeAttribute('data-war-test-mode');
   }
 
   /** True when hover and fill transitions run instantly (`0ms`). */
@@ -841,6 +874,7 @@ export class WarRating extends WarElement {
     const value = this.getValue();
     if (value !== this.value) this.value = value;
     if (!this.interactive) this.setHover(null);
+    this.syncHostAttrs();
   }
 
   protected override updated(): void {
@@ -865,6 +899,7 @@ export class WarRating extends WarElement {
     this.fromDefault = false;
     this.value = value;
     if (value > 0 && this.required) this.invalid = false;
+    this.syncHostAttrs();
     if (value === previousValue) return;
     this.emit('change', { value, previousValue });
     if (this.announceChange)
@@ -878,6 +913,7 @@ export class WarRating extends WarElement {
   private setHover(hoverValue: number | null): void {
     if (this.hover === hoverValue) return;
     this.hover = hoverValue;
+    this.syncHostAttrs();
     this.emit('hover-change', { hoverValue });
   }
 
