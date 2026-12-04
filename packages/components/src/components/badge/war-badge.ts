@@ -2304,7 +2304,7 @@ export class WarBadge extends WarElement {
 
   private sumChildren(container: Element): number {
     let sum = 0;
-    for (const child of container.querySelectorAll<WarBadge>('war-badge')) {
+    for (const child of container.querySelectorAll<WarBadge>(this.localName)) {
       if (child === this || child.hasAttribute('aggregate')) continue;
       const amount = Number(child.getAttribute('value'));
       if (Number.isFinite(amount) && amount > 0) sum += Math.round(amount);

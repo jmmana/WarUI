@@ -21,6 +21,10 @@ type NativeElement = HTMLElement & {
   icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  labelFormat?: string | ((value: number, max: number) => string) | null;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
@@ -47,6 +51,22 @@ export const WarRating = defineComponent({
     },
     tooltips: { type: null as unknown as PropType<string[] | null> },
     showLabel: { type: Boolean, default: undefined },
+    labelFormat: {
+      type: null as unknown as PropType<
+        string | ((value: number, max: number) => string) | null
+      >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
     getItemLabel: {
@@ -80,6 +100,11 @@ export const WarRating = defineComponent({
         if (props.icon !== undefined) node.icon = props.icon;
         if (props.tooltips !== undefined) node.tooltips = props.tooltips;
         if (props.showLabel !== undefined) node.showLabel = props.showLabel;
+        if (props.labelFormat !== undefined)
+          node.labelFormat = props.labelFormat;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.required !== undefined) node.required = props.required;
         if (props.invalid !== undefined) node.invalid = props.invalid;
         if (props.getItemLabel !== undefined)
@@ -101,7 +126,16 @@ export const WarRating = defineComponent({
             emit('hover-change', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['icon']
+            ? h(
+                'span',
+                { slot: 'icon', style: 'display: contents' },
+                slots['icon']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

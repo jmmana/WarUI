@@ -1,4 +1,19 @@
-export { WarCollapse, type WarCollapseDensity, type WarCollapsePalette, type WarCollapseTheme, type WarCollapseAlternative, type WarCollapseAnimation, type WarCollapseAnnounceLevel, type WarCollapseItemState, type WarCollapseKey, type WarCollapseMotion, type WarCollapseSize, type WarCollapseSource, type WarCollapseTextAlternative, type WarCollapseToggleDetail } from './war-collapse.js';
+export {
+  WarCollapse,
+  type WarCollapseDensity,
+  type WarCollapsePalette,
+  type WarCollapseTheme,
+  type WarCollapseAlternative,
+  type WarCollapseAnimation,
+  type WarCollapseAnnounceLevel,
+  type WarCollapseItemState,
+  type WarCollapseKey,
+  type WarCollapseMotion,
+  type WarCollapseSize,
+  type WarCollapseSource,
+  type WarCollapseTextAlternative,
+  type WarCollapseToggleDetail,
+} from './war-collapse.js';
 export {
   WarCollapseGroup,
   type WarCollapseGroupChangeDetail,
@@ -8,3 +23,42 @@ export {
   type WarCollapseGroupOrderDetail,
   type WarCollapseGroupVariant,
 } from './war-collapse-group.js';
+export {
+  collapseTokens,
+  contrastRatio as collapseContrastRatio,
+  createTheme as createCollapseTheme,
+  exportCollapseTokens,
+  resolveScopedTheme as resolveCollapseScopedTheme,
+  type WarCollapseBrandInput,
+  type WarCollapseBrandTheme,
+  type WarCollapseContrast,
+} from './collapse-theme.js';
+export {
+  applyCollapseBinding,
+  collapseBooleanAdapter,
+  collapseDataAdapter,
+  collapseEventNames,
+  collapseRecordAdapter,
+  registerCollapse,
+  renderCollapseHtml,
+  type WarCollapseAdapter,
+  type WarCollapseBinding,
+  type WarCollapseEventMap,
+  type WarCollapseEventName,
+} from './framework.js';
+export {
+  CollapseFeed,
+  FrameMeter,
+  LazyFeature,
+  classifyData,
+  collapseReferenceStates,
+  createFakeClock,
+  limitItems,
+  seededStates,
+  type WarCollapseClock,
+  type WarCollapseDiagnostics,
+  type WarCollapseFeatureState,
+  type WarCollapseFeedRow,
+  type WarCollapseFrameReport,
+  type WarCollapseLimited,
+} from './reliability.js';

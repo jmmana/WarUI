@@ -21,6 +21,7 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   loading?: boolean;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  brand?: string | undefined;
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   tone?:
     | 'primary'
@@ -35,6 +36,21 @@ type NativeElement = HTMLElement & {
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
   palette?: 'none' | 'sequential' | 'diverging' | 'categorical' | 'custom';
   colorScale?: number;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: 'observe' | 'off';
+  minSize?: number;
+  invalid?: boolean;
+  emptyText?: string;
+  lazyParts?: boolean;
+  diagnose?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
   fontScale?: number;
   label?: string;
   header?: string;
@@ -100,6 +116,7 @@ type NativeElement = HTMLElement & {
   dateFormat?: Record<string, string | number | boolean>;
   collator?: Record<string, string | number | boolean>;
   messages?: Record<string, Record<string, unknown>>;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   maxHeight?: number | undefined;
   persistKey?: string | undefined;
   hashSync?: 'push' | 'replace' | undefined;
@@ -155,6 +172,7 @@ export class WarCollapse {
   readonly theme = input<
     'light' | 'dark' | 'auto' | 'high-contrast' | undefined
   >();
+  readonly brand = input<string | undefined>();
   readonly density = input<
     'compact' | 'comfortable' | 'spacious' | undefined
   >();
@@ -174,6 +192,23 @@ export class WarCollapse {
     'none' | 'sequential' | 'diverging' | 'categorical' | 'custom'
   >();
   readonly colorScale = input<number>();
+  readonly renderBudget = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly fixedLocale = input<string>();
+  readonly resizeMode = input<'observe' | 'off'>();
+  readonly minSize = input<number>();
+  readonly invalid = input<boolean>();
+  readonly emptyText = input<string>();
+  readonly lazyParts = input<boolean>();
+  readonly diagnose = input<boolean>();
+  readonly clock = input<{
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  }>();
+  readonly contentProvider = input<
+    (() => string | Node | Promise<string | Node>) | undefined
+  >();
   readonly fontScale = input<number>();
   readonly label = input<string>();
   readonly header = input<string>();
@@ -240,6 +275,7 @@ export class WarCollapse {
   readonly dateFormat = input<Record<string, string | number | boolean>>();
   readonly collator = input<Record<string, string | number | boolean>>();
   readonly messages = input<Record<string, Record<string, unknown>>>();
+  readonly featureState = input<'idle' | 'loading' | 'ready' | 'failed'>();
   readonly maxHeight = input<number | undefined>();
   readonly persistKey = input<string | undefined>();
   readonly hashSync = input<'push' | 'replace' | undefined>();
@@ -343,6 +379,8 @@ export class WarCollapse {
       if (loading !== undefined) control.loading = loading;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
       const density = this.density();
       if (density !== undefined) control.density = density;
       const tone = this.tone();
@@ -357,6 +395,29 @@ export class WarCollapse {
       if (palette !== undefined) control.palette = palette;
       const colorScale = this.colorScale();
       if (colorScale !== undefined) control.colorScale = colorScale;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const diagnose = this.diagnose();
+      if (diagnose !== undefined) control.diagnose = diagnose;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const contentProvider = this.contentProvider();
+      if (contentProvider !== undefined)
+        control.contentProvider = contentProvider;
       const fontScale = this.fontScale();
       if (fontScale !== undefined) control.fontScale = fontScale;
       const label = this.label();
@@ -480,6 +541,8 @@ export class WarCollapse {
       if (collator !== undefined) control.collator = collator;
       const messages = this.messages();
       if (messages !== undefined) control.messages = messages;
+      const featureState = this.featureState();
+      if (featureState !== undefined) control.featureState = featureState;
       const maxHeight = this.maxHeight();
       if (maxHeight !== undefined) control.maxHeight = maxHeight;
       const persistKey = this.persistKey();

@@ -13,3 +13,5 @@ export {
   WarEmptyState,
   type WarEmptyStateProps,
 } from './generated/WarEmptyState.js';
+
+export { WarCollapse } from './generated/WarCollapse.js';

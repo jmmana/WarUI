@@ -5,9 +5,12 @@ import { enumOr, WAR_SIZES } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
+import { parseTheme, resolveScheme, watchTheme } from '../spinner/spinner-theme.js';
 import {
   booleanAttribute,
   defaultOnAttribute,
+  formatReadout,
   normalizeMax,
   normalizeTooltips,
   normalizeValue,
@@ -21,6 +24,32 @@ const icons = {
   circle: svg`<circle cx="12" cy="12" r="9"/>`,
   thumb: svg`<path d="M2 10h4v11H2zM8 21V10l4.3-7.2c.4-.7 1.2-.9 1.9-.6.7.3 1 1 .9 1.7L14.4 8H20c1.3 0 2.2 1.2 1.9 2.4l-1.8 8.4c-.3 1.2-1.3 2.2-2.6 2.2z"/>`,
 } as const;
+
+const THEMES = ['auto', 'light', 'dark', 'high-contrast'] as const;
+const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
+export type WarRatingTheme = (typeof THEMES)[number];
+export type WarRatingDensity = (typeof DENSITIES)[number];
+
+function parentOf(node: Node): Node | null {
+  const root = node as Partial<ShadowRoot>;
+  return node.parentNode ?? root.host ?? null;
+}
+
+/** Density of the nearest page region (`data-war-density`), mapped onto the rating scale. */
+function regionDensity(host: Element): WarRatingDensity | undefined {
+  const map: Record<string, WarRatingDensity> = {
+    compact: 'compact',
+    normal: 'comfortable',
+    comfortable: 'spacious',
+    spacious: 'spacious',
+  };
+  for (let node = parentOf(host); node; node = parentOf(node)) {
+    if (node.nodeType !== 1) continue;
+    const value = (node as Element).getAttribute('data-war-density');
+    if (value !== null && map[value]) return map[value];
+  }
+  return undefined;
+}
 
 const keyboardSteps: Readonly<Record<string, number>> = {
   ArrowUp: 1,
@@ -54,9 +83,26 @@ function notProduction(): boolean {
  * @cssprop --war-rating-label-color - Colour of the visible label.
  * @fires war-change - The value changed. Detail: `{ value, previousValue }`.
  * @fires war-hover-change - The hover preview changed. Detail: `{ hoverValue }`, `null` on leave.
+ * @attr {WarRatingTheme} theme - `auto | light | dark | high-contrast`. `auto` follows `[data-theme]`, `.dark` ancestors and `prefers-color-scheme`. Never changes `value`.
+ * @attr {WarRatingDensity} density - `compact | comfortable | spacious`. Without it, the nearest `data-war-density` region, then `WarUIConfig.density`, then `comfortable`.
+ * @attr {boolean} unstyled - Drops the default icon colours and surface skin; state, keyboard, ARIA and events stay.
+ * @attr {string} label-format - Readout template with `{value}` and `{max}` (property: also a function). Tooltips win when present.
+ * @slot icon - A custom icon (for example an `<svg>`), cloned into every rating step. It is decorative.
  * @csspart base - The slider element.
+ * @csspart container - Same element as `base`.
+ * @csspart group - The wrapper around the items.
  * @csspart item - One rating step.
+ * @csspart item-active - A step that is (partly) filled.
+ * @csspart item-inactive - A step that is empty.
+ * @csspart icon - Each icon layer inside a step.
  * @csspart label - Visible label shown with `show-label`: the tooltip or `value / max`.
+ * @cssprop --war-rati-active-color - Colour of filled icons.
+ * @cssprop --war-rati-inactive-color - Colour of empty icons.
+ * @cssprop --war-rati-hover-color - Colour of the hover preview.
+ * @cssprop --war-rati-size - Icon size (default from `size`).
+ * @cssprop --war-rati-gap - Space between items (default from `density`).
+ * @cssprop --war-rati-focus-ring - Focus ring colour.
+ * @cssprop --war-rati-label-color - Readout colour.
  */
 export class WarRating extends WarElement {
   /** A getter so wrapper-gen does not treat the numeric value as a string form value. */
@@ -84,6 +130,11 @@ export class WarRating extends WarElement {
     icon: { reflect: true },
     tooltips: { attribute: false },
     showLabel: { type: Boolean, attribute: 'show-label' },
+    labelFormat: { attribute: 'label-format' },
+    theme: { reflect: true },
+    density: { reflect: true },
+    unstyled: { type: Boolean, reflect: true },
+    customIcon: { state: true },
     required: { type: Boolean, reflect: true },
     invalid: { type: Boolean, reflect: true },
     getItemLabel: { attribute: false },
@@ -115,6 +166,26 @@ export class WarRating extends WarElement {
         display: none;
       }
       .base {
+        --_active: var(
+          --war-rati-active-color,
+          var(
+            --war-rating-active-color,
+            var(--war-rating-active, var(--war-color-primary, Highlight))
+          )
+        );
+        --_inactive: var(
+          --war-rati-inactive-color,
+          var(
+            --war-rating-inactive-color,
+            var(--war-rating-inactive, var(--war-color-border, GrayText))
+          )
+        );
+        --_hover: var(
+          --war-rati-hover-color,
+          var(--war-rating-hover-color, var(--_active))
+        );
+        --_item-gap: var(--war-rati-gap, 2px);
+        --war-rating-size: var(--war-rati-size, 24px);
         display: flex;
         align-items: center;
         gap: var(--war-space-xs, 4px);
@@ -138,6 +209,30 @@ export class WarRating extends WarElement {
       .base:focus:not(:focus-visible) {
         outline: none;
       }
+            var(--war-color-focus, var(--war-color-primary, Highlight))
+          );
+        outline-offset: 2px;
+      }
+      .base[data-density='compact'] {
+        --_item-gap: var(--war-rati-gap, 0px);
+        gap: var(--war-space-2xs, 2px);
+      }
+      .base[data-density='spacious'] {
+        --_item-gap: var(--war-rati-gap, 6px);
+        gap: var(--war-space-sm, 8px);
+      }
+      :host([data-war-theme='high-contrast']) .base:focus-visible {
+        outline-width: 4px;
+      }
+      :host([data-war-theme='high-contrast']) .item {
+        color: var(--war-color-text, CanvasText);
+      }
+      :host([data-war-theme='high-contrast']) .on {
+        color: var(--_active);
+      }
+      slot[name='icon'] {
+        display: none;
+      }
       .base[data-invalid] .item {
         color: var(
           --war-rating-invalid,
@@ -145,28 +240,23 @@ export class WarRating extends WarElement {
         );
       }
       .base[data-hovering] .on {
-        color: var(
-          --war-rating-hover-color,
-          var(
-            --war-rating-active-color,
-            var(--war-rating-active, var(--war-color-primary, Highlight))
-          )
-        );
+        color: var(--_hover);
       }
       .base[data-size='xs'] {
-        --war-rating-size: 16px;
+        --war-rating-size: var(--war-rati-size, 16px);
       }
       .base[data-size='sm'] {
-        --war-rating-size: 20px;
+        --war-rating-size: var(--war-rati-size, 20px);
       }
       .base[data-size='lg'] {
-        --war-rating-size: 32px;
+        --war-rating-size: var(--war-rati-size, 32px);
       }
       .base[data-size='xl'] {
-        --war-rating-size: 40px;
+        --war-rating-size: var(--war-rati-size, 40px);
       }
       .items {
         display: flex;
+        gap: var(--_item-gap);
         min-inline-size: 0;
         flex: 0 1 auto;
       }
@@ -177,10 +267,7 @@ export class WarRating extends WarElement {
         max-inline-size: var(--war-rating-size);
         aspect-ratio: 1;
         cursor: pointer;
-        color: var(
-          --war-rating-inactive-color,
-          var(--war-rating-inactive, var(--war-color-border, GrayText))
-        );
+        color: var(--_inactive);
         transition: transform var(--war-rating-duration, 120ms) ease-out;
       }
       .base[data-hovering] .item:hover {
@@ -198,19 +285,42 @@ export class WarRating extends WarElement {
       .base[data-disabled] {
         opacity: 0.5;
       }
-      svg {
+      svg,
+      .glyph {
         position: absolute;
         inset: 0;
         inline-size: 100%;
         block-size: 100%;
         fill: currentColor;
         pointer-events: none;
+        shape-rendering: geometricPrecision;
+      }
+      .glyph {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .glyph > * {
+        inline-size: 100%;
+        block-size: 100%;
+        fill: currentColor;
+        object-fit: contain;
       }
       .on {
-        color: var(
-          --war-rating-active-color,
-          var(--war-rating-active, var(--war-color-primary, Highlight))
-        );
+        color: var(--_active);
+      }
+      .base[data-unstyled] {
+        border-radius: 0;
+      }
+      .base[data-unstyled] .item,
+      .base[data-unstyled] .on,
+      .base[data-unstyled][data-hovering] .on,
+      .base[data-unstyled][data-invalid] .item,
+      .base[data-unstyled] .label {
+        color: inherit;
+      }
+      .base[data-unstyled][data-disabled] {
+        opacity: 1;
       }
       .item[data-fill='none'] .on {
         display: none;
@@ -229,7 +339,9 @@ export class WarRating extends WarElement {
         white-space: nowrap;
         line-height: var(--war-rating-size);
         block-size: var(--war-rating-size);
-        color: var(--war-rating-label-color, var(--war-color-text, CanvasText));
+        font-size: calc(var(--war-rating-size) * 0.55);
+        color: var(--war-rati-label-color, var(--war-rating-label-color, var(--war-color-text, currentColor)));
+      }
       }
       @media (pointer: coarse) {
         .base {
@@ -246,6 +358,25 @@ export class WarRating extends WarElement {
         }
         .base[data-size='xl'] {
           --war-rating-size: 44px;
+        }
+      }
+      @media print {
+        .base[data-disabled] {
+          opacity: 1;
+        }
+        .off {
+          fill: none;
+          stroke: currentColor;
+          stroke-width: 1.5;
+        }
+        .item {
+          color: var(--war-color-text, CanvasText);
+        }
+        .on {
+          color: var(--_active);
+        }
+        .label {
+          color: var(--war-color-text, CanvasText);
         }
       }
       @media (forced-colors: active) {
@@ -307,6 +438,12 @@ export class WarRating extends WarElement {
   declare icon: 'star' | 'heart' | 'circle' | 'thumb';
   declare tooltips: string[] | null;
   declare showLabel: boolean;
+  /** Readout template (`{value}` / `{max}`) or function; tooltips win when present. */
+  declare labelFormat: string | ((value: number, max: number) => string) | null;
+  declare theme: WarRatingTheme;
+  declare density: WarRatingDensity | undefined;
+  declare unstyled: boolean;
+  declare private customIcon: Element | null;
   declare required: boolean;
   declare invalid: boolean;
   /** Custom accessible label per step; empty or throwing falls back to the default. */
@@ -355,6 +492,11 @@ export class WarRating extends WarElement {
     this.icon = 'star';
     this.tooltips = [];
     this.showLabel = false;
+    this.labelFormat = null;
+    this.theme = 'auto';
+    this.density = undefined;
+    this.unstyled = false;
+    this.customIcon = null;
     this.required = false;
     this.invalid = false;
     this.getItemLabel = null;
@@ -393,8 +535,31 @@ export class WarRating extends WarElement {
     this.setHover(null);
   }
 
+  private unwatchTheme: (() => void) | undefined;
+  private unwatchConfig: (() => void) | undefined;
+  private themeApplied = false;
+  private resolvedTheme = 'light';
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.unwatchTheme?.();
+    this.unwatchTheme = watchTheme(this.ownerDocument, () => {
+      this.syncTheme();
+      this.requestUpdate();
+    });
+    this.unwatchConfig?.();
+    this.unwatchConfig = WarUIConfig.subscribe(() => this.requestUpdate());
+    this.syncTheme();
+    this.watchIcon();
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.unwatchTheme?.();
+    this.unwatchTheme = undefined;
+    this.unwatchConfig?.();
+    this.unwatchConfig = undefined;
+    this.iconObserver?.disconnect();
     this.hover = null;
     this.motionQuery?.removeEventListener?.('change', this.onMotionChange);
     this.motionQuery = undefined;
@@ -403,6 +568,59 @@ export class WarRating extends WarElement {
   /** True when hover and fill transitions run instantly (`0ms`). */
   get motionReduced(): boolean {
     return !this.animated || (this.respectReducedMotion && this.reduced);
+  }
+
+  /** Resolves `theme` and maps it onto the WarUI tokens of this instance. */
+  private syncTheme(): void {
+    const prefersDark =
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-color-scheme: dark)',
+      )?.matches ?? false;
+    const requested = enumOr(this.theme, THEMES, 'auto');
+    const { scheme, source } =
+      requested === 'high-contrast'
+        ? { scheme: requested, source: 'explicit' as const }
+        : resolveScheme(this, parseTheme(requested), prefersDark);
+    this.resolvedTheme = scheme;
+    if (source === 'explicit' || source === 'bridge') {
+      if (this.getAttribute('data-war-theme') !== scheme)
+        this.setAttribute('data-war-theme', scheme);
+      this.themeApplied = true;
+    } else if (this.themeApplied) {
+      this.removeAttribute('data-war-theme');
+      this.themeApplied = false;
+    }
+  }
+
+  private get effectiveDensity(): WarRatingDensity {
+    return (
+      (DENSITIES as readonly unknown[]).includes(this.density)
+        ? this.density
+        : (regionDensity(this) ??
+          enumOr(WarUIConfig.get().density, DENSITIES, 'comfortable'))
+    ) as WarRatingDensity;
+  }
+
+  private iconObserver: MutationObserver | undefined;
+
+  /** The first light-DOM child with `slot="icon"`, or `null`. */
+  private refreshIcon(): void {
+    const next =
+      [...this.children].find((child) => child.getAttribute('slot') === 'icon') ??
+      null;
+    if (next !== this.customIcon) this.customIcon = next;
+  }
+
+  private watchIcon(): void {
+    this.refreshIcon();
+    if (typeof MutationObserver !== 'function') return;
+    this.iconObserver ??= new MutationObserver(() => this.refreshIcon());
+    this.iconObserver.observe(this, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ['slot'],
+      subtree: true,
+    });
   }
 
   override focus(options?: FocusOptions): void {
@@ -435,6 +653,7 @@ export class WarRating extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('theme')) this.syncTheme();
     if (changed.has('value') && this.value !== this.derived)
       this.fromDefault = this.value == null;
     const unset = this.value == null;
@@ -529,6 +748,14 @@ export class WarRating extends WarElement {
       return;
     }
     let next: number;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (this.hover !== null) {
+        this.commit(this.hover);
+        this.setHover(null);
+      }
+      return;
+    }
     if (event.key === 'ArrowRight') next = current + (rtl ? -step : step);
     else if (event.key === 'ArrowLeft') next = current + (rtl ? step : -step);
     else if (event.key in keyboardSteps)
@@ -601,15 +828,24 @@ export class WarRating extends WarElement {
         );
       }
     } else this.warnedName = false;
+    const custom = this.customIcon;
     const glyph = (on: boolean) =>
-      svg`<svg class=${on ? 'on' : 'off'} viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+      custom
+        ? html`<span
+            class="glyph ${on ? 'on' : 'off'}"
+            part="icon"
+            aria-hidden="true"
+            >${custom.cloneNode(true)}</span
+          >`
+        : svg`<svg class=${on ? 'on' : 'off'} part="icon" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
     const items = Array.from({ length: max }, (_, i) => {
       const filled = Math.min(1, Math.max(0, shown - i));
       const fill = filled >= 1 ? 'full' : filled > 0 ? 'half' : 'none';
       return html`<span
         class="item"
-        part="item"
+        part=${fill === 'none' ? 'item item-inactive' : 'item item-active'}
         data-fill=${fill}
+        ?data-unstyled=${this.unstyled}
         data-label=${
           this.customLabel(i + 1, max) ||
           this.localize.message('ratingValue', { value: i + 1, max })
@@ -621,10 +857,15 @@ export class WarRating extends WarElement {
     });
     const caption =
       tooltipFor(tooltips, shown) ||
+      formatReadout(this.labelFormat, shown, max) ||
       this.localize.message('ratingScore', { value: shown, max });
     return html`<div
       class="base"
-      part="base"
+      part="base container"
+      data-density=${this.effectiveDensity}
+      data-theme-resolved=${this.resolvedTheme}
+      ?data-unstyled=${this.unstyled}
+      ?data-war-hovering=${this.hover !== null}
       role="slider"
       tabindex=${this.disabled ? -1 : 0}
       aria-label=${name}
@@ -646,7 +887,8 @@ export class WarRating extends WarElement {
       @keydown=${(event: KeyboardEvent) => this.onKeyDown(event)}
       @pointerleave=${() => this.setHover(null)}
     >
-      <span class="items">${items}</span>
+      <span class="items" part="group">${items}</span>
+      <slot name="icon" @slotchange=${() => this.refreshIcon()}></slot>
       ${
         this.showLabel
           ? html`<span class="label" part="label" aria-hidden="true"

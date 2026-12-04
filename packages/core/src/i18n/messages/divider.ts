@@ -1,0 +1,61 @@
+export const en = {
+  dividerAction: 'Action',
+  dividerActionActivated: '{action} activated.',
+  dividerExpanded: '{name} expanded.',
+  dividerCollapsed: '{name} collapsed.',
+  dividerNoChanges: 'No changes.',
+  dividerMoreChanges: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: 'and # more', other: 'and # more changes' },
+  },
+  dividerLocaleChanged: 'Language changed to {language}.',
+  dividerError: 'This divider could not be updated.',
+  dividerRetry: 'Retry',
+  dividerLoadingData: 'Loading data.',
+  dividerEmpty: 'There is no data.',
+  dividerNextEmpty: 'Add data or change the filter.',
+  dividerInvalid: 'The data is not valid.',
+  dividerNextInvalid: 'Correct the values and try again.',
+  dividerPartial: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '# entry is invalid and was skipped.',
+      other: '# entries are invalid and were skipped.',
+    },
+  },
+  dividerSummary: '{shown} of {total} shown, {hidden} summarised.',
+  dividerAggregate: 'Items {from} to {to}',
+} as const;
+
+export const es = {
+  dividerAction: 'Acción',
+  dividerActionActivated: '{action} activada.',
+  dividerExpanded: '{name} expandido.',
+  dividerCollapsed: '{name} contraído.',
+  dividerNoChanges: 'Sin cambios.',
+  dividerMoreChanges: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: 'y # cambio más', other: 'y # cambios más' },
+  },
+  dividerLocaleChanged: 'Idioma cambiado a {language}.',
+  dividerError: 'No se pudo actualizar este divisor.',
+  dividerRetry: 'Reintentar',
+  dividerLoadingData: 'Cargando datos.',
+  dividerEmpty: 'No hay datos.',
+  dividerNextEmpty: 'Agregue datos o cambie el filtro.',
+  dividerInvalid: 'Los datos no son válidos.',
+  dividerNextInvalid: 'Corrija los valores e inténtelo de nuevo.',
+  dividerPartial: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '# entrada no es válida y se omitió.',
+      other: '# entradas no son válidas y se omitieron.',
+    },
+  },
+  dividerSummary: '{shown} de {total} mostrados, {hidden} resumidos.',
+  dividerAggregate: 'Elementos {from} a {to}',
+} as const;
