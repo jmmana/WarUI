@@ -1,16 +1,14 @@
 name: Auto release
 
-# Merging the release PR (develop -> main) publishes the next prerelease to npm, NuGet and PyPI
-# without anyone creating a release by hand. The release is made here and the publish
-# workflow is started with workflow_dispatch, because events created with GITHUB_TOKEN do not
+# Publishes a chosen version to npm, NuGet and PyPI. The release is made here and the publish
+# workflows are started with workflow_dispatch, because events created with GITHUB_TOKEN do not
 # start other workflows.
 #
 # A maintainer can also publish a chosen version by hand (stable such as 1.0.0, or a prerelease such
 # as 1.1.0-rc.1) with workflow_dispatch from main:
 #   gh workflow run auto-release.yml -f version=1.0.0 -f confirm=true --ref main
 on:
-  push:
-    branches: [main]
+  # Releases are manual from 1.0.0 on: pushes to main no longer create alpha prereleases.
   workflow_dispatch:
     inputs:
       version:
