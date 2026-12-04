@@ -61,6 +61,37 @@ type NativeElement = HTMLElement & {
   showZero?: boolean;
   format?: string;
   locale?: string | undefined;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number | undefined;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  messages?: Record<string, Record<string, unknown>>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  collator?: Intl.CollatorOptions;
+  pluralRules?: Intl.PluralRulesOptions;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      };
   animateChanges?: boolean;
   hideWhenEmpty?: boolean;
   maxChars?: number;
@@ -92,6 +123,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-badge
       #control
+      (war-locale-change)="handleonLocaleChange($event)"
       (war-error)="handleonError($event)"
       (war-click)="handleonClick($event)"
       (war-change)="handleonChange($event)"
@@ -172,6 +204,39 @@ export class WarBadge {
   readonly showZero = input<boolean>();
   readonly format = input<string>();
   readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly unitSystem = input<string>();
+  readonly date = input<string | number | undefined>();
+  readonly relativeDate = input<boolean>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly isolate = input<boolean>();
+  readonly abbreviate = input<boolean>();
+  readonly pseudoLocale = input<'off' | 'expand' | 'mirror' | 'full'>();
+  readonly writingMode = input<
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr'
+  >();
+  readonly lineHeight = input<number>();
+  readonly messages = input<Record<string, Record<string, unknown>>>();
+  readonly numberFormat = input<Intl.NumberFormatOptions>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
+  readonly collator = input<Intl.CollatorOptions>();
+  readonly pluralRules = input<Intl.PluralRulesOptions>();
+  readonly messageFormat = input<
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+  >();
   readonly animateChanges = input<boolean>();
   readonly hideWhenEmpty = input<boolean>();
   readonly maxChars = input<number>();
@@ -193,6 +258,14 @@ export class WarBadge {
   readonly touchTargets = input<boolean>();
   readonly forcedPreview = input<boolean>();
   readonly changeSummary = input<string>();
+  readonly localeChange =
+    output<
+      CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>
+    >();
   readonly error = output<CustomEvent<{ error: unknown }>>();
   readonly click = output<CustomEvent<{ type: 'link' | 'button' }>>();
   readonly change =
@@ -330,6 +403,47 @@ export class WarBadge {
       if (format !== undefined) control.format = format;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const date = this.date();
+      if (date !== undefined) control.date = date;
+      const relativeDate = this.relativeDate();
+      if (relativeDate !== undefined) control.relativeDate = relativeDate;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const pluralRules = this.pluralRules();
+      if (pluralRules !== undefined) control.pluralRules = pluralRules;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
       const animateChanges = this.animateChanges();
       if (animateChanges !== undefined) control.animateChanges = animateChanges;
       const hideWhenEmpty = this.hideWhenEmpty();
@@ -374,6 +488,16 @@ export class WarBadge {
       const changeSummary = this.changeSummary();
       if (changeSummary !== undefined) control.changeSummary = changeSummary;
     });
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>;
+
+    this.localeChange.emit(customEvent);
   }
 
   protected handleonError(event: Event): void {

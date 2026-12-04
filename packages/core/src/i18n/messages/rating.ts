@@ -4,6 +4,7 @@ export const en = {
   ratingValueLabel: '{value} out of {max}, {label}',
   ratingScore: '{value} / {max}',
   ratingRequired: 'Select a rating.',
+  ratingCleared: 'Rating cleared',
 } as const;
 
 export const es = {
@@ -12,4 +13,5 @@ export const es = {
   ratingValueLabel: '{value} de {max}, {label}',
   ratingScore: '{value} / {max}',
   ratingRequired: 'Selecciona una valoración.',
+  ratingCleared: 'Valoración borrada',
 } as const;
