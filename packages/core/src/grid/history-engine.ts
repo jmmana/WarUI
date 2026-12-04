@@ -91,8 +91,7 @@ export function createHistoryEngine(
     let applied = 0;
     const ordered = direction === 'undo' ? [...entry].reverse() : entry;
     for (const command of ordered) {
-      const handler = handlers.get(command.type) as
-        HistoryHandler<unknown> | undefined;
+      const handler = handlers.get(command.type);
       // A handler returning false means its target is gone (e.g. row deleted); skip it.
       if (handler && handler[direction](command.payload) !== false) applied++;
     }
@@ -101,7 +100,7 @@ export function createHistoryEngine(
 
   const engine: HistoryEngine = {
     register(type, handler) {
-      handlers.set(type, handler as HistoryHandler<never>);
+      handlers.set(type, handler);
       excluded.delete(type);
     },
     record(type, payload) {

@@ -74,7 +74,7 @@ it('reports a violated invariant as a core error', () => {
     },
   });
   guard.run('p', 'x', fail);
-  expect(onError.mock.calls[1]?.[0].source).toEqual({
+  expect((onError.mock.calls[1]?.[0] as { source: unknown }).source).toEqual({
     pluginId: 'core',
     hook: 'invariants',
   });
