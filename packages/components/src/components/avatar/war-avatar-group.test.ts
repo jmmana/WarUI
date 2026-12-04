@@ -50,6 +50,44 @@ test('registers war-avatar-group and exposes a labelled list', async () => {
   );
 });
 
+test('AVAT-A04-F07 maps data records into reusable avatar children', async () => {
+  const group = await add({}, 0);
+  group.fields = { name: 'fullName', value: 'key', src: 'photo', subtitle: 'role' };
+  group.items = [
+    { key: 'ada', fullName: 'Ada Lovelace', photo: '/ada.png', role: 'Mathematician' },
+    { key: 'grace', fullName: 'Grace Hopper', photo: '/grace.png', role: 'Engineer' },
+  ];
+  await group.updateComplete;
+  await tick();
+  const [ada, grace] = group.avatars;
+  expect(ada?.name).toBe('Ada Lovelace');
+  expect(ada?.resolvedValue).toBe('ada');
+  expect(ada?.src).toBe('/ada.png');
+  expect(ada?.subtitle).toBe('Mathematician');
+  expect(grace?.name).toBe('Grace Hopper');
+  const firstNode = ada;
+  group.items = [{ key: 'ada', fullName: 'Ada Byron', photo: '/ada-2.png', role: 'Author' }];
+  await group.updateComplete;
+  await tick();
+  expect(group.avatars).toHaveLength(1);
+  expect(group.avatars[0]).toBe(firstNode);
+  expect(group.avatars[0]?.name).toBe('Ada Byron');
+});
+
+test('AVAT-A04-F07 empty records remove generated avatars but preserve authored children', async () => {
+  const group = await add({}, 0);
+  const authored = new WarAvatar();
+  authored.name = 'Authored';
+  group.append(authored);
+  group.items = [{ name: 'Generated' }];
+  await group.updateComplete;
+  await tick();
+  group.items = [];
+  await group.updateComplete;
+  await tick();
+  expect(group.avatars).toEqual([authored]);
+});
+
 test('A03-F01 stacks avatars with a configurable overlap and the last on top', async () => {
   const group = await add({ overlap: '40' });
   const style = part(group, 'base')?.getAttribute('style') ?? '';

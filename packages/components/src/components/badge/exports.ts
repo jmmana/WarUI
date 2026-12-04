@@ -26,4 +26,3 @@ export {
   type WarBadgeTrend,
   type WarBadgeValue,
 } from './war-badge.js';
-export type { WarBadgeItem, WarBadgeItemState } from './war-badge.js';

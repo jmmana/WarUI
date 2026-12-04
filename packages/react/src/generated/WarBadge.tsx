@@ -132,18 +132,6 @@ type NativeElement = HTMLElement & {
     | undefined;
   formatter?: ((count: number) => string) | undefined;
   focusReturn?: HTMLElement | undefined;
-  items?:
-    | readonly {
-        key?: string | number;
-        text?: string;
-        value?: number;
-        label?: string;
-        variant?: string;
-        selected?: boolean;
-        disabled?: boolean;
-        hidden?: boolean;
-      }[]
-    | undefined;
 };
 
 export interface WarBadgeProps extends Omit<
@@ -253,7 +241,6 @@ export interface WarBadgeProps extends Omit<
   | 'clock'
   | 'formatter'
   | 'focusReturn'
-  | 'items'
   | 'onLocaleChange'
   | 'onError'
   | 'onClick'
@@ -386,18 +373,6 @@ export interface WarBadgeProps extends Omit<
     | undefined;
   formatter?: ((count: number) => string) | undefined;
   focusReturn?: HTMLElement | undefined;
-  items?:
-    | readonly {
-        key?: string | number;
-        text?: string;
-        value?: number;
-        label?: string;
-        variant?: string;
-        selected?: boolean;
-        disabled?: boolean;
-        hidden?: boolean;
-      }[]
-    | undefined;
   onLocaleChange?: (
     event: CustomEvent<{
       locale: string;
@@ -543,7 +518,6 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       clock,
       formatter,
       focusReturn,
-      items,
       onLocaleChange,
       onError,
       onClick,
@@ -667,7 +641,6 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       if (clock !== undefined) node.clock = clock;
       if (formatter !== undefined) node.formatter = formatter;
       if (focusReturn !== undefined) node.focusReturn = focusReturn;
-      if (items !== undefined) node.items = items;
       const handleonLocaleChange = (event: Event) => {
         onLocaleChange?.(
           event as CustomEvent<{

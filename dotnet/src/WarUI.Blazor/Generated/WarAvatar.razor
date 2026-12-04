@@ -19,4 +19,12 @@
     {
         <span slot="overlay">@OverlayContent</span>
     }
+    @if (TooltipContent is not null)
+    {
+        <span slot="tooltip">@TooltipContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
 </war-avatar>

@@ -12,6 +12,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
 import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr, toneStyles } from '../../base/variants.js';
 import { isValidColor } from '../badge/war-badge.js';
@@ -187,6 +188,12 @@ export interface WarAvatarSelectDetail {
   selected: boolean;
 }
 
+/** Result of the optional identity copy action. */
+export interface WarAvatarCopyDetail {
+  value: string;
+  copied: boolean;
+}
+
 /** Typed payloads of every event of `war-avatar`. */
 export interface WarAvatarEventMap {
   'war-load': CustomEvent<WarAvatarLoadDetail>;
@@ -195,6 +202,7 @@ export interface WarAvatarEventMap {
   'war-status-change': CustomEvent<WarAvatarStatusChangeDetail>;
   'war-click': CustomEvent<WarAvatarClickDetail>;
   'war-select': CustomEvent<WarAvatarSelectDetail>;
+  'war-copy': CustomEvent<WarAvatarCopyDetail>;
 }
 
 type Display = 'image' | 'initials' | 'placeholder';
@@ -319,6 +327,8 @@ function parseCustomSize(value: unknown): number | undefined {
  * @attr {string} src - Image URL. Only relative, http(s), blob and `data:image/` URLs are loaded; anything else raises `war-error` and shows the fallback.
  * @attr {string} alt - Accessible name. Without it the `name` is used. With neither, the avatar is decorative (`aria-hidden`).
  * @attr {string} name - Person name; source of the initials, of the colour, of the tooltip text and the accessible name.
+ * @attr {string} last-seen - ISO timestamp appended to the tooltip as locale-aware relative time.
+ * @attr {string} copy-value - Identity value copied by `copyIdentity()`; defaults to the resolved avatar value.
  * @attr {string} value - Identifier reported by events (default: the name).
  * @attr {string} initials - Explicit initials (at most two characters) that override the name.
  * @attr {string} fallback-icon - Text or glyph shown instead of the built-in icon when neither image nor name is available. Use the `icon` slot for markup.
@@ -397,6 +407,7 @@ function parseCustomSize(value: unknown): number | undefined {
  * @fires {CustomEvent<{key:string,action:string}>} war-key - A key of the key map was handled.
  * @fires {CustomEvent<WarAvatarClickDetail>} war-click - The avatar was clicked or activated by keyboard; cancel it to stop navigation and selection. Disabled avatars stay silent.
  * @fires {CustomEvent<WarAvatarSelectDetail>} war-select - A selectable avatar is about to toggle; cancel it to keep the state.
+ * @fires {CustomEvent<WarAvatarCopyDetail>} war-copy - Identity copy succeeded or failed.
  * @csspart frame - Sized wrapper of the picture and the mark.
  * @csspart avatar - Alias of `frame` for styling the complete avatar.
  * @csspart mark - Mark of a bot or system account, or a role mark.
@@ -506,6 +517,8 @@ export class WarAvatar extends WarElement {
     src: { reflect: true },
     alt: { reflect: true },
     name: { reflect: true },
+    lastSeen: { attribute: 'last-seen', reflect: true },
+    copyValue: { attribute: 'copy-value', reflect: true },
     value: { reflect: true },
     initials: { reflect: true },
     fallbackIcon: { attribute: 'fallback-icon', reflect: true },
@@ -712,6 +725,23 @@ export class WarAvatar extends WarElement {
         flex: none;
         inline-size: 100%;
         block-size: 100%;
+      }
+      [part='copy'] {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        z-index: 3;
+        inline-size: 40%;
+        block-size: 40%;
+        min-inline-size: 1.25rem;
+        min-block-size: 1.25rem;
+        padding: 0;
+        border: var(--war-border-width) solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-full);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font: inherit;
+        cursor: pointer;
       }
       :host([data-row]) .frame {
         inline-size: var(--war-avatar-size, var(--war-control-block-size));
@@ -1304,6 +1334,8 @@ export class WarAvatar extends WarElement {
   declare src: string | undefined;
   declare alt: string | undefined;
   declare name: string | undefined;
+  declare lastSeen: string | undefined;
+  declare copyValue: string | undefined;
   declare value: string | undefined;
   declare initials: string | undefined;
   declare fallbackIcon: string | undefined;
@@ -1397,6 +1429,7 @@ export class WarAvatar extends WarElement {
   private readonly keysId = `war-avatar-keys-${avatarId}`;
   private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly live = new LiveRegionController(this, { debounce: 0 });
+  private readonly i18n = new LocalizeController(this);
   private announced: Snapshot | undefined;
   private described: Snapshot | undefined;
   private groupTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1596,6 +1629,74 @@ export class WarAvatar extends WarElement {
       base.focus(options);
   }
 
+  /** Copies the configured identity value and announces success or failure. */
+  async copyIdentity(): Promise<boolean> {
+    const value = (this.copyValue ?? this.resolvedValue).trim();
+    let copied = false;
+    try {
+      const clipboard = this.ownerDocument.defaultView?.navigator.clipboard;
+      if (!value || !clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await clipboard.writeText(value);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+    this.emit('copy', { value, copied });
+    this.announce(this.i18n.message(copied ? 'avatarIdentityCopied' : 'avatarIdentityCopyFailed'));
+    return copied;
+  }
+
+  /** Exports a canvas rendering of the avatar at the requested pixel size. */
+  async toImage(size = 96): Promise<Blob> {
+    const dimension = clamp(Number(size), 16, 1024, 96);
+    const canvas = this.ownerDocument.createElement('canvas');
+    canvas.width = dimension;
+    canvas.height = dimension;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas rendering is unavailable');
+    const frame = this.shadowRoot?.querySelector<HTMLElement>('[part~="frame"]');
+    const face = this.shadowRoot?.querySelector<HTMLElement>('[part~="base"]');
+    const computed = this.ownerDocument.defaultView?.getComputedStyle(face ?? frame ?? this);
+    if (this.shape === 'circle') {
+      context.beginPath();
+      context.arc(dimension / 2, dimension / 2, dimension / 2, 0, Math.PI * 2);
+      context.clip();
+    } else if (this.shape === 'rounded' && typeof context.roundRect === 'function') {
+      context.beginPath();
+      context.roundRect(0, 0, dimension, dimension, dimension * 0.18);
+      context.clip();
+    }
+    const image = this.shadowRoot?.querySelector<HTMLImageElement>('[part~="image"]');
+    if (image?.complete && image.naturalWidth > 0) {
+      context.drawImage(image, 0, 0, dimension, dimension);
+    } else {
+      const initials = this.shadowRoot?.querySelector<HTMLElement>('[part~="initials"]')?.textContent?.trim();
+      context.fillStyle = computed?.backgroundColor || 'Canvas';
+      context.fillRect(0, 0, dimension, dimension);
+      if (initials) {
+        context.fillStyle = computed?.color || 'CanvasText';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.font = `600 ${Math.round(dimension * 0.38)}px sans-serif`;
+        context.fillText(initials, dimension / 2, dimension / 2);
+      }
+    }
+    if (this.ring) {
+      context.beginPath();
+      context.arc(dimension / 2, dimension / 2, dimension / 2 - 1, 0, Math.PI * 2);
+      context.strokeStyle = computed?.borderTopColor || 'currentColor';
+      context.lineWidth = Math.max(1, dimension * 0.04);
+      context.stroke();
+    }
+    return await new Promise<Blob>((resolve, reject) => {
+      try {
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Avatar image export failed')));
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error('Avatar image export failed'));
+      }
+    });
+  }
+
   private snapshot(): Snapshot {
     return {
       name: this.baseName,
@@ -1606,8 +1707,35 @@ export class WarAvatar extends WarElement {
     };
   }
 
+  private readonly handleCopyButtonClick = (event: Event): void => {
+    event.stopPropagation();
+    void this.copyIdentity();
+  };
+
   private get tipText(): string {
-    return this.tooltipText?.trim() || (this.tooltip ? this.cleanName : '');
+    const base = this.tooltipText?.trim() || (this.tooltip ? this.cleanName : '');
+    const lastSeen = this.formatLastSeen();
+    return [base, lastSeen && this.i18n.message('avatarLastSeen', { time: lastSeen })].filter(Boolean).join(' · ');
+  }
+
+  /** Formats lastSeen with locale-aware relative time; accepts an explicit clock for deterministic tests. */
+  formatLastSeen(now = Date.now()): string {
+    const timestamp = Date.parse(this.lastSeen ?? '');
+    if (!Number.isFinite(timestamp)) return '';
+    const seconds = (timestamp - now) / 1000;
+    const units: Array<[number, Intl.RelativeTimeFormatUnit]> = [
+      [31_536_000, 'year'], [2_592_000, 'month'], [86_400, 'day'],
+      [3_600, 'hour'], [60, 'minute'],
+    ];
+    const match = units.find(([size]) => Math.abs(seconds) >= size);
+    const threshold = match?.[0] ?? 1;
+    const unit: Intl.RelativeTimeFormatUnit = match?.[1] ?? 'second';
+    const locale = this.lang || this.i18n.locale || 'en';
+    try {
+      return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.round(seconds / threshold), unit);
+    } catch {
+      return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(Math.round(seconds / threshold), unit);
+    }
   }
 
   /** A static avatar with a tooltip must be reachable by keyboard. */
@@ -2673,7 +2801,7 @@ export class WarAvatar extends WarElement {
               ></span>`
             : nothing
         }
-        ${base}${this.renderMark()}${this.renderRoleMark()}${this.renderStatus()}${this.renderBadge()}${this.renderOverlay()}${tip}
+        ${base}${this.copyValue ? html`<button part="copy" type="button" aria-label=${this.i18n.message('avatarCopyIdentity')} ?disabled=${this.disabled} @click=${this.handleCopyButtonClick}>⧉</button>` : nothing}${this.renderMark()}${this.renderRoleMark()}${this.renderStatus()}${this.renderBadge()}${this.renderOverlay()}${tip}
       </span>
       ${this.renderText()}${
         showDescription && (label || this.status || this.description)

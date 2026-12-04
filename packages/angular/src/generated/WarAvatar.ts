@@ -11,8 +11,12 @@ import {
 import type {
   WarAvatarAnnounceLevel,
   WarAvatarClickDetail,
+  WarAvatarColorScale,
+  WarAvatarCopyDetail,
   WarAvatarCorner,
+  WarAvatarDensity,
   WarAvatarFit,
+  WarAvatarFontScale,
   WarAvatarInitialsCase,
   WarAvatarMember,
   WarAvatarMotion,
@@ -26,12 +30,15 @@ import type {
   WarAvatarShape,
   WarAvatarSprite,
   WarAvatarTextAlternative,
+  WarAvatarTheme,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  lastSeen?: string | undefined;
+  copyValue?: string | undefined;
   value?: string | undefined;
   initials?: string | undefined;
   fallbackIcon?: string | undefined;
@@ -42,6 +49,10 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   colorFromName?: boolean;
   palette?: readonly string[] | undefined;
+  theme?: WarAvatarTheme;
+  density?: WarAvatarDensity | undefined;
+  colorScale?: WarAvatarColorScale;
+  fontScale?: WarAvatarFontScale;
   resolver?: WarAvatarResolver | undefined;
   identity?: string | undefined;
   focalPoint?: string | undefined;
@@ -109,11 +120,14 @@ type NativeElement = HTMLElement & {
       (war-key)="handleonKey($event)"
       (war-click)="handleonClick($event)"
       (war-select)="handleonSelect($event)"
+      (war-copy)="handleonCopy($event)"
     >
       <ng-content select="[slot='icon']"></ng-content>
       <ng-content select="[slot='mark']"></ng-content>
       <ng-content select="[slot='placeholder']"></ng-content>
       <ng-content select="[slot='overlay']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-avatar>
   `,
 })
@@ -121,6 +135,8 @@ export class WarAvatar {
   readonly src = input<string | undefined>();
   readonly alt = input<string | undefined>();
   readonly name = input<string | undefined>();
+  readonly lastSeen = input<string | undefined>();
+  readonly copyValue = input<string | undefined>();
   readonly value = input<string | undefined>();
   readonly initials = input<string | undefined>();
   readonly fallbackIcon = input<string | undefined>();
@@ -131,6 +147,10 @@ export class WarAvatar {
   readonly lazy = input<boolean>();
   readonly colorFromName = input<boolean>();
   readonly palette = input<readonly string[] | undefined>();
+  readonly theme = input<WarAvatarTheme>();
+  readonly density = input<WarAvatarDensity | undefined>();
+  readonly colorScale = input<WarAvatarColorScale>();
+  readonly fontScale = input<WarAvatarFontScale>();
   readonly resolver = input<WarAvatarResolver | undefined>();
   readonly identity = input<string | undefined>();
   readonly focalPoint = input<string | undefined>();
@@ -189,6 +209,7 @@ export class WarAvatar {
   readonly key = output<CustomEvent<{ key: string; action: string }>>();
   readonly click = output<CustomEvent<WarAvatarClickDetail>>();
   readonly select = output<CustomEvent<WarAvatarSelectDetail>>();
+  readonly copy = output<CustomEvent<WarAvatarCopyDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -202,6 +223,10 @@ export class WarAvatar {
       if (alt !== undefined) control.alt = alt;
       const name = this.name();
       if (name !== undefined) control.name = name;
+      const lastSeen = this.lastSeen();
+      if (lastSeen !== undefined) control.lastSeen = lastSeen;
+      const copyValue = this.copyValue();
+      if (copyValue !== undefined) control.copyValue = copyValue;
       const value = this.value();
       if (value !== undefined) control.value = value;
       const initials = this.initials();
@@ -223,6 +248,14 @@ export class WarAvatar {
       if (colorFromName !== undefined) control.colorFromName = colorFromName;
       const palette = this.palette();
       if (palette !== undefined) control.palette = palette;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
       const resolver = this.resolver();
       if (resolver !== undefined) control.resolver = resolver;
       const identity = this.identity();
@@ -377,5 +410,11 @@ export class WarAvatar {
     const customEvent = event as CustomEvent<WarAvatarSelectDetail>;
 
     this.select.emit(customEvent);
+  }
+
+  protected handleonCopy(event: Event): void {
+    const customEvent = event as CustomEvent<WarAvatarCopyDetail>;
+
+    this.copy.emit(customEvent);
   }
 }

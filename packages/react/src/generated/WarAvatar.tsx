@@ -2,8 +2,12 @@
 import type {
   WarAvatarAnnounceLevel,
   WarAvatarClickDetail,
+  WarAvatarColorScale,
+  WarAvatarCopyDetail,
   WarAvatarCorner,
+  WarAvatarDensity,
   WarAvatarFit,
+  WarAvatarFontScale,
   WarAvatarInitialsCase,
   WarAvatarMember,
   WarAvatarMotion,
@@ -17,6 +21,7 @@ import type {
   WarAvatarShape,
   WarAvatarSprite,
   WarAvatarTextAlternative,
+  WarAvatarTheme,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -31,6 +36,8 @@ type NativeElement = HTMLElement & {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  lastSeen?: string | undefined;
+  copyValue?: string | undefined;
   value?: string | undefined;
   initials?: string | undefined;
   fallbackIcon?: string | undefined;
@@ -41,6 +48,10 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   colorFromName?: boolean;
   palette?: readonly string[] | undefined;
+  theme?: WarAvatarTheme;
+  density?: WarAvatarDensity | undefined;
+  colorScale?: WarAvatarColorScale;
+  fontScale?: WarAvatarFontScale;
   resolver?: WarAvatarResolver | undefined;
   identity?: string | undefined;
   focalPoint?: string | undefined;
@@ -97,6 +108,8 @@ export interface WarAvatarProps extends Omit<
   | 'src'
   | 'alt'
   | 'name'
+  | 'lastSeen'
+  | 'copyValue'
   | 'value'
   | 'initials'
   | 'fallbackIcon'
@@ -107,6 +120,10 @@ export interface WarAvatarProps extends Omit<
   | 'lazy'
   | 'colorFromName'
   | 'palette'
+  | 'theme'
+  | 'density'
+  | 'colorScale'
+  | 'fontScale'
   | 'resolver'
   | 'identity'
   | 'focalPoint'
@@ -164,10 +181,13 @@ export interface WarAvatarProps extends Omit<
   | 'onKey'
   | 'onClick'
   | 'onSelect'
+  | 'onCopy'
 > {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  lastSeen?: string | undefined;
+  copyValue?: string | undefined;
   value?: string | undefined;
   initials?: string | undefined;
   fallbackIcon?: string | undefined;
@@ -178,6 +198,10 @@ export interface WarAvatarProps extends Omit<
   lazy?: boolean;
   colorFromName?: boolean;
   palette?: readonly string[] | undefined;
+  theme?: WarAvatarTheme;
+  density?: WarAvatarDensity | undefined;
+  colorScale?: WarAvatarColorScale;
+  fontScale?: WarAvatarFontScale;
   resolver?: WarAvatarResolver | undefined;
   identity?: string | undefined;
   focalPoint?: string | undefined;
@@ -237,6 +261,7 @@ export interface WarAvatarProps extends Omit<
   onKey?: (event: CustomEvent<{ key: string; action: string }>) => void;
   onClick?: (event: CustomEvent<WarAvatarClickDetail>) => void;
   onSelect?: (event: CustomEvent<WarAvatarSelectDetail>) => void;
+  onCopy?: (event: CustomEvent<WarAvatarCopyDetail>) => void;
 }
 
 export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
@@ -245,6 +270,8 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       src,
       alt,
       name,
+      lastSeen,
+      copyValue,
       value,
       initials,
       fallbackIcon,
@@ -255,6 +282,10 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       lazy,
       colorFromName,
       palette,
+      theme,
+      density,
+      colorScale,
+      fontScale,
       resolver,
       identity,
       focalPoint,
@@ -312,6 +343,7 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       onKey,
       onClick,
       onSelect,
+      onCopy,
       ...attributes
     },
     ref,
@@ -325,6 +357,8 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       if (src !== undefined) node.src = src;
       if (alt !== undefined) node.alt = alt;
       if (name !== undefined) node.name = name;
+      if (lastSeen !== undefined) node.lastSeen = lastSeen;
+      if (copyValue !== undefined) node.copyValue = copyValue;
       if (value !== undefined) node.value = value;
       if (initials !== undefined) node.initials = initials;
       if (fallbackIcon !== undefined) node.fallbackIcon = fallbackIcon;
@@ -336,6 +370,10 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       if (lazy !== undefined) node.lazy = lazy;
       if (colorFromName !== undefined) node.colorFromName = colorFromName;
       if (palette !== undefined) node.palette = palette;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (colorScale !== undefined) node.colorScale = colorScale;
+      if (fontScale !== undefined) node.fontScale = fontScale;
       if (resolver !== undefined) node.resolver = resolver;
       if (identity !== undefined) node.identity = identity;
       if (focalPoint !== undefined) node.focalPoint = focalPoint;
@@ -419,6 +457,10 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
         onSelect?.(event as CustomEvent<WarAvatarSelectDetail>);
       };
       node.addEventListener('war-select', handleonSelect);
+      const handleonCopy = (event: Event) => {
+        onCopy?.(event as CustomEvent<WarAvatarCopyDetail>);
+      };
+      node.addEventListener('war-copy', handleonCopy);
       return () => {
         node.removeEventListener('war-load', handleonLoad);
         node.removeEventListener('war-error', handleonError);
@@ -428,6 +470,7 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
         node.removeEventListener('war-key', handleonKey);
         node.removeEventListener('war-click', handleonClick);
         node.removeEventListener('war-select', handleonSelect);
+        node.removeEventListener('war-copy', handleonCopy);
       };
     });
 

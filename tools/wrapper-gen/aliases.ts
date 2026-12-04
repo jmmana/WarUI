@@ -40,8 +40,6 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarBadgePlacement: "'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'",
   WarBadgeOverlap: "'rectangular' | 'circular'",
   WarBadgeHost: "'interactive' | 'static'",
-  WarBadgeItem:
-    '{ key?: string | number; text?: string; value?: number; label?: string; variant?: string; selected?: boolean; disabled?: boolean; hidden?: boolean }',
   WarBadgeTheme: "'light' | 'dark' | 'auto' | 'high-contrast'",
   WarBadgeDensity: "'compact' | 'comfortable' | 'spacious'",
   WarBadgeValue: 'unknown',

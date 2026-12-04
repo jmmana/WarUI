@@ -133,18 +133,6 @@ type NativeElement = HTMLElement & {
     | undefined;
   formatter?: ((count: number) => string) | undefined;
   focusReturn?: HTMLElement | undefined;
-  items?:
-    | readonly {
-        key?: string | number;
-        text?: string;
-        value?: number;
-        label?: string;
-        variant?: string;
-        selected?: boolean;
-        disabled?: boolean;
-        hidden?: boolean;
-      }[]
-    | undefined;
 };
 
 @Component({
@@ -311,19 +299,6 @@ export class WarBadge {
   >();
   readonly formatter = input<((count: number) => string) | undefined>();
   readonly focusReturn = input<HTMLElement | undefined>();
-  readonly items = input<
-    | readonly {
-        key?: string | number;
-        text?: string;
-        value?: number;
-        label?: string;
-        variant?: string;
-        selected?: boolean;
-        disabled?: boolean;
-        hidden?: boolean;
-      }[]
-    | undefined
-  >();
   readonly localeChange =
     output<
       CustomEvent<{
@@ -581,8 +556,6 @@ export class WarBadge {
       if (formatter !== undefined) control.formatter = formatter;
       const focusReturn = this.focusReturn();
       if (focusReturn !== undefined) control.focusReturn = focusReturn;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
     });
   }
 

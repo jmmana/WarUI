@@ -25,6 +25,8 @@ public partial class WarAvatar : IAsyncDisposable
     [Parameter] public string? Src { get; set; }
     [Parameter] public string? Alt { get; set; }
     [Parameter] public string? Name { get; set; }
+    [Parameter] public string? LastSeen { get; set; }
+    [Parameter] public string? CopyValue { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Initials { get; set; }
     [Parameter] public string? FallbackIcon { get; set; }
@@ -35,6 +37,10 @@ public partial class WarAvatar : IAsyncDisposable
     [Parameter] public bool? Lazy { get; set; }
     [Parameter] public bool? ColorFromName { get; set; }
     [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public JsonElement? ColorScale { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public JsonElement? Resolver { get; set; }
     [Parameter] public string? Identity { get; set; }
     [Parameter] public string? FocalPoint { get; set; }
@@ -92,16 +98,21 @@ public partial class WarAvatar : IAsyncDisposable
     [Parameter] public EventCallback<WarAvatarKeyDetail> OnKey { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCopy { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
     [Parameter] public RenderFragment? MarkContent { get; set; }
     [Parameter] public RenderFragment? PlaceholderContent { get; set; }
     [Parameter] public RenderFragment? OverlayContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["src"] = Src,
         ["alt"] = Alt,
         ["name"] = Name,
+        ["last-seen"] = LastSeen,
+        ["copy-value"] = CopyValue,
         ["value"] = Value,
         ["initials"] = Initials,
         ["fallback-icon"] = FallbackIcon,
@@ -160,6 +171,7 @@ public partial class WarAvatar : IAsyncDisposable
                 ["war-key"] = nameof(ReceiveOnKey),
                 ["war-click"] = nameof(ReceiveOnClick),
                 ["war-select"] = nameof(ReceiveOnSelect),
+                ["war-copy"] = nameof(ReceiveOnCopy),
             });
         }
 
@@ -169,6 +181,8 @@ public partial class WarAvatar : IAsyncDisposable
             ["src"] = Src,
             ["alt"] = Alt,
             ["name"] = Name,
+            ["lastSeen"] = LastSeen,
+            ["copyValue"] = CopyValue,
             ["value"] = Value,
             ["initials"] = Initials,
             ["fallbackIcon"] = FallbackIcon,
@@ -179,6 +193,10 @@ public partial class WarAvatar : IAsyncDisposable
             ["lazy"] = Lazy,
             ["colorFromName"] = ColorFromName,
             ["palette"] = Palette,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["colorScale"] = ColorScale,
+            ["fontScale"] = FontScale,
             ["resolver"] = Resolver,
             ["identity"] = Identity,
             ["focalPoint"] = FocalPoint,
@@ -277,6 +295,12 @@ public partial class WarAvatar : IAsyncDisposable
     public async Task ReceiveOnSelect(JsonElement detail)
     {
         await OnSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCopy(JsonElement detail)
+    {
+        await OnCopy.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
