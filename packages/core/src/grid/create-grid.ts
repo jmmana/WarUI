@@ -1,3 +1,7 @@
+import {
+  getDefaultGridEnvironment,
+  type GridEnvironment,
+} from './grid-environment.js';
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
 import { createJsonExport, type JsonExportOptions } from './json-export.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
@@ -213,6 +217,12 @@ export type SortCycleStep = 'asc' | 'desc' | null;
 export type AriaSortValue = 'ascending' | 'descending' | 'none';
 
 export interface GridOptions<TRow extends object> {
+  /** Unique id of this instance within its environment. Generated when omitted. */
+  readonly instanceId?: string;
+  /** Registry for instance ids, shared listeners and name checks. Defaults to the shared one. */
+  readonly environment?: GridEnvironment;
+  /** Accessible name of the grid. A dev warning appears when two grids share it. */
+  readonly accessibleName?: string;
   /** Treat dots in `field` as literal key characters. Defaults to false. */
   readonly suppressFieldDotNotation?: boolean;
   readonly rows: readonly TRow[];
@@ -317,6 +327,8 @@ export class GridConfigError extends Error {
 
 export interface GridApi<TRow extends object> {
   readonly version: typeof VERSION;
+  /** The unique id of this instance. */
+  getInstanceId(this: void): string;
   getCapabilities(this: void): readonly GridCapability[];
   hasCapability(this: void, capability: GridCapability): boolean;
   provideCapability(provider: CapabilityProvider): Unsubscribe;
@@ -527,6 +539,27 @@ const isArray: (value: unknown) => boolean = Array.isArray;
 /** Creates an isolated instance without a renderer or access to the DOM. */
 export function createGrid<TRow extends object>(
   options: GridOptions<TRow>,
+): GridApi<TRow> {
+  const environment = options.environment ?? getDefaultGridEnvironment();
+  const instanceId = environment.claimInstanceId(options.instanceId);
+  try {
+    const api = createGridCore(options, { id: instanceId, environment });
+    api.onDispose(() => environment.releaseInstanceId(instanceId));
+    return api;
+  } catch (error) {
+    environment.releaseInstanceId(instanceId);
+    throw error;
+  }
+}
+
+interface InstanceContext {
+  readonly id: string;
+  readonly environment: GridEnvironment;
+}
+
+function createGridCore<TRow extends object>(
+  options: GridOptions<TRow>,
+  instance: InstanceContext,
 ): GridApi<TRow> {
   if (!isArray(options.rows)) {
     throw new GridConfigError('rows', 'expected an array');
@@ -1447,6 +1480,7 @@ export function createGrid<TRow extends object>(
   }
   const api: GridApi<TRow> = {
     version: VERSION,
+    getInstanceId: () => instance.id,
     getCapabilities() {
       active();
       return capabilities.list();
@@ -2536,6 +2570,14 @@ export function createGrid<TRow extends object>(
     },
   };
   lifecycle.onDispose(() => groupReader.clear());
+  if (options.accessibleName !== undefined) {
+    const releaseName = instance.environment.registerAccessibleName(
+      instance.id,
+      options.accessibleName,
+      development ? warn : () => undefined,
+    );
+    lifecycle.onDispose(releaseName);
+  }
   if (history) {
     capabilities.provide({
       capability: 'history',
