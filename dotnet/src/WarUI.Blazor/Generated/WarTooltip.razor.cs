@@ -32,7 +32,50 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public JsonElement? Target { get; set; }
     [Parameter] public JsonElement? Anchor { get; set; }
     [Parameter] public string? Placement { get; set; }
+    [Parameter] public bool? Logical { get; set; }
+    [Parameter] public bool? Flip { get; set; }
+    [Parameter] public bool? Shift { get; set; }
+    [Parameter] public double? Padding { get; set; }
+    [Parameter] public string? FallbackPlacements { get; set; }
+    [Parameter] public JsonElement? Gap { get; set; }
+    [Parameter] public JsonElement? Offset { get; set; }
+    [Parameter] public bool? Arrow { get; set; }
+    [Parameter] public double? ArrowSize { get; set; }
+    [Parameter] public string? ArrowShape { get; set; }
+    [Parameter] public double? ArrowOffset { get; set; }
+    [Parameter] public bool? FollowCursor { get; set; }
+    [Parameter] public double? CursorSmoothing { get; set; }
+    [Parameter] public JsonElement? Boundary { get; set; }
+    [Parameter] public JsonElement? Container { get; set; }
+    [Parameter] public JsonElement? VirtualAnchor { get; set; }
+    [Parameter] public string? MatchWidth { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
+    [Parameter] public JsonElement? Avoid { get; set; }
+    [Parameter] public string? Stacking { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public bool? AutoUpdate { get; set; }
     [Parameter] public string? Touch { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool? Interactive { get; set; }
+    [Parameter] public string? Image { get; set; }
+    [Parameter] public string? ImageAlt { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? MaxLines { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public bool? ShowMore { get; set; }
+    [Parameter] public double? Value { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Rules { get; set; }
+    [Parameter] public JsonElement? Context { get; set; }
+    [Parameter] public bool? Cache { get; set; }
     [Parameter] public bool? Open { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeShow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShow { get; set; }
@@ -41,6 +84,7 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnOpenRequest { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ContentContent { get; set; }
+    [Parameter] public RenderFragment? ActionsContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -57,7 +101,42 @@ public partial class WarTooltip : IAsyncDisposable
         ["group"] = Group,
         ["warmup"] = Warmup,
         ["placement"] = Placement,
+        ["logical"] = Logical,
+        ["flip"] = Flip,
+        ["shift"] = Shift,
+        ["padding"] = Padding,
+        ["fallback-placements"] = FallbackPlacements,
+        ["arrow"] = Arrow,
+        ["arrow-size"] = ArrowSize,
+        ["arrow-shape"] = ArrowShape,
+        ["arrow-offset"] = ArrowOffset,
+        ["follow-cursor"] = FollowCursor,
+        ["cursor-smoothing"] = CursorSmoothing,
+        ["match-width"] = MatchWidth,
+        ["stacking"] = Stacking,
+        ["animation"] = Animation,
+        ["duration"] = Duration,
+        ["easing"] = Easing,
+        ["auto-update"] = AutoUpdate,
         ["touch"] = Touch,
+        ["title"] = Title,
+        ["shortcut"] = Shortcut,
+        ["type"] = Type,
+        ["icon"] = Icon,
+        ["interactive"] = Interactive,
+        ["image"] = Image,
+        ["image-alt"] = ImageAlt,
+        ["loading"] = Loading,
+        ["max-lines"] = MaxLines,
+        ["max-height"] = MaxHeight,
+        ["show-more"] = ShowMore,
+        ["value"] = Value,
+        ["format"] = Format,
+        ["locale"] = Locale,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["rules"] = Rules,
+        ["cache"] = Cache,
         ["open"] = Open,
     };
 
@@ -95,7 +174,50 @@ public partial class WarTooltip : IAsyncDisposable
             ["target"] = Target,
             ["anchor"] = Anchor,
             ["placement"] = Placement,
+            ["logical"] = Logical,
+            ["flip"] = Flip,
+            ["shift"] = Shift,
+            ["padding"] = Padding,
+            ["fallbackPlacements"] = FallbackPlacements,
+            ["gap"] = Gap,
+            ["offset"] = Offset,
+            ["arrow"] = Arrow,
+            ["arrowSize"] = ArrowSize,
+            ["arrowShape"] = ArrowShape,
+            ["arrowOffset"] = ArrowOffset,
+            ["followCursor"] = FollowCursor,
+            ["cursorSmoothing"] = CursorSmoothing,
+            ["boundary"] = Boundary,
+            ["container"] = Container,
+            ["virtualAnchor"] = VirtualAnchor,
+            ["matchWidth"] = MatchWidth,
+            ["maxWidth"] = MaxWidth,
+            ["avoid"] = Avoid,
+            ["stacking"] = Stacking,
+            ["animation"] = Animation,
+            ["duration"] = Duration,
+            ["easing"] = Easing,
+            ["autoUpdate"] = AutoUpdate,
             ["touch"] = Touch,
+            ["title"] = Title,
+            ["shortcut"] = Shortcut,
+            ["type"] = Type,
+            ["icon"] = Icon,
+            ["interactive"] = Interactive,
+            ["image"] = Image,
+            ["imageAlt"] = ImageAlt,
+            ["loading"] = Loading,
+            ["maxLines"] = MaxLines,
+            ["maxHeight"] = MaxHeight,
+            ["showMore"] = ShowMore,
+            ["value"] = Value,
+            ["format"] = Format,
+            ["locale"] = Locale,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["rules"] = Rules,
+            ["context"] = Context,
+            ["cache"] = Cache,
             ["open"] = Open,
         });
     }

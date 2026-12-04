@@ -22,9 +22,20 @@ type NativeElement = HTMLElement & {
   icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  labelFormat?: string | ((value: number, max: number) => string) | null;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
+  locale?: string;
+  i18n?: WarRatingI18n;
+  respectReducedMotion?: boolean | undefined;
+  ariaLabel?: string | null;
+  ariaLabelledby?: string | null;
+  announceChange?: boolean;
+  animated?: boolean;
 };
 
 export interface WarRatingProps extends Omit<
@@ -42,9 +53,20 @@ export interface WarRatingProps extends Omit<
   | 'icon'
   | 'tooltips'
   | 'showLabel'
+  | 'labelFormat'
+  | 'theme'
+  | 'density'
+  | 'unstyled'
   | 'required'
   | 'invalid'
   | 'getItemLabel'
+  | 'locale'
+  | 'i18n'
+  | 'respectReducedMotion'
+  | 'ariaLabel'
+  | 'ariaLabelledby'
+  | 'announceChange'
+  | 'animated'
   | 'onChange'
   | 'onHoverChange'
 > {
@@ -61,9 +83,20 @@ export interface WarRatingProps extends Omit<
   icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  labelFormat?: string | ((value: number, max: number) => string) | null;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
+  locale?: string;
+  i18n?: WarRatingI18n;
+  respectReducedMotion?: boolean | undefined;
+  ariaLabel?: string | null;
+  ariaLabelledby?: string | null;
+  announceChange?: boolean;
+  animated?: boolean;
   onChange?: (event: CustomEvent<unknown>) => void;
   onHoverChange?: (event: CustomEvent<unknown>) => void;
 }
@@ -84,9 +117,20 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       icon,
       tooltips,
       showLabel,
+      labelFormat,
+      theme,
+      density,
+      unstyled,
       required,
       invalid,
       getItemLabel,
+      locale,
+      i18n,
+      respectReducedMotion,
+      ariaLabel,
+      ariaLabelledby,
+      announceChange,
+      animated,
       onChange,
       onHoverChange,
       ...attributes
@@ -112,9 +156,21 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       if (icon !== undefined) node.icon = icon;
       if (tooltips !== undefined) node.tooltips = tooltips;
       if (showLabel !== undefined) node.showLabel = showLabel;
+      if (labelFormat !== undefined) node.labelFormat = labelFormat;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       if (required !== undefined) node.required = required;
       if (invalid !== undefined) node.invalid = invalid;
       if (getItemLabel !== undefined) node.getItemLabel = getItemLabel;
+      if (locale !== undefined) node.locale = locale;
+      if (i18n !== undefined) node.i18n = i18n;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (ariaLabel !== undefined) node.ariaLabel = ariaLabel;
+      if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
+      if (announceChange !== undefined) node.announceChange = announceChange;
+      if (animated !== undefined) node.animated = animated;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<unknown>);
       };
