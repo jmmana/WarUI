@@ -54,6 +54,25 @@ type NativeElement = HTMLElement & {
   easing?: string;
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
+  title?: string;
+  shortcut?: string;
+  type?: WarTooltipType;
+  icon?: string;
+  interactive?: boolean;
+  image?: string;
+  imageAlt?: string;
+  loading?: boolean;
+  maxLines?: number;
+  maxHeight?: string;
+  showMore?: boolean;
+  value?: number;
+  format?: WarTooltipFormat;
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  rules?: string;
+  context?: Readonly<Record<string, string | number | boolean>>;
+  cache?: boolean;
   open?: boolean;
 };
 
@@ -73,6 +92,7 @@ type NativeElement = HTMLElement & {
     >
       <ng-content></ng-content>
       <ng-content select="[slot='content']"></ng-content>
+      <ng-content select="[slot='actions']"></ng-content>
     </war-tooltip>
   `,
 })
@@ -122,6 +142,26 @@ export class WarTooltip {
   readonly easing = input<string>();
   readonly autoUpdate = input<boolean>();
   readonly touch = input<'tap' | 'none'>();
+  readonly title = input<string>();
+  readonly shortcut = input<string>();
+  readonly type = input<WarTooltipType>();
+  readonly icon = input<string>();
+  readonly interactive = input<boolean>();
+  readonly image = input<string>();
+  readonly imageAlt = input<string>();
+  readonly loading = input<boolean>();
+  readonly maxLines = input<number>();
+  readonly maxHeight = input<string>();
+  readonly showMore = input<boolean>();
+  readonly value = input<number>();
+  readonly format = input<WarTooltipFormat>();
+  readonly locale = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly rules = input<string>();
+  readonly context =
+    input<Readonly<Record<string, string | number | boolean>>>();
+  readonly cache = input<boolean>();
   readonly open = input<boolean>();
   readonly beforeShow =
     output<
@@ -234,6 +274,44 @@ export class WarTooltip {
       if (autoUpdate !== undefined) control.autoUpdate = autoUpdate;
       const touch = this.touch();
       if (touch !== undefined) control.touch = touch;
+      const title = this.title();
+      if (title !== undefined) control.title = title;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const type = this.type();
+      if (type !== undefined) control.type = type;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const interactive = this.interactive();
+      if (interactive !== undefined) control.interactive = interactive;
+      const image = this.image();
+      if (image !== undefined) control.image = image;
+      const imageAlt = this.imageAlt();
+      if (imageAlt !== undefined) control.imageAlt = imageAlt;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const maxLines = this.maxLines();
+      if (maxLines !== undefined) control.maxLines = maxLines;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const showMore = this.showMore();
+      if (showMore !== undefined) control.showMore = showMore;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const format = this.format();
+      if (format !== undefined) control.format = format;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const rules = this.rules();
+      if (rules !== undefined) control.rules = rules;
+      const context = this.context();
+      if (context !== undefined) control.context = context;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
       const open = this.open();
       if (open !== undefined) control.open = open;
     });

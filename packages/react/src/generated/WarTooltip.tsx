@@ -53,6 +53,25 @@ type NativeElement = HTMLElement & {
   easing?: string;
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
+  title?: string;
+  shortcut?: string;
+  type?: WarTooltipType;
+  icon?: string;
+  interactive?: boolean;
+  image?: string;
+  imageAlt?: string;
+  loading?: boolean;
+  maxLines?: number;
+  maxHeight?: string;
+  showMore?: boolean;
+  value?: number;
+  format?: WarTooltipFormat;
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  rules?: string;
+  context?: Readonly<Record<string, string | number | boolean>>;
+  cache?: boolean;
   open?: boolean;
 };
 
@@ -98,6 +117,25 @@ export interface WarTooltipProps extends Omit<
   | 'easing'
   | 'autoUpdate'
   | 'touch'
+  | 'title'
+  | 'shortcut'
+  | 'type'
+  | 'icon'
+  | 'interactive'
+  | 'image'
+  | 'imageAlt'
+  | 'loading'
+  | 'maxLines'
+  | 'maxHeight'
+  | 'showMore'
+  | 'value'
+  | 'format'
+  | 'locale'
+  | 'currency'
+  | 'unit'
+  | 'rules'
+  | 'context'
+  | 'cache'
   | 'open'
   | 'onBeforeShow'
   | 'onShow'
@@ -149,6 +187,25 @@ export interface WarTooltipProps extends Omit<
   easing?: string;
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
+  title?: string;
+  shortcut?: string;
+  type?: WarTooltipType;
+  icon?: string;
+  interactive?: boolean;
+  image?: string;
+  imageAlt?: string;
+  loading?: boolean;
+  maxLines?: number;
+  maxHeight?: string;
+  showMore?: boolean;
+  value?: number;
+  format?: WarTooltipFormat;
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  rules?: string;
+  context?: Readonly<Record<string, string | number | boolean>>;
+  cache?: boolean;
   open?: boolean;
   onBeforeShow?: (
     event: CustomEvent<{
@@ -230,6 +287,25 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       easing,
       autoUpdate,
       touch,
+      title,
+      shortcut,
+      type,
+      icon,
+      interactive,
+      image,
+      imageAlt,
+      loading,
+      maxLines,
+      maxHeight,
+      showMore,
+      value,
+      format,
+      locale,
+      currency,
+      unit,
+      rules,
+      context,
+      cache,
       open,
       onBeforeShow,
       onShow,
@@ -289,6 +365,25 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (easing !== undefined) node.easing = easing;
       if (autoUpdate !== undefined) node.autoUpdate = autoUpdate;
       if (touch !== undefined) node.touch = touch;
+      if (title !== undefined) node.title = title;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (type !== undefined) node.type = type;
+      if (icon !== undefined) node.icon = icon;
+      if (interactive !== undefined) node.interactive = interactive;
+      if (image !== undefined) node.image = image;
+      if (imageAlt !== undefined) node.imageAlt = imageAlt;
+      if (loading !== undefined) node.loading = loading;
+      if (maxLines !== undefined) node.maxLines = maxLines;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (showMore !== undefined) node.showMore = showMore;
+      if (value !== undefined) node.value = value;
+      if (format !== undefined) node.format = format;
+      if (locale !== undefined) node.locale = locale;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (rules !== undefined) node.rules = rules;
+      if (context !== undefined) node.context = context;
+      if (cache !== undefined) node.cache = cache;
       if (open !== undefined) node.open = open;
       const handleonBeforeShow = (event: Event) => {
         onBeforeShow?.(
