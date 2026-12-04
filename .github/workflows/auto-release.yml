@@ -68,7 +68,8 @@ jobs:
           fi
           # main must have a green required CI on its head commit (develop moves continuously, so it is not compared)
           checks=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --jq '[.check_runs[] | {name, conclusion}]')
-          for job in node dotnet contributors; do
+          # `contributors` only runs on pull requests, so it never exists on a push to main.
+          for job in node dotnet; do
             ok=$(jq -r --arg j "$job" '[.[] | select(.name == $j and .conclusion == "success")] | length' <<<"$checks")
             [[ "$ok" -ge 1 ]] || { echo "::error::Required CI check '$job' is not successful on main head $SHA"; exit 1; }
           done
