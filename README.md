@@ -62,13 +62,20 @@ TypeScript (strict) with **Lit 3 Web Components** over a framework-free core. Wr
 
 ```mermaid
 flowchart TB
-    CORE["@warlockcode/warui-core<br/>framework-free logic"] --> WC["@warlockcode/warui<br/>Lit 3 Web Components"]
-    TH["@warlockcode/warui-themes<br/>design tokens"] --> WC
+    CORE["Core"] --> WC["Web Components"]
+    TH["Themes"] --> WC
     WC --> R["React"]
     WC --> A["Angular"]
     WC --> V["Vue"]
-    WC --> B["Blazor · WarUI.Blazor"]
-    WC --> J["Plain JS / TS"]
+    WC --> B["Blazor"]
+    WC --> J["Plain JS"]
+
+    classDef base fill:#1e1b4b,stroke:#7c3aed,color:#fff
+    classDef hub fill:#4c1d95,stroke:#a78bfa,color:#fff,stroke-width:2px
+    classDef target fill:#0f172a,stroke:#22d3ee,color:#fff
+    class CORE,TH base
+    class WC hub
+    class R,A,V,B,J target
 ```
 
 | Target | Status |
