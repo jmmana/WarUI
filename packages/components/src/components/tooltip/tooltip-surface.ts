@@ -17,9 +17,12 @@ export const tooltipSurfaceStyles = css`
     border-radius: var(--war-radius-sm, 0.25rem);
     background: var(
       --war-tooltip-background,
-      var(--war-color-on-surface, CanvasText)
+      var(--_tip-provider-background, var(--war-color-on-surface, CanvasText))
     );
-    color: var(--war-tooltip-color, var(--war-color-surface, Canvas));
+    color: var(
+      --war-tooltip-color,
+      var(--_tip-provider-color, var(--war-color-surface, Canvas))
+    );
     font-size: var(--war-font-size-sm, 0.875rem);
     font-family: var(--war-font-family, inherit);
     line-height: var(--war-line-height-normal, 1.5);
@@ -67,7 +70,7 @@ export const tooltipSurfaceStyles = css`
     inset: 0;
     background: var(
       --war-tooltip-background,
-      var(--war-color-on-surface, CanvasText)
+      var(--_tip-provider-background, var(--war-color-on-surface, CanvasText))
     );
     transform: rotate(var(--_arrow-rotation, 0deg));
     clip-path: polygon(0 50%, 100% 50%, 50% 100%);

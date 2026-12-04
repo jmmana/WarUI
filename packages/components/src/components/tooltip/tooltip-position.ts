@@ -19,6 +19,7 @@ import {
   opposite,
   placementFor,
 } from './tooltip-placement.js';
+import type { WarTooltipPositionDetail } from './tooltip-integration.js';
 import { tooltipSurfaceStyles } from './tooltip-surface.js';
 import type { WarTooltip } from './war-tooltip.js';
 
@@ -32,6 +33,7 @@ interface Bindings {
   scroll: (event: Event) => void;
   enter: (event: PointerEvent) => void;
   leave: (event: PointerEvent) => void;
+  positioned: (detail: WarTooltipPositionDetail) => void;
 }
 const physicalPlatform = { ...platform, isRTL: () => false };
 const tokens = [
@@ -119,7 +121,13 @@ export class TooltipPosition {
 
   syncContent(natural?: HTMLElement): void {
     const portal = this.portal;
-    if (!portal || !natural) return;
+    if (!natural) return;
+    const { background, color } = this.host.providerDefaults;
+    for (const panel of [natural, portal?.panel]) {
+      panel?.style.setProperty('--_tip-provider-background', background ?? '');
+      panel?.style.setProperty('--_tip-provider-color', color ?? '');
+    }
+    if (!portal) return;
     const style = this.host.ownerDocument.defaultView?.getComputedStyle(
       this.host,
     );
@@ -335,23 +343,24 @@ export class TooltipPosition {
               closeOldest: host.stacking === 'close-oldest',
             }))
           : undefined;
+      const middleware = middlewareFor({
+        bounds,
+        gap,
+        cross,
+        fallbacks,
+        collision,
+        flip: host.flip && !(follow && this.locked),
+        shift: host.shift,
+        arrow:
+          host.arrow && arrow
+            ? { element: arrow, padding: finite(host.arrowOffset, 4, 0, 100) }
+            : undefined,
+      });
       void computePosition(reference, panel, {
         strategy: 'fixed',
         placement: preferred,
         platform: physicalPlatform,
-        middleware: middlewareFor({
-          bounds,
-          gap,
-          cross,
-          fallbacks,
-          collision,
-          flip: host.flip && !(follow && this.locked),
-          shift: host.shift,
-          arrow:
-            host.arrow && arrow
-              ? { element: arrow, padding: finite(host.arrowOffset, 4, 0, 100) }
-              : undefined,
-        }),
+        middleware,
       }).then(
         (result) => {
           if (
@@ -377,6 +386,12 @@ export class TooltipPosition {
           panel.removeAttribute('data-positioning');
           if (entrance) this.motion(panel, true);
           entrance = false;
+          bindings.positioned({
+            x: result.x,
+            y: result.y,
+            placement,
+            middleware: middleware.flatMap((step) => (step ? [step.name] : [])),
+          });
         },
         () => {
           if (this.revision === revision && request === latest)
