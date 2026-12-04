@@ -82,3 +82,39 @@ test('BADG-A04-F09: many items render and hidden items are skipped', async () =>
   expect(nodes(badge)).toHaveLength(250);
   expect(badge.itemStates[249]?.size).toBe(250);
 });
+
+test('BADG-A05-F06: each item has a name, position, size and state', async () => {
+  const badge = await add([
+    { text: '3', label: '3 unread messages', selected: true },
+    { text: 'Beta', disabled: true },
+    { value: 9 },
+  ]);
+  const states = badge.itemStates;
+  expect(states.map((s) => s.name)).toEqual(['3 unread messages', 'Beta', '9']);
+  expect(states.map((s) => [s.position, s.size])).toEqual([
+    [1, 3],
+    [2, 3],
+    [3, 3],
+  ]);
+  expect(states.map((s) => s.state)).toEqual(['selected', 'disabled', '']);
+  const rendered = nodes(badge);
+  expect(rendered[0]?.getAttribute('aria-label')).toBe('3 unread messages');
+  expect(rendered[1]?.getAttribute('aria-posinset')).toBe('2');
+  expect(rendered[1]?.getAttribute('aria-setsize')).toBe('3');
+  expect(rendered[1]?.getAttribute('role')).toBe('listitem');
+});
+
+test('BADG-A05-F06: states update immediately and hidden items leave the set', async () => {
+  const badge = await add([{ text: 'a' }, { text: 'b' }, { text: 'c' }]);
+  badge.items = [
+    { text: 'a' },
+    { text: 'b', hidden: true },
+    { text: 'c', selected: true },
+  ];
+  await badge.updateComplete;
+  const rendered = nodes(badge);
+  expect(rendered).toHaveLength(2);
+  expect(rendered[1]?.getAttribute('aria-posinset')).toBe('2');
+  expect(rendered[1]?.getAttribute('aria-setsize')).toBe('2');
+  expect(rendered[1]?.getAttribute('aria-current')).toBe('true');
+});
