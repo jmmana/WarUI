@@ -1,0 +1,512 @@
+import { html, nothing, type PropertyValues } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { styleMap } from 'lit/directives/style-map.js';
+import { defineWarElement } from '../../base/registration.js';
+import {
+  clamp,
+  enumOr,
+  WAR_APPEARANCES,
+  type WarAppearance,
+} from '../../base/variants.js';
+import { WarElement } from '../../base/war-element.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import { alertStyles } from './alert-styles.js';
+import { SeverityContext } from './severity-context.js';
+import {
+  ALERT_ICONS,
+  ALERT_POLITENESS,
+  defineSeverity,
+  knownSeverities,
+  resolvedName,
+  severityChanges,
+  severityFor,
+  type WarAlertBuiltinSeverity,
+  type WarAlertSeverity,
+} from './severity.js';
+
+const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
+const POSITIONS = ['start', 'end', 'top', 'bottom'] as const;
+const SURFACES = ['flat', 'gradient'] as const;
+const severityMessages = {
+  info: 'alertInfo',
+  success: 'alertSuccess',
+  warning: 'alertWarning',
+  error: 'alertError',
+  neutral: 'alertNeutral',
+} as const;
+const defaultTrue = {
+  fromAttribute: (value: string | null) => value !== 'false',
+  toAttribute: (value: boolean) => (value ? null : 'false'),
+};
+
+export type WarAlertDensity = (typeof DENSITIES)[number];
+export type WarAlertAccentPosition = (typeof POSITIONS)[number];
+export type WarAlertSurface = (typeof SURFACES)[number];
+
+/**
+ * Shows a severity-colored message with an icon and an accessible announcement.
+ * @tag war-alert
+ * @attr {string} severity - Built-in or registered severity. An unknown name resolves to `info`.
+ * @attr {boolean} inherit-severity - Without a local severity, use the nearest `alert-severity` ancestor attribute.
+ * @attr {string} appearance - Surface treatment: `filled | outlined | soft`. Defaults to `soft`.
+ * @attr {string} variant - Alias of `appearance`; an explicit valid `appearance` takes precedence.
+ * @attr {string} icon - Named icon (`info | check | warning | error | neutral`) or a text glyph.
+ * @attr {string} icon-label - Accessible name for an informative icon. Omit for a decorative icon.
+ * @attr {boolean} show-icon - Displays the icon. Set `show-icon="false"` to hide it and preserve alignment.
+ * @attr {string} density - `compact | comfortable | spacious`.
+ * @attr {boolean} accent - Show a severity-matched accent on the selected edge.
+ * @attr {string} accent-position - `start | end | top | bottom`.
+ * @attr {number} elevation - Preset shadow level, from 0 (flat) through 2.
+ * @attr {boolean} shadow - Set `shadow="false"` to suppress the shadow regardless of elevation.
+ * @attr {boolean} monochrome - Desaturates the severity treatment, including custom icons.
+ * @attr {boolean} inverse - Swaps the foreground and background.
+ * @attr {string} politeness - `polite | assertive | off` overrides the severity default.
+ * @attr {string} surface - `flat | gradient` controls the background finish.
+ * @attr {boolean} gradient - Enables the severity-tinted gradient when `surface` is unset.
+ * @attr {boolean} status-indicator - Shows a dot for the alert's current severity.
+ * @attr {string} indicator-target - Optional selector for a target in the current root or document. The property also accepts an element.
+ * @attr {string} indicator-label - Gives the status dot an accessible name. Omit for a decorative dot.
+ * @attr {boolean} collapsed - Hides the message while keeping the status indicator visible.
+ * @attr {boolean} dismissible - Shows the Close button.
+ * @attr {boolean} open - Set `open="false"` to hide the alert and remove its status indicator.
+ * @slot - Alert message.
+ * @slot icon - Replaces the decorative severity icon. Use `icon-label` to name an informative icon.
+ * @slot actions - Actions displayed next to the alert content.
+ * @csspart base - Alert surface.
+ * @csspart message - Icon and live message.
+ * @csspart content - Default content slot wrapper.
+ * @csspart icon - Reserved icon space.
+ * @csspart accent - Decorative edge indicator.
+ * @csspart close - Dismiss button.
+ * @csspart actions - Action slot wrapper.
+ * @csspart indicator - Local status dot.
+ * @cssprop --war-alert-accent-width - Width of the decorative accent.
+ * @cssprop --war-alert-shadow - Overrides the elevation shadow.
+ * @fires war-dismiss - Cancelable event before the alert is dismissed.
+ */
+export class WarAlert extends WarElement {
+  static override properties = {
+    severity: { type: String },
+    inheritSeverity: { type: Boolean, attribute: 'inherit-severity' },
+    appearance: { type: String },
+    variant: { type: String },
+    icon: { type: String },
+    iconLabel: { type: String, attribute: 'icon-label' },
+    showIcon: { attribute: 'show-icon', converter: defaultTrue },
+    density: { type: String },
+    accent: { type: Boolean },
+    accentPosition: { type: String, attribute: 'accent-position' },
+    elevation: { type: Number },
+    shadow: { converter: defaultTrue },
+    monochrome: { type: Boolean },
+    inverse: { type: Boolean },
+    politeness: { type: String },
+    surface: { type: String },
+    gradient: { type: Boolean },
+    statusIndicator: { type: Boolean, attribute: 'status-indicator' },
+    indicatorTarget: { type: String, attribute: 'indicator-target' },
+    indicatorLabel: { type: String, attribute: 'indicator-label' },
+    collapsed: { type: Boolean },
+    dismissible: { type: Boolean },
+    open: { converter: defaultTrue, reflect: true },
+  };
+
+  static override styles = [WarElement.styles, alertStyles];
+
+  /** Snapshot of the registered severity definitions, including the built-in levels. */
+  static get severityMap(): ReadonlyMap<string, Readonly<WarAlertSeverity>> {
+    return knownSeverities();
+  }
+
+  /** Registers a new severity. Invalid and duplicate registrations return false. */
+  static registerSeverity(name: string, definition: WarAlertSeverity): boolean {
+    return defineSeverity(name, definition);
+  }
+
+  declare severity: string | undefined;
+  declare inheritSeverity: boolean;
+  declare appearance: WarAppearance | undefined;
+  declare variant: WarAppearance | undefined;
+  declare icon: string | undefined;
+  declare iconLabel: string | undefined;
+  declare showIcon: boolean;
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare accent: boolean;
+  declare accentPosition: 'start' | 'end' | 'top' | 'bottom';
+  declare elevation: number;
+  declare shadow: boolean;
+  declare monochrome: boolean;
+  declare inverse: boolean;
+  declare politeness: 'polite' | 'assertive' | 'off' | undefined;
+  declare surface: 'flat' | 'gradient' | undefined;
+  declare gradient: boolean;
+  declare statusIndicator: boolean;
+  declare indicatorTarget: string | Element | undefined;
+  declare indicatorLabel: string | undefined;
+  declare collapsed: boolean;
+  declare dismissible: boolean;
+  declare open: boolean;
+
+  private readonly localize = new LocalizeController(this);
+  private readonly severityContext = new SeverityContext(this, () =>
+    this.requestUpdate(),
+  );
+  private readonly iconImages = new Set<HTMLImageElement>();
+  private readonly failedImages = new WeakSet<HTMLImageElement>();
+  private externalIndicator?: HTMLElement;
+
+  constructor() {
+    super();
+    this.inheritSeverity = false;
+    this.showIcon = true;
+    this.density = 'comfortable';
+    this.accent = false;
+    this.accentPosition = 'start';
+    this.elevation = 0;
+    this.shadow = true;
+    this.monochrome = false;
+    this.inverse = false;
+    this.gradient = false;
+    this.statusIndicator = false;
+    this.collapsed = false;
+    this.dismissible = false;
+    this.open = true;
+  }
+
+  /** Resolved name after severity registration, optional inheritance and fallback. */
+  get effectiveSeverity(): string {
+    return resolvedName(this.requestedSeverity);
+  }
+
+  private get requestedSeverity(): string | undefined {
+    const local = typeof this.severity === 'string' ? this.severity.trim() : '';
+    return (
+      local || (this.inheritSeverity ? this.severityContext.value : undefined)
+    );
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    severityChanges.addEventListener('change', this.onSeverityRegistered);
+    if (this.inheritSeverity) this.severityContext.start();
+    this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    severityChanges.removeEventListener('change', this.onSeverityRegistered);
+    this.severityContext.stop();
+    this.clearIconListeners();
+    this.externalIndicator?.remove();
+    this.externalIndicator = undefined;
+    super.disconnectedCallback();
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('inheritSeverity')) {
+      if (this.inheritSeverity) this.severityContext.start();
+      else this.severityContext.stop();
+    }
+  }
+
+  protected override updated(): void {
+    this.syncIndicator();
+    this.syncIconListeners();
+  }
+
+  /** Dismisses the message and its indicator. Returns false when closed or canceled. */
+  dismiss(): boolean {
+    if (
+      !this.open ||
+      !this.emit(
+        'dismiss',
+        { severity: this.effectiveSeverity },
+        { cancelable: true },
+      )
+    )
+      return false;
+    this.open = false;
+    return true;
+  }
+
+  private readonly onDismiss = (): void => {
+    this.dismiss();
+  };
+  private readonly onSeverityRegistered = (event: Event): void => {
+    if ((event as CustomEvent<string>).detail === this.requestedSeverity)
+      this.requestUpdate();
+  };
+
+  private readonly onIconError = (event: Event): void => {
+    this.failedImages.add(event.currentTarget as HTMLImageElement);
+    this.requestUpdate();
+  };
+
+  private readonly onIconLoad = (event: Event): void => {
+    if (this.failedImages.delete(event.currentTarget as HTMLImageElement))
+      this.requestUpdate();
+  };
+
+  private clearIconListeners(): void {
+    for (const image of this.iconImages) {
+      image.removeEventListener('error', this.onIconError);
+      image.removeEventListener('load', this.onIconLoad);
+    }
+    this.iconImages.clear();
+  }
+
+  private syncIconListeners(): void {
+    const assigned =
+      this.renderRoot
+        .querySelector<HTMLSlotElement>('slot[name="icon"]')
+        ?.assignedElements() ?? [];
+    const images = assigned.filter(
+      (element): element is HTMLImageElement =>
+        element instanceof HTMLImageElement,
+    );
+    if (
+      images.length === this.iconImages.size &&
+      images.every((image) => this.iconImages.has(image))
+    )
+      return;
+    this.clearIconListeners();
+    for (const image of images) {
+      image.addEventListener('error', this.onIconError);
+      image.addEventListener('load', this.onIconLoad);
+      this.iconImages.add(image);
+      if (
+        image.complete &&
+        (image.currentSrc || image.getAttribute('src')) &&
+        !image.naturalWidth
+      ) {
+        this.failedImages.add(image);
+      }
+    }
+    this.requestUpdate();
+  }
+
+  private readonly onIconSlot = (): void => {
+    this.requestUpdate();
+  };
+
+  private get target(): Element | null {
+    const target = this.indicatorTarget;
+    let found: Element | null | undefined;
+    if (typeof target === 'string' && target.trim()) {
+      try {
+        const root = this.getRootNode();
+        found =
+          root instanceof Document || root instanceof ShadowRoot
+            ? root.querySelector(target)
+            : null;
+        found ??= this.ownerDocument.querySelector(target);
+      } catch {
+        return null;
+      }
+    } else if (target instanceof Element) {
+      found = target;
+    }
+    return found && found !== this && !this.contains(found) ? found : null;
+  }
+
+  private syncIndicator(): void {
+    const target =
+      this.isConnected && this.open && this.statusIndicator
+        ? this.target
+        : null;
+    if (!target) {
+      this.externalIndicator?.remove();
+      this.externalIndicator = undefined;
+      return;
+    }
+    if (!this.externalIndicator) {
+      const dot = target.ownerDocument.createElement('span');
+      dot.dataset.warAlertIndicator = '';
+      dot.style.cssText =
+        'display:inline-block;box-sizing:border-box;inline-size:.75rem;block-size:.75rem;border:1px solid currentColor;border-radius:50%;background:currentColor';
+      this.externalIndicator = dot;
+    }
+    const dot = this.externalIndicator;
+    const label =
+      typeof this.indicatorLabel === 'string' ? this.indicatorLabel.trim() : '';
+    dot.dataset.severity = this.effectiveSeverity;
+    dot.style.color = `var(--war-color-${severityFor(this.effectiveSeverity).tone})`;
+    dot.style.filter = this.monochrome ? 'grayscale(1)' : '';
+    if (label) {
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', label);
+      dot.removeAttribute('aria-hidden');
+    } else {
+      dot.removeAttribute('role');
+      dot.removeAttribute('aria-label');
+      dot.setAttribute('aria-hidden', 'true');
+    }
+    if (dot.parentNode !== target) target.append(dot);
+  }
+
+  private renderIcon(defaultIcon: string) {
+    const custom = typeof this.icon === 'string' ? this.icon.trim() : '';
+    const name = custom || defaultIcon;
+    const path = ALERT_ICONS.get(name);
+    const label =
+      this.showIcon && typeof this.iconLabel === 'string'
+        ? this.iconLabel.trim()
+        : '';
+    const assigned =
+      this.renderRoot
+        .querySelector<HTMLSlotElement>('slot[name="icon"]')
+        ?.assignedElements() ?? [];
+    const failed =
+      assigned.length > 0 &&
+      assigned.every(
+        (element) =>
+          element instanceof HTMLImageElement && this.failedImages.has(element),
+      );
+    const graphic = path
+      ? html`<svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d=${path}></path>
+        </svg>`
+      : name;
+    return html`<span
+      part="icon"
+      ?data-hidden=${!this.showIcon}
+      role=${ifDefined(label ? 'img' : undefined)}
+      aria-label=${ifDefined(label || undefined)}
+      aria-hidden=${ifDefined(label ? undefined : 'true')}
+    >
+      <slot name="icon" ?hidden=${failed} @slotchange=${this.onIconSlot}
+        >${graphic}</slot
+      >
+      ${failed ? graphic : nothing}
+    </span>`;
+  }
+
+  private severityLabel(
+    name: string,
+    definition: Readonly<WarAlertSeverity>,
+  ): string {
+    return Object.hasOwn(severityMessages, name)
+      ? this.localize.message(severityMessages[name as WarAlertBuiltinSeverity])
+      : (definition.label ?? name);
+  }
+
+  override render() {
+    const visible = this.open && !this.collapsed;
+    const name = this.effectiveSeverity;
+    const definition = severityFor(name);
+    const { tone } = definition;
+    const appearance = enumOr(
+      this.appearance,
+      WAR_APPEARANCES,
+      enumOr(this.variant, WAR_APPEARANCES, 'soft'),
+    );
+    const density = enumOr(this.density, DENSITIES, 'comfortable');
+    const politeness = enumOr(
+      this.politeness,
+      ALERT_POLITENESS,
+      definition.politeness,
+    );
+    const surface = enumOr(
+      this.surface,
+      SURFACES,
+      this.gradient ? 'gradient' : 'flat',
+    );
+    const indicatorLabel =
+      typeof this.indicatorLabel === 'string' ? this.indicatorLabel.trim() : '';
+    const color = `var(--war-color-${tone})`;
+    return html`
+      <div
+        ?data-inactive=${!visible}
+        part="base"
+        data-severity=${name}
+        data-appearance=${appearance}
+        data-density=${density}
+        data-elevation=${Math.round(clamp(this.elevation, 0, 2))}
+        data-shadow=${String(this.shadow)}
+        ?data-monochrome=${this.monochrome}
+        ?data-inverse=${this.inverse}
+        data-surface=${surface}
+        style=${styleMap({
+          '--alert-tone': color,
+          '--alert-on-tone': `var(--war-color-on-${tone})`,
+          '--alert-soft': `var(--war-color-${tone}-container)`,
+          '--alert-on-soft': `var(--war-color-on-${tone}-container)`,
+        })}
+      >
+        ${visible && this.accent ? html`<span part="accent" aria-hidden="true" data-position=${enumOr(this.accentPosition, POSITIONS, 'start')}></span>` : nothing}
+        <div
+          part="message"
+          role=${ifDefined(politeness === 'assertive' ? 'alert' : politeness === 'polite' ? 'status' : undefined)}
+          aria-live=${politeness}
+          aria-atomic="true"
+        >
+          ${
+            visible
+              ? html`${this.renderIcon(definition.icon)}
+                  <div part="content">
+                    <span class="sr-only"
+                      >${this.severityLabel(name, definition)}. </span
+                    ><slot></slot>
+                  </div>`
+              : nothing
+          }
+        </div>
+        ${visible ? html`<span part="actions"><slot name="actions"></slot></span>` : nothing}
+        ${
+          visible && this.dismissible
+            ? html`<button
+                part="close"
+                type="button"
+                @click=${this.onDismiss}
+                aria-label=${this.localize.message('alertDismiss')}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 6 12 12M18 6 6 18"></path>
+                </svg>
+              </button>`
+            : nothing
+        }
+      </div>
+      ${
+        this.open && this.statusIndicator && !this.target
+          ? html` <span
+              part="indicator"
+              data-severity=${name}
+              ?data-monochrome=${this.monochrome}
+              style=${styleMap({ '--alert-tone': color })}
+              role=${ifDefined(indicatorLabel ? 'img' : undefined)}
+              aria-label=${ifDefined(indicatorLabel || undefined)}
+              aria-hidden=${ifDefined(indicatorLabel ? undefined : 'true')}
+            ></span>`
+          : nothing
+      }
+    `;
+  }
+}
+
+defineWarElement('alert', WarAlert);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'war-alert': WarAlert;
+  }
+}
+
+export type {
+  WarAlertBuiltinSeverity,
+  WarAlertPoliteness,
+  WarAlertSeverity,
+} from './severity.js';

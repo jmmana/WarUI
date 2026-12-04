@@ -145,3 +145,27 @@ export function keyboardValue(
   }
   return clamp(next, min, max);
 }
+
+export interface StackDividerItem {
+  /** False for hidden, `display: none` or empty children. */
+  visible: boolean;
+  /** Wrapped line the item sits on; items sharing a number share a line. */
+  line?: number;
+}
+
+/**
+ * Which stack children get a divider before them: every visible child except
+ * the first visible one and the first of each wrapped line. Hidden children
+ * are skipped, so a single visible child gets none.
+ */
+export function stackDividerFlags(
+  items: readonly StackDividerItem[],
+): boolean[] {
+  let previous: StackDividerItem | undefined;
+  return items.map((item) => {
+    if (!item.visible) return false;
+    const draw = previous !== undefined && previous.line === item.line;
+    previous = item;
+    return draw;
+  });
+}

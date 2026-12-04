@@ -23,6 +23,9 @@ export const en = {
   collapseAltOutside: 'Press Escape to close',
   collapseAltTooltip: 'Move focus to the trigger to see the details',
   collapseLocaleChanged: 'Language changed to {language}',
+  collapseInvalid: 'Some values are not valid. Correct them and try again.',
+  collapseError: 'The content could not be loaded.',
+  collapseRetry: 'Try again',
 };
 
 export const es = {
@@ -51,4 +54,8 @@ export const es = {
   collapseAltOutside: 'Pulsa Escape para cerrar',
   collapseAltTooltip: 'Lleva el foco al disparador para ver los detalles',
   collapseLocaleChanged: 'Idioma cambiado a {language}',
+  collapseInvalid:
+    'Algunos valores no son válidos. Corrígelos e inténtalo de nuevo.',
+  collapseError: 'No se pudo cargar el contenido.',
+  collapseRetry: 'Reintentar',
 };

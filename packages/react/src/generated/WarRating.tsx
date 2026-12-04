@@ -19,9 +19,13 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  icon?: 'star' | 'heart' | 'circle';
+  icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  labelFormat?: string | ((value: number, max: number) => string) | null;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
@@ -42,6 +46,10 @@ export interface WarRatingProps extends Omit<
   | 'icon'
   | 'tooltips'
   | 'showLabel'
+  | 'labelFormat'
+  | 'theme'
+  | 'density'
+  | 'unstyled'
   | 'required'
   | 'invalid'
   | 'getItemLabel'
@@ -58,9 +66,13 @@ export interface WarRatingProps extends Omit<
   name?: string;
   label?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  icon?: 'star' | 'heart' | 'circle';
+  icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  labelFormat?: string | ((value: number, max: number) => string) | null;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
@@ -84,6 +96,10 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       icon,
       tooltips,
       showLabel,
+      labelFormat,
+      theme,
+      density,
+      unstyled,
       required,
       invalid,
       getItemLabel,
@@ -112,6 +128,10 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       if (icon !== undefined) node.icon = icon;
       if (tooltips !== undefined) node.tooltips = tooltips;
       if (showLabel !== undefined) node.showLabel = showLabel;
+      if (labelFormat !== undefined) node.labelFormat = labelFormat;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       if (required !== undefined) node.required = required;
       if (invalid !== undefined) node.invalid = invalid;
       if (getItemLabel !== undefined) node.getItemLabel = getItemLabel;

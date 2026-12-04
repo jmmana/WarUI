@@ -10,7 +10,7 @@ Read README.md, docs/planning/foundation-policy.md, docs/planning/backlog-index.
 - Link changes to issues; record scope, acceptance criteria, dependencies, evidence and risks. Agents cannot approve gates.
 - WarGrid minimum reference is UI-Grid (#40); independently author implementation and documentation.
 - Every supported capability requires tested examples and live documentation (#41).
-- Use branches and reviewed PRs; never auto-merge or fabricate benchmarks, tests or bugs.
+- Use branches and PRs; never fabricate benchmarks, tests or bugs. Auto-merge (`gh pr merge <n> --auto --squash`) is allowed on component PRs, as the maintainer decided: the required checks (`node`, `dotnet`, `contributors`) still gate it, so never merge with failing checks, never bypass branch protection and never push to `develop` or `main` directly.
 - At handoff record actual validation, limitations and remaining tasks.
 
 ## Token and model policy (applies to Claude, Codex, Gemini, Kiro and any other coding agent)
@@ -41,4 +41,5 @@ The README has a table with every component, its planned features and how many a
 Component PRs must not touch `packages/components/src/index.ts`, `tools/wrapper-gen/select.ts` or the i18n `catalog.ts` and `es.ts`; they caused a conflict on every merge.
 - Public exports: put them in `packages/components/src/components/<name>/exports.ts`. `tools/gen-barrels.mjs` collects them into a gitignored barrel (it runs before lint, typecheck, test and build, and on `pnpm install`).
 - Translations: put `export const en` and `export const es` in `packages/core/src/i18n/messages/<name>.ts`; the same generator merges them.
+- Grid PRs must not touch `packages/core/src/index.ts` or `packages/core/src/grid/README.md`. Exports go in `packages/core/src/grid/<area-or-feature>/exports.ts` or `grid/<feature>.exports.ts` (collected by the same generator); docs go in `grid/docs/<feature>.md`.
 - Wrapper generation: add an empty file named after the tag, such as `tools/wrapper-gen/tags/war-chip`.

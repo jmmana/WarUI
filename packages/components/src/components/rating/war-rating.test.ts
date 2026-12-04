@@ -615,11 +615,13 @@ it('RATI-A01-F12: item dimensions are predictable for every size', () => {
   const sizes = { xs: '16px', sm: '20px', md: '24px', lg: '32px', xl: '40px' };
   const css = cssOf();
   expect(css).toContain('aspect-ratio: 1');
-  expect(css).toContain('--war-rating-size: 24px');
+  expect(css).toContain('--war-rating-size: var(--war-rati-size, 24px)');
   for (const [size, px] of Object.entries(sizes)) {
     if (size === 'md') continue;
     expect(css).toMatch(
-      new RegExp(`data-size='${size}'\\]\\s*\\{\\s*--war-rating-size: ${px}`),
+      new RegExp(
+        `data-size='${size}'\\]\\s*\\{\\s*--war-rating-size: var\\(--war-rati-size, ${px}\\)`,
+      ),
     );
   }
 });
@@ -842,7 +844,7 @@ it('RATI-A02-F02: updates the label and war-change payload immediately', async (
 it('RATI-A02-F02: keeps the unrated state 0 without a stale label and themed', async () => {
   const { el, base } = await mount({ tooltips: ['a', 'b'], showLabel: true });
   expect(base().getAttribute('aria-valuetext')).toBe('0 out of 5');
-  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('0');
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('0 / 5');
   expect(base().getAttribute('aria-valuenow')).toBe('0');
 });
 
@@ -975,8 +977,8 @@ it('RATI-A02-F06: renders sm, md and lg sizes side by side', async () => {
   const sizes = ['sm', 'md', 'lg'] as const;
   const mounted = await Promise.all(sizes.map((size) => mount({ size })));
   expect(mounted.map((m) => m.base().dataset.size)).toEqual([...sizes]);
-  expect(cssOf()).toContain('--war-rating-size: 20px');
-  expect(cssOf()).toContain('--war-rating-size: 32px');
+  expect(cssOf()).toContain('--war-rating-size: var(--war-rati-size, 20px)');
+  expect(cssOf()).toContain('--war-rating-size: var(--war-rati-size, 32px)');
 });
 it('RATI-A02-F06: keeps selection and war-change independent per instance', async () => {
   const a = await mount({ size: 'sm' });
@@ -1227,5 +1229,5 @@ it('RATI-A02-F12: renders half values at 4.5 legibly with value text', async () 
   });
   expect(items()[4]!.dataset.fill).toBe('half');
   expect(base().getAttribute('aria-valuetext')).toBe('4.5 out of 5');
-  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('4.5');
+  expect(el.shadowRoot!.querySelector('.label')!.textContent).toBe('4.5 / 5');
 });

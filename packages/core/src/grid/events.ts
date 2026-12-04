@@ -14,6 +14,11 @@ import type {
 } from './remote.js';
 import type { QueryDescriptor } from './query.js';
 import type { WarQueryAst } from './query-ast.js';
+import type { GridSelectionChange } from './selection-engine.js';
+import type { HistoryChange } from './history-engine.js';
+import type { GridValidationError } from './validation-engine.js';
+import type { GridPluginError } from './plugin-guard.js';
+import type { ViewportState } from './viewport.js';
 
 type LifecycleEvents = {
   [Phase in Exclude<GridLifecyclePhase, 'created'> as `lifecycle:${Phase}`]: {
@@ -59,6 +64,16 @@ export interface GridEventMap extends LifecycleEvents {
   remoteWindowLoaded: RemoteWindowLoaded;
   remoteWindowFailed: RemoteWindowFailed;
   totalCountChanged: TotalCountChanged;
+  'selection:changed': GridSelectionChange;
+  'history:changed': HistoryChange;
+  'validation:changed': { readonly errors: readonly GridValidationError[] };
+  'grid:error': GridPluginError;
+  'viewport:changed': ViewportState;
+  'state:imported': {
+    readonly warnings: readonly string[];
+    readonly migratedFrom: readonly number[];
+    readonly announcement: string;
+  };
   'plugin:registered': { readonly id: string; readonly version: string };
   'plugin:unregistered': { readonly id: string };
   endOfDataReached: EndOfDataReached;
