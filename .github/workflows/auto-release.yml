@@ -66,11 +66,12 @@ jobs:
           if git ls-remote --exit-code --tags "https://github.com/$REPO.git" "refs/tags/$tag" >/dev/null; then
             echo "::error::Tag $tag already exists"; exit 1
           fi
-          # main only holds what the release PR promoted; refuse to publish if develop has newer work.
-          git fetch --no-tags origin develop
-          if ! git diff --quiet "$SHA" origin/develop; then
-            echo "::error::develop has changes that are not on main yet; merge the release PR (develop to main) first"; exit 1
-          fi
+          # main must have a green required CI on its head commit (develop moves continuously, so it is not compared)
+          checks=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --jq '[.check_runs[] | {name, conclusion}]')
+          for job in node dotnet contributors; do
+            ok=$(jq -r --arg j "$job" '[.[] | select(.name == $j and .conclusion == "success")] | length' <<<"$checks")
+            [[ "$ok" -ge 1 ]] || { echo "::error::Required CI check '$job' is not successful on main head $SHA"; exit 1; }
+          done
           flags=(--latest)
           [[ "$VERSION" == *-* ]] && flags=(--prerelease)
           echo "Releasing $tag from $SHA"

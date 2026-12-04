@@ -18,3 +18,23 @@ export {
   setDividerProperties,
   type WarDividerSnapshot,
 } from './testing.js';
+export {
+  DividerFeed,
+  FrameMeter as DividerFrameMeter,
+  LazyFeature as DividerLazyFeature,
+  classifyItems,
+  createFakeClock as createDividerFakeClock,
+  dividerReferenceStates,
+  formatDiagnostics as formatDividerDiagnostics,
+  limitItems as limitDividerItems,
+  observeResize as observeDividerResize,
+  observeVisible as observeDividerVisible,
+  seededStates as seededDividerStates,
+  sharedObserverCount as dividerSharedObserverCount,
+  type WarDividerClock,
+  type WarDividerDiagnostics,
+  type WarDividerFeatureState,
+  type WarDividerFeedRow,
+  type WarDividerFrameReport,
+  type WarDividerLimited,
+} from './reliability.js';

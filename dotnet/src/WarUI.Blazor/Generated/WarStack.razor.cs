@@ -26,6 +26,10 @@ public partial class WarStack : IAsyncDisposable
     [Parameter] public bool? WrapReverse { get; set; }
     [Parameter] public JsonElement? ResponsiveAxis { get; set; }
     [Parameter] public JsonElement? ResponsiveGap { get; set; }
+    [Parameter] public JsonElement? ResponsiveWrap { get; set; }
+    [Parameter] public JsonElement? ResponsiveJustify { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public string? ResponsiveBasis { get; set; }
     [Parameter] public JsonElement? ViewportWidth { get; set; }
     [Parameter] public bool? Inline { get; set; }
     [Parameter] public bool? FullWidth { get; set; }
@@ -51,6 +55,7 @@ public partial class WarStack : IAsyncDisposable
         ["axis"] = Axis,
         ["wrap"] = Wrap,
         ["wrap-reverse"] = WrapReverse,
+        ["responsive-basis"] = ResponsiveBasis,
         ["inline"] = Inline,
         ["full-width"] = FullWidth,
         ["equalize"] = Equalize,
@@ -86,6 +91,10 @@ public partial class WarStack : IAsyncDisposable
             ["wrapReverse"] = WrapReverse,
             ["responsiveAxis"] = ResponsiveAxis,
             ["responsiveGap"] = ResponsiveGap,
+            ["responsiveWrap"] = ResponsiveWrap,
+            ["responsiveJustify"] = ResponsiveJustify,
+            ["breakpoints"] = Breakpoints,
+            ["responsiveBasis"] = ResponsiveBasis,
             ["viewportWidth"] = ViewportWidth,
             ["inline"] = Inline,
             ["fullWidth"] = FullWidth,

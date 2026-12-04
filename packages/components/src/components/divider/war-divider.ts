@@ -30,6 +30,24 @@ import {
   type MessageValues,
 } from '@warlockcode/warui-core';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  FrameMeter,
+  LazyFeature,
+  classifyItems,
+  limitItems,
+  observeResize,
+  observeVisible,
+  systemClock,
+  type WarDividerDiagnostics,
+  type WarDividerFrameReport,
+  type WarDividerLimitMethod,
+} from './reliability.js';
+
+const SAMPLING_METHODS: Record<string, WarDividerLimitMethod> = {
+  window: 'windowing',
+  sample: 'sampling',
+  aggregate: 'aggregate',
+};
 
 const ANNOUNCE_LEVELS = ['off', 'minimal', 'verbose'] as const;
 const TEXT_ALTERNATIVES = ['none', 'visible', 'sr-only'] as const;
@@ -230,6 +248,20 @@ export function parseLength(value: unknown): string | undefined {
  * @attr {string} print-mode - `auto | hide | black`; `hide` omits the line in print, `black` prints it in black.
  * @attr {string} surface - `auto | strong`; `strong` uses the stronger border token for busy surfaces.
  * @attr {boolean} hide-when-empty - Hides the divider when the previous or next sibling is missing or empty.
+ * @attr {number} render-budget - Frame budget in ms for `perf`; default 16.
+ * @attr {boolean} test-hooks - Adds `data-testid` hooks and records `eventLog`.
+ * @attr {string} fixed-locale - Pins the locale for identical output everywhere.
+ * @attr {string} resize-mode - `observe | off`.
+ * @attr {number} min-size - Width in px below which the compact layout applies.
+ * @attr {boolean} invalid - Shows the invalid-data state.
+ * @attr {string} empty-content - Text shown for an empty `items` list.
+ * @attr {boolean} lazy-parts - Creates the item list only when visible.
+ * @attr {boolean} lazy - Loads rare features on first use.
+ * @attr {boolean} diagnose - Collects local diagnostics.
+ * @attr {number} max-points - Largest number of items drawn; 0 is unlimited.
+ * @attr {string} sampling - `window | sample | aggregate`.
+ * @attr {number} window-start - First item of the window.
+ * @attr {boolean} animate-updates - Animates updates; false makes the divider static.
  * @attr {boolean} loading - Shows a skeleton line and sets `aria-busy`.
  * @attr {string} announce-level - `off | minimal | verbose`; how much is announced through the single polite live region. Defaults to `minimal`.
  * @attr {string} text-alternative - `none | visible | sr-only`; renders the description as text, visible or only for assistive technology. Defaults to `none`.
@@ -242,6 +274,9 @@ export function parseLength(value: unknown): string | undefined {
  * @slot - Rich label content.
  * @slot icon - Icon beside the label.
  * @slot action - Custom action content.
+ * @fires {CustomEvent<{error:unknown,message:string}>} war-divider-error - The items provider or label formatter failed; the last good items stay.
+ * @fires {CustomEvent<{width:number,height:number,compact:boolean}>} war-divider-size - The container size changed.
+ * @fires {CustomEvent<{feature:string,state:string}>} war-divider-feature-state - A lazily loaded feature changed state.
  * @fires {CustomEvent<Record<string, never>>} war-divider-action - The action button was activated.
  * @fires {CustomEvent<{expanded:boolean}>} war-divider-toggle - The collapsible state changed.
  * @csspart label - Label wrapper.
@@ -340,6 +375,27 @@ export class WarDivider extends WarElement {
     tooltip: { state: true },
     drawn: { state: true },
     pixelRatio: { state: true },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    testHooks: { type: Boolean, attribute: 'test-hooks', reflect: true },
+    fixedLocale: { attribute: 'fixed-locale' },
+    resizeMode: { attribute: 'resize-mode' },
+    minSize: { type: Number, attribute: 'min-size' },
+    invalid: { type: Boolean, reflect: true },
+    emptyContent: { attribute: 'empty-content' },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts' },
+    lazy: { type: Boolean },
+    diagnose: { type: Boolean },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    sampling: { reflect: true },
+    windowStart: { type: Number, attribute: 'window-start' },
+    animateUpdates: { type: Boolean, attribute: 'animate-updates' },
+    clock: { attribute: false },
+    itemsProvider: { attribute: false },
+    labelFormatter: { attribute: false },
+    partsReady: { state: true },
+    providing: { state: true },
+    failure: { state: true },
+    paused: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -410,6 +466,31 @@ export class WarDivider extends WarElement {
       }
       :host([orientation='vertical'][line-style='double']) [part='line'] {
         border-inline-start-width: calc(var(--war-divider-size) * 3);
+      }
+      :host([data-compact]) [part='icon'],
+      :host([data-compact]) [part='action'] {
+        display: none;
+      }
+      :host([data-compact]) [part='text'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-inline-size: 100%;
+      }
+      :host([data-static]) *,
+      :host([data-static]) *::before,
+      :host([data-static]) *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      [part='state'],
+      [part='summary'],
+      [part='error'] {
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-on-surface-muted, inherit);
+      }
+      :host([data-compact]) [part='summary'] {
+        display: none;
       }
       :host([align='start']) {
         --war-divider-align-start: 0;
@@ -886,7 +967,81 @@ export class WarDivider extends WarElement {
   declare changeSummary: string;
   declare tooltipOpen: boolean;
   private queue: string[] = [];
-  private queueTimer: ReturnType<typeof setTimeout> | undefined;
+  private queueTimer: number | undefined;
+  /** Frame budget in milliseconds for one update; see `perf`. */
+  declare renderBudget: number;
+  /** Adds stable `data-testid` hooks and records an event log. Off by default so production carries no hooks. */
+  declare testHooks: boolean;
+  /** Pins the language so output is identical in every environment. */
+  declare fixedLocale: string;
+  /** `observe` adapts to the container size; `off` never observes. */
+  declare resizeMode: string;
+  /** Container width in pixels below which the divider switches to its compact layout. 0 disables it. */
+  declare minSize: number;
+  /** Shows the invalid-data state. */
+  declare invalid: boolean;
+  /** Text shown when `items` is an empty list. */
+  declare emptyContent: string;
+  /** Creates the item list only once the element is visible. */
+  declare lazyParts: boolean;
+  /** Loads rarely used features on first use (true) or on connection (false). */
+  declare lazy: boolean;
+  /** Collects local timings and warnings for `diagnostics()`. Nothing leaves the page. */
+  declare diagnose: boolean;
+  /** Largest number of items drawn; 0 means no limit. */
+  declare maxPoints: number;
+  /** How a long list is reduced: `window`, `sample` or `aggregate`. */
+  declare sampling: string;
+  /** First item of the window when `sampling` is `window`. */
+  declare windowStart: number;
+  /** Animates updates. When false the divider is static whatever the motion preference. */
+  declare animateUpdates: boolean;
+  /** Replaceable timer source for repeatable tests. */
+  declare clock: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  /** Produces the items. A failure shows an error state and keeps the last good items. */
+  declare itemsProvider:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  /** Custom label renderer. A throw is contained and the last good items stay. */
+  declare labelFormatter:
+    ((label: string, index: number) => string) | undefined;
+  declare private partsReady: boolean;
+  declare private providing: boolean;
+  declare private failure: unknown;
+  /** True while `updateItems()` calls are queued instead of applied. */
+  declare paused: boolean;
+  private queuedItems: readonly (string | WarDividerItem)[] | undefined;
+  private readonly meter = new FrameMeter();
+  private diagRenders = 0;
+  private diagWarnings: string[] = [];
+  private readonly log: { name: string; detail: unknown; at: number }[] = [];
+  private logCount = 0;
+  private attempt = 0;
+  private providedLoaded = false;
+  private pendingFailure: { error: unknown } | undefined;
+  private lastGood: WarDividerItem[] = [];
+  private readonly exporter = new LazyFeature(
+    () => import('./export-state.js'),
+    (state) => {
+      this.featureState = state;
+      this.setAttribute('feature-state', state);
+      this.emit('divider-feature-state', { feature: 'export', state });
+    },
+  );
+  /** State of the lazily loaded export feature. */
+  featureState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
   private initialised = false;
   private announceBase: Record<string, string> = {};
   private describeBase: Record<string, string> = {};
@@ -924,6 +1079,27 @@ export class WarDivider extends WarElement {
 
   constructor() {
     super();
+    this.renderBudget = 16;
+    this.testHooks = false;
+    this.fixedLocale = '';
+    this.resizeMode = 'observe';
+    this.minSize = 0;
+    this.invalid = false;
+    this.emptyContent = '';
+    this.lazyParts = false;
+    this.lazy = true;
+    this.diagnose = false;
+    this.maxPoints = 0;
+    this.sampling = 'window';
+    this.windowStart = 0;
+    this.animateUpdates = true;
+    this.clock = systemClock;
+    this.itemsProvider = undefined;
+    this.labelFormatter = undefined;
+    this.partsReady = false;
+    this.providing = false;
+    this.failure = undefined;
+    this.paused = false;
     this.resizable = false;
     this.variant = 'line';
     this.addEventListener('keydown', this.onResizeKey);
@@ -968,7 +1144,8 @@ export class WarDivider extends WarElement {
     if (this.autoRole) this.setAttribute('role', 'separator');
     this.autoTabindex = !this.hasAttribute('tabindex');
     this.disposables.add(() => {
-      clearTimeout(this.queueTimer);
+      this.attempt += 1;
+      this.clock.clearTimeout(this.queueTimer);
       this.queueTimer = undefined;
       this.queue = [];
       this.hideTooltip();
@@ -984,6 +1161,233 @@ export class WarDivider extends WarElement {
     this.queryKey = '';
     this.requestUpdate();
     this.disposables.add(() => this.siblingObserver?.disconnect());
+    this.observeContainer();
+    if (this.lazyParts && !this.partsReady)
+      this.disposables.add(
+        observeVisible(this, () => {
+          this.partsReady = true;
+        }),
+      );
+    if (!this.lazy) void this.exporter.load();
+  }
+
+  /** Timing of recent updates against the frame budget. */
+  get perf(): WarDividerFrameReport {
+    this.meter.budget = FrameMeter.validBudget(this.renderBudget);
+    return this.meter.report();
+  }
+
+  protected override performUpdate(): void {
+    const started = this.clock.now();
+    super.performUpdate();
+    const took = this.clock.now() - started;
+    this.meter.budget = FrameMeter.validBudget(this.renderBudget);
+    this.meter.record(took);
+    if (this.diagnose) {
+      this.diagRenders += 1;
+      if (took > this.meter.budget && this.diagWarnings.length < 20)
+        this.diagWarnings.push(
+          `update took ${took.toFixed(1)} ms, over the ${this.meter.budget} ms budget`,
+        );
+    }
+  }
+
+  /** Local timings and warnings. Disabled unless `diagnose` is set; nothing is ever sent anywhere. */
+  diagnostics(): WarDividerDiagnostics {
+    return {
+      enabled: this.diagnose === true,
+      renders: this.diagnose ? this.diagRenders : 0,
+      updateMs: this.meter.report(),
+      warnings: this.diagnose ? [...this.diagWarnings] : [],
+      events: this.diagnose ? this.logCount : 0,
+    };
+  }
+
+  /** Complete snapshot of the public state, for tests and diagnostics. */
+  getState(): Readonly<Record<string, unknown>> {
+    const limit = this.limitInfo;
+    return {
+      label: this.label ?? '',
+      orientation: this.resolvedOrientation,
+      expanded: this.expanded,
+      loading: this.loading === true,
+      invalid: this.invalid === true,
+      dataState: this.dataState.state,
+      items: this.visibleItems.length,
+      total: limit.total,
+      hidden: limit.hidden,
+      paused: this.paused,
+      locale: this.effectiveLocale,
+      compact: this.hasAttribute('data-compact'),
+      error: this.error?.message,
+      featureState: this.featureState,
+      partsReady: this.lazyParts !== true || this.partsReady,
+    };
+  }
+
+  /** Recent events, newest last. Recorded only while `testHooks` is on. */
+  get eventLog(): readonly { name: string; detail: unknown; at: number }[] {
+    return this.testHooks ? [...this.log] : [];
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    this.logCount += 1;
+    if (this.testHooks) {
+      this.log.push({ name: `war-${name}`, detail, at: this.logCount });
+      if (this.log.length > 50) this.log.shift();
+    }
+    return super.emit(name, detail, options);
+  }
+
+  /** Release everything now and remove the element. Focus moves to the parent. Safe to call twice. */
+  destroy(): void {
+    const hadFocus =
+      this.matches(':focus-within') ||
+      (this.shadowRoot?.activeElement ?? null) !== null;
+    const parent = this.parentElement;
+    const cleanups = [...this.disposables];
+    this.disposables.clear();
+    for (const dispose of cleanups) {
+      try {
+        dispose();
+      } catch {
+        // Keep releasing the rest.
+      }
+    }
+    this.remove();
+    if (hadFocus && parent) {
+      if (!parent.hasAttribute('tabindex'))
+        parent.setAttribute('tabindex', '-1');
+      parent.focus();
+    }
+  }
+
+  /** Last error from the items provider or the label formatter. */
+  get error(): Error | undefined {
+    const failure = this.failure;
+    if (failure === undefined) return undefined;
+    return failure instanceof Error
+      ? failure
+      : new Error(typeof failure === 'string' ? failure : 'Unknown error');
+  }
+
+  /** `error` while the last attempt failed, otherwise `none`. */
+  get errorState(): 'none' | 'error' {
+    return this.failure === undefined ? 'none' : 'error';
+  }
+
+  /** Try again after a failure. Resolves true when the provider and formatter now work. */
+  async retry(): Promise<boolean> {
+    this.failure = undefined;
+    this.pendingFailure = undefined;
+    this.providedLoaded = false;
+    if (this.itemsProvider) {
+      const ok = await this.loadProvided();
+      await this.updateComplete;
+      return ok && this.failure === undefined;
+    }
+    this.requestUpdate();
+    await this.updateComplete;
+    return this.failure === undefined;
+  }
+
+  private async loadProvided(): Promise<boolean> {
+    const provider = this.itemsProvider;
+    if (!provider || !this.isConnected) return false;
+    const attempt = (this.attempt += 1);
+    this.providing = true;
+    try {
+      const value = await provider();
+      if (attempt !== this.attempt) return false;
+      if (!Array.isArray(value))
+        throw new TypeError('The items provider returned an unsupported value');
+      this.items = value;
+      this.failure = undefined;
+      this.providedLoaded = true;
+      return true;
+    } catch (error) {
+      if (attempt !== this.attempt) return false;
+      this.fail(error);
+      return false;
+    } finally {
+      if (attempt === this.attempt) this.providing = false;
+    }
+  }
+
+  private fail(error: unknown): void {
+    this.failure = error;
+    this.emit('divider-error', {
+      error,
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+    this.announce(this.formatMessage('dividerError'));
+  }
+
+  /** Replace the items, or queue them while paused. Only the changed parts render. */
+  updateItems(items: readonly (string | WarDividerItem)[]): void {
+    if (this.paused) {
+      this.queuedItems = items;
+      return;
+    }
+    this.items = items;
+  }
+
+  /** Stop applying `updateItems()`. The latest items are kept and applied on `resume()`. */
+  pause(): void {
+    this.paused = true;
+  }
+
+  resume(): void {
+    this.paused = false;
+    const queued = this.queuedItems;
+    this.queuedItems = undefined;
+    if (queued) this.items = queued;
+  }
+
+  /** Export the state as text. The feature loads on first use and falls back to plain JSON if loading fails. */
+  async exportState(format: 'json' | 'csv' = 'json'): Promise<string> {
+    const feature = await this.exporter.load();
+    const state = this.getState();
+    if (feature) return feature.exportState(state, format);
+    return JSON.stringify(state, null, 2);
+  }
+
+  private observeContainer(): void {
+    if (this.resizeMode === 'off') return;
+    this.disposables.add(
+      observeResize(this, ({ width, height }) => {
+        // A hidden container has no size and needs no work.
+        if (!width && !height) return;
+        const min = Number.isFinite(this.minSize) ? this.minSize : 0;
+        const compact = min > 0 && width < min;
+        if (compact !== this.hasAttribute('data-compact'))
+          this.toggleAttribute('data-compact', compact);
+        this.emit('divider-size', { width, height, compact });
+      }),
+    );
+  }
+
+  /** Data state of `items`: loading, empty, invalid, partial or ready. */
+  get dataState() {
+    if (this.items === undefined && !this.invalid && !this.loading)
+      return { state: 'ready' as const, valid: 0, invalid: 0, next: '' };
+    return classifyItems(this.items, {
+      loading: this.loading === true && this.items !== undefined,
+      invalid: this.invalid === true,
+    });
+  }
+
+  /** What `max-points` and `sampling` leave out of the drawn list. */
+  get limitInfo() {
+    return limitItems(this.cleanItems, {
+      maxPoints: this.maxPoints > 0 ? this.maxPoints : 100_000,
+      method: SAMPLING_METHODS[this.sampling] ?? 'windowing',
+      start: this.windowStart,
+    });
   }
 
   /** Resolved layout context, or undefined when `for` is unset or invalid. */
@@ -1477,9 +1881,46 @@ export class WarDivider extends WarElement {
 
   /** Items that are rendered: hidden items are dropped. */
   private get visibleItems(): WarDividerItem[] {
-    return (this.items ?? [])
-      .map((item) => (typeof item === 'string' ? { label: item } : item))
-      .filter((item) => !item.hidden);
+    if (this.lazyParts && !this.partsReady) return [];
+    const limited = this.limitInfo;
+    const shown = limited.items.map((entry, index): WarDividerItem => {
+      if ('aggregate' in entry)
+        return {
+          label: this.formatMessage('dividerAggregate', {
+            from: entry.from + 1,
+            to: entry.to + 1,
+          }),
+        };
+      if (!this.labelFormatter || !entry.label) return entry;
+      try {
+        return { ...entry, label: this.labelFormatter(entry.label, index) };
+      } catch (error) {
+        this.pendingFailure ??= { error };
+        return this.lastGood[index] ?? entry;
+      }
+    });
+    if (!this.pendingFailure) this.lastGood = shown;
+    return shown;
+  }
+
+  /** Items that are well formed and not hidden; bad entries never throw. */
+  private get cleanItems(): WarDividerItem[] {
+    const list = Array.isArray(this.items) ? this.items : [];
+    const result: WarDividerItem[] = [];
+    for (const item of list) {
+      if (typeof item === 'string') {
+        result.push({ label: item });
+      } else if (
+        typeof item === 'object' &&
+        item !== null &&
+        ['undefined', 'string'].includes(
+          typeof (item as WarDividerItem).label,
+        ) &&
+        !(item as WarDividerItem).hidden
+      )
+        result.push(item as WarDividerItem);
+    }
+    return result;
   }
 
   /** Verbosity after validation. */
@@ -1494,6 +1935,7 @@ export class WarDivider extends WarElement {
 
   /** Motion after resolving `auto` against the system preference: `reduce` or `full`. */
   get resolvedMotion(): 'reduce' | 'full' {
+    if (this.animateUpdates === false) return 'reduce';
     const motion = enumOr(this.motion, MOTIONS, 'auto');
     if (motion !== 'auto') return motion;
     const query = this.ownerDocument.defaultView?.matchMedia?.(
@@ -1680,8 +2122,8 @@ export class WarDivider extends WarElement {
   announce(message: string): void {
     if (this.resolvedAnnounceLevel === 'off' || message.trim() === '') return;
     if (this.queue[this.queue.length - 1] !== message) this.queue.push(message);
-    clearTimeout(this.queueTimer);
-    this.queueTimer = setTimeout(() => {
+    this.clock.clearTimeout(this.queueTimer);
+    this.queueTimer = this.clock.setTimeout(() => {
       this.queueTimer = undefined;
       const text = this.queue.join(' ');
       this.queue = [];
@@ -1885,6 +2327,14 @@ export class WarDivider extends WarElement {
   };
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (this.fixedLocale) {
+      try {
+        const pinned = Intl.getCanonicalLocales(this.fixedLocale)[0];
+        if (pinned && this.locale !== pinned) this.locale = pinned;
+      } catch {
+        /* An invalid fixed locale is ignored. */
+      }
+    }
     if (changed.has('locale')) {
       const candidate = this.locale?.trim();
       if (candidate) {
@@ -1926,6 +2376,20 @@ export class WarDivider extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-labelled', this.labelled);
+    this.toggleAttribute('data-static', this.animateUpdates === false);
+    this.toggleAttribute('data-error', this.failure !== undefined);
+    if (this.pendingFailure) {
+      const { error } = this.pendingFailure;
+      this.pendingFailure = undefined;
+      if (this.failure === undefined) this.fail(error);
+    }
+    if (
+      this.itemsProvider &&
+      !this.providedLoaded &&
+      this.failure === undefined &&
+      !this.providing
+    )
+      void this.loadProvided();
     const localeKey = `${this.effectiveLocale}|${this.resolvedDirection}`;
     if (this.lastLocale && this.lastLocale !== localeKey) {
       this.emit('localechange', {
@@ -2062,11 +2526,13 @@ export class WarDivider extends WarElement {
     else this.style.removeProperty('--war-divider-max-lines');
     const line = html`<div
       part="line"
+      data-testid=${this.testHooks ? 'divider-line' : nothing}
       style=${styleMap(this.lineStyles)}
     ></div>`;
     const items = this.visibleItems;
+    const status = this.renderStatus();
     if (items.length > 0) {
-      return html`${items.map((entry, index) => {
+      return html`${status}${items.map((entry, index) => {
         return html`<div
           part="item"
           role="listitem"
@@ -2084,6 +2550,7 @@ export class WarDivider extends WarElement {
         </div>`;
       })}`;
     }
+    if (status !== nothing) return html`${line}${status}`;
     if (!this.labelled) return line;
     const text = this.labelText;
     const displayText = this.pseudoText(text);
@@ -2120,6 +2587,7 @@ export class WarDivider extends WarElement {
     const content = this.collapsible
       ? html`<button
           part="toggle"
+          data-testid=${this.testHooks ? 'divider-toggle' : nothing}
           class="toggle"
           type="button"
           aria-expanded=${String(this.expanded)}
@@ -2141,6 +2609,7 @@ export class WarDivider extends WarElement {
     const label = level
       ? html`<div
           part="label"
+          data-testid=${this.testHooks ? 'divider-label' : nothing}
           role="heading"
           aria-level=${level}
           @keydown=${this.onKeydown}
@@ -2153,6 +2622,7 @@ export class WarDivider extends WarElement {
         </div>`
       : html`<div
           part="label"
+          data-testid=${this.testHooks ? 'divider-label' : nothing}
           @keydown=${this.onKeydown}
           @mouseenter=${this.onPointerEnter}
           @mouseleave=${this.onPointerLeave}
@@ -2162,6 +2632,62 @@ export class WarDivider extends WarElement {
           ${content}${tip}
         </div>`;
     return html`${line}${label}${line}`;
+  }
+
+  /** Designed states: error, loading, empty, invalid, partial and summarised data. */
+  private renderStatus() {
+    const hooks = this.testHooks;
+    if (this.failure !== undefined)
+      return html`<div
+        part="error"
+        role="alert"
+        data-testid=${hooks ? 'divider-error' : nothing}
+      >
+        <span>${this.formatMessage('dividerError')}</span>
+        <button
+          part="retry"
+          type="button"
+          data-testid=${hooks ? 'divider-retry' : nothing}
+          @click=${() => void this.retry()}
+        >
+          ${this.formatMessage('dividerRetry')}
+        </button>
+      </div>`;
+    const data = this.dataState;
+    const limit = this.limitInfo;
+    const parts: string[] = [];
+    if (this.providing || data.state === 'loading')
+      parts.push(this.formatMessage('dividerLoadingData'));
+    else if (data.state === 'empty')
+      parts.push(
+        this.emptyContent || this.formatMessage('dividerEmpty'),
+        this.formatMessage('dividerNextEmpty'),
+      );
+    else if (data.state === 'invalid')
+      parts.push(
+        this.formatMessage('dividerInvalid'),
+        this.formatMessage('dividerNextInvalid'),
+      );
+    else if (data.state === 'partial')
+      parts.push(this.formatMessage('dividerPartial', { count: data.invalid }));
+    if (limit.hidden > 0 && !(this.lazyParts && !this.partsReady))
+      parts.push(
+        this.formatMessage('dividerSummary', {
+          shown: limit.shown,
+          total: limit.total,
+          hidden: limit.hidden,
+        }),
+        limit.accuracy,
+      );
+    if (!parts.length) return nothing;
+    return html`<div
+      part="state"
+      role="status"
+      data-state-kind=${data.state}
+      data-testid=${hooks ? 'divider-state' : nothing}
+    >
+      ${parts.join(' ')}
+    </div>`;
   }
 
   private renderDescription() {

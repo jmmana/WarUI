@@ -404,6 +404,7 @@ export class WarStack extends WarElement {
     super.updated(changed);
     if (this.isConnected && this.responsiveBasis !== this.observedBasis)
       this.observeContainer();
+    this.markDividers();
   }
 
   override connectedCallback(): void {
@@ -598,11 +599,6 @@ export class WarStack extends WarElement {
       this.equalize = enumOr(this.equalize, EQUALIZE_MODES, 'none');
     if (changed.has('overflow'))
       this.overflow = enumOr(this.overflow, OVERFLOWS, 'visible');
-  }
-
-  protected override updated(changed: PropertyValues<this>): void {
-    super.updated(changed);
-    this.markDividers();
   }
 
   protected override render() {
