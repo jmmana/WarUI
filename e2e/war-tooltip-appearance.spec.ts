@@ -89,7 +89,8 @@ test('print hides the floating tooltip and exposes the script-free authored list
 test('the placeholder reserve persists and remains visible for its minimum duration', async ({
   page,
 }) => {
-  await page.clock.install();
+  await page.clock.install({ time: 10_000 });
+  await page.clock.pauseAt(60_000);
   await mount(
     page,
     '<war-tooltip skeleton skeleton-min-duration="200" loading content="Loaded report" open><button>Report</button></war-tooltip>',
@@ -102,7 +103,9 @@ test('the placeholder reserve persists and remains visible for its minimum durat
     .locator('war-tooltip')
     .evaluate((tooltip) => tooltip.removeAttribute('loading'));
   await expect(skeleton).toBeVisible();
-  await page.clock.runFor(200);
+  await page.clock.runFor(199);
+  await expect(skeleton).toBeVisible();
+  await page.clock.runFor(1);
   await expect(skeleton).toBeHidden();
   await expect(surface).toHaveAttribute('data-skeleton-enabled', '');
   await expect(surface).toContainText('Loaded report');

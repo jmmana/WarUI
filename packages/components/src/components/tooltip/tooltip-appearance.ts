@@ -180,6 +180,7 @@ export const tooltipAppearanceStyles = css`
   [part~='tooltip'][data-skeleton-enabled] {
     min-inline-size: min(
       var(--war-tooltip-skeleton-inline-size, 9rem),
+      var(--_tip-max, var(--war-tooltip-max-width, 22rem)),
       var(--_tip-available, calc(100vw - 16px))
     );
     min-block-size: var(--war-tooltip-skeleton-block-size, 2.25rem);
