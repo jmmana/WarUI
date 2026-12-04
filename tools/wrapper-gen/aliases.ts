@@ -15,6 +15,8 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarCollapsePalette:
     "'none' | 'sequential' | 'diverging' | 'categorical' | 'custom'",
   WarRatingTheme: "'auto' | 'light' | 'dark' | 'high-contrast'",
+  WarRatingI18n:
+    '{ locale?: string; ratingField?: string; ratingValue?: string; ratingValueLabel?: string; ratingScore?: string; ratingRequired?: string }',
   WarRatingDensity: "'compact' | 'comfortable' | 'spacious'",
   WarButtonSize: "'sm' | 'md' | 'lg'",
   WarChipVariant: "'default' | 'filter' | 'choice' | 'input' | 'suggestion'",
@@ -28,7 +30,8 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarChipAnnounceLevel: "'off' | 'brief' | 'verbose'",
   WarChipTextAlternative: "'hidden' | 'visible' | 'assistive'",
   WarChipMotion: "'auto' | 'reduce' | 'full'",
-  WarBadgeVariant: "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
+  WarBadgeVariant:
+    "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
   WarBadgeShape: "'circle' | 'rounded' | 'pill'",
   WarBadgeStatus: "'online' | 'busy' | 'away' | 'error' | 'offline'",
   WarBadgeRibbon: "'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'",

@@ -1,11 +1,24 @@
 import { css, html, nothing, svg, type PropertyValues } from 'lit';
+import {
+  formatMessage,
+  formatNumber,
+  Messages,
+  resolveDirection,
+  resolveLocale,
+} from '@warlockcode/warui-core';
+import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr, WAR_SIZES } from '../../base/variants.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  lookupTemplate,
+  registerLocale,
+  subscribeLocales,
+  type WarRatingI18n,
+} from './rating-locale.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
-import { WarUIConfig } from '../../base/war-ui-config.js';
 import {
   parseTheme,
   resolveScheme,
@@ -29,6 +42,8 @@ const icons = {
   thumb: svg`<path d="M2 10h4v11H2zM8 21V10l4.3-7.2c.4-.7 1.2-.9 1.9-.6.7.3 1 1 .9 1.7L14.4 8H20c1.3 0 2.2 1.2 1.9 2.4l-1.8 8.4c-.3 1.2-1.3 2.2-2.6 2.2z"/>`,
 } as const;
 
+/** Catalog of the languages that load on demand (`es`); the rest ship in `rating-locale.ts`. */
+const catalog = new Messages();
 const THEMES = ['auto', 'light', 'dark', 'high-contrast'] as const;
 const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
 export type WarRatingTheme = (typeof THEMES)[number];
@@ -100,6 +115,11 @@ function notProduction(): boolean {
  * @csspart item-inactive - A step that is empty.
  * @csspart icon - Each icon layer inside a step.
  * @csspart label - Visible label shown with `show-label`: the tooltip or `value / max`.
+ * @attr {string} locale - BCP 47 tag for strings and number formats. Order: `locale`, `i18n.locale`, `WarUIConfig.locale`, the nearest `lang` ancestor, `en`. Regional tags use their base dictionary (`es-MX` uses `es`); unsupported tags fall back to English text. `lang` and `dir` changes on the page are observed while mounted and never reset the value.
+ * @attr {string} dir - `auto | ltr | rtl` (default `auto`). An explicit `ltr` or `rtl` wins over the page; `auto` follows the nearest ancestor `dir` and then the script of the locale. Arrow keys mirror in `rtl`.
+ * @prop {WarRatingI18n} i18n - Partial override of the built-in strings (`ratingField`, `ratingValue`, `ratingValueLabel`, `ratingScore`, `ratingRequired`).
+ * @attr {boolean} respect-reduced-motion - Honour `prefers-reduced-motion` (default: `WarUIConfig.respectReducedMotion`, then true).
+ * @cssprop --war-rati-font-family - Font stack of the labels (default: the theme font plus a multi-script system stack, no web fonts).
  * @cssprop --war-rati-active-color - Colour of filled icons.
  * @cssprop --war-rati-inactive-color - Colour of empty icons.
  * @cssprop --war-rati-hover-color - Colour of the hover preview.
@@ -142,19 +162,25 @@ export class WarRating extends WarElement {
     required: { type: Boolean, reflect: true },
     invalid: { type: Boolean, reflect: true },
     getItemLabel: { attribute: false },
+    locale: { reflect: false },
+    i18n: { attribute: false },
     ariaLabel: { attribute: 'aria-label' },
     ariaLabelledby: { attribute: 'aria-labelledby' },
     announceChange: {
       attribute: 'announce-change',
       converter: booleanAttribute,
     },
-    animated: { converter: defaultOnAttribute },
     respectReducedMotion: {
       attribute: 'respect-reduced-motion',
-      converter: defaultOnAttribute,
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value === null ? undefined : value !== 'false',
+      },
     },
+    animated: { converter: defaultOnAttribute },
     hover: { state: true },
     reduced: { state: true },
+    stamp: { state: true },
   };
 
   static override styles = [
@@ -170,6 +196,13 @@ export class WarRating extends WarElement {
         display: none;
       }
       .base {
+        font-family:
+          var(--war-rati-font-family, var(--war-font-family, system-ui)),
+          -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic',
+          'Noto Sans Hebrew', 'Noto Sans Devanagari', 'Noto Sans JP',
+          'Noto Sans KR', 'Noto Sans SC', 'Noto Sans TC', 'Hiragino Sans',
+          'Yu Gothic', 'Malgun Gothic', 'Microsoft YaHei', 'PingFang SC',
+          'Nirmala UI', 'Segoe UI Historic', Arial, sans-serif;
         --_active: var(
           --war-rati-active-color,
           var(
@@ -273,6 +306,11 @@ export class WarRating extends WarElement {
       .base[data-hovering] .item:hover {
         transform: scale(1.1);
       }
+      @media (prefers-reduced-motion: reduce) {
+        .base:not([data-keep-motion]) .item {
+          transition: none;
+        }
+      }
       .base[data-motion='reduce'] .item {
         transition-duration: 0ms;
       }
@@ -337,11 +375,11 @@ export class WarRating extends WarElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        line-height: var(--war-rating-size);
+        line-height: var(--war-rati-line-height, var(--war-rating-size));
         block-size: var(--war-rating-size);
+        unicode-bidi: isolate;
         font-size: calc(var(--war-rating-size) * 0.55);
         color: var(--war-rati-label-color, var(--war-rating-label-color, var(--war-color-text, currentColor)));
-      }
       }
       @media (pointer: coarse) {
         .base {
@@ -378,6 +416,9 @@ export class WarRating extends WarElement {
         .label {
           color: var(--war-color-text, CanvasText);
         }
+      }
+      .label bdi {
+        unicode-bidi: isolate;
       }
       @media (forced-colors: active) {
         .item {
@@ -449,6 +490,13 @@ export class WarRating extends WarElement {
   /** Custom accessible label per step; empty or throwing falls back to the default. */
   declare getItemLabel:
     ((step: number, max: number, locale: string) => string) | null;
+  /** BCP 47 tag; see the `locale` attribute for the resolution order. */
+  declare locale: string;
+  /** Partial override of the built-in strings. */
+  declare i18n: WarRatingI18n | null;
+  /** `undefined` follows `WarUIConfig.respectReducedMotion`, then `true`. */
+  declare respectReducedMotion: boolean | undefined;
+  declare private hover: number | null;
   /** Accessible name of the group (`aria-label`). */
   declare ariaLabel: string | null;
   /** Id(s) of the element(s) naming the group (`aria-labelledby`). */
@@ -457,16 +505,19 @@ export class WarRating extends WarElement {
   declare announceChange: boolean;
   /** `false` makes hover and fill transitions instant. */
   declare animated: boolean;
-  /** Follow `prefers-reduced-motion: reduce` (default) and update live. */
-  declare respectReducedMotion: boolean;
-  declare private hover: number | null;
   declare private reduced: boolean;
+  declare private stamp: number;
 
   readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
       : undefined;
-  private readonly localize = new LocalizeController(this);
+  /** Registers strings for a language for every rating (see `registerLocale`). */
+  static registerLocale = registerLocale;
+  private unwatchLocale: (() => void) | undefined;
+  private unwatchConfig: (() => void) | undefined;
+  private unwatchRegistry: (() => void) | undefined;
+  private loadedLocale: string | undefined;
   private readonly live = new LiveRegionController(this, { debounce: 0 });
   private motionQuery: MediaQueryList | undefined;
   private warnedName = false;
@@ -500,13 +551,122 @@ export class WarRating extends WarElement {
     this.required = false;
     this.invalid = false;
     this.getItemLabel = null;
+    this.locale = '';
+    this.i18n = null;
+    this.respectReducedMotion = undefined;
     this.ariaLabel = null;
     this.ariaLabelledby = null;
     this.announceChange = false;
     this.animated = true;
-    this.respectReducedMotion = true;
     this.hover = null;
     this.reduced = false;
+    this.stamp = 0;
+  }
+
+  /** Locale used for strings and numbers (see the `locale` attribute). */
+  get resolvedLocale(): string {
+    const i18nLocale =
+      typeof this.i18n?.locale === 'string' ? this.i18n.locale : '';
+    return resolveLocale(this.locale, i18nLocale, [
+      WarUIConfig.get().locale ?? '',
+      closestAttribute(this, 'lang') ?? '',
+    ]);
+  }
+
+  /** Direction the rating flows in: `ltr` or `rtl`. */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const own = this.getAttribute('dir')?.trim().toLowerCase();
+    if (own === 'ltr' || own === 'rtl') return own;
+    if (own === 'auto' && this.locale)
+      return resolveDirection(this.resolvedLocale, 'auto');
+    const inherited = closestAttribute(
+      this,
+      'dir',
+      (value) => value === 'ltr' || value === 'rtl',
+      false,
+    );
+    if (inherited === 'ltr' || inherited === 'rtl') return inherited;
+    return resolveDirection(this.resolvedLocale, 'auto');
+  }
+
+  /** Whether `prefers-reduced-motion` is honoured (own value, config, then true). */
+  get resolvedRespectReducedMotion(): boolean {
+    return (
+      this.respectReducedMotion ??
+      WarUIConfig.get().respectReducedMotion ??
+      true
+    );
+  }
+
+  private readonly handleLocaleChange = (): void => {
+    this.stamp += 1;
+  };
+
+  /** A string of the active locale: `i18n`, `WarUIConfig.i18n`, dictionaries, then English. */
+  private message(
+    key: string,
+    values: Readonly<Record<string, string | number>> = {},
+  ): string {
+    const locale = this.resolvedLocale;
+    const own = (this.i18n as Readonly<Record<string, unknown>> | null)?.[key];
+    const global = WarUIConfig.get().i18n?.[key];
+    const template =
+      (typeof own === 'string' && own) ||
+      (typeof global === 'string' && global) ||
+      lookupTemplate(locale, key);
+    return template
+      ? formatMessage(template, locale, values)
+      : catalog.format(key, locale, values);
+  }
+
+  /** Locale-formatted number for readouts; the numeric value is never changed. */
+  private num(value: number): string {
+    try {
+      return formatNumber(value, this.resolvedLocale);
+    } catch {
+      return String(value);
+    }
+  }
+
+  private syncCatalog(): void {
+    const locale = this.resolvedLocale;
+    if (locale === this.loadedLocale) return;
+    this.loadedLocale = locale;
+    void catalog.load(locale).then(
+      () => {
+        if (this.isConnected && this.loadedLocale === locale)
+          this.requestUpdate();
+      },
+      () => {
+        // The English text stays available when a language cannot load.
+      },
+    );
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.unwatchLocale?.();
+    this.unwatchLocale = watchLocale(this, this.handleLocaleChange);
+    this.unwatchConfig?.();
+    this.unwatchConfig = WarUIConfig.subscribe(() => {
+      this.handleLocaleChange();
+      this.requestUpdate();
+    });
+    this.unwatchRegistry?.();
+    this.unwatchRegistry = subscribeLocales(this.handleLocaleChange);
+    this.unwatchTheme?.();
+    this.unwatchTheme = watchTheme(this.ownerDocument, () => {
+      this.syncTheme();
+      this.requestUpdate();
+    });
+    this.syncTheme();
+    this.watchIcon();
+    const query = this.ownerDocument.defaultView?.matchMedia?.(REDUCED_MOTION);
+    if (query) {
+      this.motionQuery = query;
+      this.reduced = query.matches;
+      query.addEventListener?.('change', this.onMotionChange);
+    }
   }
 
   /** The current rating, clamped into `0..max` and snapped to the step. */
@@ -527,34 +687,20 @@ export class WarRating extends WarElement {
   }
 
   private unwatchTheme: (() => void) | undefined;
-  private unwatchConfig: (() => void) | undefined;
   private themeApplied = false;
   private resolvedTheme = 'light';
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.unwatchTheme?.();
-    this.unwatchTheme = watchTheme(this.ownerDocument, () => {
-      this.syncTheme();
-      this.requestUpdate();
-    });
-    this.unwatchConfig?.();
-    this.unwatchConfig = WarUIConfig.subscribe(() => this.requestUpdate());
-    this.syncTheme();
-    this.watchIcon();
-    const query = this.ownerDocument.defaultView?.matchMedia?.(REDUCED_MOTION);
-    if (!query) return;
-    this.motionQuery = query;
-    this.reduced = query.matches;
-    query.addEventListener?.('change', this.onMotionChange);
-  }
-
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.unwatchTheme?.();
-    this.unwatchTheme = undefined;
+    this.unwatchLocale?.();
+    this.unwatchLocale = undefined;
     this.unwatchConfig?.();
     this.unwatchConfig = undefined;
+    this.unwatchRegistry?.();
+    this.unwatchRegistry = undefined;
+    this.loadedLocale = undefined;
+    this.unwatchTheme?.();
+    this.unwatchTheme = undefined;
     this.iconObserver?.disconnect();
     this.hover = null;
     this.motionQuery?.removeEventListener?.('change', this.onMotionChange);
@@ -563,7 +709,7 @@ export class WarRating extends WarElement {
 
   /** True when hover and fill transitions run instantly (`0ms`). */
   get motionReduced(): boolean {
-    return !this.animated || (this.respectReducedMotion && this.reduced);
+    return !this.animated || (this.resolvedRespectReducedMotion && this.reduced);
   }
 
   /** Resolves `theme` and maps it onto the WarUI tokens of this instance. */
@@ -650,6 +796,7 @@ export class WarRating extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.syncCatalog();
     if (changed.has('theme')) this.syncTheme();
     if (changed.has('value') && this.value !== this.derived)
       this.fromDefault = this.value == null;
@@ -678,7 +825,7 @@ export class WarRating extends WarElement {
     if (missing)
       this.internals?.setValidity(
         { valueMissing: true },
-        this.localize.message('ratingRequired'),
+        this.message('ratingRequired'),
         this.renderRoot.querySelector<HTMLElement>('.base') ?? undefined,
       );
     else this.internals?.setValidity({});
@@ -696,7 +843,7 @@ export class WarRating extends WarElement {
       this.live.announce(
         value > 0
           ? this.valueText(value, this.scale)
-          : this.localize.message('ratingCleared'),
+          : this.message('ratingCleared'),
       );
   }
 
@@ -712,7 +859,7 @@ export class WarRating extends WarElement {
     const fraction =
       rect.width > 0 ? (event.clientX - rect.left) / rect.width : 1;
     const start =
-      this.localize.direction === 'rtl' ? fraction > 0.5 : fraction <= 0.5;
+      this.resolvedDirection === 'rtl' ? fraction > 0.5 : fraction <= 0.5;
     return start ? index - 0.5 : index;
   }
 
@@ -731,7 +878,7 @@ export class WarRating extends WarElement {
     if (!this.interactive || event.altKey || event.ctrlKey || event.metaKey)
       return;
     const step = stepOf(this.allowHalf);
-    const rtl = this.localize.direction === 'rtl';
+    const rtl = this.resolvedDirection === 'rtl';
     const current = this.getValue();
     if (
       event.key === 'Enter' ||
@@ -767,7 +914,7 @@ export class WarRating extends WarElement {
   private customLabel(step: number, max: number): string {
     if (typeof this.getItemLabel !== 'function') return '';
     try {
-      const label = this.getItemLabel(step, max, this.localize.locale);
+      const label = this.getItemLabel(step, max, this.resolvedLocale);
       return typeof label === 'string' ? label.trim() : '';
     } catch {
       return '';
@@ -778,13 +925,10 @@ export class WarRating extends WarElement {
     const custom = value > 0 ? this.customLabel(value, max) : '';
     if (custom) return custom;
     const tooltip = tooltipFor(normalizeTooltips(this.tooltips), value);
+    const values = { value: this.num(value), max: this.num(max) };
     return tooltip
-      ? this.localize.message('ratingValueLabel', {
-          value,
-          max,
-          label: tooltip,
-        })
-      : this.localize.message('ratingValue', { value, max });
+      ? this.message('ratingValueLabel', { ...values, label: tooltip })
+      : this.message('ratingValue', values);
   }
 
   /** Accessible name: `aria-labelledby` text, then `label`, then `aria-label`; `''` when none. */
@@ -811,7 +955,7 @@ export class WarRating extends WarElement {
       ];
     const tooltips = normalizeTooltips(this.tooltips);
     const named = this.groupName();
-    const name = named || this.localize.message('ratingField');
+    const name = named || this.message('ratingField');
     if (!named && this.interactive) {
       if (!this.warnedName && isDevMode() && notProduction()) {
         this.warnedName = true;
@@ -841,20 +985,33 @@ export class WarRating extends WarElement {
         ?data-unstyled=${this.unstyled}
         data-label=${
           this.customLabel(i + 1, max) ||
-          this.localize.message('ratingValue', { value: i + 1, max })
+          this.message('ratingValue', {
+            value: this.num(i + 1),
+            max: this.num(max),
+          })
         }
         @pointermove=${(event: MouseEvent) => this.onPointerMove(i + 1, event)}
         @click=${(event: MouseEvent) => this.onClick(i + 1, event)}
         >${glyph(false)}${glyph(true)}</span
       >`;
     });
-    const caption =
-      tooltipFor(tooltips, shown) ||
-      formatReadout(this.labelFormat, shown, max) ||
-      this.localize.message('ratingScore', { value: shown, max });
+    const tooltip = tooltipFor(tooltips, shown);
+    const direction = this.resolvedDirection;
+    const formatted = formatReadout(this.labelFormat, shown, max);
+    const caption = tooltip
+      ? html`<bdi dir="auto">${tooltip}</bdi>`
+      : formatted
+        ? html`<bdi dir="ltr">${formatted}</bdi>`
+        : html`<bdi dir="ltr"
+            >${this.message('ratingScore', {
+              value: this.num(shown),
+              max: this.num(max),
+            })}</bdi
+          >`;
     return html`<div
       class="base"
       part="base container"
+      dir=${direction}
       data-density=${this.effectiveDensity}
       data-theme-resolved=${this.resolvedTheme}
       ?data-unstyled=${this.unstyled}
@@ -873,7 +1030,8 @@ export class WarRating extends WarElement {
       ?data-hovering=${this.hover !== null}
       aria-disabled=${this.disabled ? 'true' : nothing}
       data-size=${enumOr(this.size, WAR_SIZES, 'md')}
-      data-dir=${this.localize.direction}
+      data-dir=${direction}
+      ?data-keep-motion=${!this.resolvedRespectReducedMotion}
       data-motion=${this.motionReduced ? 'reduce' : 'full'}
       data-interactive=${String(this.interactive)}
       ?data-disabled=${this.disabled}
