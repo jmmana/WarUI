@@ -49,7 +49,7 @@ type NativeElement = HTMLElement & {
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: WarSkeletonI18n;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
 };
 
@@ -136,7 +136,7 @@ export interface WarSkeletonProps extends Omit<
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: WarSkeletonI18n;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
   onLoadingChange?: (
     event: CustomEvent<{ loading: boolean; previousLoading: boolean }>,

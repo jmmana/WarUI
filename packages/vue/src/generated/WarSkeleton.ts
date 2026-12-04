@@ -48,7 +48,7 @@ type NativeElement = HTMLElement & {
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: WarSkeletonI18n;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
 };
 
@@ -117,7 +117,13 @@ export const WarSkeleton = defineComponent({
     completeLabel: { type: null as unknown as PropType<string | undefined> },
     loadingLabel: { type: null as unknown as PropType<string | undefined> },
     locale: { type: null as unknown as PropType<string | undefined> },
-    i18n: { type: null as unknown as PropType<WarSkeletonI18n> },
+    i18n: {
+      type: null as unknown as PropType<{
+        locale?: string;
+        loadingLabel?: string;
+        completeLabel?: string;
+      }>,
+    },
     labelCount: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {

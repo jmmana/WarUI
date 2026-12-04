@@ -50,7 +50,7 @@ type NativeElement = HTMLElement & {
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: WarSkeletonI18n;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
 };
 
@@ -112,7 +112,11 @@ export class WarSkeleton {
   readonly completeLabel = input<string | undefined>();
   readonly loadingLabel = input<string | undefined>();
   readonly locale = input<string | undefined>();
-  readonly i18n = input<WarSkeletonI18n>();
+  readonly i18n = input<{
+    locale?: string;
+    loadingLabel?: string;
+    completeLabel?: string;
+  }>();
   readonly labelCount = input<number | undefined>();
   readonly loadingChange =
     output<CustomEvent<{ loading: boolean; previousLoading: boolean }>>();
