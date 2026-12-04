@@ -1214,6 +1214,16 @@ export class WarCollapse extends WarElement {
     return this.request(open, 'method');
   }
 
+  /** Open the panel. Resolves true once the committed change finishes, false when refused. Safe before mount. */
+  show(): Promise<boolean> {
+    return this.request(true, 'method');
+  }
+
+  /** Close the panel. Resolves true once the committed change finishes, false when refused. Safe before mount. */
+  hide(): Promise<boolean> {
+    return this.request(false, 'method');
+  }
+
   /** Restore the starting state. */
   reset(): Promise<boolean> {
     return this.request(this.defaultOpen === true, 'reset');
