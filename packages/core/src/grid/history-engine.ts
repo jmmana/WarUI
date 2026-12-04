@@ -65,7 +65,7 @@ export function createHistoryEngine(
 ): HistoryEngine {
   const limit = Math.max(0, options.limit ?? 100);
   let includeQuery = options.includeQuery ?? true;
-  const handlers = new Map<string, HistoryHandler<never>>();
+  const handlers = new Map<string, HistoryHandler<unknown>>();
   const excluded = new Set<string>();
   let undoStack: HistoryCommand[][] = [];
   let redoStack: HistoryCommand[][] = [];

@@ -119,7 +119,7 @@ export function hashPersistedState(state: PersistedState): string {
  * so a rejected import never changes the current state.
  */
 export function importPersistedState(
-  input: string | Record<string, unknown>,
+  input: string | PersistedState | Record<string, unknown>,
   options: ImportStateOptions = {},
 ): ImportStateResult {
   const currentVersion = options.currentVersion ?? CURRENT_STATE_VERSION;
