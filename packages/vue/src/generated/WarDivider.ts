@@ -9,6 +9,17 @@ import {
 
 type NativeElement = HTMLElement & {
   orientation?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  writingMode?: string | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
   lineStyle?: string;
   thickness?: string | undefined;
   length?: string | undefined;
@@ -55,6 +66,39 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   changeSummary?: string;
   tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  featureState?: WarDividerFeatureState;
   pixelRatio?: number;
   for?: string | undefined;
   hideBelow?: string | undefined;
@@ -73,6 +117,29 @@ export const WarDivider = defineComponent({
   inheritAttrs: false,
   props: {
     orientation: String,
+    locale: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions>,
+    },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    unitSystem: {
+      type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
+    },
+    writingMode: { type: null as unknown as PropType<string | undefined> },
+    pseudoLocale: {
+      type: null as unknown as PropType<
+        'off' | 'expand' | 'mirror' | 'full' | undefined
+      >,
+    },
+    bidi: {
+      type: null as unknown as PropType<
+        'isolate' | 'plaintext' | 'none' | undefined
+      >,
+    },
     lineStyle: String,
     thickness: { type: null as unknown as PropType<string | undefined> },
     length: { type: null as unknown as PropType<string | undefined> },
@@ -124,6 +191,48 @@ export const WarDivider = defineComponent({
     touchTargets: { type: Boolean, default: undefined },
     changeSummary: String,
     tooltipOpen: { type: Boolean, default: undefined },
+    renderBudget: Number,
+    testHooks: { type: Boolean, default: undefined },
+    fixedLocale: String,
+    resizeMode: String,
+    minSize: Number,
+    invalid: { type: Boolean, default: undefined },
+    emptyContent: String,
+    lazyParts: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    diagnose: { type: Boolean, default: undefined },
+    maxPoints: Number,
+    sampling: String,
+    windowStart: Number,
+    animateUpdates: { type: Boolean, default: undefined },
+    clock: {
+      type: null as unknown as PropType<{
+        now(): number;
+        setTimeout(callback: () => void, delay?: number): number;
+        clearTimeout(handle: number | undefined): void;
+      }>,
+    },
+    itemsProvider: {
+      type: null as unknown as PropType<
+        | (() =>
+            | readonly (
+                string | { label?: string; tone?: string; hidden?: boolean }
+              )[]
+            | Promise<
+                readonly (
+                  string | { label?: string; tone?: string; hidden?: boolean }
+                )[]
+              >)
+        | undefined
+      >,
+    },
+    labelFormatter: {
+      type: null as unknown as PropType<
+        ((label: string, index: number) => string) | undefined
+      >,
+    },
+    paused: { type: Boolean, default: undefined },
+    featureState: { type: null as unknown as PropType<WarDividerFeatureState> },
     pixelRatio: Number,
     for: { type: null as unknown as PropType<string | undefined> },
     hideBelow: { type: null as unknown as PropType<string | undefined> },
@@ -137,6 +246,8 @@ export const WarDivider = defineComponent({
     selfAlign: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
+    localechange: (event: CustomEvent<{ locale: string; direction: string }>) =>
+      event instanceof CustomEvent,
     'resize-start': (event: CustomEvent<{ value: number }>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<{ value: number }>) =>
@@ -147,6 +258,15 @@ export const WarDivider = defineComponent({
       event instanceof CustomEvent,
     'divider-key': (event: CustomEvent<{ key: string; action: string }>) =>
       event instanceof CustomEvent,
+    'divider-error': (
+      event: CustomEvent<{ error: unknown; message: string }>,
+    ) => event instanceof CustomEvent,
+    'divider-size': (
+      event: CustomEvent<{ width: number; height: number; compact: boolean }>,
+    ) => event instanceof CustomEvent,
+    'divider-feature-state': (
+      event: CustomEvent<{ feature: string; state: string }>,
+    ) => event instanceof CustomEvent,
     'divider-action': (event: CustomEvent<Record<string, never>>) =>
       event instanceof CustomEvent,
     'divider-toggle': (event: CustomEvent<{ expanded: boolean }>) =>
@@ -160,6 +280,21 @@ export const WarDivider = defineComponent({
         if (!node) return;
         if (props.orientation !== undefined)
           node.orientation = props.orientation;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
         if (props.lineStyle !== undefined) node.lineStyle = props.lineStyle;
         if (props.thickness !== undefined) node.thickness = props.thickness;
         if (props.length !== undefined) node.length = props.length;
@@ -216,6 +351,33 @@ export const WarDivider = defineComponent({
           node.changeSummary = props.changeSummary;
         if (props.tooltipOpen !== undefined)
           node.tooltipOpen = props.tooltipOpen;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.diagnose !== undefined) node.diagnose = props.diagnose;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowStart !== undefined)
+          node.windowStart = props.windowStart;
+        if (props.animateUpdates !== undefined)
+          node.animateUpdates = props.animateUpdates;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.itemsProvider !== undefined)
+          node.itemsProvider = props.itemsProvider;
+        if (props.labelFormatter !== undefined)
+          node.labelFormatter = props.labelFormatter;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.featureState !== undefined)
+          node.featureState = props.featureState;
         if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
         if (props.for !== undefined) node.for = props.for;
         if (props.hideBelow !== undefined) node.hideBelow = props.hideBelow;
@@ -237,6 +399,11 @@ export const WarDivider = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-localechange': (
+            event: CustomEvent<{ locale: string; direction: string }>,
+          ) => {
+            emit('localechange', event);
+          },
           'on:war-resize-start': (event: CustomEvent<{ value: number }>) => {
             emit('resize-start', event);
           },
@@ -255,6 +422,25 @@ export const WarDivider = defineComponent({
             event: CustomEvent<{ key: string; action: string }>,
           ) => {
             emit('divider-key', event);
+          },
+          'on:war-divider-error': (
+            event: CustomEvent<{ error: unknown; message: string }>,
+          ) => {
+            emit('divider-error', event);
+          },
+          'on:war-divider-size': (
+            event: CustomEvent<{
+              width: number;
+              height: number;
+              compact: boolean;
+            }>,
+          ) => {
+            emit('divider-size', event);
+          },
+          'on:war-divider-feature-state': (
+            event: CustomEvent<{ feature: string; state: string }>,
+          ) => {
+            emit('divider-feature-state', event);
           },
           'on:war-divider-action': (
             event: CustomEvent<Record<string, never>>,

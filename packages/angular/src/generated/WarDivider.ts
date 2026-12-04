@@ -11,6 +11,17 @@ import {
 
 type NativeElement = HTMLElement & {
   orientation?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  writingMode?: string | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
   lineStyle?: string;
   thickness?: string | undefined;
   length?: string | undefined;
@@ -57,6 +68,39 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   changeSummary?: string;
   tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  featureState?: WarDividerFeatureState;
   pixelRatio?: number;
   for?: string | undefined;
   hideBelow?: string | undefined;
@@ -78,11 +122,15 @@ type NativeElement = HTMLElement & {
   template: `
     <war-divider
       #control
+      (war-localechange)="handleonLocalechange($event)"
       (war-resize-start)="handleonResizeStart($event)"
       (war-resize)="handleonResize($event)"
       (war-resize-end)="handleonResizeEnd($event)"
       (war-divider-interaction)="handleonDividerInteraction($event)"
       (war-divider-key)="handleonDividerKey($event)"
+      (war-divider-error)="handleonDividerError($event)"
+      (war-divider-size)="handleonDividerSize($event)"
+      (war-divider-feature-state)="handleonDividerFeatureState($event)"
       (war-divider-action)="handleonDividerAction($event)"
       (war-divider-toggle)="handleonDividerToggle($event)"
     >
@@ -95,6 +143,19 @@ type NativeElement = HTMLElement & {
 })
 export class WarDivider {
   readonly orientation = input<string>();
+  readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
+  readonly writingMode = input<string | undefined>();
+  readonly pseudoLocale = input<
+    'off' | 'expand' | 'mirror' | 'full' | undefined
+  >();
+  readonly bidi = input<'isolate' | 'plaintext' | 'none' | undefined>();
   readonly lineStyle = input<string>();
   readonly thickness = input<string | undefined>();
   readonly length = input<string | undefined>();
@@ -142,6 +203,42 @@ export class WarDivider {
   readonly touchTargets = input<boolean>();
   readonly changeSummary = input<string>();
   readonly tooltipOpen = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly fixedLocale = input<string>();
+  readonly resizeMode = input<string>();
+  readonly minSize = input<number>();
+  readonly invalid = input<boolean>();
+  readonly emptyContent = input<string>();
+  readonly lazyParts = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly diagnose = input<boolean>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<string>();
+  readonly windowStart = input<number>();
+  readonly animateUpdates = input<boolean>();
+  readonly clock = input<{
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  }>();
+  readonly itemsProvider = input<
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined
+  >();
+  readonly labelFormatter = input<
+    ((label: string, index: number) => string) | undefined
+  >();
+  readonly paused = input<boolean>();
+  readonly featureState = input<WarDividerFeatureState>();
   readonly pixelRatio = input<number>();
   readonly for = input<string | undefined>();
   readonly hideBelow = input<string | undefined>();
@@ -153,11 +250,19 @@ export class WarDivider {
   readonly step = input<number | undefined>();
   readonly variant = input<string>();
   readonly selfAlign = input<string | undefined>();
+  readonly localechange =
+    output<CustomEvent<{ locale: string; direction: string }>>();
   readonly resizeStart = output<CustomEvent<{ value: number }>>();
   readonly resize = output<CustomEvent<{ value: number }>>();
   readonly resizeEnd = output<CustomEvent<{ value: number }>>();
   readonly dividerInteraction = output<CustomEvent<{ type: string }>>();
   readonly dividerKey = output<CustomEvent<{ key: string; action: string }>>();
+  readonly dividerError =
+    output<CustomEvent<{ error: unknown; message: string }>>();
+  readonly dividerSize =
+    output<CustomEvent<{ width: number; height: number; compact: boolean }>>();
+  readonly dividerFeatureState =
+    output<CustomEvent<{ feature: string; state: string }>>();
   readonly dividerAction = output<CustomEvent<Record<string, never>>>();
   readonly dividerToggle = output<CustomEvent<{ expanded: boolean }>>();
 
@@ -169,6 +274,29 @@ export class WarDivider {
       if (!control) return;
       const orientation = this.orientation();
       if (orientation !== undefined) control.orientation = orientation;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
       const lineStyle = this.lineStyle();
       if (lineStyle !== undefined) control.lineStyle = lineStyle;
       const thickness = this.thickness();
@@ -260,6 +388,44 @@ export class WarDivider {
       if (changeSummary !== undefined) control.changeSummary = changeSummary;
       const tooltipOpen = this.tooltipOpen();
       if (tooltipOpen !== undefined) control.tooltipOpen = tooltipOpen;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const diagnose = this.diagnose();
+      if (diagnose !== undefined) control.diagnose = diagnose;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowStart = this.windowStart();
+      if (windowStart !== undefined) control.windowStart = windowStart;
+      const animateUpdates = this.animateUpdates();
+      if (animateUpdates !== undefined) control.animateUpdates = animateUpdates;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const itemsProvider = this.itemsProvider();
+      if (itemsProvider !== undefined) control.itemsProvider = itemsProvider;
+      const labelFormatter = this.labelFormatter();
+      if (labelFormatter !== undefined) control.labelFormatter = labelFormatter;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const featureState = this.featureState();
+      if (featureState !== undefined) control.featureState = featureState;
       const pixelRatio = this.pixelRatio();
       if (pixelRatio !== undefined) control.pixelRatio = pixelRatio;
       const forTarget = this.for();
@@ -283,6 +449,15 @@ export class WarDivider {
       const selfAlign = this.selfAlign();
       if (selfAlign !== undefined) control.selfAlign = selfAlign;
     });
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      direction: string;
+    }>;
+
+    this.localechange.emit(customEvent);
   }
 
   protected handleonResizeStart(event: Event): void {
@@ -313,6 +488,34 @@ export class WarDivider {
     const customEvent = event as CustomEvent<{ key: string; action: string }>;
 
     this.dividerKey.emit(customEvent);
+  }
+
+  protected handleonDividerError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      error: unknown;
+      message: string;
+    }>;
+
+    this.dividerError.emit(customEvent);
+  }
+
+  protected handleonDividerSize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      width: number;
+      height: number;
+      compact: boolean;
+    }>;
+
+    this.dividerSize.emit(customEvent);
+  }
+
+  protected handleonDividerFeatureState(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      feature: string;
+      state: string;
+    }>;
+
+    this.dividerFeatureState.emit(customEvent);
   }
 
   protected handleonDividerAction(event: Event): void {
