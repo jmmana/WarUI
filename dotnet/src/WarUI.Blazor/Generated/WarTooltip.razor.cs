@@ -57,6 +57,25 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public string? Easing { get; set; }
     [Parameter] public bool? AutoUpdate { get; set; }
     [Parameter] public string? Touch { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool? Interactive { get; set; }
+    [Parameter] public string? Image { get; set; }
+    [Parameter] public string? ImageAlt { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? MaxLines { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public bool? ShowMore { get; set; }
+    [Parameter] public double? Value { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Rules { get; set; }
+    [Parameter] public JsonElement? Context { get; set; }
+    [Parameter] public bool? Cache { get; set; }
     [Parameter] public bool? Open { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeShow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShow { get; set; }
@@ -65,6 +84,7 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnOpenRequest { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ContentContent { get; set; }
+    [Parameter] public RenderFragment? ActionsContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -99,6 +119,24 @@ public partial class WarTooltip : IAsyncDisposable
         ["easing"] = Easing,
         ["auto-update"] = AutoUpdate,
         ["touch"] = Touch,
+        ["title"] = Title,
+        ["shortcut"] = Shortcut,
+        ["type"] = Type,
+        ["icon"] = Icon,
+        ["interactive"] = Interactive,
+        ["image"] = Image,
+        ["image-alt"] = ImageAlt,
+        ["loading"] = Loading,
+        ["max-lines"] = MaxLines,
+        ["max-height"] = MaxHeight,
+        ["show-more"] = ShowMore,
+        ["value"] = Value,
+        ["format"] = Format,
+        ["locale"] = Locale,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["rules"] = Rules,
+        ["cache"] = Cache,
         ["open"] = Open,
     };
 
@@ -161,6 +199,25 @@ public partial class WarTooltip : IAsyncDisposable
             ["easing"] = Easing,
             ["autoUpdate"] = AutoUpdate,
             ["touch"] = Touch,
+            ["title"] = Title,
+            ["shortcut"] = Shortcut,
+            ["type"] = Type,
+            ["icon"] = Icon,
+            ["interactive"] = Interactive,
+            ["image"] = Image,
+            ["imageAlt"] = ImageAlt,
+            ["loading"] = Loading,
+            ["maxLines"] = MaxLines,
+            ["maxHeight"] = MaxHeight,
+            ["showMore"] = ShowMore,
+            ["value"] = Value,
+            ["format"] = Format,
+            ["locale"] = Locale,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["rules"] = Rules,
+            ["context"] = Context,
+            ["cache"] = Cache,
             ["open"] = Open,
         });
     }

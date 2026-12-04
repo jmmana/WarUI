@@ -52,6 +52,25 @@ type NativeElement = HTMLElement & {
   easing?: string;
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
+  title?: string;
+  shortcut?: string;
+  type?: 'default' | 'info' | 'success' | 'warning' | 'error';
+  icon?: string;
+  interactive?: boolean;
+  image?: string;
+  imageAlt?: string;
+  loading?: boolean;
+  maxLines?: number;
+  maxHeight?: string;
+  showMore?: boolean;
+  value?: number;
+  format?: 'number' | 'currency' | 'percent' | 'date';
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  rules?: string;
+  context?: Readonly<Record<string, string | number | boolean>>;
+  cache?: boolean;
   open?: boolean;
 };
 
@@ -116,6 +135,37 @@ export const WarTooltip = defineComponent({
     easing: String,
     autoUpdate: { type: Boolean, default: undefined },
     touch: { type: null as unknown as PropType<'tap' | 'none'> },
+    title: String,
+    shortcut: String,
+    type: {
+      type: null as unknown as PropType<
+        'default' | 'info' | 'success' | 'warning' | 'error'
+      >,
+    },
+    icon: String,
+    interactive: { type: Boolean, default: undefined },
+    image: String,
+    imageAlt: String,
+    loading: { type: Boolean, default: undefined },
+    maxLines: Number,
+    maxHeight: String,
+    showMore: { type: Boolean, default: undefined },
+    value: Number,
+    format: {
+      type: null as unknown as PropType<
+        'number' | 'currency' | 'percent' | 'date'
+      >,
+    },
+    locale: String,
+    currency: String,
+    unit: String,
+    rules: String,
+    context: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string | number | boolean>>
+      >,
+    },
+    cache: { type: Boolean, default: undefined },
     open: { type: Boolean, default: undefined },
   },
   emits: {
@@ -210,6 +260,26 @@ export const WarTooltip = defineComponent({
         if (props.easing !== undefined) node.easing = props.easing;
         if (props.autoUpdate !== undefined) node.autoUpdate = props.autoUpdate;
         if (props.touch !== undefined) node.touch = props.touch;
+        if (props.title !== undefined) node.title = props.title;
+        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
+        if (props.type !== undefined) node.type = props.type;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.interactive !== undefined)
+          node.interactive = props.interactive;
+        if (props.image !== undefined) node.image = props.image;
+        if (props.imageAlt !== undefined) node.imageAlt = props.imageAlt;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.showMore !== undefined) node.showMore = props.showMore;
+        if (props.value !== undefined) node.value = props.value;
+        if (props.format !== undefined) node.format = props.format;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.rules !== undefined) node.rules = props.rules;
+        if (props.context !== undefined) node.context = props.context;
+        if (props.cache !== undefined) node.cache = props.cache;
         if (props.open !== undefined) node.open = props.open;
       },
       { flush: 'post' },
@@ -274,6 +344,13 @@ export const WarTooltip = defineComponent({
                 'span',
                 { slot: 'content', style: 'display: contents' },
                 slots['content']?.(),
+              )
+            : null,
+          slots['actions']
+            ? h(
+                'span',
+                { slot: 'actions', style: 'display: contents' },
+                slots['actions']?.(),
               )
             : null,
         ],
