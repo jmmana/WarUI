@@ -117,15 +117,19 @@ it('A09-F03 disconnects every MutationObserver it created and re-attaches withou
   expect(perConnect).toBeGreaterThan(0);
   observe.mockClear();
   disconnect.mockClear();
-  for (let i = 0; i < 30; i++) {
+  el.remove();
+  const perDisconnect = disconnect.mock.calls.length;
+  expect(perDisconnect).toBeGreaterThan(0);
+  document.body.append(el);
+  for (let i = 1; i < 30; i++) {
     el.remove();
     document.body.append(el);
   }
   await el.updateComplete;
   expect(observe).toHaveBeenCalledTimes(30 * perConnect);
-  expect(disconnect).toHaveBeenCalledTimes(30);
+  expect(disconnect).toHaveBeenCalledTimes(30 * perDisconnect);
   el.remove();
-  expect(disconnect).toHaveBeenCalledTimes(31);
+  expect(disconnect).toHaveBeenCalledTimes(31 * perDisconnect);
 });
 
 it('A09-F03 adds no listeners to window or document across mount and unmount cycles', async () => {

@@ -23,6 +23,25 @@ type NativeElement = HTMLElement & {
     | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
     | string
     | null;
+  responsiveWrap?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | boolean
+    | null;
+  responsiveJustify?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
+  breakpoints?:
+    | {
+        sm?: string | number;
+        md?: string | number;
+        lg?: string | number;
+        xl?: string | number;
+      }
+    | string
+    | null;
+  responsiveBasis?: string;
   viewportWidth?: number | null;
   inline?: boolean;
   fullWidth?: boolean;
@@ -55,6 +74,10 @@ export interface WarStackProps extends Omit<
   | 'wrapReverse'
   | 'responsiveAxis'
   | 'responsiveGap'
+  | 'responsiveWrap'
+  | 'responsiveJustify'
+  | 'breakpoints'
+  | 'responsiveBasis'
   | 'viewportWidth'
   | 'inline'
   | 'fullWidth'
@@ -88,6 +111,25 @@ export interface WarStackProps extends Omit<
     | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
     | string
     | null;
+  responsiveWrap?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | boolean
+    | null;
+  responsiveJustify?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
+  breakpoints?:
+    | {
+        sm?: string | number;
+        md?: string | number;
+        lg?: string | number;
+        xl?: string | number;
+      }
+    | string
+    | null;
+  responsiveBasis?: string;
   viewportWidth?: number | null;
   inline?: boolean;
   fullWidth?: boolean;
@@ -124,6 +166,10 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       wrapReverse,
       responsiveAxis,
       responsiveGap,
+      responsiveWrap,
+      responsiveJustify,
+      breakpoints,
+      responsiveBasis,
       viewportWidth,
       inline,
       fullWidth,
@@ -160,6 +206,11 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       if (wrapReverse !== undefined) node.wrapReverse = wrapReverse;
       if (responsiveAxis !== undefined) node.responsiveAxis = responsiveAxis;
       if (responsiveGap !== undefined) node.responsiveGap = responsiveGap;
+      if (responsiveWrap !== undefined) node.responsiveWrap = responsiveWrap;
+      if (responsiveJustify !== undefined)
+        node.responsiveJustify = responsiveJustify;
+      if (breakpoints !== undefined) node.breakpoints = breakpoints;
+      if (responsiveBasis !== undefined) node.responsiveBasis = responsiveBasis;
       if (viewportWidth !== undefined) node.viewportWidth = viewportWidth;
       if (inline !== undefined) node.inline = inline;
       if (fullWidth !== undefined) node.fullWidth = fullWidth;
