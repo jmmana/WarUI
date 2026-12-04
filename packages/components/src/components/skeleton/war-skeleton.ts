@@ -12,6 +12,7 @@ import { enumOr } from '../../base/variants.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
+  type ResponsiveLines,
   DEFAULT_FADE_MS,
   MAX_COUNT,
   MAX_LINES,
@@ -22,6 +23,10 @@ import {
   peersOf,
   sanitizeCount,
   parseLineWidths,
+  parseResponsiveLines,
+  resolveResponsiveLines,
+  sanitizeBound,
+  sanitizeGap,
   sanitizeLength,
   sanitizeRatio,
   sanitizeMs,
@@ -45,6 +50,11 @@ import {
 const VARIANTS = ['text', 'rect', 'circle', 'card', 'list-item'] as const;
 const ANIMATIONS = ['wave', 'pulse', 'none'] as const;
 
+/** Placeholder shapes accepted by `variant`. */
+export type SkeletonVariant = (typeof VARIANTS)[number];
+/** Placeholder animations accepted by `animation`. */
+export type SkeletonAnimation = (typeof ANIMATIONS)[number];
+
 /** Detail of `war-loading-change`. */
 export interface WarLoadingChangeDetail {
   loading: boolean;
@@ -63,6 +73,10 @@ const lineWidthsConverter = {
     Array.isArray(value) && value.length ? value.join(',') : null,
 };
 
+const responsiveLinesConverter = {
+  fromAttribute: (value: string | null) => parseResponsiveLines(value),
+};
+
 const trueByDefault = {
   fromAttribute: (value: string | null): boolean =>
     value === null || value.trim().toLowerCase() !== 'false',
@@ -71,6 +85,10 @@ const trueByDefault = {
 
 /**
  * Loading placeholder that stands alone or wraps real content and reveals it when loading ends.
+ *
+ * Accessibility: the host carries `aria-busy="true"` while placeholders are shown, the placeholder
+ * container is always `aria-hidden="true"` and inert, and the shimmer, pulse and fade stop under
+ * `prefers-reduced-motion: reduce` unless `respect-reduced-motion="false"`.
  * @tag war-skeleton
  * @attr {boolean} loading - Shows the placeholders; `loading="false"` reveals the content (default false).
  * @attr {number} min-duration - Milliseconds a shown skeleton stays visible before the content is revealed (default 0).
@@ -87,6 +105,12 @@ const trueByDefault = {
  * @attr {string} line-gap - CSS length between text lines (default follows `--war-skeleton-gap`).
  * @attr {string} line-widths - Per-line widths as a JSON array or comma list; lines beyond it use the defaults.
  * @attr {boolean} inline - Renders the placeholder inline with the surrounding text (default false).
+ * @attr {string} max-width - Upper bound of the placeholder width; empty, `none` or invalid clears it. The width never exceeds its container.
+ * @attr {string} min-width - Lower bound of the placeholder width; empty clears it.
+ * @attr {string} max-height - Upper bound of the placeholder height (overflow is clipped); empty or `none` clears it.
+ * @attr {string} min-height - Lower bound of the placeholder height; empty clears it.
+ * @attr {string} gap - Space between repeated items: `none | sm | md | lg | xl` or a CSS length (default twice `--war-skeleton-gap`).
+ * @attr {string} responsive-lines - Breakpoint-aware line counts as JSON, such as `{"base":2,"md":4}`; keys `base | sm | md | lg | xl` (480, 768, 1024 and 1280px of container width). Missing keys fall back to the nearest smaller one, then to `lines`.
  * @attr {string} aspect-ratio - Aspect ratio of `rect` and `card` media such as `16/9`; `none` clears it.
  * @attr {string} animation - `wave | pulse | none` placeholder animation (default `wave`).
  * @attr {boolean} keep-mounted - Keeps the slotted content rendered but inert and invisible while loading, so its local state survives refreshes (default false).
@@ -149,6 +173,16 @@ export class WarSkeleton extends WarElement {
     lineGap: { attribute: 'line-gap', reflect: true },
     lineWidths: { converter: lineWidthsConverter, attribute: 'line-widths' },
     inline: { converter: booleanText, reflect: true },
+    maxWidth: { attribute: 'max-width', reflect: true },
+    minWidth: { attribute: 'min-width', reflect: true },
+    maxHeight: { attribute: 'max-height', reflect: true },
+    minHeight: { attribute: 'min-height', reflect: true },
+    gap: { reflect: true },
+    responsiveLines: {
+      converter: responsiveLinesConverter,
+      attribute: 'responsive-lines',
+    },
+    containerWidth: { state: true },
     aspectRatio: { attribute: 'aspect-ratio', reflect: true },
     animation: { reflect: true },
     theme: { reflect: true },
@@ -206,6 +240,8 @@ export class WarSkeleton extends WarElement {
           --war-skel-border,
           var(--war-color-border, color-mix(in oklab, CanvasText 20%, transparent))
         );
+        min-inline-size: 0;
+        box-sizing: border-box;
         --_dur: max(
           0.4s,
           var(
@@ -313,8 +349,20 @@ export class WarSkeleton extends WarElement {
       }
       .placeholder {
         display: grid;
-        gap: calc(var(--_gap) * 2);
+        gap: var(--_ig, calc(var(--_gap) * 2));
         inline-size: var(--_w, 100%);
+        max-inline-size: var(--_maxw, none);
+        min-inline-size: var(--_minw, 0);
+        max-block-size: var(--_maxh, none);
+        min-block-size: var(--_minh, 0);
+        box-sizing: border-box;
+        overflow-anchor: none;
+      }
+      :host(:not([inline])) .placeholder {
+        max-inline-size: var(--_maxw, 100%);
+      }
+      .placeholder.clip {
+        overflow: hidden;
       }
       .item {
         display: grid;
@@ -480,6 +528,15 @@ export class WarSkeleton extends WarElement {
           animation: none !important;
         }
       }
+      @media print {
+        .block {
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        .block::after {
+          display: none;
+        }
+      }
       @media (forced-colors: active) {
         .block {
           background-color: Canvas;
@@ -530,6 +587,13 @@ export class WarSkeleton extends WarElement {
   declare lineGap: string | undefined;
   declare lineWidths: string[] | undefined;
   declare inline: boolean;
+  declare maxWidth: string | number | null | undefined;
+  declare minWidth: string | number | null | undefined;
+  declare maxHeight: string | number | null | undefined;
+  declare minHeight: string | number | null | undefined;
+  declare gap: string | number | null | undefined;
+  declare responsiveLines: ResponsiveLines | string | undefined;
+  declare private containerWidth: number;
   declare aspectRatio: string | undefined;
   declare animation: string;
   declare theme: WarSkeletonTheme | undefined;
@@ -555,6 +619,11 @@ export class WarSkeleton extends WarElement {
   private readonly localize = new LocalizeController(this);
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
 
+  private observer: ResizeObserver | undefined;
+  private watchingResize = false;
+  private readonly onWindowResize = (): void => {
+    this.containerWidth = this.measure();
+  };
   private delayTimer: ReturnType<typeof setTimeout> | undefined;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
   private fadeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -581,6 +650,7 @@ export class WarSkeleton extends WarElement {
     this.announceComplete = false;
     this.shown = false;
     this.revealing = false;
+    this.containerWidth = 0;
     this.announcement = '';
   }
 
@@ -596,7 +666,57 @@ export class WarSkeleton extends WarElement {
 
   /** The number of text lines in use: `lines` normalized to 1..20 (1 when `inline`). */
   getLineCount(): number {
-    return this.inline ? 1 : sanitizeCount(this.lines, MAX_LINES, 3);
+    if (this.inline) return 1;
+    const base = sanitizeCount(this.lines, MAX_LINES, 3);
+    const map = parseResponsiveLines(this.responsiveLines);
+    return map ? resolveResponsiveLines(map, this.currentWidth(), base) : base;
+  }
+
+  /** Width used to pick the `responsiveLines` breakpoint: the measured container, else the window. */
+  private currentWidth(): number {
+    return this.containerWidth > 0
+      ? this.containerWidth
+      : (globalThis.innerWidth ?? 0);
+  }
+
+  private measure(): number {
+    return this.getBoundingClientRect?.().width ?? 0;
+  }
+
+  /** Observes the container size when `responsiveLines` is set; never throws without `ResizeObserver`. */
+  private syncResizeWatch(): void {
+    const wanted =
+      this.isConnected &&
+      parseResponsiveLines(this.responsiveLines) !== undefined;
+    if (!wanted) {
+      this.stopResizeWatch();
+      return;
+    }
+    if (this.observer || this.watchingResize) return;
+    const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver })
+      .ResizeObserver;
+    if (typeof Observer === 'function') {
+      try {
+        this.observer = new Observer((entries) => {
+          const width = entries[entries.length - 1]?.contentRect.width;
+          if (typeof width === 'number') this.containerWidth = width;
+        });
+        this.observer.observe(this);
+        return;
+      } catch {
+        this.observer = undefined;
+      }
+    }
+    globalThis.addEventListener?.('resize', this.onWindowResize);
+    this.watchingResize = true;
+  }
+
+  private stopResizeWatch(): void {
+    this.observer?.disconnect();
+    this.observer = undefined;
+    if (this.watchingResize)
+      globalThis.removeEventListener?.('resize', this.onWindowResize);
+    this.watchingResize = false;
   }
 
   /** Number of placeholder items currently on screen; 0 when loaded or while `delay` is pending. */
@@ -720,6 +840,7 @@ export class WarSkeleton extends WarElement {
   override disconnectedCallback(): void {
     this.unwatchTheme();
     this.clearTimers();
+    this.stopResizeWatch();
     if (this.joinedGroup) leaveGroup(this.joinedGroup, this);
     this.joinedGroup = undefined;
     super.disconnectedCallback();
@@ -743,11 +864,15 @@ export class WarSkeleton extends WarElement {
     if (changed.has('group')) this.syncGroup();
     if (changed.has('theme') && this.hasUpdated && this.isConnected)
       this.watchTheme();
+    if (changed.has('responsiveLines') && this.responsiveLines !== undefined)
+      this.containerWidth = this.measure();
     this.syncVisuals();
     this.setAttribute('aria-busy', String(this.loading || this.shown));
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    this.syncResizeWatch();
     if (this.shown && ((changed as Map<PropertyKey, unknown>).has('shown') || changed.has('loading')))
       this.checkAccessibility();
   }
@@ -962,11 +1087,17 @@ export class WarSkeleton extends WarElement {
     const animation = enumOr(this.animation, ANIMATIONS, 'wave');
     const grouped = Boolean(this.joinedGroup);
     const ratio = sanitizeRatio(this.aspectRatio);
+    const maxHeight = sanitizeBound(this.maxHeight, true);
     const style = {
       '--_w': width,
       '--_h': height,
       '--_d': width && height ? `min(${width}, ${height})` : (height ?? width),
       '--_ar': ratio,
+      '--_ig': sanitizeGap(this.gap),
+      '--_maxw': sanitizeBound(this.maxWidth, true),
+      '--_minw': sanitizeBound(this.minWidth),
+      '--_maxh': maxHeight,
+      '--_minh': sanitizeBound(this.minHeight),
       '--_lh': sanitizeLength(this.lineHeight),
       '--_lg': sanitizeLength(this.lineGap),
       '--_phase': grouped ? sharedPhase() : undefined,
@@ -976,7 +1107,9 @@ export class WarSkeleton extends WarElement {
     );
     return html`
       <div
-        class="placeholder"
+        class=${
+          maxHeight && maxHeight !== 'none' ? 'placeholder clip' : 'placeholder'
+        }
         part="placeholder container"
         aria-hidden="true"
         inert
@@ -1013,11 +1146,13 @@ export class WarSkeleton extends WarElement {
           : nothing
       }
       <div
-        class=${this.shown && this.keepMounted
-          ? 'content kept'
-          : this.revealing
-            ? 'content reveal'
-            : 'content'}
+        class=${
+          this.shown && this.keepMounted
+            ? 'content kept'
+            : this.revealing
+              ? 'content reveal'
+              : 'content'
+        }
         part="content"
         data-empty=${this.hasContent ? nothing : ''}
         ?inert=${this.shown}
