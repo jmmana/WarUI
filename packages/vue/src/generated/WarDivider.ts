@@ -9,6 +9,17 @@ import {
 
 type NativeElement = HTMLElement & {
   orientation?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  writingMode?: string | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
   lineStyle?: string;
   thickness?: string | undefined;
   length?: string | undefined;
@@ -73,6 +84,29 @@ export const WarDivider = defineComponent({
   inheritAttrs: false,
   props: {
     orientation: String,
+    locale: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions>,
+    },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    unitSystem: {
+      type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
+    },
+    writingMode: { type: null as unknown as PropType<string | undefined> },
+    pseudoLocale: {
+      type: null as unknown as PropType<
+        'off' | 'expand' | 'mirror' | 'full' | undefined
+      >,
+    },
+    bidi: {
+      type: null as unknown as PropType<
+        'isolate' | 'plaintext' | 'none' | undefined
+      >,
+    },
     lineStyle: String,
     thickness: { type: null as unknown as PropType<string | undefined> },
     length: { type: null as unknown as PropType<string | undefined> },
@@ -137,6 +171,8 @@ export const WarDivider = defineComponent({
     selfAlign: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
+    localechange: (event: CustomEvent<{ locale: string; direction: string }>) =>
+      event instanceof CustomEvent,
     'resize-start': (event: CustomEvent<{ value: number }>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<{ value: number }>) =>
@@ -160,6 +196,21 @@ export const WarDivider = defineComponent({
         if (!node) return;
         if (props.orientation !== undefined)
           node.orientation = props.orientation;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
         if (props.lineStyle !== undefined) node.lineStyle = props.lineStyle;
         if (props.thickness !== undefined) node.thickness = props.thickness;
         if (props.length !== undefined) node.length = props.length;
@@ -237,6 +288,11 @@ export const WarDivider = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-localechange': (
+            event: CustomEvent<{ locale: string; direction: string }>,
+          ) => {
+            emit('localechange', event);
+          },
           'on:war-resize-start': (event: CustomEvent<{ value: number }>) => {
             emit('resize-start', event);
           },
