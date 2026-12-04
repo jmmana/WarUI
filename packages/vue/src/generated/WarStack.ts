@@ -22,6 +22,25 @@ type NativeElement = HTMLElement & {
     | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
     | string
     | null;
+  responsiveWrap?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | boolean
+    | null;
+  responsiveJustify?:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
+  breakpoints?:
+    | {
+        sm?: string | number;
+        md?: string | number;
+        lg?: string | number;
+        xl?: string | number;
+      }
+    | string
+    | null;
+  responsiveBasis?: string;
   viewportWidth?: number | null;
   inline?: boolean;
   fullWidth?: boolean;
@@ -68,6 +87,34 @@ export const WarStack = defineComponent({
         | null
       >,
     },
+    responsiveWrap: {
+      type: null as unknown as PropType<
+        | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+        | string
+        | boolean
+        | null
+      >,
+    },
+    responsiveJustify: {
+      type: null as unknown as PropType<
+        | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+        | string
+        | null
+      >,
+    },
+    breakpoints: {
+      type: null as unknown as PropType<
+        | {
+            sm?: string | number;
+            md?: string | number;
+            lg?: string | number;
+            xl?: string | number;
+          }
+        | string
+        | null
+      >,
+    },
+    responsiveBasis: String,
     viewportWidth: { type: null as unknown as PropType<number | null> },
     inline: { type: Boolean, default: undefined },
     fullWidth: { type: Boolean, default: undefined },
@@ -114,6 +161,14 @@ export const WarStack = defineComponent({
           node.responsiveAxis = props.responsiveAxis;
         if (props.responsiveGap !== undefined)
           node.responsiveGap = props.responsiveGap;
+        if (props.responsiveWrap !== undefined)
+          node.responsiveWrap = props.responsiveWrap;
+        if (props.responsiveJustify !== undefined)
+          node.responsiveJustify = props.responsiveJustify;
+        if (props.breakpoints !== undefined)
+          node.breakpoints = props.breakpoints;
+        if (props.responsiveBasis !== undefined)
+          node.responsiveBasis = props.responsiveBasis;
         if (props.viewportWidth !== undefined)
           node.viewportWidth = props.viewportWidth;
         if (props.inline !== undefined) node.inline = props.inline;

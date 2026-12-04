@@ -27,6 +27,10 @@ type NativeElement = HTMLElement & {
   animation?: string;
   group?: string | undefined;
   keepMounted?: boolean;
+  respectReducedMotion?: boolean;
+  announceComplete?: boolean;
+  completeLabel?: string | undefined;
+  loadingLabel?: string | undefined;
 };
 
 export const WarSkeleton = defineComponent({
@@ -52,6 +56,10 @@ export const WarSkeleton = defineComponent({
     animation: String,
     group: { type: null as unknown as PropType<string | undefined> },
     keepMounted: { type: Boolean, default: undefined },
+    respectReducedMotion: { type: Boolean, default: undefined },
+    announceComplete: { type: Boolean, default: undefined },
+    completeLabel: { type: null as unknown as PropType<string | undefined> },
+    loadingLabel: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
     'loading-change': (
@@ -88,6 +96,14 @@ export const WarSkeleton = defineComponent({
         if (props.group !== undefined) node.group = props.group;
         if (props.keepMounted !== undefined)
           node.keepMounted = props.keepMounted;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.announceComplete !== undefined)
+          node.announceComplete = props.announceComplete;
+        if (props.completeLabel !== undefined)
+          node.completeLabel = props.completeLabel;
+        if (props.loadingLabel !== undefined)
+          node.loadingLabel = props.loadingLabel;
       },
       { flush: 'post' },
     );
