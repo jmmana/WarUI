@@ -154,7 +154,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarBackToTop | Navigation | [#2469](https://github.com/jmmana/warui/issues/2469) | 108 | 36 | ███░░░░░░░ 33.3% |
 | WarCard | Layout & Surfaces | [#1720](https://github.com/jmmana/warui/issues/1720) | 132 | 24 | ██░░░░░░░░ 18.2% |
 | WarAccordion | Layout & Surfaces | [#1112](https://github.com/jmmana/warui/issues/1112) | 269 | 0 | ░░░░░░░░░░ 0.0% |
-| WarCollapse | Layout & Surfaces | [#2529](https://github.com/jmmana/warui/issues/2529) | 108 | 81 | ████████░░ 75.0% |
+| WarCollapse | Layout & Surfaces | [#2529](https://github.com/jmmana/warui/issues/2529) | 108 | 108 | ██████████ 100.0% |
 | WarSplitter | Layout & Surfaces | [#2349](https://github.com/jmmana/warui/issues/2349) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarDockManager | Layout & Surfaces | [#287](https://github.com/jmmana/warui/issues/287) | 703 | 4 | ░░░░░░░░░░ 0.6% |
 | WarDashboardLayout | Layout & Surfaces | [#85](https://github.com/jmmana/warui/issues/85) | 751 | 3 | ░░░░░░░░░░ 0.4% |

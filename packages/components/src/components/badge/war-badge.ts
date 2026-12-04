@@ -7,6 +7,7 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { Messages, resolveLocale } from '@warlockcode/warui-core';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -29,6 +30,19 @@ import {
   type WarBadgeState,
   type WarBadgeTheme,
 } from './badge-theme.js';
+
+import {
+  DEFAULT_RENDER_BUDGET_MS,
+  RingLog,
+  sharedNumberFormat,
+  systemClock,
+  type WarBadgeClock,
+  type WarBadgeFeature,
+  type WarBadgeFeatureState,
+  type WarBadgeHealth,
+} from './reliability.js';
+
+const badgeMessages = new Messages();
 
 export {
   BADGE_DENSITIES,
@@ -96,6 +110,73 @@ export type WarBadgeMotion = (typeof MOTIONS)[number];
 export type WarBadgeTextAlternative = (typeof TEXT_ALTERNATIVES)[number];
 export type WarBadgeAnnounceLevel = (typeof ANNOUNCE_LEVELS)[number];
 
+const EVENT_LOG_SIZE = 50;
+
+/** What went wrong last, and where. */
+export interface WarBadgeErrorState {
+  /** `render`, `formatter`, `update`, `async` or `feature:<name>`. */
+  source: string;
+  message: string;
+  /** How many distinct faults were reported since the last `retry()`. */
+  count: number;
+}
+
+/** Detail of the `war-error` event. */
+export interface WarBadgeErrorDetail {
+  source: string;
+  error: unknown;
+  recoverable: boolean;
+}
+
+/** One entry of `eventLog`. */
+export interface WarBadgeLogEntry {
+  type: string;
+  at: number;
+}
+
+/** Render timing of the badge. */
+export interface WarBadgePerf {
+  renders: number;
+  lastMs: number;
+  maxMs: number;
+  averageMs: number;
+  budgetMs: number;
+  overBudget: number;
+  /** Synchronous layout reads (`getBoundingClientRect`) made by the badge. */
+  layoutReads: number;
+}
+
+/** The complete state snapshot returned by `getState()`. */
+export interface WarBadgeSnapshot {
+  health: WarBadgeHealth;
+  display: string;
+  full: string;
+  value: number | undefined;
+  count: unknown;
+  text: string;
+  status: WarBadgeStatus | undefined;
+  variant: WarBadgeVariant;
+  disabled: boolean;
+  dismissed: boolean;
+  loading: boolean;
+  paused: boolean;
+  summarised: boolean;
+  compact: boolean;
+  partsReady: boolean;
+  connected: boolean;
+  error: WarBadgeErrorState | undefined;
+  features: readonly WarBadgeFeature[];
+  perf: WarBadgePerf;
+}
+
+/** The output of `diagnostics()`. Local only; never sent anywhere. */
+export interface WarBadgeDiagnostics {
+  perf: WarBadgePerf;
+  events: readonly WarBadgeLogEntry[];
+  warnings: readonly string[];
+  state: WarBadgeSnapshot;
+}
+
 interface ChangeSnapshot {
   text: string;
   status: string;
@@ -153,20 +234,22 @@ export function parseCount(value: unknown): number | undefined {
 }
 
 /** Splits text into user-perceived characters (wide glyphs and emoji stay whole). */
+type GraphemeSegmenter = { segment(input: string): Iterable<{ segment: string }> };
+let sharedSegmenter: GraphemeSegmenter | undefined;
+
 function graphemes(text: string): string[] {
   const Segmenter = (
     Intl as unknown as {
       Segmenter?: new (
         locale?: string,
         options?: { granularity: 'grapheme' },
-      ) => { segment(input: string): Iterable<{ segment: string }> };
+      ) => GraphemeSegmenter;
     }
   ).Segmenter;
   if (Segmenter) {
-    return Array.from(
-      new Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
-      (part) => part.segment,
-    );
+    // One segmenter is shared by every badge: creating it is the costly part.
+    sharedSegmenter ??= new Segmenter(undefined, { granularity: 'grapheme' });
+    return Array.from(sharedSegmenter.segment(text), (part) => part.segment);
   }
   return Array.from(text);
 }
@@ -201,7 +284,8 @@ export function formatCount(
   }
   if (format === 'locale') {
     try {
-      return new Intl.NumberFormat(options.locale || undefined).format(n);
+      if (options.locale) Intl.getCanonicalLocales(options.locale);
+      return sharedNumberFormat(options.locale).format(n);
     } catch {
       return String(n);
     }
@@ -698,6 +782,13 @@ function forcedRules(prefix: string): string {
  */
 export class WarBadge extends WarElement {
   static development = false;
+  /**
+   * Stable `data-testid` attributes and the event log. Set to `false` in
+   * production bundles to remove them; names and roles never depend on them.
+   */
+  static testHooks = true;
+  /** Turns the local diagnostics on (`diagnostics()`); also on in development mode. */
+  static diagnosticsEnabled = false;
   static override properties = {
     variant: { reflect: true },
     size: { reflect: true },
@@ -785,6 +876,24 @@ export class WarBadge extends WarElement {
     slottedIcon: { state: true },
     slottedTooltip: { state: true },
     slottedEmpty: { state: true },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points', reflect: true },
+    sampling: { reflect: true },
+    paused: { type: Boolean, reflect: true },
+    lazy: { type: Boolean, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size', reflect: true },
+    fixedLocale: { attribute: 'fixed-locale', reflect: true },
+    emptyContent: { attribute: 'empty-content' },
+    invalidContent: { attribute: 'invalid-content' },
+    clock: { attribute: false },
+    formatter: { attribute: false },
+    focusReturn: { attribute: false },
+    errorInfo: { state: true },
+    compact: { state: true },
+    partsReady: { state: true },
+    featureStates: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -1469,6 +1578,68 @@ export class WarBadge extends WarElement {
   declare private slottedIcon: boolean;
   declare private slottedTooltip: boolean;
   declare private slottedEmpty: boolean;
+  /** Time budget of one render in milliseconds; renders above it are counted. */
+  declare renderBudget: number;
+  /** Counts above this are summarised (see `sampling`); 0 shows every count in full. */
+  declare maxPoints: number;
+  /** How a count above `maxPoints` is summarised: `cap`, `compact` or `round`. */
+  declare sampling: string;
+  /** While true the badge does no rendering work; changes are applied on `resume()`. */
+  declare paused: boolean;
+  /** When true, registered features load on first use; when false they load at once. */
+  declare lazy: boolean;
+  /** Creates the decorative heavy parts (delta, pulse) only once the badge is visible. */
+  declare lazyParts: boolean;
+  /** `none` (default), `observe` (track the container size) or `adapt` (also drop detail when narrow). */
+  declare resizeMode: string;
+  /** Container width in pixels below which `resizeMode="adapt"` drops detail. */
+  declare minSize: number;
+  /** A locale that wins over every other source so output is identical everywhere. */
+  declare fixedLocale: string | undefined;
+  /** Shown when there is no data at all. */
+  declare emptyContent: string;
+  /** Shown when the data is invalid (NaN, negative, text). */
+  declare invalidContent: string;
+  /** Replaces the time source and timers of the badge (tests, demos). */
+  declare clock: WarBadgeClock | undefined;
+  /** Optional custom text for a count; a throwing formatter is contained. */
+  declare formatter: ((count: number) => string) | undefined;
+  /** Where focus goes when `destroy()` removes a focused badge. */
+  declare focusReturn: HTMLElement | undefined;
+  declare private errorInfo: WarBadgeErrorState | undefined;
+  declare private compact: boolean;
+  declare private partsReady: boolean;
+  declare private featureStates: Record<string, WarBadgeFeatureState>;
+  private invalidValue = false;
+  private pendingFault: { source: string; error: unknown } | undefined;
+  private faultCount = 0;
+  private lastGoodView: unknown;
+  private lastGoodDisplay: string | undefined;
+  private lastHealth: WarBadgeHealth | undefined;
+  private heldChanges = new Map<PropertyKey, unknown>();
+  private readonly log = new RingLog<WarBadgeLogEntry>(EVENT_LOG_SIZE);
+  private readonly warnings = new RingLog<string>(EVENT_LOG_SIZE);
+  private readonly stats = {
+    renders: 0,
+    totalMs: 0,
+    lastMs: 0,
+    maxMs: 0,
+    overBudget: 0,
+    layoutReads: 0,
+  };
+  private readonly features = new Map<
+    string,
+    {
+      loader: () => Promise<unknown>;
+      state: WarBadgeFeatureState;
+      loads: number;
+      promise?: Promise<unknown>;
+      result?: unknown;
+    }
+  >();
+  private stopSize: (() => void) | undefined;
+  private stopVisible: (() => void) | undefined;
+  private lastSize: { width: number; height: number } | undefined;
 
   constructor() {
     super();
@@ -1528,6 +1699,19 @@ export class WarBadge extends WarElement {
     this.slottedEmpty = false;
     this.selected = false;
     this.loading = false;
+    this.renderBudget = DEFAULT_RENDER_BUDGET_MS;
+    this.maxPoints = 0;
+    this.sampling = 'cap';
+    this.paused = false;
+    this.lazy = true;
+    this.lazyParts = false;
+    this.resizeMode = 'none';
+    this.minSize = 0;
+    this.emptyContent = '';
+    this.invalidContent = '';
+    this.compact = false;
+    this.partsReady = false;
+    this.featureStates = {};
     try {
       this.internals = this.attachInternals();
     } catch {
@@ -1541,6 +1725,7 @@ export class WarBadge extends WarElement {
     detail: T,
     options: { cancelable?: boolean } = {},
   ): boolean {
+    if (WarBadge.testHooks) this.log.push({ type: `war-${name}`, at: this.activeClock.now() });
     try {
       return super.emit(name, detail, options);
     } catch (error) {
@@ -1554,7 +1739,32 @@ export class WarBadge extends WarElement {
   }
 
   private warn(message: string): void {
+    if (this.diagnosticsOn) this.warnings.push(message);
     devWarn('war-badge', message, WarBadge.development || isDevMode());
+  }
+
+  private get diagnosticsOn(): boolean {
+    return WarBadge.diagnosticsEnabled || isDevMode();
+  }
+
+  private get activeClock(): WarBadgeClock {
+    return this.clock ?? systemClock;
+  }
+
+  private later(callback: () => void, delay: number): ReturnType<typeof setTimeout> {
+    return this.activeClock.setTimeout(callback, delay) as ReturnType<typeof setTimeout>;
+  }
+
+  private cancel(handle: ReturnType<typeof setTimeout> | undefined): void {
+    if (handle !== undefined) this.activeClock.clearTimeout(handle);
+  }
+
+  /** Looks a message up in the badge catalog; the English text is the fallback. */
+  private say(key: string, fallback: string, values?: Record<string, string>): string {
+    const locale = resolveLocale(this.language);
+    if (locale !== 'en') void badgeMessages.load(locale);
+    const text = badgeMessages.format(key, locale, values);
+    return text === key ? fallback : text;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -1731,7 +1941,7 @@ export class WarBadge extends WarElement {
     this.disposables.add(this.clearTimers);
     this.disposables.add(() => this.unbindAsync());
     this.disposables.add(() => {
-      if (this.popTimer !== undefined) clearTimeout(this.popTimer);
+      this.cancel(this.popTimer);
       this.popTimer = undefined;
       this.removeAttribute('data-pop');
     });
@@ -1859,9 +2069,9 @@ export class WarBadge extends WarElement {
   }
 
   private readonly clearTimers = (): void => {
-    clearTimeout(this.tipTimer);
-    clearTimeout(this.announceTimer);
-    clearTimeout(this.messageTimer);
+    this.cancel(this.tipTimer);
+    this.cancel(this.announceTimer);
+    this.cancel(this.messageTimer);
     this.tipTimer = undefined;
     this.announceTimer = undefined;
     this.messageTimer = undefined;
@@ -2108,7 +2318,7 @@ export class WarBadge extends WarElement {
     if (!this.animateChanges || this.reducedMotion) return;
     if (this.popTimer !== undefined) return;
     this.setAttribute('data-pop', '');
-    this.popTimer = setTimeout(() => {
+    this.popTimer = this.later(() => {
       this.popTimer = undefined;
       this.removeAttribute('data-pop');
     }, POP_MS);
@@ -2121,7 +2331,7 @@ export class WarBadge extends WarElement {
   }
 
   private scheduleAnnounce(immediate: boolean): void {
-    clearTimeout(this.announceTimer);
+    this.cancel(this.announceTimer);
     this.announceTimer = undefined;
     const settle = (): void => {
       this.announceTimer = undefined;
@@ -2129,7 +2339,7 @@ export class WarBadge extends WarElement {
       this.announced = [this.counterText ?? '', label].join(' ').trim();
     };
     if (immediate) settle();
-    else this.announceTimer = setTimeout(settle, ANNOUNCE_DELAY);
+    else this.announceTimer = this.later(settle, ANNOUNCE_DELAY);
   }
 
   private get isLink(): boolean {
@@ -2617,8 +2827,8 @@ export class WarBadge extends WarElement {
   /** Groups a burst of messages (the latest per key) into one live-region update. */
   private queueAnnouncement(key: string, message: string): void {
     this.pending.set(key, message);
-    clearTimeout(this.messageTimer);
-    this.messageTimer = setTimeout(() => {
+    this.cancel(this.messageTimer);
+    this.messageTimer = this.later(() => {
       this.messageTimer = undefined;
       const message = [...this.pending.values()].join('. ');
       this.pending.clear();
