@@ -129,7 +129,7 @@ test('COLL-A08-F08 types cover every event with its detail', () => {
     WarCollapseEventMap['war-toggle']
   >();
   expect(new Set(collapseEventNames).size).toBe(collapseEventNames.length);
-  expect(collapseEventNames).toHaveLength(9);
+  expect(collapseEventNames).toHaveLength(12);
   for (const name of collapseEventNames) {
     expectTypeOf<keyof HTMLElementEventMap>().toMatchTypeOf<string>();
     expect(name.startsWith('war-')).toBe(true);

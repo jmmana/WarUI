@@ -46,3 +46,19 @@ export {
   type WarCollapseEventMap,
   type WarCollapseEventName,
 } from './framework.js';
+export {
+  CollapseFeed,
+  FrameMeter,
+  LazyFeature,
+  classifyData,
+  collapseReferenceStates,
+  createFakeClock,
+  limitItems,
+  seededStates,
+  type WarCollapseClock,
+  type WarCollapseDiagnostics,
+  type WarCollapseFeatureState,
+  type WarCollapseFeedRow,
+  type WarCollapseFrameReport,
+  type WarCollapseLimited,
+} from './reliability.js';
