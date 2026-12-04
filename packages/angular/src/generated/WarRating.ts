@@ -20,7 +20,7 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  icon?: RatingIconPreset;
+  icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
   labelFormat?: string | ((value: number, max: number) => string) | null;
@@ -72,7 +72,7 @@ export class WarRating {
   readonly name = input<string>();
   readonly label = input<string | null>();
   readonly size = input<'xs' | 'sm' | 'md' | 'lg' | 'xl'>();
-  readonly icon = input<RatingIconPreset>();
+  readonly icon = input<'star' | 'heart' | 'circle' | 'thumb'>();
   readonly tooltips = input<string[] | null>();
   readonly showLabel = input<boolean>();
   readonly labelFormat = input<

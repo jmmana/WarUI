@@ -17,6 +17,7 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarRatingTheme: "'auto' | 'light' | 'dark' | 'high-contrast'",
   WarRatingI18n:
     '{ locale?: string; ratingField?: string; ratingValue?: string; ratingValueLabel?: string; ratingScore?: string; ratingRequired?: string }',
+  RatingIconPreset: "'star' | 'heart' | 'circle' | 'thumb'",
   WarRatingDensity: "'compact' | 'comfortable' | 'spacious'",
   WarButtonSize: "'sm' | 'md' | 'lg'",
   WarChipVariant: "'default' | 'filter' | 'choice' | 'input' | 'suggestion'",

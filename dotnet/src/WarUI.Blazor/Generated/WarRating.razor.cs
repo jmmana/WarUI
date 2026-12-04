@@ -27,7 +27,7 @@ public partial class WarRating : IAsyncDisposable
     [Parameter] public string? Name { get; set; }
     [Parameter] public JsonElement? Label { get; set; }
     [Parameter] public string? Size { get; set; }
-    [Parameter] public JsonElement? Icon { get; set; }
+    [Parameter] public string? Icon { get; set; }
     [Parameter] public JsonElement? Tooltips { get; set; }
     [Parameter] public bool? ShowLabel { get; set; }
     [Parameter] public JsonElement? LabelFormat { get; set; }
@@ -56,6 +56,7 @@ public partial class WarRating : IAsyncDisposable
         ["disabled"] = Disabled,
         ["name"] = Name,
         ["size"] = Size,
+        ["icon"] = Icon,
         ["show-label"] = ShowLabel,
         ["theme"] = Theme,
         ["density"] = Density,
