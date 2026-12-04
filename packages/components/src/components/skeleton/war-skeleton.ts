@@ -10,6 +10,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
 import {
+  type ResponsiveLines,
   DEFAULT_FADE_MS,
   MAX_COUNT,
   MAX_LINES,
@@ -18,6 +19,10 @@ import {
   peersOf,
   sanitizeCount,
   parseLineWidths,
+  parseResponsiveLines,
+  resolveResponsiveLines,
+  sanitizeBound,
+  sanitizeGap,
   sanitizeLength,
   sanitizeRatio,
   sanitizeMs,
@@ -45,6 +50,10 @@ const lineWidthsConverter = {
     Array.isArray(value) && value.length ? value.join(',') : null,
 };
 
+const responsiveLinesConverter = {
+  fromAttribute: (value: string | null) => parseResponsiveLines(value),
+};
+
 const trueByDefault = {
   fromAttribute: (value: string | null): boolean =>
     value === null || value.trim().toLowerCase() !== 'false',
@@ -69,6 +78,12 @@ const trueByDefault = {
  * @attr {string} line-gap - CSS length between text lines (default follows `--war-skeleton-gap`).
  * @attr {string} line-widths - Per-line widths as a JSON array or comma list; lines beyond it use the defaults.
  * @attr {boolean} inline - Renders the placeholder inline with the surrounding text (default false).
+ * @attr {string} max-width - Upper bound of the placeholder width; empty, `none` or invalid clears it. The width never exceeds its container.
+ * @attr {string} min-width - Lower bound of the placeholder width; empty clears it.
+ * @attr {string} max-height - Upper bound of the placeholder height (overflow is clipped); empty or `none` clears it.
+ * @attr {string} min-height - Lower bound of the placeholder height; empty clears it.
+ * @attr {string} gap - Space between repeated items: `none | sm | md | lg | xl` or a CSS length (default twice `--war-skeleton-gap`).
+ * @attr {string} responsive-lines - Breakpoint-aware line counts as JSON, such as `{"base":2,"md":4}`; keys `base | sm | md | lg | xl` (480, 768, 1024 and 1280px of container width). Missing keys fall back to the nearest smaller one, then to `lines`.
  * @attr {string} aspect-ratio - Aspect ratio of `rect` and `card` media such as `16/9`; `none` clears it.
  * @attr {string} animation - `wave | pulse | none` placeholder animation (default `wave`).
  * @attr {boolean} keep-mounted - Keeps the slotted content rendered but inert and invisible while loading, so its local state survives refreshes (default false).
@@ -105,10 +120,24 @@ export class WarSkeleton extends WarElement {
     lineGap: { attribute: 'line-gap', reflect: true },
     lineWidths: { converter: lineWidthsConverter, attribute: 'line-widths' },
     inline: { converter: booleanText, reflect: true },
+    maxWidth: { attribute: 'max-width', reflect: true },
+    minWidth: { attribute: 'min-width', reflect: true },
+    maxHeight: { attribute: 'max-height', reflect: true },
+    minHeight: { attribute: 'min-height', reflect: true },
+    gap: { reflect: true },
+    responsiveLines: {
+      converter: responsiveLinesConverter,
+      attribute: 'responsive-lines',
+    },
+    containerWidth: { state: true },
     aspectRatio: { attribute: 'aspect-ratio', reflect: true },
     animation: { reflect: true },
     group: { reflect: true },
-    keepMounted: { converter: booleanText, attribute: 'keep-mounted', reflect: true },
+    keepMounted: {
+      converter: booleanText,
+      attribute: 'keep-mounted',
+      reflect: true,
+    },
     shown: { state: true },
     revealing: { state: true },
   };
@@ -127,6 +156,8 @@ export class WarSkeleton extends WarElement {
         --_gap: var(--war-skeleton-gap, var(--war-space-sm, 0.5rem));
         --_lh: var(--war-skeleton-line-height, 0.875em);
         --_lg: var(--war-skeleton-line-gap, var(--_gap));
+        min-inline-size: 0;
+        box-sizing: border-box;
       }
       :host([inline]) {
         display: inline-block;
@@ -154,8 +185,20 @@ export class WarSkeleton extends WarElement {
       }
       .placeholder {
         display: grid;
-        gap: calc(var(--_gap) * 2);
+        gap: var(--_ig, calc(var(--_gap) * 2));
         inline-size: var(--_w, 100%);
+        max-inline-size: var(--_maxw, none);
+        min-inline-size: var(--_minw, 0);
+        max-block-size: var(--_maxh, none);
+        min-block-size: var(--_minh, 0);
+        box-sizing: border-box;
+        overflow-anchor: none;
+      }
+      :host(:not([inline])) .placeholder {
+        max-inline-size: var(--_maxw, 100%);
+      }
+      .placeholder.clip {
+        overflow: hidden;
       }
       .item {
         display: grid;
@@ -299,6 +342,15 @@ export class WarSkeleton extends WarElement {
           animation: none !important;
         }
       }
+      @media print {
+        .block {
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        .block::after {
+          display: none;
+        }
+      }
       @media (forced-colors: active) {
         .block {
           background-color: GrayText;
@@ -326,6 +378,13 @@ export class WarSkeleton extends WarElement {
   declare lineGap: string | undefined;
   declare lineWidths: string[] | undefined;
   declare inline: boolean;
+  declare maxWidth: string | number | null | undefined;
+  declare minWidth: string | number | null | undefined;
+  declare maxHeight: string | number | null | undefined;
+  declare minHeight: string | number | null | undefined;
+  declare gap: string | number | null | undefined;
+  declare responsiveLines: ResponsiveLines | string | undefined;
+  declare private containerWidth: number;
   declare aspectRatio: string | undefined;
   declare animation: string;
   declare group: string | undefined;
@@ -333,6 +392,11 @@ export class WarSkeleton extends WarElement {
   declare private shown: boolean;
   declare private revealing: boolean;
 
+  private observer: ResizeObserver | undefined;
+  private watchingResize = false;
+  private readonly onWindowResize = (): void => {
+    this.containerWidth = this.measure();
+  };
   private delayTimer: ReturnType<typeof setTimeout> | undefined;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
   private fadeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -355,6 +419,7 @@ export class WarSkeleton extends WarElement {
     this.animation = 'wave';
     this.shown = false;
     this.revealing = false;
+    this.containerWidth = 0;
   }
 
   /** True while `loading` is requested. */
@@ -369,7 +434,57 @@ export class WarSkeleton extends WarElement {
 
   /** The number of text lines in use: `lines` normalized to 1..20 (1 when `inline`). */
   getLineCount(): number {
-    return this.inline ? 1 : sanitizeCount(this.lines, MAX_LINES, 3);
+    if (this.inline) return 1;
+    const base = sanitizeCount(this.lines, MAX_LINES, 3);
+    const map = parseResponsiveLines(this.responsiveLines);
+    return map ? resolveResponsiveLines(map, this.currentWidth(), base) : base;
+  }
+
+  /** Width used to pick the `responsiveLines` breakpoint: the measured container, else the window. */
+  private currentWidth(): number {
+    return this.containerWidth > 0
+      ? this.containerWidth
+      : (globalThis.innerWidth ?? 0);
+  }
+
+  private measure(): number {
+    return this.getBoundingClientRect?.().width ?? 0;
+  }
+
+  /** Observes the container size when `responsiveLines` is set; never throws without `ResizeObserver`. */
+  private syncResizeWatch(): void {
+    const wanted =
+      this.isConnected &&
+      parseResponsiveLines(this.responsiveLines) !== undefined;
+    if (!wanted) {
+      this.stopResizeWatch();
+      return;
+    }
+    if (this.observer || this.watchingResize) return;
+    const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver })
+      .ResizeObserver;
+    if (typeof Observer === 'function') {
+      try {
+        this.observer = new Observer((entries) => {
+          const width = entries[entries.length - 1]?.contentRect.width;
+          if (typeof width === 'number') this.containerWidth = width;
+        });
+        this.observer.observe(this);
+        return;
+      } catch {
+        this.observer = undefined;
+      }
+    }
+    globalThis.addEventListener?.('resize', this.onWindowResize);
+    this.watchingResize = true;
+  }
+
+  private stopResizeWatch(): void {
+    this.observer?.disconnect();
+    this.observer = undefined;
+    if (this.watchingResize)
+      globalThis.removeEventListener?.('resize', this.onWindowResize);
+    this.watchingResize = false;
   }
 
   /** Number of placeholder items currently on screen; 0 when loaded or while `delay` is pending. */
@@ -418,6 +533,7 @@ export class WarSkeleton extends WarElement {
 
   override disconnectedCallback(): void {
     this.clearTimers();
+    this.stopResizeWatch();
     if (this.joinedGroup) leaveGroup(this.joinedGroup, this);
     this.joinedGroup = undefined;
     super.disconnectedCallback();
@@ -439,7 +555,14 @@ export class WarSkeleton extends WarElement {
       }
     }
     if (changed.has('group')) this.syncGroup();
+    if (changed.has('responsiveLines') && this.responsiveLines !== undefined)
+      this.containerWidth = this.measure();
     this.setAttribute('aria-busy', String(this.loading || this.shown));
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    this.syncResizeWatch();
   }
 
   private prefersReducedMotion(): boolean {
@@ -596,11 +719,17 @@ export class WarSkeleton extends WarElement {
     const animation = enumOr(this.animation, ANIMATIONS, 'wave');
     const grouped = Boolean(this.joinedGroup);
     const ratio = sanitizeRatio(this.aspectRatio);
+    const maxHeight = sanitizeBound(this.maxHeight, true);
     const style = {
       '--_w': width,
       '--_h': height,
       '--_d': width && height ? `min(${width}, ${height})` : (height ?? width),
       '--_ar': ratio,
+      '--_ig': sanitizeGap(this.gap),
+      '--_maxw': sanitizeBound(this.maxWidth, true),
+      '--_minw': sanitizeBound(this.minWidth),
+      '--_maxh': maxHeight,
+      '--_minh': sanitizeBound(this.minHeight),
       '--_lh': sanitizeLength(this.lineHeight),
       '--_lg': sanitizeLength(this.lineGap),
       '--_phase': grouped ? sharedPhase() : undefined,
@@ -610,7 +739,9 @@ export class WarSkeleton extends WarElement {
     );
     return html`
       <div
-        class="placeholder"
+        class=${
+          maxHeight && maxHeight !== 'none' ? 'placeholder clip' : 'placeholder'
+        }
         part="placeholder"
         aria-hidden="true"
         data-animation=${animation}
@@ -628,11 +759,13 @@ export class WarSkeleton extends WarElement {
         ></slot>
       </div>
       <div
-        class=${this.shown && this.keepMounted
-          ? 'content kept'
-          : this.revealing
-            ? 'content reveal'
-            : 'content'}
+        class=${
+          this.shown && this.keepMounted
+            ? 'content kept'
+            : this.revealing
+              ? 'content reveal'
+              : 'content'
+        }
         part="content"
         data-empty=${this.hasContent ? nothing : ''}
         ?inert=${this.shown}

@@ -53,6 +53,95 @@ export function sanitizeRatio(value: unknown): string | undefined {
   return parts.every((n) => n > 0) ? text : undefined;
 }
 
+/** Breakpoint keys of `responsiveLines`, smallest first. */
+export const BREAKPOINT_KEYS = ['base', 'sm', 'md', 'lg', 'xl'] as const;
+export type Breakpoint = (typeof BREAKPOINT_KEYS)[number];
+export type ResponsiveLines = Partial<Record<Breakpoint, number>>;
+
+/** Minimum container width in pixels of each breakpoint. */
+export const BREAKPOINT_MIN: Readonly<Record<Breakpoint, number>> = {
+  base: 0,
+  sm: 480,
+  md: 768,
+  lg: 1024,
+  xl: 1280,
+};
+
+/** The largest breakpoint whose minimum width fits `width`. */
+export function breakpointOf(width: number): Breakpoint {
+  let found: Breakpoint = 'base';
+  for (const key of BREAKPOINT_KEYS)
+    if (Number.isFinite(width) && width >= BREAKPOINT_MIN[key]) found = key;
+  return found;
+}
+
+/** Parses `responsiveLines` from an object or a JSON string; invalid entries are dropped. */
+export function parseResponsiveLines(
+  value: unknown,
+): ResponsiveLines | undefined {
+  let source: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      source = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+  if (!source || typeof source !== 'object' || Array.isArray(source))
+    return undefined;
+  const result: ResponsiveLines = {};
+  for (const key of BREAKPOINT_KEYS) {
+    const raw = (source as Record<string, unknown>)[key];
+    const n = typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : raw;
+    if (typeof n === 'number' && Number.isFinite(n))
+      result[key] = Math.min(MAX_LINES, Math.max(1, Math.floor(n)));
+  }
+  return Object.keys(result).length ? result : undefined;
+}
+
+/** Line count for `width`: the nearest defined breakpoint at or below it, else `fallback`. */
+export function resolveResponsiveLines(
+  map: ResponsiveLines,
+  width: number,
+  fallback: number,
+): number {
+  const index = BREAKPOINT_KEYS.indexOf(breakpointOf(width));
+  for (let i = index; i >= 0; i -= 1) {
+    const value = map[BREAKPOINT_KEYS[i] as Breakpoint];
+    if (value !== undefined) return value;
+  }
+  return fallback;
+}
+
+/** A size bound (`max-*`, `min-*`); null, undefined, empty and invalid values clear it. `none` is kept when `allowNone`. */
+export function sanitizeBound(
+  value: unknown,
+  allowNone = false,
+): string | undefined {
+  if (typeof value === 'string' && value.trim().toLowerCase() === 'none')
+    return allowNone ? 'none' : undefined;
+  const length = sanitizeLength(value);
+  return length === 'auto' ? undefined : length;
+}
+
+const GAP_PRESETS: Readonly<Record<string, string>> = {
+  none: '0px',
+  sm: 'var(--war-space-sm, 0.5rem)',
+  md: 'var(--war-space-md, 1rem)',
+  lg: 'var(--war-space-lg, 1.5rem)',
+  xl: 'var(--war-space-xl, 2rem)',
+};
+
+/** Space between repeated items: a preset (`none | sm | md | lg | xl`) or a CSS length; `0` means none. */
+export function sanitizeGap(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    const preset = GAP_PRESETS[value.trim().toLowerCase()];
+    if (preset) return preset;
+  }
+  const length = sanitizeLength(value);
+  return length === 'auto' ? undefined : length;
+}
+
 /** Parses `lineWidths` from an array, a JSON array or a comma separated list. */
 export function parseLineWidths(value: unknown): string[] {
   let list: unknown = value;
