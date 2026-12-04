@@ -31,7 +31,14 @@ type NativeElement = HTMLElement & {
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
   locale?: string;
-  i18n?: WarRatingI18n;
+  i18n?: {
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  };
   respectReducedMotion?: boolean | undefined;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
@@ -82,7 +89,14 @@ export class WarRating {
     ((step: number, max: number, locale: string) => string) | null
   >();
   readonly locale = input<string>();
-  readonly i18n = input<WarRatingI18n>();
+  readonly i18n = input<{
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  }>();
   readonly respectReducedMotion = input<boolean | undefined>();
   readonly ariaLabel = input<string | null>();
   readonly ariaLabelledby = input<string | null>();

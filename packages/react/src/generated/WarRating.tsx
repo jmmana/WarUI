@@ -30,7 +30,14 @@ type NativeElement = HTMLElement & {
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
   locale?: string;
-  i18n?: WarRatingI18n;
+  i18n?: {
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  };
   respectReducedMotion?: boolean | undefined;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
@@ -91,7 +98,14 @@ export interface WarRatingProps extends Omit<
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
   locale?: string;
-  i18n?: WarRatingI18n;
+  i18n?: {
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  };
   respectReducedMotion?: boolean | undefined;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;

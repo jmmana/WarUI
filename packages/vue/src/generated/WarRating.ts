@@ -29,7 +29,14 @@ type NativeElement = HTMLElement & {
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
   locale?: string;
-  i18n?: WarRatingI18n;
+  i18n?: {
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  };
   respectReducedMotion?: boolean | undefined;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
@@ -82,7 +89,16 @@ export const WarRating = defineComponent({
       >,
     },
     locale: String,
-    i18n: { type: null as unknown as PropType<WarRatingI18n> },
+    i18n: {
+      type: null as unknown as PropType<{
+        locale?: string;
+        ratingField?: string;
+        ratingValue?: string;
+        ratingValueLabel?: string;
+        ratingScore?: string;
+        ratingRequired?: string;
+      }>,
+    },
     respectReducedMotion: {
       type: null as unknown as PropType<boolean | undefined>,
     },
