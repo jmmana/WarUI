@@ -3,6 +3,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
+import { stackDividerFlags } from '../divider/divider-contexts.js';
 import {
   EQUALIZE_MODES,
   OVERFLOWS,
@@ -180,18 +181,18 @@ export class WarStack extends WarElement {
       .equal-cross ::slotted(*) {
         align-self: stretch;
       }
-      .divider.column ::slotted(:not(:first-child)) {
+      .divider.column ::slotted([data-war-divided]) {
         border-block-start: 1px solid
           var(--war-stack-divider-color, currentColor);
       }
-      .divider.column-reverse ::slotted(:not(:first-child)) {
+      .divider.column-reverse ::slotted([data-war-divided]) {
         border-block-end: 1px solid var(--war-stack-divider-color, currentColor);
       }
-      .divider.row ::slotted(:not(:first-child)) {
+      .divider.row ::slotted([data-war-divided]) {
         border-inline-start: 1px solid
           var(--war-stack-divider-color, currentColor);
       }
-      .divider.row-reverse ::slotted(:not(:first-child)) {
+      .divider.row-reverse ::slotted([data-war-divided]) {
         border-inline-end: 1px solid
           var(--war-stack-divider-color, currentColor);
       }
@@ -289,6 +290,8 @@ export class WarStack extends WarElement {
       childList: true,
       characterData: true,
       subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'style'],
     });
     this.disposables.add(() => observer.disconnect());
   }
@@ -378,6 +381,28 @@ export class WarStack extends WarElement {
   }
 
   /** Marks placeholder children that render nothing and emits `war-items-change` when the count changed. */
+  /** Marks the children that draw a divider: visible ones after the first, not at a wrapped line start. */
+  private markDividers(): void {
+    const children = Array.from(this.children).filter(
+      (child) => !child.hasAttribute('slot'),
+    );
+    const horizontal = this.getAxis().startsWith('row');
+    const flags = stackDividerFlags(
+      children.map((child) => {
+        const el = child as HTMLElement;
+        const visible =
+          !child.hasAttribute('hidden') &&
+          el.style?.display !== 'none' &&
+          !child.hasAttribute('data-war-empty');
+        const line = this.wrap ? (horizontal ? el.offsetTop : el.offsetLeft) : 0;
+        return { visible, line };
+      }),
+    );
+    children.forEach((child, i) =>
+      child.toggleAttribute('data-war-divided', this.divider && flags[i]!),
+    );
+  }
+
   private refreshItems(notify = true): void {
     for (const child of Array.from(this.children)) {
       if (child.hasAttribute('slot')) continue;
@@ -385,6 +410,7 @@ export class WarStack extends WarElement {
       if (empty !== child.hasAttribute('data-war-empty'))
         child.toggleAttribute('data-war-empty', empty);
     }
+    this.markDividers();
     const previousCount = this.itemCount;
     const count = this.getItemCount();
     this.itemCount = count;
@@ -400,6 +426,11 @@ export class WarStack extends WarElement {
       this.equalize = enumOr(this.equalize, EQUALIZE_MODES, 'none');
     if (changed.has('overflow'))
       this.overflow = enumOr(this.overflow, OVERFLOWS, 'visible');
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    this.markDividers();
   }
 
   protected override render() {
