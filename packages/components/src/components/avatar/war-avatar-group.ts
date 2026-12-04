@@ -30,6 +30,17 @@ export type WarAvatarGroupLayout = (typeof LAYOUTS)[number];
 export type WarAvatarGroupSpacing = (typeof SPACINGS)[number];
 export type WarAvatarGroupSelectionMode = (typeof SELECTION_MODES)[number];
 
+/** Field names used to map person records into generated avatar elements. */
+export interface WarAvatarGroupFields {
+  name?: string;
+  value?: string;
+  src?: string;
+  status?: string;
+  label?: string;
+  subtitle?: string;
+}
+export type WarAvatarGroupItem = Readonly<Record<string, unknown>>;
+
 function toCount(value: unknown): number {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
@@ -53,6 +64,8 @@ function toCount(value: unknown): number {
  * @attr {WarAvatarGroupSelectionMode} selection-mode - `none | single | multiple`; avatars become selectable. Invalid values fall back to `none`.
  * @attr {number} max-selected - Largest selection in `multiple` mode; invalid or 0 means no limit.
  * @attr {boolean} disabled - Disable every avatar and the add button.
+ * @prop {WarAvatarGroupItem[]} items - Optional data source used to generate and efficiently update avatar children.
+ * @prop {WarAvatarGroupFields} fields - Names of the data fields mapped to each avatar; defaults to `name`, `id`, `src`, `status`, and `subtitle`.
  * @slot - `war-avatar` elements, in display order.
  * @fires {CustomEvent<{count:number,names:string[],values:string[]}>} war-overflow - The overflow counter was activated.
  * @fires {CustomEvent<{}>} war-add - The add button was activated.
@@ -79,6 +92,8 @@ export class WarAvatarGroup extends WarElement {
     selectionMode: { attribute: 'selection-mode', reflect: true },
     maxSelected: { type: Number, attribute: 'max-selected', reflect: true },
     disabled: { type: Boolean, reflect: true },
+    items: { attribute: false },
+    fields: { attribute: false },
     count: { state: true },
   };
 
@@ -234,6 +249,8 @@ export class WarAvatarGroup extends WarElement {
   declare selectionMode: WarAvatarGroupSelectionMode;
   declare maxSelected: number;
   declare disabled: boolean;
+  declare items: readonly WarAvatarGroupItem[] | undefined;
+  declare fields: WarAvatarGroupFields;
   declare private count: number;
 
   private readonly disabledByGroup = new WeakSet<WarAvatar>();
@@ -254,6 +271,8 @@ export class WarAvatarGroup extends WarElement {
     this.selectionMode = 'none';
     this.maxSelected = 0;
     this.disabled = false;
+    this.items = undefined;
+    this.fields = { name: 'name', value: 'id', src: 'src', status: 'status', label: 'name', subtitle: 'subtitle' };
     this.count = 0;
   }
 
@@ -308,6 +327,7 @@ export class WarAvatarGroup extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('items') || changed.has('fields')) this.syncItemAvatars();
     this.syncAvatars(changed.has('selectionMode'));
     if (
       !this.label.trim() &&
@@ -320,6 +340,39 @@ export class WarAvatarGroup extends WarElement {
         WarAvatarGroup.development || isDevMode(),
       );
     }
+  }
+
+  /** Creates or updates the data-backed avatars while reusing existing nodes by index. */
+  private syncItemAvatars(): void {
+    const existing = [...this.children].filter(
+      (child): child is WarAvatar => child.localName === 'war-avatar' && child.hasAttribute('data-war-item'),
+    );
+    if (this.items === undefined) {
+      existing.forEach((avatar) => avatar.remove());
+      return;
+    }
+    const fields = this.fields ?? {};
+    this.items.forEach((item, index) => {
+      const avatar = existing[index] ?? this.ownerDocument.createElement('war-avatar') as WarAvatar;
+      avatar.setAttribute('data-war-item', '');
+      const textValue = (value: unknown): string | undefined =>
+        typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+      const record = item && typeof item === 'object' ? item : {};
+      const assign = (property: 'name' | 'value' | 'src' | 'label' | 'subtitle', field: string | undefined) => {
+        avatar[property] = field ? textValue(record[field]) : undefined;
+      };
+      assign('name', fields.name);
+      assign('value', fields.value);
+      assign('src', fields.src);
+      const status = fields.status ? record[fields.status] : undefined;
+      avatar.status = typeof status === 'string' && ['online', 'away', 'busy', 'offline'].includes(status)
+        ? status as NonNullable<WarAvatar['status']>
+        : undefined;
+      assign('label', fields.label);
+      assign('subtitle', fields.subtitle);
+      if (!avatar.isConnected) this.append(avatar);
+    });
+    existing.slice(this.items.length).forEach((avatar) => avatar.remove());
   }
 
   /** Pushes group state (size, limit, selection mode, disabled) into the avatars. */
