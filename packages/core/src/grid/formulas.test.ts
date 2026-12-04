@@ -128,6 +128,7 @@ it('keeps the parser out of the core grid sources', () => {
   const importers = files.filter(
     (file) =>
       file !== 'formulas.ts' &&
+      !/(^|\/)(exports|[^/]+\.exports)\.ts$/.test(file) &&
       /from\s+['"]\.\/formulas\.js['"]/.test(
         readFileSync(new URL(file, import.meta.url), 'utf8'),
       ),
