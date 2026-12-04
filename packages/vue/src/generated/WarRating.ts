@@ -18,12 +18,30 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  icon?: 'star' | 'heart' | 'circle' | 'thumb';
+  icon?: RatingIconPreset;
   tooltips?: string[] | null;
   showLabel?: boolean;
+  labelFormat?: string | ((value: number, max: number) => string) | null;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
+  locale?: string;
+  i18n?: {
+    locale?: string;
+    ratingField?: string;
+    ratingValue?: string;
+    ratingValueLabel?: string;
+    ratingScore?: string;
+    ratingRequired?: string;
+  };
+  respectReducedMotion?: boolean | undefined;
+  ariaLabel?: string | null;
+  ariaLabelledby?: string | null;
+  announceChange?: boolean;
+  animated?: boolean;
 };
 
 export const WarRating = defineComponent({
@@ -42,11 +60,25 @@ export const WarRating = defineComponent({
     size: {
       type: null as unknown as PropType<'xs' | 'sm' | 'md' | 'lg' | 'xl'>,
     },
-    icon: {
-      type: null as unknown as PropType<'star' | 'heart' | 'circle' | 'thumb'>,
-    },
+    icon: { type: null as unknown as PropType<RatingIconPreset> },
     tooltips: { type: null as unknown as PropType<string[] | null> },
     showLabel: { type: Boolean, default: undefined },
+    labelFormat: {
+      type: null as unknown as PropType<
+        string | ((value: number, max: number) => string) | null
+      >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
     getItemLabel: {
@@ -54,6 +86,24 @@ export const WarRating = defineComponent({
         ((step: number, max: number, locale: string) => string) | null
       >,
     },
+    locale: String,
+    i18n: {
+      type: null as unknown as PropType<{
+        locale?: string;
+        ratingField?: string;
+        ratingValue?: string;
+        ratingValueLabel?: string;
+        ratingScore?: string;
+        ratingRequired?: string;
+      }>,
+    },
+    respectReducedMotion: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    ariaLabel: { type: null as unknown as PropType<string | null> },
+    ariaLabelledby: { type: null as unknown as PropType<string | null> },
+    announceChange: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
   },
   emits: {
     change: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -80,10 +130,25 @@ export const WarRating = defineComponent({
         if (props.icon !== undefined) node.icon = props.icon;
         if (props.tooltips !== undefined) node.tooltips = props.tooltips;
         if (props.showLabel !== undefined) node.showLabel = props.showLabel;
+        if (props.labelFormat !== undefined)
+          node.labelFormat = props.labelFormat;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.required !== undefined) node.required = props.required;
         if (props.invalid !== undefined) node.invalid = props.invalid;
         if (props.getItemLabel !== undefined)
           node.getItemLabel = props.getItemLabel;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.i18n !== undefined) node.i18n = props.i18n;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.ariaLabel !== undefined) node.ariaLabel = props.ariaLabel;
+        if (props.ariaLabelledby !== undefined)
+          node.ariaLabelledby = props.ariaLabelledby;
+        if (props.announceChange !== undefined)
+          node.announceChange = props.announceChange;
+        if (props.animated !== undefined) node.animated = props.animated;
       },
       { flush: 'post' },
     );
@@ -101,7 +166,16 @@ export const WarRating = defineComponent({
             emit('hover-change', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['icon']
+            ? h(
+                'span',
+                { slot: 'icon', style: 'display: contents' },
+                slots['icon']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

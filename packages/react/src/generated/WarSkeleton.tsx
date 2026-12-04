@@ -28,6 +28,10 @@ type NativeElement = HTMLElement & {
   animation?: string;
   group?: string | undefined;
   keepMounted?: boolean;
+  respectReducedMotion?: boolean;
+  announceComplete?: boolean;
+  completeLabel?: string | undefined;
+  loadingLabel?: string | undefined;
 };
 
 export interface WarSkeletonProps extends Omit<
@@ -51,6 +55,10 @@ export interface WarSkeletonProps extends Omit<
   | 'animation'
   | 'group'
   | 'keepMounted'
+  | 'respectReducedMotion'
+  | 'announceComplete'
+  | 'completeLabel'
+  | 'loadingLabel'
   | 'onLoadingChange'
 > {
   loading?: boolean;
@@ -72,6 +80,10 @@ export interface WarSkeletonProps extends Omit<
   animation?: string;
   group?: string | undefined;
   keepMounted?: boolean;
+  respectReducedMotion?: boolean;
+  announceComplete?: boolean;
+  completeLabel?: string | undefined;
+  loadingLabel?: string | undefined;
   onLoadingChange?: (
     event: CustomEvent<{ loading: boolean; previousLoading: boolean }>,
   ) => void;
@@ -99,6 +111,10 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       animation,
       group,
       keepMounted,
+      respectReducedMotion,
+      announceComplete,
+      completeLabel,
+      loadingLabel,
       onLoadingChange,
       ...attributes
     },
@@ -129,6 +145,12 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       if (animation !== undefined) node.animation = animation;
       if (group !== undefined) node.group = group;
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (announceComplete !== undefined)
+        node.announceComplete = announceComplete;
+      if (completeLabel !== undefined) node.completeLabel = completeLabel;
+      if (loadingLabel !== undefined) node.loadingLabel = loadingLabel;
       const handleonLoadingChange = (event: Event) => {
         onLoadingChange?.(
           event as CustomEvent<{ loading: boolean; previousLoading: boolean }>,

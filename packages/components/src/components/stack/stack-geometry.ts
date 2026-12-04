@@ -28,6 +28,8 @@ export const BREAKPOINTS = {
 } as const;
 export const BREAKPOINT_KEYS = Object.keys(BREAKPOINTS) as WarStackBreakpoint[];
 
+export type WarStackBreakpoints = Record<WarStackBreakpoint, number>;
+
 export type WarStackAxis = (typeof AXES)[number];
 export type WarStackGapPreset = (typeof GAP_PRESETS)[number];
 export type WarStackEqualize = (typeof EQUALIZE_MODES)[number];
@@ -135,9 +137,64 @@ export function parseResponsive(value: unknown): WarStackResponsive {
   if (source && typeof source === 'object')
     for (const key of BREAKPOINT_KEYS) {
       const entry = (source as Record<string, unknown>)[key];
-      if (typeof entry === 'string' || typeof entry === 'number')
+      if (
+        typeof entry === 'string' ||
+        typeof entry === 'number' ||
+        typeof entry === 'boolean'
+      )
         result[key] = String(entry);
     }
+  return result;
+}
+
+/** A boolean word (`true|false|on|off|yes|no`); anything else is `undefined`. */
+export function normalizeBoolean(value: string): boolean | undefined {
+  const text = value.trim().toLowerCase();
+  if (text === 'true' || text === 'on' || text === 'yes') return true;
+  if (text === 'false' || text === 'off' || text === 'no') return false;
+  return undefined;
+}
+
+/**
+ * Resolves custom pixel thresholds (`{ md: 600 }`, JSON or `md:600 lg:900`)
+ * against the defaults. Invalid or negative entries are ignored. Thresholds
+ * always ascend: custom values keep their order (a lower custom value after a
+ * higher one is raised to it) and default values move to fit around them.
+ */
+export function resolveBreakpoints(value: unknown): WarStackBreakpoints {
+  const custom: Partial<Record<WarStackBreakpoint, number>> = {};
+  const parsed = parseResponsive(value);
+  for (const key of BREAKPOINT_KEYS) {
+    if (key === 'base' || parsed[key] === undefined) continue;
+    const text = parsed[key].trim().replace(/px$/i, '');
+    const number = text === '' ? NaN : Number(text);
+    if (Number.isFinite(number) && number >= 0) custom[key] = number;
+  }
+  const keys = BREAKPOINT_KEYS.filter((key) => key !== 'base');
+  const values: number[] = [];
+  let lastCustom = 0;
+  for (const key of keys) {
+    const own = custom[key];
+    if (own === undefined) {
+      values.push(BREAKPOINTS[key]);
+    } else {
+      lastCustom = Math.max(own, lastCustom);
+      values.push(lastCustom);
+    }
+  }
+  for (let i = 0; i < keys.length; i++)
+    if (custom[keys[i] as WarStackBreakpoint] === undefined)
+      values[i] = Math.max(values[i] as number, values[i - 1] ?? 0);
+  for (let i = keys.length - 1; i >= 0; i--)
+    if (
+      custom[keys[i] as WarStackBreakpoint] === undefined &&
+      i + 1 < keys.length
+    )
+      values[i] = Math.min(values[i] as number, values[i + 1] as number);
+  const result = { base: 0 } as WarStackBreakpoints;
+  keys.forEach((key, i) => {
+    result[key] = values[i] as number;
+  });
   return result;
 }
 
@@ -149,10 +206,11 @@ export function pickResponsive<T>(
   map: WarStackResponsive,
   width: number,
   accept: (value: string) => T | undefined,
+  thresholds: WarStackBreakpoints = BREAKPOINTS,
 ): T | undefined {
   for (let i = BREAKPOINT_KEYS.length - 1; i >= 0; i--) {
     const key = BREAKPOINT_KEYS[i] as WarStackBreakpoint;
-    if (BREAKPOINTS[key] > width) continue;
+    if (thresholds[key] > width) continue;
     const entry = map[key];
     const accepted = entry === undefined ? undefined : accept(entry);
     if (accepted !== undefined) return accepted;

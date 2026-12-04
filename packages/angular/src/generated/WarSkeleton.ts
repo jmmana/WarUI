@@ -29,6 +29,10 @@ type NativeElement = HTMLElement & {
   animation?: string;
   group?: string | undefined;
   keepMounted?: boolean;
+  respectReducedMotion?: boolean;
+  announceComplete?: boolean;
+  completeLabel?: string | undefined;
+  loadingLabel?: string | undefined;
 };
 
 @Component({
@@ -63,6 +67,10 @@ export class WarSkeleton {
   readonly animation = input<string>();
   readonly group = input<string | undefined>();
   readonly keepMounted = input<boolean>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly announceComplete = input<boolean>();
+  readonly completeLabel = input<string | undefined>();
+  readonly loadingLabel = input<string | undefined>();
   readonly loadingChange =
     output<CustomEvent<{ loading: boolean; previousLoading: boolean }>>();
 
@@ -110,6 +118,16 @@ export class WarSkeleton {
       if (group !== undefined) control.group = group;
       const keepMounted = this.keepMounted();
       if (keepMounted !== undefined) control.keepMounted = keepMounted;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const announceComplete = this.announceComplete();
+      if (announceComplete !== undefined)
+        control.announceComplete = announceComplete;
+      const completeLabel = this.completeLabel();
+      if (completeLabel !== undefined) control.completeLabel = completeLabel;
+      const loadingLabel = this.loadingLabel();
+      if (loadingLabel !== undefined) control.loadingLabel = loadingLabel;
     });
   }
 

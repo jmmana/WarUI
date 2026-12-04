@@ -20,7 +20,28 @@ export interface RatingDemo {
   /** Properties assigned after creation (arrays, null and so on). */
   props?(values: Values): Readonly<Record<string, unknown>>;
   /** Extra output below the element; receives the element and a log writer. */
-  wire?(element: HTMLElement, out: (text: string) => void): void;
+  wire?(
+    element: HTMLElement,
+    out: (text: string) => void,
+    values: Values,
+  ): void;
+}
+
+/** Adds a bar below the rating with one button per entry. */
+export function ratingButtons(
+  element: HTMLElement,
+  entries: readonly (readonly [string, () => void])[],
+): void {
+  const doc = element.ownerDocument;
+  const bar = doc.createElement('div');
+  for (const [text, run] of entries) {
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    button.addEventListener('click', run);
+    bar.append(button);
+  }
+  element.parentElement?.append(bar);
 }
 
 /** Appends one button per entry below the demo element. */
@@ -68,7 +89,7 @@ export function ratingExample(
           out(JSON.stringify((event as CustomEvent).detail)),
         );
         target.append(element, output);
-        demo.wire?.(element, out);
+        demo.wire?.(element, out, values);
       },
     },
     (frame) => source(frame, '', defaults),

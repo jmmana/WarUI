@@ -37,6 +37,10 @@ public partial class WarSkeleton : IAsyncDisposable
     [Parameter] public string? Animation { get; set; }
     [Parameter] public string? Group { get; set; }
     [Parameter] public bool? KeepMounted { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public bool? AnnounceComplete { get; set; }
+    [Parameter] public string? CompleteLabel { get; set; }
+    [Parameter] public string? LoadingLabel { get; set; }
     [Parameter] public EventCallback<WarSkeletonLoadingChangeDetail> OnLoadingChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? PlaceholderContent { get; set; }
@@ -61,6 +65,10 @@ public partial class WarSkeleton : IAsyncDisposable
         ["animation"] = Animation,
         ["group"] = Group,
         ["keep-mounted"] = KeepMounted,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["announce-complete"] = AnnounceComplete,
+        ["complete-label"] = CompleteLabel,
+        ["loading-label"] = LoadingLabel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -97,6 +105,10 @@ public partial class WarSkeleton : IAsyncDisposable
             ["animation"] = Animation,
             ["group"] = Group,
             ["keepMounted"] = KeepMounted,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["announceComplete"] = AnnounceComplete,
+            ["completeLabel"] = CompleteLabel,
+            ["loadingLabel"] = LoadingLabel,
         });
     }
 
