@@ -21,6 +21,8 @@ import {
 } from './tooltip-integration.js';
 import { WarTooltipProvider } from './war-tooltip-provider.js';
 
+import { tooltipAppearanceStyles } from './tooltip-appearance.js';
+import { TooltipLoading } from './tooltip-loading.js';
 import { defaultTrue, virtualReference } from './tooltip-placement.js';
 import { TooltipPosition } from './tooltip-position.js';
 import { tooltipSurfaceStyles } from './tooltip-surface.js';
@@ -113,6 +115,14 @@ const positioningProperties = [
   'avoid',
   'stacking',
   'autoUpdate',
+  'size',
+  'density',
+  'variant',
+  'textAlign',
+  'opacity',
+  'blurRadius',
+  'zIndex',
+  'skeleton',
 ] as const;
 const disabledControl = ':disabled, [aria-disabled="true"]';
 let descriptionId = 0;
@@ -147,14 +157,35 @@ function formatShortcut(value: string): string {
  * @slot - Trigger element.
  * @slot content - Plain or rich tooltip content; interactive content requires `interactive`.
  * @slot actions - Labelled actions shown when `interactive` is enabled.
+ * @slot icon - Decorative icon replacing the default severity icon.
+ * @slot print - Authored text for static print or script-free output.
  * @csspart trigger - Trigger wrapper, optionally keyboard-focusable for a disabled child.
  * @csspart tooltip - Visible tooltip in the component layer.
+ * @csspart bubble - Alias of the tooltip surface for styling.
+ * @csspart title - Heading for title and severity.
+ * @csspart icon - Decorative icon container.
+ * @csspart skeleton - Decoratively reserved loading lines.
+ * @csspart print-hints - Wrapper of the authored static print content.
  * @csspart arrow - Decorative pointer.
  * @cssprop --war-tooltip-gap - Default gap, any CSS length.
  * @cssprop --war-tooltip-offset - Default cross-axis offset, any CSS length.
  * @cssprop --war-tooltip-background - Tooltip surface colour.
  * @cssprop --war-tooltip-color - Tooltip text colour.
  * @cssprop --war-tooltip-max-width - Tooltip inline-size limit.
+ * @cssprop --war-tooltip-font-size - Scalable text size.
+ * @cssprop --war-tooltip-padding-block - Block-axis surface padding.
+ * @cssprop --war-tooltip-padding-inline - Inline-axis surface padding.
+ * @cssprop --war-tooltip-border-color - Surface border and arrow outline.
+ * @cssprop --war-tooltip-border-width - Surface border thickness.
+ * @cssprop --war-tooltip-radius - Surface corner radius.
+ * @cssprop --war-tooltip-shadow - Surface box shadow.
+ * @cssprop --war-tooltip-arrow-border-color - Optional arrow outline override.
+ * @cssprop --war-tooltip-opacity - Backdrop opacity between 0.92 and 1.
+ * @cssprop --war-tooltip-blur - Background blur radius.
+ * @cssprop --war-tooltip-z-index - Layer for local and portaled tooltips.
+ * @cssprop --war-tooltip-label-height - Minimum height of a compact label.
+ * @cssprop --war-tooltip-skeleton-inline-size - Reserved placeholder width.
+ * @cssprop --war-tooltip-skeleton-block-size - Reserved placeholder height.
  * @fires {CustomEvent<{open:boolean;cause:string;target:HTMLElement|null}>} war-before-show - Cancelable event before display.
  * @csspart field-help - Focusable help button in the field pattern.
  * @csspart debug - Optional visual placement state.
@@ -243,6 +274,16 @@ export class WarTooltip extends WarElement {
     interaction: { type: Boolean },
     progressive: { type: Boolean },
     debug: { type: Boolean },
+    size: { type: String },
+    density: { type: String },
+    variant: { type: String },
+    textAlign: { type: String, attribute: 'text-align' },
+    opacity: { type: Number },
+    blurRadius: { type: Number, attribute: 'blur' },
+    zIndex: { type: Number, attribute: 'z-index' },
+    print: { type: String },
+    skeleton: { type: Boolean },
+    skeletonMinDuration: { type: Number, attribute: 'skeleton-min-duration' },
   };
 
   static override styles = [
@@ -321,41 +362,6 @@ export class WarTooltip extends WarElement {
       [part='trigger'][data-disabled] ::slotted([aria-disabled='true']) {
         pointer-events: none;
       }
-      [part='tooltip'] {
-        position: fixed;
-        z-index: var(--war-z-tooltip, 1600);
-        inset: auto;
-        margin: 0;
-        padding: var(--war-space-xs, 0.25rem) var(--war-space-sm, 0.5rem);
-        max-inline-size: min(
-          var(--war-tooltip-max-width, 22rem),
-          calc(100vw - 16px)
-        );
-        border: 1px solid transparent;
-        border-radius: var(--war-radius-sm, 0.25rem);
-        background: var(
-          --war-tooltip-background,
-          var(--war-color-on-surface, CanvasText)
-        );
-        color: var(--war-tooltip-color, var(--war-color-surface, Canvas));
-        font-size: var(--war-font-size-sm, 0.875rem);
-        overflow: visible;
-        overflow-wrap: anywhere;
-        pointer-events: auto;
-        overflow-wrap: anywhere;
-      }
-      [part='tooltip'][data-type='success'] {
-        border-color: var(--war-color-success, currentColor);
-      }
-      [part='tooltip'][data-type='warning'] {
-        border-color: var(--war-color-warning, currentColor);
-      }
-      [part='tooltip'][data-type='error'] {
-        border-color: var(--war-color-danger, currentColor);
-      }
-      [part='tooltip'][data-type='info'] {
-        border-color: var(--war-color-info, currentColor);
-      }
       [data-header] {
         display: flex;
         align-items: baseline;
@@ -384,29 +390,22 @@ export class WarTooltip extends WarElement {
         display: flex;
         gap: var(--war-space-xs, 0.25rem);
       }
-      [part='tooltip'][hidden],
-      [part='tooltip'][data-positioning] {
-        visibility: hidden;
+      [data-header][hidden],
+      [data-state][hidden],
+      [data-error][hidden],
+      [data-image][hidden] {
+        display: none;
       }
-      [part='tooltip']::before {
-        content: '';
-        position: absolute;
-        inset: -8px;
-        z-index: -1;
+      [part='print-hints'] {
+        display: none;
       }
       @media print {
-        [part='tooltip'] {
-          display: none !important;
-        }
-      }
-      @media (forced-colors: active) {
-        [part='tooltip'] {
-          color: CanvasText;
-          background: Canvas;
-          border-color: CanvasText;
+        [part='print-hints'][data-print='static'] {
+          display: block;
         }
       }
     `,
+    tooltipAppearanceStyles,
   ];
 
   /** Space- or comma-separated hover, focus, click, longpress, or manual modes. */
@@ -527,6 +526,32 @@ export class WarTooltip extends WarElement {
   declare context: Readonly<Record<string, string | number | boolean>>;
   /** Caches the most recently loaded async value for this instance. */
   declare cache: boolean;
+  /** Text scale and padding preset. */
+  declare size: 'small' | 'medium' | 'large';
+  /** Spacing adjustment on top of the size preset. */
+  declare density: 'normal' | 'compact';
+  /** Theme-following, fixed contrast, brand or compact label appearance. */
+  declare variant: 'auto' | 'dark' | 'light' | 'brand' | 'label';
+  /** Logical alignment of the wrapped tooltip text. */
+  declare textAlign: 'start' | 'center' | 'end';
+  /** Backdrop opacity. Lower values are clamped to preserve readability. */
+  declare opacity: number | null;
+  /** Backdrop blur radius in CSS pixels. */
+  declare blurRadius: number | null;
+  /** CSS stacking index for non-top-layer containers. */
+  declare zIndex: number | null;
+  /** Selects whether to display the authored print slot in print media. */
+  declare print: 'hide' | 'static';
+  /** Shows a reserved placeholder while loading. */
+  declare skeleton: boolean;
+  /** Minimum time a shown skeleton remains visible in milliseconds. */
+  declare skeletonMinDuration: number;
+
+  #skeleton = new TooltipLoading(() => {
+    this.#syncText();
+    this.#syncContentPresentation();
+    this.#position.refresh();
+  });
 
   /** Explicit provider element or selector. Otherwise uses the nearest ancestor. */
   declare provider: string | HTMLElement | null;
@@ -675,11 +700,25 @@ export class WarTooltip extends WarElement {
     this.interaction = false;
     this.progressive = false;
     this.debug = false;
+    this.size = 'medium';
+    this.density = 'normal';
+    this.variant = 'auto';
+    this.textAlign = 'start';
+    this.opacity = null;
+    this.blurRadius = null;
+    this.zIndex = null;
+    this.print = 'hide';
+    this.skeleton = false;
+    this.skeletonMinDuration = 180;
   }
 
   /** Pointer opening delay in milliseconds, with a provider default. */
   get openDelay(): number {
-    return this.#ownOpenDelay ?? this.#provider?.defaults?.openDelay ?? 400;
+    return (
+      this.#ownOpenDelay ??
+      this.#provider?.defaults?.openDelay ??
+      (this.variant === 'label' ? 0 : 400)
+    );
   }
   set openDelay(value: number | undefined) {
     const previous = this.openDelay;
@@ -895,6 +934,7 @@ export class WarTooltip extends WarElement {
     clearTimeout(this.#feedbackTimer);
     this.#feedback = '';
     this.#positionDetail = null;
+    this.#skeleton.clear();
     this.#loadRevision++;
     this.#loadController?.abort();
     this.#loadController = undefined;
@@ -954,7 +994,7 @@ export class WarTooltip extends WarElement {
           : nothing
       }
       <div
-        part="tooltip"
+        part="tooltip bubble"
         role="tooltip"
         hidden
         tabindex="-1"
@@ -967,11 +1007,16 @@ export class WarTooltip extends WarElement {
         @keydown=${this.#onPanelKeydown}
       >
         <span data-header hidden
-          ><span data-icon aria-hidden="true"></span><strong data-title></strong
+          ><span part="icon" data-icon-wrap aria-hidden="true"
+            ><slot name="icon" @slotchange=${this.#onSlotChange}
+              ><span data-icon></span></slot></span
+          ><strong part="title" data-title></strong
           ><kbd data-shortcut></kbd></span
         ><img data-image hidden /><span data-content data-clamped="false"
           ><slot name="content" @slotchange=${this.#onSlotChange}></slot
           ><span data-text></span><span data-async></span></span
+        ><span part="skeleton" aria-hidden="true" hidden
+          ><span></span><span></span></span
         ><span data-state role="status" aria-live="polite" hidden></span
         ><span data-error role="alert" hidden></span
         ><button
@@ -985,6 +1030,9 @@ export class WarTooltip extends WarElement {
           ><slot name="actions" @slotchange=${this.#onSlotChange}></slot></span
         ><span part="arrow" aria-hidden="true" hidden></span>
       </div>
+      <div part="print-hints" data-print=${this.print}>
+        <slot name="print"></slot>
+      </div>
       <span data-tooltip-measure aria-hidden="true"></span>`;
   }
 
@@ -997,6 +1045,7 @@ export class WarTooltip extends WarElement {
       if (this.pattern !== 'chart') this.#chartPoint = undefined;
     }
     this.#syncDelegation();
+    this.#skeleton.sync(this.skeleton, this.loading, this.skeletonMinDuration);
     this.#bind();
     if (changes.has('progressive')) this.#syncNativeTitle();
     if (
@@ -1069,7 +1118,7 @@ export class WarTooltip extends WarElement {
 
   #panel(): HTMLElement | undefined {
     return (
-      this.renderRoot.querySelector<HTMLElement>('[part=tooltip]') ?? undefined
+      this.renderRoot.querySelector<HTMLElement>('[part~=tooltip]') ?? undefined
     );
   }
 
@@ -1516,7 +1565,8 @@ export class WarTooltip extends WarElement {
   }
 
   #syncText(): void {
-    const slot = this.#panel()?.querySelector<HTMLSlotElement>('slot');
+    const slot =
+      this.#panel()?.querySelector<HTMLSlotElement>('slot[name=content]');
     const content = slot
       ?.assignedNodes({ flatten: true })
       .map((node) => node.textContent ?? '')
@@ -1562,7 +1612,9 @@ export class WarTooltip extends WarElement {
       this.shortcut ? `Shortcut ${formatShortcut(this.shortcut)}.` : '',
       text,
       this.image ? this.imageAlt.trim() : '',
-      this.loading ? `${this.localize.message('tooltipLoading')}.` : '',
+      this.loading || this.#skeleton.active
+        ? `${this.localize.message('tooltipLoading')}.`
+        : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -1663,6 +1715,31 @@ export class WarTooltip extends WarElement {
     if (!panel) return;
     const type = this.#effectiveType();
     panel.setAttribute('data-type', type);
+    panel.dataset.size = this.size;
+    panel.dataset.density = this.density;
+    panel.dataset.variant = this.variant;
+    panel.style.setProperty(
+      '--_tip-align',
+      ['start', 'center', 'end'].includes(this.textAlign)
+        ? this.textAlign
+        : 'start',
+    );
+    for (const [name, value, min, max, unit] of [
+      ['--_tip-opacity', this.opacity, 0.92, 1, ''],
+      ['--_tip-blur', this.blurRadius, 0, 24, 'px'],
+      ['--_tip-z-index', this.zIndex, -2147483648, 2147483647, ''],
+    ] as const) {
+      if (typeof value === 'number' && Number.isFinite(value))
+        panel.style.setProperty(
+          name,
+          `${Math.max(min, Math.min(max, unit || name === '--_tip-opacity' ? value : Math.trunc(value)))}${unit}`,
+        );
+      else panel.style.removeProperty(name);
+    }
+    panel.toggleAttribute('data-skeleton-enabled', this.skeleton);
+    panel.toggleAttribute('data-skeleton-active', this.#skeleton.active);
+    const placeholder = panel.querySelector<HTMLElement>('[part=skeleton]');
+    if (placeholder) placeholder.hidden = !this.#skeleton.active;
     panel.setAttribute('role', this.interactive ? 'dialog' : 'tooltip');
     panel.toggleAttribute('aria-modal', false);
     const header = panel.querySelector<HTMLElement>('[data-header]');
@@ -1674,7 +1751,10 @@ export class WarTooltip extends WarElement {
         this.title ||
         this.icon ||
         type !== 'default' ||
-        this.shortcut
+        this.shortcut ||
+        panel
+          .querySelector<HTMLSlotElement>('slot[name=icon]')
+          ?.assignedElements().length
       );
     if (icon)
       icon.textContent =
@@ -1710,10 +1790,12 @@ export class WarTooltip extends WarElement {
     }
     const state = panel.querySelector<HTMLElement>('[data-state]');
     if (state) {
-      state.hidden = !this.loading && !this.#actionFeedback;
-      state.textContent = this.loading
-        ? this.localize.message('tooltipLoading')
-        : this.#actionFeedback;
+      state.hidden =
+        !this.loading && !this.#skeleton.active && !this.#actionFeedback;
+      state.textContent =
+        this.loading || this.#skeleton.active
+          ? this.localize.message('tooltipLoading')
+          : this.#actionFeedback;
     }
     const error = panel.querySelector<HTMLElement>('[data-error]');
     if (error) {
@@ -1725,6 +1807,10 @@ export class WarTooltip extends WarElement {
     if (content) {
       content.toggleAttribute('data-clamped', maxLines > 0 && !this.#expanded);
       content.toggleAttribute('data-scrollable', Boolean(this.maxHeight));
+      content.setAttribute(
+        'aria-busy',
+        String(this.loading || this.#skeleton.active),
+      );
       if (maxLines)
         panel.style.setProperty('--war-tooltip-max-lines', String(maxLines));
       else panel.style.removeProperty('--war-tooltip-max-lines');
@@ -1741,6 +1827,7 @@ export class WarTooltip extends WarElement {
           )
         : '';
     }
+    this.#position.syncContent(panel);
   }
 
   #toggleExpanded = (event: Event): void => {
@@ -1965,7 +2052,7 @@ export class WarTooltip extends WarElement {
       !!this.#description?.textContent ||
       !!this.#panel()?.querySelector('[data-text]')?.textContent ||
       !!this.#panel()
-        ?.querySelector<HTMLSlotElement>('slot')
+        ?.querySelector<HTMLSlotElement>('slot[name=content]')
         ?.assignedNodes({ flatten: true }).length ||
       Boolean(this.title || this.image || this.loading || this.#asyncError) ||
       Boolean(this.#panel()?.querySelector('[slot="actions"]'))

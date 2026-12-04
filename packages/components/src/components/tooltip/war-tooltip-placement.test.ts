@@ -66,7 +66,7 @@ async function add(props: Partial<WarTooltip> = {}) {
   return {
     tip,
     button,
-    panel: tip.shadowRoot!.querySelector<HTMLElement>('[part=tooltip]')!,
+    panel: tip.shadowRoot!.querySelector<HTMLElement>('[part~=tooltip]')!,
   };
 }
 afterEach(() => {

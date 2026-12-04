@@ -10,7 +10,7 @@ async function create(options: Partial<WarTooltip> = {}) {
   document.body.append(tooltip);
   await tooltip.updateComplete;
   const panel =
-    tooltip.shadowRoot!.querySelector<HTMLElement>('[part=tooltip]')!;
+    tooltip.shadowRoot!.querySelector<HTMLElement>('[part~=tooltip]')!;
   return { tooltip, trigger, panel };
 }
 

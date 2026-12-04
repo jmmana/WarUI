@@ -69,6 +69,16 @@ type NativeElement = HTMLElement & {
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
+  size?: 'small' | 'medium' | 'large';
+  density?: 'normal' | 'compact';
+  variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
+  textAlign?: 'start' | 'center' | 'end';
+  opacity?: number | null;
+  blurRadius?: number | null;
+  zIndex?: number | null;
+  print?: 'hide' | 'static';
+  skeleton?: boolean;
+  skeletonMinDuration?: number;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -108,6 +118,8 @@ type NativeElement = HTMLElement & {
       <ng-content></ng-content>
       <ng-content select="[slot='content']"></ng-content>
       <ng-content select="[slot='actions']"></ng-content>
+      <ng-content select="[slot='icon']"></ng-content>
+      <ng-content select="[slot='print']"></ng-content>
     </war-tooltip>
   `,
 })
@@ -173,6 +185,16 @@ export class WarTooltip {
   readonly context =
     input<Readonly<Record<string, string | number | boolean>>>();
   readonly cache = input<boolean>();
+  readonly size = input<'small' | 'medium' | 'large'>();
+  readonly density = input<'normal' | 'compact'>();
+  readonly variant = input<'auto' | 'dark' | 'light' | 'brand' | 'label'>();
+  readonly textAlign = input<'start' | 'center' | 'end'>();
+  readonly opacity = input<number | null>();
+  readonly blurRadius = input<number | null>();
+  readonly zIndex = input<number | null>();
+  readonly print = input<'hide' | 'static'>();
+  readonly skeleton = input<boolean>();
+  readonly skeletonMinDuration = input<number>();
   readonly provider = input<string | HTMLElement | null>();
   readonly delegate = input<string | HTMLElement | null>();
   readonly selector = input<string>();
@@ -348,6 +370,27 @@ export class WarTooltip {
       if (context !== undefined) control.context = context;
       const cache = this.cache();
       if (cache !== undefined) control.cache = cache;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const textAlign = this.textAlign();
+      if (textAlign !== undefined) control.textAlign = textAlign;
+      const opacity = this.opacity();
+      if (opacity !== undefined) control.opacity = opacity;
+      const blurRadius = this.blurRadius();
+      if (blurRadius !== undefined) control.blurRadius = blurRadius;
+      const zIndex = this.zIndex();
+      if (zIndex !== undefined) control.zIndex = zIndex;
+      const print = this.print();
+      if (print !== undefined) control.print = print;
+      const skeleton = this.skeleton();
+      if (skeleton !== undefined) control.skeleton = skeleton;
+      const skeletonMinDuration = this.skeletonMinDuration();
+      if (skeletonMinDuration !== undefined)
+        control.skeletonMinDuration = skeletonMinDuration;
       const provider = this.provider();
       if (provider !== undefined) control.provider = provider;
       const delegate = this.delegate();

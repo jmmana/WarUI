@@ -30,7 +30,7 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 const panel = (tip: WarTooltip) =>
-  tip.shadowRoot!.querySelector<HTMLElement>('[part=tooltip]')!;
+  tip.shadowRoot!.querySelector<HTMLElement>('[part~=tooltip]')!;
 
 async function add(
   options: Partial<WarTooltip> = {},

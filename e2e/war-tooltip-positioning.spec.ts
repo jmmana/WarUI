@@ -112,6 +112,6 @@ test('tooltips avoid earlier surfaces and reduced motion removes exit animation'
     .toBe(false);
   await page.locator('#second').evaluate((tip) => tip.removeAttribute('open'));
   await expect(
-    page.locator('#second').locator('[part=tooltip]'),
+    page.locator('#second').locator('[part~=tooltip]'),
   ).toHaveAttribute('hidden', '');
 });
