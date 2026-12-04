@@ -1,5 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarDivider, parseLength, parseThickness } from './war-divider.js';
+import {
+  inspectDivider,
+  interactDivider,
+  setDividerProperties,
+} from './testing.js';
 
 async function add(
   attributes: Record<string, string> = {},
@@ -343,8 +348,6 @@ test('A06-F12 sets styles through the CSSOM only, never a style attribute string
   expect(d.shadowRoot?.adoptedStyleSheets.length ?? 1).toBeGreaterThan(0);
 });
 
-import { inspectDivider } from './testing.js';
-
 test('A04-F01/F11 decorative hides the line; labelled lines expose a name', async () => {
   const d = await add({ decorative: '' });
   expect(d.getAttribute('role')).toBe('none');
@@ -443,4 +446,24 @@ test('A04-F12 inspectDivider reports the observable state', async () => {
     decorative: false,
     hidden: false,
   });
+});
+
+test('A08-F12 public helpers set properties, inspect state and interact without selectors', async () => {
+  const divider = await add();
+  await setDividerProperties(divider, {
+    label: 'Framework state',
+    collapsible: true,
+    expanded: true,
+  });
+  expect(inspectDivider(divider)).toMatchObject({
+    label: '▾Framework state',
+    expanded: true,
+    state: ['labelled', 'expanded'],
+  });
+  expect(interactDivider(divider, 'toggle')).toEqual({
+    type: 'toggle',
+    expanded: false,
+  });
+  await divider.updateComplete;
+  expect(inspectDivider(divider).expanded).toBe(false);
 });
