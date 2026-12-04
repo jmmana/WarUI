@@ -11,8 +11,6 @@ import {
 type NativeElement = HTMLElement & {
   trigger?: string;
   content?: string;
-  openDelay?: number;
-  closeDelay?: number;
   longPressDelay?: number;
   focusVisibleOnly?: boolean;
   controlled?: boolean;
@@ -23,7 +21,6 @@ type NativeElement = HTMLElement & {
   warmup?: number;
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
-  placement?: string;
   logical?: boolean;
   flip?: boolean;
   shift?: boolean;
@@ -45,7 +42,6 @@ type NativeElement = HTMLElement & {
     | readonly HTMLElement[]
     | null;
   matchWidth?: 'none' | 'exact' | 'minimum';
-  maxWidth?: string | number | null;
   avoid?: string | readonly HTMLElement[];
   stacking?: 'allow' | 'avoid' | 'close-oldest';
   animation?: 'none' | 'fade' | 'scale';
@@ -72,6 +68,22 @@ type NativeElement = HTMLElement & {
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
+  provider?: string | HTMLElement | null;
+  delegate?: string | HTMLElement | null;
+  selector?: string;
+  pattern?: 'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | '';
+  chartPoints?: readonly { x: number; y: number; label: string }[];
+  chartTemplate?:
+    ((point: { x: number; y: number; label: string }) => string) | null;
+  lines?: number;
+  feedbackDuration?: number;
+  interaction?: boolean;
+  progressive?: boolean;
+  debug?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   open?: boolean;
 };
 
@@ -79,8 +91,6 @@ export interface WarTooltipProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'trigger'
   | 'content'
-  | 'openDelay'
-  | 'closeDelay'
   | 'longPressDelay'
   | 'focusVisibleOnly'
   | 'controlled'
@@ -91,7 +101,6 @@ export interface WarTooltipProps extends Omit<
   | 'warmup'
   | 'target'
   | 'anchor'
-  | 'placement'
   | 'logical'
   | 'flip'
   | 'shift'
@@ -109,7 +118,6 @@ export interface WarTooltipProps extends Omit<
   | 'container'
   | 'virtualAnchor'
   | 'matchWidth'
-  | 'maxWidth'
   | 'avoid'
   | 'stacking'
   | 'animation'
@@ -136,8 +144,26 @@ export interface WarTooltipProps extends Omit<
   | 'rules'
   | 'context'
   | 'cache'
+  | 'provider'
+  | 'delegate'
+  | 'selector'
+  | 'pattern'
+  | 'chartPoints'
+  | 'chartTemplate'
+  | 'lines'
+  | 'feedbackDuration'
+  | 'interaction'
+  | 'progressive'
+  | 'debug'
+  | 'openDelay'
+  | 'closeDelay'
+  | 'placement'
+  | 'maxWidth'
   | 'open'
   | 'onBeforeShow'
+  | 'onPosition'
+  | 'onContentChange'
+  | 'onInteraction'
   | 'onShow'
   | 'onBeforeHide'
   | 'onHide'
@@ -145,8 +171,6 @@ export interface WarTooltipProps extends Omit<
 > {
   trigger?: string;
   content?: string;
-  openDelay?: number;
-  closeDelay?: number;
   longPressDelay?: number;
   focusVisibleOnly?: boolean;
   controlled?: boolean;
@@ -157,7 +181,6 @@ export interface WarTooltipProps extends Omit<
   warmup?: number;
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
-  placement?: string;
   logical?: boolean;
   flip?: boolean;
   shift?: boolean;
@@ -179,7 +202,6 @@ export interface WarTooltipProps extends Omit<
     | readonly HTMLElement[]
     | null;
   matchWidth?: 'none' | 'exact' | 'minimum';
-  maxWidth?: string | number | null;
   avoid?: string | readonly HTMLElement[];
   stacking?: 'allow' | 'avoid' | 'close-oldest';
   animation?: 'none' | 'fade' | 'scale';
@@ -206,6 +228,22 @@ export interface WarTooltipProps extends Omit<
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
+  provider?: string | HTMLElement | null;
+  delegate?: string | HTMLElement | null;
+  selector?: string;
+  pattern?: 'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | '';
+  chartPoints?: readonly { x: number; y: number; label: string }[];
+  chartTemplate?:
+    ((point: { x: number; y: number; label: string }) => string) | null;
+  lines?: number;
+  feedbackDuration?: number;
+  interaction?: boolean;
+  progressive?: boolean;
+  debug?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   open?: boolean;
   onBeforeShow?: (
     event: CustomEvent<{
@@ -213,6 +251,20 @@ export interface WarTooltipProps extends Omit<
       cause: string;
       target: HTMLElement | null;
     }>,
+  ) => void;
+  onPosition?: (
+    event: CustomEvent<{
+      x: number;
+      y: number;
+      placement: string;
+      middleware: readonly string[];
+    }>,
+  ) => void;
+  onContentChange?: (
+    event: CustomEvent<{ content: string; previous: string }>,
+  ) => void;
+  onInteraction?: (
+    event: CustomEvent<{ cause: string; opens: number }>,
   ) => void;
   onShow?: (
     event: CustomEvent<{
@@ -249,8 +301,6 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
     {
       trigger,
       content,
-      openDelay,
-      closeDelay,
       longPressDelay,
       focusVisibleOnly,
       controlled,
@@ -261,7 +311,6 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       warmup,
       target,
       anchor,
-      placement,
       logical,
       flip,
       shift,
@@ -279,7 +328,6 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       container,
       virtualAnchor,
       matchWidth,
-      maxWidth,
       avoid,
       stacking,
       animation,
@@ -306,8 +354,26 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       rules,
       context,
       cache,
+      provider,
+      delegate,
+      selector,
+      pattern,
+      chartPoints,
+      chartTemplate,
+      lines,
+      feedbackDuration,
+      interaction,
+      progressive,
+      debug,
+      openDelay,
+      closeDelay,
+      placement,
+      maxWidth,
       open,
       onBeforeShow,
+      onPosition,
+      onContentChange,
+      onInteraction,
       onShow,
       onBeforeHide,
       onHide,
@@ -324,8 +390,6 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (!node) return;
       if (trigger !== undefined) node.trigger = trigger;
       if (content !== undefined) node.content = content;
-      if (openDelay !== undefined) node.openDelay = openDelay;
-      if (closeDelay !== undefined) node.closeDelay = closeDelay;
       if (longPressDelay !== undefined) node.longPressDelay = longPressDelay;
       if (focusVisibleOnly !== undefined)
         node.focusVisibleOnly = focusVisibleOnly;
@@ -338,7 +402,6 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (warmup !== undefined) node.warmup = warmup;
       if (target !== undefined) node.target = target;
       if (anchor !== undefined) node.anchor = anchor;
-      if (placement !== undefined) node.placement = placement;
       if (logical !== undefined) node.logical = logical;
       if (flip !== undefined) node.flip = flip;
       if (shift !== undefined) node.shift = shift;
@@ -357,7 +420,6 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (container !== undefined) node.container = container;
       if (virtualAnchor !== undefined) node.virtualAnchor = virtualAnchor;
       if (matchWidth !== undefined) node.matchWidth = matchWidth;
-      if (maxWidth !== undefined) node.maxWidth = maxWidth;
       if (avoid !== undefined) node.avoid = avoid;
       if (stacking !== undefined) node.stacking = stacking;
       if (animation !== undefined) node.animation = animation;
@@ -384,6 +446,22 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (rules !== undefined) node.rules = rules;
       if (context !== undefined) node.context = context;
       if (cache !== undefined) node.cache = cache;
+      if (provider !== undefined) node.provider = provider;
+      if (delegate !== undefined) node.delegate = delegate;
+      if (selector !== undefined) node.selector = selector;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (chartPoints !== undefined) node.chartPoints = chartPoints;
+      if (chartTemplate !== undefined) node.chartTemplate = chartTemplate;
+      if (lines !== undefined) node.lines = lines;
+      if (feedbackDuration !== undefined)
+        node.feedbackDuration = feedbackDuration;
+      if (interaction !== undefined) node.interaction = interaction;
+      if (progressive !== undefined) node.progressive = progressive;
+      if (debug !== undefined) node.debug = debug;
+      if (openDelay !== undefined) node.openDelay = openDelay;
+      if (closeDelay !== undefined) node.closeDelay = closeDelay;
+      if (placement !== undefined) node.placement = placement;
+      if (maxWidth !== undefined) node.maxWidth = maxWidth;
       if (open !== undefined) node.open = open;
       const handleonBeforeShow = (event: Event) => {
         onBeforeShow?.(
@@ -395,6 +473,27 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
         );
       };
       node.addEventListener('war-before-show', handleonBeforeShow);
+      const handleonPosition = (event: Event) => {
+        onPosition?.(
+          event as CustomEvent<{
+            x: number;
+            y: number;
+            placement: string;
+            middleware: readonly string[];
+          }>,
+        );
+      };
+      node.addEventListener('war-position', handleonPosition);
+      const handleonContentChange = (event: Event) => {
+        onContentChange?.(
+          event as CustomEvent<{ content: string; previous: string }>,
+        );
+      };
+      node.addEventListener('war-content-change', handleonContentChange);
+      const handleonInteraction = (event: Event) => {
+        onInteraction?.(event as CustomEvent<{ cause: string; opens: number }>);
+      };
+      node.addEventListener('war-interaction', handleonInteraction);
       const handleonShow = (event: Event) => {
         onShow?.(
           event as CustomEvent<{
@@ -437,6 +536,9 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       node.addEventListener('war-open-request', handleonOpenRequest);
       return () => {
         node.removeEventListener('war-before-show', handleonBeforeShow);
+        node.removeEventListener('war-position', handleonPosition);
+        node.removeEventListener('war-content-change', handleonContentChange);
+        node.removeEventListener('war-interaction', handleonInteraction);
         node.removeEventListener('war-show', handleonShow);
         node.removeEventListener('war-before-hide', handleonBeforeHide);
         node.removeEventListener('war-hide', handleonHide);

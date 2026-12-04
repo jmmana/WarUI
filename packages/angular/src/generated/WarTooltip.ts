@@ -12,8 +12,6 @@ import {
 type NativeElement = HTMLElement & {
   trigger?: string;
   content?: string;
-  openDelay?: number;
-  closeDelay?: number;
   longPressDelay?: number;
   focusVisibleOnly?: boolean;
   controlled?: boolean;
@@ -24,7 +22,6 @@ type NativeElement = HTMLElement & {
   warmup?: number;
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
-  placement?: string;
   logical?: boolean;
   flip?: boolean;
   shift?: boolean;
@@ -46,7 +43,6 @@ type NativeElement = HTMLElement & {
     | readonly HTMLElement[]
     | null;
   matchWidth?: 'none' | 'exact' | 'minimum';
-  maxWidth?: string | number | null;
   avoid?: string | readonly HTMLElement[];
   stacking?: 'allow' | 'avoid' | 'close-oldest';
   animation?: 'none' | 'fade' | 'scale';
@@ -73,6 +69,22 @@ type NativeElement = HTMLElement & {
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
+  provider?: string | HTMLElement | null;
+  delegate?: string | HTMLElement | null;
+  selector?: string;
+  pattern?: 'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | '';
+  chartPoints?: readonly { x: number; y: number; label: string }[];
+  chartTemplate?:
+    ((point: { x: number; y: number; label: string }) => string) | null;
+  lines?: number;
+  feedbackDuration?: number;
+  interaction?: boolean;
+  progressive?: boolean;
+  debug?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   open?: boolean;
 };
 
@@ -85,6 +97,9 @@ type NativeElement = HTMLElement & {
     <war-tooltip
       #control
       (war-before-show)="handleonBeforeShow($event)"
+      (war-position)="handleonPosition($event)"
+      (war-content-change)="handleonContentChange($event)"
+      (war-interaction)="handleonInteraction($event)"
       (war-show)="handleonShow($event)"
       (war-before-hide)="handleonBeforeHide($event)"
       (war-hide)="handleonHide($event)"
@@ -99,8 +114,6 @@ type NativeElement = HTMLElement & {
 export class WarTooltip {
   readonly trigger = input<string>();
   readonly content = input<string>();
-  readonly openDelay = input<number>();
-  readonly closeDelay = input<number>();
   readonly longPressDelay = input<number>();
   readonly focusVisibleOnly = input<boolean>();
   readonly controlled = input<boolean>();
@@ -111,7 +124,6 @@ export class WarTooltip {
   readonly warmup = input<number>();
   readonly target = input<string | HTMLElement | null>();
   readonly anchor = input<HTMLElement | { x: number; y: number } | null>();
-  readonly placement = input<string>();
   readonly logical = input<boolean>();
   readonly flip = input<boolean>();
   readonly shift = input<boolean>();
@@ -134,7 +146,6 @@ export class WarTooltip {
     | null
   >();
   readonly matchWidth = input<'none' | 'exact' | 'minimum'>();
-  readonly maxWidth = input<string | number | null>();
   readonly avoid = input<string | readonly HTMLElement[]>();
   readonly stacking = input<'allow' | 'avoid' | 'close-oldest'>();
   readonly animation = input<'none' | 'fade' | 'scale'>();
@@ -162,11 +173,44 @@ export class WarTooltip {
   readonly context =
     input<Readonly<Record<string, string | number | boolean>>>();
   readonly cache = input<boolean>();
+  readonly provider = input<string | HTMLElement | null>();
+  readonly delegate = input<string | HTMLElement | null>();
+  readonly selector = input<string>();
+  readonly pattern = input<
+    'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | ''
+  >();
+  readonly chartPoints =
+    input<readonly { x: number; y: number; label: string }[]>();
+  readonly chartTemplate = input<
+    ((point: { x: number; y: number; label: string }) => string) | null
+  >();
+  readonly lines = input<number>();
+  readonly feedbackDuration = input<number>();
+  readonly interaction = input<boolean>();
+  readonly progressive = input<boolean>();
+  readonly debug = input<boolean>();
+  readonly openDelay = input<number>();
+  readonly closeDelay = input<number>();
+  readonly placement = input<string>();
+  readonly maxWidth = input<string | number | null>();
   readonly open = input<boolean>();
   readonly beforeShow =
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
     >();
+  readonly position =
+    output<
+      CustomEvent<{
+        x: number;
+        y: number;
+        placement: string;
+        middleware: readonly string[];
+      }>
+    >();
+  readonly contentChange =
+    output<CustomEvent<{ content: string; previous: string }>>();
+  readonly interactionEvent =
+    output<CustomEvent<{ cause: string; opens: number }>>();
   readonly show =
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
@@ -194,10 +238,6 @@ export class WarTooltip {
       if (trigger !== undefined) control.trigger = trigger;
       const content = this.content();
       if (content !== undefined) control.content = content;
-      const openDelay = this.openDelay();
-      if (openDelay !== undefined) control.openDelay = openDelay;
-      const closeDelay = this.closeDelay();
-      if (closeDelay !== undefined) control.closeDelay = closeDelay;
       const longPressDelay = this.longPressDelay();
       if (longPressDelay !== undefined) control.longPressDelay = longPressDelay;
       const focusVisibleOnly = this.focusVisibleOnly();
@@ -220,8 +260,6 @@ export class WarTooltip {
       if (target !== undefined) control.target = target;
       const anchor = this.anchor();
       if (anchor !== undefined) control.anchor = anchor;
-      const placement = this.placement();
-      if (placement !== undefined) control.placement = placement;
       const logical = this.logical();
       if (logical !== undefined) control.logical = logical;
       const flip = this.flip();
@@ -258,8 +296,6 @@ export class WarTooltip {
       if (virtualAnchor !== undefined) control.virtualAnchor = virtualAnchor;
       const matchWidth = this.matchWidth();
       if (matchWidth !== undefined) control.matchWidth = matchWidth;
-      const maxWidth = this.maxWidth();
-      if (maxWidth !== undefined) control.maxWidth = maxWidth;
       const avoid = this.avoid();
       if (avoid !== undefined) control.avoid = avoid;
       const stacking = this.stacking();
@@ -312,6 +348,37 @@ export class WarTooltip {
       if (context !== undefined) control.context = context;
       const cache = this.cache();
       if (cache !== undefined) control.cache = cache;
+      const provider = this.provider();
+      if (provider !== undefined) control.provider = provider;
+      const delegate = this.delegate();
+      if (delegate !== undefined) control.delegate = delegate;
+      const selector = this.selector();
+      if (selector !== undefined) control.selector = selector;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const chartPoints = this.chartPoints();
+      if (chartPoints !== undefined) control.chartPoints = chartPoints;
+      const chartTemplate = this.chartTemplate();
+      if (chartTemplate !== undefined) control.chartTemplate = chartTemplate;
+      const lines = this.lines();
+      if (lines !== undefined) control.lines = lines;
+      const feedbackDuration = this.feedbackDuration();
+      if (feedbackDuration !== undefined)
+        control.feedbackDuration = feedbackDuration;
+      const interaction = this.interaction();
+      if (interaction !== undefined) control.interaction = interaction;
+      const progressive = this.progressive();
+      if (progressive !== undefined) control.progressive = progressive;
+      const debug = this.debug();
+      if (debug !== undefined) control.debug = debug;
+      const openDelay = this.openDelay();
+      if (openDelay !== undefined) control.openDelay = openDelay;
+      const closeDelay = this.closeDelay();
+      if (closeDelay !== undefined) control.closeDelay = closeDelay;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
       const open = this.open();
       if (open !== undefined) control.open = open;
     });
@@ -325,6 +392,32 @@ export class WarTooltip {
     }>;
 
     this.beforeShow.emit(customEvent);
+  }
+
+  protected handleonPosition(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      x: number;
+      y: number;
+      placement: string;
+      middleware: readonly string[];
+    }>;
+
+    this.position.emit(customEvent);
+  }
+
+  protected handleonContentChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      content: string;
+      previous: string;
+    }>;
+
+    this.contentChange.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{ cause: string; opens: number }>;
+
+    this.interactionEvent.emit(customEvent);
   }
 
   protected handleonShow(event: Event): void {

@@ -1,15 +1,25 @@
 import type { VirtualElement } from '@floating-ui/dom';
-import { css, html, type PropertyValues } from 'lit';
+import { css, html, nothing, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
+  composedParent,
   isComposedAncestor,
   isWarm,
   milliseconds,
   resolveTooltipElement,
   warmGroup,
 } from './tooltip-geometry.js';
+
+import {
+  nearestTooltipPoint,
+  tooltipAncestor,
+  type WarTooltipChartPoint,
+  type WarTooltipDefaults,
+  type WarTooltipPositionDetail,
+} from './tooltip-integration.js';
+import { WarTooltipProvider } from './war-tooltip-provider.js';
 
 import { defaultTrue, virtualReference } from './tooltip-placement.js';
 import { TooltipPosition } from './tooltip-position.js';
@@ -41,6 +51,24 @@ export interface WarTooltipVisibilityDetail {
   open: boolean;
   cause: WarTooltipCause;
   target: HTMLElement | null;
+}
+
+export interface WarTooltipStats {
+  opens: number;
+  byCause: Partial<Record<WarTooltipCause, number>>;
+}
+
+export interface WarTooltipInteractionDetail {
+  cause: WarTooltipCause;
+  opens: number;
+}
+
+export interface WarTooltipState {
+  open: boolean;
+  requestedOpen: boolean;
+  content: string;
+  target: HTMLElement | null;
+  position: WarTooltipPositionDetail | null;
 }
 
 export type WarTooltipType = WarTooltip['type'];
@@ -128,6 +156,11 @@ function formatShortcut(value: string): string {
  * @cssprop --war-tooltip-color - Tooltip text colour.
  * @cssprop --war-tooltip-max-width - Tooltip inline-size limit.
  * @fires {CustomEvent<{open:boolean;cause:string;target:HTMLElement|null}>} war-before-show - Cancelable event before display.
+ * @csspart field-help - Focusable help button in the field pattern.
+ * @csspart debug - Optional visual placement state.
+ * @fires {CustomEvent<{x:number;y:number;placement:string;middleware:readonly string[]}>} war-position - Committed coordinates and middleware.
+ * @fires {CustomEvent<{content:string;previous:string}>} war-content-change - Plain accessible content changed.
+ * @fires {CustomEvent<{cause:string;opens:number}>} war-interaction - Local usage report when interaction is enabled.
  * @fires {CustomEvent<{open:boolean;cause:string;target:HTMLElement|null}>} war-show - Tooltip shown.
  * @fires {CustomEvent<{open:boolean;cause:string;target:HTMLElement|null}>} war-before-hide - Cancelable event before hiding.
  * @fires {CustomEvent<{open:boolean;cause:string;target:HTMLElement|null}>} war-hide - Tooltip hidden.
@@ -138,8 +171,8 @@ export class WarTooltip extends WarElement {
     trigger: { type: String },
     content: { type: String },
     open: { type: Boolean, reflect: true, noAccessor: true },
-    openDelay: { type: Number, attribute: 'open-delay' },
-    closeDelay: { type: Number, attribute: 'close-delay' },
+    openDelay: { type: Number, attribute: 'open-delay', noAccessor: true },
+    closeDelay: { type: Number, attribute: 'close-delay', noAccessor: true },
     longPressDelay: { type: Number, attribute: 'long-press-delay' },
     focusVisibleOnly: { type: Boolean, attribute: 'focus-visible-only' },
     controlled: { type: Boolean },
@@ -150,7 +183,7 @@ export class WarTooltip extends WarElement {
     warmup: { type: Number },
     target: {},
     anchor: { attribute: false },
-    placement: { type: String },
+    placement: { type: String, noAccessor: true },
     logical: { type: Boolean, converter: defaultTrue },
     flip: { type: Boolean, converter: defaultTrue },
     shift: { type: Boolean, converter: defaultTrue },
@@ -168,7 +201,7 @@ export class WarTooltip extends WarElement {
     container: {},
     virtualAnchor: { attribute: false },
     matchWidth: { type: String, attribute: 'match-width' },
-    maxWidth: { attribute: 'max-width' },
+    maxWidth: { attribute: 'max-width', noAccessor: true },
     avoid: {},
     stacking: { type: String },
     animation: { type: String },
@@ -199,6 +232,17 @@ export class WarTooltip extends WarElement {
     rules: { type: String },
     context: { attribute: false },
     cache: { type: Boolean },
+    provider: {},
+    delegate: {},
+    selector: { type: String },
+    pattern: { type: String },
+    chartPoints: { attribute: false },
+    chartTemplate: { attribute: false },
+    lines: { type: Number },
+    feedbackDuration: { type: Number, attribute: 'feedback-duration' },
+    interaction: { type: Boolean },
+    progressive: { type: Boolean },
+    debug: { type: Boolean },
   };
 
   static override styles = [
@@ -210,6 +254,65 @@ export class WarTooltip extends WarElement {
       }
       [part='trigger'] {
         display: contents;
+      }
+      [part='trigger'][data-ellipsis] {
+        display: inline-block;
+        max-inline-size: 100%;
+        min-inline-size: 0;
+        vertical-align: bottom;
+      }
+      [data-ellipsis] ::slotted(*) {
+        display: block;
+        max-inline-size: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      [data-ellipsis='multiple'] ::slotted(*) {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--_tip-ellipsis-lines);
+        white-space: normal;
+      }
+      [part='field-help'] {
+        margin-inline-start: 0.25em;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+      }
+      [data-tooltip-feedback] {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      [part='debug'] {
+        display: block;
+        font: inherit;
+      }
+      @media print {
+        [part='field-help'],
+        [data-tooltip-feedback] {
+          position: absolute;
+          inline-size: 1px;
+          block-size: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+        [part='debug'] {
+          display: none;
+        }
+        [data-ellipsis] ::slotted(*) {
+          display: block;
+          white-space: normal;
+          overflow: visible;
+        }
       }
       [part='trigger'][data-disabled] {
         display: inline-block;
@@ -311,9 +414,7 @@ export class WarTooltip extends WarElement {
   /** Plain text override. Otherwise uses the named slot or the full truncated label. */
   declare content: string;
   /** Delay for pointer hover, in milliseconds. */
-  declare openDelay: number;
   /** Hover exit grace period, in milliseconds. */
-  declare closeDelay: number;
   /** Minimum stationary touch press, in milliseconds. */
   declare longPressDelay: number;
   /** Restricts the focus trigger to focus-visible interaction. */
@@ -335,7 +436,6 @@ export class WarTooltip extends WarElement {
   /** Optional element or viewport-coordinate anchor for positioning. */
   declare anchor: HTMLElement | { x: number; y: number } | null;
   /** Preferred physical or logical side and optional start/end alignment. */
-  declare placement: string;
   /** Align to direction and writing mode. */
   declare logical: boolean;
   /** Use another side when the preferred side overflows. */
@@ -375,7 +475,6 @@ export class WarTooltip extends WarElement {
   /** Match the anchor width exactly or as a minimum. */
   declare matchWidth: 'none' | 'exact' | 'minimum';
   /** Maximum width as CSS length or pixels. */
-  declare maxWidth: string | number | null;
   /** Elements or selector the tooltip should avoid covering. */
   declare avoid: string | readonly HTMLElement[];
   /** Control collisions with earlier tooltips. */
@@ -429,6 +528,48 @@ export class WarTooltip extends WarElement {
   /** Caches the most recently loaded async value for this instance. */
   declare cache: boolean;
 
+  /** Explicit provider element or selector. Otherwise uses the nearest ancestor. */
+  declare provider: string | HTMLElement | null;
+  /** Root element or selector for one bubble shared by its descendant triggers. */
+  declare delegate: string | HTMLElement | null;
+  /** CSS selector matched within the delegated root. */
+  declare selector: string;
+  /** Integration pattern for chart, table, field, ellipsis or feedback usage. */
+  declare pattern: 'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | '';
+  /** Chart points positioned as fractions of the target's bounds. */
+  declare chartPoints: readonly { x: number; y: number; label: string }[];
+  /** Renders point data as plain text. */
+  declare chartTemplate:
+    ((point: { x: number; y: number; label: string }) => string) | null;
+  /** Maximum lines of text before truncation in the ellipsis pattern. */
+  declare lines: number;
+  /** Time in milliseconds before feedback closes. */
+  declare feedbackDuration: number;
+  /** Emits a local usage event after each successful showing. */
+  declare interaction: boolean;
+  /** Enhances a target's native title and restores it when detached. */
+  declare progressive: boolean;
+  /** Shows resolved positioning state adjacent to the tooltip trigger. */
+  declare debug: boolean;
+
+  #provider?: WarTooltipProvider;
+  #stopProvider?: () => void;
+  #ownOpenDelay?: number;
+  #ownCloseDelay?: number;
+  #ownPlacement?: string;
+  #ownMaxWidth?: string | number | null;
+  #delegation?: AbortController;
+  #delegateRoot?: HTMLElement;
+  #delegateSource?: HTMLElement;
+  #delegateSelector = '';
+  #chartPoint?: WarTooltipChartPoint;
+  #nativeTitle?: { target: HTMLElement; value: string };
+  #feedback = '';
+  #feedbackTimer?: ReturnType<typeof setTimeout>;
+  #positionDetail: WarTooltipPositionDetail | null = null;
+  #text = '';
+  #stats: WarTooltipStats = { opens: 0, byCause: {} };
+
   #open = false;
   #visible = false;
   #emitting = false;
@@ -470,8 +611,6 @@ export class WarTooltip extends WarElement {
     super();
     this.trigger = defaultTriggers;
     this.content = '';
-    this.openDelay = 400;
-    this.closeDelay = 120;
     this.longPressDelay = 500;
     this.focusVisibleOnly = false;
     this.controlled = false;
@@ -482,7 +621,6 @@ export class WarTooltip extends WarElement {
     this.warmup = 700;
     this.target = null;
     this.anchor = null;
-    this.placement = 'top';
     this.logical = true;
     this.flip = true;
     this.shift = true;
@@ -500,7 +638,6 @@ export class WarTooltip extends WarElement {
     this.container = 'viewport';
     this.virtualAnchor = null;
     this.matchWidth = 'none';
-    this.maxWidth = null;
     this.avoid = '';
     this.stacking = 'allow';
     this.animation = 'none';
@@ -527,6 +664,62 @@ export class WarTooltip extends WarElement {
     this.rules = '';
     this.context = {};
     this.cache = true;
+    this.provider = null;
+    this.delegate = null;
+    this.selector = '';
+    this.pattern = '';
+    this.chartPoints = [];
+    this.chartTemplate = null;
+    this.lines = 1;
+    this.feedbackDuration = 1500;
+    this.interaction = false;
+    this.progressive = false;
+    this.debug = false;
+  }
+
+  /** Pointer opening delay in milliseconds, with a provider default. */
+  get openDelay(): number {
+    return this.#ownOpenDelay ?? this.#provider?.defaults?.openDelay ?? 400;
+  }
+  set openDelay(value: number | undefined) {
+    const previous = this.openDelay;
+    this.#ownOpenDelay = value;
+    this.requestUpdate('openDelay', previous);
+  }
+
+  /** Pointer closing delay in milliseconds, with a provider default. */
+  get closeDelay(): number {
+    return this.#ownCloseDelay ?? this.#provider?.defaults?.closeDelay ?? 120;
+  }
+  set closeDelay(value: number | undefined) {
+    const previous = this.closeDelay;
+    this.#ownCloseDelay = value;
+    this.requestUpdate('closeDelay', previous);
+  }
+
+  /** Preferred placement, with a provider default. */
+  get placement(): string {
+    return this.#ownPlacement ?? this.#provider?.defaults?.placement ?? 'top';
+  }
+  set placement(value: string | undefined) {
+    const previous = this.placement;
+    this.#ownPlacement = value;
+    this.requestUpdate('placement', previous);
+  }
+
+  /** Optional maximum width for this bubble. */
+  get maxWidth(): string | number | null {
+    return this.#ownMaxWidth ?? this.#provider?.defaults?.maxWidth ?? null;
+  }
+  set maxWidth(value: string | number | null) {
+    const previous = this.maxWidth;
+    this.#ownMaxWidth = value;
+    this.requestUpdate('maxWidth', previous);
+  }
+
+  /** Resolved defaults for the positioning surface. */
+  get providerDefaults(): WarTooltipDefaults {
+    return this.#provider?.defaults ?? {};
   }
 
   /** Requested visibility. Assign while detached to show on connection. */
@@ -556,6 +749,68 @@ export class WarTooltip extends WarElement {
   /** Repositions an open tooltip, including when observation is disabled. */
   refreshPosition(): void {
     this.#position.refresh();
+  }
+
+  /** Queries a fresh snapshot without moving focus. */
+  getState(): WarTooltipState {
+    return {
+      open: this.#visible,
+      requestedOpen: this.#open,
+      content: this.#text,
+      target: this.#source ?? null,
+      position: this.#positionDetail
+        ? {
+            ...this.#positionDetail,
+            middleware: [...this.#positionDetail.middleware],
+          }
+        : null,
+    };
+  }
+
+  /** Repositions and returns the last completed measurement, if one exists. */
+  position(): WarTooltipPositionDetail | null {
+    this.refreshPosition();
+    return this.getState().position;
+  }
+
+  /** Usage recorded in this tooltip instance. */
+  getStats(): WarTooltipStats {
+    return { opens: this.#stats.opens, byCause: { ...this.#stats.byCause } };
+  }
+
+  /** Clears the local usage counts. */
+  resetStats(): void {
+    this.#stats = { opens: 0, byCause: {} };
+  }
+
+  /** Shows and announces action feedback near the trigger. */
+  showFeedback(
+    message = this.localize.message('tooltipFeedbackCopied'),
+  ): boolean {
+    if (this.pattern !== 'feedback' || !this.isConnected) return false;
+    if (!this.hasUpdated) {
+      void this.updateComplete.then(() => {
+        if (this.isConnected) this.showFeedback(message);
+      });
+      return true;
+    }
+    if (typeof message !== 'string' || !message.trim()) return false;
+    this.#feedback = message;
+    this.#syncText();
+    if (!this.#visible && !this.#request(true, 'api')) {
+      this.#feedback = '';
+      this.#syncText();
+      return false;
+    }
+    clearTimeout(this.#feedbackTimer);
+    this.#feedbackTimer = setTimeout(
+      () => {
+        this.#request(false, 'api');
+      },
+      milliseconds(this.feedbackDuration, 1500),
+    );
+    this.requestUpdate();
+    return true;
   }
 
   /** Load dynamic content with cancellation, in-instance caching, and recoverable errors. */
@@ -621,6 +876,7 @@ export class WarTooltip extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('click', this.#onActionClick);
+    this.#connectProvider();
     this.#contentObserver = new MutationObserver(this.#onSlotChange);
     this.#contentObserver.observe(this, {
       subtree: true,
@@ -632,6 +888,13 @@ export class WarTooltip extends WarElement {
 
   override disconnectedCallback(): void {
     this.removeEventListener('click', this.#onActionClick);
+    this.#stopProvider?.();
+    this.#stopProvider = undefined;
+    this.#provider = undefined;
+    this.#resetDelegation();
+    clearTimeout(this.#feedbackTimer);
+    this.#feedback = '';
+    this.#positionDetail = null;
     this.#loadRevision++;
     this.#loadController?.abort();
     this.#loadController = undefined;
@@ -650,9 +913,46 @@ export class WarTooltip extends WarElement {
   }
 
   override render() {
-    return html`<span part="trigger"
+    const lines = Math.max(1, Math.min(20, Math.floor(this.lines || 1)));
+    return html`<span
+        part="trigger"
+        data-ellipsis=${this.pattern === 'ellipsis' ? (lines > 1 ? 'multiple' : '') : nothing}
+        style=${this.pattern === 'ellipsis' ? `--_tip-ellipsis-lines: ${lines}` : nothing}
         ><slot @slotchange=${this.#onSlotChange}></slot
       ></span>
+      ${
+        this.pattern === 'field'
+          ? html`<button
+              part="field-help"
+              type="button"
+              aria-label=${this.localize.message('tooltipFieldHelp')}
+              aria-expanded=${String(this.#visible)}
+              @focus=${() => this.#request(true, 'focus')}
+              @click=${() => this.#request(true, 'click')}
+              @blur=${this.#fieldBlur}
+            >
+              ?
+            </button>`
+          : nothing
+      }
+      ${
+        this.pattern === 'feedback'
+          ? html`<span data-tooltip-feedback role="status" aria-live="polite"
+              >${this.#feedback}</span
+            >`
+          : nothing
+      }
+      ${
+        this.debug
+          ? html`<span part="debug"
+              >${
+                this.#positionDetail
+                  ? `${this.#positionDetail.placement} · ${this.#positionDetail.middleware.join(', ')}`
+                  : this.localize.message('tooltipDebugInactive')
+              }</span
+            >`
+          : nothing
+      }
       <div
         part="tooltip"
         role="tooltip"
@@ -682,16 +982,29 @@ export class WarTooltip extends WarElement {
           @click=${this.#toggleExpanded}
         ></button
         ><span data-actions
-          ><slot name="actions" @slotchange=${this.#onSlotChange}></slot
-        ></span
+          ><slot name="actions" @slotchange=${this.#onSlotChange}></slot></span
         ><span part="arrow" aria-hidden="true" hidden></span>
       </div>
       <span data-tooltip-measure aria-hidden="true"></span>`;
   }
 
   protected override updated(changes: PropertyValues<this>): void {
+    if (changes.has('provider')) this.#connectProvider();
+    if (changes.has('pattern')) {
+      if (changes.get('pattern') === 'feedback') this.#detachBinding();
+      this.#binding?.abort();
+      this.#binding = undefined;
+      if (this.pattern !== 'chart') this.#chartPoint = undefined;
+    }
+    this.#syncDelegation();
     this.#bind();
-    if (changes.has('target') || changes.has('anchor') || !this.#targetObserver)
+    if (changes.has('progressive')) this.#syncNativeTitle();
+    if (
+      changes.has('target') ||
+      changes.has('anchor') ||
+      changes.has('delegate') ||
+      !this.#targetObserver
+    )
       this.#observeTarget();
     this.#syncText();
     this.#syncContentPresentation();
@@ -701,8 +1014,57 @@ export class WarTooltip extends WarElement {
       positioningProperties.some((key) => changes.has(key))
     )
       this.#startPositioning();
-    if (this.#visible && this.onlyWhenTruncated && !this.#truncated())
+    if (this.#visible && this.#requireTruncation() && !this.#truncated())
       this.#request(false, 'truncation');
+  }
+
+  #connectProvider(): void {
+    const explicit = this.provider
+      ? resolveTooltipElement(this, this.provider)
+      : undefined;
+    const provider =
+      explicit instanceof WarTooltipProvider
+        ? explicit
+        : tooltipAncestor(
+            composedParent(this),
+            (element): element is WarTooltipProvider =>
+              element instanceof WarTooltipProvider,
+          );
+    if (provider === this.#provider) return;
+    this.#stopProvider?.();
+    this.#provider = provider;
+    this.#stopProvider = provider?.subscribe(() => {
+      if (provider.isConnected) this.#providerUpdated();
+      else this.#connectProvider();
+    });
+    this.#providerUpdated();
+  }
+
+  #providerUpdated = (): void => {
+    this.requestUpdate();
+    if (this.#visible) this.#startPositioning();
+    else if (this.#overTrigger && this.#triggers('hover'))
+      this.#delay(true, milliseconds(this.openDelay, 400), 'hover');
+  };
+
+  #fieldBlur = (event: FocusEvent): void => {
+    if (event.relatedTarget === this.#source) return;
+    this.#maybeClose('focus', 0);
+  };
+
+  #syncNativeTitle(): void {
+    const source = this.#source;
+    const title = this.#nativeTitle;
+    if (title && (!this.progressive || title.target !== source)) {
+      if (!title.target.hasAttribute('title'))
+        title.target.setAttribute('title', title.value);
+      this.#nativeTitle = undefined;
+    }
+    const value = this.progressive ? source?.getAttribute('title') : undefined;
+    if (value && source) {
+      this.#nativeTitle = { target: source, value };
+      source.removeAttribute('title');
+    }
   }
 
   #panel(): HTMLElement | undefined {
@@ -718,6 +1080,20 @@ export class WarTooltip extends WarElement {
   }
 
   #anchorReference(): HTMLElement | VirtualElement | undefined {
+    if (this.pattern === 'chart' && this.#chartPoint && this.#source) {
+      const point = this.#chartPoint;
+      const source = this.#source;
+      return {
+        contextElement: source,
+        getBoundingClientRect: () => {
+          const rect = source.getBoundingClientRect();
+          return DOMRect.fromRect({
+            x: rect.left + rect.width * point.x,
+            y: rect.top + rect.height * point.y,
+          });
+        },
+      };
+    }
     if (this.virtualAnchor)
       return virtualReference(this.virtualAnchor, this.#source);
     const anchor = this.anchor;
@@ -740,7 +1116,197 @@ export class WarTooltip extends WarElement {
       : this.#source;
   }
 
+  #resetDelegation(): void {
+    this.#delegation?.abort();
+    this.#delegation = undefined;
+    this.#delegateRoot = this.#delegateSource = undefined;
+  }
+
+  #syncDelegation(): void {
+    const root = this.delegate
+      ? resolveTooltipElement(this, this.delegate)
+      : undefined;
+    const selector =
+      this.selector?.trim() ||
+      (this.pattern === 'table'
+        ? '[data-tooltip], [data-tooltip-overflow]'
+        : '');
+    if (root === this.#delegateRoot && selector === this.#delegateSelector)
+      return;
+    this.#resetDelegation();
+    this.#delegateSelector = selector;
+    if (!root || !selector || !this.isConnected) return;
+    try {
+      root.matches(selector);
+    } catch {
+      return;
+    }
+    this.#delegateRoot = root;
+    const signal = (this.#delegation = new AbortController()).signal;
+    const options = { signal, capture: true };
+    const removal = new MutationObserver(() => {
+      const source = this.#delegateSource;
+      if (
+        source &&
+        (!source.isConnected || !isComposedAncestor(root, source))
+      ) {
+        this.#delegateSource = undefined;
+        this.#bind();
+      }
+    });
+    removal.observe(root, { subtree: true, childList: true });
+    signal.addEventListener('abort', () => removal.disconnect(), {
+      once: true,
+    });
+    root.addEventListener(
+      'pointerover',
+      (event) => {
+        if (this.#selectDelegate(event)) this.#enterTrigger(event);
+      },
+      options,
+    );
+    root.addEventListener(
+      'pointerout',
+      (event) => {
+        if (this.#leftDelegate(event)) this.#leaveTrigger(event);
+      },
+      options,
+    );
+    root.addEventListener(
+      'focusin',
+      (event) => {
+        if (this.#selectDelegate(event)) this.#focusTrigger(event);
+      },
+      options,
+    );
+    root.addEventListener(
+      'focusout',
+      (event) => {
+        if (this.#leftDelegate(event)) this.#blurTrigger(event);
+      },
+      options,
+    );
+    root.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (this.#selectDelegate(event)) this.#pointerDown(event);
+      },
+      options,
+    );
+    root.addEventListener(
+      'click',
+      (event) => {
+        if (this.#selectDelegate(event)) this.#click(event);
+      },
+      options,
+    );
+    root.addEventListener(
+      'contextmenu',
+      (event) => {
+        if (this.#selectDelegate(event)) this.#contextMenu(event);
+      },
+      options,
+    );
+  }
+
+  #selectDelegate(event: Event): boolean {
+    const path = event.composedPath();
+    const root = this.#delegateRoot;
+    if (!root) return false;
+    const end = path.indexOf(root);
+    if (end < 1) return false;
+    const source = path
+      .slice(0, end)
+      .find(
+        (target): target is HTMLElement =>
+          target instanceof HTMLElement &&
+          target.matches(this.#delegateSelector),
+      );
+    if (!source) return false;
+    if (source !== this.#delegateSource || source !== this.#source) {
+      this.#delegateSource = source;
+      this.#bind();
+    }
+    return true;
+  }
+
+  #leftDelegate(event: MouseEvent | FocusEvent): boolean {
+    const source = this.#delegateSource;
+    return Boolean(
+      source &&
+      event.composedPath().includes(source) &&
+      !(
+        event.relatedTarget instanceof Node &&
+        isComposedAncestor(source, event.relatedTarget)
+      ),
+    );
+  }
+
+  #delegateText(): string {
+    const source = this.#source;
+    if ((!this.#delegateRoot && this.pattern !== 'field') || !source) return '';
+    return (
+      source.getAttribute('data-tooltip')?.trim() ||
+      (this.pattern === 'table' ? (source.textContent?.trim() ?? '') : '')
+    );
+  }
+
+  #chartPointer = (event: PointerEvent): void => {
+    const source = this.#source;
+    if (
+      !source ||
+      (event.pointerType === 'touch' && event.type !== 'pointerdown')
+    )
+      return;
+    const bounds = source.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    this.#setPoint(
+      nearestTooltipPoint(
+        this.chartPoints,
+        event.clientX - bounds.left,
+        event.clientY - bounds.top,
+        bounds,
+      ),
+    );
+  };
+
+  #chartFocus = (event: FocusEvent): void => {
+    const marker = event
+      .composedPath()
+      .find(
+        (target): target is HTMLElement =>
+          target instanceof HTMLElement &&
+          target.hasAttribute('data-war-tooltip-index'),
+      );
+    if (marker)
+      this.#setPoint(this.chartPoints[Number(marker.dataset.warTooltipIndex)]);
+  };
+
+  #setPoint(point: WarTooltipChartPoint | undefined): void {
+    if (!point || this.#chartPoint === point) return;
+    this.#chartPoint = point;
+    this.#syncText();
+    if (this.#visible) this.#startPositioning();
+  }
+
+  #chartText(): string {
+    const point = this.pattern === 'chart' ? this.#chartPoint : undefined;
+    if (!point) return '';
+    try {
+      return this.chartTemplate ? this.chartTemplate(point) : point.label;
+    } catch {
+      return point.label;
+    }
+  }
+
   #resolveSource(): HTMLElement | undefined {
+    if (this.#delegateRoot) {
+      const source = this.#delegateSource;
+      return source?.isConnected &&
+        isComposedAncestor(this.#delegateRoot, source)
+        ? source
+        : undefined;
+    }
     if (this.target !== null && this.target !== '')
       return resolveTooltipElement(this, this.target);
     const slot = this.#wrapper()?.querySelector<HTMLSlotElement>('slot');
@@ -759,16 +1325,21 @@ export class WarTooltip extends WarElement {
 
   #onSlotChange = (): void => {
     if (!this.isConnected) return;
+    this.#syncDelegation();
     this.#bind();
+    this.#syncNativeTitle();
     this.#syncText();
+    this.#syncContentPresentation();
     this.#layoutChanged();
   };
 
   #observeTarget(): void {
     this.#targetObserver?.disconnect();
     this.#targetObserver = undefined;
-    if (!this.target && !(this.anchor instanceof HTMLElement)) return;
+    if (!this.target && !(this.anchor instanceof HTMLElement) && !this.delegate)
+      return;
     const observer = new MutationObserver(() => {
+      this.#syncDelegation();
       this.#bind();
       if (!this.#anchorReference()) this.#apply(false, 'target', true);
     });
@@ -804,6 +1375,7 @@ export class WarTooltip extends WarElement {
     this.#endPress(false);
     this.#detachBinding();
     this.#source = source;
+    this.#syncNativeTitle();
     this.#listener = listener;
     if (disabledWrapper) {
       wrapper?.setAttribute('data-disabled', '');
@@ -817,16 +1389,44 @@ export class WarTooltip extends WarElement {
     if (!this.isConnected) return;
     const binding = (this.#binding = new AbortController());
     const options = { signal: binding.signal };
-    listener?.addEventListener('pointerenter', this.#enterTrigger, options);
-    listener?.addEventListener('pointerleave', this.#leaveTrigger, options);
-    listener?.addEventListener('focusin', this.#focusTrigger, options);
-    listener?.addEventListener('focusout', this.#blurTrigger, options);
-    listener?.addEventListener('pointerdown', this.#pointerDown, options);
-    listener?.addEventListener('click', this.#click, {
-      ...options,
-      capture: true,
-    });
-    listener?.addEventListener('contextmenu', this.#contextMenu, options);
+    if (!this.#delegateRoot) {
+      listener?.addEventListener('pointerenter', this.#enterTrigger, options);
+      listener?.addEventListener('pointerleave', this.#leaveTrigger, options);
+      listener?.addEventListener('focusin', this.#focusTrigger, options);
+      listener?.addEventListener('focusout', this.#blurTrigger, options);
+      listener?.addEventListener('pointerdown', this.#pointerDown, options);
+      listener?.addEventListener('click', this.#click, {
+        ...options,
+        capture: true,
+      });
+      listener?.addEventListener('contextmenu', this.#contextMenu, options);
+    }
+    if (this.pattern === 'chart') {
+      listener?.addEventListener('pointermove', this.#chartPointer, options);
+      listener?.addEventListener('pointerover', this.#chartPointer, options);
+      listener?.addEventListener('focusin', this.#chartFocus, {
+        ...options,
+        capture: true,
+      });
+      listener?.addEventListener('pointerdown', this.#chartPointer, {
+        ...options,
+        capture: true,
+      });
+    }
+    const overlay = this.#overlay();
+    overlay?.addEventListener(
+      'close',
+      () => this.#apply(false, 'target', true),
+      options,
+    );
+    overlay?.addEventListener(
+      'toggle',
+      (event) => {
+        if ('newState' in event && event.newState === 'closed')
+          this.#apply(false, 'target', true);
+      },
+      options,
+    );
     const doc = this.ownerDocument;
     const view = doc.defaultView;
     doc.addEventListener('pointerdown', this.#outside, {
@@ -857,7 +1457,16 @@ export class WarTooltip extends WarElement {
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ['disabled', 'aria-disabled', 'style', 'class'],
+        attributeFilter: [
+          'disabled',
+          'aria-disabled',
+          'aria-invalid',
+          'style',
+          'class',
+          'title',
+          'data-tooltip',
+          'data-tooltip-overflow',
+        ],
       });
       const Resize = view?.ResizeObserver;
       if (Resize) {
@@ -893,6 +1502,7 @@ export class WarTooltip extends WarElement {
     this.#described = undefined;
     this.#listener = undefined;
     this.#source = undefined;
+    this.#syncNativeTitle();
     this.#overTrigger = this.#overTip = this.#focused = this.#pinned = false;
   }
 
@@ -913,15 +1523,26 @@ export class WarTooltip extends WarElement {
       .join(' ')
       .trim();
     const plain =
+      this.#feedback ||
+      this.#chartText() ||
+      this.#delegateText() ||
       this.#ruleContent() ||
       this.#asyncContent ||
       this.#formatValue() ||
       (typeof this.content === 'string' ? this.content.trim() : '');
     const fallback =
-      this.onlyWhenTruncated && !content
+      this.#requireTruncation() && !content
         ? this.#source?.textContent?.trim()
         : undefined;
-    const text = content || plain || fallback || '';
+    const text = content || plain || this.#nativeTitle?.value || fallback || '';
+    if (text !== this.#text) {
+      const previous = this.#text;
+      this.#text = text;
+      queueMicrotask(() => {
+        if (this.isConnected && this.#text === text)
+          this.emit('content-change', { content: text, previous });
+      });
+    }
     const textNode = this.#panel()?.querySelector('[data-text]');
     if (textNode && textNode.textContent !== (content ? '' : text))
       textNode.textContent = content ? '' : text;
@@ -932,9 +1553,10 @@ export class WarTooltip extends WarElement {
       this.#described = target;
       this.#ariaExpanded = target.getAttribute('aria-expanded');
     }
+    const type = this.#effectiveType();
     const descriptionText = [
-      this.type !== 'default'
-        ? `${this.localize.message(`tooltipType${this.type[0]?.toUpperCase()}${this.type.slice(1)}`)}.`
+      type !== 'default'
+        ? `${this.localize.message(`tooltipType${type[0]?.toUpperCase()}${type.slice(1)}`)}.`
         : '',
       this.title.trim(),
       this.shortcut ? `Shortcut ${formatShortcut(this.shortcut)}.` : '',
@@ -944,6 +1566,7 @@ export class WarTooltip extends WarElement {
     ]
       .filter(Boolean)
       .join(' ');
+    if (this.pattern === 'feedback') return;
     if (descriptionText && !this.#description) {
       const description = (this.#description =
         this.ownerDocument.createElement('span'));
@@ -956,6 +1579,22 @@ export class WarTooltip extends WarElement {
     }
     if (this.#description && this.#description.textContent !== descriptionText)
       this.#description.textContent = descriptionText;
+    const fieldHelp = this.renderRoot.querySelector('[part="field-help"]');
+    if (fieldHelp) {
+      if (descriptionText)
+        fieldHelp.setAttribute('aria-describedby', 'tooltip-field-description');
+      else fieldHelp.removeAttribute('aria-describedby');
+      let fieldDescription = this.renderRoot.querySelector(
+        '#tooltip-field-description',
+      );
+      if (!fieldDescription) {
+        fieldDescription = this.ownerDocument.createElement('span');
+        fieldDescription.id = 'tooltip-field-description';
+        fieldDescription.setAttribute('hidden', '');
+        this.renderRoot.appendChild(fieldDescription);
+      }
+      fieldDescription.textContent = descriptionText;
+    }
     const current = (target.getAttribute('aria-describedby') ?? '')
       .split(/\s+/)
       .filter(Boolean);
@@ -1022,11 +1661,7 @@ export class WarTooltip extends WarElement {
   #syncContentPresentation(): void {
     const panel = this.#panel();
     if (!panel) return;
-    const type = ['default', 'info', 'success', 'warning', 'error'].includes(
-      this.type,
-    )
-      ? this.type
-      : 'default';
+    const type = this.#effectiveType();
     panel.setAttribute('data-type', type);
     panel.setAttribute('role', this.interactive ? 'dialog' : 'tooltip');
     panel.toggleAttribute('aria-modal', false);
@@ -1127,10 +1762,9 @@ export class WarTooltip extends WarElement {
         target.getAttribute('aria-label') ||
         target.textContent?.trim() ||
         this.localize.message('tooltipAction');
-      this.#actionFeedback = this.localize.message(
-        'tooltipActionActivated',
-        { action: label },
-      );
+      this.#actionFeedback = this.localize.message('tooltipActionActivated', {
+        action: label,
+      });
       this.#syncContentPresentation();
       this.emit('action', {
         label,
@@ -1143,6 +1777,28 @@ export class WarTooltip extends WarElement {
     if (event.key === 'Escape' && this.interactive) this.#source?.focus();
   };
 
+  #effectiveType(): WarTooltipType {
+    if (
+      this.pattern === 'field' &&
+      this.#source?.getAttribute('aria-invalid') === 'true'
+    )
+      return 'error';
+    return ['default', 'info', 'success', 'warning', 'error'].includes(
+      this.type,
+    )
+      ? this.type
+      : 'default';
+  }
+
+  #requireTruncation(): boolean {
+    return (
+      this.onlyWhenTruncated ||
+      this.pattern === 'ellipsis' ||
+      (this.pattern === 'table' &&
+        this.#source?.hasAttribute('data-tooltip-overflow') === true)
+    );
+  }
+
   #truncated(): boolean {
     const source = this.#source;
     return (
@@ -1153,7 +1809,7 @@ export class WarTooltip extends WarElement {
   }
 
   #layoutChanged = (): void => {
-    if (!this.onlyWhenTruncated) return;
+    if (!this.#requireTruncation()) return;
     this.#syncText();
     if (!this.#truncated()) this.#request(false, 'truncation');
     else if (this.#overTrigger || this.#focused)
@@ -1175,6 +1831,25 @@ export class WarTooltip extends WarElement {
         scroll: this.#scroll,
         enter: this.#enterTip,
         leave: this.#leaveTip,
+        positioned: (position) => {
+          const previous = this.#positionDetail;
+          if (
+            previous?.x === position.x &&
+            previous.y === position.y &&
+            previous.placement === position.placement &&
+            previous.middleware.join() === position.middleware.join()
+          )
+            return;
+          this.#positionDetail = position;
+          if (this.debug) this.requestUpdate();
+          queueMicrotask(() => {
+            if (this.#visible && this.#positionDetail === position)
+              this.emit<WarTooltipPositionDetail>('position', {
+                ...position,
+                middleware: [...position.middleware],
+              });
+          });
+        },
       },
       enter,
     );
@@ -1186,7 +1861,7 @@ export class WarTooltip extends WarElement {
     if (
       next &&
       (!this.#anchorReference() ||
-        (this.onlyWhenTruncated && !this.#truncated()) ||
+        (this.#requireTruncation() && !this.#truncated()) ||
         !this.#hasContent())
     ) {
       this.#writeOpen(false);
@@ -1256,6 +1931,12 @@ export class WarTooltip extends WarElement {
       this.#releaseGroup?.();
       this.#releaseGroup = undefined;
       this.#position.stop(true, true);
+      this.#positionDetail = null;
+      if (this.#feedback) {
+        clearTimeout(this.#feedbackTimer);
+        this.#feedback = '';
+        this.#syncText();
+      }
     }
     const revision = ++this.#stateRevision;
     queueMicrotask(() => {
@@ -1263,8 +1944,18 @@ export class WarTooltip extends WarElement {
         revision === this.#stateRevision &&
         this.isConnected &&
         this.#visible === next
-      )
+      ) {
+        if (next) {
+          this.#stats.opens++;
+          this.#stats.byCause[cause] = (this.#stats.byCause[cause] ?? 0) + 1;
+        }
         this.emit(next ? 'show' : 'hide', detail);
+        if (next && this.interaction)
+          this.emit<WarTooltipInteractionDetail>('interaction', {
+            cause,
+            opens: this.#stats.opens,
+          });
+      }
     });
     return true;
   }
@@ -1386,6 +2077,9 @@ export class WarTooltip extends WarElement {
   #blurTrigger = (event: FocusEvent): void => {
     if (
       !this.#focused ||
+      (this.pattern === 'field' &&
+        this.renderRoot.querySelector('[part="field-help"]') ===
+          event.relatedTarget) ||
       (event.relatedTarget instanceof Node &&
         this.#listener &&
         isComposedAncestor(this.#listener, event.relatedTarget))
@@ -1516,9 +2210,36 @@ export class WarTooltip extends WarElement {
       this.#dismiss('outside');
   };
 
+  #overlay(): HTMLElement | undefined {
+    return tooltipAncestor(
+      this.#source ?? this,
+      (element): element is HTMLElement =>
+        element instanceof HTMLElement && element.matches('dialog, [popover]'),
+    );
+  }
+
   #key = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && !event.repeat && this.#dismisses('escape'))
-      this.#dismiss('escape');
+    if (
+      event.defaultPrevented ||
+      event.key !== 'Escape' ||
+      event.repeat ||
+      !this.#dismisses('escape')
+    )
+      return;
+    const overlay = this.#overlay();
+    if (overlay && this.#visible) {
+      const currentOverlay = event
+        .composedPath()
+        .find(
+          (target) =>
+            target instanceof HTMLElement &&
+            target.matches('dialog, [popover]'),
+        );
+      if (currentOverlay !== overlay) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    this.#dismiss('escape');
   };
 
   #scroll = (event: Event): void => {

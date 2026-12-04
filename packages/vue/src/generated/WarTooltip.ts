@@ -10,8 +10,6 @@ import {
 type NativeElement = HTMLElement & {
   trigger?: string;
   content?: string;
-  openDelay?: number;
-  closeDelay?: number;
   longPressDelay?: number;
   focusVisibleOnly?: boolean;
   controlled?: boolean;
@@ -22,7 +20,6 @@ type NativeElement = HTMLElement & {
   warmup?: number;
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
-  placement?: string;
   logical?: boolean;
   flip?: boolean;
   shift?: boolean;
@@ -44,7 +41,6 @@ type NativeElement = HTMLElement & {
     | readonly HTMLElement[]
     | null;
   matchWidth?: 'none' | 'exact' | 'minimum';
-  maxWidth?: string | number | null;
   avoid?: string | readonly HTMLElement[];
   stacking?: 'allow' | 'avoid' | 'close-oldest';
   animation?: 'none' | 'fade' | 'scale';
@@ -71,6 +67,22 @@ type NativeElement = HTMLElement & {
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
+  provider?: string | HTMLElement | null;
+  delegate?: string | HTMLElement | null;
+  selector?: string;
+  pattern?: 'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | '';
+  chartPoints?: readonly { x: number; y: number; label: string }[];
+  chartTemplate?:
+    ((point: { x: number; y: number; label: string }) => string) | null;
+  lines?: number;
+  feedbackDuration?: number;
+  interaction?: boolean;
+  progressive?: boolean;
+  debug?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   open?: boolean;
 };
 
@@ -80,8 +92,6 @@ export const WarTooltip = defineComponent({
   props: {
     trigger: String,
     content: String,
-    openDelay: Number,
-    closeDelay: Number,
     longPressDelay: Number,
     focusVisibleOnly: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
@@ -96,7 +106,6 @@ export const WarTooltip = defineComponent({
         HTMLElement | { x: number; y: number } | null
       >,
     },
-    placement: String,
     logical: { type: Boolean, default: undefined },
     flip: { type: Boolean, default: undefined },
     shift: { type: Boolean, default: undefined },
@@ -123,7 +132,6 @@ export const WarTooltip = defineComponent({
     matchWidth: {
       type: null as unknown as PropType<'none' | 'exact' | 'minimum'>,
     },
-    maxWidth: { type: null as unknown as PropType<string | number | null> },
     avoid: {
       type: null as unknown as PropType<string | readonly HTMLElement[]>,
     },
@@ -166,6 +174,37 @@ export const WarTooltip = defineComponent({
       >,
     },
     cache: { type: Boolean, default: undefined },
+    provider: {
+      type: null as unknown as PropType<string | HTMLElement | null>,
+    },
+    delegate: {
+      type: null as unknown as PropType<string | HTMLElement | null>,
+    },
+    selector: String,
+    pattern: {
+      type: null as unknown as PropType<
+        'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | ''
+      >,
+    },
+    chartPoints: {
+      type: null as unknown as PropType<
+        readonly { x: number; y: number; label: string }[]
+      >,
+    },
+    chartTemplate: {
+      type: null as unknown as PropType<
+        ((point: { x: number; y: number; label: string }) => string) | null
+      >,
+    },
+    lines: Number,
+    feedbackDuration: Number,
+    interaction: { type: Boolean, default: undefined },
+    progressive: { type: Boolean, default: undefined },
+    debug: { type: Boolean, default: undefined },
+    openDelay: Number,
+    closeDelay: Number,
+    placement: String,
+    maxWidth: { type: null as unknown as PropType<string | number | null> },
     open: { type: Boolean, default: undefined },
   },
   emits: {
@@ -176,6 +215,19 @@ export const WarTooltip = defineComponent({
         target: HTMLElement | null;
       }>,
     ) => event instanceof CustomEvent,
+    position: (
+      event: CustomEvent<{
+        x: number;
+        y: number;
+        placement: string;
+        middleware: readonly string[];
+      }>,
+    ) => event instanceof CustomEvent,
+    'content-change': (
+      event: CustomEvent<{ content: string; previous: string }>,
+    ) => event instanceof CustomEvent,
+    interaction: (event: CustomEvent<{ cause: string; opens: number }>) =>
+      event instanceof CustomEvent,
     show: (
       event: CustomEvent<{
         open: boolean;
@@ -213,8 +265,6 @@ export const WarTooltip = defineComponent({
         if (!node) return;
         if (props.trigger !== undefined) node.trigger = props.trigger;
         if (props.content !== undefined) node.content = props.content;
-        if (props.openDelay !== undefined) node.openDelay = props.openDelay;
-        if (props.closeDelay !== undefined) node.closeDelay = props.closeDelay;
         if (props.longPressDelay !== undefined)
           node.longPressDelay = props.longPressDelay;
         if (props.focusVisibleOnly !== undefined)
@@ -229,7 +279,6 @@ export const WarTooltip = defineComponent({
         if (props.warmup !== undefined) node.warmup = props.warmup;
         if (props.target !== undefined) node.target = props.target;
         if (props.anchor !== undefined) node.anchor = props.anchor;
-        if (props.placement !== undefined) node.placement = props.placement;
         if (props.logical !== undefined) node.logical = props.logical;
         if (props.flip !== undefined) node.flip = props.flip;
         if (props.shift !== undefined) node.shift = props.shift;
@@ -252,7 +301,6 @@ export const WarTooltip = defineComponent({
         if (props.virtualAnchor !== undefined)
           node.virtualAnchor = props.virtualAnchor;
         if (props.matchWidth !== undefined) node.matchWidth = props.matchWidth;
-        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
         if (props.avoid !== undefined) node.avoid = props.avoid;
         if (props.stacking !== undefined) node.stacking = props.stacking;
         if (props.animation !== undefined) node.animation = props.animation;
@@ -280,6 +328,26 @@ export const WarTooltip = defineComponent({
         if (props.rules !== undefined) node.rules = props.rules;
         if (props.context !== undefined) node.context = props.context;
         if (props.cache !== undefined) node.cache = props.cache;
+        if (props.provider !== undefined) node.provider = props.provider;
+        if (props.delegate !== undefined) node.delegate = props.delegate;
+        if (props.selector !== undefined) node.selector = props.selector;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.chartPoints !== undefined)
+          node.chartPoints = props.chartPoints;
+        if (props.chartTemplate !== undefined)
+          node.chartTemplate = props.chartTemplate;
+        if (props.lines !== undefined) node.lines = props.lines;
+        if (props.feedbackDuration !== undefined)
+          node.feedbackDuration = props.feedbackDuration;
+        if (props.interaction !== undefined)
+          node.interaction = props.interaction;
+        if (props.progressive !== undefined)
+          node.progressive = props.progressive;
+        if (props.debug !== undefined) node.debug = props.debug;
+        if (props.openDelay !== undefined) node.openDelay = props.openDelay;
+        if (props.closeDelay !== undefined) node.closeDelay = props.closeDelay;
+        if (props.placement !== undefined) node.placement = props.placement;
+        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
         if (props.open !== undefined) node.open = props.open;
       },
       { flush: 'post' },
@@ -299,6 +367,26 @@ export const WarTooltip = defineComponent({
             }>,
           ) => {
             emit('before-show', event);
+          },
+          'on:war-position': (
+            event: CustomEvent<{
+              x: number;
+              y: number;
+              placement: string;
+              middleware: readonly string[];
+            }>,
+          ) => {
+            emit('position', event);
+          },
+          'on:war-content-change': (
+            event: CustomEvent<{ content: string; previous: string }>,
+          ) => {
+            emit('content-change', event);
+          },
+          'on:war-interaction': (
+            event: CustomEvent<{ cause: string; opens: number }>,
+          ) => {
+            emit('interaction', event);
           },
           'on:war-show': (
             event: CustomEvent<{

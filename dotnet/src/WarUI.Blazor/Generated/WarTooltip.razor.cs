@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarTooltipContentChangeDetail([property: JsonPropertyName("content")] string Content, [property: JsonPropertyName("previous")] string Previous);
+public sealed record WarTooltipInteractionDetail([property: JsonPropertyName("cause")] string Cause, [property: JsonPropertyName("opens")] double Opens);
 
 public partial class WarTooltip : IAsyncDisposable
 {
@@ -19,8 +21,6 @@ public partial class WarTooltip : IAsyncDisposable
 
     [Parameter] public string? Trigger { get; set; }
     [Parameter] public string? Content { get; set; }
-    [Parameter] public double? OpenDelay { get; set; }
-    [Parameter] public double? CloseDelay { get; set; }
     [Parameter] public double? LongPressDelay { get; set; }
     [Parameter] public bool? FocusVisibleOnly { get; set; }
     [Parameter] public bool? Controlled { get; set; }
@@ -31,7 +31,6 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public double? Warmup { get; set; }
     [Parameter] public JsonElement? Target { get; set; }
     [Parameter] public JsonElement? Anchor { get; set; }
-    [Parameter] public string? Placement { get; set; }
     [Parameter] public bool? Logical { get; set; }
     [Parameter] public bool? Flip { get; set; }
     [Parameter] public bool? Shift { get; set; }
@@ -49,7 +48,6 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public JsonElement? Container { get; set; }
     [Parameter] public JsonElement? VirtualAnchor { get; set; }
     [Parameter] public string? MatchWidth { get; set; }
-    [Parameter] public JsonElement? MaxWidth { get; set; }
     [Parameter] public JsonElement? Avoid { get; set; }
     [Parameter] public string? Stacking { get; set; }
     [Parameter] public string? Animation { get; set; }
@@ -76,8 +74,26 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public string? Rules { get; set; }
     [Parameter] public JsonElement? Context { get; set; }
     [Parameter] public bool? Cache { get; set; }
+    [Parameter] public JsonElement? Provider { get; set; }
+    [Parameter] public JsonElement? Delegate { get; set; }
+    [Parameter] public string? Selector { get; set; }
+    [Parameter] public JsonElement? Pattern { get; set; }
+    [Parameter] public JsonElement? ChartPoints { get; set; }
+    [Parameter] public JsonElement? ChartTemplate { get; set; }
+    [Parameter] public double? Lines { get; set; }
+    [Parameter] public double? FeedbackDuration { get; set; }
+    [Parameter] public bool? Interaction { get; set; }
+    [Parameter] public bool? Progressive { get; set; }
+    [Parameter] public bool? Debug { get; set; }
+    [Parameter] public double? OpenDelay { get; set; }
+    [Parameter] public double? CloseDelay { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
     [Parameter] public bool? Open { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeShow { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPosition { get; set; }
+    [Parameter] public EventCallback<WarTooltipContentChangeDetail> OnContentChange { get; set; }
+    [Parameter] public EventCallback<WarTooltipInteractionDetail> OnInteraction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeHide { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHide { get; set; }
@@ -90,8 +106,6 @@ public partial class WarTooltip : IAsyncDisposable
     {
         ["trigger"] = Trigger,
         ["content"] = Content,
-        ["open-delay"] = OpenDelay,
-        ["close-delay"] = CloseDelay,
         ["long-press-delay"] = LongPressDelay,
         ["focus-visible-only"] = FocusVisibleOnly,
         ["controlled"] = Controlled,
@@ -100,7 +114,6 @@ public partial class WarTooltip : IAsyncDisposable
         ["only-when-truncated"] = OnlyWhenTruncated,
         ["group"] = Group,
         ["warmup"] = Warmup,
-        ["placement"] = Placement,
         ["logical"] = Logical,
         ["flip"] = Flip,
         ["shift"] = Shift,
@@ -137,6 +150,15 @@ public partial class WarTooltip : IAsyncDisposable
         ["unit"] = Unit,
         ["rules"] = Rules,
         ["cache"] = Cache,
+        ["selector"] = Selector,
+        ["lines"] = Lines,
+        ["feedback-duration"] = FeedbackDuration,
+        ["interaction"] = Interaction,
+        ["progressive"] = Progressive,
+        ["debug"] = Debug,
+        ["open-delay"] = OpenDelay,
+        ["close-delay"] = CloseDelay,
+        ["placement"] = Placement,
         ["open"] = Open,
     };
 
@@ -149,6 +171,9 @@ public partial class WarTooltip : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-before-show"] = nameof(ReceiveOnBeforeShow),
+                ["war-position"] = nameof(ReceiveOnPosition),
+                ["war-content-change"] = nameof(ReceiveOnContentChange),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
                 ["war-show"] = nameof(ReceiveOnShow),
                 ["war-before-hide"] = nameof(ReceiveOnBeforeHide),
                 ["war-hide"] = nameof(ReceiveOnHide),
@@ -161,8 +186,6 @@ public partial class WarTooltip : IAsyncDisposable
         {
             ["trigger"] = Trigger,
             ["content"] = Content,
-            ["openDelay"] = OpenDelay,
-            ["closeDelay"] = CloseDelay,
             ["longPressDelay"] = LongPressDelay,
             ["focusVisibleOnly"] = FocusVisibleOnly,
             ["controlled"] = Controlled,
@@ -173,7 +196,6 @@ public partial class WarTooltip : IAsyncDisposable
             ["warmup"] = Warmup,
             ["target"] = Target,
             ["anchor"] = Anchor,
-            ["placement"] = Placement,
             ["logical"] = Logical,
             ["flip"] = Flip,
             ["shift"] = Shift,
@@ -191,7 +213,6 @@ public partial class WarTooltip : IAsyncDisposable
             ["container"] = Container,
             ["virtualAnchor"] = VirtualAnchor,
             ["matchWidth"] = MatchWidth,
-            ["maxWidth"] = MaxWidth,
             ["avoid"] = Avoid,
             ["stacking"] = Stacking,
             ["animation"] = Animation,
@@ -218,6 +239,21 @@ public partial class WarTooltip : IAsyncDisposable
             ["rules"] = Rules,
             ["context"] = Context,
             ["cache"] = Cache,
+            ["provider"] = Provider,
+            ["delegate"] = Delegate,
+            ["selector"] = Selector,
+            ["pattern"] = Pattern,
+            ["chartPoints"] = ChartPoints,
+            ["chartTemplate"] = ChartTemplate,
+            ["lines"] = Lines,
+            ["feedbackDuration"] = FeedbackDuration,
+            ["interaction"] = Interaction,
+            ["progressive"] = Progressive,
+            ["debug"] = Debug,
+            ["openDelay"] = OpenDelay,
+            ["closeDelay"] = CloseDelay,
+            ["placement"] = Placement,
+            ["maxWidth"] = MaxWidth,
             ["open"] = Open,
         });
     }
@@ -226,6 +262,24 @@ public partial class WarTooltip : IAsyncDisposable
     public async Task ReceiveOnBeforeShow(JsonElement detail)
     {
         await OnBeforeShow.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPosition(JsonElement detail)
+    {
+        await OnPosition.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentChange(WarTooltipContentChangeDetail detail)
+    {
+        await OnContentChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(WarTooltipInteractionDetail detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
     }
 
     [JSInvokable]
