@@ -92,6 +92,13 @@ export function stack(doc: Document, ...children: Node[]): HTMLElement {
   return box;
 }
 
+/** Bordered box of a given inline size that clips nothing, used to show container adaptation. */
+export function frame(doc: Document, width: string): HTMLElement {
+  const box = doc.createElement('div');
+  box.style.cssText = `inline-size:${width};max-inline-size:100%;box-sizing:border-box;padding:var(--war-space-sm);border:var(--war-border-width) dashed var(--war-color-border-subtle)`;
+  return box;
+}
+
 /** Log list; `add` prepends a line. */
 export function eventLog(doc: Document): {
   element: HTMLElement;

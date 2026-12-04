@@ -52,6 +52,8 @@ export const typeAliases: Readonly<Record<string, string>> = {
     "{ value: number; previous: number; reason: 'increment' | 'decrement' | 'reset' | 'clear' | 'aggregate' | 'restore' | 'display'; count?: number | undefined; display?: string; full?: string }",
   WarBadgeClock:
     '{ now(): number; setTimeout(callback: () => void, delay: number): unknown; clearTimeout(handle: unknown): void }',
+  ResponsiveLines:
+    '{ base?: number; sm?: number; md?: number; lg?: number; xl?: number }',
   WarBadgeBidi: "'auto' | 'ltr' | 'rtl'",
   WarBadgePseudo: "'off' | 'expand' | 'mirror' | 'full'",
   WarBadgeWritingMode:

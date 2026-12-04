@@ -24,6 +24,15 @@ type NativeElement = HTMLElement & {
   lineGap?: string | undefined;
   lineWidths?: string[] | undefined;
   inline?: boolean;
+  maxWidth?: string | number | null | undefined;
+  minWidth?: string | number | null | undefined;
+  maxHeight?: string | number | null | undefined;
+  minHeight?: string | number | null | undefined;
+  gap?: string | number | null | undefined;
+  responsiveLines?:
+    | { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+    | string
+    | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
@@ -51,6 +60,12 @@ export interface WarSkeletonProps extends Omit<
   | 'lineGap'
   | 'lineWidths'
   | 'inline'
+  | 'maxWidth'
+  | 'minWidth'
+  | 'maxHeight'
+  | 'minHeight'
+  | 'gap'
+  | 'responsiveLines'
   | 'aspectRatio'
   | 'animation'
   | 'group'
@@ -76,6 +91,15 @@ export interface WarSkeletonProps extends Omit<
   lineGap?: string | undefined;
   lineWidths?: string[] | undefined;
   inline?: boolean;
+  maxWidth?: string | number | null | undefined;
+  minWidth?: string | number | null | undefined;
+  maxHeight?: string | number | null | undefined;
+  minHeight?: string | number | null | undefined;
+  gap?: string | number | null | undefined;
+  responsiveLines?:
+    | { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+    | string
+    | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
   group?: string | undefined;
@@ -107,6 +131,12 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       lineGap,
       lineWidths,
       inline,
+      maxWidth,
+      minWidth,
+      maxHeight,
+      minHeight,
+      gap,
+      responsiveLines,
       aspectRatio,
       animation,
       group,
@@ -141,6 +171,12 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       if (lineGap !== undefined) node.lineGap = lineGap;
       if (lineWidths !== undefined) node.lineWidths = lineWidths;
       if (inline !== undefined) node.inline = inline;
+      if (maxWidth !== undefined) node.maxWidth = maxWidth;
+      if (minWidth !== undefined) node.minWidth = minWidth;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (minHeight !== undefined) node.minHeight = minHeight;
+      if (gap !== undefined) node.gap = gap;
+      if (responsiveLines !== undefined) node.responsiveLines = responsiveLines;
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (animation !== undefined) node.animation = animation;
       if (group !== undefined) node.group = group;
