@@ -67,6 +67,16 @@ type NativeElement = HTMLElement & {
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
+  size?: 'small' | 'medium' | 'large';
+  density?: 'normal' | 'compact';
+  variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
+  textAlign?: 'start' | 'center' | 'end';
+  opacity?: number | null;
+  blurRadius?: number | null;
+  zIndex?: number | null;
+  print?: 'hide' | 'static';
+  skeleton?: boolean;
+  skeletonMinDuration?: number;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -174,6 +184,22 @@ export const WarTooltip = defineComponent({
       >,
     },
     cache: { type: Boolean, default: undefined },
+    size: { type: null as unknown as PropType<'small' | 'medium' | 'large'> },
+    density: { type: null as unknown as PropType<'normal' | 'compact'> },
+    variant: {
+      type: null as unknown as PropType<
+        'auto' | 'dark' | 'light' | 'brand' | 'label'
+      >,
+    },
+    textAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end'>,
+    },
+    opacity: { type: null as unknown as PropType<number | null> },
+    blurRadius: { type: null as unknown as PropType<number | null> },
+    zIndex: { type: null as unknown as PropType<number | null> },
+    print: { type: null as unknown as PropType<'hide' | 'static'> },
+    skeleton: { type: Boolean, default: undefined },
+    skeletonMinDuration: Number,
     provider: {
       type: null as unknown as PropType<string | HTMLElement | null>,
     },
@@ -328,6 +354,17 @@ export const WarTooltip = defineComponent({
         if (props.rules !== undefined) node.rules = props.rules;
         if (props.context !== undefined) node.context = props.context;
         if (props.cache !== undefined) node.cache = props.cache;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.textAlign !== undefined) node.textAlign = props.textAlign;
+        if (props.opacity !== undefined) node.opacity = props.opacity;
+        if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
+        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
+        if (props.print !== undefined) node.print = props.print;
+        if (props.skeleton !== undefined) node.skeleton = props.skeleton;
+        if (props.skeletonMinDuration !== undefined)
+          node.skeletonMinDuration = props.skeletonMinDuration;
         if (props.provider !== undefined) node.provider = props.provider;
         if (props.delegate !== undefined) node.delegate = props.delegate;
         if (props.selector !== undefined) node.selector = props.selector;
@@ -439,6 +476,20 @@ export const WarTooltip = defineComponent({
                 'span',
                 { slot: 'actions', style: 'display: contents' },
                 slots['actions']?.(),
+              )
+            : null,
+          slots['icon']
+            ? h(
+                'span',
+                { slot: 'icon', style: 'display: contents' },
+                slots['icon']?.(),
+              )
+            : null,
+          slots['print']
+            ? h(
+                'span',
+                { slot: 'print', style: 'display: contents' },
+                slots['print']?.(),
               )
             : null,
         ],

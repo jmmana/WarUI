@@ -1,7 +1,7 @@
 import { css } from 'lit';
 
 export const tooltipSurfaceStyles = css`
-  [part='tooltip'] {
+  [part~='tooltip'] {
     position: fixed;
     z-index: var(--war-z-tooltip, 1600);
     inset: auto;
@@ -30,32 +30,32 @@ export const tooltipSurfaceStyles = css`
     overflow-wrap: anywhere;
     pointer-events: auto;
   }
-  [part='tooltip'][hidden] {
+  [part~='tooltip'][hidden] {
     display: none;
   }
-  [part='tooltip'][data-positioning] {
+  [part~='tooltip'][data-positioning] {
     visibility: hidden;
   }
-  [part='tooltip']::before {
+  [part~='tooltip']::before {
     content: '';
     position: absolute;
     inset: calc(-1 * var(--_tip-grace, 8px));
     z-index: -1;
   }
   @media print {
-    [part='tooltip'] {
+    [part~='tooltip'] {
       display: none !important;
     }
   }
   @media (forced-colors: active) {
-    [part='tooltip'] {
+    [part~='tooltip'] {
       color: CanvasText;
       background: Canvas;
       border-color: CanvasText;
     }
   }
 
-  [part='tooltip'][aria-hidden='true'] {
+  [part~='tooltip'][aria-hidden='true'] {
     pointer-events: none;
   }
   [part='arrow'] {
@@ -78,13 +78,13 @@ export const tooltipSurfaceStyles = css`
   [part='arrow'][data-shape='diamond']::before {
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   }
-  [part='tooltip'][data-side='right'] {
+  [part~='tooltip'][data-side='right'] {
     --_arrow-rotation: 90deg;
   }
-  [part='tooltip'][data-side='bottom'] {
+  [part~='tooltip'][data-side='bottom'] {
     --_arrow-rotation: 180deg;
   }
-  [part='tooltip'][data-side='left'] {
+  [part~='tooltip'][data-side='left'] {
     --_arrow-rotation: -90deg;
   }
   [data-tooltip-measure] {

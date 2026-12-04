@@ -74,6 +74,16 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public string? Rules { get; set; }
     [Parameter] public JsonElement? Context { get; set; }
     [Parameter] public bool? Cache { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? TextAlign { get; set; }
+    [Parameter] public JsonElement? Opacity { get; set; }
+    [Parameter] public JsonElement? BlurRadius { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public string? Print { get; set; }
+    [Parameter] public bool? Skeleton { get; set; }
+    [Parameter] public double? SkeletonMinDuration { get; set; }
     [Parameter] public JsonElement? Provider { get; set; }
     [Parameter] public JsonElement? Delegate { get; set; }
     [Parameter] public string? Selector { get; set; }
@@ -101,6 +111,8 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ContentContent { get; set; }
     [Parameter] public RenderFragment? ActionsContent { get; set; }
+    [Parameter] public RenderFragment? IconContent { get; set; }
+    [Parameter] public RenderFragment? PrintContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -150,6 +162,13 @@ public partial class WarTooltip : IAsyncDisposable
         ["unit"] = Unit,
         ["rules"] = Rules,
         ["cache"] = Cache,
+        ["size"] = Size,
+        ["density"] = Density,
+        ["variant"] = Variant,
+        ["text-align"] = TextAlign,
+        ["print"] = Print,
+        ["skeleton"] = Skeleton,
+        ["skeleton-min-duration"] = SkeletonMinDuration,
         ["selector"] = Selector,
         ["lines"] = Lines,
         ["feedback-duration"] = FeedbackDuration,
@@ -239,6 +258,16 @@ public partial class WarTooltip : IAsyncDisposable
             ["rules"] = Rules,
             ["context"] = Context,
             ["cache"] = Cache,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["variant"] = Variant,
+            ["textAlign"] = TextAlign,
+            ["opacity"] = Opacity,
+            ["blurRadius"] = BlurRadius,
+            ["zIndex"] = ZIndex,
+            ["print"] = Print,
+            ["skeleton"] = Skeleton,
+            ["skeletonMinDuration"] = SkeletonMinDuration,
             ["provider"] = Provider,
             ["delegate"] = Delegate,
             ["selector"] = Selector,

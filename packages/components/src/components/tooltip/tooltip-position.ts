@@ -20,6 +20,10 @@ import {
   placementFor,
 } from './tooltip-placement.js';
 import type { WarTooltipPositionDetail } from './tooltip-integration.js';
+import {
+  tooltipAppearanceStyles,
+  tooltipAppearanceTokens,
+} from './tooltip-appearance.js';
 import { tooltipSurfaceStyles } from './tooltip-surface.js';
 import type { WarTooltip } from './war-tooltip.js';
 
@@ -37,6 +41,7 @@ interface Bindings {
 }
 const physicalPlatform = { ...platform, isRTL: () => false };
 const tokens = [
+  ...tooltipAppearanceTokens,
   '--war-tooltip-background',
   '--war-tooltip-color',
   '--war-tooltip-max-width',
@@ -58,6 +63,7 @@ export class TooltipPosition {
     panel: HTMLElement;
     destination: HTMLElement;
     body: HTMLElement;
+    appearance: HTMLElement;
   };
   private popover = false;
   private cleanup?: () => void;
@@ -136,8 +142,50 @@ export class TooltipPosition {
         token,
         style?.getPropertyValue(token).trim() ?? '',
       );
+    for (const name of [
+      'data-type',
+      'data-size',
+      'data-density',
+      'data-variant',
+      'data-skeleton-enabled',
+      'data-skeleton-active',
+    ]) {
+      const value = natural.getAttribute(name);
+      if (value === null) portal.panel.removeAttribute(name);
+      else portal.panel.setAttribute(name, value);
+    }
+    for (const name of [
+      '--_tip-align',
+      '--_tip-opacity',
+      '--_tip-blur',
+      '--_tip-z-index',
+    ])
+      portal.panel.style.setProperty(
+        name,
+        natural.style.getPropertyValue(name),
+      );
+    portal.appearance.replaceChildren(
+      ...Array.from(
+        natural.querySelectorAll<HTMLElement>(
+          '[data-header]:not([hidden]), [part=skeleton]:not([hidden]), [data-state]:not([hidden]), [data-error]:not([hidden])',
+        ),
+      ).map((original) => {
+        const clone = original.cloneNode(true) as HTMLElement;
+        const originalSlot =
+          original.querySelector<HTMLSlotElement>('slot[name=icon]');
+        const clonedSlot =
+          clone.querySelector<HTMLSlotElement>('slot[name=icon]');
+        if (originalSlot && clonedSlot) {
+          const assigned = originalSlot.assignedNodes({ flatten: true });
+          clonedSlot.replaceWith(
+            ...assigned.map((node) => node.cloneNode(true)),
+          );
+        }
+        return clone;
+      }),
+    );
     const assigned = natural
-      .querySelector<HTMLSlotElement>('slot')
+      .querySelector<HTMLSlotElement>('slot[name=content]')
       ?.assignedNodes({ flatten: true });
     if (assigned?.length)
       portal.body.replaceChildren(
@@ -174,21 +222,30 @@ export class TooltipPosition {
       holder.style.display = 'contents';
       const root = holder.attachShadow({ mode: 'open' }),
         style = doc.createElement('style');
-      style.textContent = tooltipSurfaceStyles.cssText;
+      style.textContent =
+        tooltipSurfaceStyles.cssText + tooltipAppearanceStyles.cssText;
       const panel = doc.createElement('div'),
+        appearance = doc.createElement('div'),
         body = doc.createElement('span'),
         arrow = doc.createElement('span');
       panel.setAttribute('role', 'tooltip');
-      panel.setAttribute('part', 'tooltip');
+      panel.setAttribute('part', 'tooltip bubble');
+      body.setAttribute('data-content', '');
       panel.addEventListener('pointerenter', bindings.enter);
       panel.addEventListener('pointerleave', bindings.leave);
       panel.addEventListener('pointercancel', bindings.leave);
       arrow.setAttribute('part', 'arrow');
       arrow.setAttribute('aria-hidden', 'true');
-      panel.append(body, arrow);
+      panel.append(appearance, body, arrow);
       root.append(style, panel);
       mount.append(holder);
-      this.portal = { host: holder, panel, destination: mount, body };
+      this.portal = {
+        host: holder,
+        panel,
+        destination: mount,
+        body,
+        appearance,
+      };
       this.syncContent(natural);
     }
     const panel = this.portal?.panel ?? natural;

@@ -68,6 +68,16 @@ type NativeElement = HTMLElement & {
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
+  size?: 'small' | 'medium' | 'large';
+  density?: 'normal' | 'compact';
+  variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
+  textAlign?: 'start' | 'center' | 'end';
+  opacity?: number | null;
+  blurRadius?: number | null;
+  zIndex?: number | null;
+  print?: 'hide' | 'static';
+  skeleton?: boolean;
+  skeletonMinDuration?: number;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -144,6 +154,16 @@ export interface WarTooltipProps extends Omit<
   | 'rules'
   | 'context'
   | 'cache'
+  | 'size'
+  | 'density'
+  | 'variant'
+  | 'textAlign'
+  | 'opacity'
+  | 'blurRadius'
+  | 'zIndex'
+  | 'print'
+  | 'skeleton'
+  | 'skeletonMinDuration'
   | 'provider'
   | 'delegate'
   | 'selector'
@@ -228,6 +248,16 @@ export interface WarTooltipProps extends Omit<
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
+  size?: 'small' | 'medium' | 'large';
+  density?: 'normal' | 'compact';
+  variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
+  textAlign?: 'start' | 'center' | 'end';
+  opacity?: number | null;
+  blurRadius?: number | null;
+  zIndex?: number | null;
+  print?: 'hide' | 'static';
+  skeleton?: boolean;
+  skeletonMinDuration?: number;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -354,6 +384,16 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       rules,
       context,
       cache,
+      size,
+      density,
+      variant,
+      textAlign,
+      opacity,
+      blurRadius,
+      zIndex,
+      print,
+      skeleton,
+      skeletonMinDuration,
       provider,
       delegate,
       selector,
@@ -446,6 +486,17 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (rules !== undefined) node.rules = rules;
       if (context !== undefined) node.context = context;
       if (cache !== undefined) node.cache = cache;
+      if (size !== undefined) node.size = size;
+      if (density !== undefined) node.density = density;
+      if (variant !== undefined) node.variant = variant;
+      if (textAlign !== undefined) node.textAlign = textAlign;
+      if (opacity !== undefined) node.opacity = opacity;
+      if (blurRadius !== undefined) node.blurRadius = blurRadius;
+      if (zIndex !== undefined) node.zIndex = zIndex;
+      if (print !== undefined) node.print = print;
+      if (skeleton !== undefined) node.skeleton = skeleton;
+      if (skeletonMinDuration !== undefined)
+        node.skeletonMinDuration = skeletonMinDuration;
       if (provider !== undefined) node.provider = provider;
       if (delegate !== undefined) node.delegate = delegate;
       if (selector !== undefined) node.selector = selector;

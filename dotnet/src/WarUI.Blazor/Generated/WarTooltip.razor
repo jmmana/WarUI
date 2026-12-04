@@ -12,4 +12,12 @@
     {
         <span slot="actions">@ActionsContent</span>
     }
+    @if (IconContent is not null)
+    {
+        <span slot="icon">@IconContent</span>
+    }
+    @if (PrintContent is not null)
+    {
+        <span slot="print">@PrintContent</span>
+    }
 </war-tooltip>
