@@ -69,13 +69,20 @@ flowchart TB
     WC --> V["Vue"]
     WC --> B["Blazor"]
     WC --> J["Plain JS"]
+    R --> APP["Your app"]
+    A --> APP
+    V --> APP
+    B --> APP
+    J --> APP
 
     classDef base fill:#1e1b4b,stroke:#7c3aed,color:#fff
     classDef hub fill:#4c1d95,stroke:#a78bfa,color:#fff,stroke-width:2px
     classDef target fill:#0f172a,stroke:#22d3ee,color:#fff
+    classDef app fill:#0e7490,stroke:#22d3ee,color:#fff,stroke-width:2px
     class CORE,TH base
     class WC hub
     class R,A,V,B,J target
+    class APP app
 ```
 
 | Target | Status |
