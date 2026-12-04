@@ -12,12 +12,13 @@ export function setDevMode(enabled: boolean): void {
 
 /**
  * Switches for automated test suites. Set `WarUITestMode.silentWarnings = true`
- * to keep `devWarn` quiet even when development mode is on.
+ * to keep `devWarn` quiet even when development mode is on. Set
+ * `WarUITestMode.instantTransitions = true` so components that honour it
+ * collapse their transitions to `0ms` (read when a component updates).
  */
 export const WarUITestMode = {
   silentWarnings: false,
-  /** Runs animations at `0ms` and skips timer-driven fades so tests are deterministic. */
-  disableAnimations: false,
+  instantTransitions: false,
 };
 
 /** Returns whether development warnings are globally enabled. */

@@ -24,7 +24,7 @@ export default skeletonExample(
     ],
     async render(target, values) {
       const { WarUITestMode } = await import('@warlockcode/warui');
-      WarUITestMode.disableAnimations = values.testMode === true;
+      WarUITestMode.instantTransitions = values.testMode === true;
       const doc = target.ownerDocument;
       const el = skeleton(doc, [['density', 'compact']]);
       el.loading = values.loading === true;

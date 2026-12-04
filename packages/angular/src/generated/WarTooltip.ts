@@ -12,8 +12,6 @@ import {
 type NativeElement = HTMLElement & {
   trigger?: string;
   content?: string;
-  openDelay?: number;
-  closeDelay?: number;
   longPressDelay?: number;
   focusVisibleOnly?: boolean;
   controlled?: boolean;
@@ -24,8 +22,79 @@ type NativeElement = HTMLElement & {
   warmup?: number;
   target?: string | HTMLElement | null;
   anchor?: HTMLElement | { x: number; y: number } | null;
-  placement?: string;
+  logical?: boolean;
+  flip?: boolean;
+  shift?: boolean;
+  padding?: number;
+  fallbackPlacements?: string;
+  gap?: number | null;
+  offset?: number | null;
+  arrow?: boolean;
+  arrowSize?: number;
+  arrowShape?: 'triangle' | 'diamond';
+  arrowOffset?: number;
+  followCursor?: boolean;
+  cursorSmoothing?: number;
+  boundary?: string | HTMLElement;
+  container?: string | HTMLElement;
+  virtualAnchor?:
+    | { x: number; y: number; width?: number; height?: number }
+    | Range
+    | readonly HTMLElement[]
+    | null;
+  matchWidth?: 'none' | 'exact' | 'minimum';
+  avoid?: string | readonly HTMLElement[];
+  stacking?: 'allow' | 'avoid' | 'close-oldest';
+  animation?: 'none' | 'fade' | 'scale';
+  duration?: number;
+  easing?: string;
+  autoUpdate?: boolean;
   touch?: 'tap' | 'none';
+  title?: string;
+  shortcut?: string;
+  type?: 'default' | 'info' | 'success' | 'warning' | 'error';
+  icon?: string;
+  interactive?: boolean;
+  image?: string;
+  imageAlt?: string;
+  loading?: boolean;
+  maxLines?: number;
+  maxHeight?: string;
+  showMore?: boolean;
+  value?: number;
+  format?: 'number' | 'currency' | 'percent' | 'date';
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  rules?: string;
+  context?: Readonly<Record<string, string | number | boolean>>;
+  cache?: boolean;
+  size?: 'small' | 'medium' | 'large';
+  density?: 'normal' | 'compact';
+  variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
+  textAlign?: 'start' | 'center' | 'end';
+  opacity?: number | null;
+  blurRadius?: number | null;
+  zIndex?: number | null;
+  print?: 'hide' | 'static';
+  skeleton?: boolean;
+  skeletonMinDuration?: number;
+  provider?: string | HTMLElement | null;
+  delegate?: string | HTMLElement | null;
+  selector?: string;
+  pattern?: 'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | '';
+  chartPoints?: readonly { x: number; y: number; label: string }[];
+  chartTemplate?:
+    ((point: { x: number; y: number; label: string }) => string) | null;
+  lines?: number;
+  feedbackDuration?: number;
+  interaction?: boolean;
+  progressive?: boolean;
+  debug?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   open?: boolean;
 };
 
@@ -38,6 +107,9 @@ type NativeElement = HTMLElement & {
     <war-tooltip
       #control
       (war-before-show)="handleonBeforeShow($event)"
+      (war-position)="handleonPosition($event)"
+      (war-content-change)="handleonContentChange($event)"
+      (war-interaction)="handleonInteraction($event)"
       (war-show)="handleonShow($event)"
       (war-before-hide)="handleonBeforeHide($event)"
       (war-hide)="handleonHide($event)"
@@ -45,14 +117,15 @@ type NativeElement = HTMLElement & {
     >
       <ng-content></ng-content>
       <ng-content select="[slot='content']"></ng-content>
+      <ng-content select="[slot='actions']"></ng-content>
+      <ng-content select="[slot='icon']"></ng-content>
+      <ng-content select="[slot='print']"></ng-content>
     </war-tooltip>
   `,
 })
 export class WarTooltip {
   readonly trigger = input<string>();
   readonly content = input<string>();
-  readonly openDelay = input<number>();
-  readonly closeDelay = input<number>();
   readonly longPressDelay = input<number>();
   readonly focusVisibleOnly = input<boolean>();
   readonly controlled = input<boolean>();
@@ -63,13 +136,103 @@ export class WarTooltip {
   readonly warmup = input<number>();
   readonly target = input<string | HTMLElement | null>();
   readonly anchor = input<HTMLElement | { x: number; y: number } | null>();
-  readonly placement = input<string>();
+  readonly logical = input<boolean>();
+  readonly flip = input<boolean>();
+  readonly shift = input<boolean>();
+  readonly padding = input<number>();
+  readonly fallbackPlacements = input<string>();
+  readonly gap = input<number | null>();
+  readonly offset = input<number | null>();
+  readonly arrow = input<boolean>();
+  readonly arrowSize = input<number>();
+  readonly arrowShape = input<'triangle' | 'diamond'>();
+  readonly arrowOffset = input<number>();
+  readonly followCursor = input<boolean>();
+  readonly cursorSmoothing = input<number>();
+  readonly boundary = input<string | HTMLElement>();
+  readonly container = input<string | HTMLElement>();
+  readonly virtualAnchor = input<
+    | { x: number; y: number; width?: number; height?: number }
+    | Range
+    | readonly HTMLElement[]
+    | null
+  >();
+  readonly matchWidth = input<'none' | 'exact' | 'minimum'>();
+  readonly avoid = input<string | readonly HTMLElement[]>();
+  readonly stacking = input<'allow' | 'avoid' | 'close-oldest'>();
+  readonly animation = input<'none' | 'fade' | 'scale'>();
+  readonly duration = input<number>();
+  readonly easing = input<string>();
+  readonly autoUpdate = input<boolean>();
   readonly touch = input<'tap' | 'none'>();
+  readonly title = input<string>();
+  readonly shortcut = input<string>();
+  readonly type = input<'default' | 'info' | 'success' | 'warning' | 'error'>();
+  readonly icon = input<string>();
+  readonly interactive = input<boolean>();
+  readonly image = input<string>();
+  readonly imageAlt = input<string>();
+  readonly loading = input<boolean>();
+  readonly maxLines = input<number>();
+  readonly maxHeight = input<string>();
+  readonly showMore = input<boolean>();
+  readonly value = input<number>();
+  readonly format = input<'number' | 'currency' | 'percent' | 'date'>();
+  readonly locale = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly rules = input<string>();
+  readonly context =
+    input<Readonly<Record<string, string | number | boolean>>>();
+  readonly cache = input<boolean>();
+  readonly size = input<'small' | 'medium' | 'large'>();
+  readonly density = input<'normal' | 'compact'>();
+  readonly variant = input<'auto' | 'dark' | 'light' | 'brand' | 'label'>();
+  readonly textAlign = input<'start' | 'center' | 'end'>();
+  readonly opacity = input<number | null>();
+  readonly blurRadius = input<number | null>();
+  readonly zIndex = input<number | null>();
+  readonly print = input<'hide' | 'static'>();
+  readonly skeleton = input<boolean>();
+  readonly skeletonMinDuration = input<number>();
+  readonly provider = input<string | HTMLElement | null>();
+  readonly delegate = input<string | HTMLElement | null>();
+  readonly selector = input<string>();
+  readonly pattern = input<
+    'chart' | 'table' | 'field' | 'ellipsis' | 'feedback' | ''
+  >();
+  readonly chartPoints =
+    input<readonly { x: number; y: number; label: string }[]>();
+  readonly chartTemplate = input<
+    ((point: { x: number; y: number; label: string }) => string) | null
+  >();
+  readonly lines = input<number>();
+  readonly feedbackDuration = input<number>();
+  readonly interaction = input<boolean>();
+  readonly progressive = input<boolean>();
+  readonly debug = input<boolean>();
+  readonly openDelay = input<number>();
+  readonly closeDelay = input<number>();
+  readonly placement = input<string>();
+  readonly maxWidth = input<string | number | null>();
   readonly open = input<boolean>();
   readonly beforeShow =
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
     >();
+  readonly position =
+    output<
+      CustomEvent<{
+        x: number;
+        y: number;
+        placement: string;
+        middleware: readonly string[];
+      }>
+    >();
+  readonly contentChange =
+    output<CustomEvent<{ content: string; previous: string }>>();
+  readonly interactionEvent =
+    output<CustomEvent<{ cause: string; opens: number }>>();
   readonly show =
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
@@ -97,10 +260,6 @@ export class WarTooltip {
       if (trigger !== undefined) control.trigger = trigger;
       const content = this.content();
       if (content !== undefined) control.content = content;
-      const openDelay = this.openDelay();
-      if (openDelay !== undefined) control.openDelay = openDelay;
-      const closeDelay = this.closeDelay();
-      if (closeDelay !== undefined) control.closeDelay = closeDelay;
       const longPressDelay = this.longPressDelay();
       if (longPressDelay !== undefined) control.longPressDelay = longPressDelay;
       const focusVisibleOnly = this.focusVisibleOnly();
@@ -123,10 +282,146 @@ export class WarTooltip {
       if (target !== undefined) control.target = target;
       const anchor = this.anchor();
       if (anchor !== undefined) control.anchor = anchor;
-      const placement = this.placement();
-      if (placement !== undefined) control.placement = placement;
+      const logical = this.logical();
+      if (logical !== undefined) control.logical = logical;
+      const flip = this.flip();
+      if (flip !== undefined) control.flip = flip;
+      const shift = this.shift();
+      if (shift !== undefined) control.shift = shift;
+      const padding = this.padding();
+      if (padding !== undefined) control.padding = padding;
+      const fallbackPlacements = this.fallbackPlacements();
+      if (fallbackPlacements !== undefined)
+        control.fallbackPlacements = fallbackPlacements;
+      const gap = this.gap();
+      if (gap !== undefined) control.gap = gap;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const arrow = this.arrow();
+      if (arrow !== undefined) control.arrow = arrow;
+      const arrowSize = this.arrowSize();
+      if (arrowSize !== undefined) control.arrowSize = arrowSize;
+      const arrowShape = this.arrowShape();
+      if (arrowShape !== undefined) control.arrowShape = arrowShape;
+      const arrowOffset = this.arrowOffset();
+      if (arrowOffset !== undefined) control.arrowOffset = arrowOffset;
+      const followCursor = this.followCursor();
+      if (followCursor !== undefined) control.followCursor = followCursor;
+      const cursorSmoothing = this.cursorSmoothing();
+      if (cursorSmoothing !== undefined)
+        control.cursorSmoothing = cursorSmoothing;
+      const boundary = this.boundary();
+      if (boundary !== undefined) control.boundary = boundary;
+      const container = this.container();
+      if (container !== undefined) control.container = container;
+      const virtualAnchor = this.virtualAnchor();
+      if (virtualAnchor !== undefined) control.virtualAnchor = virtualAnchor;
+      const matchWidth = this.matchWidth();
+      if (matchWidth !== undefined) control.matchWidth = matchWidth;
+      const avoid = this.avoid();
+      if (avoid !== undefined) control.avoid = avoid;
+      const stacking = this.stacking();
+      if (stacking !== undefined) control.stacking = stacking;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const easing = this.easing();
+      if (easing !== undefined) control.easing = easing;
+      const autoUpdate = this.autoUpdate();
+      if (autoUpdate !== undefined) control.autoUpdate = autoUpdate;
       const touch = this.touch();
       if (touch !== undefined) control.touch = touch;
+      const title = this.title();
+      if (title !== undefined) control.title = title;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const type = this.type();
+      if (type !== undefined) control.type = type;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const interactive = this.interactive();
+      if (interactive !== undefined) control.interactive = interactive;
+      const image = this.image();
+      if (image !== undefined) control.image = image;
+      const imageAlt = this.imageAlt();
+      if (imageAlt !== undefined) control.imageAlt = imageAlt;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const maxLines = this.maxLines();
+      if (maxLines !== undefined) control.maxLines = maxLines;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const showMore = this.showMore();
+      if (showMore !== undefined) control.showMore = showMore;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const format = this.format();
+      if (format !== undefined) control.format = format;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const rules = this.rules();
+      if (rules !== undefined) control.rules = rules;
+      const context = this.context();
+      if (context !== undefined) control.context = context;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const textAlign = this.textAlign();
+      if (textAlign !== undefined) control.textAlign = textAlign;
+      const opacity = this.opacity();
+      if (opacity !== undefined) control.opacity = opacity;
+      const blurRadius = this.blurRadius();
+      if (blurRadius !== undefined) control.blurRadius = blurRadius;
+      const zIndex = this.zIndex();
+      if (zIndex !== undefined) control.zIndex = zIndex;
+      const print = this.print();
+      if (print !== undefined) control.print = print;
+      const skeleton = this.skeleton();
+      if (skeleton !== undefined) control.skeleton = skeleton;
+      const skeletonMinDuration = this.skeletonMinDuration();
+      if (skeletonMinDuration !== undefined)
+        control.skeletonMinDuration = skeletonMinDuration;
+      const provider = this.provider();
+      if (provider !== undefined) control.provider = provider;
+      const delegate = this.delegate();
+      if (delegate !== undefined) control.delegate = delegate;
+      const selector = this.selector();
+      if (selector !== undefined) control.selector = selector;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const chartPoints = this.chartPoints();
+      if (chartPoints !== undefined) control.chartPoints = chartPoints;
+      const chartTemplate = this.chartTemplate();
+      if (chartTemplate !== undefined) control.chartTemplate = chartTemplate;
+      const lines = this.lines();
+      if (lines !== undefined) control.lines = lines;
+      const feedbackDuration = this.feedbackDuration();
+      if (feedbackDuration !== undefined)
+        control.feedbackDuration = feedbackDuration;
+      const interaction = this.interaction();
+      if (interaction !== undefined) control.interaction = interaction;
+      const progressive = this.progressive();
+      if (progressive !== undefined) control.progressive = progressive;
+      const debug = this.debug();
+      if (debug !== undefined) control.debug = debug;
+      const openDelay = this.openDelay();
+      if (openDelay !== undefined) control.openDelay = openDelay;
+      const closeDelay = this.closeDelay();
+      if (closeDelay !== undefined) control.closeDelay = closeDelay;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
       const open = this.open();
       if (open !== undefined) control.open = open;
     });
@@ -140,6 +435,32 @@ export class WarTooltip {
     }>;
 
     this.beforeShow.emit(customEvent);
+  }
+
+  protected handleonPosition(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      x: number;
+      y: number;
+      placement: string;
+      middleware: readonly string[];
+    }>;
+
+    this.position.emit(customEvent);
+  }
+
+  protected handleonContentChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      content: string;
+      previous: string;
+    }>;
+
+    this.contentChange.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{ cause: string; opens: number }>;
+
+    this.interactionEvent.emit(customEvent);
   }
 
   protected handleonShow(event: Event): void {

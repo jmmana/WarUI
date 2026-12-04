@@ -30,12 +30,23 @@ public partial class WarRating : IAsyncDisposable
     [Parameter] public string? Icon { get; set; }
     [Parameter] public JsonElement? Tooltips { get; set; }
     [Parameter] public bool? ShowLabel { get; set; }
+    [Parameter] public JsonElement? LabelFormat { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public bool? Required { get; set; }
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public JsonElement? GetItemLabel { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? I18n { get; set; }
+    [Parameter] public JsonElement? RespectReducedMotion { get; set; }
+    [Parameter] public JsonElement? AriaLabel { get; set; }
+    [Parameter] public JsonElement? AriaLabelledby { get; set; }
+    [Parameter] public bool? AnnounceChange { get; set; }
+    [Parameter] public bool? Animated { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHoverChange { get; set; }
-
+    [Parameter] public RenderFragment? IconContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -47,8 +58,14 @@ public partial class WarRating : IAsyncDisposable
         ["size"] = Size,
         ["icon"] = Icon,
         ["show-label"] = ShowLabel,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["unstyled"] = Unstyled,
         ["required"] = Required,
         ["invalid"] = Invalid,
+        ["locale"] = Locale,
+        ["announce-change"] = AnnounceChange,
+        ["animated"] = Animated,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -80,9 +97,20 @@ public partial class WarRating : IAsyncDisposable
             ["icon"] = Icon,
             ["tooltips"] = Tooltips,
             ["showLabel"] = ShowLabel,
+            ["labelFormat"] = LabelFormat,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
             ["required"] = Required,
             ["invalid"] = Invalid,
             ["getItemLabel"] = GetItemLabel,
+            ["locale"] = Locale,
+            ["i18n"] = I18n,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["ariaLabel"] = AriaLabel,
+            ["ariaLabelledby"] = AriaLabelledby,
+            ["announceChange"] = AnnounceChange,
+            ["animated"] = Animated,
         });
     }
 

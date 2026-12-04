@@ -28,7 +28,7 @@ it('SKEL-A09-F08 makes no network calls in any skeleton source', () => {
 it('SKEL-A09-F08 imports only first-party modules and lit, with no license or feature gate', () => {
   for (const [file, text] of sources) {
     for (const [, spec = ''] of text.matchAll(/from\s+'([^']+)'/g)) {
-      const allowed = spec.startsWith('.') || spec === 'lit' || spec.startsWith('lit/');
+      const allowed = spec.startsWith('.') || spec === 'lit' || spec === '@warlockcode/warui-core' || spec.startsWith('lit/');
       expect([file, spec, allowed]).toEqual([file, spec, true]);
     }
     expect(text).not.toMatch(/license[-_ ]?key|licenseKey|isLicensed/i);

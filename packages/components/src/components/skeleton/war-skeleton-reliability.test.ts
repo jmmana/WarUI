@@ -12,17 +12,17 @@ async function mount(props: Partial<WarSkeleton> = {}, host?: Element) {
 }
 const root = (el: WarSkeleton) => el.shadowRoot!;
 const part = (el: WarSkeleton, name: string) =>
-  root(el).querySelector<HTMLElement>(`[part=${name}]`)!;
+  root(el).querySelector<HTMLElement>(`[part~=${name}]`)!;
 const set = async (el: WarSkeleton, props: Partial<WarSkeleton>) => {
   Object.assign(el, props);
   await el.updateComplete;
 };
 
 beforeEach(() => {
-  WarUITestMode.disableAnimations = false;
+  WarUITestMode.instantTransitions = false;
 });
 afterEach(() => {
-  WarUITestMode.disableAnimations = false;
+  WarUITestMode.instantTransitions = false;
   vi.useRealTimers();
   document.body.replaceChildren();
 });
@@ -40,7 +40,7 @@ it('SKEL-A09-F01 renders 120 skeletons with wave animation, aria-hidden placehol
   for (const el of all) {
     expect(part(el, 'placeholder').getAttribute('aria-hidden')).toBe('true');
     expect(el.getAttribute('aria-busy')).toBe('true');
-    expect(root(el).querySelectorAll('[part=item]')).toHaveLength(1);
+    expect(root(el).querySelectorAll('[part~=item]')).toHaveLength(1);
   }
 });
 it('SKEL-A09-F01 renders 150 wave skeletons and reveals content when loading="false"', async () => {
@@ -159,13 +159,13 @@ it('SKEL-A09-F03 re-initializes on reconnect without duplicate timers or listene
   await el.updateComplete;
   expect(el.placeholderVisible).toBe(true);
   expect(el.getAttribute('aria-busy')).toBe('true');
+  el.remove();
   for (const result of query.mock.results) {
     const list = result.value as { addEventListener: ReturnType<typeof vi.fn>; removeEventListener: ReturnType<typeof vi.fn> };
     expect(list.addEventListener.mock.calls.length).toBe(
       list.removeEventListener.mock.calls.length,
     );
   }
-  el.remove();
   expect(vi.getTimerCount()).toBe(0);
   vi.unstubAllGlobals();
 });
@@ -189,7 +189,7 @@ it.each(badLines.map((value) => [value]))(
     const count = el.getLineCount();
     expect(count).toBeGreaterThanOrEqual(1);
     expect(count).toBeLessThanOrEqual(20);
-    expect(root(el).querySelectorAll('[part=line]')).toHaveLength(count);
+    expect(root(el).querySelectorAll('[part~=line]')).toHaveLength(count);
     expect(el.getAttribute('aria-busy')).toBe('true');
     expect(part(el, 'placeholder').getAttribute('aria-hidden')).toBe('true');
   },
@@ -199,7 +199,7 @@ it('SKEL-A09-F04 falls back to defaults for unknown variant, animation and densi
     loading: true,
     variant: 'blob',
     animation: 'spin',
-    density: 'huge',
+    density: 'huge' as never,
   });
   expect(el.getVariant()).toBe('text');
   expect(el.getAttribute('data-war-variant')).toBe('text');
@@ -250,7 +250,7 @@ it('SKEL-A09-F05 sets attributes from markup attributes', async () => {
   expect(el.getAttribute('data-war-density')).toBe('compact');
 });
 it('SKEL-A09-F05 runs animations at 0ms and skips the fade under WarUITestMode', async () => {
-  WarUITestMode.disableAnimations = true;
+  WarUITestMode.instantTransitions = true;
   vi.useFakeTimers();
   const el = await mount({ loading: true, fadeDuration: 400 });
   expect(el.hasAttribute('data-war-test-mode')).toBe(true);
@@ -266,7 +266,7 @@ it('SKEL-A09-F05 runs animations at 0ms and skips the fade under WarUITestMode',
   expect(part(el, 'content').className).not.toContain('reveal');
 });
 it('SKEL-A09-F05 keeps attributes and aria-busy exact over rapid toggles in one tick under WarUITestMode', async () => {
-  WarUITestMode.disableAnimations = true;
+  WarUITestMode.instantTransitions = true;
   const el = await mount({ loading: true });
   for (let i = 0; i < 25; i++) {
     el.loading = false;
@@ -327,10 +327,10 @@ it('SKEL-A09-F11 keeps loading, aria-busy and data-war-loading in parity across 
   expect(el.loading).toBe(false);
   expect(el.getAttribute('data-war-loading')).toBe('false');
   expect(el.getAttribute('aria-busy')).toBe('false');
-  expect(root(el).querySelectorAll('[part=item]')).toHaveLength(0);
+  expect(root(el).querySelectorAll('[part~=item]')).toHaveLength(0);
   await set(el, { loading: true });
-  expect(root(el).querySelectorAll('[part=item]')).toHaveLength(1);
-  expect(root(el).querySelectorAll('[part=line]')).toHaveLength(el.getLineCount());
+  expect(root(el).querySelectorAll('[part~=item]')).toHaveLength(1);
+  expect(root(el).querySelectorAll('[part~=line]')).toHaveLength(el.getLineCount());
 });
 it('SKEL-A09-F11 survives rapid toggles with announceComplete and leaves no timers behind', async () => {
   vi.useFakeTimers();

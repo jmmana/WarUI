@@ -18,6 +18,8 @@ vi.mock('@floating-ui/dom', () => ({
   flip: vi.fn(),
   offset: vi.fn(),
   shift: vi.fn(),
+  size: vi.fn(),
+  platform: {},
 }));
 
 function pointer(
@@ -58,7 +60,7 @@ async function add(
   parent.append(tooltip);
   await tooltip.updateComplete;
   const panel =
-    tooltip.shadowRoot!.querySelector<HTMLElement>('[part=tooltip]')!;
+    tooltip.shadowRoot!.querySelector<HTMLElement>('[part~=tooltip]')!;
   return { tooltip, button, panel };
 }
 
@@ -200,7 +202,7 @@ test('TOOL-A01-F05 manual methods, property and controlled requests report actua
   expect(pending.open).toBe(true);
   pending.remove();
   expect(
-    pending.shadowRoot?.querySelector('[part=tooltip]')?.hasAttribute('hidden'),
+    pending.shadowRoot?.querySelector('[part~=tooltip]')?.hasAttribute('hidden'),
   ).toBe(true);
 });
 

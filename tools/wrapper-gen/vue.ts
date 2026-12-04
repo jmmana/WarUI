@@ -85,7 +85,7 @@ ${props.join('\n')}
   emits: {
 ${emitDeclarations.join('\n')}
   },
-  setup(props, { attrs, slots, emit }) {
+  setup(props, { attrs, slots${listeners.length ? ', emit' : ''} }) {
     const control = shallowRef<NativeElement | null>(null);
     watchEffect(() => {
       const node = control.value;

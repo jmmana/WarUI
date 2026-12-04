@@ -24,10 +24,33 @@ type NativeElement = HTMLElement & {
   lineGap?: string | undefined;
   lineWidths?: string[] | undefined;
   inline?: boolean;
+  maxWidth?: string | number | null | undefined;
+  minWidth?: string | number | null | undefined;
+  maxHeight?: string | number | null | undefined;
+  minHeight?: string | number | null | undefined;
+  gap?: string | number | null | undefined;
+  responsiveLines?:
+    | { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+    | string
+    | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  radius?: string | undefined;
+  color?: string | undefined;
+  highlightColor?: string | undefined;
+  bordered?: boolean;
+  unstyled?: boolean;
   group?: string | undefined;
   keepMounted?: boolean;
+  respectReducedMotion?: boolean;
+  announceComplete?: boolean;
+  completeLabel?: string | undefined;
+  loadingLabel?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
+  labelCount?: number | undefined;
 };
 
 export interface WarSkeletonProps extends Omit<
@@ -47,10 +70,30 @@ export interface WarSkeletonProps extends Omit<
   | 'lineGap'
   | 'lineWidths'
   | 'inline'
+  | 'maxWidth'
+  | 'minWidth'
+  | 'maxHeight'
+  | 'minHeight'
+  | 'gap'
+  | 'responsiveLines'
   | 'aspectRatio'
   | 'animation'
+  | 'theme'
+  | 'density'
+  | 'radius'
+  | 'color'
+  | 'highlightColor'
+  | 'bordered'
+  | 'unstyled'
   | 'group'
   | 'keepMounted'
+  | 'respectReducedMotion'
+  | 'announceComplete'
+  | 'completeLabel'
+  | 'loadingLabel'
+  | 'locale'
+  | 'i18n'
+  | 'labelCount'
   | 'onLoadingChange'
 > {
   loading?: boolean;
@@ -68,10 +111,33 @@ export interface WarSkeletonProps extends Omit<
   lineGap?: string | undefined;
   lineWidths?: string[] | undefined;
   inline?: boolean;
+  maxWidth?: string | number | null | undefined;
+  minWidth?: string | number | null | undefined;
+  maxHeight?: string | number | null | undefined;
+  minHeight?: string | number | null | undefined;
+  gap?: string | number | null | undefined;
+  responsiveLines?:
+    | { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+    | string
+    | undefined;
   aspectRatio?: string | undefined;
   animation?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  radius?: string | undefined;
+  color?: string | undefined;
+  highlightColor?: string | undefined;
+  bordered?: boolean;
+  unstyled?: boolean;
   group?: string | undefined;
   keepMounted?: boolean;
+  respectReducedMotion?: boolean;
+  announceComplete?: boolean;
+  completeLabel?: string | undefined;
+  loadingLabel?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
+  labelCount?: number | undefined;
   onLoadingChange?: (
     event: CustomEvent<{ loading: boolean; previousLoading: boolean }>,
   ) => void;
@@ -95,10 +161,30 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       lineGap,
       lineWidths,
       inline,
+      maxWidth,
+      minWidth,
+      maxHeight,
+      minHeight,
+      gap,
+      responsiveLines,
       aspectRatio,
       animation,
+      theme,
+      density,
+      radius,
+      color,
+      highlightColor,
+      bordered,
+      unstyled,
       group,
       keepMounted,
+      respectReducedMotion,
+      announceComplete,
+      completeLabel,
+      loadingLabel,
+      locale,
+      i18n,
+      labelCount,
       onLoadingChange,
       ...attributes
     },
@@ -125,10 +211,32 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       if (lineGap !== undefined) node.lineGap = lineGap;
       if (lineWidths !== undefined) node.lineWidths = lineWidths;
       if (inline !== undefined) node.inline = inline;
+      if (maxWidth !== undefined) node.maxWidth = maxWidth;
+      if (minWidth !== undefined) node.minWidth = minWidth;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (minHeight !== undefined) node.minHeight = minHeight;
+      if (gap !== undefined) node.gap = gap;
+      if (responsiveLines !== undefined) node.responsiveLines = responsiveLines;
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (animation !== undefined) node.animation = animation;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (radius !== undefined) node.radius = radius;
+      if (color !== undefined) node.color = color;
+      if (highlightColor !== undefined) node.highlightColor = highlightColor;
+      if (bordered !== undefined) node.bordered = bordered;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       if (group !== undefined) node.group = group;
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (announceComplete !== undefined)
+        node.announceComplete = announceComplete;
+      if (completeLabel !== undefined) node.completeLabel = completeLabel;
+      if (loadingLabel !== undefined) node.loadingLabel = loadingLabel;
+      if (locale !== undefined) node.locale = locale;
+      if (i18n !== undefined) node.i18n = i18n;
+      if (labelCount !== undefined) node.labelCount = labelCount;
       const handleonLoadingChange = (event: Event) => {
         onLoadingChange?.(
           event as CustomEvent<{ loading: boolean; previousLoading: boolean }>,
