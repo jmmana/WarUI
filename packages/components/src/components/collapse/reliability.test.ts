@@ -33,6 +33,10 @@ async function mount(init: Partial<WarCollapse> = {}): Promise<WarCollapse> {
 }
 
 test('COLL-A09-F01 batches updates into one render and reports the frame budget', async () => {
+  // Deterministic clock: each performUpdate measures 1 ms, so the budget
+  // check never depends on how busy the machine is.
+  let tick = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => (tick += 1));
   const element = await mount({ renderBudget: 50 });
   const before = element.perf.samples;
   for (let at = 0; at < 100; at += 1) element.label = `Label ${at}`;
