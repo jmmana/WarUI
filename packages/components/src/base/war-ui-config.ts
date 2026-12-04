@@ -4,6 +4,8 @@ export interface WarUIConfigValues {
   locale?: string;
   /** Default for components with a `respectReducedMotion` option that is not set locally. */
   respectReducedMotion?: boolean;
+  /** Default `density` for components that support it and have none set locally. */
+  density?: 'compact' | 'comfortable' | 'spacious';
   /** Flat string overrides, keyed by the message keys of each component. */
   i18n?: Readonly<Record<string, string | undefined>>;
 }
