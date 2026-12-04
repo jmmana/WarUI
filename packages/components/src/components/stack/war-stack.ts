@@ -91,6 +91,7 @@ const flag = {
  * @fires {CustomEvent<{ count: number; previousCount: number }>} war-items-change - The number of visible items changed after children were added, removed or reordered.
  * @slot - The stacked items.
  * @csspart base - The flex container.
+ * @cssprop --war-stack-divider-color - Colour of the dividers (default `currentColor`).
  */
 export class WarStack extends WarElement {
   static override properties = {
