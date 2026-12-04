@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarDividerLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("direction")] string Direction);
 public sealed record WarDividerResizeStartDetail([property: JsonPropertyName("value")] double Value);
 public sealed record WarDividerResizeDetail([property: JsonPropertyName("value")] double Value);
 public sealed record WarDividerResizeEndDetail([property: JsonPropertyName("value")] double Value);
@@ -24,6 +25,17 @@ public partial class WarDivider : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public string? Orientation { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? PseudoLocale { get; set; }
+    [Parameter] public string? Bidi { get; set; }
     [Parameter] public string? LineStyle { get; set; }
     [Parameter] public string? Thickness { get; set; }
     [Parameter] public string? Length { get; set; }
@@ -79,6 +91,7 @@ public partial class WarDivider : IAsyncDisposable
     [Parameter] public JsonElement? Step { get; set; }
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? SelfAlign { get; set; }
+    [Parameter] public EventCallback<WarDividerLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public EventCallback<WarDividerResizeStartDetail> OnResizeStart { get; set; }
     [Parameter] public EventCallback<WarDividerResizeDetail> OnResize { get; set; }
     [Parameter] public EventCallback<WarDividerResizeEndDetail> OnResizeEnd { get; set; }
@@ -94,6 +107,16 @@ public partial class WarDivider : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["orientation"] = Orientation,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["writing-mode"] = WritingMode,
+        ["pseudo-locale"] = PseudoLocale,
+        ["bidi"] = Bidi,
         ["line-style"] = LineStyle,
         ["thickness"] = Thickness,
         ["length"] = Length,
@@ -154,6 +177,7 @@ public partial class WarDivider : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-localechange"] = nameof(ReceiveOnLocalechange),
                 ["war-resize-start"] = nameof(ReceiveOnResizeStart),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-resize-end"] = nameof(ReceiveOnResizeEnd),
@@ -168,6 +192,17 @@ public partial class WarDivider : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["orientation"] = Orientation,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["numberFormat"] = NumberFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["writingMode"] = WritingMode,
+            ["pseudoLocale"] = PseudoLocale,
+            ["bidi"] = Bidi,
             ["lineStyle"] = LineStyle,
             ["thickness"] = Thickness,
             ["length"] = Length,
@@ -224,6 +259,12 @@ public partial class WarDivider : IAsyncDisposable
             ["variant"] = Variant,
             ["selfAlign"] = SelfAlign,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocalechange(WarDividerLocalechangeDetail detail)
+    {
+        await OnLocalechange.InvokeAsync(detail);
     }
 
     [JSInvokable]

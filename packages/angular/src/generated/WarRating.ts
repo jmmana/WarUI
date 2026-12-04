@@ -23,6 +23,10 @@ type NativeElement = HTMLElement & {
   icon?: 'star' | 'heart' | 'circle' | 'thumb';
   tooltips?: string[] | null;
   showLabel?: boolean;
+  labelFormat?: string | ((value: number, max: number) => string) | null;
+  theme?: WarRatingTheme;
+  density?: WarRatingDensity | undefined;
+  unstyled?: boolean;
   required?: boolean;
   invalid?: boolean;
   getItemLabel?: ((step: number, max: number, locale: string) => string) | null;
@@ -39,6 +43,7 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (war-hover-change)="handleonHoverChange($event)"
     >
+      <ng-content select="[slot='icon']"></ng-content>
     </war-rating>
   `,
 })
@@ -56,6 +61,12 @@ export class WarRating {
   readonly icon = input<'star' | 'heart' | 'circle' | 'thumb'>();
   readonly tooltips = input<string[] | null>();
   readonly showLabel = input<boolean>();
+  readonly labelFormat = input<
+    string | ((value: number, max: number) => string) | null
+  >();
+  readonly theme = input<WarRatingTheme>();
+  readonly density = input<WarRatingDensity | undefined>();
+  readonly unstyled = input<boolean>();
   readonly required = input<boolean>();
   readonly invalid = input<boolean>();
   readonly getItemLabel = input<
@@ -96,6 +107,14 @@ export class WarRating {
       if (tooltips !== undefined) control.tooltips = tooltips;
       const showLabel = this.showLabel();
       if (showLabel !== undefined) control.showLabel = showLabel;
+      const labelFormat = this.labelFormat();
+      if (labelFormat !== undefined) control.labelFormat = labelFormat;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
       const required = this.required();
       if (required !== undefined) control.required = required;
       const invalid = this.invalid();

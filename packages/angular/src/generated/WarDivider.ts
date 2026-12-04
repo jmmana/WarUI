@@ -11,6 +11,17 @@ import {
 
 type NativeElement = HTMLElement & {
   orientation?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  writingMode?: string | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
   lineStyle?: string;
   thickness?: string | undefined;
   length?: string | undefined;
@@ -78,6 +89,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-divider
       #control
+      (war-localechange)="handleonLocalechange($event)"
       (war-resize-start)="handleonResizeStart($event)"
       (war-resize)="handleonResize($event)"
       (war-resize-end)="handleonResizeEnd($event)"
@@ -95,6 +107,19 @@ type NativeElement = HTMLElement & {
 })
 export class WarDivider {
   readonly orientation = input<string>();
+  readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
+  readonly writingMode = input<string | undefined>();
+  readonly pseudoLocale = input<
+    'off' | 'expand' | 'mirror' | 'full' | undefined
+  >();
+  readonly bidi = input<'isolate' | 'plaintext' | 'none' | undefined>();
   readonly lineStyle = input<string>();
   readonly thickness = input<string | undefined>();
   readonly length = input<string | undefined>();
@@ -153,6 +178,8 @@ export class WarDivider {
   readonly step = input<number | undefined>();
   readonly variant = input<string>();
   readonly selfAlign = input<string | undefined>();
+  readonly localechange =
+    output<CustomEvent<{ locale: string; direction: string }>>();
   readonly resizeStart = output<CustomEvent<{ value: number }>>();
   readonly resize = output<CustomEvent<{ value: number }>>();
   readonly resizeEnd = output<CustomEvent<{ value: number }>>();
@@ -169,6 +196,29 @@ export class WarDivider {
       if (!control) return;
       const orientation = this.orientation();
       if (orientation !== undefined) control.orientation = orientation;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
       const lineStyle = this.lineStyle();
       if (lineStyle !== undefined) control.lineStyle = lineStyle;
       const thickness = this.thickness();
@@ -283,6 +333,15 @@ export class WarDivider {
       const selfAlign = this.selfAlign();
       if (selfAlign !== undefined) control.selfAlign = selfAlign;
     });
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      direction: string;
+    }>;
+
+    this.localechange.emit(customEvent);
   }
 
   protected handleonResizeStart(event: Event): void {

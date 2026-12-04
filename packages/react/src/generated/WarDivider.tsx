@@ -10,6 +10,17 @@ import {
 
 type NativeElement = HTMLElement & {
   orientation?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  writingMode?: string | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
   lineStyle?: string;
   thickness?: string | undefined;
   length?: string | undefined;
@@ -72,6 +83,17 @@ type NativeElement = HTMLElement & {
 export interface WarDividerProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'orientation'
+  | 'locale'
+  | 'numberingSystem'
+  | 'numberFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'writingMode'
+  | 'pseudoLocale'
+  | 'bidi'
   | 'lineStyle'
   | 'thickness'
   | 'length'
@@ -127,6 +149,7 @@ export interface WarDividerProps extends Omit<
   | 'step'
   | 'variant'
   | 'selfAlign'
+  | 'onLocalechange'
   | 'onResizeStart'
   | 'onResize'
   | 'onResizeEnd'
@@ -136,6 +159,17 @@ export interface WarDividerProps extends Omit<
   | 'onDividerToggle'
 > {
   orientation?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  writingMode?: string | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
   lineStyle?: string;
   thickness?: string | undefined;
   length?: string | undefined;
@@ -193,6 +227,9 @@ export interface WarDividerProps extends Omit<
   step?: number | undefined;
   variant?: string;
   selfAlign?: string | undefined;
+  onLocalechange?: (
+    event: CustomEvent<{ locale: string; direction: string }>,
+  ) => void;
   onResizeStart?: (event: CustomEvent<{ value: number }>) => void;
   onResize?: (event: CustomEvent<{ value: number }>) => void;
   onResizeEnd?: (event: CustomEvent<{ value: number }>) => void;
@@ -206,6 +243,17 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
   function WarDivider(
     {
       orientation,
+      locale,
+      numberingSystem,
+      numberFormat,
+      calendar,
+      timeZone,
+      currency,
+      unit,
+      unitSystem,
+      writingMode,
+      pseudoLocale,
+      bidi,
       lineStyle,
       thickness,
       length,
@@ -261,6 +309,7 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       step,
       variant,
       selfAlign,
+      onLocalechange,
       onResizeStart,
       onResize,
       onResizeEnd,
@@ -279,6 +328,17 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       const node = element.current;
       if (!node) return;
       if (orientation !== undefined) node.orientation = orientation;
+      if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (bidi !== undefined) node.bidi = bidi;
       if (lineStyle !== undefined) node.lineStyle = lineStyle;
       if (thickness !== undefined) node.thickness = thickness;
       if (length !== undefined) node.length = length;
@@ -335,6 +395,12 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       if (step !== undefined) node.step = step;
       if (variant !== undefined) node.variant = variant;
       if (selfAlign !== undefined) node.selfAlign = selfAlign;
+      const handleonLocalechange = (event: Event) => {
+        onLocalechange?.(
+          event as CustomEvent<{ locale: string; direction: string }>,
+        );
+      };
+      node.addEventListener('war-localechange', handleonLocalechange);
       const handleonResizeStart = (event: Event) => {
         onResizeStart?.(event as CustomEvent<{ value: number }>);
       };
@@ -367,6 +433,7 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       };
       node.addEventListener('war-divider-toggle', handleonDividerToggle);
       return () => {
+        node.removeEventListener('war-localechange', handleonLocalechange);
         node.removeEventListener('war-resize-start', handleonResizeStart);
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-resize-end', handleonResizeEnd);
