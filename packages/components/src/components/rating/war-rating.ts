@@ -42,6 +42,14 @@ const icons = {
   thumb: svg`<path d="M2 10h4v11H2zM8 21V10l4.3-7.2c.4-.7 1.2-.9 1.9-.6.7.3 1 1 .9 1.7L14.4 8H20c1.3 0 2.2 1.2 1.9 2.4l-1.8 8.4c-.3 1.2-1.3 2.2-2.6 2.2z"/>`,
 } as const;
 
+/** Detail of the `war-change` event. */
+export interface WarRatingChangeDetail {
+  value: number;
+  previousValue: number;
+}
+
+/** Built-in icon presets for `<war-rating>`. */
+export type RatingIconPreset = 'star' | 'heart' | 'circle' | 'thumb';
 /** Catalog of the languages that load on demand (`es`); the rest ship in `rating-locale.ts`. */
 const catalog = new Messages();
 const THEMES = ['auto', 'light', 'dark', 'high-contrast'] as const;
@@ -198,11 +206,26 @@ export class WarRating extends WarElement {
       .base {
         font-family:
           var(--war-rati-font-family, var(--war-font-family, system-ui)),
-          -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic',
-          'Noto Sans Hebrew', 'Noto Sans Devanagari', 'Noto Sans JP',
-          'Noto Sans KR', 'Noto Sans SC', 'Noto Sans TC', 'Hiragino Sans',
-          'Yu Gothic', 'Malgun Gothic', 'Microsoft YaHei', 'PingFang SC',
-          'Nirmala UI', 'Segoe UI Historic', Arial, sans-serif;
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Noto Sans',
+          'Noto Sans Arabic',
+          'Noto Sans Hebrew',
+          'Noto Sans Devanagari',
+          'Noto Sans JP',
+          'Noto Sans KR',
+          'Noto Sans SC',
+          'Noto Sans TC',
+          'Hiragino Sans',
+          'Yu Gothic',
+          'Malgun Gothic',
+          'Microsoft YaHei',
+          'PingFang SC',
+          'Nirmala UI',
+          'Segoe UI Historic',
+          Arial,
+          sans-serif;
         --_active: var(
           --war-rati-active-color,
           var(
@@ -379,7 +402,10 @@ export class WarRating extends WarElement {
         block-size: var(--war-rating-size);
         unicode-bidi: isolate;
         font-size: calc(var(--war-rating-size) * 0.55);
-        color: var(--war-rati-label-color, var(--war-rating-label-color, var(--war-color-text, currentColor)));
+        color: var(
+          --war-rati-label-color,
+          var(--war-rating-label-color, var(--war-color-text, currentColor))
+        );
       }
       @media (pointer: coarse) {
         .base {
@@ -476,7 +502,7 @@ export class WarRating extends WarElement {
   declare name: string;
   declare label: string | null;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  declare icon: 'star' | 'heart' | 'circle' | 'thumb';
+  declare icon: RatingIconPreset;
   declare tooltips: string[] | null;
   declare showLabel: boolean;
   /** Readout template (`{value}` / `{max}`) or function; tooltips win when present. */
@@ -709,7 +735,9 @@ export class WarRating extends WarElement {
 
   /** True when hover and fill transitions run instantly (`0ms`). */
   get motionReduced(): boolean {
-    return !this.animated || (this.resolvedRespectReducedMotion && this.reduced);
+    return (
+      !this.animated || (this.resolvedRespectReducedMotion && this.reduced)
+    );
   }
 
   /** Resolves `theme` and maps it onto the WarUI tokens of this instance. */
@@ -1051,4 +1079,18 @@ export class WarRating extends WarElement {
   }
 }
 
+/** The element type of `<war-rating>`. */
+export type WarRatingElement = WarRating;
+
 defineWarElement('rating', WarRating);
+
+/**
+ * Registers the rating under a custom tag name (for micro-frontends). It is
+ * idempotent: an already defined tag is left untouched and never throws.
+ */
+export function registerWarRating(tagName = 'war-rating'): string {
+  const registry = globalThis.customElements;
+  if (!registry || registry.get(tagName)) return tagName;
+  registry.define(tagName, class extends WarRating {});
+  return tagName;
+}
