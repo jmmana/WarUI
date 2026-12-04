@@ -13,14 +13,17 @@ import {
   normalizeAlignContent,
   normalizeJustify,
   normalizeAxis,
+  normalizeBoolean,
   normalizeGap,
   normalizeLength,
   normalizeRatio,
   parseResponsive,
   pickResponsive,
+  resolveBreakpoints,
   type WarStackAlign,
   type WarStackAlignContent,
   type WarStackAxis,
+  type WarStackBreakpoints,
   type WarStackEqualize,
   type WarStackJustify,
   type WarStackOverflow,
@@ -71,7 +74,11 @@ const flag = {
  * @attr {boolean} wrap-reverse - With `wrap`, lines are stacked in reverse order (default false).
  * @attr {string} responsive-axis - Axis per breakpoint, `base:column md:row` or JSON; keys base, sm (640), md (768), lg (1024), xl (1280).
  * @attr {string} responsive-gap - Gap per breakpoint, same syntax as `responsive-axis`.
- * @attr {number} viewport-width - Overrides the viewport width used for responsive values (simulation and tests).
+ * @attr {string} responsive-wrap - `wrap` per breakpoint as `true|false`, `base:true lg:false` or JSON.
+ * @attr {string} responsive-justify - `justify` per breakpoint, `base:center md:between` or JSON.
+ * @attr {string} breakpoints - Custom pixel thresholds, `md:600 lg:900` or JSON; keys sm, md, lg, xl. Missing keys keep their defaults; thresholds are normalised to ascend.
+ * @attr {string} responsive-basis - `viewport` (default) measures the window; `container` measures the parent element with a `ResizeObserver` (falls back to the window where it is unavailable).
+ * @attr {number} viewport-width - Overrides the width used for responsive values (simulation and tests); wins over `responsive-basis`.
  * @attr {boolean} inline - Renders as an inline flex container (default false).
  * @attr {boolean} full-width - Spans the full available inline size (default false).
  * @attr {string} equalize - `none | width | height | both` (default `none`) gives children equal size.
@@ -89,6 +96,8 @@ const flag = {
  * @attr {string} responsive-align - `align` per breakpoint, `base:stretch md:center` or JSON.
  * @attr {boolean} divider - Draws a line between neighbouring items (basic; refined by the divider area).
  * @fires {CustomEvent<{ count: number; previousCount: number }>} war-items-change - The number of visible items changed after children were added, removed or reordered.
+ * A direct child with `data-war-sticky="start"` or `"end"` stays pinned to the
+ * start or end of a scrolling stack (`max-height` with `overflow="auto"`).
  * @slot - The stacked items.
  * @csspart base - The flex container.
  */
@@ -102,6 +111,10 @@ export class WarStack extends WarElement {
     wrapReverse: { converter: flag, attribute: 'wrap-reverse', reflect: true },
     responsiveAxis: { attribute: 'responsive-axis' },
     responsiveGap: { attribute: 'responsive-gap' },
+    responsiveWrap: { attribute: 'responsive-wrap' },
+    responsiveJustify: { attribute: 'responsive-justify' },
+    breakpoints: { attribute: 'breakpoints' },
+    responsiveBasis: { attribute: 'responsive-basis', reflect: true },
     viewportWidth: { type: Number, attribute: 'viewport-width' },
     inline: { converter: flag, reflect: true },
     fullWidth: { converter: flag, attribute: 'full-width', reflect: true },
@@ -120,6 +133,7 @@ export class WarStack extends WarElement {
     responsiveAlign: { attribute: 'responsive-align' },
     divider: { converter: flag, reflect: true },
     windowWidth: { state: true },
+    containerWidth: { state: true },
     itemCount: { state: true },
   };
 
@@ -133,6 +147,7 @@ export class WarStack extends WarElement {
       :host([inline]) {
         display: inline-flex;
         vertical-align: middle;
+        max-inline-size: 100%;
       }
       :host([full-width]) {
         inline-size: 100%;
@@ -150,7 +165,25 @@ export class WarStack extends WarElement {
         flex: 1 1 auto;
         min-inline-size: 0;
         min-block-size: 0;
+        max-inline-size: 100%;
         box-sizing: border-box;
+        overflow-wrap: anywhere;
+        scroll-padding-block: var(--war-stack-sticky-offset, 0px);
+      }
+      ::slotted(*) {
+        max-inline-size: 100%;
+      }
+      ::slotted([data-war-sticky='start' i]),
+      ::slotted([data-war-sticky='end' i]) {
+        position: sticky;
+        z-index: 1;
+        background: var(--war-stack-sticky-background, Canvas);
+      }
+      ::slotted([data-war-sticky='start' i]) {
+        inset-block-start: 0;
+      }
+      ::slotted([data-war-sticky='end' i]) {
+        inset-block-end: 0;
       }
       :host([grow]) .base {
         min-block-size: 0;
@@ -217,6 +250,25 @@ export class WarStack extends WarElement {
     | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
     | string
     | null;
+  declare responsiveWrap:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | boolean
+    | null;
+  declare responsiveJustify:
+    | { base?: string; sm?: string; md?: string; lg?: string; xl?: string }
+    | string
+    | null;
+  declare breakpoints:
+    | {
+        sm?: string | number;
+        md?: string | number;
+        lg?: string | number;
+        xl?: string | number;
+      }
+    | string
+    | null;
+  declare responsiveBasis: string;
   declare viewportWidth: number | null;
   declare inline: boolean;
   declare fullWidth: boolean;
@@ -238,6 +290,7 @@ export class WarStack extends WarElement {
     | null;
   declare divider: boolean;
   declare private windowWidth: number;
+  declare private containerWidth: number | null;
   declare private itemCount: number;
 
   constructor() {
@@ -250,6 +303,10 @@ export class WarStack extends WarElement {
     this.wrapReverse = false;
     this.responsiveAxis = null;
     this.responsiveGap = null;
+    this.responsiveWrap = null;
+    this.responsiveJustify = null;
+    this.breakpoints = null;
+    this.responsiveBasis = 'viewport';
     this.viewportWidth = null;
     this.inline = false;
     this.fullWidth = false;
@@ -268,12 +325,89 @@ export class WarStack extends WarElement {
     this.responsiveAlign = null;
     this.divider = false;
     this.windowWidth = 0;
+    this.containerWidth = null;
     this.itemCount = 0;
+  }
+
+  private stopObserving: (() => void) | undefined;
+  private observedBasis = 'viewport';
+
+  /**
+   * Observes the parent element when `responsive-basis="container"`. Every
+   * access to `ResizeObserver` is guarded: where it is missing or throws, the
+   * stack keeps using the window width. Only a change of at least one pixel
+   * updates the state, and an immediate flip back to the width before last
+   * (a layout feedback loop) is ignored after three flips within 50 ms, so
+   * layout updates cannot loop.
+   */
+  private observeContainer(): void {
+    if (this.stopObserving) {
+      this.stopObserving();
+      this.disposables.delete(this.stopObserving);
+      this.stopObserving = undefined;
+    }
+    this.containerWidth = null;
+    this.observedBasis = this.responsiveBasis;
+    if (this.responsiveBasis !== 'container' || !this.isConnected) return;
+    const target = this.parentElement;
+    if (!target) return;
+    const measured = target.clientWidth;
+    if (measured > 0) this.containerWidth = measured;
+    const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver })
+      .ResizeObserver;
+    if (typeof Observer !== 'function') return;
+    let observer: ResizeObserver | undefined;
+    let last = this.containerWidth;
+    let before: number | null = null;
+    let lastAt = 0;
+    let flips = 0;
+    try {
+      observer = new Observer((entries) => {
+        const entry = entries[entries.length - 1];
+        const width = entry ? entry.contentRect.width : target.clientWidth;
+        if (!Number.isFinite(width) || width <= 0) return;
+        if (last !== null && Math.abs(width - last) < 1) return;
+        const now = Date.now();
+        if (
+          before !== null &&
+          Math.abs(width - before) < 1 &&
+          now - lastAt < 50
+        ) {
+          flips++;
+          if (flips >= 3) return;
+        } else flips = 0;
+        before = last;
+        last = width;
+        lastAt = now;
+        this.containerWidth = width;
+      });
+      observer.observe(target);
+    } catch {
+      observer = undefined;
+      return;
+    }
+    const active = observer;
+    const stop = (): void => {
+      try {
+        active.disconnect();
+      } catch {
+        /* nothing left to release */
+      }
+    };
+    this.stopObserving = stop;
+    this.disposables.add(stop);
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    if (this.isConnected && this.responsiveBasis !== this.observedBasis)
+      this.observeContainer();
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;
+    this.observeContainer();
     if (!view) return;
     this.windowWidth = view.innerWidth;
     const onResize = (): void => {
@@ -314,6 +448,7 @@ export class WarStack extends WarElement {
         parseResponsive(this.responsiveAxis),
         width,
         normalizeAxis,
+        this.getBreakpoints(),
       ) ??
       normalizeAxis(this.axis) ??
       'column'
@@ -328,6 +463,7 @@ export class WarStack extends WarElement {
         parseResponsive(this.responsiveGap),
         width,
         normalizeGap,
+        this.getBreakpoints(),
       ) ??
       normalizeGap(this.gap) ??
       DEFAULT_GAP
@@ -351,16 +487,26 @@ export class WarStack extends WarElement {
         parseResponsive(this.responsiveAlign),
         this.effectiveWidth(),
         normalizeAlign,
+        this.getBreakpoints(),
       ) ??
       normalizeAlign(this.align) ??
       'stretch'
     );
   }
 
-  /** Resolved main-axis justification: `center` wins, then `justify`, then `start`. */
+  /** Resolved main-axis justification: `center` wins, then `responsiveJustify`, then `justify`, then `start`. */
   getJustify(): WarStackJustify {
     if (this.center === true) return 'center';
-    return normalizeJustify(this.justify) ?? 'start';
+    return (
+      pickResponsive(
+        parseResponsive(this.responsiveJustify),
+        this.effectiveWidth(),
+        normalizeJustify,
+        this.getBreakpoints(),
+      ) ??
+      normalizeJustify(this.justify) ??
+      'start'
+    );
   }
 
   /** Resolved distribution of wrapped lines. */
@@ -374,7 +520,32 @@ export class WarStack extends WarElement {
       this.viewportWidth !== undefined &&
       Number.isFinite(forced)
       ? forced
-      : this.windowWidth;
+      : this.responsiveBasis === 'container' && this.containerWidth !== null
+        ? this.containerWidth
+        : this.windowWidth;
+  }
+
+  /** Resolved pixel thresholds of the responsive keys, after `breakpoints`. */
+  getBreakpoints(): WarStackBreakpoints {
+    return resolveBreakpoints(this.breakpoints);
+  }
+
+  /** Resolved `wrap`: `responsiveWrap` for the current width, else `wrap`. */
+  getWrap(): boolean {
+    const raw = this.responsiveWrap;
+    const map =
+      typeof raw === 'boolean' ||
+      (typeof raw === 'string' && normalizeBoolean(raw) !== undefined)
+        ? { base: String(raw) }
+        : raw;
+    return (
+      pickResponsive(
+        parseResponsive(map),
+        this.effectiveWidth(),
+        normalizeBoolean,
+        this.getBreakpoints(),
+      ) ?? this.wrap === true
+    );
   }
 
   /** Marks placeholder children that render nothing and emits `war-items-change` when the count changed. */
@@ -411,7 +582,7 @@ export class WarStack extends WarElement {
       equalize === 'both' || equalize === (horizontal ? 'width' : 'height');
     const equalCross =
       equalize === 'both' || equalize === (horizontal ? 'height' : 'width');
-    const wrapping = this.wrap === true;
+    const wrapping = this.getWrap();
     const overflow = this.overflow as WarStackOverflow;
     const classes = [
       'base',
