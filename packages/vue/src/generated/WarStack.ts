@@ -42,6 +42,9 @@ type NativeElement = HTMLElement & {
     | string
     | null;
   divider?: boolean;
+  dividerInset?: string;
+  hideDividerOnWrap?: boolean;
+  variant?: string;
 };
 
 export const WarStack = defineComponent({
@@ -91,6 +94,9 @@ export const WarStack = defineComponent({
       >,
     },
     divider: { type: Boolean, default: undefined },
+    dividerInset: String,
+    hideDividerOnWrap: { type: Boolean, default: undefined },
+    variant: String,
   },
   emits: {
     'items-change': (
@@ -135,6 +141,11 @@ export const WarStack = defineComponent({
         if (props.responsiveAlign !== undefined)
           node.responsiveAlign = props.responsiveAlign;
         if (props.divider !== undefined) node.divider = props.divider;
+        if (props.dividerInset !== undefined)
+          node.dividerInset = props.dividerInset;
+        if (props.hideDividerOnWrap !== undefined)
+          node.hideDividerOnWrap = props.hideDividerOnWrap;
+        if (props.variant !== undefined) node.variant = props.variant;
       },
       { flush: 'post' },
     );

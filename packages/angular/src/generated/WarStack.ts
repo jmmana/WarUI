@@ -44,6 +44,9 @@ type NativeElement = HTMLElement & {
     | string
     | null;
   divider?: boolean;
+  dividerInset?: string;
+  hideDividerOnWrap?: boolean;
+  variant?: string;
 };
 
 @Component({
@@ -95,6 +98,9 @@ export class WarStack {
     | null
   >();
   readonly divider = input<boolean>();
+  readonly dividerInset = input<string>();
+  readonly hideDividerOnWrap = input<boolean>();
+  readonly variant = input<string>();
   readonly itemsChange =
     output<CustomEvent<{ count: number; previousCount: number }>>();
 
@@ -155,6 +161,13 @@ export class WarStack {
         control.responsiveAlign = responsiveAlign;
       const divider = this.divider();
       if (divider !== undefined) control.divider = divider;
+      const dividerInset = this.dividerInset();
+      if (dividerInset !== undefined) control.dividerInset = dividerInset;
+      const hideDividerOnWrap = this.hideDividerOnWrap();
+      if (hideDividerOnWrap !== undefined)
+        control.hideDividerOnWrap = hideDividerOnWrap;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
     });
   }
 

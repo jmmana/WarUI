@@ -17,7 +17,7 @@ public partial class WarBackToTop : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Position { get; set; }
+    [Parameter] public JsonElement? Position { get; set; }
     [Parameter] public JsonElement? Offset { get; set; }
     [Parameter] public string? Avoid { get; set; }
     [Parameter] public string? Mode { get; set; }
@@ -63,7 +63,7 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public string? ScrollDirection { get; set; }
     [Parameter] public string? DynamicHeight { get; set; }
     [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Tone { get; set; }
+    [Parameter] public JsonElement? Tone { get; set; }
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
@@ -74,7 +74,6 @@ public partial class WarBackToTop : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["position"] = Position,
         ["avoid"] = Avoid,
         ["mode"] = Mode,
         ["icon"] = Icon,
@@ -113,7 +112,6 @@ public partial class WarBackToTop : IAsyncDisposable
         ["scroll-direction"] = ScrollDirection,
         ["dynamic-height"] = DynamicHeight,
         ["label"] = Label,
-        ["tone"] = Tone,
         ["appearance"] = Appearance,
         ["size"] = Size,
         ["shape"] = Shape,

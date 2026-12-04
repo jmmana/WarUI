@@ -40,6 +40,8 @@ type NativeElement = HTMLElement & {
   type?: 'button' | 'submit' | 'reset';
   name?: string;
   value?: string;
+  pressed?: boolean | undefined;
+  description?: string | undefined;
 };
 
 @Component({
@@ -96,6 +98,8 @@ export class WarButton implements ControlValueAccessor {
   readonly type = input<'button' | 'submit' | 'reset'>();
   readonly name = input<string>();
   readonly value = input<string>();
+  readonly pressed = input<boolean | undefined>();
+  readonly description = input<string | undefined>();
   readonly click = output<CustomEvent<{ type: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -145,6 +149,10 @@ export class WarButton implements ControlValueAccessor {
       if (name !== undefined) control.name = name;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
+      const pressed = this.pressed();
+      if (pressed !== undefined) control.pressed = pressed;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
     });
   }
 
