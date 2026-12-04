@@ -1,1 +1,5 @@
-export { WarRating } from './war-rating.js';
+export {
+  WarRating,
+  type WarRatingDensity,
+  type WarRatingTheme,
+} from './war-rating.js';
