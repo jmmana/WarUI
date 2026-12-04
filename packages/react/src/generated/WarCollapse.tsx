@@ -35,6 +35,21 @@ type NativeElement = HTMLElement & {
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
   palette?: 'none' | 'sequential' | 'diverging' | 'categorical' | 'custom';
   colorScale?: number;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: 'observe' | 'off';
+  minSize?: number;
+  invalid?: boolean;
+  emptyText?: string;
+  lazyParts?: boolean;
+  diagnose?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
   fontScale?: number;
   label?: string;
   header?: string;
@@ -100,6 +115,7 @@ type NativeElement = HTMLElement & {
   dateFormat?: Record<string, string | number | boolean>;
   collator?: Record<string, string | number | boolean>;
   messages?: Record<string, Record<string, unknown>>;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   maxHeight?: number | undefined;
   persistKey?: string | undefined;
   hashSync?: 'push' | 'replace' | undefined;
@@ -132,6 +148,17 @@ export interface WarCollapseProps extends Omit<
   | 'shape'
   | 'palette'
   | 'colorScale'
+  | 'renderBudget'
+  | 'testHooks'
+  | 'fixedLocale'
+  | 'resizeMode'
+  | 'minSize'
+  | 'invalid'
+  | 'emptyText'
+  | 'lazyParts'
+  | 'diagnose'
+  | 'clock'
+  | 'contentProvider'
   | 'fontScale'
   | 'label'
   | 'header'
@@ -192,6 +219,7 @@ export interface WarCollapseProps extends Omit<
   | 'dateFormat'
   | 'collator'
   | 'messages'
+  | 'featureState'
   | 'maxHeight'
   | 'persistKey'
   | 'hashSync'
@@ -237,6 +265,21 @@ export interface WarCollapseProps extends Omit<
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
   palette?: 'none' | 'sequential' | 'diverging' | 'categorical' | 'custom';
   colorScale?: number;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: 'observe' | 'off';
+  minSize?: number;
+  invalid?: boolean;
+  emptyText?: string;
+  lazyParts?: boolean;
+  diagnose?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
   fontScale?: number;
   label?: string;
   header?: string;
@@ -302,6 +345,7 @@ export interface WarCollapseProps extends Omit<
   dateFormat?: Record<string, string | number | boolean>;
   collator?: Record<string, string | number | boolean>;
   messages?: Record<string, Record<string, unknown>>;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   maxHeight?: number | undefined;
   persistKey?: string | undefined;
   hashSync?: 'push' | 'replace' | undefined;
@@ -397,6 +441,17 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       shape,
       palette,
       colorScale,
+      renderBudget,
+      testHooks,
+      fixedLocale,
+      resizeMode,
+      minSize,
+      invalid,
+      emptyText,
+      lazyParts,
+      diagnose,
+      clock,
+      contentProvider,
       fontScale,
       label,
       header,
@@ -457,6 +512,7 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       dateFormat,
       collator,
       messages,
+      featureState,
       maxHeight,
       persistKey,
       hashSync,
@@ -504,6 +560,17 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (shape !== undefined) node.shape = shape;
       if (palette !== undefined) node.palette = palette;
       if (colorScale !== undefined) node.colorScale = colorScale;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (diagnose !== undefined) node.diagnose = diagnose;
+      if (clock !== undefined) node.clock = clock;
+      if (contentProvider !== undefined) node.contentProvider = contentProvider;
       if (fontScale !== undefined) node.fontScale = fontScale;
       if (label !== undefined) node.label = label;
       if (header !== undefined) node.header = header;
@@ -564,6 +631,7 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (dateFormat !== undefined) node.dateFormat = dateFormat;
       if (collator !== undefined) node.collator = collator;
       if (messages !== undefined) node.messages = messages;
+      if (featureState !== undefined) node.featureState = featureState;
       if (maxHeight !== undefined) node.maxHeight = maxHeight;
       if (persistKey !== undefined) node.persistKey = persistKey;
       if (hashSync !== undefined) node.hashSync = hashSync;

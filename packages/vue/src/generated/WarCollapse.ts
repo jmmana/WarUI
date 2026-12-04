@@ -34,6 +34,21 @@ type NativeElement = HTMLElement & {
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
   palette?: 'none' | 'sequential' | 'diverging' | 'categorical' | 'custom';
   colorScale?: number;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: 'observe' | 'off';
+  minSize?: number;
+  invalid?: boolean;
+  emptyText?: string;
+  lazyParts?: boolean;
+  diagnose?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
   fontScale?: number;
   label?: string;
   header?: string;
@@ -99,6 +114,7 @@ type NativeElement = HTMLElement & {
   dateFormat?: Record<string, string | number | boolean>;
   collator?: Record<string, string | number | boolean>;
   messages?: Record<string, Record<string, unknown>>;
+  featureState?: 'idle' | 'loading' | 'ready' | 'failed';
   maxHeight?: number | undefined;
   persistKey?: string | undefined;
   hashSync?: 'push' | 'replace' | undefined;
@@ -169,6 +185,27 @@ export const WarCollapse = defineComponent({
       >,
     },
     colorScale: Number,
+    renderBudget: Number,
+    testHooks: { type: Boolean, default: undefined },
+    fixedLocale: String,
+    resizeMode: { type: null as unknown as PropType<'observe' | 'off'> },
+    minSize: Number,
+    invalid: { type: Boolean, default: undefined },
+    emptyText: String,
+    lazyParts: { type: Boolean, default: undefined },
+    diagnose: { type: Boolean, default: undefined },
+    clock: {
+      type: null as unknown as PropType<{
+        now(): number;
+        setTimeout(callback: () => void, delay?: number): number;
+        clearTimeout(handle: number | undefined): void;
+      }>,
+    },
+    contentProvider: {
+      type: null as unknown as PropType<
+        (() => string | Node | Promise<string | Node>) | undefined
+      >,
+    },
     fontScale: Number,
     label: String,
     header: String,
@@ -257,6 +294,11 @@ export const WarCollapse = defineComponent({
     messages: {
       type: null as unknown as PropType<
         Record<string, Record<string, unknown>>
+      >,
+    },
+    featureState: {
+      type: null as unknown as PropType<
+        'idle' | 'loading' | 'ready' | 'failed'
       >,
     },
     maxHeight: { type: null as unknown as PropType<number | undefined> },
@@ -368,6 +410,20 @@ export const WarCollapse = defineComponent({
         if (props.shape !== undefined) node.shape = props.shape;
         if (props.palette !== undefined) node.palette = props.palette;
         if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.diagnose !== undefined) node.diagnose = props.diagnose;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.contentProvider !== undefined)
+          node.contentProvider = props.contentProvider;
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.label !== undefined) node.label = props.label;
         if (props.header !== undefined) node.header = props.header;
@@ -453,6 +509,8 @@ export const WarCollapse = defineComponent({
         if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
         if (props.collator !== undefined) node.collator = props.collator;
         if (props.messages !== undefined) node.messages = props.messages;
+        if (props.featureState !== undefined)
+          node.featureState = props.featureState;
         if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
         if (props.persistKey !== undefined) node.persistKey = props.persistKey;
         if (props.hashSync !== undefined) node.hashSync = props.hashSync;
