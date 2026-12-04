@@ -6,7 +6,11 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { parseTheme, resolveScheme, watchTheme } from '../spinner/spinner-theme.js';
+import {
+  parseTheme,
+  resolveScheme,
+  watchTheme,
+} from '../spinner/spinner-theme.js';
 import {
   booleanAttribute,
   defaultOnAttribute,
@@ -208,10 +212,6 @@ export class WarRating extends WarElement {
       }
       .base:focus:not(:focus-visible) {
         outline: none;
-      }
-            var(--war-color-focus, var(--war-color-primary, Highlight))
-          );
-        outline-offset: 2px;
       }
       .base[data-density='compact'] {
         --_item-gap: var(--war-rati-gap, 0px);
@@ -606,8 +606,9 @@ export class WarRating extends WarElement {
   /** The first light-DOM child with `slot="icon"`, or `null`. */
   private refreshIcon(): void {
     const next =
-      [...this.children].find((child) => child.getAttribute('slot') === 'icon') ??
-      null;
+      [...this.children].find(
+        (child) => child.getAttribute('slot') === 'icon',
+      ) ?? null;
     if (next !== this.customIcon) this.customIcon = next;
   }
 
@@ -736,7 +737,11 @@ export class WarRating extends WarElement {
     const step = stepOf(this.allowHalf);
     const rtl = this.localize.direction === 'rtl';
     const current = this.getValue();
-    if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+    if (
+      event.key === 'Enter' ||
+      event.key === ' ' ||
+      event.key === 'Spacebar'
+    ) {
       event.preventDefault();
       if (event.repeat) return;
       const target = this.hover ?? current;
@@ -748,14 +753,6 @@ export class WarRating extends WarElement {
       return;
     }
     let next: number;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      if (this.hover !== null) {
-        this.commit(this.hover);
-        this.setHover(null);
-      }
-      return;
-    }
     if (event.key === 'ArrowRight') next = current + (rtl ? -step : step);
     else if (event.key === 'ArrowLeft') next = current + (rtl ? step : -step);
     else if (event.key in keyboardSteps)
