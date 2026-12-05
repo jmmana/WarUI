@@ -16,7 +16,24 @@ export const en = {
   copyButtonContentEmpty: 'no content',
   copyButtonContentImage: 'image',
   copyButtonContentPreview: 'content: {preview}',
-  copyButtonCount: 'copied {count} times',
+  copyButtonCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: 'Copied # time', other: 'Copied # times' },
+  },
+  copyButtonCharacters: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: 'Copied # character', other: 'Copied # characters' },
+  },
+  copyButtonItems: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# item', other: '# items' },
+  },
+  copyButtonLocaleChanged: 'Language changed to {language}',
+  copyButtonCopiedAt: 'Copied {date}',
+  copyButtonCopiedValue: 'Copied {value}',
   copyButtonPosition: 'item {position} of {size}',
   copyButtonKeyCopy: 'Copy the target content to the clipboard',
   copyButtonKeyDismiss:
@@ -63,7 +80,24 @@ export const es = {
   copyButtonContentEmpty: 'sin contenido',
   copyButtonContentImage: 'imagen',
   copyButtonContentPreview: 'contenido: {preview}',
-  copyButtonCount: 'copiado {count} veces',
+  copyButtonCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: 'Copiado # vez', other: 'Copiado # veces' },
+  },
+  copyButtonCharacters: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: 'Copiado # carácter', other: 'Copiado # caracteres' },
+  },
+  copyButtonItems: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# elemento', other: '# elementos' },
+  },
+  copyButtonLocaleChanged: 'Idioma cambiado a {language}',
+  copyButtonCopiedAt: 'Copiado el {date}',
+  copyButtonCopiedValue: 'Copiado {value}',
   copyButtonPosition: 'elemento {position} de {size}',
   copyButtonKeyCopy: 'Copiar el contenido de destino al portapapeles',
   copyButtonKeyDismiss:
