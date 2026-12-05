@@ -410,6 +410,10 @@ export class WarAvatarGroup extends WarElement {
         avatar.removeAttribute('aria-hidden');
         avatar.requestUpdate();
       }
+      if (avatar.getAttribute('role') === 'listitem') {
+        avatar.setAttribute('aria-posinset', String(index + 1));
+        avatar.setAttribute('aria-setsize', String(avatars.length));
+      }
       avatar.size = this.size;
       if (this.selectionMode !== 'none') avatar.selectable = true;
       else if (modeChanged && this.hasUpdated) avatar.selectable = false;
