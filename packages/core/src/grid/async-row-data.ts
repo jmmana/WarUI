@@ -42,6 +42,8 @@ export interface RowDataLoaderOptions<TRow extends object> {
 export interface RowDataLoadState {
   readonly loading: boolean;
   readonly error: unknown;
+  /** True when the latest load rejected, even with an undefined reason. */
+  readonly failed: boolean;
   readonly requestId: number;
 }
 
@@ -51,6 +53,8 @@ export interface RowDataLoader<TRow extends object> {
   /** Binds a promise or array. The same in-flight promise is ignored. */
   setRowData(rowData: RowDataResult<TRow>): void;
   getState(): RowDataLoadState;
+  /** Notifies after every load state change (start, success, failure). */
+  subscribe(listener: (state: RowDataLoadState) => void): () => void;
   /** True while a request is in flight (for aria-busy). */
   isBusy(): boolean;
   dispose(): void;
@@ -81,9 +85,14 @@ export function createRowDataLoader<TRow extends object>(
   let state: RowDataLoadState = {
     loading: false,
     error: undefined,
+    failed: false,
     requestId: 0,
   };
 
+  const listeners = new Set<(state: RowDataLoadState) => void>();
+  const notify = () => {
+    for (const listener of [...listeners]) call(listener, { ...state });
+  };
   const call = <T>(fn: ((event: T) => void) | undefined, event: T) => {
     try {
       fn?.(event);
@@ -105,16 +114,18 @@ export function createRowDataLoader<TRow extends object>(
     const controller = new AbortController();
     const entry = { id, controller };
     inflight = entry;
-    state = { loading: true, error: undefined, requestId: id };
+    state = { loading: true, error: undefined, failed: false, requestId: id };
     options.overlay?.setLoading(true);
+    notify();
     call(options.onRowDataLoadStart, { requestId: id });
     const stale = () =>
       disposed || inflight !== entry || controller.signal.aborted;
     const fail = (error: unknown) => {
       if (stale()) return;
       inflight = undefined;
-      state = { loading: false, error, requestId: id };
+      state = { loading: false, error, failed: true, requestId: id };
       options.overlay?.setLoading(false);
+      notify();
       call(options.onRowDataLoadError, { requestId: id, error });
     };
     const done = (value: unknown) => {
@@ -135,8 +146,14 @@ export function createRowDataLoader<TRow extends object>(
         return;
       }
       inflight = undefined;
-      state = { loading: false, error: undefined, requestId: id };
+      state = {
+        loading: false,
+        error: undefined,
+        failed: false,
+        requestId: id,
+      };
       options.overlay?.setLoading(false);
+      notify();
       call(options.onRowDataLoaded, { requestId: id, rowCount: rows.length });
     };
     let result: unknown;
@@ -170,10 +187,15 @@ export function createRowDataLoader<TRow extends object>(
       start(() => rowData);
     },
     getState: () => ({ ...state }),
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     isBusy: () => inflight !== undefined,
     dispose() {
       if (disposed) return;
       disposed = true;
+      listeners.clear();
       const current = inflight;
       inflight = undefined;
       current?.controller.abort();
