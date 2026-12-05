@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarBackToTopAnnounceDetail([property: JsonPropertyName("message")] string Message);
 
 public partial class WarBackToTop : IAsyncDisposable
 {
@@ -67,10 +68,58 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public double? TooltipDelayMs { get; set; }
+    [Parameter] public double? Badge { get; set; }
+    [Parameter] public string? BadgeTarget { get; set; }
+    [Parameter] public string? Sections { get; set; }
+    [Parameter] public bool? Confirm { get; set; }
+    [Parameter] public string? ConfirmMessage { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? ResetOnRoute { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public bool? PrintHidden { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? UnitSystem { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public JsonElement? MessageFormat { get; set; }
+    [Parameter] public string? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public double? MaxChars { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? ColorScale { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollToTop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnInteraction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBadgeActivate { get; set; }
+    [Parameter] public EventCallback<WarBackToTopAnnounceDetail> OnAnnounce { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? ContentContent { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -115,6 +164,40 @@ public partial class WarBackToTop : IAsyncDisposable
         ["appearance"] = Appearance,
         ["size"] = Size,
         ["shape"] = Shape,
+        ["tooltip"] = Tooltip,
+        ["tooltip-delay-ms"] = TooltipDelayMs,
+        ["badge"] = Badge,
+        ["badge-target"] = BadgeTarget,
+        ["sections"] = Sections,
+        ["confirm"] = Confirm,
+        ["confirm-message"] = ConfirmMessage,
+        ["disabled"] = Disabled,
+        ["loading"] = Loading,
+        ["reset-on-route"] = ResetOnRoute,
+        ["shortcut"] = Shortcut,
+        ["print-hidden"] = PrintHidden,
+        ["text-alternative"] = TextAlternative,
+        ["announce-level"] = AnnounceLevel,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["locale"] = Locale,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["numbering-system"] = NumberingSystem,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["abbreviate"] = Abbreviate,
+        ["max-chars"] = MaxChars,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["color-scale"] = ColorScale,
+        ["nonce"] = Nonce,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -125,9 +208,14 @@ public partial class WarBackToTop : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
                 ["war-scroll-to-top"] = nameof(ReceiveOnScrollToTop),
                 ["war-scroll-end"] = nameof(ReceiveOnScrollEnd),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-section-change"] = nameof(ReceiveOnSectionChange),
+                ["war-badge-activate"] = nameof(ReceiveOnBadgeActivate),
+                ["war-announce"] = nameof(ReceiveOnAnnounce),
             });
         }
 
@@ -184,7 +272,52 @@ public partial class WarBackToTop : IAsyncDisposable
             ["appearance"] = Appearance,
             ["size"] = Size,
             ["shape"] = Shape,
+            ["tooltip"] = Tooltip,
+            ["tooltipDelayMs"] = TooltipDelayMs,
+            ["badge"] = Badge,
+            ["badgeTarget"] = BadgeTarget,
+            ["sections"] = Sections,
+            ["confirm"] = Confirm,
+            ["confirmMessage"] = ConfirmMessage,
+            ["disabled"] = Disabled,
+            ["loading"] = Loading,
+            ["resetOnRoute"] = ResetOnRoute,
+            ["shortcut"] = Shortcut,
+            ["printHidden"] = PrintHidden,
+            ["textAlternative"] = TextAlternative,
+            ["announceLevel"] = AnnounceLevel,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["locale"] = Locale,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["numberingSystem"] = NumberingSystem,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["messageFormat"] = MessageFormat,
+            ["pseudoLocale"] = PseudoLocale,
+            ["collator"] = Collator,
+            ["abbreviate"] = Abbreviate,
+            ["maxChars"] = MaxChars,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["colorScale"] = ColorScale,
+            ["nonce"] = Nonce,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(JsonElement detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -203,6 +336,30 @@ public partial class WarBackToTop : IAsyncDisposable
     public async Task ReceiveOnScrollEnd(JsonElement detail)
     {
         await OnScrollEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(JsonElement detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSectionChange(JsonElement detail)
+    {
+        await OnSectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBadgeActivate(JsonElement detail)
+    {
+        await OnBadgeActivate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnnounce(WarBackToTopAnnounceDetail detail)
+    {
+        await OnAnnounce.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

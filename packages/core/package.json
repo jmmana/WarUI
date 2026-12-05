@@ -8,6 +8,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./spinner": {
+      "types": "./dist/spinner/index.d.ts",
+      "import": "./dist/spinner/index.js"
+    },
+    "./spinner/variants": {
+      "types": "./dist/spinner/variants.d.ts",
+      "import": "./dist/spinner/variants.js"
     }
   },
   "sideEffects": false,

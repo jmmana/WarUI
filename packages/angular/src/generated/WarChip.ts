@@ -21,6 +21,7 @@ type NativeElement = HTMLElement & {
     | 'danger'
     | 'info'
     | undefined;
+  color?: string | undefined;
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   avatar?: string | undefined;
   count?: number | undefined;
@@ -32,6 +33,16 @@ type NativeElement = HTMLElement & {
   externalLabel?: string | undefined;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
   numberFormat?: Intl.NumberFormatOptions;
   messages?: Record<
@@ -92,11 +103,38 @@ type NativeElement = HTMLElement & {
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
+  tooltipDelay?: number;
   showOnFocus?: boolean;
   showOnHover?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  loading?: boolean;
+  partial?: boolean;
+  emptyContent?: string | undefined;
+  invalidContent?: string | undefined;
+  partialContent?: string | undefined;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  labelFormatter?: ((label: string) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 @Component({
@@ -120,6 +158,11 @@ type NativeElement = HTMLElement & {
       (war-localechange)="handleonLocalechange($event)"
       (war-key)="handleonKey($event)"
       (war-announce)="handleonAnnounce($event)"
+      (war-chip-color-invalid)="handleonChipColorInvalid($event)"
+      (war-chip-color-contrast)="handleonChipColorContrast($event)"
+      (war-chip-tooltip-toggle)="handleonChipTooltipToggle($event)"
+      (war-chip-error)="handleonChipError($event)"
+      (war-chip-diagnostics)="handleonChipDiagnostics($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='label']"></ng-content>
@@ -128,6 +171,7 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='secondary']"></ng-content>
       <ng-content select="[slot='trailing']"></ng-content>
       <ng-content select="[slot='menu']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
     </war-chip>
   `,
 })
@@ -146,6 +190,7 @@ export class WarChip {
     | 'info'
     | undefined
   >();
+  readonly color = input<string | undefined>();
   readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
   readonly avatar = input<string | undefined>();
   readonly count = input<number | undefined>();
@@ -157,6 +202,18 @@ export class WarChip {
   readonly externalLabel = input<string | undefined>();
   readonly locale = input<string | undefined>();
   readonly numberingSystem = input<string | undefined>();
+  readonly date = input<string | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
+  readonly abbreviate = input<number | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
   readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
   readonly numberFormat = input<Intl.NumberFormatOptions>();
   readonly messages =
@@ -223,11 +280,39 @@ export class WarChip {
   readonly announceLevel = input<'off' | 'brief' | 'verbose'>();
   readonly textAlternative = input<'hidden' | 'visible' | 'assistive'>();
   readonly tooltip = input<string | undefined>();
+  readonly tooltipDelay = input<number>();
   readonly showOnFocus = input<boolean>();
   readonly showOnHover = input<boolean>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<boolean>();
   readonly changeSummary = input<string>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'cap' | 'compact' | 'round' | 'window'>();
+  readonly windowing = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly paused = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly partial = input<boolean>();
+  readonly emptyContent = input<string | undefined>();
+  readonly invalidContent = input<string | undefined>();
+  readonly partialContent = input<string | undefined>();
+  readonly resizeMode = input<'none' | 'observe' | 'adapt'>();
+  readonly minSize = input<number>();
+  readonly fixedLocale = input<string | undefined>();
+  readonly clock = input<
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined
+  >();
+  readonly formatter = input<((count: number) => string) | undefined>();
+  readonly labelFormatter = input<((label: string) => string) | undefined>();
+  readonly focusReturn = input<HTMLElement | undefined>();
   readonly click =
     output<CustomEvent<{ variant: string; value: string; data: unknown }>>();
   readonly change =
@@ -258,6 +343,33 @@ export class WarChip {
   readonly key =
     output<CustomEvent<{ key: string; action: string; variant: string }>>();
   readonly announce = output<CustomEvent<{ message: string }>>();
+  readonly chipColorInvalid = output<CustomEvent<{ color: string }>>();
+  readonly chipColorContrast =
+    output<
+      CustomEvent<{ color: string; contrastRatio: number; passesAA: boolean }>
+    >();
+  readonly chipTooltipToggle =
+    output<CustomEvent<{ open: boolean; placement: string }>>();
+  readonly chipError =
+    output<
+      CustomEvent<{
+        source: string;
+        message: string;
+        error: unknown;
+        recoverable: boolean;
+      }>
+    >();
+  readonly chipDiagnostics =
+    output<
+      CustomEvent<{
+        perf: unknown;
+        events: unknown;
+        warnings: unknown;
+        state: unknown;
+        localOnly: boolean;
+        enabled: boolean;
+      }>
+    >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -273,6 +385,8 @@ export class WarChip {
       if (size !== undefined) control.size = size;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
+      const color = this.color();
+      if (color !== undefined) control.color = color;
       const appearance = this.appearance();
       if (appearance !== undefined) control.appearance = appearance;
       const avatar = this.avatar();
@@ -296,6 +410,26 @@ export class WarChip {
       const numberingSystem = this.numberingSystem();
       if (numberingSystem !== undefined)
         control.numberingSystem = numberingSystem;
+      const date = this.date();
+      if (date !== undefined) control.date = date;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
       const bidi = this.bidi();
       if (bidi !== undefined) control.bidi = bidi;
       const numberFormat = this.numberFormat();
@@ -387,6 +521,8 @@ export class WarChip {
         control.textAlternative = textAlternative;
       const tooltip = this.tooltip();
       if (tooltip !== undefined) control.tooltip = tooltip;
+      const tooltipDelay = this.tooltipDelay();
+      if (tooltipDelay !== undefined) control.tooltipDelay = tooltipDelay;
       const showOnFocus = this.showOnFocus();
       if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
       const showOnHover = this.showOnHover();
@@ -397,6 +533,46 @@ export class WarChip {
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
       const changeSummary = this.changeSummary();
       if (changeSummary !== undefined) control.changeSummary = changeSummary;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const partial = this.partial();
+      if (partial !== undefined) control.partial = partial;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const invalidContent = this.invalidContent();
+      if (invalidContent !== undefined) control.invalidContent = invalidContent;
+      const partialContent = this.partialContent();
+      if (partialContent !== undefined) control.partialContent = partialContent;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const formatter = this.formatter();
+      if (formatter !== undefined) control.formatter = formatter;
+      const labelFormatter = this.labelFormatter();
+      if (labelFormatter !== undefined) control.labelFormatter = labelFormatter;
+      const focusReturn = this.focusReturn();
+      if (focusReturn !== undefined) control.focusReturn = focusReturn;
     });
   }
 
@@ -508,5 +684,54 @@ export class WarChip {
     const customEvent = event as CustomEvent<{ message: string }>;
 
     this.announce.emit(customEvent);
+  }
+
+  protected handleonChipColorInvalid(event: Event): void {
+    const customEvent = event as CustomEvent<{ color: string }>;
+
+    this.chipColorInvalid.emit(customEvent);
+  }
+
+  protected handleonChipColorContrast(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      color: string;
+      contrastRatio: number;
+      passesAA: boolean;
+    }>;
+
+    this.chipColorContrast.emit(customEvent);
+  }
+
+  protected handleonChipTooltipToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      open: boolean;
+      placement: string;
+    }>;
+
+    this.chipTooltipToggle.emit(customEvent);
+  }
+
+  protected handleonChipError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>;
+
+    this.chipError.emit(customEvent);
+  }
+
+  protected handleonChipDiagnostics(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      perf: unknown;
+      events: unknown;
+      warnings: unknown;
+      state: unknown;
+      localOnly: boolean;
+      enabled: boolean;
+    }>;
+
+    this.chipDiagnostics.emit(customEvent);
   }
 }

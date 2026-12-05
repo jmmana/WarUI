@@ -17,6 +17,8 @@ import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr, toneStyles } from '../../base/variants.js';
 import { isValidColor } from '../badge/war-badge.js';
 import { safeUrl } from '../chip/war-chip.js';
+import { Messages, resolveLocale } from '@warlockcode/warui-core';
+import { abbreviateLocaleLabel, formatLocaleDate, formatLocaleNumber, pseudoLocalize, sortLocaleLabels, textDirection } from './avatar-locale.js';
 import {
   RESOLVER_TTL_MS,
   clearFailure,
@@ -194,6 +196,14 @@ export interface WarAvatarCopyDetail {
   copied: boolean;
 }
 
+/** Opt-in render diagnostic emitted after an avatar update completes. */
+export interface WarAvatarPerformanceDetail {
+  duration: number;
+  budget: number;
+  withinBudget: boolean;
+  renderCount: number;
+}
+
 /** Typed payloads of every event of `war-avatar`. */
 export interface WarAvatarEventMap {
   'war-load': CustomEvent<WarAvatarLoadDetail>;
@@ -203,6 +213,7 @@ export interface WarAvatarEventMap {
   'war-click': CustomEvent<WarAvatarClickDetail>;
   'war-select': CustomEvent<WarAvatarSelectDetail>;
   'war-copy': CustomEvent<WarAvatarCopyDetail>;
+  'war-perf': CustomEvent<WarAvatarPerformanceDetail>;
 }
 
 type Display = 'image' | 'initials' | 'placeholder';
@@ -329,6 +340,9 @@ function parseCustomSize(value: unknown): number | undefined {
  * @attr {string} name - Person name; source of the initials, of the colour, of the tooltip text and the accessible name.
  * @attr {string} last-seen - ISO timestamp appended to the tooltip as locale-aware relative time.
  * @attr {string} copy-value - Identity value copied by `copyIdentity()`; defaults to the resolved avatar value.
+ * @attr {boolean} perf - Emits an opt-in `war-perf` diagnostic after each update.
+ * @attr {number} render-budget - Render budget in milliseconds (default 16.7).
+ * @attr {string} test-id - Stable value reflected as `data-testid` for tests and automation.
  * @attr {string} value - Identifier reported by events (default: the name).
  * @attr {string} initials - Explicit initials (at most two characters) that override the name.
  * @attr {string} fallback-icon - Text or glyph shown instead of the built-in icon when neither image nor name is available. Use the `icon` slot for markup.
@@ -408,6 +422,7 @@ function parseCustomSize(value: unknown): number | undefined {
  * @fires {CustomEvent<WarAvatarClickDetail>} war-click - The avatar was clicked or activated by keyboard; cancel it to stop navigation and selection. Disabled avatars stay silent.
  * @fires {CustomEvent<WarAvatarSelectDetail>} war-select - A selectable avatar is about to toggle; cancel it to keep the state.
  * @fires {CustomEvent<WarAvatarCopyDetail>} war-copy - Identity copy succeeded or failed.
+ * @fires {CustomEvent<WarAvatarPerformanceDetail>} war-perf - Opt-in render timing and budget result.
  * @csspart frame - Sized wrapper of the picture and the mark.
  * @csspart avatar - Alias of `frame` for styling the complete avatar.
  * @csspart mark - Mark of a bot or system account, or a role mark.
@@ -517,6 +532,18 @@ export class WarAvatar extends WarElement {
     src: { reflect: true },
     alt: { reflect: true },
     name: { reflect: true },
+    perf: { type: Boolean, reflect: true },
+    renderBudget: { type: Number, attribute: 'render-budget', reflect: true },
+    testId: { attribute: 'test-id', reflect: true },
+    testClock: { attribute: false },
+    locale: { reflect: true },
+    calendar: { reflect: true },
+    timeZone: { attribute: 'time-zone', reflect: true },
+    numberingSystem: { attribute: 'numbering-system', reflect: true },
+    numberFormat: { attribute: false },
+    messages: { attribute: false },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { attribute: 'writing-mode', reflect: true },
     lastSeen: { attribute: 'last-seen', reflect: true },
     copyValue: { attribute: 'copy-value', reflect: true },
     value: { reflect: true },
@@ -817,7 +844,9 @@ export class WarAvatar extends WarElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        unicode-bidi: plaintext;
       }
+      :host([writing-mode^='vertical']) [part='text'] { line-height: 1.6; }
       [part='label'] {
         font-family: var(--war-avatar-font-family, var(--war-font-family));
         font-size: var(--war-avatar-font-size, 1em);
@@ -1334,6 +1363,18 @@ export class WarAvatar extends WarElement {
   declare src: string | undefined;
   declare alt: string | undefined;
   declare name: string | undefined;
+  declare perf: boolean;
+  declare renderBudget: number;
+  declare testId: string | undefined;
+  declare testClock: (() => number) | undefined;
+  declare locale: string | undefined;
+  declare calendar: string | undefined;
+  declare timeZone: string | undefined;
+  declare numberingSystem: string | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare messages: Readonly<Record<string, unknown>> | undefined;
+  declare pseudoLocale: boolean;
+  declare writingMode: string | undefined;
   declare lastSeen: string | undefined;
   declare copyValue: string | undefined;
   declare value: string | undefined;
@@ -1429,15 +1470,21 @@ export class WarAvatar extends WarElement {
   private readonly keysId = `war-avatar-keys-${avatarId}`;
   private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly live = new LiveRegionController(this, { debounce: 0 });
-  private readonly i18n = new LocalizeController(this);
+  private readonly avatarMessages = new Messages();
+  private readonly i18n = new LocalizeController(this, this.avatarMessages);
+  private lastLocale = '';
   private announced: Snapshot | undefined;
   private described: Snapshot | undefined;
   private groupTimer: ReturnType<typeof setTimeout> | undefined;
   private hovered = false;
   private focused = false;
+  private renderCount = 0;
+  private renderStartedAt = 0;
 
   constructor() {
     super();
+    this.perf = false;
+    this.renderBudget = 16.7;
     this.placeholder = 'skeleton';
     this.placeholderDelay = 100;
     this.lazy = false;
@@ -1479,6 +1526,38 @@ export class WarAvatar extends WarElement {
     this.addEventListener('click', this.handleClick);
     try { this.internals = this.attachInternals(); } catch { this.internals = undefined; }
   }
+
+  /** Changes the locale without resetting avatar state. */
+  setLocale(locale: string): void {
+    this.locale = resolveLocale(locale);
+    this.lang = this.locale;
+    this.requestUpdate();
+  }
+
+  /** Registers custom message templates for the selected locale. */
+  setMessages(messages: Readonly<Record<string, unknown>>, locale = this.locale || this.i18n.locale): Record<string, string[]> {
+    const rejected = this.avatarMessages.register(locale, messages);
+    this.messages = messages;
+    this.requestUpdate();
+    return rejected;
+  }
+
+  formatMessage(key: string, values: Record<string, string | number> = {}): string {
+    const value = this.avatarMessages.format(key, this.locale || this.i18n.locale, values);
+    return this.pseudoLocale ? pseudoLocalize(value) : value;
+  }
+
+  formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
+    return formatLocaleNumber(value, this.locale || this.i18n.locale, { ...this.numberFormat, ...options }, this.numberingSystem);
+  }
+
+  formatDate(value: string | number | Date, options: Intl.DateTimeFormatOptions = {}): string {
+    return formatLocaleDate(value, this.locale || this.i18n.locale, { calendar: this.calendar, timeZone: this.timeZone, ...options });
+  }
+
+  sortLabels(values: readonly string[]): string[] { return sortLocaleLabels(values, this.locale || this.i18n.locale); }
+  abbreviateLabel(value: string, maximum = 24): string { return abbreviateLocaleLabel(value, maximum, this.locale || this.i18n.locale); }
+  get resolvedTextDirection(): 'ltr' | 'rtl' { return textDirection(`${this.label ?? ''} ${this.subtitle ?? ''}`) ?? this.i18n.direction; }
 
   /** Current load state. */
   get state(): WarAvatarState {
@@ -1916,6 +1995,7 @@ export class WarAvatar extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.renderStartedAt = this.now();
     if (changed.has('theme')) this.theme = enumOr(this.theme, AVATAR_THEMES, 'auto');
     if (changed.has('density') && this.density !== undefined)
       this.density = enumOr(this.density, AVATAR_DENSITIES, undefined);
@@ -2067,6 +2147,24 @@ export class WarAvatar extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     this.syncTheme();
+    this.renderCount += 1;
+    if (this.testId) this.setAttribute('data-testid', this.testId);
+    else this.removeAttribute('data-testid');
+    if (this.perf) {
+      const duration = Math.max(0, this.now() - this.renderStartedAt);
+      const budget = clamp(Number(this.renderBudget), 0.1, 1000, 16.7);
+      this.emit('perf', { duration, budget, withinBudget: duration <= budget, renderCount: this.renderCount });
+    }
+    if (changed.has('locale') || changed.has('lang')) {
+      this.i18n.refresh();
+      const locale = this.locale || this.i18n.locale;
+      if (locale !== this.lastLocale) {
+        const previous = this.lastLocale;
+        this.lastLocale = locale;
+        this.emit('locale-change', { locale, previous });
+        this.announce(this.formatMessage('avatarLocaleChanged', { language: locale }));
+      }
+    }
     if (
       changed.has('phase') ||
       changed.has('placeholderDelay') ||
@@ -2140,6 +2238,10 @@ export class WarAvatar extends WarElement {
       this.queueAnnouncement();
   }
 
+  private now(): number {
+    return this.testClock?.() ?? this.ownerDocument.defaultView?.performance.now() ?? 0;
+  }
+
   /** Reflects local theme, density and states without writing global styles. */
   private syncTheme(): void {
     if (this.theme !== 'auto') {
@@ -2194,6 +2296,11 @@ export class WarAvatar extends WarElement {
   }
 
   private get badgeText(): string {
+    const raw = typeof this.badge === 'string' ? Number(this.badge.trim()) : this.badge;
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+      const count = Math.floor(raw);
+      return count > this.badgeMax ? `${this.formatNumber(this.badgeMax)}+` : this.formatNumber(count);
+    }
     return formatBadge(this.badge, this.badgeMax);
   }
 
@@ -2614,14 +2721,14 @@ export class WarAvatar extends WarElement {
       ? this.accessibleName
       : this.label?.trim() || '';
     const subtitle = this.anonymous ? '' : this.subtitle?.trim() || '';
-    return html`<span part="text"
+    return html`<span part="text" style=${ifDefined(this.writingMode ? `writing-mode: ${this.writingMode}` : undefined)}
       >${
         label
-          ? html`<span part="label" title=${label}>${label}</span>`
+          ? html`<span part="label" dir="auto" title=${label}>${this.pseudoLocale ? pseudoLocalize(label) : label}</span>`
           : nothing
       }${
         subtitle
-          ? html`<span part="subtitle" title=${subtitle}>${subtitle}</span>`
+          ? html`<span part="subtitle" dir="auto" title=${subtitle}>${this.pseudoLocale ? pseudoLocalize(subtitle) : subtitle}</span>`
           : nothing
       }</span
     >`;

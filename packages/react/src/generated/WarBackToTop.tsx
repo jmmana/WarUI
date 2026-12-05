@@ -91,6 +91,57 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  confirmMessage?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  resetOnRoute?: boolean;
+  shortcut?: string | undefined;
+  printHidden?: boolean;
+  textAlternative?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'assertive';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  locale?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | '';
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  maxChars?: number;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
 };
 
 export interface WarBackToTopProps extends Omit<
@@ -145,9 +196,53 @@ export interface WarBackToTopProps extends Omit<
   | 'appearance'
   | 'size'
   | 'shape'
+  | 'tooltip'
+  | 'tooltipDelayMs'
+  | 'badge'
+  | 'badgeTarget'
+  | 'sections'
+  | 'confirm'
+  | 'confirmMessage'
+  | 'disabled'
+  | 'loading'
+  | 'resetOnRoute'
+  | 'shortcut'
+  | 'printHidden'
+  | 'textAlternative'
+  | 'announceLevel'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
+  | 'locale'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'numberingSystem'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'bidi'
+  | 'isolate'
+  | 'messageFormat'
+  | 'pseudoLocale'
+  | 'collator'
+  | 'abbreviate'
+  | 'maxChars'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'theme'
+  | 'density'
+  | 'colorScale'
+  | 'nonce'
+  | 'onLocaleChange'
   | 'onVisibilityChange'
   | 'onScrollToTop'
   | 'onScrollEnd'
+  | 'onInteraction'
+  | 'onSectionChange'
+  | 'onBadgeActivate'
+  | 'onAnnounce'
 > {
   position?:
     | 'bottom-end'
@@ -231,6 +326,64 @@ export interface WarBackToTopProps extends Omit<
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  confirmMessage?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  resetOnRoute?: boolean;
+  shortcut?: string | undefined;
+  printHidden?: boolean;
+  textAlternative?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'assertive';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  locale?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | '';
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  maxChars?: number;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
+  onLocaleChange?: (
+    event: CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>,
+  ) => void;
   onVisibilityChange?: (
     event: CustomEvent<{
       visible: boolean;
@@ -273,6 +426,26 @@ export interface WarBackToTopProps extends Omit<
       trigger: 'user' | 'api';
     }>,
   ) => void;
+  onInteraction?: (
+    event: CustomEvent<{
+      action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+      source: 'click' | 'shortcut';
+      direction: 'up' | 'down';
+      position: number;
+      badgeCount: number;
+    }>,
+  ) => void;
+  onSectionChange?: (
+    event: CustomEvent<{
+      direction: 'next' | 'previous';
+      index: number;
+      target: Element;
+    }>,
+  ) => void;
+  onBadgeActivate?: (
+    event: CustomEvent<{ count: number; target: Element }>,
+  ) => void;
+  onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
 }
 
 export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
@@ -328,9 +501,53 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       appearance,
       size,
       shape,
+      tooltip,
+      tooltipDelayMs,
+      badge,
+      badgeTarget,
+      sections,
+      confirm,
+      confirmMessage,
+      disabled,
+      loading,
+      resetOnRoute,
+      shortcut,
+      printHidden,
+      textAlternative,
+      announceLevel,
+      showOnFocus,
+      motion,
+      touchTargets,
+      locale,
+      numberFormat,
+      dateFormat,
+      calendar,
+      timeZone,
+      numberingSystem,
+      currency,
+      unit,
+      unitSystem,
+      bidi,
+      isolate,
+      messageFormat,
+      pseudoLocale,
+      collator,
+      abbreviate,
+      maxChars,
+      writingMode,
+      lineHeight,
+      theme,
+      density,
+      colorScale,
+      nonce,
+      onLocaleChange,
       onVisibilityChange,
       onScrollToTop,
       onScrollEnd,
+      onInteraction,
+      onSectionChange,
+      onBadgeActivate,
+      onAnnounce,
       ...attributes
     },
     ref,
@@ -393,6 +610,55 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       if (appearance !== undefined) node.appearance = appearance;
       if (size !== undefined) node.size = size;
       if (shape !== undefined) node.shape = shape;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (tooltipDelayMs !== undefined) node.tooltipDelayMs = tooltipDelayMs;
+      if (badge !== undefined) node.badge = badge;
+      if (badgeTarget !== undefined) node.badgeTarget = badgeTarget;
+      if (sections !== undefined) node.sections = sections;
+      if (confirm !== undefined) node.confirm = confirm;
+      if (confirmMessage !== undefined) node.confirmMessage = confirmMessage;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (loading !== undefined) node.loading = loading;
+      if (resetOnRoute !== undefined) node.resetOnRoute = resetOnRoute;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (printHidden !== undefined) node.printHidden = printHidden;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (locale !== undefined) node.locale = locale;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (collator !== undefined) node.collator = collator;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (maxChars !== undefined) node.maxChars = maxChars;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (colorScale !== undefined) node.colorScale = colorScale;
+      if (nonce !== undefined) node.nonce = nonce;
+      const handleonLocaleChange = (event: Event) => {
+        onLocaleChange?.(
+          event as CustomEvent<{
+            locale: string;
+            previous: string;
+            direction: 'ltr' | 'rtl';
+          }>,
+        );
+      };
+      node.addEventListener('war-locale-change', handleonLocaleChange);
       const handleonVisibilityChange = (event: Event) => {
         onVisibilityChange?.(
           event as CustomEvent<{
@@ -444,13 +710,50 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
         );
       };
       node.addEventListener('war-scroll-end', handleonScrollEnd);
+      const handleonInteraction = (event: Event) => {
+        onInteraction?.(
+          event as CustomEvent<{
+            action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+            source: 'click' | 'shortcut';
+            direction: 'up' | 'down';
+            position: number;
+            badgeCount: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-interaction', handleonInteraction);
+      const handleonSectionChange = (event: Event) => {
+        onSectionChange?.(
+          event as CustomEvent<{
+            direction: 'next' | 'previous';
+            index: number;
+            target: Element;
+          }>,
+        );
+      };
+      node.addEventListener('war-section-change', handleonSectionChange);
+      const handleonBadgeActivate = (event: Event) => {
+        onBadgeActivate?.(
+          event as CustomEvent<{ count: number; target: Element }>,
+        );
+      };
+      node.addEventListener('war-badge-activate', handleonBadgeActivate);
+      const handleonAnnounce = (event: Event) => {
+        onAnnounce?.(event as CustomEvent<{ message: string }>);
+      };
+      node.addEventListener('war-announce', handleonAnnounce);
       return () => {
+        node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener(
           'war-visibility-change',
           handleonVisibilityChange,
         );
         node.removeEventListener('war-scroll-to-top', handleonScrollToTop);
         node.removeEventListener('war-scroll-end', handleonScrollEnd);
+        node.removeEventListener('war-interaction', handleonInteraction);
+        node.removeEventListener('war-section-change', handleonSectionChange);
+        node.removeEventListener('war-badge-activate', handleonBadgeActivate);
+        node.removeEventListener('war-announce', handleonAnnounce);
       };
     });
 

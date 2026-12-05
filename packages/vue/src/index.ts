@@ -3,5 +3,14 @@ export { WarButton } from './generated/WarButton.js';
 export { WarChip } from './generated/WarChip.js';
 export { WarPasswordInput } from './generated/WarPasswordInput.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
+export { WarGrid } from './war-grid.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
+export { WarSpinner } from './war-spinner.js';
+export {
+  WAR_UI_CONFIG_KEY,
+  WarUIConfigProvider,
+  provideWarUI,
+  useWarUIConfig,
+  type WarUIConfigOptions,
+} from './war-ui-config.js';

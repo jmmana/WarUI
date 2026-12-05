@@ -92,6 +92,57 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  confirmMessage?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  resetOnRoute?: boolean;
+  shortcut?: string | undefined;
+  printHidden?: boolean;
+  textAlternative?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'assertive';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  locale?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | '';
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  maxChars?: number;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
 };
 
 @Component({
@@ -102,11 +153,20 @@ type NativeElement = HTMLElement & {
   template: `
     <war-back-to-top
       #control
+      (war-locale-change)="handleonLocaleChange($event)"
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-scroll-to-top)="handleonScrollToTop($event)"
       (war-scroll-end)="handleonScrollEnd($event)"
+      (war-interaction)="handleonInteraction($event)"
+      (war-section-change)="handleonSectionChange($event)"
+      (war-badge-activate)="handleonBadgeActivate($event)"
+      (war-announce)="handleonAnnounce($event)"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='content']"></ng-content>
+      <ng-content select="[slot='label']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-back-to-top>
   `,
 })
@@ -196,6 +256,69 @@ export class WarBackToTop {
   readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
   readonly size = input<'xs' | 'sm' | 'md' | 'lg' | 'xl'>();
   readonly shape = input<'circle' | 'rounded' | 'square' | 'pill'>();
+  readonly tooltip = input<string | undefined>();
+  readonly tooltipDelayMs = input<number>();
+  readonly badge = input<number>();
+  readonly badgeTarget = input<string | undefined>();
+  readonly sections = input<string | undefined>();
+  readonly confirm = input<boolean>();
+  readonly confirmMessage = input<string>();
+  readonly disabled = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly resetOnRoute = input<boolean>();
+  readonly shortcut = input<string | undefined>();
+  readonly printHidden = input<boolean>();
+  readonly textAlternative = input<string | undefined>();
+  readonly announceLevel = input<'off' | 'polite' | 'assertive'>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly locale = input<string>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly unitSystem = input<'metric' | 'imperial' | ''>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly isolate = input<boolean>();
+  readonly messageFormat = input<
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined
+  >();
+  readonly pseudoLocale = input<'off' | 'expand' | 'mirror' | 'full'>();
+  readonly collator = input<Intl.CollatorOptions | undefined>();
+  readonly abbreviate = input<boolean>();
+  readonly maxChars = input<number>();
+  readonly writingMode = input<
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr'
+  >();
+  readonly lineHeight = input<number>();
+  readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly colorScale = input<
+    'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool'
+  >();
+  readonly nonce = input<string>();
+  readonly localeChange =
+    output<
+      CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>
+    >();
   readonly visibilityChange =
     output<
       CustomEvent<{
@@ -241,6 +364,27 @@ export class WarBackToTop {
         trigger: 'user' | 'api';
       }>
     >();
+  readonly interaction =
+    output<
+      CustomEvent<{
+        action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+        source: 'click' | 'shortcut';
+        direction: 'up' | 'down';
+        position: number;
+        badgeCount: number;
+      }>
+    >();
+  readonly sectionChange =
+    output<
+      CustomEvent<{
+        direction: 'next' | 'previous';
+        index: number;
+        target: Element;
+      }>
+    >();
+  readonly badgeActivate =
+    output<CustomEvent<{ count: number; target: Element }>>();
+  readonly announce = output<CustomEvent<{ message: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -352,7 +496,97 @@ export class WarBackToTop {
       if (size !== undefined) control.size = size;
       const shape = this.shape();
       if (shape !== undefined) control.shape = shape;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const tooltipDelayMs = this.tooltipDelayMs();
+      if (tooltipDelayMs !== undefined) control.tooltipDelayMs = tooltipDelayMs;
+      const badge = this.badge();
+      if (badge !== undefined) control.badge = badge;
+      const badgeTarget = this.badgeTarget();
+      if (badgeTarget !== undefined) control.badgeTarget = badgeTarget;
+      const sections = this.sections();
+      if (sections !== undefined) control.sections = sections;
+      const confirm = this.confirm();
+      if (confirm !== undefined) control.confirm = confirm;
+      const confirmMessage = this.confirmMessage();
+      if (confirmMessage !== undefined) control.confirmMessage = confirmMessage;
+      const disabled = this.disabled();
+      if (disabled !== undefined) control.disabled = disabled;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const resetOnRoute = this.resetOnRoute();
+      if (resetOnRoute !== undefined) control.resetOnRoute = resetOnRoute;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const printHidden = this.printHidden();
+      if (printHidden !== undefined) control.printHidden = printHidden;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const maxChars = this.maxChars();
+      if (maxChars !== undefined) control.maxChars = maxChars;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
     });
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>;
+
+    this.localeChange.emit(customEvent);
   }
 
   protected handleonVisibilityChange(event: Event): void {
@@ -404,5 +638,42 @@ export class WarBackToTop {
     }>;
 
     this.scrollEnd.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+      source: 'click' | 'shortcut';
+      direction: 'up' | 'down';
+      position: number;
+      badgeCount: number;
+    }>;
+
+    this.interaction.emit(customEvent);
+  }
+
+  protected handleonSectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      direction: 'next' | 'previous';
+      index: number;
+      target: Element;
+    }>;
+
+    this.sectionChange.emit(customEvent);
+  }
+
+  protected handleonBadgeActivate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      count: number;
+      target: Element;
+    }>;
+
+    this.badgeActivate.emit(customEvent);
+  }
+
+  protected handleonAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.announce.emit(customEvent);
   }
 }

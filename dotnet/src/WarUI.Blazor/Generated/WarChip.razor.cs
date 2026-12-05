@@ -15,6 +15,9 @@ public sealed record WarChipUndoDetail([property: JsonPropertyName("value")] str
 public sealed record WarChipLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("direction")] string Direction);
 public sealed record WarChipKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("variant")] string Variant);
 public sealed record WarChipAnnounceDetail([property: JsonPropertyName("message")] string Message);
+public sealed record WarChipChipColorInvalidDetail([property: JsonPropertyName("color")] string Color);
+public sealed record WarChipChipColorContrastDetail([property: JsonPropertyName("color")] string Color, [property: JsonPropertyName("contrastRatio")] double ContrastRatio, [property: JsonPropertyName("passesAA")] bool PassesAA);
+public sealed record WarChipChipTooltipToggleDetail([property: JsonPropertyName("open")] bool Open, [property: JsonPropertyName("placement")] string Placement);
 
 public partial class WarChip : IAsyncDisposable
 {
@@ -28,6 +31,7 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Color { get; set; }
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Avatar { get; set; }
     [Parameter] public JsonElement? Count { get; set; }
@@ -39,6 +43,16 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? ExternalLabel { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Date { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? Bidi { get; set; }
     [Parameter] public JsonElement? NumberFormat { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -82,11 +96,32 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? AnnounceLevel { get; set; }
     [Parameter] public string? TextAlternative { get; set; }
     [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public double? TooltipDelay { get; set; }
     [Parameter] public bool? ShowOnFocus { get; set; }
     [Parameter] public bool? ShowOnHover { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public string? ChangeSummary { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? Partial { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? InvalidContent { get; set; }
+    [Parameter] public string? PartialContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public JsonElement? LabelFormatter { get; set; }
+    [Parameter] public JsonElement? FocusReturn { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRemove { get; set; }
@@ -100,6 +135,11 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public EventCallback<WarChipLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public EventCallback<WarChipKeyDetail> OnKey { get; set; }
     [Parameter] public EventCallback<WarChipAnnounceDetail> OnAnnounce { get; set; }
+    [Parameter] public EventCallback<WarChipChipColorInvalidDetail> OnChipColorInvalid { get; set; }
+    [Parameter] public EventCallback<WarChipChipColorContrastDetail> OnChipColorContrast { get; set; }
+    [Parameter] public EventCallback<WarChipChipTooltipToggleDetail> OnChipTooltipToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChipError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChipDiagnostics { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
@@ -107,6 +147,7 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public RenderFragment? SecondaryContent { get; set; }
     [Parameter] public RenderFragment? TrailingContent { get; set; }
     [Parameter] public RenderFragment? MenuContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -114,6 +155,7 @@ public partial class WarChip : IAsyncDisposable
         ["variant"] = Variant,
         ["size"] = Size,
         ["tone"] = Tone,
+        ["color"] = Color,
         ["appearance"] = Appearance,
         ["avatar"] = Avatar,
         ["count-max"] = CountMax,
@@ -124,6 +166,14 @@ public partial class WarChip : IAsyncDisposable
         ["external-label"] = ExternalLabel,
         ["locale"] = Locale,
         ["numbering-system"] = NumberingSystem,
+        ["date"] = Date,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
         ["bidi"] = Bidi,
         ["selectable"] = Selectable,
         ["selected"] = Selected,
@@ -155,11 +205,28 @@ public partial class WarChip : IAsyncDisposable
         ["announce-level"] = AnnounceLevel,
         ["text-alternative"] = TextAlternative,
         ["tooltip"] = Tooltip,
+        ["tooltip-delay"] = TooltipDelay,
         ["show-on-focus"] = ShowOnFocus,
         ["show-on-hover"] = ShowOnHover,
         ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
         ["changeSummary"] = ChangeSummary,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["animated"] = Animated,
+        ["paused"] = Paused,
+        ["lazy-parts"] = LazyParts,
+        ["lazy"] = Lazy,
+        ["loading"] = Loading,
+        ["partial"] = Partial,
+        ["empty-content"] = EmptyContent,
+        ["invalid-content"] = InvalidContent,
+        ["partial-content"] = PartialContent,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -183,6 +250,11 @@ public partial class WarChip : IAsyncDisposable
                 ["war-localechange"] = nameof(ReceiveOnLocalechange),
                 ["war-key"] = nameof(ReceiveOnKey),
                 ["war-announce"] = nameof(ReceiveOnAnnounce),
+                ["war-chip-color-invalid"] = nameof(ReceiveOnChipColorInvalid),
+                ["war-chip-color-contrast"] = nameof(ReceiveOnChipColorContrast),
+                ["war-chip-tooltip-toggle"] = nameof(ReceiveOnChipTooltipToggle),
+                ["war-chip-error"] = nameof(ReceiveOnChipError),
+                ["war-chip-diagnostics"] = nameof(ReceiveOnChipDiagnostics),
             });
         }
 
@@ -193,6 +265,7 @@ public partial class WarChip : IAsyncDisposable
             ["variant"] = Variant,
             ["size"] = Size,
             ["tone"] = Tone,
+            ["color"] = Color,
             ["appearance"] = Appearance,
             ["avatar"] = Avatar,
             ["count"] = Count,
@@ -204,6 +277,16 @@ public partial class WarChip : IAsyncDisposable
             ["externalLabel"] = ExternalLabel,
             ["locale"] = Locale,
             ["numberingSystem"] = NumberingSystem,
+            ["date"] = Date,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
             ["bidi"] = Bidi,
             ["numberFormat"] = NumberFormat,
             ["messages"] = Messages,
@@ -247,11 +330,32 @@ public partial class WarChip : IAsyncDisposable
             ["announceLevel"] = AnnounceLevel,
             ["textAlternative"] = TextAlternative,
             ["tooltip"] = Tooltip,
+            ["tooltipDelay"] = TooltipDelay,
             ["showOnFocus"] = ShowOnFocus,
             ["showOnHover"] = ShowOnHover,
             ["motion"] = Motion,
             ["touchTargets"] = TouchTargets,
             ["changeSummary"] = ChangeSummary,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["animated"] = Animated,
+            ["paused"] = Paused,
+            ["lazyParts"] = LazyParts,
+            ["lazy"] = Lazy,
+            ["loading"] = Loading,
+            ["partial"] = Partial,
+            ["emptyContent"] = EmptyContent,
+            ["invalidContent"] = InvalidContent,
+            ["partialContent"] = PartialContent,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["fixedLocale"] = FixedLocale,
+            ["clock"] = Clock,
+            ["formatter"] = Formatter,
+            ["labelFormatter"] = LabelFormatter,
+            ["focusReturn"] = FocusReturn,
         });
     }
 
@@ -331,6 +435,36 @@ public partial class WarChip : IAsyncDisposable
     public async Task ReceiveOnAnnounce(WarChipAnnounceDetail detail)
     {
         await OnAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipColorInvalid(WarChipChipColorInvalidDetail detail)
+    {
+        await OnChipColorInvalid.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipColorContrast(WarChipChipColorContrastDetail detail)
+    {
+        await OnChipColorContrast.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipTooltipToggle(WarChipChipTooltipToggleDetail detail)
+    {
+        await OnChipTooltipToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipError(JsonElement detail)
+    {
+        await OnChipError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipDiagnostics(JsonElement detail)
+    {
+        await OnChipDiagnostics.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

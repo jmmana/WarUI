@@ -1,0 +1,267 @@
+import { afterEach, expect, test } from 'vitest';
+import { WarBreadcrumb, type WarBreadcrumbItem } from './war-breadcrumb.js';
+
+async function mount(items: readonly WarBreadcrumbItem[]) {
+  const breadcrumb = new WarBreadcrumb();
+  breadcrumb.items = items;
+  document.body.append(breadcrumb);
+  await breadcrumb.updateComplete;
+  return breadcrumb;
+}
+
+afterEach(() => document.body.replaceChildren());
+
+test('BREA-A01-F01 renders a labelled navigation landmark and an ordered list', async () => {
+  const breadcrumb = await mount([
+    { label: 'Home', href: '/' },
+    { label: 'Guides' },
+    { label: 'Guides' },
+  ]);
+  const landmark = breadcrumb.shadowRoot!.querySelector('nav')!;
+  expect(landmark.getAttribute('aria-label')).toBe('Breadcrumb');
+  expect(
+    [...landmark.querySelectorAll('ol > li > :is(a, [part="label"])')].map(
+      (element) => element.textContent,
+    ),
+  ).toEqual(['Home', 'Guides', 'Guides']);
+  expect(landmark.querySelector('a')?.getAttribute('href')).toBe('/');
+});
+
+test('BREA-A01-F01 renders labels as literal text and rejects unsafe link schemes', async () => {
+  const label = '<img src="invalid" alt="unexpected">';
+  const breadcrumb = await mount([{ label, href: 'javascript:alert(1)' }]);
+  expect(
+    breadcrumb.shadowRoot!.querySelector('[part="label"]')?.textContent,
+  ).toBe(label);
+  expect(breadcrumb.shadowRoot!.querySelector('img, a')).toBeNull();
+});
+
+test('BREA-A01-F01 updates an empty trail in place and supports clearing it', async () => {
+  const breadcrumb = await mount([]);
+  const list = breadcrumb.shadowRoot!.querySelector('ol')!;
+  expect(list.children).toHaveLength(0);
+  breadcrumb.items = [{ label: 'Installation' }];
+  await breadcrumb.updateComplete;
+  expect(breadcrumb.shadowRoot!.querySelector('ol')).toBe(list);
+  expect(list.children).toHaveLength(1);
+  expect(list.querySelector('li')?.textContent?.trim()).toBe('Installation');
+  breadcrumb.items = [];
+  await breadcrumb.updateComplete;
+  expect(list.children).toHaveLength(0);
+});
+
+test('BREA-A01-F02 uses native links and protects new browsing contexts', async () => {
+  const breadcrumb = await mount([
+    { label: 'Guides', href: '/guides', target: '_blank', rel: 'noreferrer' },
+    { label: 'Installation' },
+  ]);
+  const link = breadcrumb.shadowRoot!.querySelector('a')!;
+  expect(link.getAttribute('href')).toBe('/guides');
+  expect(link.target).toBe('_blank');
+  expect(link.rel.split(' ')).toEqual(['noreferrer', 'noopener']);
+  expect(link.tabIndex).toBe(0);
+  const event = new MouseEvent('contextmenu', {
+    bubbles: true,
+    cancelable: true,
+  });
+  expect(link.dispatchEvent(event)).toBe(true);
+  expect(breadcrumb.shadowRoot!.querySelectorAll('a')).toHaveLength(1);
+});
+
+test('BREA-A01-F03 moves the current marker, supporting links only by request', async () => {
+  const breadcrumb = await mount([
+    { label: 'Home', href: '/' },
+    { label: 'Guides', href: '/guides' },
+  ]);
+  const root = breadcrumb.shadowRoot!;
+  expect(root.querySelector('[aria-current="page"]')?.tagName).toBe('SPAN');
+  breadcrumb.currentIndex = 0;
+  breadcrumb.linkCurrent = true;
+  await breadcrumb.updateComplete;
+  expect(
+    root.querySelector('a[aria-current="page"]')?.textContent?.trim(),
+  ).toBe('Home');
+  breadcrumb.currentIndex = -1;
+  await breadcrumb.updateComplete;
+  expect(root.querySelector('[aria-current]')).toBeNull();
+});
+
+test('BREA-A01-F04 positions custom markup and keeps the text of icon-only steps', async () => {
+  const icon = document.createElement('strong');
+  icon.textContent = '⌂';
+  const breadcrumb = await mount([
+    { label: 'Home', icon, iconOnly: true, iconPosition: 'after' },
+  ]);
+  const label = breadcrumb.shadowRoot!.querySelector('[part="label"] slot')!;
+  expect(label.firstElementChild?.className).toBe('visually-hidden');
+  expect(label.firstElementChild?.textContent).toBe('Home');
+  expect(label.lastElementChild?.querySelector('strong')?.textContent).toBe(
+    '⌂',
+  );
+  expect(label.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
+  breadcrumb.items = [{ label: 'Home', icon: '⌂' }];
+  await breadcrumb.updateComplete;
+  expect(label.firstElementChild?.getAttribute('part')).toBe('icon');
+});
+
+test('BREA-A01-F05 inserts the root once and hides it at first level on request', async () => {
+  const breadcrumb = await mount([{ label: 'Guides' }]);
+  breadcrumb.root = 'both';
+  await breadcrumb.updateComplete;
+  const root = breadcrumb.shadowRoot!;
+  expect(root.querySelector('a')?.getAttribute('href')).toBe('/');
+  expect(root.querySelector('[part="icon"]')).not.toBeNull();
+  breadcrumb.items = [{ label: 'Home', href: '/' }, { label: 'Guides' }];
+  await breadcrumb.updateComplete;
+  expect(root.querySelectorAll('li')).toHaveLength(2);
+  breadcrumb.items = [{ label: 'Guides' }];
+  breadcrumb.hideRootAtFirstLevel = true;
+  await breadcrumb.updateComplete;
+  expect(root.querySelectorAll('li')).toHaveLength(1);
+});
+
+test('BREA-A01-F07 keeps a disabled step and its reason readable without a link', async () => {
+  const breadcrumb = await mount([
+    {
+      label: 'Admin',
+      href: '/admin',
+      disabled: true,
+      disabledReason: 'Access required',
+    },
+    { label: 'Users' },
+  ]);
+  const root = breadcrumb.shadowRoot!;
+  expect(root.querySelector('a')).toBeNull();
+  expect(
+    root.querySelector('[aria-disabled="true"]')?.textContent?.trim(),
+  ).toBe('Admin');
+  expect(root.querySelector('[part="disabled-reason"]')?.textContent).toContain(
+    'Access required',
+  );
+});
+
+test('BREA-A01-F06 gives focusable steps a tooltip and configurable hover delay', async () => {
+  const breadcrumb = await mount([
+    { label: 'Install…', tooltip: 'Installation guide' },
+  ]);
+  breadcrumb.tooltipDelay = 250;
+  await breadcrumb.updateComplete;
+  const tip = breadcrumb.shadowRoot!.querySelector('war-tooltip')!;
+  await tip.updateComplete;
+  expect(tip.content).toBe('Installation guide');
+  expect(tip.openDelay).toBe(250);
+  const trigger = tip.querySelector<HTMLElement>('[part="label"]')!;
+  trigger.focus();
+  expect(tip.open).toBe(true);
+  expect(trigger.getAttribute('aria-describedby')).toBeTruthy();
+});
+
+test('BREA-A01-F08 decodes path segments, maps labels and excludes queries', async () => {
+  const breadcrumb = await mount([]);
+  breadcrumb.fromUrl = 'https://example.com/docs/r%C3%A9sum%C3%A9?lang=en#top';
+  breadcrumb.segmentLabels = { docs: 'Documentation' };
+  breadcrumb.labelFormatter = (segment) => segment.toUpperCase();
+  await breadcrumb.updateComplete;
+  const root = breadcrumb.shadowRoot!;
+  expect(root.querySelector('a')?.getAttribute('href')).toBe('/docs');
+  expect(root.querySelector('a')?.textContent?.trim()).toBe('Documentation');
+  expect(root.querySelector('[aria-current]')?.textContent?.trim()).toBe(
+    'RÉSUMÉ',
+  );
+});
+
+test('BREA-A01-F09 walks custom fields and reports a cycle', async () => {
+  const breadcrumb = await mount([]);
+  breadcrumb.idField = 'key';
+  breadcrumb.parentField = 'up';
+  breadcrumb.currentId = 'leaf';
+  breadcrumb.tree = [
+    { key: 'leaf', up: 'root', label: 'Leaf' },
+    { key: 'root', label: 'Root' },
+  ];
+  await breadcrumb.updateComplete;
+  const root = breadcrumb.shadowRoot!;
+  expect(
+    [...root.querySelectorAll('[part="label"]')].map((node) =>
+      node.textContent?.trim(),
+    ),
+  ).toEqual(['Root', 'Leaf']);
+  const error = new Promise<CustomEvent>((resolve) =>
+    breadcrumb.addEventListener(
+      'war-breadcrumb-path-error',
+      (event) => resolve(event as CustomEvent),
+      { once: true },
+    ),
+  );
+  breadcrumb.tree = [{ key: 'leaf', up: 'leaf' }];
+  await breadcrumb.updateComplete;
+  expect(root.querySelectorAll('li')).toHaveLength(0);
+  expect((await error).detail).toEqual({ reason: 'cycle' });
+});
+
+test('BREA-A01-F10 styles counts by variant and can hide zero', async () => {
+  const breadcrumb = await mount([
+    { label: 'Inbox', badge: 0, badgeColor: 'warning' },
+  ]);
+  const root = breadcrumb.shadowRoot!;
+  expect(
+    root.querySelector('[part="badge"][data-color="warning"]')?.textContent,
+  ).toBe('0');
+  breadcrumb.items = [{ label: 'Inbox', badge: 0, hideZeroBadge: true }];
+  await breadcrumb.updateComplete;
+  expect(root.querySelector('[part="badge"]')).toBeNull();
+});
+
+test('BREA-A01-F11 supplies template context and preserves the link when restored', async () => {
+  const breadcrumb = await mount([
+    { label: 'Home', href: '/' },
+    { label: 'Guides' },
+  ]);
+  breadcrumb.itemTemplate = (item, index, { current }) =>
+    `${index} ${item.label} ${current}`;
+  await breadcrumb.updateComplete;
+  const root = breadcrumb.shadowRoot!;
+  const link = root.querySelector('a');
+  expect(link?.textContent).toBe('0 Home false');
+  expect(root.querySelector('[aria-current]')?.textContent).toBe(
+    '1 Guides true',
+  );
+  breadcrumb.itemTemplate = undefined;
+  await breadcrumb.updateComplete;
+  expect(root.querySelector('a')).toBe(link);
+  expect(link?.textContent?.trim()).toBe('Home');
+});
+
+test('BREA-A01-F12 displays placeholders, caches names and falls back to the ID', async () => {
+  const breadcrumb = await mount([{ id: 'doc', label: 'Documentation' }]);
+  let calls = 0;
+  let resolveLabel!: (label: string) => void;
+  const answer = new Promise<string>((resolve) => {
+    resolveLabel = resolve;
+  });
+  breadcrumb.labelResolver = (id) => {
+    calls++;
+    return id === 'doc' ? answer : Promise.reject(new Error('Unavailable'));
+  };
+  await breadcrumb.updateComplete;
+  const root = breadcrumb.shadowRoot!;
+  expect(root.querySelector('[aria-current]')?.textContent?.trim()).toBe('…');
+  resolveLabel('Resolved guide');
+  await answer;
+  for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+  await breadcrumb.updateComplete;
+  expect(root.querySelector('[aria-current]')?.textContent?.trim()).toBe(
+    'Resolved guide',
+  );
+  breadcrumb.items = [
+    { id: 'doc', label: 'Documentation' },
+    { id: 'missing', label: 'Unknown' },
+  ];
+  await breadcrumb.updateComplete;
+  for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+  await breadcrumb.updateComplete;
+  expect(root.querySelector('[aria-current]')?.textContent?.trim()).toBe(
+    'missing',
+  );
+  expect(calls).toBe(2);
+});

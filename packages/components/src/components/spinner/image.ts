@@ -28,6 +28,8 @@ export const imageStyles = css`
   .image.turn img {
     animation-name: war-spinner-spin-image;
     animation-timing-function: linear;
+    animation-direction: var(--war-spinner-direction, normal);
+    animation-delay: var(--war-spinner-delay, 0ms);
   }
   @keyframes war-spinner-fade {
     0%,

@@ -155,9 +155,9 @@ test('A05-F02 leaves browser shortcuts, held keys and IME input alone', async ()
   const removed = vi.fn();
   chip.addEventListener('war-remove', removed);
   const control = part(chip, 'control') as HTMLElement;
-  expect(keydown(control, 'Backspace', { ctrlKey: true }).defaultPrevented).toBe(
-    false,
-  );
+  expect(
+    keydown(control, 'Backspace', { ctrlKey: true }).defaultPrevented,
+  ).toBe(false);
   keydown(control, 'Backspace', { metaKey: true });
   keydown(control, 'Backspace', { altKey: true });
   keydown(control, 'Backspace', { isComposing: true });
@@ -216,11 +216,30 @@ test('A05-F03 keeps focus on the chip when removal is cancelled', async () => {
 test('A05-F03 draws a visible focus ring, also in forced colours, and traps nothing', async () => {
   expect(styles()).toContain("[part='control']:focus-visible");
   expect(styles()).toContain("[part='remove']:focus-visible");
-  expect(styles()).toMatch(/forced-colors: active[\s\S]*outline-color: CanvasText/);
-  const chip = await add({ variant: 'input', label: 'A' });
-  expect(keydown(part(chip, 'control') as HTMLElement, 'Tab').defaultPrevented).toBe(
-    false,
+  expect(styles()).toContain("[part='pin']:focus-visible");
+  expect(styles()).toContain("[part='menu-button']:focus-visible");
+  expect(styles()).toContain("[part='undo']:focus-visible");
+  expect(styles()).toMatch(
+    /forced-colors: active[\s\S]*outline-color: CanvasText/,
   );
+  const chip = await add({ variant: 'input', label: 'A' });
+  expect(
+    keydown(part(chip, 'control') as HTMLElement, 'Tab').defaultPrevented,
+  ).toBe(false);
+});
+
+test('A05-F03 removable chip skips disabled neighbours when leaving focus', async () => {
+  const group = document.createElement('div');
+  document.body.append(group);
+  const first = await add({ label: 'A', removable: '' }, group);
+  await add({ label: 'B', clickable: '', disabled: '' }, group);
+  const third = await add({ label: 'C', clickable: '' }, group);
+  first.focus();
+  vi.useFakeTimers();
+  part(first, 'remove')?.click();
+  expect(document.activeElement).toBe(third);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(first.isConnected).toBe(false);
 });
 
 // F04 Announcements
@@ -263,7 +282,11 @@ test('A05-F04 verbosity is configurable; off mutes and empty messages are ignore
   await vi.advanceTimersByTimeAsync(400);
   expect(liveText()).toBeUndefined();
 
-  const brief = await add({ label: 'Ada', variant: 'input', 'announce-level': 'brief' });
+  const brief = await add({
+    label: 'Ada',
+    variant: 'input',
+    'announce-level': 'brief',
+  });
   brief.announce('   ');
   await vi.advanceTimersByTimeAsync(400);
   expect(liveText()).toBeUndefined();
@@ -271,7 +294,11 @@ test('A05-F04 verbosity is configurable; off mutes and empty messages are ignore
   await brief.updateComplete;
   expect(brief.announceLevel).toBe('off');
 
-  const verbose = await add({ label: 'Bo', variant: 'input', 'announce-level': 'verbose' });
+  const verbose = await add({
+    label: 'Bo',
+    variant: 'input',
+    'announce-level': 'verbose',
+  });
   verbose.addEventListener('war-remove', () => verbose.remove());
   keydown(part(verbose, 'control') as HTMLElement, 'Backspace');
   await vi.advanceTimersByTimeAsync(400);
@@ -280,7 +307,11 @@ test('A05-F04 verbosity is configurable; off mutes and empty messages are ignore
 });
 
 test('A05-F04 announces a chip that turns invalid', async () => {
-  const chip = await add({ label: 'x', variant: 'input', 'announce-level': 'brief' });
+  const chip = await add({
+    label: 'x',
+    variant: 'input',
+    'announce-level': 'brief',
+  });
   vi.useFakeTimers();
   chip.invalid = true;
   await chip.updateComplete;
@@ -300,21 +331,35 @@ test('A05-F05 renders the full text form, visible or assistive, and links it', a
   });
   const text = part(chip, 'text-alternative') as HTMLElement;
   expect(text.textContent).toBe(chip.describe());
-  expect(text.textContent).toContain('Filter chip "Design": not selected, status active, count 5.');
+  expect(text.textContent).toContain(
+    'Filter chip "Design": not selected, status active, count 5.',
+  );
   expect(text.classList.contains('sr-only')).toBe(false);
-  expect(part(chip, 'control')?.getAttribute('aria-describedby')).toContain(text.id);
+  expect(part(chip, 'control')?.getAttribute('aria-describedby')).toContain(
+    text.id,
+  );
 
   chip.setAttribute('text-alternative', 'assistive');
   await chip.updateComplete;
-  expect((part(chip, 'text-alternative') as HTMLElement).classList.contains('sr-only')).toBe(true);
+  expect(
+    (part(chip, 'text-alternative') as HTMLElement).classList.contains(
+      'sr-only',
+    ),
+  ).toBe(true);
 });
 
 test('A05-F05 can be hidden and always matches the visual state', async () => {
-  const chip = await add({ variant: 'filter', label: 'Design', 'text-alternative': 'visible' });
+  const chip = await add({
+    variant: 'filter',
+    label: 'Design',
+    'text-alternative': 'visible',
+  });
   chip.selected = true;
   chip.count = 7;
   await chip.updateComplete;
-  expect(part(chip, 'text-alternative')?.textContent).toContain('selected, count 7');
+  expect(part(chip, 'text-alternative')?.textContent).toContain(
+    'selected, count 7',
+  );
   chip.textAlternative = 'hidden';
   await chip.updateComplete;
   expect(part(chip, 'text-alternative')).toBeNull();
@@ -341,7 +386,9 @@ async function group(): Promise<WarChipGroup> {
 
 test('A05-F06 exposes name, value, position and size of every chip', async () => {
   const el = await group();
-  expect(el.shadowRoot?.querySelector('[part="chips"]')?.getAttribute('role')).toBe('list');
+  expect(
+    el.shadowRoot?.querySelector('[part="chips"]')?.getAttribute('role'),
+  ).toBe('list');
   const states = el.chips.map((chip) => chip.itemState);
   expect(states.map((state) => state.name)).toEqual(['One', 'Two', 'Three']);
   expect(states.map((state) => state.position)).toEqual([1, 2, 3]);
@@ -383,7 +430,11 @@ test('A05-F06 states update immediately', async () => {
 // F07 Pointer-free alternatives
 
 test('A05-F07 every pointer action has a labelled key alternative', async () => {
-  const chip = await add({ variant: 'input', label: 'Ada', tooltip: 'Details' });
+  const chip = await add({
+    variant: 'input',
+    label: 'Ada',
+    tooltip: 'Details',
+  });
   const alternatives = chip.keyboardAlternatives;
   expect(alternatives.map((item) => item.pointerAction)).toEqual([
     'Click the remove button',
@@ -397,7 +448,11 @@ test('A05-F07 every pointer action has a labelled key alternative', async () => 
 });
 
 test('A05-F07 removes without any pointer and announces the step', async () => {
-  const chip = await add({ variant: 'input', label: 'Ada', 'announce-level': 'brief' });
+  const chip = await add({
+    variant: 'input',
+    label: 'Ada',
+    'announce-level': 'brief',
+  });
   vi.useFakeTimers();
   const removed = vi.fn();
   chip.addEventListener('war-remove', removed);
@@ -408,7 +463,11 @@ test('A05-F07 removes without any pointer and announces the step', async () => {
 });
 
 test('A05-F07 a cancelled action announces nothing', async () => {
-  const chip = await add({ variant: 'input', label: 'Ada', 'announce-level': 'brief' });
+  const chip = await add({
+    variant: 'input',
+    label: 'Ada',
+    'announce-level': 'brief',
+  });
   vi.useFakeTimers();
   chip.addEventListener('war-remove', (event) => event.preventDefault());
   keydown(part(chip, 'control') as HTMLElement, 'Delete');
@@ -426,7 +485,9 @@ test('A05-F08 shows details on hover and focus using the tooltip pattern', async
   const base = part(chip, 'base') as HTMLElement;
   const tip = part(chip, 'tooltip') as HTMLElement;
   expect(tip.getAttribute('role')).toBe('tooltip');
-  expect(part(chip, 'control')?.getAttribute('aria-describedby')).toContain(tip.id);
+  expect(part(chip, 'control')?.getAttribute('aria-describedby')).toContain(
+    tip.id,
+  );
   expect(hidden(chip)).toBe(true);
   base.dispatchEvent(new Event('mouseenter'));
   await chip.updateComplete;
@@ -461,12 +522,20 @@ test('A05-F08 is dismissed with Escape and persists while hovered', async () => 
 });
 
 test('A05-F08 honours show-on-focus and show-on-hover and has no tooltip without text', async () => {
-  const chip = await add({ label: 'Ada', tooltip: 'Details', 'show-on-focus': 'false' });
+  const chip = await add({
+    label: 'Ada',
+    tooltip: 'Details',
+    'show-on-focus': 'false',
+  });
   const base = part(chip, 'base') as HTMLElement;
   base.dispatchEvent(new Event('focusin'));
   await chip.updateComplete;
   expect(hidden(chip)).toBe(true);
-  const focusOnly = await add({ label: 'B', tooltip: 'T', 'show-on-hover': 'false' });
+  const focusOnly = await add({
+    label: 'B',
+    tooltip: 'T',
+    'show-on-hover': 'false',
+  });
   part(focusOnly, 'base')?.dispatchEvent(new Event('mouseenter'));
   await focusOnly.updateComplete;
   expect(hidden(focusOnly)).toBe(true);
@@ -486,7 +555,9 @@ test('A05-F09 draws borders, selection, focus and disabled state with system col
 });
 
 test('A05-F09 marks selection and category without colour', async () => {
-  expect(styles()).toMatch(/selected\]:not\(\[variant='filter'\]\)\) \[part='control'\]::before/);
+  expect(styles()).toMatch(
+    /selected\]:not\(\[variant='filter'\]\)\) \[part='control'\]::before/,
+  );
   expect(styles()).toContain("content: '✓'");
   expect(styles()).toContain('border-style: dashed');
   const filter = await add({ variant: 'filter', label: 'A', selected: '' });
@@ -527,18 +598,36 @@ test('A05-F10 reflects motion, falls back safely and keeps information as text',
   expect(chip.getAttribute('motion')).toBe('reduce');
   expect(part(chip, 'status')?.textContent).toBe('!');
   expect(styles()).not.toMatch(/@keyframes/);
+  expect(styles()).toContain(
+    ":host([motion='reduce'][data-removing]) [part='base']",
+  );
+});
+
+test('A05-F10 motion="reduce" skips removal animation delay', async () => {
+  const chip = await add({ label: 'A', removable: '', motion: 'reduce' });
+  vi.useFakeTimers();
+  part(chip, 'remove')?.click();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(chip.isConnected).toBe(false);
 });
 
 // F11 Touch and magnification
 
 test('A05-F11 keeps targets at 44 px, lets text wrap and sizes in relative units', async () => {
   const css = styles();
-  expect(css).toContain("(pointer: coarse)");
+  expect(css).toContain('(pointer: coarse)');
   expect(css).toContain(":host([touch-targets]) [part='base']");
   expect(css).toContain('2.75rem');
-  expect(css).toMatch(/:host\(\[touch-targets\]\) \[part='label'\][\s\S]*white-space: normal/);
+  expect(css).toMatch(
+    /:host\(\[touch-targets\]\) \[part='label'\][\s\S]*white-space: normal/,
+  );
   expect(css).not.toMatch(/font-size:\s*\d+px/);
-  const chip = await add({ label: 'A', 'touch-targets': '', variant: 'input', size: 'sm' });
+  const chip = await add({
+    label: 'A',
+    'touch-targets': '',
+    variant: 'input',
+    size: 'sm',
+  });
   expect(chip.touchTargets).toBe(true);
   expect(chip.size).toBe('sm');
   expect(part(chip, 'remove')).not.toBeNull();
@@ -553,7 +642,9 @@ test('A05-F12 summarises what changed, on demand and concisely', async () => {
   chip.status = 'warning';
   await chip.updateComplete;
   const summary = chip.describeChanges({ announce: false });
-  expect(summary).toBe('Inbox: count rose by 2, from 3 to 5; status changed to warning.');
+  expect(summary).toBe(
+    'Inbox: count rose by 2, from 3 to 5; status changed to warning.',
+  );
   expect(chip.changeSummary).toBe(summary);
   expect(chip.describeChanges({ announce: false })).toBe('No changes.');
 });
@@ -572,12 +663,18 @@ test('A05-F12 lists at most three changes for large updates', async () => {
 });
 
 test('A05-F12 announces the summary politely', async () => {
-  const chip = await add({ label: 'Inbox', count: '1', 'announce-level': 'brief' });
+  const chip = await add({
+    label: 'Inbox',
+    count: '1',
+    'announce-level': 'brief',
+  });
   vi.useFakeTimers();
   chip.count = 4;
   await chip.updateComplete;
   chip.describeChanges();
   await vi.advanceTimersByTimeAsync(400);
   expect(liveText()).toBe('Inbox: count rose by 3, from 1 to 4');
-  expect(document.querySelector('[data-war-live-region]')?.getAttribute('aria-live')).toBe('polite');
+  expect(
+    document.querySelector('[data-war-live-region]')?.getAttribute('aria-live'),
+  ).toBe('polite');
 });
