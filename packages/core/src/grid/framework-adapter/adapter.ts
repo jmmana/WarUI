@@ -119,11 +119,11 @@ export interface GridAdapterStats {
 
 export interface GridAdapter<TRow extends object> {
   /** The live headless core. Created on first use; throws after dispose. */
-  getApi(): GridApi<TRow>;
+  getApi(this: void): GridApi<TRow>;
   /** Serialisable snapshot of what the view shows. Same object until it changes. */
-  getView(): GridAdapterView;
+  getView(this: void): GridAdapterView;
   /** Notified after each rendered change; framework bindings feed their reactivity from it. */
-  subscribe(listener: (view: GridAdapterView) => void): Unsubscribe;
+  subscribe(this: void, listener: (view: GridAdapterView) => void): Unsubscribe;
   /** Diffs the props against the last ones and applies the minimal patch. */
   update(props: GridAdapterProps<TRow>): GridAdapterPatch<TRow>;
   /** Applies a patch to the core in one batch. */

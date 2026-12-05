@@ -25,6 +25,7 @@
   },
   "peerDependencies": {
     "@warlockcode/warui": "workspace:*",
+    "@warlockcode/warui-core": "workspace:*",
     "@angular/core": "^22.0.0",
     "@angular/common": "^22.0.0",
     "@angular/forms": "^22.0.0"
@@ -36,6 +37,7 @@
     "@angular/core": "22.3.0",
     "@angular/forms": "22.3.0",
     "@angular/platform-browser": "22.3.0",
+    "@warlockcode/warui-core": "workspace:*",
     "ng-packagr": "22.3.0",
     "rxjs": "7.8.2"
   },
