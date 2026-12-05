@@ -58,6 +58,36 @@ test('registers war-avatar-group and exposes a labelled list', async () => {
   );
 });
 
+test(
+  'AVAT-A05-F06 exposes each item position, set size and selection state',
+  async () => {
+    const group = await add({ 'selection-mode': 'single' }, 3);
+    const [first, second, third] = group.avatars;
+    expect(first?.getAttribute('aria-posinset')).toBe('1');
+    expect(second?.getAttribute('aria-posinset')).toBe('2');
+    expect(third?.getAttribute('aria-posinset')).toBe('3');
+    expect(
+      group.avatars.every(
+        (avatar) => avatar.getAttribute('aria-setsize') === '3',
+      ),
+    ).toBe(true);
+
+    second!.selected = true;
+    await second!.updateComplete;
+    expect(
+      second!.shadowRoot
+        ?.querySelector('[part="base"]')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    third!.remove();
+    await group.updateComplete;
+    await tick();
+    expect(first?.getAttribute('aria-setsize')).toBe('2');
+    expect(second?.getAttribute('aria-posinset')).toBe('2');
+  },
+);
+
 test('AVAT-A04-F07 maps data records into reusable avatar children', async () => {
   const group = await add({}, 0);
   group.fields = { name: 'fullName', value: 'key', src: 'photo', subtitle: 'role' };
