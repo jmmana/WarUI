@@ -4,7 +4,7 @@ export {
   type RowDataSourceBinding,
   type RowDataSourceOptions,
   type SourceState,
-  type Subscribable,
-  type SubscribableEmission,
-  type SubscribableObserver,
+  type RowSubscribable,
+  type RowSourceEmission,
+  type RowSourceObserver,
 } from './observable-source.js';

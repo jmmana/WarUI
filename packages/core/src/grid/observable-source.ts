@@ -11,7 +11,7 @@ import {
 } from './row-transactions.js';
 
 /** What a source emits. Plain objects: no imported types are needed to produce them. */
-export type SubscribableEmission<TRow extends object> =
+export type RowSourceEmission<TRow extends object> =
   | { readonly type: 'snapshot'; readonly rows: readonly TRow[] }
   | {
       readonly type: 'transaction';
@@ -21,7 +21,7 @@ export type SubscribableEmission<TRow extends object> =
   | { readonly type: 'loading'; readonly loading?: boolean };
 
 /** Observer handed to `subscribe`. It is a function (next) that also carries error and complete. */
-export interface SubscribableObserver<T> {
+export interface RowSourceObserver<T> {
   (value: T): void;
   next(value: T): void;
   error(error: unknown): void;
@@ -31,14 +31,14 @@ export interface SubscribableObserver<T> {
 type Teardown = (() => void) | { unsubscribe(): void } | void;
 
 /** Any object with `subscribe` that returns an unsubscribe function or `{ unsubscribe }`. */
-export interface Subscribable<T> {
-  subscribe(observer: SubscribableObserver<T>): Teardown;
+export interface RowSubscribable<T> {
+  subscribe(observer: RowSourceObserver<T>): Teardown;
 }
 
 export type SourceState = 'idle' | 'loading' | 'ready' | 'error' | 'complete';
 
 export interface RowDataSourceOptions<TRow extends object> {
-  readonly source?: Subscribable<SubscribableEmission<TRow>>;
+  readonly source?: RowSubscribable<RowSourceEmission<TRow>>;
   readonly getRowId: (row: TRow, index: number) => string | number;
   /** Comparison used when a snapshot is applied as a delta. Defaults to 'deep'. */
   readonly deltaMode?: DeltaMode;
@@ -64,13 +64,13 @@ export interface RowDataSourceOptions<TRow extends object> {
 
 export interface RowDataSourceBinding<TRow extends object> {
   /** Unsubscribes the previous source (if any) and subscribes to this one. */
-  setSource(source: Subscribable<SubscribableEmission<TRow>> | undefined): void;
+  setSource(source: RowSubscribable<RowSourceEmission<TRow>> | undefined): void;
   getState(): SourceState;
   /** Unsubscribes. No emission is processed afterwards. */
   dispose(): void;
 }
 
-function isSubscribable(v: unknown): v is Subscribable<never> {
+function isSubscribable(v: unknown): v is RowSubscribable<never> {
   return (
     typeof v === 'object' &&
     v !== null &&
@@ -80,11 +80,11 @@ function isSubscribable(v: unknown): v is Subscribable<never> {
 
 /**
  * Bridges a plain callback registration `(listener) => unsubscribe` to a
- * Subscribable, for sources that are not observable-like.
+ * RowSubscribable, for sources that are not observable-like.
  */
 export function fromCallback<T>(
   register: (listener: (value: T) => void) => (() => void) | void,
-): Subscribable<T> {
+): RowSubscribable<T> {
   return {
     subscribe(observer) {
       return register((v) => observer.next(v));
@@ -153,7 +153,7 @@ export function bindRowDataSource<TRow extends object>(
     setState('ready');
   };
 
-  const subscribe = (source: Subscribable<SubscribableEmission<TRow>>) => {
+  const subscribe = (source: RowSubscribable<RowSourceEmission<TRow>>) => {
     const gen = ++generation;
     const live = () => gen === generation && !disposed;
     setState('loading');
@@ -163,7 +163,7 @@ export function bindRowDataSource<TRow extends object>(
         if (live() && state === 'loading')
           fail(new Error('Source did not emit before the timeout'));
       }, options.loadingTimeoutMs);
-    const handle = (e: SubscribableEmission<TRow>) => {
+    const handle = (e: RowSourceEmission<TRow>) => {
       if (!live() || !e || typeof e !== 'object') return;
       try {
         if (e.type === 'snapshot') {
@@ -186,21 +186,18 @@ export function bindRowDataSource<TRow extends object>(
         fail(error);
       }
     };
-    const observer = Object.assign(
-      (v: SubscribableEmission<TRow>) => handle(v),
-      {
-        next: (v: SubscribableEmission<TRow>) => handle(v),
-        error: (error: unknown) => {
-          if (live()) fail(error);
-        },
-        complete: () => {
-          if (!live()) return;
-          clearTimer();
-          options.overlay?.setLoading(false);
-          if (state !== 'error') setState('complete');
-        },
+    const observer = Object.assign((v: RowSourceEmission<TRow>) => handle(v), {
+      next: (v: RowSourceEmission<TRow>) => handle(v),
+      error: (error: unknown) => {
+        if (live()) fail(error);
       },
-    ) as SubscribableObserver<SubscribableEmission<TRow>>;
+      complete: () => {
+        if (!live()) return;
+        clearTimer();
+        options.overlay?.setLoading(false);
+        if (state !== 'error') setState('complete');
+      },
+    }) as RowSourceObserver<RowSourceEmission<TRow>>;
     let result: Teardown;
     try {
       result = source.subscribe(observer);

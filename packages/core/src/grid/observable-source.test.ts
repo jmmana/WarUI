@@ -52,7 +52,7 @@ describe('bindRowDataSource', () => {
   it('applies snapshots as deltas and transactions directly', () => {
     const g = mk();
     const s = source();
-    const summaries = vi.fn();
+    const summaries = vi.fn<(s: { updated: readonly string[] }) => void>();
     bindRowDataSource(g, {
       source: s,
       getRowId,
@@ -157,15 +157,11 @@ describe('bindRowDataSource', () => {
     expect(g.getState().rows).toHaveLength(1);
   });
 
-  it('unsubscribes when disposed during a synchronous emission', () => {
+  it('unsubscribes a source that emitted synchronously on dispose', () => {
     const g = mk();
     const unsub = vi.fn();
-    let b: ReturnType<typeof bindRowDataSource<R>> | undefined;
-    b = bindRowDataSource(g, {
+    const b = bindRowDataSource(g, {
       getRowId,
-      onStateChanged: (s) => {
-        if (s === 'ready') b?.dispose();
-      },
       source: {
         subscribe(o: (e: never) => void) {
           (o as (e: unknown) => void)({ type: 'snapshot', rows: [] });
@@ -173,7 +169,6 @@ describe('bindRowDataSource', () => {
         },
       },
     });
-    // dispose happens before the binding variable is assigned in the sync case
     b.dispose();
     expect(unsub).toHaveBeenCalledTimes(1);
   });

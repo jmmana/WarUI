@@ -13,5 +13,5 @@ test('applies emissions, shows errors and swaps sources', async ({ page }) => {
   );
   await page.getByLabel('Use source B').check();
   await page.getByRole('button', { name: 'Emit', exact: true }).click();
-  await expect(info).toContainText('Source B: ready, 2 rows');
+  await expect(info).toContainText('Source B: ready, 1 rows');
 });

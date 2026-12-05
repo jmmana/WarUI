@@ -55,7 +55,7 @@ export default {
         { value: 'loading', label: 'loading' },
       ],
     },
-    { name: 'swap', label: 'Use source B', type: 'boolean', default: false },
+    { name: 'swap', label: 'Use source B', type: 'checkbox', default: false },
   ],
   api: [
     {
@@ -117,8 +117,9 @@ export default {
     const a = makeSource('A');
     const b = makeSource('B');
     let current = a;
+    let state = 'idle';
     const render = () => {
-      info.textContent = `Source ${current.name}: ${binding.getState()}, ${grid.getState().rows.length} rows`;
+      info.textContent = `Source ${current.name}: ${state}, ${grid.getState().rows.length} rows`;
     };
     const binding = bindRowDataSource(grid, {
       getRowId: (r) => r.id,
@@ -128,7 +129,10 @@ export default {
       onSourceError: () => {
         err.textContent = 'Source error shown';
       },
-      onStateChanged: render,
+      onStateChanged: (s) => {
+        state = s;
+        render();
+      },
       onTransactionApplied: render,
       onSnapshotApplied: render,
     });
