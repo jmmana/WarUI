@@ -269,8 +269,24 @@ export class WarBackToTop {
         trigger: 'user' | 'api';
       }>
     >();
-  readonly interaction = output<CustomEvent<WarBackToTopInteractionDetail>>();
-  readonly sectionChange = output<CustomEvent<WarBackToTopSectionDetail>>();
+  readonly interaction =
+    output<
+      CustomEvent<{
+        action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+        source: 'click' | 'shortcut';
+        direction: 'up' | 'down';
+        position: number;
+        badgeCount: number;
+      }>
+    >();
+  readonly sectionChange =
+    output<
+      CustomEvent<{
+        direction: 'next' | 'previous';
+        index: number;
+        target: Element;
+      }>
+    >();
   readonly badgeActivate =
     output<CustomEvent<{ count: number; target: Element }>>();
 
@@ -463,13 +479,23 @@ export class WarBackToTop {
   }
 
   protected handleonInteraction(event: Event): void {
-    const customEvent = event as CustomEvent<WarBackToTopInteractionDetail>;
+    const customEvent = event as CustomEvent<{
+      action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+      source: 'click' | 'shortcut';
+      direction: 'up' | 'down';
+      position: number;
+      badgeCount: number;
+    }>;
 
     this.interaction.emit(customEvent);
   }
 
   protected handleonSectionChange(event: Event): void {
-    const customEvent = event as CustomEvent<WarBackToTopSectionDetail>;
+    const customEvent = event as CustomEvent<{
+      direction: 'next' | 'previous';
+      index: number;
+      target: Element;
+    }>;
 
     this.sectionChange.emit(customEvent);
   }
