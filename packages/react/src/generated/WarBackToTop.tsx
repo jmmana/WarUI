@@ -312,8 +312,22 @@ export interface WarBackToTopProps extends Omit<
       trigger: 'user' | 'api';
     }>,
   ) => void;
-  onInteraction?: (event: CustomEvent<WarBackToTopInteractionDetail>) => void;
-  onSectionChange?: (event: CustomEvent<WarBackToTopSectionDetail>) => void;
+  onInteraction?: (
+    event: CustomEvent<{
+      action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+      source: 'click' | 'shortcut';
+      direction: 'up' | 'down';
+      position: number;
+      badgeCount: number;
+    }>,
+  ) => void;
+  onSectionChange?: (
+    event: CustomEvent<{
+      direction: 'next' | 'previous';
+      index: number;
+      target: Element;
+    }>,
+  ) => void;
   onBadgeActivate?: (
     event: CustomEvent<{ count: number; target: Element }>,
   ) => void;
@@ -516,11 +530,25 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       };
       node.addEventListener('war-scroll-end', handleonScrollEnd);
       const handleonInteraction = (event: Event) => {
-        onInteraction?.(event as CustomEvent<WarBackToTopInteractionDetail>);
+        onInteraction?.(
+          event as CustomEvent<{
+            action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+            source: 'click' | 'shortcut';
+            direction: 'up' | 'down';
+            position: number;
+            badgeCount: number;
+          }>,
+        );
       };
       node.addEventListener('war-interaction', handleonInteraction);
       const handleonSectionChange = (event: Event) => {
-        onSectionChange?.(event as CustomEvent<WarBackToTopSectionDetail>);
+        onSectionChange?.(
+          event as CustomEvent<{
+            direction: 'next' | 'previous';
+            index: number;
+            target: Element;
+          }>,
+        );
       };
       node.addEventListener('war-section-change', handleonSectionChange);
       const handleonBadgeActivate = (event: Event) => {
