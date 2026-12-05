@@ -1,4 +1,4 @@
-import { css, html, type PropertyValues } from 'lit';
+import { css, html } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -225,7 +225,7 @@ export class WarTriStateCheckbox extends WarElement {
     this.requestUpdate();
   }
 
-  protected override willUpdate(_changes: PropertyValues<this>): void {
+  protected override willUpdate(): void {
     if (this.initialized) return;
     this.active = this.getState();
     this.initialized = true;
