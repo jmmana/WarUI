@@ -76,6 +76,81 @@ type NativeElement = HTMLElement & {
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
+  mixedValues?: unknown[] | undefined;
+  page?: number;
+  totalPages?: number;
+  siblingCount?: number;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  splitMenu?:
+    | boolean
+    | readonly {
+        value: unknown;
+        label: string;
+        disabled?: boolean;
+        shortcut?: string;
+        data?: unknown;
+      }[];
+  splitRemember?: boolean;
+  roving?: boolean;
+  rovingWrap?: boolean;
+  shortcuts?: boolean | Readonly<Record<string, string>>;
+  options?:
+    | readonly {
+        value: unknown;
+        label?: string;
+        disabled?: boolean;
+        softDisabled?: boolean;
+        pressed?: boolean;
+        mixed?: boolean;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: number;
+        section?: boolean;
+        ariaCurrent?: string;
+        data?: unknown;
+        [key: string]: unknown;
+      }[]
+    | undefined;
+  optionFields?:
+    | {
+        value?: string;
+        label?: string;
+        disabled?: string;
+        softDisabled?: string;
+        pressed?: string;
+        mixed?: string;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: string;
+        section?: string;
+        ariaCurrent?: string;
+        data?: string;
+      }
+    | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | 'none';
+  toolbar?: boolean;
+  toolbarPriority?: number;
+  toolbarRules?:
+    | readonly {
+        id?: string;
+        priority: number;
+        minWidth?: number;
+        maxWidth?: number;
+        collapse?: 'overflow' | 'compact' | 'hide';
+      }[]
+    | undefined;
+  interaction?: boolean;
 };
 
 export const WarButtonGroup = defineComponent({
@@ -181,6 +256,103 @@ export const WarButtonGroup = defineComponent({
     },
     menuLabel: { type: null as unknown as PropType<string | undefined> },
     overflowLabel: { type: null as unknown as PropType<string | undefined> },
+    pattern: {
+      type: null as unknown as PropType<
+        'none' | 'format' | 'segmented' | 'pager' | 'range'
+      >,
+    },
+    mixedValues: { type: null as unknown as PropType<unknown[] | undefined> },
+    page: Number,
+    totalPages: Number,
+    siblingCount: Number,
+    rangeStart: { type: null as unknown as PropType<string | undefined> },
+    rangeEnd: { type: null as unknown as PropType<string | undefined> },
+    splitMenu: {
+      type: null as unknown as PropType<
+        | boolean
+        | readonly {
+            value: unknown;
+            label: string;
+            disabled?: boolean;
+            shortcut?: string;
+            data?: unknown;
+          }[]
+      >,
+    },
+    splitRemember: { type: Boolean, default: undefined },
+    roving: { type: Boolean, default: undefined },
+    rovingWrap: { type: Boolean, default: undefined },
+    shortcuts: {
+      type: null as unknown as PropType<
+        boolean | Readonly<Record<string, string>>
+      >,
+    },
+    options: {
+      type: null as unknown as PropType<
+        | readonly {
+            value: unknown;
+            label?: string;
+            disabled?: boolean;
+            softDisabled?: boolean;
+            pressed?: boolean;
+            mixed?: boolean;
+            tooltip?: string;
+            badge?: string;
+            badgeLabel?: string;
+            shortcut?: string;
+            href?: string;
+            target?: string;
+            priority?: number;
+            section?: boolean;
+            ariaCurrent?: string;
+            data?: unknown;
+            [key: string]: unknown;
+          }[]
+        | undefined
+      >,
+    },
+    optionFields: {
+      type: null as unknown as PropType<
+        | {
+            value?: string;
+            label?: string;
+            disabled?: string;
+            softDisabled?: string;
+            pressed?: string;
+            mixed?: string;
+            tooltip?: string;
+            badge?: string;
+            badgeLabel?: string;
+            shortcut?: string;
+            href?: string;
+            target?: string;
+            priority?: string;
+            section?: string;
+            ariaCurrent?: string;
+            data?: string;
+          }
+        | undefined
+      >,
+    },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    persistStorage: {
+      type: null as unknown as PropType<'local' | 'session' | 'none'>,
+    },
+    toolbar: { type: Boolean, default: undefined },
+    toolbarPriority: Number,
+    toolbarRules: {
+      type: null as unknown as PropType<
+        | readonly {
+            id?: string;
+            priority: number;
+            minWidth?: number;
+            maxWidth?: number;
+            collapse?: 'overflow' | 'compact' | 'hide';
+          }[]
+        | undefined
+      >,
+    },
+    interaction: { type: Boolean, default: undefined },
   },
   emits: {
     select: (
@@ -292,6 +464,63 @@ export const WarButtonGroup = defineComponent({
     'responsive-change': (
       event: CustomEvent<{ mode: string; active: boolean }>,
     ) => event instanceof CustomEvent,
+    'button-group-page-change': (
+      event: CustomEvent<{
+        page: number;
+        previousPage: number;
+        totalPages: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-range-change': (
+      event: CustomEvent<{
+        preset: string | null;
+        start: string | null;
+        end: string | null;
+        valid: boolean;
+        data: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-split-select': (
+      event: CustomEvent<{
+        value: unknown;
+        label: string;
+        remembered: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-roving-change': (
+      event: CustomEvent<{ index: number; value: unknown; total: number }>,
+    ) => event instanceof CustomEvent,
+    'button-group-shortcut': (
+      event: CustomEvent<{
+        key: string;
+        combo: string;
+        value: unknown;
+        index: number;
+        kind: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-persist': (
+      event: CustomEvent<{ action: string; key: string; ok: boolean }>,
+    ) => event instanceof CustomEvent,
+    'button-group-toolbar-collapse': (
+      event: CustomEvent<{
+        state: string;
+        collapsedGroups: string[];
+        availableWidth: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-interaction': (
+      event: CustomEvent<{
+        kind: string;
+        value: string | number | boolean | null;
+        values: (string | number | boolean)[];
+        index: number;
+        pattern: string;
+        mode: string;
+        source: string;
+        timestamp: number;
+      }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -361,6 +590,34 @@ export const WarButtonGroup = defineComponent({
         if (props.menuLabel !== undefined) node.menuLabel = props.menuLabel;
         if (props.overflowLabel !== undefined)
           node.overflowLabel = props.overflowLabel;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.mixedValues !== undefined)
+          node.mixedValues = props.mixedValues;
+        if (props.page !== undefined) node.page = props.page;
+        if (props.totalPages !== undefined) node.totalPages = props.totalPages;
+        if (props.siblingCount !== undefined)
+          node.siblingCount = props.siblingCount;
+        if (props.rangeStart !== undefined) node.rangeStart = props.rangeStart;
+        if (props.rangeEnd !== undefined) node.rangeEnd = props.rangeEnd;
+        if (props.splitMenu !== undefined) node.splitMenu = props.splitMenu;
+        if (props.splitRemember !== undefined)
+          node.splitRemember = props.splitRemember;
+        if (props.roving !== undefined) node.roving = props.roving;
+        if (props.rovingWrap !== undefined) node.rovingWrap = props.rovingWrap;
+        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
+        if (props.options !== undefined) node.options = props.options;
+        if (props.optionFields !== undefined)
+          node.optionFields = props.optionFields;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistStorage !== undefined)
+          node.persistStorage = props.persistStorage;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
+        if (props.toolbarPriority !== undefined)
+          node.toolbarPriority = props.toolbarPriority;
+        if (props.toolbarRules !== undefined)
+          node.toolbarRules = props.toolbarRules;
+        if (props.interaction !== undefined)
+          node.interaction = props.interaction;
       },
       { flush: 'post' },
     );
@@ -511,6 +768,83 @@ export const WarButtonGroup = defineComponent({
             event: CustomEvent<{ mode: string; active: boolean }>,
           ) => {
             emit('responsive-change', event);
+          },
+          'on:war-button-group-page-change': (
+            event: CustomEvent<{
+              page: number;
+              previousPage: number;
+              totalPages: number;
+            }>,
+          ) => {
+            emit('button-group-page-change', event);
+          },
+          'on:war-button-group-range-change': (
+            event: CustomEvent<{
+              preset: string | null;
+              start: string | null;
+              end: string | null;
+              valid: boolean;
+              data: unknown;
+            }>,
+          ) => {
+            emit('button-group-range-change', event);
+          },
+          'on:war-button-group-split-select': (
+            event: CustomEvent<{
+              value: unknown;
+              label: string;
+              remembered: boolean;
+            }>,
+          ) => {
+            emit('button-group-split-select', event);
+          },
+          'on:war-button-group-roving-change': (
+            event: CustomEvent<{
+              index: number;
+              value: unknown;
+              total: number;
+            }>,
+          ) => {
+            emit('button-group-roving-change', event);
+          },
+          'on:war-button-group-shortcut': (
+            event: CustomEvent<{
+              key: string;
+              combo: string;
+              value: unknown;
+              index: number;
+              kind: string;
+            }>,
+          ) => {
+            emit('button-group-shortcut', event);
+          },
+          'on:war-button-group-persist': (
+            event: CustomEvent<{ action: string; key: string; ok: boolean }>,
+          ) => {
+            emit('button-group-persist', event);
+          },
+          'on:war-button-group-toolbar-collapse': (
+            event: CustomEvent<{
+              state: string;
+              collapsedGroups: string[];
+              availableWidth: number;
+            }>,
+          ) => {
+            emit('button-group-toolbar-collapse', event);
+          },
+          'on:war-button-group-interaction': (
+            event: CustomEvent<{
+              kind: string;
+              value: string | number | boolean | null;
+              values: (string | number | boolean)[];
+              index: number;
+              pattern: string;
+              mode: string;
+              source: string;
+              timestamp: number;
+            }>,
+          ) => {
+            emit('button-group-interaction', event);
           },
         },
         [

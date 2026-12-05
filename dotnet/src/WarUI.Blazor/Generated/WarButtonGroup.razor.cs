@@ -11,6 +11,8 @@ namespace WarUI.Blazor.Generated;
 public sealed record WarButtonGroupMenuToggleDetail([property: JsonPropertyName("open")] bool Open, [property: JsonPropertyName("source")] string Source);
 public sealed record WarButtonGroupOverflowChangeDetail([property: JsonPropertyName("count")] double Count);
 public sealed record WarButtonGroupResponsiveChangeDetail([property: JsonPropertyName("mode")] string Mode, [property: JsonPropertyName("active")] bool Active);
+public sealed record WarButtonGroupButtonGroupPageChangeDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("previousPage")] double PreviousPage, [property: JsonPropertyName("totalPages")] double TotalPages);
+public sealed record WarButtonGroupButtonGroupPersistDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("ok")] bool Ok);
 
 public partial class WarButtonGroup : IAsyncDisposable
 {
@@ -67,6 +69,26 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public JsonElement? ActionHandler { get; set; }
     [Parameter] public string? MenuLabel { get; set; }
     [Parameter] public string? OverflowLabel { get; set; }
+    [Parameter] public string? Pattern { get; set; }
+    [Parameter] public JsonElement? MixedValues { get; set; }
+    [Parameter] public double? Page { get; set; }
+    [Parameter] public double? TotalPages { get; set; }
+    [Parameter] public double? SiblingCount { get; set; }
+    [Parameter] public string? RangeStart { get; set; }
+    [Parameter] public string? RangeEnd { get; set; }
+    [Parameter] public JsonElement? SplitMenu { get; set; }
+    [Parameter] public bool? SplitRemember { get; set; }
+    [Parameter] public bool? Roving { get; set; }
+    [Parameter] public bool? RovingWrap { get; set; }
+    [Parameter] public JsonElement? Shortcuts { get; set; }
+    [Parameter] public JsonElement? Options { get; set; }
+    [Parameter] public JsonElement? OptionFields { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public bool? Toolbar { get; set; }
+    [Parameter] public double? ToolbarPriority { get; set; }
+    [Parameter] public JsonElement? ToolbarRules { get; set; }
+    [Parameter] public bool? Interaction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
@@ -83,6 +105,14 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public EventCallback<WarButtonGroupMenuToggleDetail> OnMenuToggle { get; set; }
     [Parameter] public EventCallback<WarButtonGroupOverflowChangeDetail> OnOverflowChange { get; set; }
     [Parameter] public EventCallback<WarButtonGroupResponsiveChangeDetail> OnResponsiveChange { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupButtonGroupPageChangeDetail> OnButtonGroupPageChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupRangeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupSplitSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupRovingChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupShortcut { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupButtonGroupPersistDetail> OnButtonGroupPersist { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupToolbarCollapse { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupInteraction { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? CaptionContent { get; set; }
     [Parameter] public RenderFragment? MenuContent { get; set; }
@@ -131,6 +161,20 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["undo-duration"] = UndoDuration,
         ["menu-label"] = MenuLabel,
         ["overflow-label"] = OverflowLabel,
+        ["pattern"] = Pattern,
+        ["page"] = Page,
+        ["total-pages"] = TotalPages,
+        ["sibling-count"] = SiblingCount,
+        ["range-start"] = RangeStart,
+        ["range-end"] = RangeEnd,
+        ["split-remember"] = SplitRemember,
+        ["roving"] = Roving,
+        ["roving-wrap"] = RovingWrap,
+        ["persist-key"] = PersistKey,
+        ["persist-storage"] = PersistStorage,
+        ["toolbar"] = Toolbar,
+        ["toolbar-priority"] = ToolbarPriority,
+        ["interaction"] = Interaction,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -157,6 +201,14 @@ public partial class WarButtonGroup : IAsyncDisposable
                 ["war-menu-toggle"] = nameof(ReceiveOnMenuToggle),
                 ["war-overflow-change"] = nameof(ReceiveOnOverflowChange),
                 ["war-responsive-change"] = nameof(ReceiveOnResponsiveChange),
+                ["war-button-group-page-change"] = nameof(ReceiveOnButtonGroupPageChange),
+                ["war-button-group-range-change"] = nameof(ReceiveOnButtonGroupRangeChange),
+                ["war-button-group-split-select"] = nameof(ReceiveOnButtonGroupSplitSelect),
+                ["war-button-group-roving-change"] = nameof(ReceiveOnButtonGroupRovingChange),
+                ["war-button-group-shortcut"] = nameof(ReceiveOnButtonGroupShortcut),
+                ["war-button-group-persist"] = nameof(ReceiveOnButtonGroupPersist),
+                ["war-button-group-toolbar-collapse"] = nameof(ReceiveOnButtonGroupToolbarCollapse),
+                ["war-button-group-interaction"] = nameof(ReceiveOnButtonGroupInteraction),
             });
         }
 
@@ -210,6 +262,26 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["actionHandler"] = ActionHandler,
             ["menuLabel"] = MenuLabel,
             ["overflowLabel"] = OverflowLabel,
+            ["pattern"] = Pattern,
+            ["mixedValues"] = MixedValues,
+            ["page"] = Page,
+            ["totalPages"] = TotalPages,
+            ["siblingCount"] = SiblingCount,
+            ["rangeStart"] = RangeStart,
+            ["rangeEnd"] = RangeEnd,
+            ["splitMenu"] = SplitMenu,
+            ["splitRemember"] = SplitRemember,
+            ["roving"] = Roving,
+            ["rovingWrap"] = RovingWrap,
+            ["shortcuts"] = Shortcuts,
+            ["options"] = Options,
+            ["optionFields"] = OptionFields,
+            ["persistKey"] = PersistKey,
+            ["persistStorage"] = PersistStorage,
+            ["toolbar"] = Toolbar,
+            ["toolbarPriority"] = ToolbarPriority,
+            ["toolbarRules"] = ToolbarRules,
+            ["interaction"] = Interaction,
         });
     }
 
@@ -307,6 +379,54 @@ public partial class WarButtonGroup : IAsyncDisposable
     public async Task ReceiveOnResponsiveChange(WarButtonGroupResponsiveChangeDetail detail)
     {
         await OnResponsiveChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupPageChange(WarButtonGroupButtonGroupPageChangeDetail detail)
+    {
+        await OnButtonGroupPageChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupRangeChange(JsonElement detail)
+    {
+        await OnButtonGroupRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupSplitSelect(JsonElement detail)
+    {
+        await OnButtonGroupSplitSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupRovingChange(JsonElement detail)
+    {
+        await OnButtonGroupRovingChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupShortcut(JsonElement detail)
+    {
+        await OnButtonGroupShortcut.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupPersist(WarButtonGroupButtonGroupPersistDetail detail)
+    {
+        await OnButtonGroupPersist.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupToolbarCollapse(JsonElement detail)
+    {
+        await OnButtonGroupToolbarCollapse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupInteraction(JsonElement detail)
+    {
+        await OnButtonGroupInteraction.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -1,0 +1,31 @@
+export const en = {
+  buttonGroupBold: 'Bold',
+  buttonGroupItalic: 'Italic',
+  buttonGroupUnderline: 'Underline',
+  buttonGroupMixed: 'Mixed',
+  buttonGroupViewList: 'List',
+  buttonGroupViewGrid: 'Grid',
+  buttonGroupRangeDay: 'Day',
+  buttonGroupRangeWeek: 'Week',
+  buttonGroupRangeMonth: 'Month',
+  buttonGroupRangeCustom: 'Custom',
+  buttonGroupRangeInvalid: 'Invalid date range',
+  buttonGroupSplitEmpty: 'No additional actions',
+  buttonGroupToolbarLabel: 'Toolbar',
+} as const;
+
+export const es = {
+  buttonGroupBold: 'Negrita',
+  buttonGroupItalic: 'Cursiva',
+  buttonGroupUnderline: 'Subrayado',
+  buttonGroupMixed: 'Mixto',
+  buttonGroupViewList: 'Lista',
+  buttonGroupViewGrid: 'Cuadrícula',
+  buttonGroupRangeDay: 'Día',
+  buttonGroupRangeWeek: 'Semana',
+  buttonGroupRangeMonth: 'Mes',
+  buttonGroupRangeCustom: 'Personalizado',
+  buttonGroupRangeInvalid: 'Rango de fechas no válido',
+  buttonGroupSplitEmpty: 'Sin acciones adicionales',
+  buttonGroupToolbarLabel: 'Barra de herramientas',
+} as const;

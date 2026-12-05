@@ -29,6 +29,36 @@ import {
   type ActionStatus,
 } from './group-behaviour.js';
 import {
+  PATTERNS,
+  PERSIST_STORAGES,
+  buildPagerItems,
+  clampPage,
+  clearPersistedChoice,
+  createInteractionPayload,
+  defaultFormatOptions,
+  defaultRangeOptions,
+  defaultSegmentedOptions,
+  detectShortcutConflicts,
+  evaluateToolbarGroups,
+  findTypeaheadMatch,
+  isImeEvent,
+  matchesShortcutEvent,
+  nextRovingIndex,
+  normalizeOptions,
+  parseShortcutCombo,
+  readPersistedChoice,
+  reconcileOptionButtons,
+  resolveDateRange,
+  resolveStorage,
+  writePersistedChoice,
+  type ToolbarGroupMetric,
+  type WarButtonGroupDateRange,
+  type WarButtonGroupInteractionKind,
+  type WarButtonGroupOption,
+  type WarButtonGroupSplitItem,
+  type WarButtonGroupToolbarState,
+} from './button-group-toolbar.js';
+import {
   overflowIndices,
   positionsFor,
   priorityOf,
@@ -194,7 +224,24 @@ const bool = {
  * @attr {number} undo-duration - Milliseconds the undo offer of a button with `undo` stays (default 5000, paused while hovered or focused).
  * @attr {boolean} clearable - Shows a clear button while something is selected and clearing is allowed.
  * @attr {string} name - Form field name; the selected values are submitted under it.
- * Buttons accept these attributes (read by the group): `tooltip`, `badge`, `badge-label`, `confirm` (question), `confirm-label`, `undo` (message), `repeat`, and `pressed` (a standalone toggle in `action` mode). Event order for one activation: `war-click` (button) then `war-select`, then `war-toggle` / `war-action` (action mode) or `war-change-request` and `war-change` (selection modes).
+ * @attr {string} pattern - Ready-to-use toolbar pattern: `none` (default), `format`, `segmented`, `pager` or `range`.
+ * @attr {string} mixed-values - Comma-separated values rendered with mixed pressed state (`aria-pressed="mixed"`).
+ * @attr {number} page - Current 1-based page for `pattern="pager"` (default 1).
+ * @attr {number} total-pages - Total pages for `pattern="pager"` (default 1).
+ * @attr {number} sibling-count - Sibling page buttons shown around the current page (default 1).
+ * @attr {string} range-start - Custom range start ISO date (`YYYY-MM-DD`) for `pattern="range"`.
+ * @attr {string} range-end - Custom range end ISO date (`YYYY-MM-DD`) for `pattern="range"`.
+ * @attr {boolean} split-menu - Enables split button mode with remembered primary choice (also accepts an item array via `splitMenu`).
+ * @attr {boolean} split-remember - Updates the primary button when a split menu item is chosen (default true).
+ * @attr {boolean} roving - Enables single-tab-stop arrow/Home/End roving focus navigation.
+ * @attr {boolean} roving-wrap - Wraps roving focus at the ends (default true).
+ * @attr {boolean} shortcuts - Enables button `shortcut` keys and first-letter typeahead navigation.
+ * @attr {string} persist-key - Storage key used to remember the last selection across reloads.
+ * @attr {string} persist-storage - Storage backend for `persist-key`: `local` (default), `session` or `none`.
+ * @attr {boolean} toolbar - Enables `role="toolbar"`, roving focus, and priority-based responsive collapse.
+ * @attr {number} toolbar-priority - Collapse priority when coordinating multiple toolbar groups (higher stays expanded longer).
+ * @attr {boolean} interaction - Emits analytics-free, plain-payload `war-button-group-interaction` events for host measurement.
+ * Buttons accept these attributes (read by the group): `tooltip`, `badge`, `badge-label`, `confirm` (question), `confirm-label`, `undo` (message), `repeat`, `shortcut`, and `pressed` (a standalone toggle in `action` mode). Event order for one activation: `war-click` (button) then `war-select`, then `war-toggle` / `war-action` (action mode) or `war-change-request` and `war-change` (selection modes), followed by pattern-specific `war-button-group-*` events and `war-button-group-interaction` when `interaction` is set. Imperative `select()` order: `war-change-request` (cancelable) then `war-change`, then `war-button-group-interaction`.
  * @slot - `war-button` children.
  * @slot caption - Visible caption below the group, linked as its description.
  * @slot menu - Content of the dropdown segment; the segment shows only when it has content.
@@ -214,6 +261,14 @@ const bool = {
  * @fires {CustomEvent<{open:boolean;source:string}>} war-menu-toggle - Cancelable before a menu opens or closes.
  * @fires {CustomEvent<{count:number}>} war-overflow-change - The number of buttons in the overflow menu changed.
  * @fires {CustomEvent<{mode:string;active:boolean}>} war-responsive-change - The responsive rule became active or inactive.
+ * @fires {CustomEvent<{page:number;previousPage:number;totalPages:number}>} war-button-group-page-change - Current page changed in `pattern="pager"`.
+ * @fires {CustomEvent<{preset:string|null;start:string|null;end:string|null;valid:boolean;data:unknown}>} war-button-group-range-change - Selected or custom range resolved in `pattern="range"`.
+ * @fires {CustomEvent<{value:unknown;label:string;remembered:boolean}>} war-button-group-split-select - An alternative was chosen from the split menu.
+ * @fires {CustomEvent<{index:number;value:unknown;total:number}>} war-button-group-roving-change - Focus moved via roving keyboard navigation.
+ * @fires {CustomEvent<{key:string;combo:string;value:unknown;index:number;kind:string}>} war-button-group-shortcut - A shortcut key or typeahead match targeted a button.
+ * @fires {CustomEvent<{action:string;key:string;ok:boolean}>} war-button-group-persist - Selection state was loaded, saved or cleared in storage.
+ * @fires {CustomEvent<{state:string;collapsedGroups:string[];availableWidth:number}>} war-button-group-toolbar-collapse - Toolbar priority collapse state changed.
+ * @fires {CustomEvent<{kind:string;value:string|number|boolean|null;values:(string|number|boolean)[];index:number;pattern:string;mode:string;source:string;timestamp:number}>} war-button-group-interaction - Analytics-free plain interaction hook emitted when `interaction` is set.
  * @csspart group - The element with `role="group"`.
  * @csspart label - Visible label.
  * @csspart caption - Caption wrapper.
@@ -314,6 +369,51 @@ export class WarButtonGroup extends WarElement {
     overflowed: { state: true },
     narrow: { state: true },
     contentVersion: { state: true },
+    pattern: { reflect: true },
+    mixedValues: {
+      attribute: 'mixed-values',
+      converter: { fromAttribute: (value: string | null) => parseList(value) },
+    },
+    page: { type: Number, reflect: true },
+    totalPages: { type: Number, attribute: 'total-pages', reflect: true },
+    siblingCount: { type: Number, attribute: 'sibling-count' },
+    rangeStart: { attribute: 'range-start', reflect: true },
+    rangeEnd: { attribute: 'range-end', reflect: true },
+    splitMenu: {
+      attribute: 'split-menu',
+      converter: {
+        fromAttribute: (value: string | null) => {
+          if (value === null || value === 'false') return false;
+          if (value === '' || value === 'true') return true;
+          try {
+            const parsed: unknown = JSON.parse(value);
+            return Array.isArray(parsed) ? parsed : true;
+          } catch {
+            return true;
+          }
+        },
+      },
+    },
+    splitRemember: { converter: bool, attribute: 'split-remember', reflect: true },
+    roving: { type: Boolean, reflect: true },
+    rovingWrap: { converter: bool, attribute: 'roving-wrap', reflect: true },
+    shortcuts: {
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value !== null && value !== 'false',
+      },
+    },
+    options: { attribute: false },
+    optionFields: { attribute: false },
+    persistKey: { attribute: 'persist-key', reflect: true },
+    persistStorage: { attribute: 'persist-storage', reflect: true },
+    toolbar: { type: Boolean, reflect: true },
+    toolbarPriority: { type: Number, attribute: 'toolbar-priority' },
+    toolbarRules: { attribute: false },
+    interaction: { type: Boolean, reflect: true },
+    splitRemembered: { state: true },
+    toolbarState: { state: true },
+    rangeInvalid: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -433,9 +533,19 @@ export class WarButtonGroup extends WarElement {
         min-inline-size: 0;
       }
       /* Selection: filled selected buttons, surface unselected ones. */
-      [part='group'][data-select]:not([data-indicator='none']) ::slotted(war-button[data-war-group-pressed]:not([data-war-group-selected])) {
+      [part='group'][data-select]:not([data-indicator='none']) ::slotted(war-button[data-war-group-pressed]:not([data-war-group-selected]):not([data-war-group-mixed])) {
         --war-button-background: var(--war-color-surface);
         --war-button-foreground: var(--war-group-stroke);
+      }
+      [part='group'][data-select]:not([data-indicator='none']) ::slotted([data-war-group-mixed]) {
+        --war-button-background: var(--war-color-primary-container);
+        --war-button-foreground: var(--war-color-on-primary-container);
+      }
+      :host([toolbar]) [part='group'] {
+        gap: var(--war-button-group-gap, var(--war-space-xs));
+      }
+      :host([data-toolbar-state='collapsed']) [part='group'] ::slotted(war-button[data-war-group-toolbar-hidden]) {
+        display: none !important;
       }
       [part='group'][data-select]:not([data-indicator='none']) ::slotted([data-war-group-selected]) {
         --war-button-background: var(--war-button-group-selected-background, var(--war-group-fill));
@@ -799,6 +909,33 @@ export class WarButtonGroup extends WarElement {
   declare private overflowed: ReadonlySet<Element>;
   declare private narrow: boolean;
   declare private contentVersion: number;
+  declare pattern: 'none' | 'format' | 'segmented' | 'pager' | 'range';
+  declare mixedValues: unknown[] | undefined;
+  declare page: number;
+  declare totalPages: number;
+  declare siblingCount: number;
+  declare rangeStart: string | undefined;
+  declare rangeEnd: string | undefined;
+  // prettier-ignore
+  declare splitMenu: boolean | readonly { value: unknown; label: string; disabled?: boolean; shortcut?: string; data?: unknown }[];
+  declare splitRemember: boolean;
+  declare roving: boolean;
+  declare rovingWrap: boolean;
+  declare shortcuts: boolean | Readonly<Record<string, string>>;
+  // prettier-ignore
+  declare options: readonly { value: unknown; label?: string; disabled?: boolean; softDisabled?: boolean; pressed?: boolean; mixed?: boolean; tooltip?: string; badge?: string; badgeLabel?: string; shortcut?: string; href?: string; target?: string; priority?: number; section?: boolean; ariaCurrent?: string; data?: unknown; [key: string]: unknown }[] | undefined;
+  // prettier-ignore
+  declare optionFields: { value?: string; label?: string; disabled?: string; softDisabled?: string; pressed?: string; mixed?: string; tooltip?: string; badge?: string; badgeLabel?: string; shortcut?: string; href?: string; target?: string; priority?: string; section?: string; ariaCurrent?: string; data?: string } | undefined;
+  declare persistKey: string | undefined;
+  declare persistStorage: 'local' | 'session' | 'none';
+  declare toolbar: boolean;
+  declare toolbarPriority: number;
+  // prettier-ignore
+  declare toolbarRules: readonly { id?: string; priority: number; minWidth?: number; maxWidth?: number; collapse?: 'overflow' | 'compact' | 'hide' }[] | undefined;
+  declare interaction: boolean;
+  declare private splitRemembered: WarButtonGroupSplitItem | null;
+  declare private toolbarState: WarButtonGroupToolbarState;
+  declare private rangeInvalid: boolean;
 
   private readonly localize = new LocalizeController(this);
   private readonly internals =
@@ -828,6 +965,14 @@ export class WarButtonGroup extends WarElement {
   private suppress: HTMLElement | undefined;
   private readonly warned = new WeakSet<HTMLElement>();
   private observer: MutationObserver | undefined;
+  private readonly optionData = new WeakMap<HTMLElement, unknown>();
+  private mutatingOptions = false;
+  private modeExplicit = false;
+  private persistedLoaded = false;
+  private rovingIndex = 0;
+  private typeaheadQuery = '';
+  private typeaheadTimer: ReturnType<typeof setTimeout> | undefined;
+  private splitPrimaryOriginal: { value: unknown; label: string } | undefined;
 
   constructor() {
     super();
@@ -874,6 +1019,22 @@ export class WarButtonGroup extends WarElement {
     this.overflowed = new Set();
     this.narrow = false;
     this.contentVersion = 0;
+    this.pattern = 'none';
+    this.page = 1;
+    this.totalPages = 1;
+    this.siblingCount = 1;
+    this.splitMenu = false;
+    this.splitRemember = true;
+    this.roving = false;
+    this.rovingWrap = true;
+    this.shortcuts = false;
+    this.persistStorage = 'local';
+    this.toolbar = false;
+    this.toolbarPriority = 0;
+    this.interaction = false;
+    this.splitRemembered = null;
+    this.toolbarState = 'expanded';
+    this.rangeInvalid = false;
   }
 
   /** Which menu is open, if any. */
@@ -900,6 +1061,8 @@ export class WarButtonGroup extends WarElement {
     super.connectedCallback();
     this.addEventListener('keydown', this.onPanelKey);
     this.disposables.add(() => this.removeEventListener('keydown', this.onPanelKey));
+    this.addEventListener('keydown', this.onGroupKeyDown);
+    this.disposables.add(() => this.removeEventListener('keydown', this.onGroupKeyDown));
     this.addEventListener('click', this.onClick);
     this.disposables.add(() => this.removeEventListener('click', this.onClick));
     this.disposables.add(() => clearTimeout(this.feedbackTimer));
@@ -920,13 +1083,29 @@ export class WarButtonGroup extends WarElement {
       this.disposables.add(() => this.removeEventListener(name, handler));
     }
     if (typeof MutationObserver === 'function') {
-      this.observer = new MutationObserver(() => this.contentVersion++);
+      this.observer = new MutationObserver(() => {
+        if (!this.mutatingOptions) this.contentVersion++;
+      });
       this.observer.observe(this, {
         attributes: true,
         subtree: true,
-        attributeFilter: ['badge', 'badge-label', 'tooltip', 'target', 'href', 'loading', 'disabled', 'soft-disabled', 'value'],
+        attributeFilter: ['badge', 'badge-label', 'tooltip', 'target', 'href', 'loading', 'disabled', 'soft-disabled', 'value', 'shortcut'],
       });
       this.disposables.add(() => this.observer?.disconnect());
+    }
+    const win = this.ownerDocument.defaultView;
+    if (win) {
+      const onViewport = (): void => {
+        this.measure(this.getBoundingClientRect().width);
+      };
+      win.addEventListener('resize', onViewport);
+      win.addEventListener('orientationchange', onViewport);
+      win.visualViewport?.addEventListener('resize', onViewport);
+      this.disposables.add(() => {
+        win.removeEventListener('resize', onViewport);
+        win.removeEventListener('orientationchange', onViewport);
+        win.visualViewport?.removeEventListener('resize', onViewport);
+      });
     }
     this.disposables.add(() => this.stopAll());
   }
@@ -935,6 +1114,7 @@ export class WarButtonGroup extends WarElement {
   private stopAll(): void {
     clearTimeout(this.tipTimer);
     clearTimeout(this.undoTimer);
+    clearTimeout(this.typeaheadTimer);
     this.confirmDisposer?.();
     this.confirmDisposer = undefined;
     this.repeating?.stop();
@@ -956,17 +1136,82 @@ export class WarButtonGroup extends WarElement {
     if (changed.has('orientation')) {
       this.orientation = enumOr(this.orientation, ORIENTATIONS, 'horizontal');
     }
-    if (changed.has('mode')) this.mode = enumOr(this.mode, MODES, 'action');
+    if (changed.has('pattern')) {
+      this.pattern = enumOr(this.pattern, PATTERNS, 'none');
+    }
+    if (changed.has('persistStorage')) {
+      this.persistStorage = enumOr(this.persistStorage, PERSIST_STORAGES, 'local');
+    }
+    if (changed.has('page')) {
+      this.page = clampPage(Number(this.page), this.totalPages);
+    }
+    if (changed.has('totalPages')) {
+      this.totalPages =
+        Number.isFinite(Number(this.totalPages)) && Number(this.totalPages) >= 0
+          ? Math.floor(Number(this.totalPages))
+          : 1;
+      this.page = clampPage(this.page, this.totalPages);
+    }
+    if (changed.has('siblingCount')) {
+      this.siblingCount = clamp(Number(this.siblingCount), 0, 5, 1);
+    }
+    if (changed.has('toolbarPriority')) {
+      const p = Number(this.toolbarPriority);
+      this.toolbarPriority = Number.isFinite(p) ? p : 0;
+    }
+    if (changed.has('mode')) {
+      this.mode = enumOr(this.mode, MODES, 'action');
+      if (
+        changed.get('mode') !== undefined ||
+        this.hasAttribute('mode') ||
+        this.mode !== 'action'
+      ) {
+        this.modeExplicit = true;
+      }
+    }
+    if (changed.has('pattern') && !this.modeExplicit && !this.hasAttribute('mode')) {
+      this.mode =
+        this.pattern === 'format'
+          ? 'multiple'
+          : this.pattern === 'none'
+            ? 'action'
+            : 'single';
+    }
     if (changed.has('indicator')) {
       this.indicator = enumOr(this.indicator, INDICATORS, 'fill');
+    }
+    if (
+      changed.has('options') ||
+      changed.has('optionFields') ||
+      changed.has('pattern') ||
+      changed.has('page') ||
+      changed.has('totalPages') ||
+      changed.has('siblingCount') ||
+      !this.defaultsApplied
+    ) {
+      this.syncManagedOptions();
     }
     if (!this.defaultsApplied) {
       this.defaultsApplied = true;
       const given = this.value !== undefined || this.values !== undefined;
       this.initial = given ? this.fromProps() : [];
       this.selected = given ? this.initial : this.defaultList();
+      this.restorePersisted();
     } else if (changed.has('value') || changed.has('values') || changed.has('mode')) {
       this.selected = this.fromProps();
+    } else if (changed.has('persistKey') || changed.has('persistStorage')) {
+      this.persistedLoaded = false;
+      this.restorePersisted();
+    }
+    if (this.pattern === 'pager' && changed.has('page') && this.totalPages > 0) {
+      this.selected = [this.page];
+      this.value = this.page;
+    }
+    if (
+      this.pattern === 'range' &&
+      (changed.has('rangeStart') || changed.has('rangeEnd') || changed.has('value') || changed.has('pattern'))
+    ) {
+      this.syncRangeValidity();
     }
     if (changed.has('gap')) this.gap = enumOr(this.gap, GAPS, undefined);
     if (changed.has('size')) this.size = enumOr(this.size, SIZES, undefined);
@@ -1026,6 +1271,12 @@ export class WarButtonGroup extends WarElement {
     return this.orientation === 'vertical' || this.stacked ? 'y' : 'x';
   }
 
+  private get textDirection(): 'ltr' | 'rtl' {
+    if (this.direction === 'rtl') return 'rtl';
+    const dir = this.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
+    return dir === 'rtl' ? 'rtl' : 'ltr';
+  }
+
   private get joined(): boolean {
     return this.attached && !this.wrapping;
   }
@@ -1047,6 +1298,29 @@ export class WarButtonGroup extends WarElement {
     return this.querySelector(':scope > [slot="menu"]') !== null;
   }
 
+  private get splitItems(): readonly WarButtonGroupSplitItem[] {
+    if (!Array.isArray(this.splitMenu)) return [];
+    return this.splitMenu.filter(
+      (item: unknown): item is WarButtonGroupSplitItem =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as { label?: unknown }).label === 'string',
+    );
+  }
+
+  private get hasMenuTrigger(): boolean {
+    return this.hasMenuContent || this.splitItems.length > 0;
+  }
+
+  private get isRoving(): boolean {
+    return this.roving || (this.toolbar && this.getAttribute('roving') !== 'false');
+  }
+
+  private get isShortcutsEnabled(): boolean {
+    if (this.getAttribute('shortcuts') === 'false') return false;
+    return Boolean(this.shortcuts) || this.pattern === 'format';
+  }
+
   private get overflowActive(): boolean {
     return this.overflow === 'menu' && this.overflowed.size > 0;
   }
@@ -1054,13 +1328,14 @@ export class WarButtonGroup extends WarElement {
   private get trailing(): ('overflow' | 'menu' | 'clear')[] {
     const list: ('overflow' | 'menu' | 'clear')[] = [];
     if (this.overflowActive) list.push('overflow');
-    if (this.hasMenuContent) list.push('menu');
+    if (this.hasMenuTrigger) list.push('menu');
     if (this.clearVisible) list.push('clear');
     return list;
   }
 
   private measure(width: number): void {
     this.placeIndicator();
+    if (this.toolbar) this.evaluateToolbarCollapse(width);
     const next =
       this.responsive !== 'none' &&
       width > 0 &&
@@ -1102,8 +1377,14 @@ export class WarButtonGroup extends WarElement {
     for (const old of this.known) if (!buttons.includes(old)) this.release(old);
     this.known = new Set(buttons);
     const stretch = this.block || this.equalWidth;
+    const compact = this.toolbar && this.toolbarState === 'compact';
+    const shortcutPairs: { shortcut: string; value: unknown }[] = [];
     for (const button of buttons) {
       const label = button.getAttribute('label')?.trim();
+      const shortcut = button.getAttribute('shortcut')?.trim();
+      if (this.isShortcutsEnabled && shortcut) {
+        shortcutPairs.push({ shortcut, value: this.valueOf(button) });
+      }
       syncInherited(
         button,
         {
@@ -1111,18 +1392,28 @@ export class WarButtonGroup extends WarElement {
           variant: this.variant,
           tone: this.tone,
           appearance: this.appearance,
-          'icon-only': this.iconOnly ? '' : undefined,
+          'icon-only': this.iconOnly || compact ? '' : undefined,
           'full-width': stretch && this.axis === 'y' ? '' : undefined,
-          title: this.iconOnly && label ? label : undefined,
+          title: (this.iconOnly || compact) && label ? label : undefined,
           disabled: this.disabled ? '' : undefined,
           loading: this.loading ? '' : undefined,
           description: this.describe(button),
+          'aria-keyshortcuts': this.isShortcutsEnabled && shortcut ? shortcut : undefined,
         },
         this.applied,
         { size: 'md', variant: 'primary' },
       );
       this.mark(button, 'data-war-group-overflowed', this.overflowed.has(button));
       this.syncContent(button);
+    }
+    if (this.isShortcutsEnabled && shortcutPairs.length > 1) {
+      for (const conflict of detectShortcutConflicts(shortcutPairs)) {
+        devWarn(
+          'war-button-group',
+          `duplicate shortcut "${conflict.combo}" on multiple buttons.`,
+          WarButtonGroup.development || isDevMode(),
+        );
+      }
     }
     this.syncSelection(buttons);
     const visible = this.visibleButtons();
@@ -1141,6 +1432,7 @@ export class WarButtonGroup extends WarElement {
         button.removeAttribute('data-war-group-separator');
       }
     }
+    this.syncRoving();
   }
 
   /** Moves the buttons that do not fit into the overflow menu. */
@@ -1243,6 +1535,11 @@ export class WarButtonGroup extends WarElement {
       return [
         ...(this.panel('overflow')?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
       ];
+    }
+    if (this.splitItems.length > 0) {
+      return [
+        ...(this.panel('menu')?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+      ].filter((item) => item.getAttribute('aria-disabled') !== 'true');
     }
     const items: HTMLElement[] = [];
     for (const child of this.querySelectorAll<HTMLElement>(':scope > [slot="menu"]')) {
@@ -1439,14 +1736,54 @@ export class WarButtonGroup extends WarElement {
   }
 
   private unmanage(button: HTMLElement): void {
-    if (!button.hasAttribute('data-war-group-pressed')) return;
-    for (const name of ['pressed', 'data-war-group-pressed', 'data-war-group-selected']) {
+    if (
+      !button.hasAttribute('data-war-group-pressed') &&
+      !button.hasAttribute('data-war-group-mixed')
+    ) {
+      return;
+    }
+    for (const name of [
+      'pressed',
+      'data-war-group-pressed',
+      'data-war-group-selected',
+      'data-war-group-mixed',
+      'aria-pressed',
+    ]) {
       button.removeAttribute(name);
     }
+    button.shadowRoot
+      ?.querySelector<HTMLElement>('[part="base"]')
+      ?.removeAttribute('aria-pressed');
     button.querySelector(':scope > [data-war-group-check]')?.remove();
   }
 
-  /** Mirrors the selection on the buttons: `pressed`, a marker and the optional check. */
+  private isMixedValue(button: HTMLElement, value: unknown): boolean {
+    if (button.hasAttribute('data-war-group-option-mixed')) return true;
+    return (
+      Array.isArray(this.mixedValues) &&
+      this.mixedValues.some((item) => sameValue(item, value))
+    );
+  }
+
+  private applyMixedBase(button: HTMLElement, mixed: boolean): void {
+    const syncBase = (): void => {
+      const base = button.shadowRoot?.querySelector<HTMLElement>('[part="base"]');
+      if (!base) return;
+      if (mixed) base.setAttribute('aria-pressed', 'mixed');
+      else if (base.getAttribute('aria-pressed') === 'mixed') {
+        base.removeAttribute('aria-pressed');
+      }
+    };
+    syncBase();
+    const updatable = button as HTMLElement & { updateComplete?: Promise<boolean> };
+    if (mixed && updatable.updateComplete) {
+      void updatable.updateComplete.then(() => {
+        if (button.hasAttribute('data-war-group-mixed')) syncBase();
+      });
+    }
+  }
+
+  /** Mirrors the selection on the buttons: `pressed`, mixed state, a marker and the optional check. */
   private syncSelection(buttons: HTMLElement[]): void {
     if (this.mode === 'action') {
       for (const button of buttons) this.unmanage(button);
@@ -1459,15 +1796,37 @@ export class WarButtonGroup extends WarElement {
         this.unmanage(button);
         continue;
       }
+      if (
+        this.pattern === 'pager' &&
+        button.hasAttribute('data-war-group-pager-nav') &&
+        button.getAttribute('data-war-group-pager-nav') !== 'page'
+      ) {
+        this.unmanage(button);
+        continue;
+      }
       const value = this.valueOf(button);
       const first = !seen.some((item) => sameValue(item, value));
       seen.push(value);
       if (!first) devWarn('war-button-group', `duplicate button value "${serialize(value)}" is ignored.`, WarButtonGroup.development || isDevMode());
       const on = first && picked.some((item) => sameValue(item, value));
-      button.setAttribute('pressed', String(on));
-      button.setAttribute('data-war-group-pressed', '');
-      this.mark(button, 'data-war-group-selected', on);
-      this.setCheck(button, on && this.indicator === 'check' && !this.iconOnly);
+      const mixed = first && !on && this.isMixedValue(button, value);
+      if (mixed) {
+        button.removeAttribute('pressed');
+        button.removeAttribute('data-war-group-selected');
+        button.setAttribute('data-war-group-pressed', '');
+        button.setAttribute('data-war-group-mixed', '');
+        button.setAttribute('aria-pressed', 'mixed');
+        this.applyMixedBase(button, true);
+        this.setCheck(button, false);
+      } else {
+        button.removeAttribute('data-war-group-mixed');
+        button.removeAttribute('aria-pressed');
+        this.applyMixedBase(button, false);
+        button.setAttribute('pressed', String(on));
+        button.setAttribute('data-war-group-pressed', '');
+        this.mark(button, 'data-war-group-selected', on);
+        this.setCheck(button, on && this.indicator === 'check' && !this.iconOnly);
+      }
     }
   }
 
@@ -1538,7 +1897,11 @@ export class WarButtonGroup extends WarElement {
   }
 
   /** Asks to change the selection; the host may cancel, or own the state when `controlled`. */
-  private request(list: unknown[], source: WarButtonGroupChangeSource): boolean {
+  private request(
+    list: unknown[],
+    source: WarButtonGroupChangeSource,
+    interactionSource: 'pointer' | 'keyboard' | 'api' = 'pointer',
+  ): boolean {
     const previous = this.current();
     const next = this.ordered(list);
     if (sameList(previous, next)) return false;
@@ -1554,7 +1917,17 @@ export class WarButtonGroup extends WarElement {
     if (!this.emit('change-request', detail, { cancelable: true })) return false;
     if (this.controlled) return true;
     this.setSelection(next);
+    if (source !== 'reset') this.savePersisted();
     this.emit('change', detail);
+    if (this.pattern === 'range') {
+      this.emitRangeChange(detail.value);
+    }
+    this.emitInteraction(
+      source === 'clear' ? 'clear' : source === 'reset' ? 'reset' : 'select',
+      detail.value,
+      detail.index,
+      interactionSource,
+    );
     return true;
   }
 
@@ -1570,7 +1943,11 @@ export class WarButtonGroup extends WarElement {
     let next: unknown[];
     if (this.mode === 'single') next = on ? [] : [value];
     else next = on ? current.filter((item) => !sameValue(item, value)) : [...current, value];
-    return this.request(next, 'click');
+    const done = this.request(next, 'click', 'pointer');
+    if (done && !this.controlled && Array.isArray(this.mixedValues)) {
+      this.mixedValues = this.mixedValues.filter((item) => !sameValue(item, value));
+    }
+    return done;
   }
 
   private readonly onClick = (event: MouseEvent): void => {
@@ -1581,10 +1958,40 @@ export class WarButtonGroup extends WarElement {
     const button = buttons[index];
     if (!button || this.isBlocked(button)) return;
     const value = this.valueOf(button);
+    if (this.isRoving) {
+      const visible = this.rovingElements();
+      const at = visible.indexOf(button);
+      if (at >= 0) this.rovingIndex = at;
+    }
     this.emit('select', { value, index, button, mode: this.mode });
+    if (this.pattern === 'pager') {
+      const nav = button.getAttribute('data-war-group-pager-nav');
+      if (nav === 'prev') {
+        this.goToPage(this.page - 1, 'pointer');
+        return;
+      }
+      if (nav === 'next') {
+        this.goToPage(this.page + 1, 'pointer');
+        return;
+      }
+      if (nav === 'page') {
+        const targetPage = Number(button.getAttribute('data-war-group-page'));
+        if (Number.isFinite(targetPage)) {
+          this.goToPage(targetPage, 'pointer');
+          return;
+        }
+      }
+    }
     if (this.mode === 'action' || this.isLink(button)) {
       this.toggleOwn(button, index, value);
       this.emit('action', { value, index, button });
+      this.emitInteraction(
+        this.splitMenu && index === 0 ? 'split' : 'action',
+        value,
+        index,
+        'pointer',
+        button.hasAttribute('data-private'),
+      );
       this.runHandler(button, index, value);
       return;
     }
@@ -1646,10 +2053,123 @@ export class WarButtonGroup extends WarElement {
     return this.request(next, 'invert');
   }
 
-  /** Restores the default selection (`default-value(s)`, else the initial one). */
+  /** Restores the default selection (`default-value(s)`, else the initial one) and clears any persisted choice. */
   reset(): boolean {
+    this.clearPersisted();
     if (this.mode === 'action') return false;
-    return this.request(this.defaultList(), 'reset');
+    return this.request(this.defaultList(), 'reset', 'api');
+  }
+
+  /**
+   * Imperatively selects a value (or array of values in `multiple` mode).
+   * Safe before mount, with removed nodes, and across rapid synchronous calls.
+   * Emits `war-change-request` (cancelable), then `war-change`, then `war-button-group-interaction`.
+   */
+  select(target: unknown): boolean {
+    if (this.disabled || this.disabledByForm) return false;
+    if (this.options !== undefined || this.pattern !== 'none') {
+      this.syncManagedOptions();
+    }
+    if (this.pattern === 'pager' && typeof target === 'number') {
+      return this.goToPage(target, 'api');
+    }
+    if (this.mode === 'action') return false;
+    if (!this.defaultsApplied) {
+      this.defaultsApplied = true;
+      const given = this.value !== undefined || this.values !== undefined;
+      this.initial = given ? this.fromProps() : [];
+      this.selected = given ? this.initial : this.defaultList();
+    }
+    const wanted = Array.isArray(target)
+      ? target
+      : target === undefined || target === null
+        ? []
+        : [target];
+    const valid = this.ordered(wanted);
+    if (wanted.length > 0 && valid.length === 0) return false;
+    const { min, max } = this.limits();
+    if (valid.length < min) {
+      this.refuse('min', valid[0]);
+      return false;
+    }
+    if (max > 0 && valid.length > max) {
+      this.refuse('max', valid[0]);
+      return false;
+    }
+    return this.request(valid, 'api', 'api');
+  }
+
+  /**
+   * Imperatively moves focus into the group (or to a specific button by `index` or `value`).
+   * Safe before mount and when target nodes have been removed.
+   */
+  override focus(
+    options?: FocusOptions & { index?: number; value?: unknown },
+  ): void {
+    if (!this.isConnected) return;
+    const focusables = this.rovingElements().filter((el) => !this.isElementDisabled(el));
+    if (focusables.length === 0) return;
+
+    let target: HTMLElement | undefined;
+    if (options?.value !== undefined) {
+      target = focusables.find(
+        (el) => el.localName === 'war-button' && sameValue(this.valueOf(el), options.value),
+      );
+    } else if (typeof options?.index === 'number') {
+      const idx = Math.floor(options.index);
+      if (Number.isFinite(idx) && idx >= 0 && idx < focusables.length) {
+        target = focusables[idx];
+      }
+    } else if (this.isRoving && focusables[this.rovingIndex]) {
+      target = focusables[this.rovingIndex];
+    } else {
+      target =
+        focusables.find((el) => el.hasAttribute('data-war-group-selected')) ??
+        focusables[0];
+    }
+    if (!target || !target.isConnected) return;
+    if (this.isRoving) {
+      const idx = this.rovingElements().indexOf(target);
+      if (idx >= 0) {
+        this.rovingIndex = idx;
+        this.syncRoving();
+      }
+    }
+    this.focusElement(target, options);
+  }
+
+  /** Returns the resolved date range for `pattern="range"` (or `null` outside range pattern). */
+  get selectedRange(): WarButtonGroupDateRange | null {
+    if (this.pattern !== 'range') return null;
+    const active = this.current()[0];
+    const preset = typeof active === 'string' ? active : null;
+    const button = this.buttons().find((b) => sameValue(this.valueOf(b), active));
+    return resolveDateRange(
+      preset,
+      this.rangeStart,
+      this.rangeEnd,
+      undefined,
+      this.localize.locale,
+      button ? this.optionData.get(button) : undefined,
+    );
+  }
+
+  /** Returns the original option payload attached to a button or value. */
+  getOptionData(target?: unknown): unknown {
+    if (target instanceof HTMLElement) return this.optionData.get(target);
+    const val = target === undefined ? this.current()[0] : target;
+    const button = this.buttons().find((b) => sameValue(this.valueOf(b), val));
+    return button ? this.optionData.get(button) : undefined;
+  }
+
+  /** Clears the persisted storage entry for `persistKey`, if any. */
+  clearPersisted(): boolean {
+    const key = this.persistKey?.trim();
+    if (!key) return false;
+    const storage = resolveStorage(this.persistStorage, this.ownerDocument.defaultView);
+    const ok = clearPersistedChoice(storage, key);
+    this.emit('button-group-persist', { action: 'clear', key, ok });
+    return ok;
   }
 
   private readonly onClear = (): void => {
@@ -2124,9 +2644,522 @@ export class WarButtonGroup extends WarElement {
     state.timer = setTimeout(tick, timing.delay);
   }
 
+  private hasUserButtons(): boolean {
+    return [...this.children].some(
+      (child) =>
+        child.localName === 'war-button' &&
+        !child.hasAttribute('slot') &&
+        !child.hasAttribute('data-war-group-option'),
+    );
+  }
+
+  private patternMessages() {
+    const loc = this.localize;
+    return {
+      bold: loc.message('buttonGroupBold'),
+      italic: loc.message('buttonGroupItalic'),
+      underline: loc.message('buttonGroupUnderline'),
+      list: loc.message('buttonGroupViewList'),
+      grid: loc.message('buttonGroupViewGrid'),
+      pagerPrevious: loc.message('pagerPrevious'),
+      pagerNext: loc.message('pagerNext'),
+      pagerPage: (p: number, c: number) =>
+        loc.message('pagerPage', { page: p, count: c }),
+      rangeDay: loc.message('buttonGroupRangeDay'),
+      rangeWeek: loc.message('buttonGroupRangeWeek'),
+      rangeMonth: loc.message('buttonGroupRangeMonth'),
+      rangeCustom: loc.message('buttonGroupRangeCustom'),
+    };
+  }
+
+  private syncManagedOptions(): void {
+    const msgs = this.patternMessages();
+    let rawOptions: readonly WarButtonGroupOption[] | undefined = this.options;
+    let isPager = false;
+
+    if (rawOptions === undefined && this.pattern !== 'none' && !this.hasUserButtons()) {
+      if (this.pattern === 'format') rawOptions = defaultFormatOptions(msgs);
+      else if (this.pattern === 'segmented') rawOptions = defaultSegmentedOptions(msgs);
+      else if (this.pattern === 'range') rawOptions = defaultRangeOptions(msgs);
+      else if (this.pattern === 'pager') isPager = true;
+    } else if (this.pattern === 'pager' && rawOptions === undefined && !this.hasUserButtons()) {
+      isPager = true;
+    }
+
+    this.mutatingOptions = true;
+    try {
+      if (isPager) {
+        const pagerItems = buildPagerItems(
+          this.page,
+          this.totalPages,
+          this.siblingCount,
+          msgs,
+        );
+        const normalized = normalizeOptions(
+          pagerItems.map((item, idx) => ({
+            value:
+              item.kind === 'page'
+                ? item.page
+                : `__${item.kind}_${idx}`,
+            label: item.label,
+            disabled: item.disabled,
+            ariaCurrent: item.current ? 'page' : undefined,
+            data: item,
+          })),
+        );
+        const nodes = reconcileOptionButtons(this, normalized, this.optionData);
+        nodes.forEach((node, idx) => {
+          const item = pagerItems[idx]!;
+          node.setAttribute('data-war-group-pager-nav', item.kind);
+          if (item.page !== undefined) {
+            node.setAttribute('data-war-group-page', String(item.page));
+          } else {
+            node.removeAttribute('data-war-group-page');
+          }
+          if (item.kind !== 'page' && item.kind !== 'ellipsis') {
+            node.setAttribute('label', item.ariaLabel);
+          } else if (item.kind === 'page') {
+            node.setAttribute('label', item.ariaLabel);
+          }
+        });
+      } else if (rawOptions !== undefined) {
+        const normalized = normalizeOptions(rawOptions, this.optionFields);
+        for (const entry of normalized) {
+          if (entry.duplicate) {
+            devWarn(
+              'war-button-group',
+              `duplicate option value "${serialize(entry.value)}" in options.`,
+              WarButtonGroup.development || isDevMode(),
+            );
+          }
+        }
+        reconcileOptionButtons(this, normalized, this.optionData);
+      } else {
+        for (const el of this.querySelectorAll(':scope > war-button[data-war-group-option]')) {
+          el.remove();
+        }
+      }
+      this.observer?.takeRecords();
+    } finally {
+      this.mutatingOptions = false;
+    }
+  }
+
+  private restorePersisted(): void {
+    if (this.persistedLoaded) return;
+    const key = this.persistKey?.trim();
+    if (!key || this.persistStorage === 'none') return;
+    this.persistedLoaded = true;
+    const storage = resolveStorage(this.persistStorage, this.ownerDocument.defaultView);
+    const saved = readPersistedChoice(storage, key);
+    if (!saved) {
+      this.emit('button-group-persist', { action: 'load', key, ok: false });
+      return;
+    }
+    if (this.mode !== 'action' && !this.controlled && saved.values.length > 0) {
+      const valid = effective(saved.values, this.buttonValues(), this.limits().max);
+      if (valid.length > 0) this.setSelection(valid);
+    }
+    if (this.pattern === 'pager' && typeof saved.page === 'number') {
+      this.page = clampPage(saved.page, this.totalPages);
+      this.setSelection([this.page]);
+    }
+    if (saved.splitValue !== undefined && this.splitItems.length > 0) {
+      const match = this.splitItems.find((item) => sameValue(item.value, saved.splitValue));
+      if (match) this.applySplitRemember(match, false);
+    }
+    this.emit('button-group-persist', { action: 'load', key, ok: true });
+  }
+
+  private savePersisted(): void {
+    const key = this.persistKey?.trim();
+    if (!key || this.persistStorage === 'none') return;
+    const storage = resolveStorage(this.persistStorage, this.ownerDocument.defaultView);
+    const ok = writePersistedChoice(storage, key, {
+      v: 1,
+      mode: this.mode,
+      values: this.current(),
+      ...(this.splitRemembered ? { splitValue: this.splitRemembered.value } : {}),
+      ...(this.pattern === 'pager' ? { page: this.page } : {}),
+    });
+    this.emit('button-group-persist', { action: 'save', key, ok });
+  }
+
+  private syncRangeValidity(): void {
+    const range = this.selectedRange;
+    this.rangeInvalid = Boolean(range && range.preset !== null && !range.valid);
+    for (const button of this.buttons()) {
+      const custom = sameValue(this.valueOf(button), 'custom');
+      this.mark(button, 'data-war-group-error', custom && this.rangeInvalid);
+    }
+  }
+
+  private emitRangeChange(activeValue: unknown): void {
+    const preset = typeof activeValue === 'string' ? activeValue : null;
+    const button = this.buttons().find((b) => sameValue(this.valueOf(b), activeValue));
+    const resolved = resolveDateRange(
+      preset,
+      this.rangeStart,
+      this.rangeEnd,
+      undefined,
+      this.localize.locale,
+      button ? this.optionData.get(button) : undefined,
+    );
+    this.rangeInvalid = resolved.preset !== null && !resolved.valid;
+    this.emit('button-group-range-change', {
+      preset: resolved.preset,
+      start: resolved.start,
+      end: resolved.end,
+      valid: resolved.valid,
+      data: resolved.data,
+    });
+  }
+
+  private goToPage(nextRaw: number, source: 'pointer' | 'keyboard' | 'api'): boolean {
+    if (this.disabled || this.disabledByForm || this.readOnly || this.totalPages <= 0) {
+      return false;
+    }
+    const previousPage = this.page;
+    const next = clampPage(nextRaw, this.totalPages);
+    if (next === previousPage) return false;
+    this.page = next;
+    this.setSelection([next]);
+    this.savePersisted();
+    this.emit('button-group-page-change', {
+      page: next,
+      previousPage,
+      totalPages: this.totalPages,
+    });
+    this.emitInteraction('page', next, next - 1, source);
+    return true;
+  }
+
+  private applySplitRemember(item: WarButtonGroupSplitItem, persist: boolean): void {
+    this.splitRemembered = item;
+    const primary = this.buttons()[0];
+    if (primary && this.splitRemember) {
+      if (!this.splitPrimaryOriginal) {
+        this.splitPrimaryOriginal = {
+          value: this.valueOf(primary),
+          label: this.text(primary),
+        };
+      }
+      (primary as HTMLElement & { value?: unknown }).value = item.value;
+      if (
+        typeof item.value === 'string' ||
+        typeof item.value === 'number' ||
+        typeof item.value === 'boolean'
+      ) {
+        primary.setAttribute('value', String(item.value));
+      }
+      primary.textContent = item.label;
+    }
+    if (persist) this.savePersisted();
+  }
+
+  private chooseSplitItem(item: WarButtonGroupSplitItem): void {
+    if (item.disabled || this.disabled || this.readOnly) return;
+    this.hideMenu();
+    if (this.splitRemember) this.applySplitRemember(item, true);
+    this.emit('button-group-split-select', {
+      value: item.value,
+      label: item.label,
+      remembered: this.splitRemember,
+    });
+    this.emitInteraction('split', item.value, 0, 'pointer');
+    this.focusElement(this.trigger('menu') ?? this.buttons()[0]);
+  }
+
+  private evaluateToolbarCollapse(width: number): void {
+    if (!this.toolbar || width <= 0) return;
+    const parent = this.parentElement;
+    const siblings = parent
+      ? [...parent.children].filter(
+          (el): el is WarButtonGroup =>
+            el.localName === 'war-button-group' && el.hasAttribute('toolbar'),
+        )
+      : [this];
+    const groups = siblings.length > 1 ? siblings : [this];
+
+    const metrics: ToolbarGroupMetric[] = groups.map((group, idx) => ({
+      id: group.id || `group-${idx}`,
+      width: group.getBoundingClientRect().width || group.buttons().length * 64 || 120,
+      priority: group.toolbarPriority,
+    }));
+
+    const available =
+      groups.length > 1 && parent
+        ? parent.getBoundingClientRect().width || width
+        : width;
+
+    const states = evaluateToolbarGroups(metrics, available, this.toolbarRules);
+    const myId = this.id || `group-${groups.indexOf(this)}`;
+    const nextState = states.get(myId) ?? 'expanded';
+    const collapsedGroups = [...states.entries()]
+      .filter(([, s]) => s !== 'expanded')
+      .map(([id]) => id);
+
+    if (nextState !== this.toolbarState) {
+      this.toolbarState = nextState;
+      this.setAttribute('data-toolbar-state', nextState);
+      if (nextState === 'collapsed' && this.overflow === 'none') {
+        this.overflow = 'menu';
+      }
+      this.emit('button-group-toolbar-collapse', {
+        state: nextState,
+        collapsedGroups,
+        availableWidth: available,
+      });
+    }
+  }
+
+  private rovingElements(): HTMLElement[] {
+    const items: HTMLElement[] = [...this.visibleButtons()];
+    for (const kind of this.trailing) {
+      const el =
+        kind === 'clear'
+          ? this.shadowRoot?.querySelector<HTMLElement>('.trigger[data-kind="clear"]')
+          : this.trigger(kind);
+      if (el && !el.hasAttribute('data-idle')) items.push(el);
+    }
+    return items;
+  }
+
+  private isElementDisabled(el: HTMLElement): boolean {
+    return (
+      this.disabled ||
+      this.disabledByForm ||
+      el.hasAttribute('disabled') ||
+      (el as HTMLButtonElement).disabled === true
+    );
+  }
+
+  private focusElement(el: HTMLElement | null | undefined, options?: FocusOptions): void {
+    if (!el) return;
+    if (el.localName === 'war-button') {
+      el.shadowRoot?.querySelector<HTMLElement>('[part="base"]')?.focus(options);
+    } else {
+      el.focus(options);
+    }
+  }
+
+  private syncRoving(): void {
+    const items = this.rovingElements();
+    if (!this.isRoving) {
+      for (const el of this.buttons()) {
+        el.shadowRoot
+          ?.querySelector<HTMLElement>('[part="base"]')
+          ?.removeAttribute('tabindex');
+      }
+      return;
+    }
+    const enabled = items
+      .map((el, i) => (this.isElementDisabled(el) ? -1 : i))
+      .filter((i) => i >= 0);
+    if (enabled.length === 0) return;
+    if (!enabled.includes(this.rovingIndex)) {
+      this.rovingIndex = enabled[0]!;
+    }
+    items.forEach((el, index) => {
+      const value = index === this.rovingIndex ? '0' : '-1';
+      if (el.localName === 'war-button') {
+        const apply = (): void => {
+          el.shadowRoot
+            ?.querySelector<HTMLElement>('[part="base"]')
+            ?.setAttribute('tabindex', value);
+        };
+        apply();
+        const updatable = el as HTMLElement & { updateComplete?: Promise<boolean> };
+        if (updatable.updateComplete) void updatable.updateComplete.then(apply);
+      } else {
+        el.setAttribute('tabindex', value);
+      }
+    });
+  }
+
+  private emitInteraction(
+    kind: WarButtonGroupInteractionKind,
+    value: unknown,
+    index: number,
+    source: 'pointer' | 'keyboard' | 'api',
+    redacted = false,
+  ): void {
+    if (!this.interaction || this.disabled || this.disabledByForm || this.readOnly) {
+      return;
+    }
+    this.emit(
+      'button-group-interaction',
+      createInteractionPayload({
+        kind,
+        value,
+        values: this.current(),
+        index,
+        pattern: this.pattern,
+        mode: this.mode,
+        source,
+        redacted,
+      }),
+    );
+  }
+
+  private readonly onGroupKeyDown = (event: KeyboardEvent): void => {
+    if (this.disabled || this.disabledByForm || this.openMenu || isImeEvent(event)) {
+      return;
+    }
+    const path = event.composedPath();
+    const rawTarget = path[0];
+    if (
+      rawTarget instanceof HTMLElement &&
+      (rawTarget.matches('input, textarea, select') || rawTarget.isContentEditable)
+    ) {
+      return;
+    }
+
+    // Alt+ArrowDown on primary button opens split menu when available.
+    if (
+      event.altKey &&
+      event.key === 'ArrowDown' &&
+      this.hasMenuTrigger &&
+      this.splitMenu
+    ) {
+      event.preventDefault();
+      this.focusOnOpen = 'first';
+      if (!this.showMenu('menu')) this.focusOnOpen = false;
+      return;
+    }
+
+    // 1. Check shortcuts before roving/typeahead so bound shortcuts don't conflict.
+    if (this.isShortcutsEnabled) {
+      const buttons = this.visibleButtons();
+      const mapEntries =
+        this.shortcuts && typeof this.shortcuts === 'object'
+          ? Object.entries(this.shortcuts)
+          : [];
+      for (const [combo, targetValue] of mapEntries) {
+        const parsed = parseShortcutCombo(combo);
+        if (!parsed || !matchesShortcutEvent(parsed, event)) continue;
+        const idx = buttons.findIndex(
+          (b) => !this.isBlocked(b) && sameValue(this.valueOf(b), targetValue),
+        );
+        const btn = buttons[idx];
+        if (btn) {
+          event.preventDefault();
+          this.triggerShortcutButton(btn, idx, combo, event.key, 'shortcut');
+          return;
+        }
+      }
+      for (let i = 0; i < buttons.length; i++) {
+        const btn = buttons[i]!;
+        const combo = btn.getAttribute('shortcut');
+        const parsed = parseShortcutCombo(combo);
+        if (!parsed || this.isBlocked(btn) || !matchesShortcutEvent(parsed, event)) {
+          continue;
+        }
+        event.preventDefault();
+        this.triggerShortcutButton(btn, i, combo!, event.key, 'shortcut');
+        return;
+      }
+    }
+
+    // 2. Roving arrow/Home/End navigation.
+    if (this.isRoving) {
+      const items = this.rovingElements();
+      const currentIdx = items.findIndex((el) => path.includes(el));
+      const activeIdx = currentIdx >= 0 ? currentIdx : this.rovingIndex;
+      const next = nextRovingIndex(
+        items.map((el) => ({ disabled: this.isElementDisabled(el) })),
+        activeIdx,
+        event.key,
+        this.axis,
+        this.textDirection,
+        this.rovingWrap,
+      );
+      if (next >= 0) {
+        event.preventDefault();
+        this.rovingIndex = next;
+        this.syncRoving();
+        const target = items[next]!;
+        this.focusElement(target);
+        const value =
+          target.localName === 'war-button' ? this.valueOf(target) : null;
+        this.emit('button-group-roving-change', {
+          index: next,
+          value,
+          total: items.length,
+        });
+        this.emitInteraction('roving', value, next, 'keyboard');
+        return;
+      }
+    }
+
+    // 3. Printable-key typeahead (no Ctrl/Meta/Alt modifiers).
+    if (
+      this.isShortcutsEnabled &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      event.key.length === 1 &&
+      event.key !== ' '
+    ) {
+      const buttons = this.visibleButtons();
+      const currentIdx = buttons.findIndex((b) => path.includes(b));
+      this.typeaheadQuery += event.key;
+      clearTimeout(this.typeaheadTimer);
+      this.typeaheadTimer = setTimeout(() => {
+        this.typeaheadQuery = '';
+      }, 500);
+      const matchIdx = findTypeaheadMatch(
+        buttons.map((b) => ({
+          label: this.text(b),
+          disabled: this.isElementDisabled(b),
+        })),
+        this.typeaheadQuery,
+        currentIdx >= 0 ? currentIdx : this.rovingIndex,
+      );
+      if (matchIdx >= 0) {
+        event.preventDefault();
+        const btn = buttons[matchIdx]!;
+        if (this.isRoving) {
+          const rovingIdx = this.rovingElements().indexOf(btn);
+          if (rovingIdx >= 0) {
+            this.rovingIndex = rovingIdx;
+            this.syncRoving();
+          }
+        }
+        this.focusElement(btn);
+        const value = this.valueOf(btn);
+        this.emit('button-group-shortcut', {
+          key: event.key,
+          combo: this.typeaheadQuery,
+          value,
+          index: matchIdx,
+          kind: 'typeahead',
+        });
+        this.emitInteraction('typeahead', value, matchIdx, 'keyboard');
+      }
+    }
+  };
+
+  private triggerShortcutButton(
+    button: HTMLElement,
+    index: number,
+    combo: string,
+    key: string,
+    kind: 'shortcut' | 'typeahead',
+  ): void {
+    const value = this.valueOf(button);
+    this.emit('button-group-shortcut', { key, combo, value, index, kind });
+    this.emitInteraction('shortcut', value, index, 'keyboard');
+    if (this.readOnly) {
+      this.emit('blocked', { ...this.detailOf(button), reason: 'readonly' });
+      return;
+    }
+    button.click();
+  }
+
   private readonly onMenuSlot = (): void => {
     this.contentVersion++;
-    if (!this.hasMenuContent && this.openMenu === 'menu') this.hideMenu();
+    if (!this.hasMenuTrigger && this.openMenu === 'menu') this.hideMenu();
   };
 
   private readonly onContent = (): void => {
@@ -2211,14 +3244,19 @@ export class WarButtonGroup extends WarElement {
         : nothing}
       <div
         part="group"
-        role="group"
+        role=${this.toolbar || this.isRoving ? 'toolbar' : 'group'}
+        aria-orientation=${ifDefined(
+          this.toolbar || this.isRoving ? this.orientation : undefined,
+        )}
         aria-labelledby=${ifDefined(hasLabel ? 'label' : undefined)}
         aria-label=${ifDefined(label)}
         aria-describedby=${ifDefined(describedby || undefined)}
         aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
+        aria-invalid=${ifDefined(this.rangeInvalid ? 'true' : undefined)}
         data-readonly=${ifDefined(this.readOnly ? '' : undefined)}
         data-label-overflow=${this.labelOverflow}
         data-axis=${this.axis}
+        data-pattern=${ifDefined(this.pattern === 'none' ? undefined : this.pattern)}
         data-select=${ifDefined(selecting ? this.mode : undefined)}
         data-indicator=${this.indicator}
         ?data-slider=${this.mode === 'single' && this.indicator === 'slider'}
@@ -2241,7 +3279,7 @@ export class WarButtonGroup extends WarElement {
               !showOverflow,
             )
           : nothing}
-        ${this.hasMenuContent
+        ${this.hasMenuTrigger
           ? this.renderTrigger(
               'menu',
               place('menu'),
@@ -2367,8 +3405,26 @@ export class WarButtonGroup extends WarElement {
         part="panel"
         id="panel-menu"
         data-kind="menu"
+        role=${ifDefined(this.splitItems.length > 0 ? 'menu' : undefined)}
+        aria-label=${ifDefined(
+          this.splitItems.length > 0
+            ? this.menuLabel?.trim() || this.localize.message('moreActions')
+            : undefined,
+        )}
         ?hidden=${this.openMenu !== 'menu'}
       >
+        ${this.splitItems.map(
+          (item) => html`<button
+            class="item"
+            role="menuitem"
+            type="button"
+            tabindex="-1"
+            aria-disabled=${String(Boolean(item.disabled))}
+            @click=${() => this.chooseSplitItem(item)}
+          >
+            ${item.label}
+          </button>`,
+        )}
         <slot name="menu" @slotchange=${this.onMenuSlot}></slot>
       </div>
     </div>`;
