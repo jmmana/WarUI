@@ -219,7 +219,9 @@ describe('SPIN-A06-F04 size presets and proportional stroke scaling', () => {
     }
     const spinner = await add({ size: 'xs', 'stroke-width': '50' });
     expect(spinner.getAttribute('size')).toBe('xs');
-    expect(one(spinner, '.ring').getAttribute('style')).toContain('stroke-width: 40');
+    expect(one(spinner, '.ring').getAttribute('style')).toMatch(
+      /stroke-width:\s*40/,
+    );
 
     spinner.size = 'huge';
     await spinner.updateComplete;
