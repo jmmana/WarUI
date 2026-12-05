@@ -109,6 +109,36 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
+  locale?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | '';
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  maxChars?: number;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
@@ -123,6 +153,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-back-to-top
       #control
+      (war-locale-change)="handleonLocaleChange($event)"
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-scroll-to-top)="handleonScrollToTop($event)"
       (war-scroll-end)="handleonScrollEnd($event)"
@@ -242,12 +273,52 @@ export class WarBackToTop {
   readonly showOnFocus = input<boolean>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<boolean>();
+  readonly locale = input<string>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly unitSystem = input<'metric' | 'imperial' | ''>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly isolate = input<boolean>();
+  readonly messageFormat = input<
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined
+  >();
+  readonly pseudoLocale = input<'off' | 'expand' | 'mirror' | 'full'>();
+  readonly collator = input<Intl.CollatorOptions | undefined>();
+  readonly abbreviate = input<boolean>();
+  readonly maxChars = input<number>();
+  readonly writingMode = input<
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr'
+  >();
+  readonly lineHeight = input<number>();
   readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
   readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly colorScale = input<
     'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool'
   >();
   readonly nonce = input<string>();
+  readonly localeChange =
+    output<
+      CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>
+    >();
   readonly visibilityChange =
     output<
       CustomEvent<{
@@ -460,6 +531,43 @@ export class WarBackToTop {
       if (motion !== undefined) control.motion = motion;
       const touchTargets = this.touchTargets();
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const maxChars = this.maxChars();
+      if (maxChars !== undefined) control.maxChars = maxChars;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const density = this.density();
@@ -469,6 +577,16 @@ export class WarBackToTop {
       const nonce = this.nonce();
       if (nonce !== undefined) control.nonce = nonce;
     });
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>;
+
+    this.localeChange.emit(customEvent);
   }
 
   protected handleonVisibilityChange(event: Event): void {

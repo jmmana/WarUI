@@ -36,3 +36,13 @@ export {
   type WarBackToTopDensity,
   type WarBackToTopTheme,
 } from './theming.js';
+
+export {
+  BACK_TO_TOP_BIDI,
+  BACK_TO_TOP_PSEUDO_LOCALES,
+  BACK_TO_TOP_WRITING_MODES,
+  type WarBackToTopBidi,
+  type WarBackToTopLocaleChangeDetail,
+  type WarBackToTopPseudoLocale,
+  type WarBackToTopWritingMode,
+} from './back-to-top-locale.js';
