@@ -33,6 +33,16 @@ type NativeElement = HTMLElement & {
   externalLabel?: string | undefined;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
   numberFormat?: Intl.NumberFormatOptions;
   messages?: Record<
@@ -164,6 +174,18 @@ export class WarChip {
   readonly externalLabel = input<string | undefined>();
   readonly locale = input<string | undefined>();
   readonly numberingSystem = input<string | undefined>();
+  readonly date = input<string | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
+  readonly abbreviate = input<number | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
   readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
   readonly numberFormat = input<Intl.NumberFormatOptions>();
   readonly messages =
@@ -313,6 +335,26 @@ export class WarChip {
       const numberingSystem = this.numberingSystem();
       if (numberingSystem !== undefined)
         control.numberingSystem = numberingSystem;
+      const date = this.date();
+      if (date !== undefined) control.date = date;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
       const bidi = this.bidi();
       if (bidi !== undefined) control.bidi = bidi;
       const numberFormat = this.numberFormat();
