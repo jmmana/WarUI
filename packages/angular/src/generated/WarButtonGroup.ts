@@ -202,6 +202,32 @@ type NativeElement = HTMLElement & {
       }
     | undefined;
   nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'window' | 'sample' | 'cap' | 'compact';
+  windowing?: boolean;
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  partial?: boolean;
+  partialContent?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  focusReturn?: HTMLElement | null;
+  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
 };
 
 @Component({
@@ -244,6 +270,8 @@ type NativeElement = HTMLElement & {
         handleonButtonGroupChangeSummary($event)
       "
       (war-localechange)="handleonLocalechange($event)"
+      (war-button-group-error)="handleonButtonGroupError($event)"
+      (war-button-group-diagnostics)="handleonButtonGroupDiagnostics($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='header']"></ng-content>
@@ -464,6 +492,35 @@ export class WarButtonGroup {
     | undefined
   >();
   readonly nonce = input<string>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'window' | 'sample' | 'cap' | 'compact'>();
+  readonly windowing = input<boolean>();
+  readonly windowOffset = input<number>();
+  readonly animated = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly sharedObservers = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly emptyMessage = input<string>();
+  readonly partial = input<boolean>();
+  readonly partialContent = input<string>();
+  readonly invalid = input<boolean>();
+  readonly invalidContent = input<string>();
+  readonly resizeMode = input<'none' | 'observe' | 'adapt'>();
+  readonly minSize = input<number>();
+  readonly fixedLocale = input<string | undefined>();
+  readonly clock = input<
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined
+  >();
+  readonly focusReturn = input<HTMLElement | null>();
+  readonly buttonFormatter = input<
+    ((button: HTMLElement, text: string) => string) | undefined
+  >();
   readonly select =
     output<
       CustomEvent<{
@@ -637,6 +694,17 @@ export class WarButtonGroup {
     output<CustomEvent<{ summary: string }>>();
   readonly localechange =
     output<CustomEvent<{ locale: string; direction: string }>>();
+  readonly buttonGroupError =
+    output<
+      CustomEvent<{
+        source: string;
+        message: string;
+        error: unknown;
+        recoverable: boolean;
+      }>
+    >();
+  readonly buttonGroupDiagnostics =
+    output<CustomEvent<{ localOnly: true; enabled: boolean }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -846,6 +914,48 @@ export class WarButtonGroup {
       if (brand !== undefined) control.brand = brand;
       const nonce = this.nonce();
       if (nonce !== undefined) control.nonce = nonce;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const windowOffset = this.windowOffset();
+      if (windowOffset !== undefined) control.windowOffset = windowOffset;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const sharedObservers = this.sharedObservers();
+      if (sharedObservers !== undefined)
+        control.sharedObservers = sharedObservers;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const partial = this.partial();
+      if (partial !== undefined) control.partial = partial;
+      const partialContent = this.partialContent();
+      if (partialContent !== undefined) control.partialContent = partialContent;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const invalidContent = this.invalidContent();
+      if (invalidContent !== undefined) control.invalidContent = invalidContent;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const focusReturn = this.focusReturn();
+      if (focusReturn !== undefined) control.focusReturn = focusReturn;
+      const buttonFormatter = this.buttonFormatter();
+      if (buttonFormatter !== undefined)
+        control.buttonFormatter = buttonFormatter;
     });
   }
 
@@ -1133,5 +1243,25 @@ export class WarButtonGroup {
     }>;
 
     this.localechange.emit(customEvent);
+  }
+
+  protected handleonButtonGroupError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>;
+
+    this.buttonGroupError.emit(customEvent);
+  }
+
+  protected handleonButtonGroupDiagnostics(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      localOnly: true;
+      enabled: boolean;
+    }>;
+
+    this.buttonGroupDiagnostics.emit(customEvent);
   }
 }

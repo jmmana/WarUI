@@ -124,6 +124,26 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public JsonElement? Tokens { get; set; }
     [Parameter] public JsonElement? Brand { get; set; }
     [Parameter] public string? Nonce { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public double? WindowOffset { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? SharedObservers { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public bool? Partial { get; set; }
+    [Parameter] public string? PartialContent { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? InvalidContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? FocusReturn { get; set; }
+    [Parameter] public JsonElement? ButtonFormatter { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
@@ -152,6 +172,8 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnButtonGroupKey { get; set; }
     [Parameter] public EventCallback<WarButtonGroupButtonGroupChangeSummaryDetail> OnButtonGroupChangeSummary { get; set; }
     [Parameter] public EventCallback<WarButtonGroupLocalechangeDetail> OnLocalechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupDiagnostics { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? CaptionContent { get; set; }
@@ -241,6 +263,23 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["palette"] = Palette,
         ["font-scale"] = FontScale,
         ["nonce"] = Nonce,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["window-offset"] = WindowOffset,
+        ["animated"] = Animated,
+        ["lazy-parts"] = LazyParts,
+        ["shared-observers"] = SharedObservers,
+        ["lazy"] = Lazy,
+        ["empty-content"] = EmptyMessage,
+        ["partial"] = Partial,
+        ["partial-content"] = PartialContent,
+        ["invalid"] = Invalid,
+        ["invalid-content"] = InvalidContent,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -279,6 +318,8 @@ public partial class WarButtonGroup : IAsyncDisposable
                 ["war-button-group-key"] = nameof(ReceiveOnButtonGroupKey),
                 ["war-button-group-change-summary"] = nameof(ReceiveOnButtonGroupChangeSummary),
                 ["war-localechange"] = nameof(ReceiveOnLocalechange),
+                ["war-button-group-error"] = nameof(ReceiveOnButtonGroupError),
+                ["war-button-group-diagnostics"] = nameof(ReceiveOnButtonGroupDiagnostics),
             });
         }
 
@@ -384,6 +425,26 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["tokens"] = Tokens,
             ["brand"] = Brand,
             ["nonce"] = Nonce,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["windowOffset"] = WindowOffset,
+            ["animated"] = Animated,
+            ["lazyParts"] = LazyParts,
+            ["sharedObservers"] = SharedObservers,
+            ["lazy"] = Lazy,
+            ["emptyMessage"] = EmptyMessage,
+            ["partial"] = Partial,
+            ["partialContent"] = PartialContent,
+            ["invalid"] = Invalid,
+            ["invalidContent"] = InvalidContent,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["fixedLocale"] = FixedLocale,
+            ["clock"] = Clock,
+            ["focusReturn"] = FocusReturn,
+            ["buttonFormatter"] = ButtonFormatter,
         });
     }
 
@@ -553,6 +614,18 @@ public partial class WarButtonGroup : IAsyncDisposable
     public async Task ReceiveOnLocalechange(WarButtonGroupLocalechangeDetail detail)
     {
         await OnLocalechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupError(JsonElement detail)
+    {
+        await OnButtonGroupError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupDiagnostics(JsonElement detail)
+    {
+        await OnButtonGroupDiagnostics.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

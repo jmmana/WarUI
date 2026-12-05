@@ -201,6 +201,32 @@ type NativeElement = HTMLElement & {
       }
     | undefined;
   nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'window' | 'sample' | 'cap' | 'compact';
+  windowing?: boolean;
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  partial?: boolean;
+  partialContent?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  focusReturn?: HTMLElement | null;
+  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
 };
 
 export interface WarButtonGroupProps extends Omit<
@@ -304,6 +330,26 @@ export interface WarButtonGroupProps extends Omit<
   | 'tokens'
   | 'brand'
   | 'nonce'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'windowing'
+  | 'windowOffset'
+  | 'animated'
+  | 'lazyParts'
+  | 'sharedObservers'
+  | 'lazy'
+  | 'emptyMessage'
+  | 'partial'
+  | 'partialContent'
+  | 'invalid'
+  | 'invalidContent'
+  | 'resizeMode'
+  | 'minSize'
+  | 'fixedLocale'
+  | 'clock'
+  | 'focusReturn'
+  | 'buttonFormatter'
   | 'onSelect'
   | 'onBlocked'
   | 'onToggle'
@@ -332,6 +378,8 @@ export interface WarButtonGroupProps extends Omit<
   | 'onButtonGroupKey'
   | 'onButtonGroupChangeSummary'
   | 'onLocalechange'
+  | 'onButtonGroupError'
+  | 'onButtonGroupDiagnostics'
 > {
   orientation?: 'horizontal' | 'vertical';
   attached?: boolean;
@@ -525,6 +573,32 @@ export interface WarButtonGroupProps extends Omit<
       }
     | undefined;
   nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'window' | 'sample' | 'cap' | 'compact';
+  windowing?: boolean;
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  partial?: boolean;
+  partialContent?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  focusReturn?: HTMLElement | null;
+  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
   onSelect?: (
     event: CustomEvent<{
       value: unknown;
@@ -691,6 +765,17 @@ export interface WarButtonGroupProps extends Omit<
   onLocalechange?: (
     event: CustomEvent<{ locale: string; direction: string }>,
   ) => void;
+  onButtonGroupError?: (
+    event: CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>,
+  ) => void;
+  onButtonGroupDiagnostics?: (
+    event: CustomEvent<{ localOnly: true; enabled: boolean }>,
+  ) => void;
 }
 
 export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
@@ -795,6 +880,26 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       tokens,
       brand,
       nonce,
+      renderBudget,
+      maxPoints,
+      sampling,
+      windowing,
+      windowOffset,
+      animated,
+      lazyParts,
+      sharedObservers,
+      lazy,
+      emptyMessage,
+      partial,
+      partialContent,
+      invalid,
+      invalidContent,
+      resizeMode,
+      minSize,
+      fixedLocale,
+      clock,
+      focusReturn,
+      buttonFormatter,
       onSelect,
       onBlocked,
       onToggle,
@@ -823,6 +928,8 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       onButtonGroupKey,
       onButtonGroupChangeSummary,
       onLocalechange,
+      onButtonGroupError,
+      onButtonGroupDiagnostics,
       ...attributes
     },
     ref,
@@ -932,6 +1039,26 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       if (tokens !== undefined) node.tokens = tokens;
       if (brand !== undefined) node.brand = brand;
       if (nonce !== undefined) node.nonce = nonce;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (windowing !== undefined) node.windowing = windowing;
+      if (windowOffset !== undefined) node.windowOffset = windowOffset;
+      if (animated !== undefined) node.animated = animated;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (sharedObservers !== undefined) node.sharedObservers = sharedObservers;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (emptyMessage !== undefined) node.emptyMessage = emptyMessage;
+      if (partial !== undefined) node.partial = partial;
+      if (partialContent !== undefined) node.partialContent = partialContent;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (invalidContent !== undefined) node.invalidContent = invalidContent;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (clock !== undefined) node.clock = clock;
+      if (focusReturn !== undefined) node.focusReturn = focusReturn;
+      if (buttonFormatter !== undefined) node.buttonFormatter = buttonFormatter;
       const handleonSelect = (event: Event) => {
         onSelect?.(
           event as CustomEvent<{
@@ -1228,6 +1355,26 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
         );
       };
       node.addEventListener('war-localechange', handleonLocalechange);
+      const handleonButtonGroupError = (event: Event) => {
+        onButtonGroupError?.(
+          event as CustomEvent<{
+            source: string;
+            message: string;
+            error: unknown;
+            recoverable: boolean;
+          }>,
+        );
+      };
+      node.addEventListener('war-button-group-error', handleonButtonGroupError);
+      const handleonButtonGroupDiagnostics = (event: Event) => {
+        onButtonGroupDiagnostics?.(
+          event as CustomEvent<{ localOnly: true; enabled: boolean }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-diagnostics',
+        handleonButtonGroupDiagnostics,
+      );
       return () => {
         node.removeEventListener('war-select', handleonSelect);
         node.removeEventListener('war-blocked', handleonBlocked);
@@ -1293,6 +1440,14 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
           handleonButtonGroupChangeSummary,
         );
         node.removeEventListener('war-localechange', handleonLocalechange);
+        node.removeEventListener(
+          'war-button-group-error',
+          handleonButtonGroupError,
+        );
+        node.removeEventListener(
+          'war-button-group-diagnostics',
+          handleonButtonGroupDiagnostics,
+        );
       };
     });
 
