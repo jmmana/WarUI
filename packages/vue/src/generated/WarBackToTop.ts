@@ -102,6 +102,11 @@ type NativeElement = HTMLElement & {
   resetOnRoute?: boolean;
   shortcut?: string | undefined;
   printHidden?: boolean;
+  textAlternative?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'assertive';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
 };
 
 export const WarBackToTop = defineComponent({
@@ -229,6 +234,13 @@ export const WarBackToTop = defineComponent({
     resetOnRoute: { type: Boolean, default: undefined },
     shortcut: { type: null as unknown as PropType<string | undefined> },
     printHidden: { type: Boolean, default: undefined },
+    textAlternative: { type: null as unknown as PropType<string | undefined> },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'polite' | 'assertive'>,
+    },
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
   },
   emits: {
     'visibility-change': (
@@ -292,6 +304,8 @@ export const WarBackToTop = defineComponent({
     'badge-activate': (
       event: CustomEvent<{ count: number; target: Element }>,
     ) => event instanceof CustomEvent,
+    announce: (event: CustomEvent<{ message: string }>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -387,6 +401,15 @@ export const WarBackToTop = defineComponent({
         if (props.shortcut !== undefined) node.shortcut = props.shortcut;
         if (props.printHidden !== undefined)
           node.printHidden = props.printHidden;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
       },
       { flush: 'post' },
     );
@@ -469,6 +492,9 @@ export const WarBackToTop = defineComponent({
             event: CustomEvent<{ count: number; target: Element }>,
           ) => {
             emit('badge-activate', event);
+          },
+          'on:war-announce': (event: CustomEvent<{ message: string }>) => {
+            emit('announce', event);
           },
         },
         [
