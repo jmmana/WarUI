@@ -209,8 +209,8 @@ interface Metrics {
  * @fires {CustomEvent<{ visible: boolean; reason: 'threshold' | 'top' | 'scroll-up' | 'scroll-down' | 'manual' | 'page-length' | 'footer' | 'section' | 'jump' | 'container' | 'responsive'; position: number }>} war-visibility-change - Shown or hidden; at most once per animation frame.
  * @fires {CustomEvent<{ behavior: 'smooth' | 'auto'; container: Element | null; trigger: 'user' | 'api'; direction: 'up' | 'down'; top: number; target: Element | null; durationMs: number }>} war-scroll-to-top - Cancelable, before scrolling.
  * @fires {CustomEvent<{ status: 'completed' | 'interrupted' | 'superseded' | 'removed' | 'canceled' | 'unavailable'; top: number; trigger: 'user' | 'api' }>} war-scroll-end - After a scroll started: `completed`, `interrupted`, `superseded` or `removed`.
- * @fires {CustomEvent<WarBackToTopInteractionDetail>} war-interaction - Host-facing interaction hook for analytics without built-in tracking.
- * @fires {CustomEvent<WarBackToTopSectionDetail>} war-section-change - A configured section was selected.
+ * @fires {CustomEvent<{ action: 'scroll' | 'badge' | 'section-next' | 'section-previous'; source: 'click' | 'shortcut'; direction: 'up' | 'down'; position: number; badgeCount: number }>} war-interaction - Host-facing interaction hook for analytics without built-in tracking.
+ * @fires {CustomEvent<{ direction: 'next' | 'previous'; index: number; target: Element }>} war-section-change - A configured section was selected.
  * @fires {CustomEvent<{ count: number; target: Element }>} war-badge-activate - Badge target was activated.
  * @csspart base - Native button.
  * @csspart icon - Decorative icon wrapper.
