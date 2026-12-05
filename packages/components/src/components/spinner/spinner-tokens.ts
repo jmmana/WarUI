@@ -32,6 +32,8 @@ export const SPINNER_TOKENS: readonly SpinnerToken[] = [
   { name: '--war-spinner-backdrop-blur', description: 'Blur radius of the backdrop for scrim="blur".' },
   { name: '--war-spinner-card-radius', description: 'Corner radius of the card of show-card.' },
   { name: '--war-spinner-card-padding', description: 'Padding of the card of show-card.' },
+  { name: '--war-spinner-focus-ring-color', description: 'Focus ring colour of interactive spinner controls.' },
+  { name: '--war-spinner-focus-ring-offset', description: 'Focus ring offset of interactive spinner controls.' },
 ];
 
 interface PropertyRegistry {

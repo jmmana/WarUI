@@ -1,7 +1,9 @@
 import {
+  adoptStyles,
   css,
   html,
   nothing,
+  render,
   type CSSResultGroup,
   type PropertyValues,
   type TemplateResult,
@@ -18,6 +20,7 @@ import {
   Announcer,
   DEFAULT_ANNOUNCE_INTERVAL_MS,
   attributeOnUnlessFalse,
+  contrastRatio,
   formatValueText,
   milestoneFor,
   parseRoleMode,
@@ -76,12 +79,17 @@ import {
   type WarSpinnerTaskSummary,
 } from './spinner-control.js';
 import {
+  ANCHOR_PLACEMENTS,
+  ButtonScope,
   HoldCounter,
   InertScope,
   ShowGate,
+  computeAnchorPosition,
+  isAnchorVisible,
   sanitizeMs,
   siblingsUpTo,
   type WarSpinnerHandle,
+  type WarSpinnerPlacement,
 } from './spinner-overlay.js';
 import { warSpinnerService } from './spinner-service.js';
 import {
@@ -151,6 +159,7 @@ const DEFAULT_MESSAGE_INTERVAL_MS = 4000;
 const MIN_MESSAGE_INTERVAL_MS = 1000;
 const STEP_COUNT = 12;
 let nextGradientId = 1;
+let nextAnchorId = 1;
 function supportsColor(value: string): boolean {
   const css = (globalThis as { CSS?: { supports?: (p: string, v: string) => boolean } }).CSS;
   return css?.supports?.('color', value) ?? true;
@@ -180,7 +189,12 @@ export type WarSpinnerAlign = (typeof ALIGNS)[number];
 export type WarSpinnerDirection = 'cw' | 'ccw';
 export type WarSpinnerOutcome = (typeof OUTCOMES)[number];
 export type WarSpinnerTransition = (typeof TRANSITIONS)[number];
-export type { WarSpinnerHandle } from './spinner-overlay.js';
+export type WarSpinnerButtonLabelMode =
+  | 'keep'
+  | 'hide'
+  | 'replace'
+  | (string & {});
+export type { WarSpinnerHandle, WarSpinnerPlacement } from './spinner-overlay.js';
 
 type LayerMode = 'fullscreen' | 'wrap' | 'overlay';
 
@@ -351,6 +365,12 @@ export interface WarSpinnerMessageChangeDetail {
  * @attr {boolean} cancelable - Shows a cancel button that raises `war-cancel`; `Escape` does the same while it is visible, and focus returns to the element that had it before the spinner showed. `cancelable="false"` is the default.
  * @attr {number} cancel-delay - Milliseconds after the spinner shows before the cancel button appears (default 0).
  * @attr {string} cancel-label - Text of the cancel button (default `Cancel`).
+ * @attr {boolean} button-mode - Small inline spinner for buttons: preserves width, marks the button `aria-busy` and `aria-disabled` so focus stays on it, and ignores repeated clicks while loading.
+ * @attr {WarSpinnerButtonLabelMode} label-while-loading - Button label behaviour while loading: `keep` (default), `hide`, `replace`, or custom replacement text.
+ * @attr {boolean} preserve-width - Keeps the button's width while loading in `button-mode` (default true); `preserve-width="false"` turns it off.
+ * @attr {string} anchor - CSS selector (or Element property) to attach the spinner to anywhere on the page; follows scroll and resize and hides when the anchor is removed or hidden.
+ * @attr {WarSpinnerPlacement} placement - `center | top | bottom | start | end | top-start | top-end | bottom-start | bottom-end` position relative to `anchor` (default `center`).
+ * @attr {boolean} portal - Renders the spinner in a portal layer on `document.body` outside clipped or transformed ancestors.
  * @fires war-cancel - The cancel button was pressed (once per time the spinner is shown); detail `{ elapsed }`. Nothing is cancelled by the spinner itself.
  * @fires war-countchange - The number of holds from `acquire()` changed; detail `{ count }`.
  * @fires war-show - The spinner became visible; detail `{ reason, elapsed }`.
@@ -508,11 +528,18 @@ export class WarSpinner extends WarElement {
     transition: {},
     enterDuration: { type: Number, attribute: 'enter-duration' },
     leaveDuration: { type: Number, attribute: 'leave-duration' },
+    buttonMode: { type: Boolean, attribute: 'button-mode', reflect: true },
+    labelWhileLoading: { attribute: 'label-while-loading' },
+    preserveWidth: { attribute: 'preserve-width', converter: attributeUnlessFalse },
+    anchor: {},
+    placement: { reflect: true },
+    portal: { type: Boolean, reflect: true },
     cancelable: { converter: attributeOnUnlessFalse },
     roleMode: {
       attribute: 'role',
       converter: { fromAttribute: parseRoleMode },
     },
+    ariaLabelledby: { attribute: 'aria-labelledby' },
     valueTextTemplate: { attribute: 'value-text-template' },
     decorative: { converter: attributeOnUnlessFalse },
     respectReducedMotion: {
@@ -564,6 +591,18 @@ export class WarSpinner extends WarElement {
           transition: none !important;
         }
       }
+      :host([data-reduced-motion]:not([data-keep-motion])) .ring.turning,
+      :host([data-reduced-motion]:not([data-keep-motion])) .arc.breathe,
+      :host([data-reduced-motion]:not([data-keep-motion])) .dots i,
+      :host([data-reduced-motion]:not([data-keep-motion])) .bars i,
+      :host([data-reduced-motion]:not([data-keep-motion])) .pulse .ripple,
+      :host([data-reduced-motion]:not([data-keep-motion])) .orbits .orbit,
+      :host([data-reduced-motion]:not([data-keep-motion])) .artwork,
+      :host([data-reduced-motion]:not([data-keep-motion])) .layer,
+      :host([data-reduced-motion]:not([data-keep-motion])) .panel {
+        animation: none !important;
+        transition: none !important;
+      }
     `,
     css`
       :host {
@@ -571,6 +610,8 @@ export class WarSpinner extends WarElement {
         display: inline-flex;
         align-items: center;
         vertical-align: middle;
+        max-inline-size: 100%;
+        box-sizing: border-box;
         color: var(
           --war-spinner-color,
           var(--war-spinner-variant-color, var(--war-color-primary))
@@ -949,8 +990,55 @@ export class WarSpinner extends WarElement {
         margin-inline-start: var(--war-space-xs);
         overflow-wrap: anywhere;
       }
-      :host([data-idle]:not([data-layer])) {
+      :host([data-idle]:not([data-layer]):not([button-mode][data-wrapped])) {
         display: none !important;
+      }
+      :host([button-mode]) {
+        --war-spinner-size: 1em;
+        vertical-align: middle;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+      }
+      :host([button-mode]:not([color]):not([variant='neutral']):not([variant='success']):not([variant='warning']):not([variant='danger']):not([variant='inverse'])) {
+        --war-spinner-variant-color: currentColor;
+        --war-spinner-variant-track: color-mix(in srgb, currentColor 22%, transparent);
+        color: inherit;
+      }
+      .button-wrap {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--war-spinner-gap, var(--war-space-xs));
+        min-inline-size: 0;
+        max-inline-size: 100%;
+      }
+      .button-spinner[hidden],
+      .button-content[hidden] {
+        display: none;
+      }
+      .button-label {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      :host([data-anchored]),
+      :host([data-war-spinner-portal]) {
+        display: contents;
+      }
+      :host([portal]:not([data-wrapped])) {
+        display: none;
+      }
+      .anchored {
+        position: fixed;
+        inset-block-start: var(--war-spinner-anchor-top, 0px);
+        inset-inline-start: var(--war-spinner-anchor-start, 0px);
+        transform: var(--war-spinner-anchor-transform, translate(-50%, -50%));
+        z-index: var(--war-spinner-layer-z, 1000);
+        pointer-events: none;
+      }
+      .anchored[data-interactive] {
+        pointer-events: auto;
       }
       :host([data-layer]) {
         display: contents;
@@ -1010,6 +1098,8 @@ export class WarSpinner extends WarElement {
         flex-direction: column;
         align-items: center;
         gap: var(--war-space-sm);
+        max-inline-size: 100%;
+        box-sizing: border-box;
         transition: transform var(--war-spinner-leave, 150ms) ease;
       }
       .layer[data-transition='scale'] .panel {
@@ -1084,7 +1174,8 @@ export class WarSpinner extends WarElement {
         position: relative;
         z-index: 1;
       }
-      .cancel:focus:not(:focus-visible) {
+      .cancel:focus:not(:focus-visible),
+      .retry:focus:not(:focus-visible) {
         outline: none;
       }
       .panel {
@@ -1244,8 +1335,15 @@ export class WarSpinner extends WarElement {
   declare transition: string;
   declare enterDuration: number | undefined;
   declare leaveDuration: number | undefined;
+  declare buttonMode: boolean;
+  declare labelWhileLoading: WarSpinnerButtonLabelMode;
+  declare preserveWidth: boolean;
+  declare anchor: string | Element | null | undefined;
+  declare placement: WarSpinnerPlacement;
+  declare portal: boolean;
   declare cancelable: boolean;
   declare roleMode: WarSpinnerRoleMode;
+  declare ariaLabelledby: string | undefined;
   declare valueTextTemplate: string | undefined;
   declare decorative: boolean;
   declare respectReducedMotion: boolean;
@@ -1314,6 +1412,11 @@ export class WarSpinner extends WarElement {
   });
   private readonly inertScope = new InertScope();
   private writingRole = false;
+  private userAriaLabel: string | null = null;
+  private autoAriaLabelSet = false;
+  private labelObserver: MutationObserver | undefined;
+  private observedLabelIds = '';
+  private bridgedLabelText = '';
   private readonly announcer = new Announcer((text) => {
     this.announcement = text;
   });
@@ -1331,6 +1434,17 @@ export class WarSpinner extends WarElement {
   private busyPrevious: string | null = null;
   private positioned: { element: HTMLElement; previous: string } | undefined;
   private rectCleanup: (() => void) | undefined;
+  private readonly buttonScope = new ButtonScope();
+  private pendingButtonWidth: number | undefined;
+  private anchorAvailable = true;
+  private anchorCleanup: (() => void) | undefined;
+  private anchorObserver: MutationObserver | undefined;
+  private anchorTarget: Element | undefined;
+  private anchorBusyPrevious: string | null = null;
+  private anchorGeneratedId: string | undefined;
+  private portalHost: HTMLElement | undefined;
+  private portalRoot: ShadowRoot | undefined;
+  private portalTemplate: TemplateResult | typeof nothing = nothing;
 
   constructor() {
     super();
@@ -1339,6 +1453,11 @@ export class WarSpinner extends WarElement {
     this.fullscreen = false;
     this.blockInteraction = true;
     this.transition = 'fade';
+    this.buttonMode = false;
+    this.labelWhileLoading = 'keep';
+    this.preserveWidth = true;
+    this.placement = 'center';
+    this.portal = false;
     this.cancelable = false;
     this.roleMode = 'auto';
     this.decorative = false;
@@ -1587,6 +1706,11 @@ export class WarSpinner extends WarElement {
     return clamp(this.transitionDuration, 0, 10000, DEFAULT_TRANSITION_MS);
   }
 
+  /** Observed attributes including `aria-label` so external changes are preserved. */
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-label'];
+  }
+
   /** The host `role` is also an input; ignore the writes this element makes itself. */
   override attributeChangedCallback(
     name: string,
@@ -1594,6 +1718,7 @@ export class WarSpinner extends WarElement {
     value: string | null,
   ): void {
     if (name === 'role' && this.writingRole) return;
+    if (name === 'aria-label' && !this.writingRole) this.userAriaLabel = value;
     super.attributeChangedCallback(name, previous, value);
   }
 
@@ -1662,12 +1787,16 @@ export class WarSpinner extends WarElement {
     if (this.hasUpdated) {
       this.syncGate();
       this.syncCover();
+      this.syncAnchorTracking();
+      this.syncButton();
+      this.syncPortal();
       this.syncTimer();
       this.syncMessageTimer();
       this.syncSchedule();
       this.armOutcome();
       this.armTaskTimers();
       this.syncSlowHint();
+      this.listenForEscape(this.cancelVisible);
       if (this.syncGroup?.trim()) this.requestUpdate();
     }
   }
@@ -1699,7 +1828,12 @@ export class WarSpinner extends WarElement {
     this.clearTimers();
     this.gate.dispose();
     this.childObserver?.disconnect();
+    this.labelObserver?.disconnect();
+    this.observedLabelIds = '';
     this.releaseCover(false);
+    this.buttonScope.release();
+    this.releaseAnchor();
+    this.teardownPortal();
     this.unregister?.();
     this.unregister = undefined;
     this.registeredName = undefined;
@@ -1723,8 +1857,18 @@ export class WarSpinner extends WarElement {
   /** Which layer the element draws, if any: `fullscreen`, `wrap` (it has child content) or `overlay`. */
   private get layerMode(): LayerMode | undefined {
     if (this.fullscreen) return 'fullscreen';
+    if (this.buttonMode) return undefined;
     if (this.hasWrappedContent()) return 'wrap';
     return this.overlay ? 'overlay' : undefined;
+  }
+
+  private get hasAnchor(): boolean {
+    if (this.anchor instanceof Element) return true;
+    return typeof this.anchor === 'string' && this.anchor.trim() !== '';
+  }
+
+  private get resolvedPlacement(): WarSpinnerPlacement {
+    return enumOr(this.placement, ANCHOR_PLACEMENTS, 'center');
   }
 
   /** True while the spinner is visible (after `delay`, until `minDuration` has passed). */
@@ -1734,8 +1878,11 @@ export class WarSpinner extends WarElement {
 
   /** Whether the spinner is asked to be visible, before `delay` and `minDuration` apply. */
   get requested(): boolean {
+    if (this.hasAnchor && !this.anchorAvailable) return false;
     if (this.holds.count > 0) return true;
-    return this.layerMode !== undefined ? this.loading : this.active !== false;
+    return this.layerMode !== undefined || this.buttonMode
+      ? this.loading
+      : this.active !== false;
   }
 
   /** Number of open holds from `acquire()`. */
@@ -1755,7 +1902,7 @@ export class WarSpinner extends WarElement {
 
   /** Shows the spinner; resolves once the change is rendered and its event has fired. */
   show(reason = 'api'): Promise<void> {
-    if (this.layerMode !== undefined) {
+    if (this.layerMode !== undefined || this.buttonMode) {
       this.loading = true;
       if (!this.presented) this.nextReason = reason;
     } else if (!this.active) {
@@ -1768,7 +1915,7 @@ export class WarSpinner extends WarElement {
   /** Hides the spinner and clears any outcome; resolves once the change is rendered. */
   hide(reason = 'api'): Promise<void> {
     this.clearOutcomeState();
-    if (this.layerMode !== undefined) {
+    if (this.layerMode !== undefined || this.buttonMode) {
       this.loading = false;
       if (this.presented) this.nextReason = reason;
     } else if (this.active) {
@@ -1806,7 +1953,12 @@ export class WarSpinner extends WarElement {
   trackPromise<T>(promise: PromiseLike<T>): Promise<T> {
     this.pendingPromises += 1;
     this.clearOutcomeState();
-    if (!this.active) {
+    if (this.layerMode !== undefined || this.buttonMode) {
+      if (!this.loading) {
+        this.nextReason = 'track';
+        this.loading = true;
+      }
+    } else if (!this.active) {
       this.nextReason = 'track';
       this.active = true;
     }
@@ -2198,6 +2350,7 @@ export class WarSpinner extends WarElement {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     if (!this.cancelVisible || this.cancelSent) return;
     event.preventDefault();
+    event.stopPropagation();
     this.handleCancel();
   };
 
@@ -2206,20 +2359,31 @@ export class WarSpinner extends WarElement {
     if (enabled) {
       if (this.escapeDocument) return;
       this.escapeDocument = this.ownerDocument;
-      this.escapeDocument.addEventListener('keydown', this.handleKeydown);
+      this.escapeDocument.addEventListener('keydown', this.handleKeydown, {
+        capture: true,
+      });
     } else if (this.escapeDocument) {
-      this.escapeDocument.removeEventListener('keydown', this.handleKeydown);
+      this.escapeDocument.removeEventListener('keydown', this.handleKeydown, {
+        capture: true,
+      });
       this.escapeDocument = undefined;
     }
+  }
+
+  private deepActiveElement(doc: Document): HTMLElement | undefined {
+    let active: Element | null = doc.activeElement;
+    while (active?.shadowRoot?.activeElement)
+      active = active.shadowRoot.activeElement;
+    return active instanceof HTMLElement ? active : undefined;
   }
 
   /** Remembers the focused element when the spinner shows and gives focus back after a cancel. */
   private syncFocus(changed: PropertyValues): void {
     if (!changed.has('presented')) return;
     if (this.presented) {
-      const active = this.ownerDocument.activeElement;
+      const active = this.deepActiveElement(this.ownerDocument);
       this.trigger =
-        active instanceof HTMLElement && !this.contains(active) && active !== this.ownerDocument.body
+        active && !this.contains(active) && active !== this.ownerDocument.body
           ? active
           : undefined;
       this.restoreAfterCancel = false;
@@ -2256,9 +2420,10 @@ export class WarSpinner extends WarElement {
       this.completionSpoken = true;
       this.announcer.sayNow(this.completionMessage);
     };
-    if (!this.presented) {
+    if (!this.presented || !this.spinning) {
+      const wasPending = this.announcer.startPending;
       this.announcer.cancelStart();
-      if (this.startSpoken) complete();
+      if (!this.presented && this.startSpoken && !wasPending) complete();
       this.startSpoken = false;
       this.milestoneSpoken = 0;
       return;
@@ -2301,6 +2466,48 @@ export class WarSpinner extends WarElement {
       once('xs-announce', '`announce` has no effect on `size="xs"`.');
     if (!this.decorative && this.roleMode === 'none')
       once('role-none', '`role="none"` removes the spinner from the accessibility tree; use `decorative` when the busy state is announced elsewhere.');
+    const hasExplicitLabel =
+      (this.hasAttribute('label') && this.label.trim() !== '') ||
+      (!this.hasAttribute('label') && this.label.trim() !== '' && this.label !== 'Loading') ||
+      Boolean(this.userAriaLabel?.trim()) ||
+      Boolean(this.ariaLabelledby?.trim()) ||
+      this.resolvedOutcome !== undefined ||
+      this.stageInfo !== undefined;
+    if (!this.decorative && this.roleMode !== 'none' && !this.wrapped && !hasExplicitLabel)
+      once('missing-label', 'standalone spinner has no explicit label; set `label`, `aria-label`, `aria-labelledby`, or `decorative`.');
+    this.warnLowContrast(once);
+  }
+
+  private warnLowContrast(once: (key: string, message: string) => void): void {
+    const view = this.ownerDocument.defaultView;
+    if (!view) return;
+    const hostStyle = view.getComputedStyle(this);
+    const labelColor =
+      hostStyle.getPropertyValue('--war-spinner-label-color').trim() ||
+      (this.renderRoot.querySelector('.label')
+        ? view.getComputedStyle(this.renderRoot.querySelector('.label') as Element).color
+        : '');
+    const surfaceBg =
+      hostStyle.getPropertyValue('--war-spinner-backdrop-color').trim() ||
+      this.backdropColor?.trim() ||
+      (this.parentElement
+        ? view.getComputedStyle(this.parentElement).backgroundColor
+        : '');
+    const labelRatio = contrastRatio(labelColor, surfaceBg);
+    if (labelRatio !== undefined && labelRatio < 4.5) {
+      once(
+        'low-contrast-label',
+        `custom label contrast (${labelRatio.toFixed(2)}:1) is below the 4.5:1 WCAG AA minimum.`,
+      );
+    }
+    const indicatorColor = hostStyle.getPropertyValue('--war-spinner-color').trim();
+    const indicatorRatio = contrastRatio(indicatorColor, surfaceBg);
+    if (indicatorRatio !== undefined && indicatorRatio < 3) {
+      once(
+        'low-contrast-indicator',
+        `custom indicator contrast (${indicatorRatio.toFixed(2)}:1) is below the 3:1 WCAG AA minimum.`,
+      );
+    }
   }
 
   /** The element a layer covers: the viewport body, this wrapper, or `target` / the parent. */
@@ -2456,6 +2663,254 @@ export class WarSpinner extends WarElement {
     };
   }
 
+  private resolveButton(): HTMLElement | undefined {
+    const target = this.target;
+    if (target instanceof HTMLElement) return target;
+    if (typeof target === 'string' && target.trim() !== '') {
+      try {
+        const found = this.ownerDocument.querySelector(target.trim());
+        if (found instanceof HTMLElement) return found;
+      } catch {
+        // Ignore invalid selectors.
+      }
+    }
+    const ancestor = this.closest('button, [role="button"], war-button');
+    if (ancestor instanceof HTMLElement) return ancestor;
+    const child = this.querySelector(':scope > button, :scope > [role="button"], :scope > war-button');
+    if (child instanceof HTMLElement) return child;
+    return undefined;
+  }
+
+  private get resolvedButtonLabelMode(): 'keep' | 'hide' | 'replace' {
+    const raw = (this.labelWhileLoading ?? 'keep').trim();
+    if (raw === '' || raw === 'keep') return 'keep';
+    if (raw === 'hide') return 'hide';
+    return 'replace';
+  }
+
+  private get resolvedButtonLoadingText(): string {
+    const raw = (this.labelWhileLoading ?? '').trim();
+    if (raw === '' || raw === 'keep' || raw === 'hide') return '';
+    if (raw === 'replace' || raw === 'change') return this.labelText;
+    return raw;
+  }
+
+  private syncButton(): void {
+    if (!this.buttonMode || !this.presented || !this.isConnected) {
+      this.pendingButtonWidth = undefined;
+      this.buttonScope.release();
+      return;
+    }
+    const button = this.resolveButton();
+    if (!button || button === this) {
+      this.pendingButtonWidth = undefined;
+      this.buttonScope.release();
+      return;
+    }
+    const mode = this.resolvedButtonLabelMode;
+    this.buttonScope.apply(button, {
+      preserveWidth: this.preserveWidth !== false,
+      lockInlineSize: mode !== 'keep',
+      width: this.pendingButtonWidth,
+      hideSiblings: !this.wrapped && mode !== 'keep',
+      owner: this,
+    });
+    this.pendingButtonWidth = undefined;
+  }
+
+  private resolveAnchor(): Element | undefined {
+    const anchor = this.anchor;
+    if (anchor instanceof Element) return anchor;
+    if (typeof anchor === 'string' && anchor.trim() !== '') {
+      try {
+        return this.ownerDocument.querySelector(anchor.trim()) ?? undefined;
+      } catch {
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+
+  private setAnchorAssociation(element: Element | undefined): void {
+    if (this.anchorTarget !== element) {
+      if (this.anchorTarget) {
+        if (this.anchorBusyPrevious === null)
+          this.anchorTarget.removeAttribute('aria-busy');
+        else this.anchorTarget.setAttribute('aria-busy', this.anchorBusyPrevious);
+        if (
+          this.anchorGeneratedId &&
+          this.anchorTarget.id === this.anchorGeneratedId
+        )
+          this.anchorTarget.removeAttribute('id');
+      }
+      this.anchorTarget = element;
+      this.anchorBusyPrevious = null;
+      this.anchorGeneratedId = undefined;
+      if (element) {
+        this.anchorBusyPrevious = element.getAttribute('aria-busy');
+        element.setAttribute('aria-busy', 'true');
+        if (!element.id) {
+          this.anchorGeneratedId = `war-spinner-anchor-${nextAnchorId++}`;
+          element.id = this.anchorGeneratedId;
+        }
+      }
+    }
+    if (element?.id) this.setAttribute('aria-controls', element.id);
+    else this.removeAttribute('aria-controls');
+  }
+
+  private syncAnchorTracking(): void {
+    if (!this.hasAnchor || !this.isConnected) {
+      this.releaseAnchor();
+      return;
+    }
+    const view = this.ownerDocument.defaultView;
+    const anchorEl = this.resolveAnchor();
+    const visible = isAnchorVisible(anchorEl, view);
+    if (!this.anchorObserver && typeof MutationObserver === 'function') {
+      const root = this.ownerDocument.body ?? this.ownerDocument.documentElement;
+      if (root) {
+        this.anchorObserver = new MutationObserver(() => {
+          const next = isAnchorVisible(
+            this.resolveAnchor(),
+            this.ownerDocument.defaultView,
+          );
+          if (next !== this.anchorAvailable || (next && this.resolveAnchor() !== this.anchorTarget))
+            this.requestUpdate();
+        });
+        this.anchorObserver.observe(root, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['hidden', 'style', 'class', 'id'],
+        });
+      }
+    }
+    this.anchorCleanup?.();
+    this.anchorCleanup = undefined;
+    if (!visible || !anchorEl || !this.presented) {
+      this.setAnchorAssociation(undefined);
+      return;
+    }
+    this.setAnchorAssociation(anchorEl);
+    if (!view) return;
+    const updatePosition = (): void => {
+      if (!isAnchorVisible(anchorEl, view)) {
+        if (this.anchorAvailable) this.requestUpdate();
+        return;
+      }
+      const width =
+        this.ownerDocument.documentElement.clientWidth || view.innerWidth;
+      const pos = computeAnchorPosition(
+        anchorEl.getBoundingClientRect(),
+        this.resolvedPlacement,
+        this.resolvedDirection === 'rtl',
+        width,
+      );
+      this.setHostVar('--war-spinner-anchor-top', `${pos.top}px`);
+      this.setHostVar('--war-spinner-anchor-start', `${pos.start}px`);
+      this.setHostVar('--war-spinner-anchor-transform', pos.transform);
+    };
+    updatePosition();
+    view.addEventListener('scroll', updatePosition, { capture: true, passive: true });
+    view.addEventListener('resize', updatePosition);
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(updatePosition)
+        : undefined;
+    observer?.observe(anchorEl);
+    this.anchorCleanup = () => {
+      view.removeEventListener('scroll', updatePosition, { capture: true });
+      view.removeEventListener('resize', updatePosition);
+      observer?.disconnect();
+      for (const name of [
+        '--war-spinner-anchor-top',
+        '--war-spinner-anchor-start',
+        '--war-spinner-anchor-transform',
+      ])
+        this.setHostVar(name, undefined);
+    };
+  }
+
+  private releaseAnchor(): void {
+    this.anchorCleanup?.();
+    this.anchorCleanup = undefined;
+    this.anchorObserver?.disconnect();
+    this.anchorObserver = undefined;
+    this.setAnchorAssociation(undefined);
+  }
+
+  private get viewRoot(): ShadowRoot {
+    return this.portal && this.portalRoot
+      ? this.portalRoot
+      : (this.shadowRoot ?? (this.renderRoot as ShadowRoot));
+  }
+
+  private syncPortal(): void {
+    if (!this.portal || !this.isConnected) {
+      this.teardownPortal();
+      return;
+    }
+    const body = this.ownerDocument.body;
+    if (!body) return;
+    if (!this.portalHost) {
+      const host = this.ownerDocument.createElement('div');
+      host.setAttribute('data-war-spinner-portal', '');
+      const root = host.attachShadow({ mode: 'open' });
+      adoptStyles(root, (this.constructor as typeof WarSpinner).elementStyles);
+      body.append(host);
+      this.portalHost = host;
+      this.portalRoot = root;
+    } else if (this.portalHost.parentElement !== body) {
+      body.append(this.portalHost);
+    }
+    this.syncPortalAttributes();
+    if (this.portalRoot)
+      render(this.portalTemplate, this.portalRoot, { host: this });
+  }
+
+  private syncPortalAttributes(): void {
+    const host = this.portalHost;
+    if (!host) return;
+    for (const attr of [
+      'size',
+      'variant',
+      'color',
+      'theme',
+      'data-resolved-theme',
+      'data-war-theme',
+      'data-layer',
+      'data-idle',
+      'data-anchored',
+      'data-kind',
+      'data-keep-motion',
+      'data-reduced-motion',
+      'inline',
+      'gradient',
+      'outcome',
+      'print-mode',
+      'dir',
+      'lang',
+      'aria-controls',
+    ]) {
+      const val = this.getAttribute(attr);
+      if (val === null) host.removeAttribute(attr);
+      else host.setAttribute(attr, val);
+    }
+    for (const name of this.hostVars) {
+      const value = this.style.getPropertyValue(name);
+      if (value) host.style.setProperty(name, value);
+      else host.style.removeProperty(name);
+    }
+  }
+
+  private teardownPortal(): void {
+    if (this.portalRoot) render(nothing, this.portalRoot, { host: this });
+    this.portalHost?.remove();
+    this.portalHost = undefined;
+    this.portalRoot = undefined;
+  }
+
   private syncService(): void {
     const name = this.isConnected && this.name ? this.name : undefined;
     if (name === this.registeredName) return;
@@ -2570,6 +3025,15 @@ export class WarSpinner extends WarElement {
     if (mode) this.setAttribute('data-layer', mode);
     else this.removeAttribute('data-layer');
     this.toggleAttribute('data-wrapped', this.wrapped);
+    this.anchorAvailable = this.hasAnchor
+      ? isAnchorVisible(this.resolveAnchor(), this.ownerDocument.defaultView)
+      : true;
+    this.toggleAttribute('data-anchored', this.hasAnchor && mode === undefined);
+    if (this.buttonMode && !this.buttonScope.target) {
+      const btn = this.resolveButton();
+      if (btn && btn !== this)
+        this.pendingButtonWidth = this.buttonScope.capture(btn);
+    }
     this.syncGate();
     this.toggleAttribute('data-idle', !this.presented);
     if (changed.has('active') || changed.has('presented'))
@@ -2619,6 +3083,9 @@ export class WarSpinner extends WarElement {
     )
       this.syncActive();
     this.syncCover();
+    this.syncAnchorTracking();
+    this.syncButton();
+    this.syncPortal();
     this.syncCancel(changed);
     this.syncFocus(changed);
     this.syncSlowHint(changed);
@@ -2681,9 +3148,11 @@ export class WarSpinner extends WarElement {
   private setHostVar(name: string, value: string | undefined): void {
     if (value !== undefined) {
       this.style.setProperty(name, value);
+      this.portalHost?.style.setProperty(name, value);
       this.hostVars.add(name);
     } else if (this.hostVars.delete(name)) {
       this.style.removeProperty(name);
+      this.portalHost?.style.removeProperty(name);
     }
   }
 
@@ -2715,6 +3184,48 @@ export class WarSpinner extends WarElement {
     }
   }
 
+  private resolveLabelledBy(): string {
+    const raw = (this.ariaLabelledby ?? '').trim();
+    if (!raw) {
+      if (this.observedLabelIds !== '') {
+        this.labelObserver?.disconnect();
+        this.observedLabelIds = '';
+      }
+      return '';
+    }
+    const ids = raw.split(/\s+/).filter(Boolean);
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const elements: Element[] = [];
+    for (const id of ids) {
+      const target =
+        (typeof root.getElementById === 'function'
+          ? root.getElementById(id)
+          : null) ?? this.ownerDocument.getElementById(id);
+      if (target) elements.push(target);
+    }
+    const signature = ids.join(' ');
+    if (signature !== this.observedLabelIds && typeof MutationObserver === 'function') {
+      this.labelObserver?.disconnect();
+      this.observedLabelIds = signature;
+      if (elements.length > 0) {
+        this.labelObserver ??= new MutationObserver(() => {
+          this.requestUpdate();
+        });
+        for (const el of elements) {
+          this.labelObserver.observe(el, {
+            characterData: true,
+            childList: true,
+            subtree: true,
+          });
+        }
+      }
+    }
+    return elements
+      .map((el) => el.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+  }
+
   /** Applies `role` (progressbar, status or none), the label and `aria-valuetext` template on top of the automatic semantics. */
   private applyRoleMode(): void {
     const mode = this.roleMode;
@@ -2727,9 +3238,12 @@ export class WarSpinner extends WarElement {
       'aria-valuenow',
       'aria-valuetext',
     ];
+    const explicitName =
+      this.bridgedLabelText || this.userAriaLabel?.trim() || undefined;
     if (mode === 'progressbar' && !this.isProgress && !this.stageInfo) {
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.progressName);
+      this.setAttribute('aria-label', explicitName ?? this.progressName);
+      this.autoAriaLabelSet = true;
       this.setAttribute('aria-valuemin', String(this.range.min));
       this.setAttribute('aria-valuemax', String(this.range.max));
       strip(['aria-valuenow', 'aria-valuetext']);
@@ -2739,6 +3253,7 @@ export class WarSpinner extends WarElement {
     } else if (mode === 'none') {
       this.setAttribute('role', 'none');
       strip(['aria-label', ...values]);
+      this.autoAriaLabelSet = false;
       return;
     }
     const template = (this.valueTextTemplate ?? '').trim();
@@ -2788,10 +3303,14 @@ export class WarSpinner extends WarElement {
 
   private writeSemantics(): void {
     const kind = this.resolvedKind;
+    this.bridgedLabelText = this.resolveLabelledBy();
+    const explicitName =
+      this.bridgedLabelText || this.userAriaLabel?.trim() || undefined;
     if (this.isProgress) {
       const segmented = this.segmentCount > 0;
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.progressName);
+      this.setAttribute('aria-label', explicitName ?? this.progressName);
+      this.autoAriaLabelSet = !this.userAriaLabel?.trim();
       this.setAttribute('aria-valuemin', String(segmented ? 0 : this.range.min));
       this.setAttribute(
         'aria-valuemax',
@@ -2802,13 +3321,22 @@ export class WarSpinner extends WarElement {
     } else {
       this.setAttribute('role', 'status');
       for (const name of [
-        'aria-label',
         'aria-valuemin',
         'aria-valuemax',
         'aria-valuenow',
         'aria-valuetext',
       ])
         this.removeAttribute(name);
+      if (this.bridgedLabelText) {
+        this.setAttribute('aria-label', this.bridgedLabelText);
+        this.autoAriaLabelSet = true;
+      } else if (this.userAriaLabel?.trim()) {
+        this.setAttribute('aria-label', this.userAriaLabel.trim());
+        this.autoAriaLabelSet = false;
+      } else if (this.autoAriaLabelSet) {
+        this.removeAttribute('aria-label');
+        this.autoAriaLabelSet = false;
+      }
     }
     const stage = this.stageInfo;
     if (stage) {
@@ -2816,7 +3344,8 @@ export class WarSpinner extends WarElement {
         ? `${stage.text}: ${this.ariaValueText}`
         : stage.text;
       this.setAttribute('role', 'progressbar');
-      this.setAttribute('aria-label', this.progressName);
+      this.setAttribute('aria-label', explicitName ?? this.progressName);
+      this.autoAriaLabelSet = !this.userAriaLabel?.trim();
       if (!this.isProgress) {
         this.setAttribute('aria-valuemin', '1');
         this.setAttribute('aria-valuemax', String(stage.total));
@@ -2843,11 +3372,12 @@ export class WarSpinner extends WarElement {
         'aria-valuetext',
       ])
         this.removeAttribute(name);
+      this.autoAriaLabelSet = false;
       this.setAttribute('aria-hidden', 'true');
     } else if (this.getAttribute('aria-hidden') === 'true') {
       this.removeAttribute('aria-hidden');
     }
-    if (this.layerMode === 'wrap') {
+    if (this.layerMode === 'wrap' || (this.buttonMode && this.resolveButton())) {
       for (const name of [
         'role',
         'aria-label',
@@ -2855,8 +3385,10 @@ export class WarSpinner extends WarElement {
         'aria-valuemax',
         'aria-valuenow',
         'aria-valuetext',
+        ...(this.buttonMode && this.resolveButton() ? ['aria-busy'] : []),
       ])
         this.removeAttribute(name);
+      this.autoAriaLabelSet = false;
     }
     this.syncRoleDescription();
   }
@@ -2935,6 +3467,7 @@ export class WarSpinner extends WarElement {
   /** True when the user asked for less motion and `respect-reduced-motion` has not been turned off. */
   private get reducedMotion(): boolean {
     if (!this.respectReducedMotion) return false;
+    if (this.motionQuery) return this.motionReduced;
     return (
       this.ownerDocument.defaultView?.matchMedia?.(
         '(prefers-reduced-motion: reduce)',
@@ -2944,7 +3477,7 @@ export class WarSpinner extends WarElement {
 
   /** Current rotation in degrees of the turning ring, in `[-90, 270)`. */
   private currentAngle(): number | undefined {
-    const ring = this.renderRoot.querySelector('.ring.turning');
+    const ring = this.viewRoot.querySelector('.ring.turning');
     if (!ring) return undefined;
     const transform = this.ownerDocument.defaultView?.getComputedStyle(ring)
       .transform;
@@ -2958,7 +3491,7 @@ export class WarSpinner extends WarElement {
 
   /** Eases the ring from where it was turning to the start of the filled arc. */
   private settle(from: number): void {
-    const ring = this.renderRoot.querySelector('.ring');
+    const ring = this.viewRoot.querySelector('.ring');
     const duration = this.resolvedTransition;
     if (!ring || !duration || this.reducedMotion) return;
     if (typeof ring.animate !== 'function') return;
@@ -3292,9 +3825,16 @@ export class WarSpinner extends WarElement {
             : ''}</span
         >`
       : nothing}`;
+    const srLabelText =
+      this.bridgedLabelText && !this.hasAttribute('label') && this.label === 'Loading'
+        ? this.bridgedLabelText
+        : labelText;
     const content = this.isolateBidi
       ? html`<bdi>${labelText}</bdi>`
       : labelText;
+    const srContent = this.isolateBidi
+      ? html`<bdi>${srLabelText}</bdi>`
+      : srLabelText;
     const named =
       side !== undefined && labelText !== ''
         ? html`<span
@@ -3305,7 +3845,7 @@ export class WarSpinner extends WarElement {
           >`
         : this.isProgress
           ? nothing
-          : html`<span part="label" class="sr-only">${content}</span>`;
+          : html`<span part="label" class="sr-only">${srContent}</span>`;
     const unit = html`<span
       class=${`unit ${side ?? ''}`.trim()}
       dir=${autoDirection ?? nothing}
@@ -3348,7 +3888,63 @@ export class WarSpinner extends WarElement {
           >${this.announcement}</span
         >`
       : nothing;
-    return html`${mode === undefined ? contentUnit : this.renderLayer(mode, contentUnit)}${speaker}`;
+    if (this.buttonMode && mode === undefined) {
+      const btnMode = this.resolvedButtonLabelMode;
+      const replaceText = this.resolvedButtonLoadingText;
+      const buttonStage = html`<span
+        part="base"
+        class="stage button-spinner"
+        style=${vars}
+        data-easing=${easing === undefined ? nothing : easing}
+        data-direction=${direction === 'ccw' ? 'ccw' : nothing}
+        aria-hidden="true"
+        ?hidden=${!this.presented}
+        >${marked ? this.renderMark() : this.renderDrawing(kind)}${this.renderArtwork(
+          marked,
+        )}</span
+      >`;
+      const buttonTemplate = html`<span
+        class="button-wrap"
+        dir=${autoDirection ?? nothing}
+        lang=${explicitLocale || nothing}
+        >${buttonStage}${this.wrapped
+          ? html`<span
+              class="button-content"
+              ?hidden=${this.presented && btnMode !== 'keep'}
+              ><slot></slot
+            ></span>`
+          : nothing}${this.presented && btnMode === 'replace'
+          ? html`<span part="button-label" class="button-label"
+              >${replaceText}</span
+            >`
+          : nothing}</span
+      >${speaker}`;
+      if (this.portal) {
+        this.portalTemplate = buttonTemplate;
+        return this.wrapped ? html`<slot></slot>` : nothing;
+      }
+      this.portalTemplate = nothing;
+      return buttonTemplate;
+    }
+    const body =
+      mode !== undefined
+        ? this.renderLayer(mode, contentUnit)
+        : this.hasAnchor
+          ? html`<span
+              part="anchored"
+              class="anchored"
+              data-placement=${this.resolvedPlacement}
+              ?data-interactive=${this.cancelVisible || this.retryAvailable}
+              >${contentUnit}</span
+            >`
+          : contentUnit;
+    const output = html`${body}${speaker}`;
+    if (this.portal) {
+      this.portalTemplate = output;
+      return this.wrapped ? html`<slot></slot>` : nothing;
+    }
+    this.portalTemplate = nothing;
+    return output;
   }
 
   private renderLayer(mode: LayerMode, unit: TemplateResult) {
@@ -3389,6 +3985,7 @@ export class WarSpinner extends WarElement {
           part="panel"
           class="panel"
           role=${mode === 'wrap' ? 'status' : nothing}
+          aria-label=${mode === 'wrap' ? (this.bridgedLabelText || this.userAriaLabel?.trim() || nothing) : nothing}
           ?data-chip=${customColor !== undefined}
           ?data-card=${this.showCard}
           >${unit}</span
