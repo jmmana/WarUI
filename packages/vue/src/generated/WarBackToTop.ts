@@ -90,6 +90,18 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  confirmMessage?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  resetOnRoute?: boolean;
+  shortcut?: string | undefined;
+  printHidden?: boolean;
 };
 
 export const WarBackToTop = defineComponent({
@@ -205,6 +217,18 @@ export const WarBackToTop = defineComponent({
         'circle' | 'rounded' | 'square' | 'pill'
       >,
     },
+    tooltip: { type: null as unknown as PropType<string | undefined> },
+    tooltipDelayMs: Number,
+    badge: Number,
+    badgeTarget: { type: null as unknown as PropType<string | undefined> },
+    sections: { type: null as unknown as PropType<string | undefined> },
+    confirm: { type: Boolean, default: undefined },
+    confirmMessage: String,
+    disabled: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    resetOnRoute: { type: Boolean, default: undefined },
+    shortcut: { type: null as unknown as PropType<string | undefined> },
+    printHidden: { type: Boolean, default: undefined },
   },
   emits: {
     'visibility-change': (
@@ -248,6 +272,13 @@ export const WarBackToTop = defineComponent({
         top: number;
         trigger: 'user' | 'api';
       }>,
+    ) => event instanceof CustomEvent,
+    interaction: (event: CustomEvent<WarBackToTopInteractionDetail>) =>
+      event instanceof CustomEvent,
+    'section-change': (event: CustomEvent<WarBackToTopSectionDetail>) =>
+      event instanceof CustomEvent,
+    'badge-activate': (
+      event: CustomEvent<{ count: number; target: Element }>,
     ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -327,6 +358,23 @@ export const WarBackToTop = defineComponent({
         if (props.appearance !== undefined) node.appearance = props.appearance;
         if (props.size !== undefined) node.size = props.size;
         if (props.shape !== undefined) node.shape = props.shape;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.tooltipDelayMs !== undefined)
+          node.tooltipDelayMs = props.tooltipDelayMs;
+        if (props.badge !== undefined) node.badge = props.badge;
+        if (props.badgeTarget !== undefined)
+          node.badgeTarget = props.badgeTarget;
+        if (props.sections !== undefined) node.sections = props.sections;
+        if (props.confirm !== undefined) node.confirm = props.confirm;
+        if (props.confirmMessage !== undefined)
+          node.confirmMessage = props.confirmMessage;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.resetOnRoute !== undefined)
+          node.resetOnRoute = props.resetOnRoute;
+        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
+        if (props.printHidden !== undefined)
+          node.printHidden = props.printHidden;
       },
       { flush: 'post' },
     );
@@ -385,8 +433,32 @@ export const WarBackToTop = defineComponent({
           ) => {
             emit('scroll-end', event);
           },
+          'on:war-interaction': (
+            event: CustomEvent<WarBackToTopInteractionDetail>,
+          ) => {
+            emit('interaction', event);
+          },
+          'on:war-section-change': (
+            event: CustomEvent<WarBackToTopSectionDetail>,
+          ) => {
+            emit('section-change', event);
+          },
+          'on:war-badge-activate': (
+            event: CustomEvent<{ count: number; target: Element }>,
+          ) => {
+            emit('badge-activate', event);
+          },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['content']
+            ? h(
+                'span',
+                { slot: 'content', style: 'display: contents' },
+                slots['content']?.(),
+              )
+            : null,
+        ],
       );
   },
 });
