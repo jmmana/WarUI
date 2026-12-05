@@ -222,7 +222,7 @@ function part<T extends Element = HTMLElement>(
   avatar: WarAvatar,
   name: string,
 ): T | null {
-  return avatar.shadowRoot?.querySelector<T>(`[part="${name}"]`) ?? null;
+  return avatar.shadowRoot?.querySelector<T>(`[part~="${name}"]`) ?? null;
 }
 
 function detailOf(spy: { mock: { calls: unknown[][] } }): Record<string, string> {
@@ -741,6 +741,78 @@ test('A04-F05 a missing image shows the initial; empty or invalid members use th
 });
 
 /* AVAT-A04-F08 */
+/* AVAT-A04-F06 */
+test('A04-F06 formats last-seen timestamps by locale and keeps invalid dates empty', async () => {
+  const avatar = await add({ tooltip: true, name: 'Ada Lovelace' });
+  const now = Date.parse('2026-12-04T12:00:00.000Z');
+  avatar.lastSeen = '2026-12-04T11:55:00.000Z';
+  await avatar.updateComplete;
+  expect(avatar.formatLastSeen(now)).toBe('5 minutes ago');
+  avatar.lang = 'es';
+  expect(avatar.formatLastSeen(now)).toBe('hace 5 minutos');
+  avatar.lastSeen = 'not-a-date';
+  await avatar.updateComplete;
+  expect(avatar.formatLastSeen(now)).toBe('');
+});
+
+test('A04-F06 appends relative last-seen text to the tooltip', async () => {
+  vi.useFakeTimers();
+  const avatar = await add({ tooltip: true, tooltipDelay: 0, name: 'Ada Lovelace', lastSeen: '2026-12-04T11:55:00.000Z' });
+  avatar.dispatchEvent(new Event('focusin'));
+  await vi.advanceTimersByTimeAsync(1);
+  await avatar.updateComplete;
+  expect(part(avatar, 'tooltip')?.textContent).toContain('Ada Lovelace');
+  expect(part(avatar, 'tooltip')?.textContent).toContain('Last seen');
+});
+
+/* AVAT-A04-F09 */
+test('A04-F09 copies the selected identity and reports confirmation', async () => {
+  const avatar = await add({ name: 'Ada Lovelace', value: 'ada-42', copyValue: 'ada@example.test' });
+  expect(part<HTMLButtonElement>(avatar, 'copy')?.getAttribute('aria-label')).toBe('Copy identity');
+  const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  const copied = vi.fn();
+  avatar.addEventListener('war-copy', copied);
+  try {
+    expect(await avatar.copyIdentity()).toBe(true);
+    expect(writeText).toHaveBeenCalledWith('ada@example.test');
+    expect((copied.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ value: 'ada@example.test', copied: true });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    expect(await avatar.copyIdentity()).toBe(false);
+  } finally {
+    if (original) Object.defineProperty(navigator, 'clipboard', original);
+    else Reflect.deleteProperty(navigator, 'clipboard');
+  }
+});
+
+/* AVAT-A04-F10 */
+test('A04-F10 exports a deterministic canvas blob at the requested dimensions', async () => {
+  const avatar = await add({ name: 'Ada Lovelace', ring: 'solid' });
+  const context = {
+    fillRect: vi.fn(), fillText: vi.fn(), beginPath: vi.fn(), arc: vi.fn(), clip: vi.fn(), stroke: vi.fn(),
+    drawImage: vi.fn(),
+  };
+  const blob = new Blob(['avatar-image'], { type: 'image/png' });
+  const fakeCanvas = {
+    width: 0,
+    height: 0,
+    getContext: vi.fn(() => context),
+    toBlob: vi.fn((callback: BlobCallback) => callback(blob)),
+  } as unknown as HTMLCanvasElement;
+  const originalCreate = document.createElement.bind(document);
+  const create = vi.spyOn(document, 'createElement').mockImplementation((tag, options) =>
+    tag === 'canvas' ? fakeCanvas : originalCreate(tag, options),
+  );
+  const result = await avatar.toImage(128);
+  expect(result).toBe(blob);
+  expect(fakeCanvas.width).toBe(128);
+  expect(fakeCanvas.height).toBe(128);
+  expect(context.fillText).toHaveBeenCalledWith('AL', 64, 64);
+  create.mockRestore();
+});
+
+/* AVAT-A04-F08 */
 test('A04-F08 label and subtitle form a list row that truncates safely', async () => {
   const avatar = await add({ name: 'Ada', label: 'Ada Lovelace', subtitle: 'Mathematician' });
   expect(avatar.hasAttribute('data-row')).toBe(true);
@@ -909,7 +981,7 @@ describe('shape, size and decoration (A02)', () => {
     avatar: WarAvatar,
     name: string,
   ): T | null =>
-    avatar.shadowRoot?.querySelector<T>(`[part="${name}"]`) ?? null;
+    avatar.shadowRoot?.querySelector<T>(`[part~="${name}"]`) ?? null;
   const set = async (avatar: WarAvatar, props: Partial<Record<string, unknown>>) => {
     Object.assign(avatar, props);
     await avatar.updateComplete;

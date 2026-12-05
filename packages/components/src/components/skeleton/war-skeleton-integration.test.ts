@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 const part = (el: Element, name: string) =>
-  el.shadowRoot!.querySelector<HTMLElement>(`[part=${name}]`)!;
+  el.shadowRoot!.querySelector<HTMLElement>(`[part~=${name}]`)!;
 const settle = async (el: WarSkeleton) => {
   await vi.advanceTimersByTimeAsync(0);
   await el.updateComplete;
@@ -104,7 +104,7 @@ it('SKEL-A08-F01: keeps aria state and a single shadow tree when moved with appe
   expect(el.parentElement).toBe(b);
   expect(el.getAttribute('aria-busy')).toBe('true');
   expect(part(el, 'placeholder').getAttribute('aria-hidden')).toBe('true');
-  expect(el.shadowRoot!.querySelectorAll('[part=placeholder]')).toHaveLength(1);
+  expect(el.shadowRoot!.querySelectorAll('[part~=placeholder]')).toHaveLength(1);
   expect(el.shadowRoot!.querySelectorAll('[part=content]')).toHaveLength(1);
   el.loading = false;
   await settle(el);
@@ -131,7 +131,7 @@ it('SKEL-A08-F06: hydrates existing markup without duplicating nodes (loading tr
   expect(idle!.loading).toBe(false);
   expect(idle!.getAttribute('aria-busy')).toBe('false');
   expect(part(idle!, 'content').hidden).toBe(false);
-  expect(idle!.shadowRoot!.querySelectorAll('[part=placeholder]')).toHaveLength(1);
+  expect(idle!.shadowRoot!.querySelectorAll('[part~=placeholder]')).toHaveLength(1);
   expect(part(idle!, 'placeholder').getAttribute('aria-hidden')).toBe('true');
 });
 

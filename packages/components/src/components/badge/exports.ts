@@ -26,3 +26,20 @@ export {
   type WarBadgeTrend,
   type WarBadgeValue,
 } from './war-badge.js';
+export type { WarBadgeItem, WarBadgeItemState } from './war-badge.js';
+export {
+  applyBadgeBinding,
+  badgeCountAdapter,
+  badgeDataAdapter,
+  badgeRowAdapter,
+  listenBadge,
+  registerBadge,
+} from './framework.js';
+export {
+  interactWithBadge,
+  readBadge,
+  setBadgeData,
+  type WarBadgeTestAction,
+  type WarBadgeTestResult,
+  type WarBadgeTestState,
+} from './testing.js';

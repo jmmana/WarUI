@@ -12,7 +12,7 @@ async function mount(props: Partial<WarSkeleton> = {}, child?: Node) {
   return el;
 }
 const part = (el: WarSkeleton, name: string) =>
-  el.shadowRoot!.querySelector<HTMLElement>(`[part=${name}]`);
+  el.shadowRoot!.querySelector<HTMLElement>(`[part~=${name}]`);
 const tick = async (el: WarSkeleton, ms: number) => {
   await vi.advanceTimersByTimeAsync(ms);
   await el.updateComplete;

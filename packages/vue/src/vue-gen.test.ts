@@ -16,3 +16,12 @@ test('matches the committed Vue fixture wrapper and its snapshot', async () => {
   );
   expect(code).toMatchSnapshot();
 });
+
+test('only binds the Vue emitter when the custom element declares an event', async () => {
+  const [fixture] = readElements(analyzeFixture());
+  if (!fixture) throw new Error('Expected the war-fixture declaration');
+  const code = await vueOutput({ ...fixture, events: [] });
+
+  expect(code).toContain('setup(props, { attrs, slots })');
+  expect(code).not.toContain('slots, emit');
+});

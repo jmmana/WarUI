@@ -1,7 +1,7 @@
 import { css } from 'lit';
 
 export const tooltipSurfaceStyles = css`
-  [part='tooltip'] {
+  [part~='tooltip'] {
     position: fixed;
     z-index: var(--war-z-tooltip, 1600);
     inset: auto;
@@ -17,9 +17,12 @@ export const tooltipSurfaceStyles = css`
     border-radius: var(--war-radius-sm, 0.25rem);
     background: var(
       --war-tooltip-background,
-      var(--war-color-on-surface, CanvasText)
+      var(--_tip-provider-background, var(--war-color-on-surface, CanvasText))
     );
-    color: var(--war-tooltip-color, var(--war-color-surface, Canvas));
+    color: var(
+      --war-tooltip-color,
+      var(--_tip-provider-color, var(--war-color-surface, Canvas))
+    );
     font-size: var(--war-font-size-sm, 0.875rem);
     font-family: var(--war-font-family, inherit);
     line-height: var(--war-line-height-normal, 1.5);
@@ -27,32 +30,32 @@ export const tooltipSurfaceStyles = css`
     overflow-wrap: anywhere;
     pointer-events: auto;
   }
-  [part='tooltip'][hidden] {
+  [part~='tooltip'][hidden] {
     display: none;
   }
-  [part='tooltip'][data-positioning] {
+  [part~='tooltip'][data-positioning] {
     visibility: hidden;
   }
-  [part='tooltip']::before {
+  [part~='tooltip']::before {
     content: '';
     position: absolute;
     inset: calc(-1 * var(--_tip-grace, 8px));
     z-index: -1;
   }
   @media print {
-    [part='tooltip'] {
+    [part~='tooltip'] {
       display: none !important;
     }
   }
   @media (forced-colors: active) {
-    [part='tooltip'] {
+    [part~='tooltip'] {
       color: CanvasText;
       background: Canvas;
       border-color: CanvasText;
     }
   }
 
-  [part='tooltip'][aria-hidden='true'] {
+  [part~='tooltip'][aria-hidden='true'] {
     pointer-events: none;
   }
   [part='arrow'] {
@@ -67,7 +70,7 @@ export const tooltipSurfaceStyles = css`
     inset: 0;
     background: var(
       --war-tooltip-background,
-      var(--war-color-on-surface, CanvasText)
+      var(--_tip-provider-background, var(--war-color-on-surface, CanvasText))
     );
     transform: rotate(var(--_arrow-rotation, 0deg));
     clip-path: polygon(0 50%, 100% 50%, 50% 100%);
@@ -75,13 +78,13 @@ export const tooltipSurfaceStyles = css`
   [part='arrow'][data-shape='diamond']::before {
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   }
-  [part='tooltip'][data-side='right'] {
+  [part~='tooltip'][data-side='right'] {
     --_arrow-rotation: 90deg;
   }
-  [part='tooltip'][data-side='bottom'] {
+  [part~='tooltip'][data-side='bottom'] {
     --_arrow-rotation: 180deg;
   }
-  [part='tooltip'][data-side='left'] {
+  [part~='tooltip'][data-side='left'] {
     --_arrow-rotation: -90deg;
   }
   [data-tooltip-measure] {

@@ -67,6 +67,26 @@ public partial class WarBadge : IAsyncDisposable
     [Parameter] public bool? ShowZero { get; set; }
     [Parameter] public string? Format { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public JsonElement? Date { get; set; }
+    [Parameter] public bool? RelativeDate { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public string? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public JsonElement? MessageFormat { get; set; }
     [Parameter] public bool? AnimateChanges { get; set; }
     [Parameter] public bool? HideWhenEmpty { get; set; }
     [Parameter] public double? MaxChars { get; set; }
@@ -88,6 +108,22 @@ public partial class WarBadge : IAsyncDisposable
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public bool? ForcedPreview { get; set; }
     [Parameter] public string? ChangeSummary { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? InvalidContent { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public JsonElement? FocusReturn { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -146,6 +182,19 @@ public partial class WarBadge : IAsyncDisposable
         ["show-zero"] = ShowZero,
         ["format"] = Format,
         ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["relative-date"] = RelativeDate,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
         ["animate"] = AnimateChanges,
         ["hide-when-empty"] = HideWhenEmpty,
         ["max-chars"] = MaxChars,
@@ -165,6 +214,17 @@ public partial class WarBadge : IAsyncDisposable
         ["touch-targets"] = TouchTargets,
         ["forced-preview"] = ForcedPreview,
         ["changeSummary"] = ChangeSummary,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["paused"] = Paused,
+        ["lazy"] = Lazy,
+        ["lazy-parts"] = LazyParts,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
+        ["empty-text"] = EmptyText,
+        ["invalid-content"] = InvalidContent,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -175,6 +235,7 @@ public partial class WarBadge : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-error"] = nameof(ReceiveOnError),
                 ["war-click"] = nameof(ReceiveOnClick),
                 ["war-change"] = nameof(ReceiveOnChange),
@@ -238,6 +299,26 @@ public partial class WarBadge : IAsyncDisposable
             ["showZero"] = ShowZero,
             ["format"] = Format,
             ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["date"] = Date,
+            ["relativeDate"] = RelativeDate,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["collator"] = Collator,
+            ["pluralRules"] = PluralRules,
+            ["messageFormat"] = MessageFormat,
             ["animateChanges"] = AnimateChanges,
             ["hideWhenEmpty"] = HideWhenEmpty,
             ["maxChars"] = MaxChars,
@@ -259,7 +340,28 @@ public partial class WarBadge : IAsyncDisposable
             ["touchTargets"] = TouchTargets,
             ["forcedPreview"] = ForcedPreview,
             ["changeSummary"] = ChangeSummary,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["paused"] = Paused,
+            ["lazy"] = Lazy,
+            ["lazyParts"] = LazyParts,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["fixedLocale"] = FixedLocale,
+            ["emptyText"] = EmptyText,
+            ["invalidContent"] = InvalidContent,
+            ["clock"] = Clock,
+            ["formatter"] = Formatter,
+            ["focusReturn"] = FocusReturn,
+            ["items"] = Items,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(JsonElement detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

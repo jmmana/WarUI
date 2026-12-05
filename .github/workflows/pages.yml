@@ -3,6 +3,7 @@ name: Docs portal
 # Builds apps/docs and deploys it to Cloudflare Pages (project `warui-docs`).
 # main    -> production at https://ui.warlockcode.com (also served on warui.warlockcode.com)
 # develop -> staging at https://develop.warui-docs.pages.dev
+# schedule (daily) -> rebuilds main and redeploys production so download counts refresh.
 # pull requests -> a preview deployment; its URL is posted as a PR comment.
 # The deploy step never fails the check, so a Cloudflare hiccup cannot block a merge.
 
@@ -10,12 +11,15 @@ on:
   push:
     branches: [main, develop]
   pull_request:
+  schedule:
+    # Daily production redeploy (main only) so the total-downloads badge refreshes without commits.
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: docs-${{ github.event.pull_request.number || github.ref }}
+  group: docs-${{ github.event.pull_request.number || github.event_name == 'schedule' && 'main' || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -32,6 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Scheduled runs use the default branch's workflow but always build and deploy main (production).
+          ref: ${{ github.event_name == 'schedule' && 'main' || '' }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -39,6 +45,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Total downloads badge data
+        run: node scripts/total-downloads.mjs
+        continue-on-error: true
       - run: pnpm run build
         env:
           DOCS_BASE: /
@@ -48,7 +57,7 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         continue-on-error: true
         env:
-          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.event_name == 'schedule' && 'main' || github.ref_name }}
         run: |
           out=$(pnpm dlx wrangler@4.162.0 pages deploy apps/docs/dist --project-name=warui-docs --branch="$BRANCH" --commit-dirty=true 2>&1) || { echo "$out"; exit 1; }
           echo "$out"

@@ -15,6 +15,9 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarCollapsePalette:
     "'none' | 'sequential' | 'diverging' | 'categorical' | 'custom'",
   WarRatingTheme: "'auto' | 'light' | 'dark' | 'high-contrast'",
+  WarRatingI18n:
+    '{ locale?: string; ratingField?: string; ratingValue?: string; ratingValueLabel?: string; ratingScore?: string; ratingRequired?: string }',
+  RatingIconPreset: "'star' | 'heart' | 'circle' | 'thumb'",
   WarRatingDensity: "'compact' | 'comfortable' | 'spacious'",
   WarButtonSize: "'sm' | 'md' | 'lg'",
   WarChipVariant: "'default' | 'filter' | 'choice' | 'input' | 'suggestion'",
@@ -28,7 +31,8 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarChipAnnounceLevel: "'off' | 'brief' | 'verbose'",
   WarChipTextAlternative: "'hidden' | 'visible' | 'assistive'",
   WarChipMotion: "'auto' | 'reduce' | 'full'",
-  WarBadgeVariant: "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
+  WarBadgeVariant:
+    "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
   WarBadgeShape: "'circle' | 'rounded' | 'pill'",
   WarBadgeStatus: "'online' | 'busy' | 'away' | 'error' | 'offline'",
   WarBadgeRibbon: "'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'",
@@ -36,6 +40,8 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarBadgePlacement: "'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'",
   WarBadgeOverlap: "'rectangular' | 'circular'",
   WarBadgeHost: "'interactive' | 'static'",
+  WarBadgeItem:
+    '{ key?: string | number; text?: string; value?: number; label?: string; variant?: string; selected?: boolean; disabled?: boolean; hidden?: boolean }',
   WarBadgeTheme: "'light' | 'dark' | 'auto' | 'high-contrast'",
   WarBadgeDensity: "'compact' | 'comfortable' | 'spacious'",
   WarBadgeValue: 'unknown',
@@ -46,6 +52,20 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarBadgeClickDetail: "{ type: 'link' | 'button' }",
   WarBadgeChangeDetail:
     "{ value: number; previous: number; reason: 'increment' | 'decrement' | 'reset' | 'clear' | 'aggregate' | 'restore' | 'display'; count?: number | undefined; display?: string; full?: string }",
+  WarBadgeClock:
+    '{ now(): number; setTimeout(callback: () => void, delay: number): unknown; clearTimeout(handle: unknown): void }',
+  ResponsiveLines:
+    '{ base?: number; sm?: number; md?: number; lg?: number; xl?: number }',
+  WarSkeletonTheme: "'auto' | 'light' | 'dark' | 'high-contrast'",
+  WarSkeletonDensity: "'compact' | 'comfortable' | 'spacious'",
+  WarSkeletonI18n:
+    '{ locale?: string; loadingLabel?: string; completeLabel?: string }',
+  WarBadgeBidi: "'auto' | 'ltr' | 'rtl'",
+  WarBadgePseudo: "'off' | 'expand' | 'mirror' | 'full'",
+  WarBadgeWritingMode:
+    "'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | 'sideways-rl' | 'sideways-lr'",
+  WarBadgeLocaleChangeDetail:
+    "{ locale: string; previous: string; direction: 'ltr' | 'rtl' }",
   WarBadgeDismissDetail: '{ value: number | null }',
   WarBadgeInteractionDetail:
     "{ action: 'click' | 'dismiss' | 'restore' | 'clear' | 'tooltip'; value: number | null }",

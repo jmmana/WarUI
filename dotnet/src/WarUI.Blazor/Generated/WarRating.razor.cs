@@ -37,6 +37,13 @@ public partial class WarRating : IAsyncDisposable
     [Parameter] public bool? Required { get; set; }
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public JsonElement? GetItemLabel { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? I18n { get; set; }
+    [Parameter] public JsonElement? RespectReducedMotion { get; set; }
+    [Parameter] public JsonElement? AriaLabel { get; set; }
+    [Parameter] public JsonElement? AriaLabelledby { get; set; }
+    [Parameter] public bool? AnnounceChange { get; set; }
+    [Parameter] public bool? Animated { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHoverChange { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
@@ -56,6 +63,9 @@ public partial class WarRating : IAsyncDisposable
         ["unstyled"] = Unstyled,
         ["required"] = Required,
         ["invalid"] = Invalid,
+        ["locale"] = Locale,
+        ["announce-change"] = AnnounceChange,
+        ["animated"] = Animated,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -94,6 +104,13 @@ public partial class WarRating : IAsyncDisposable
             ["required"] = Required,
             ["invalid"] = Invalid,
             ["getItemLabel"] = GetItemLabel,
+            ["locale"] = Locale,
+            ["i18n"] = I18n,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["ariaLabel"] = AriaLabel,
+            ["ariaLabelledby"] = AriaLabelledby,
+            ["announceChange"] = AnnounceChange,
+            ["animated"] = Animated,
         });
     }
 
