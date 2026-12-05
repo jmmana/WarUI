@@ -15,6 +15,9 @@ public sealed record WarChipUndoDetail([property: JsonPropertyName("value")] str
 public sealed record WarChipLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("direction")] string Direction);
 public sealed record WarChipKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("variant")] string Variant);
 public sealed record WarChipAnnounceDetail([property: JsonPropertyName("message")] string Message);
+public sealed record WarChipChipColorInvalidDetail([property: JsonPropertyName("color")] string Color);
+public sealed record WarChipChipColorContrastDetail([property: JsonPropertyName("color")] string Color, [property: JsonPropertyName("contrastRatio")] double ContrastRatio, [property: JsonPropertyName("passesAA")] bool PassesAA);
+public sealed record WarChipChipTooltipToggleDetail([property: JsonPropertyName("open")] bool Open, [property: JsonPropertyName("placement")] string Placement);
 
 public partial class WarChip : IAsyncDisposable
 {
@@ -28,6 +31,7 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Color { get; set; }
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Avatar { get; set; }
     [Parameter] public JsonElement? Count { get; set; }
@@ -82,6 +86,7 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? AnnounceLevel { get; set; }
     [Parameter] public string? TextAlternative { get; set; }
     [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public double? TooltipDelay { get; set; }
     [Parameter] public bool? ShowOnFocus { get; set; }
     [Parameter] public bool? ShowOnHover { get; set; }
     [Parameter] public string? Motion { get; set; }
@@ -100,6 +105,9 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public EventCallback<WarChipLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public EventCallback<WarChipKeyDetail> OnKey { get; set; }
     [Parameter] public EventCallback<WarChipAnnounceDetail> OnAnnounce { get; set; }
+    [Parameter] public EventCallback<WarChipChipColorInvalidDetail> OnChipColorInvalid { get; set; }
+    [Parameter] public EventCallback<WarChipChipColorContrastDetail> OnChipColorContrast { get; set; }
+    [Parameter] public EventCallback<WarChipChipTooltipToggleDetail> OnChipTooltipToggle { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
@@ -107,6 +115,7 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public RenderFragment? SecondaryContent { get; set; }
     [Parameter] public RenderFragment? TrailingContent { get; set; }
     [Parameter] public RenderFragment? MenuContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -114,6 +123,7 @@ public partial class WarChip : IAsyncDisposable
         ["variant"] = Variant,
         ["size"] = Size,
         ["tone"] = Tone,
+        ["color"] = Color,
         ["appearance"] = Appearance,
         ["avatar"] = Avatar,
         ["count-max"] = CountMax,
@@ -155,6 +165,7 @@ public partial class WarChip : IAsyncDisposable
         ["announce-level"] = AnnounceLevel,
         ["text-alternative"] = TextAlternative,
         ["tooltip"] = Tooltip,
+        ["tooltip-delay"] = TooltipDelay,
         ["show-on-focus"] = ShowOnFocus,
         ["show-on-hover"] = ShowOnHover,
         ["motion"] = Motion,
@@ -183,6 +194,9 @@ public partial class WarChip : IAsyncDisposable
                 ["war-localechange"] = nameof(ReceiveOnLocalechange),
                 ["war-key"] = nameof(ReceiveOnKey),
                 ["war-announce"] = nameof(ReceiveOnAnnounce),
+                ["war-chip-color-invalid"] = nameof(ReceiveOnChipColorInvalid),
+                ["war-chip-color-contrast"] = nameof(ReceiveOnChipColorContrast),
+                ["war-chip-tooltip-toggle"] = nameof(ReceiveOnChipTooltipToggle),
             });
         }
 
@@ -193,6 +207,7 @@ public partial class WarChip : IAsyncDisposable
             ["variant"] = Variant,
             ["size"] = Size,
             ["tone"] = Tone,
+            ["color"] = Color,
             ["appearance"] = Appearance,
             ["avatar"] = Avatar,
             ["count"] = Count,
@@ -247,6 +262,7 @@ public partial class WarChip : IAsyncDisposable
             ["announceLevel"] = AnnounceLevel,
             ["textAlternative"] = TextAlternative,
             ["tooltip"] = Tooltip,
+            ["tooltipDelay"] = TooltipDelay,
             ["showOnFocus"] = ShowOnFocus,
             ["showOnHover"] = ShowOnHover,
             ["motion"] = Motion,
@@ -331,6 +347,24 @@ public partial class WarChip : IAsyncDisposable
     public async Task ReceiveOnAnnounce(WarChipAnnounceDetail detail)
     {
         await OnAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipColorInvalid(WarChipChipColorInvalidDetail detail)
+    {
+        await OnChipColorInvalid.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipColorContrast(WarChipChipColorContrastDetail detail)
+    {
+        await OnChipColorContrast.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipTooltipToggle(WarChipChipTooltipToggleDetail detail)
+    {
+        await OnChipTooltipToggle.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

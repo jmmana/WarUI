@@ -22,6 +22,7 @@ import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { parseChipColor, type WarChipColorAnalysis } from './chip-color.js';
 import {
   WAR_APPEARANCES,
   WAR_TONES,
@@ -194,6 +195,7 @@ export function safeUrl(
  * @attr {WarChipVariant} variant - `default | filter | choice | input | suggestion`; invalid values fall back to `default`.
  * @attr {WarChipSize} size - `sm | md | lg`; invalid values fall back to `md`.
  * @attr {WarTone} tone - Semantic colour role. Invalid values are ignored.
+ * @attr {string} color - Custom CSS colour or gradient with automatic WCAG contrast checks. Unsafe or invalid values are rejected.
  * @attr {WarAppearance} appearance - `filled | outlined | soft`. Invalid values are ignored.
  * @attr {string} avatar - Image URL shown before the label (http, https or relative); falls back to the initial when it fails to load.
  * @attr {number} count - Non-negative integer shown after the label; invalid values are ignored.
@@ -242,6 +244,7 @@ export function safeUrl(
  * @attr {WarChipAnnounceLevel} announce-level - `off | brief | verbose`; how much the chip announces through the shared polite live region (default `off`, because toggle state is already spoken on focus).
  * @attr {WarChipTextAlternative} text-alternative - `hidden | visible | assistive`; renders the full text form of the chip (see `describe()`), visibly or for assistive technology only, and links it by `aria-describedby`.
  * @attr {string} tooltip - Details shown on hover and focus, dismissible with Escape and kept open while hovered.
+ * @attr {number} tooltip-delay - Delay in milliseconds before showing the tooltip on hover or focus (default 0, clamped to 0–5000).
  * @attr {boolean} show-on-focus - Show the tooltip on focus (default true; `show-on-focus="false"` turns it off).
  * @attr {boolean} show-on-hover - Show the tooltip on hover (default true; `show-on-hover="false"` turns it off).
  * @attr {WarChipMotion} motion - `auto | reduce | full`; `auto` follows `prefers-reduced-motion`.
@@ -255,6 +258,7 @@ export function safeUrl(
  * @slot secondary - Secondary line of text.
  * @slot trailing - Trailing icon or content, shown before the count.
  * @slot menu - Menu items (for example buttons with `role="menuitem"` and a `data-action`) shown in a popup opened by the actions button.
+ * @slot tooltip - Rich hover-card or tooltip content; replaces the plain `tooltip` text.
  * @fires {CustomEvent<{variant:string,value:string,data:unknown}>} war-click - Cancelable event before a chip is activated.
  * @fires {CustomEvent<{selected:boolean,value:string,data:unknown}>} war-change - Cancelable event before the selected state changes.
  * @fires {CustomEvent<{value:string,label:string,data:unknown}>} war-remove - Cancelable event when an input chip asks to be removed.
@@ -268,6 +272,9 @@ export function safeUrl(
  * @fires {CustomEvent<{locale:string,direction:string}>} war-localechange - The effective locale or direction changed; fired once per change after the chip re-rendered.
  * @fires {CustomEvent<{key:string,action:string,variant:string}>} war-key - A mapped key was handled (see `keymap`).
  * @fires {CustomEvent<{message:string}>} war-announce - A message was sent to the live region.
+ * @fires {CustomEvent<{color:string}>} war-chip-color-invalid - An invalid or unsafe custom colour was rejected.
+ * @fires {CustomEvent<{color:string,contrastRatio:number,passesAA:boolean}>} war-chip-color-contrast - The custom colour contrast ratio fell below WCAG AA (4.5:1).
+ * @fires {CustomEvent<{open:boolean,placement:string}>} war-chip-tooltip-toggle - The tooltip or hover card opened or closed.
  * @csspart base - Chip container.
  * @csspart control - Native button, link or span.
  * @csspart check - Check mark of a filter chip.
@@ -315,6 +322,7 @@ export class WarChip extends WarElement {
     variant: { reflect: true },
     size: { reflect: true },
     tone: { reflect: true },
+    color: { reflect: true },
     appearance: { reflect: true },
     avatar: { reflect: true },
     count: {
@@ -387,11 +395,13 @@ export class WarChip extends WarElement {
     announceLevel: { attribute: 'announce-level', reflect: true },
     textAlternative: { attribute: 'text-alternative', reflect: true },
     tooltip: { reflect: true },
+    tooltipDelay: { type: Number, attribute: 'tooltip-delay', reflect: true },
     showOnFocus: { attribute: 'show-on-focus', converter: defaultTrue },
     showOnHover: { attribute: 'show-on-hover', converter: defaultTrue },
     motion: { reflect: true },
     touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
     tooltipOpen: { state: true },
+    hasSlottedTooltipContent: { state: true },
     changeSummary: { state: true },
     menuOpen: { state: true },
     hasMenuContent: { state: true },
@@ -743,6 +753,47 @@ export class WarChip extends WarElement {
       [part='tooltip'][hidden] {
         display: none;
       }
+      [part='tooltip'][data-placement='top'] {
+        inset-block-start: auto;
+        inset-block-end: 100%;
+      }
+      [part='tooltip'][data-align='end'] {
+        inset-inline-start: auto;
+        inset-inline-end: 0;
+      }
+      [part='base'][data-custom-color] {
+        background: var(
+          --war-chip-background,
+          var(--war-chip-custom-fill, var(--war-chip-fill))
+        );
+        color: var(
+          --war-chip-foreground,
+          var(--war-chip-custom-text, var(--war-chip-text))
+        );
+        border-color: var(
+          --war-chip-border,
+          var(--war-chip-custom-border, var(--war-chip-stroke))
+        );
+      }
+      [part='base'][data-custom-tone='light'] {
+        --war-chip-custom-text: var(
+          --war-chip-contrast-light,
+          var(--war-color-on-primary)
+        );
+      }
+      [part='base'][data-custom-tone='dark'] {
+        --war-chip-custom-text: var(
+          --war-chip-contrast-dark,
+          var(--war-color-on-surface)
+        );
+      }
+      @media print {
+        [part='base'][data-custom-color] {
+          background: var(--war-color-surface);
+          color: var(--war-color-on-surface);
+          border-color: var(--war-color-border);
+        }
+      }
       [part='text-alternative'] {
         display: block;
         font-size: var(--war-font-size-sm);
@@ -795,6 +846,11 @@ export class WarChip extends WarElement {
           color: ButtonText;
           forced-color-adjust: auto;
         }
+        [part='base'][data-custom-color] {
+          background: ButtonFace;
+          color: ButtonText;
+          border-color: ButtonText;
+        }
         :host([selected]) [part='base'] {
           border-width: calc(var(--war-border-width) * 3);
           background: Highlight;
@@ -832,6 +888,7 @@ export class WarChip extends WarElement {
   declare variant: WarChipVariant;
   declare size: WarChipSize;
   declare tone: WarTone | undefined;
+  declare color: string | undefined;
   declare appearance: WarAppearance | undefined;
   declare avatar: string | undefined;
   declare count: number | undefined;
@@ -898,11 +955,13 @@ export class WarChip extends WarElement {
   declare announceLevel: WarChipAnnounceLevel;
   declare textAlternative: WarChipTextAlternative;
   declare tooltip: string | undefined;
+  declare tooltipDelay: number;
   declare showOnFocus: boolean;
   declare showOnHover: boolean;
   declare motion: WarChipMotion;
   declare touchTargets: boolean;
   declare private tooltipOpen: boolean;
+  declare private hasSlottedTooltipContent: boolean;
   /** Summary produced by the last `describeChanges()` call. */
   declare changeSummary: string;
 
@@ -912,6 +971,10 @@ export class WarChip extends WarElement {
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private tooltipDismissed = false;
   private hovered = false;
+  private touchTooltipOpen = false;
+  private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipPlacement: 'bottom' | 'top' = 'bottom';
+  private resolvedColor: WarChipColorAnalysis | undefined;
   private baseline: Record<string, unknown> | undefined;
   private static readonly instances = new Set<WarChip>();
   private readonly i18n = new LocalizeController(this, chipMessages);
@@ -1005,6 +1068,7 @@ export class WarChip extends WarElement {
     });
     this.addEventListener('click', this.handleMenuClick);
     this.addEventListener('keydown', this.handleMenuKeydown);
+    this.hasSlottedTooltipContent = this.hasSlottedTooltip();
     this.disposables.add(() => {
       this.removeEventListener('click', this.handleMenuClick);
       this.removeEventListener('keydown', this.handleMenuKeydown);
@@ -1015,11 +1079,13 @@ export class WarChip extends WarElement {
     super();
     this.announceLevel = 'off';
     this.textAlternative = 'hidden';
+    this.tooltipDelay = 0;
     this.showOnFocus = true;
     this.showOnHover = true;
     this.motion = 'auto';
     this.touchTargets = false;
     this.tooltipOpen = false;
+    this.hasSlottedTooltipContent = false;
     this.changeSummary = '';
     this.label = '';
     this.variant = 'default';
@@ -1249,7 +1315,10 @@ export class WarChip extends WarElement {
     else if (this.isReadonly) parts.push('read-only');
     if (this.reason && (this.isDisabled || this.isReadonly))
       parts.push(this.reason);
-    if (this.tooltip) parts.push(`details: ${this.tooltip}`);
+    if (this.hasTooltip) {
+      const tipText = this.tooltipText;
+      if (tipText) parts.push(`details: ${tipText}`);
+    }
     const state = parts.length ? `: ${parts.join(', ')}` : '';
     const keys = this.keyHelp;
     return `${head}${state}.${keys ? ` ${keys}` : ''}`;
@@ -1269,7 +1338,7 @@ export class WarChip extends WarElement {
         case 'remove':
           return this.canRemove && operable && this.removeKeys.length > 0;
         default:
-          return Boolean(this.tooltip);
+          return this.hasTooltip;
       }
     });
   }
@@ -1469,12 +1538,92 @@ export class WarChip extends WarElement {
     return summary;
   }
 
+  /** Contrast analysis of the current custom `color`, or `undefined` when unset or invalid. */
+  get colorContrast(): WarChipColorAnalysis | undefined {
+    return this.resolvedColor;
+  }
+
+  private hasSlottedTooltip(): boolean {
+    return [...this.children].some((child) => child.slot === 'tooltip');
+  }
+
+  private get hasTooltip(): boolean {
+    return (
+      Boolean(this.tooltip) ||
+      this.hasSlottedTooltipContent ||
+      this.hasSlottedTooltip()
+    );
+  }
+
+  private get tooltipText(): string {
+    const slotted = [...this.children]
+      .filter((child) => child.slot === 'tooltip')
+      .map((child) => child.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+    return slotted || this.tooltip?.trim() || '';
+  }
+
+  private clearTooltipTimer(): void {
+    if (this.tooltipTimer !== undefined) {
+      clearTimeout(this.tooltipTimer);
+      this.tooltipTimer = undefined;
+    }
+  }
+
+  private setTooltipOpen(open: boolean): void {
+    if (this.tooltipOpen === open) return;
+    this.tooltipOpen = open;
+    if (open) {
+      void this.updateComplete.then(() => {
+        if (this.tooltipOpen) this.positionTooltip();
+      });
+    }
+    this.emit('chip-tooltip-toggle', {
+      open,
+      placement: this.tooltipPlacement,
+    });
+  }
+
+  private positionTooltip(): void {
+    const tip = this.shadowRoot?.querySelector<HTMLElement>('[part="tooltip"]');
+    const base = this.shadowRoot?.querySelector<HTMLElement>('[part="base"]');
+    const view = this.ownerDocument.defaultView;
+    if (!tip || !base || !view) return;
+    const popup = tip.getBoundingClientRect();
+    const anchor = base.getBoundingClientRect();
+    const below = view.innerHeight - anchor.bottom;
+    const flipUp = popup.height > below && anchor.top > below;
+    const overflowEnd =
+      this.direction === 'rtl' ? popup.left < 0 : popup.right > view.innerWidth;
+    this.tooltipPlacement = flipUp ? 'top' : 'bottom';
+    if (flipUp) tip.setAttribute('data-placement', 'top');
+    else tip.removeAttribute('data-placement');
+    if (overflowEnd) tip.setAttribute('data-align', 'end');
+    else tip.removeAttribute('data-align');
+  }
+
   private syncTooltip(): void {
-    this.tooltipOpen =
-      Boolean(this.tooltip) &&
+    this.clearTooltipTimer();
+    const wantsOpen =
+      this.hasTooltip &&
       !this.tooltipDismissed &&
       ((this.hovered && this.showOnHover) ||
-        (this.focused && this.showOnFocus));
+        (this.focused && this.showOnFocus) ||
+        this.touchTooltipOpen);
+    if (!wantsOpen) {
+      this.setTooltipOpen(false);
+      return;
+    }
+    if (this.tooltipOpen) return;
+    if (this.tooltipDelay > 0 && !this.touchTooltipOpen) {
+      this.tooltipTimer = setTimeout(() => {
+        this.tooltipTimer = undefined;
+        this.setTooltipOpen(true);
+      }, this.tooltipDelay);
+    } else {
+      this.setTooltipOpen(true);
+    }
   }
 
   private focused = false;
@@ -1486,8 +1635,23 @@ export class WarChip extends WarElement {
 
   private readonly handlePointerLeave = (): void => {
     this.hovered = false;
-    if (!this.focused) this.tooltipDismissed = false;
+    if (!this.focused && !this.touchTooltipOpen) this.tooltipDismissed = false;
     this.syncTooltip();
+  };
+
+  private readonly handlePointerDown = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch' || !this.hasTooltip || this.isDisabled)
+      return;
+    this.tooltipDismissed = false;
+    this.touchTooltipOpen = !this.touchTooltipOpen;
+    this.syncTooltip();
+  };
+
+  private readonly handleOutsideTooltip = (event: Event): void => {
+    if (!event.composedPath().includes(this)) {
+      this.touchTooltipOpen = false;
+      this.syncTooltip();
+    }
   };
 
   private readonly handleFocusIn = (): void => {
@@ -1497,7 +1661,7 @@ export class WarChip extends WarElement {
 
   private readonly handleFocusOut = (): void => {
     this.focused = false;
-    if (!this.hovered) this.tooltipDismissed = false;
+    if (!this.hovered && !this.touchTooltipOpen) this.tooltipDismissed = false;
     this.syncTooltip();
   };
 
@@ -1522,6 +1686,41 @@ export class WarChip extends WarElement {
     }
     if (changed.has('tone') && this.tone !== undefined)
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
+    if (changed.has('color')) {
+      if (this.color === undefined || this.color === '') {
+        this.resolvedColor = undefined;
+        if (this.color === '') this.color = undefined;
+      } else {
+        const raw = String(this.color);
+        const analysis = parseChipColor(raw);
+        if (!analysis) {
+          this.resolvedColor = undefined;
+          this.color = undefined;
+          this.emit('chip-color-invalid', { color: raw });
+        } else {
+          this.resolvedColor = analysis;
+          this.color = analysis.value;
+          if (analysis.lowContrast && analysis.contrastRatio !== undefined) {
+            this.emit('chip-color-contrast', {
+              color: analysis.value,
+              contrastRatio: analysis.contrastRatio,
+              passesAA: false,
+            });
+            devWarn(
+              'war-chip',
+              `custom color "${analysis.value}" has low contrast (${analysis.contrastRatio}:1).`,
+              WarChip.development || isDevMode(),
+            );
+          }
+        }
+      }
+    }
+    if (changed.has('tooltipDelay')) {
+      const n = Number(this.tooltipDelay);
+      this.tooltipDelay = Number.isFinite(n)
+        ? Math.min(5000, Math.max(0, Math.round(n)))
+        : 0;
+    }
     if (changed.has('appearance') && this.appearance !== undefined)
       this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
     if (changed.has('status') && this.status !== undefined)
@@ -1601,7 +1800,14 @@ export class WarChip extends WarElement {
 
   override disconnectedCallback(): void {
     this.ownerDocument.removeEventListener('click', this.handleOutsideClick);
+    this.ownerDocument.removeEventListener(
+      'pointerdown',
+      this.handleOutsideTooltip,
+    );
+    this.clearTooltipTimer();
     this.menuOpen = false;
+    this.tooltipOpen = false;
+    this.touchTooltipOpen = false;
     super.disconnectedCallback();
   }
 
@@ -1622,6 +1828,18 @@ export class WarChip extends WarElement {
       this.ownerDocument.removeEventListener('click', this.handleOutsideClick);
       if (this.menuOpen)
         this.ownerDocument.addEventListener('click', this.handleOutsideClick);
+    }
+    if ((changed as PropertyValues).has('tooltipOpen')) {
+      this.ownerDocument.removeEventListener(
+        'pointerdown',
+        this.handleOutsideTooltip,
+      );
+      if (this.tooltipOpen && this.touchTooltipOpen) {
+        this.ownerDocument.addEventListener(
+          'pointerdown',
+          this.handleOutsideTooltip,
+        );
+      }
     }
     if (
       changed.has('menu') &&
@@ -2034,6 +2252,7 @@ export class WarChip extends WarElement {
     if (binding.action === 'dismiss') {
       if (!this.tooltipOpen) return;
       this.tooltipDismissed = true;
+      this.touchTooltipOpen = false;
       this.syncTooltip();
       event.stopPropagation();
       this.emit('key', detail);
@@ -2183,11 +2402,12 @@ export class WarChip extends WarElement {
     const altId = `war-chip-${this.uid}-text`;
     const description = this.accessibleDescription;
     const showText = this.textAlternative !== 'hidden';
+    const hasTip = this.hasTooltip;
     const describedBy =
       [
         showText ? altId : '',
         description ? descId : '',
-        this.tooltip ? tipId : '',
+        hasTip ? tipId : '',
       ]
         .filter(Boolean)
         .join(' ') || undefined;
@@ -2237,17 +2457,26 @@ export class WarChip extends WarElement {
       control = html`<span
         part="control"
         role=${ifDefined(labelled ? 'group' : undefined)}
-        tabindex=${ifDefined(this.tooltip && !this.isDisabled ? 0 : undefined)}
+        tabindex=${ifDefined(hasTip && !this.isDisabled ? 0 : undefined)}
         aria-label=${ifDefined(explicitName)}
         aria-describedby=${ifDefined(describedBy)}
         aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
         >${contents}</span
       >`;
     }
+    const colorInfo = this.resolvedColor;
+    const customColorStyle = colorInfo
+      ? `--war-chip-custom-fill: ${colorInfo.value}`
+      : undefined;
     return html`<span
         part="base"
+        style=${ifDefined(customColorStyle)}
+        ?data-custom-color=${Boolean(colorInfo)}
+        data-custom-tone=${ifDefined(colorInfo?.foregroundTone)}
+        ?data-low-contrast=${Boolean(colorInfo?.lowContrast)}
         @mouseenter=${this.handlePointerEnter}
         @mouseleave=${this.handlePointerLeave}
+        @pointerdown=${this.handlePointerDown}
         @focusin=${this.handleFocusIn}
         @focusout=${this.handleFocusOut}
         dir=${this.resolvedDirection}
@@ -2323,15 +2552,29 @@ export class WarChip extends WarElement {
           ></slot>
         </div>
         ${
-          this.tooltip
+          hasTip
             ? html`<span
                 part="tooltip"
                 id=${tipId}
                 role="tooltip"
                 ?hidden=${!this.tooltipOpen}
-                >${this.tooltip}</span
+                ><slot
+                  name="tooltip"
+                  @slotchange=${() => {
+                    this.hasSlottedTooltipContent = this.hasSlottedTooltip();
+                    this.syncTooltip();
+                  }}
+                  >${this.tooltip ?? ''}</slot
+                ></span
               >`
-            : nothing
+            : html`<span hidden
+                ><slot
+                  name="tooltip"
+                  @slotchange=${() => {
+                    this.hasSlottedTooltipContent = this.hasSlottedTooltip();
+                  }}
+                ></slot
+              ></span>`
         }
       </span>
       ${
