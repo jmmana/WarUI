@@ -39,6 +39,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test('AVAT-A07 group arrow navigation follows inherited RTL direction', async () => {
+  const group = await add({ dir: 'rtl' }, 3);
+  const avatars = group.avatars;
+  const focus = vi.spyOn(avatars[1]!, 'focus');
+  avatars[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, composed: true }));
+  expect(focus).toHaveBeenCalled();
+});
+
 test('registers war-avatar-group and exposes a labelled list', async () => {
   expect(customElements.get('war-avatar-group')).toBe(WarAvatarGroup);
   const group = await add();

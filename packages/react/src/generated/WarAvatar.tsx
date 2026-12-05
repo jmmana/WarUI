@@ -41,6 +41,14 @@ type NativeElement = HTMLElement & {
   renderBudget?: number;
   testId?: string | undefined;
   testClock?: (() => number) | undefined;
+  locale?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?: Readonly<Record<string, unknown>> | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
   lastSeen?: string | undefined;
   copyValue?: string | undefined;
   value?: string | undefined;
@@ -117,6 +125,14 @@ export interface WarAvatarProps extends Omit<
   | 'renderBudget'
   | 'testId'
   | 'testClock'
+  | 'locale'
+  | 'calendar'
+  | 'timeZone'
+  | 'numberingSystem'
+  | 'numberFormat'
+  | 'messages'
+  | 'pseudoLocale'
+  | 'writingMode'
   | 'lastSeen'
   | 'copyValue'
   | 'value'
@@ -200,6 +216,14 @@ export interface WarAvatarProps extends Omit<
   renderBudget?: number;
   testId?: string | undefined;
   testClock?: (() => number) | undefined;
+  locale?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?: Readonly<Record<string, unknown>> | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
   lastSeen?: string | undefined;
   copyValue?: string | undefined;
   value?: string | undefined;
@@ -289,6 +313,14 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       renderBudget,
       testId,
       testClock,
+      locale,
+      calendar,
+      timeZone,
+      numberingSystem,
+      numberFormat,
+      messages,
+      pseudoLocale,
+      writingMode,
       lastSeen,
       copyValue,
       value,
@@ -381,6 +413,14 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       if (renderBudget !== undefined) node.renderBudget = renderBudget;
       if (testId !== undefined) node.testId = testId;
       if (testClock !== undefined) node.testClock = testClock;
+      if (locale !== undefined) node.locale = locale;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (messages !== undefined) node.messages = messages;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
       if (lastSeen !== undefined) node.lastSeen = lastSeen;
       if (copyValue !== undefined) node.copyValue = copyValue;
       if (value !== undefined) node.value = value;

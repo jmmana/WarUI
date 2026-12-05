@@ -305,10 +305,28 @@ export class WarAvatarGroup extends WarElement {
   connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('war-select', this.handleSelect);
+    this.addEventListener('keydown', this.handleArrowNavigation);
     this.disposables.add(() =>
       this.removeEventListener('war-select', this.handleSelect),
     );
+    this.disposables.add(() => this.removeEventListener('keydown', this.handleArrowNavigation));
   }
+
+  private readonly handleArrowNavigation = (event: KeyboardEvent): void => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const target = event.target;
+    const avatars = this.avatars.filter((avatar) => !avatar.disabled && !avatar.hasAttribute('data-war-overflow'));
+    const index = avatars.findIndex((avatar) => avatar === target);
+    if (index < 0 || avatars.length < 2) return;
+    const explicitDirection = this.getAttribute('dir')?.toLowerCase();
+    const direction = explicitDirection === 'rtl' || explicitDirection === 'ltr'
+      ? explicitDirection
+      : getComputedStyle(this).direction || this.ownerDocument.documentElement.dir || 'ltr';
+    const forward = (event.key === 'ArrowRight') !== (direction === 'rtl');
+    const next = avatars[(index + (forward ? 1 : -1) + avatars.length) % avatars.length];
+    event.preventDefault();
+    next?.focus();
+  };
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('layout'))

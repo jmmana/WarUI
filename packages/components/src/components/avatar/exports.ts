@@ -32,6 +32,7 @@ export {
   type WarAvatarMember,
   type WarAvatarSprite,
 } from './war-avatar.js';
+export { abbreviateLocaleLabel, formatLocaleDate, formatLocaleNumber, pseudoLocalize, sortLocaleLabels, textDirection } from './avatar-locale.js';
 export {
   AVATAR_COLOR_SCALES,
   AVATAR_DENSITIES,

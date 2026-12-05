@@ -42,6 +42,7 @@ jobs:
           ALLOWED = PEOPLE | AGENTS | PLATFORM
           COAUTHOR_EMAIL = re.compile(
               r"^(noreply@anthropic\.com|[^@\s]+@(anthropic|openai|google)\.com|"
+              r"alejagop@gmail\.com|"   # María Alejandra's personal address (historical co-author trailers)
               r"\d+\+(jmmana|Alejagop12|Copilot)@users\.noreply\.github\.com)$", re.I)
 
           errors = []

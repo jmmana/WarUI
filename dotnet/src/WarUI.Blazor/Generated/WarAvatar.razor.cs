@@ -29,6 +29,14 @@ public partial class WarAvatar : IAsyncDisposable
     [Parameter] public double? RenderBudget { get; set; }
     [Parameter] public string? TestId { get; set; }
     [Parameter] public JsonElement? TestClock { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? LastSeen { get; set; }
     [Parameter] public string? CopyValue { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -119,6 +127,12 @@ public partial class WarAvatar : IAsyncDisposable
         ["perf"] = Perf,
         ["render-budget"] = RenderBudget,
         ["test-id"] = TestId,
+        ["locale"] = Locale,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["numbering-system"] = NumberingSystem,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
         ["last-seen"] = LastSeen,
         ["copy-value"] = CopyValue,
         ["value"] = Value,
@@ -194,6 +208,14 @@ public partial class WarAvatar : IAsyncDisposable
             ["renderBudget"] = RenderBudget,
             ["testId"] = TestId,
             ["testClock"] = TestClock,
+            ["locale"] = Locale,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["numberingSystem"] = NumberingSystem,
+            ["numberFormat"] = NumberFormat,
+            ["messages"] = Messages,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
             ["lastSeen"] = LastSeen,
             ["copyValue"] = CopyValue,
             ["value"] = Value,

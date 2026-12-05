@@ -40,6 +40,14 @@ type NativeElement = HTMLElement & {
   renderBudget?: number;
   testId?: string | undefined;
   testClock?: (() => number) | undefined;
+  locale?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?: Readonly<Record<string, unknown>> | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
   lastSeen?: string | undefined;
   copyValue?: string | undefined;
   value?: string | undefined;
@@ -120,6 +128,20 @@ export const WarAvatar = defineComponent({
     testClock: {
       type: null as unknown as PropType<(() => number) | undefined>,
     },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: { type: null as unknown as PropType<string | undefined> },
     lastSeen: { type: null as unknown as PropType<string | undefined> },
     copyValue: { type: null as unknown as PropType<string | undefined> },
     value: { type: null as unknown as PropType<string | undefined> },
@@ -236,6 +258,18 @@ export const WarAvatar = defineComponent({
           node.renderBudget = props.renderBudget;
         if (props.testId !== undefined) node.testId = props.testId;
         if (props.testClock !== undefined) node.testClock = props.testClock;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
         if (props.lastSeen !== undefined) node.lastSeen = props.lastSeen;
         if (props.copyValue !== undefined) node.copyValue = props.copyValue;
         if (props.value !== undefined) node.value = props.value;
