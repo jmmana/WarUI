@@ -159,6 +159,31 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   forcedColors?: boolean;
   pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
 };
 
 export interface WarButtonGroupProps extends Omit<
@@ -237,6 +262,14 @@ export interface WarButtonGroupProps extends Omit<
   | 'touchTargets'
   | 'forcedColors'
   | 'pointerDisabled'
+  | 'theme'
+  | 'density'
+  | 'palette'
+  | 'customPalette'
+  | 'fontScale'
+  | 'tokens'
+  | 'brand'
+  | 'nonce'
   | 'onSelect'
   | 'onBlocked'
   | 'onToggle'
@@ -415,6 +448,31 @@ export interface WarButtonGroupProps extends Omit<
   touchTargets?: boolean;
   forcedColors?: boolean;
   pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
   onSelect?: (
     event: CustomEvent<{
       value: unknown;
@@ -657,6 +715,14 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       touchTargets,
       forcedColors,
       pointerDisabled,
+      theme,
+      density,
+      palette,
+      customPalette,
+      fontScale,
+      tokens,
+      brand,
+      nonce,
       onSelect,
       onBlocked,
       onToggle,
@@ -768,6 +834,14 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (forcedColors !== undefined) node.forcedColors = forcedColors;
       if (pointerDisabled !== undefined) node.pointerDisabled = pointerDisabled;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (palette !== undefined) node.palette = palette;
+      if (customPalette !== undefined) node.customPalette = customPalette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (tokens !== undefined) node.tokens = tokens;
+      if (brand !== undefined) node.brand = brand;
+      if (nonce !== undefined) node.nonce = nonce;
       const handleonSelect = (event: Event) => {
         onSelect?.(
           event as CustomEvent<{

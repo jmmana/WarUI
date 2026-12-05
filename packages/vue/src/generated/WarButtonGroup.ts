@@ -158,6 +158,31 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   forcedColors?: boolean;
   pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
 };
 
 export const WarButtonGroup = defineComponent({
@@ -373,6 +398,51 @@ export const WarButtonGroup = defineComponent({
     touchTargets: { type: Boolean, default: undefined },
     forcedColors: { type: Boolean, default: undefined },
     pointerDisabled: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        | 'blues'
+        | 'orange-blue'
+        | 'okabe-ito'
+        | 'brand'
+        | 'sequential'
+        | 'diverging'
+        | 'categorical'
+        | 'accessible'
+        | undefined
+      >,
+    },
+    customPalette: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    fontScale: Number,
+    tokens: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    brand: {
+      type: null as unknown as PropType<
+        | {
+            color: string;
+            radius?: string;
+            font?: string;
+            scheme?: 'light' | 'dark';
+            borderWidth?: string;
+          }
+        | undefined
+      >,
+    },
+    nonce: String,
   },
   emits: {
     select: (
@@ -659,6 +729,15 @@ export const WarButtonGroup = defineComponent({
           node.forcedColors = props.forcedColors;
         if (props.pointerDisabled !== undefined)
           node.pointerDisabled = props.pointerDisabled;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.customPalette !== undefined)
+          node.customPalette = props.customPalette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
       },
       { flush: 'post' },
     );
@@ -909,6 +988,13 @@ export const WarButtonGroup = defineComponent({
         },
         [
           ...(slots.default?.() ?? []),
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
           slots['caption']
             ? h(
                 'span',
@@ -921,6 +1007,20 @@ export const WarButtonGroup = defineComponent({
                 'span',
                 { slot: 'menu', style: 'display: contents' },
                 slots['menu']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],
