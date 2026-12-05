@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 19598)
-Total output lines: 2004
-
 import {
   css,
   html,
@@ -614,7 +611,545 @@ export class WarBackToTop extends WarElement {
         opacity: 0;
         transition:
           max-inline-size
-            var(--war-back-to-top-duration, var(--war-durat…4598 tokens truncated…feArea) this.removeAttribute('data-safe-area');
+            var(--war-back-to-top-duration, var(--war-duration-fast)),
+          margin var(--war-back-to-top-duration, var(--war-duration-fast)),
+          opacity var(--war-back-to-top-duration, var(--war-duration-fast));
+      }
+      [part='percent'] {
+        font-size: 0.75em;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      [part='ring'] {
+        position: absolute;
+        inset: calc(-1.5 * var(--war-back-to-top-ring-width, 3px));
+        inline-size: calc(100% + 3 * var(--war-back-to-top-ring-width, 3px));
+        block-size: calc(100% + 3 * var(--war-back-to-top-ring-width, 3px));
+        rotate: -90deg;
+        overflow: visible;
+        pointer-events: none;
+      }
+      [part='ring'] circle {
+        fill: none;
+        stroke-width: var(--war-back-to-top-ring-width, 3px);
+        vector-effect: non-scaling-stroke;
+      }
+      .track {
+        stroke: var(--war-back-to-top-stroke);
+        opacity: 0.25;
+      }
+      .bar {
+        stroke: var(--war-back-to-top-stroke);
+        stroke-linecap: round;
+        stroke-dasharray: 100;
+        transition: stroke-dashoffset var(--war-back-to-top-duration, 150ms);
+      }
+      .sr {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      :host([elevation='1']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 1px 2px oklch(0 0 0 / 0.25)
+        );
+      }
+      :host([elevation='2']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 2px 6px oklch(0 0 0 / 0.28)
+        );
+      }
+      :host([elevation='3']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 4px 12px oklch(0 0 0 / 0.3)
+        );
+      }
+      :host([elevation='4']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 8px 20px oklch(0 0 0 / 0.32)
+        );
+      }
+      :host([elevation='5']) [part='base'] {
+        box-shadow: var(
+          --war-back-to-top-shadow,
+          0 12px 28px oklch(0 0 0 / 0.35)
+        );
+      }
+      [part='base'] {
+        backdrop-filter: blur(var(--war-back-to-top-blur, 0px));
+      }
+      :host([data-state='shown']) [part='base'] {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+      }
+      :host([shape='rounded']) [part='base'] {
+        border-radius: var(--war-radius-md);
+      }
+      :host([shape='square']) [part='base'] {
+        border-radius: 0;
+      }
+      :host([shape='pill']) [part='base'] {
+        border-radius: var(--war-radius-full);
+      }
+      :host([transition='slide']:not([data-state='shown'])) [part='base'] {
+        translate: 0 var(--war-space-lg);
+      }
+      :host([transition='scale']:not([data-state='shown'])) [part='base'] {
+        scale: 0.8;
+      }
+      :host([transition='none']) [part='base'] {
+        transition: none;
+      }
+      :host([scroll-direction='down']) svg {
+        rotate: 180deg;
+      }
+      [part='icon'] {
+        display: inline-flex;
+        pointer-events: none;
+      }
+      svg {
+        inline-size: 50%;
+        block-size: 50%;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      @media (hover: hover) {
+        :host([expand-on-hover]:not([show-label]))
+          [part='base']:is(:hover, :focus-visible)
+          [part='label'] {
+          max-inline-size: var(--war-back-to-top-label-max, 12ch);
+          margin-inline-start: 0.5em;
+          opacity: 1;
+        }
+      }
+      @media print {
+        :host([print-hidden]) {
+          display: none;
+        }
+      }
+      @media (forced-colors: active) {
+        [part='base'] {
+          border-color: ButtonText;
+          background: ButtonFace;
+          color: ButtonText;
+          box-shadow: none;
+          backdrop-filter: none;
+        }
+        [part='base']:focus-visible,
+        [part='confirm']:focus-visible,
+        [part='cancel']:focus-visible,
+        [part='previous-section']:focus-visible,
+        [part='next-section']:focus-visible {
+          outline-color: Highlight;
+        }
+        .track {
+          stroke: GrayText;
+          opacity: 1;
+        }
+        .bar {
+          stroke: Highlight;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([motion='full']))
+          [part='base'],
+        :host(:not([motion='full'])) .bar,
+        :host(:not([motion='full'])) [part='label'] {
+          transition: none;
+        }
+        :host(:not([motion='full']))[transition]:not([data-state='shown'])
+          [part='base'] {
+          translate: none;
+          scale: none;
+        }
+      }
+    `,
+  ];
+
+  declare position:
+    | 'bottom-end'
+    | 'bottom-start'
+    | 'top-end'
+    | 'top-start'
+    | 'bottom'
+    | 'top'
+    | 'start'
+    | 'end';
+  declare offset: number | undefined;
+  declare avoid: string | undefined;
+  declare mode: 'fixed' | 'inline';
+  declare icon: 'arrow' | 'chevron' | 'none';
+  declare showLabel: boolean;
+  declare expandOnHover: boolean;
+  declare progress: boolean;
+  declare showPercent: boolean;
+  declare announceMilestones: boolean;
+  declare safeArea: boolean;
+  declare zIndex: number | undefined;
+  declare elevation: number;
+  declare responsive:
+    | Array<{
+        minWidth?: number;
+        maxWidth?: number;
+        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        position?:
+          | 'bottom-end'
+          | 'bottom-start'
+          | 'top-end'
+          | 'top-start'
+          | 'bottom'
+          | 'top'
+          | 'start'
+          | 'end';
+        hidden?: boolean;
+      }>
+    | string
+    | undefined;
+  declare private ratio: number;
+  declare private announcement: string;
+  declare container: string | Element | null | undefined;
+  declare threshold: string | number;
+  declare showOnUp: boolean;
+  declare upTolerancePx: number;
+  declare delayMs: number;
+  declare transition: 'fade' | 'slide' | 'scale' | 'none';
+  declare visible: boolean | undefined;
+  declare minPageRatio: number;
+  declare avoidFooter: string | undefined;
+  declare footerOffsetPx: number;
+  declare footerBehavior: 'lift' | 'hide';
+  declare showIn: string | undefined;
+  declare showOnJump: boolean;
+  declare viewportMode: 'layout' | 'visual' | 'stable';
+  declare scrollBehavior: 'smooth' | 'auto';
+  declare durationMs: number;
+  declare easing: string;
+  declare adaptiveDuration: boolean;
+  declare speedPxPerMs: number;
+  declare minDurationMs: number;
+  declare maxDurationMs: number;
+  declare interruptible: boolean;
+  declare target: string | Element | null | undefined;
+  declare offsetPx: number;
+  declare focusTarget: string | undefined;
+  declare hashMode: 'keep' | 'clear' | 'set';
+  declare hashHistory: 'replace' | 'push';
+  declare scrollAncestors: boolean;
+  declare restoreScroll: 'auto' | 'off';
+  declare scrollDirection: 'up' | 'down';
+  declare dynamicHeight: 'fixed' | 'follow';
+  declare label: string;
+  declare tone:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
+  declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  declare shape: 'circle' | 'rounded' | 'square' | 'pill';
+  declare tooltip: string | undefined;
+  declare tooltipDelayMs: number;
+  declare badge: number;
+  declare badgeTarget: string | undefined;
+  declare sections: string | undefined;
+  declare confirm: boolean;
+  declare confirmMessage: string;
+  declare disabled: boolean;
+  declare loading: boolean;
+  declare resetOnRoute: boolean;
+  declare shortcut: string | undefined;
+  declare printHidden: boolean;
+  declare textAlternative: string | undefined;
+  declare announceLevel: 'off' | 'polite' | 'assertive';
+  declare showOnFocus: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare private changeSummary: string;
+  declare private tooltipOpen: boolean;
+  declare private confirming: boolean;
+  declare private exporting: boolean;
+  declare private lift: number;
+
+  private readonly localize = new LocalizeController(this);
+  private readonly instanceTooltipId = `war-back-to-top-tooltip-${++nextBackToTopId}`;
+  private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+  private sectionIndex = -1;
+  private confirmationWasOpen = false;
+  private readonly tracker = new DirectionTracker();
+  private shownState = false;
+  private lastReason: WarBackToTopReason = 'top';
+  private unbind: (() => void) | undefined;
+  private tracked: Element | null | undefined;
+  private frame: number | undefined;
+  private delayTimer: ReturnType<typeof setTimeout> | undefined;
+  private jumped = false;
+  private stableHeight = 0;
+  private active: Motion | undefined;
+  private ruleHidden = false;
+  private milestone = 0;
+  private layerSet = false;
+  private readonly avoider = new AvoidWatcher(() => this.schedule());
+
+  constructor() {
+    super();
+    this.threshold = 300;
+    this.showOnUp = false;
+    this.upTolerancePx = 8;
+    this.delayMs = 0;
+    this.transition = 'fade';
+    this.minPageRatio = 0;
+    this.footerOffsetPx = 16;
+    this.footerBehavior = 'lift';
+    this.showOnJump = false;
+    this.viewportMode = 'layout';
+    this.scrollBehavior = 'smooth';
+    this.durationMs = 0;
+    this.easing = DEFAULT_EASING;
+    this.adaptiveDuration = false;
+    this.speedPxPerMs = 2;
+    this.minDurationMs = 200;
+    this.maxDurationMs = 1000;
+    this.interruptible = true;
+    this.offsetPx = 0;
+    this.hashMode = 'keep';
+    this.hashHistory = 'replace';
+    this.scrollAncestors = false;
+    this.restoreScroll = 'auto';
+    this.scrollDirection = 'up';
+    this.dynamicHeight = 'fixed';
+    this.label = '';
+    this.size = 'md';
+    this.shape = 'circle';
+    this.tooltipDelayMs = 500;
+    this.badge = 0;
+    this.confirm = false;
+    this.confirmMessage = '';
+    this.disabled = false;
+    this.loading = false;
+    this.resetOnRoute = false;
+    this.printHidden = true;
+    this.textAlternative = '';
+    this.announceLevel = 'polite';
+    this.showOnFocus = true;
+    this.motion = 'auto';
+    this.touchTargets = true;
+    this.changeSummary = '';
+    this.lift = 0;
+    this.position = 'bottom-end';
+    this.mode = 'fixed';
+    this.icon = 'arrow';
+    this.showLabel = false;
+    this.expandOnHover = false;
+    this.progress = false;
+    this.showPercent = false;
+    this.announceMilestones = true;
+    this.safeArea = true;
+    this.elevation = 0;
+    this.ratio = 0;
+    this.announcement = '';
+    this.tooltipOpen = false;
+    this.confirming = false;
+    this.exporting = false;
+  }
+
+  /** Read-only: whether the button is currently shown. */
+  get shown(): boolean {
+    return this.shownState;
+  }
+
+  /** Read-only: why the button is shown or hidden. */
+  get reason(): WarBackToTopReason {
+    return this.lastReason;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.ownerDocument.addEventListener('keydown', this.handleShortcut);
+    this.ownerDocument.addEventListener('war-route-change', this.handleRouteChange);
+    this.ownerDocument.addEventListener('war-export-start', this.handleExportStart);
+    this.ownerDocument.addEventListener('war-export-end', this.handleExportEnd);
+    this.view?.addEventListener('popstate', this.handleRouteChange);
+    this.setAttribute('data-state', this.shownState ? 'shown' : 'hidden');
+    if (this.hasUpdated) this.requestUpdate();
+  }
+
+  override click(): void {
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(options);
+  }
+
+  /** Re-reads the container and the page geometry, for dynamic content. */
+  refresh(): void {
+    this.bind();
+    this.evaluate();
+  }
+
+  /**
+   * Scrolls to the `target` or the top of the tracked container. Resolves when
+   * the scroll ends; it never rejects and never moves focus. A call during a
+   * running scroll supersedes it.
+   */
+  scrollToTop(): Promise<WarBackToTopScrollResult> {
+    return this.performScroll('api', 'up');
+  }
+
+  /** Scrolls to the end of the tracked container; same contract as `scrollToTop()`. */
+  scrollToBottom(): Promise<WarBackToTopScrollResult> {
+    return this.performScroll('api', 'down');
+  }
+
+  /** Shows the button regardless of the scroll position (sets `visible`). */
+  show(): void {
+    this.visible = true;
+    this.evaluate();
+  }
+
+  /** Hides the button regardless of the scroll position (sets `visible`). */
+  hide(): void {
+    this.visible = false;
+    this.evaluate();
+  }
+
+  /** Re-applies route-change behavior when a client router changes views. */
+  notifyRouteChange(): void {
+    this.handleRouteChange();
+  }
+
+  /** Scrolls to the next configured section, if one is available. */
+  nextSection(): boolean {
+    return this.moveSection('next');
+  }
+
+  /** Scrolls to the previous configured section, if one is available. */
+  previousSection(): boolean {
+    return this.moveSection('previous');
+  }
+
+  /** Marks the component as part of a host-driven export operation. */
+  setExporting(exporting: boolean): void {
+    this.exporting = exporting;
+  }
+
+  /** Returns a screen-reader-ready summary of the current scroll position. */
+  describe(): string {
+    const top = this.currentPosition();
+    const range = this.maxTop(this.tracked ?? null);
+    return this.localize.message('backToTopDescription', {
+      position: top,
+      percent: range > 0 ? Math.round((top / range) * 100) : 0,
+    });
+  }
+
+  /** Returns a short text summary of the most recent visibility or scroll change. */
+  describeChanges(): string {
+    return this.changeSummary || this.localize.message('backToTopNoRecentChanges');
+  }
+
+  /** Publishes a plain-text announcement to the component live region and host. */
+  announce(message: string): void {
+    const text = message.trim();
+    if (!text) return;
+    this.announcement = text;
+    this.emit('announce', { message: text });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.ownerDocument.removeEventListener('keydown', this.handleShortcut);
+    this.ownerDocument.removeEventListener('war-route-change', this.handleRouteChange);
+    this.ownerDocument.removeEventListener('war-export-start', this.handleExportStart);
+    this.ownerDocument.removeEventListener('war-export-end', this.handleExportEnd);
+    this.view?.removeEventListener('popstate', this.handleRouteChange);
+    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = undefined;
+    this.active?.stop('removed');
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('tone') && this.tone !== undefined)
+      this.tone = enumOr(this.tone, WAR_TONES, undefined);
+    if (changed.has('appearance') && this.appearance !== undefined)
+      this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    if (changed.has('size')) this.size = enumOr(this.size, WAR_SIZES, 'md');
+    if (changed.has('shape'))
+      this.shape = enumOr(this.shape, WAR_SHAPES, 'circle');
+    if (changed.has('viewportMode'))
+      this.viewportMode = enumOr(this.viewportMode, VIEWPORT_MODES, 'layout');
+    if (changed.has('transition'))
+      this.transition = enumOr(this.transition, TRANSITIONS, 'fade');
+    if (changed.has('scrollDirection'))
+      this.scrollDirection = enumOr(this.scrollDirection, DIRECTIONS, 'up');
+    if (changed.has('hashMode'))
+      this.hashMode = enumOr(this.hashMode, HASH_MODES, 'keep');
+    if (changed.has('hashHistory'))
+      this.hashHistory = enumOr(this.hashHistory, HASH_HISTORIES, 'replace');
+    if (changed.has('restoreScroll'))
+      this.restoreScroll = enumOr(this.restoreScroll, RESTORE_MODES, 'auto');
+    if (changed.has('dynamicHeight'))
+      this.dynamicHeight = enumOr(this.dynamicHeight, DYNAMIC_HEIGHTS, 'fixed');
+    if (changed.has('easing')) this.easing = normalizeEasing(this.easing);
+    if (changed.has('position'))
+      this.position = enumOr(this.position, POSITIONS, 'bottom-end');
+    if (changed.has('mode')) this.mode = enumOr(this.mode, MODES, 'fixed');
+    if (changed.has('icon')) this.icon = enumOr(this.icon, ICONS, 'arrow');
+    if (changed.has('elevation'))
+      this.elevation = Math.round(clamp(this.elevation, 0, 5, 0));
+    if (changed.has('tooltipDelayMs'))
+      this.tooltipDelayMs = clamp(this.tooltipDelayMs, 0, 5000, 500);
+    if (changed.has('badge')) this.badge = clamp(this.badge, 0, 9999, 0);
+    if (changed.has('announceLevel'))
+      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'polite');
+    if (changed.has('motion')) this.motion = enumOr(this.motion, MOTIONS, 'auto');
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (!this.unbind || changed.has('container') || changed.has('showOnJump')) {
+      this.bind();
+    }
+    if (changed.has('avoid'))
+      this.avoider.watch(this.ownerDocument, this.avoid ?? '', this);
+    if (changed.has('tooltip') && !this.tooltip?.trim()) this.closeTooltip();
+    if (changed.has('disabled') && this.disabled) this.confirming = false;
+    this.toggleAttribute('data-exporting', this.exporting);
+    if (this.touchTargets) this.removeAttribute('data-touch-targets');
+    else this.setAttribute('data-touch-targets', 'off');
+    if (this.confirming && !this.confirmationWasOpen) {
+      this.confirmationWasOpen = true;
+      queueMicrotask(() => {
+        this.renderRoot.querySelector<HTMLElement>('[part=confirm]')?.focus();
+      });
+    } else if (!this.confirming && this.confirmationWasOpen) {
+      this.confirmationWasOpen = false;
+      queueMicrotask(() => this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus());
+    }
+    if (changed.size > 0) this.evaluate();
+  }
+
+  /** Mirrors placement settings (and the responsive rules for the current width) onto the host. */
+  private syncLayout(): void {
+    const width = this.view?.innerWidth ?? 0;
+    const rule = resolveResponsive(parseRules(this.responsive), width);
+    this.ruleHidden = rule.hidden;
+    this.setAttribute('data-size', rule.size ?? this.size);
+    this.setAttribute('data-position', rule.position ?? this.position);
+    if (this.safeArea) this.removeAttribute('data-safe-area');
     else this.setAttribute('data-safe-area', 'off');
     const edge =
       typeof this.offset === 'number' && Number.isFinite(this.offset)
