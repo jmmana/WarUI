@@ -32,7 +32,7 @@ const base = (el: WarCopyButton): HTMLButtonElement =>
 const part = <T extends HTMLElement = HTMLElement>(
   el: WarCopyButton,
   name: string,
-): T | null => el.shadowRoot?.querySelector<T>(`[part="${name}"]`) ?? null;
+): T | null => el.shadowRoot?.querySelector<T>(`[part~="${name}"]`) ?? null;
 
 function cssText(): string {
   const collect = (item: unknown): string =>
