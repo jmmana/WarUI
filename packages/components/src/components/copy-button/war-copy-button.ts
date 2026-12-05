@@ -931,7 +931,7 @@ export class WarCopyButton extends WarElement {
     lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
     sharedObservers: { type: Boolean, attribute: 'shared-observers' },
     lazy: { type: Boolean, reflect: true },
-    emptyContent: { attribute: 'empty-content' },
+    emptyMessage: { attribute: 'empty-content' },
     invalid: { type: Boolean, reflect: true },
     invalidContent: { attribute: 'invalid-content' },
     partial: { type: Boolean, reflect: true },
@@ -1698,14 +1698,14 @@ export class WarCopyButton extends WarElement {
   ];
 
   declare value: string;
-  declare for: Target;
+  declare for: string | Element | null | undefined;
   declare from: string;
   declare allowPassword: boolean;
   declare format: WarCopyFormat;
   declare html: string;
   declare noSanitize: boolean;
   declare remoteImages: boolean;
-  declare image: Target | Blob;
+  declare image: string | Element | Blob | null | undefined;
   declare delimiter: string;
   declare noFormulaGuard: boolean;
   declare strip: string;
@@ -1794,7 +1794,14 @@ export class WarCopyButton extends WarElement {
   /** Enable on-demand lazy loading for rare optional features. */
   declare lazy: boolean;
   /** Custom message shown when the copy source is empty. */
-  declare emptyContent: string;
+  declare emptyMessage: string;
+  /** @private Backwards-compatible alias for `emptyMessage` (avoids Blazor `EmptyContent` slot collision). */
+  get emptyContent(): string {
+    return this.emptyMessage;
+  }
+  set emptyContent(value: string) {
+    this.emptyMessage = value;
+  }
   /** Marks the current input as invalid without throwing. */
   declare invalid: boolean;
   /** Custom message shown when the copy source is invalid. */
@@ -1871,9 +1878,9 @@ export class WarCopyButton extends WarElement {
   /** Extra query parameters merged into `url` (property only). */
   params: Readonly<Record<string, string>> | undefined;
   /** Async or sync content supplier, called at click time (property only). */
-  getValue: ((context: WarCopyContext) => Later<string>) | undefined;
+  getValue: ((context: WarCopyContext) => string | Promise<string>) | undefined;
   /** Changes the plain text just before it is copied; may be async (property only). */
-  transform: ((text: string) => Later<string>) | undefined;
+  transform: ((text: string) => string | Promise<string>) | undefined;
   /** Cancelable sync or async hook called before writing to the clipboard (property only). */
   beforeCopy: WarCopyBeforeHook | undefined;
   /** Optional analytics-free interaction observer callback (property only). */
@@ -2061,7 +2068,7 @@ export class WarCopyButton extends WarElement {
     this.lazyParts = false;
     this.sharedObservers = true;
     this.lazy = false;
-    this.emptyContent = '';
+    this.emptyMessage = '';
     this.invalid = false;
     this.invalidContent = '';
     this.partial = false;
@@ -5293,8 +5300,8 @@ export class WarCopyButton extends WarElement {
     if (ds === 'invalid') {
       return this.invalidContent.trim() || 'Invalid value — fix before copying';
     }
-    if (ds === 'empty' && this.emptyContent.trim()) {
-      return this.emptyContent.trim();
+    if (ds === 'empty' && this.emptyMessage.trim()) {
+      return this.emptyMessage.trim();
     }
     if (ds === 'partial') {
       return 'Partial data loaded';
@@ -5767,3 +5774,9 @@ export class WarCopyButton extends WarElement {
 }
 
 defineWarElement('copy-button', WarCopyButton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'war-copy-button': WarCopyButton;
+  }
+}
