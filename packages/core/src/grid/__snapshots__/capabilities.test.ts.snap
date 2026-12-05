@@ -51,6 +51,43 @@ export interface CommandLogOptions {
     readonly maxBatches?: number;
     readonly redact?: (command: GridCommand) => GridCommand | undefined;
 }",
+  "computed-columns.d.ts": "export interface ComputedColumnParams<TRow extends object> {
+    readonly data: TRow;
+    /** Value of another column for the same row. Computed columns are resolved once per pass. */
+    readonly getValue: (columnId: string) => unknown;
+}
+export interface ComputedColumnDef<TRow extends object> {
+    readonly id: string;
+    /** Column ids (or fields of plain columns) this column reads. */
+    readonly dependsOn?: readonly string[];
+    readonly valueGetter?: (params: ComputedColumnParams<TRow>) => unknown;
+}
+export interface ComputedColumnsOptions<TRow extends object> {
+    readonly columns: readonly ComputedColumnDef<TRow>[];
+    /** Ids of the non-computed columns that dependsOn may name. Unknown ids throw. */
+    readonly sourceColumnIds?: readonly string[];
+    /** Reads a non-computed column. Defaults to reading \`row[columnId]\`. */
+    readonly getSourceValue?: (row: TRow, columnId: string) => unknown;
+}
+export interface ComputedColumns<TRow extends object> {
+    /** Transitive dependents of the changed columns, in topological order. Empty when disabled. */
+    getDependents(changed: readonly string[]): readonly string[];
+    /** Evaluates the given computed columns once each, in order. Dependencies are read from the row or from earlier results. */
+    computeRow(row: TRow, columnIds: readonly string[]): Record<string, unknown>;
+    /** Value of any column, evaluating computed ones on demand. */
+    getValue(row: TRow, columnId: string): unknown;
+    /** Turns automatic refresh on or off (off: getDependents returns nothing). */
+    setEnabled(enabled: boolean): void;
+    isEnabled(): boolean;
+    /** Number of getter invocations so far. */
+    getInvocationCount(): number;
+}
+/**
+ * Computed columns with declared dependencies. The dependency graph is
+ * validated at definition time (unknown column, cycle) and a change refreshes
+ * only the transitive dependents in topological order.
+ */
+export declare function createComputedColumns<TRow extends object>(options: ComputedColumnsOptions<TRow>): ComputedColumns<TRow>;",
   "create-grid.d.ts": "import { type FeatureApi, type GridFeature } from './features.js';
 import { type GridSliceName, type GridStateAtoms, type GridStateSlices } from './state-atoms.js';
 import { type InputRoutingOptions, type InputTarget } from './input-router.js';
@@ -74,6 +111,7 @@ import { type HistoryHandler, type HistoryKeyEvent, type HistoryOptions } from '
 import { type CellValidationResult, type GridValidationError, type ValidationEngineOptions, type ValidationSummary } from './validation-engine.js';
 import { type ErrorPolicy } from './plugin-guard.js';
 import { type ScrollAlign, type ScrollTarget, type ViewportState } from './viewport.js';
+import { type GridExpressionColumnError, type GridExpressionEngineOptions } from './expression-engine.js';
 import { type ImportStateResult, type PersistedState, type StatePersistOptions, type StateMigration } from './persisted-state.js';
 import { type CapabilityProvider, type GridCapability } from './capabilities.js';
 import { type RendererAdapter } from './renderer.js';
@@ -102,6 +140,13 @@ export interface ColumnDef<TRow extends object> {
     /** A top-level key or a dot path such as \`address.city\` rooted at a key. */
     readonly field?: Extract<keyof TRow, string> | \`\${Extract<keyof TRow, string>}.\${string}\`;
     readonly valueGetter?: (row: TRow) => unknown;
+    /**
+     * Safe expression over other columns, such as \`price * qty\` or
+     * \`IF(stock < 5, "low", "ok")\`. Identifiers name column ids; parsed by the
+     * eval-free engine configured with \`expressionEngine\`. Cannot be combined
+     * with \`field\` or \`valueGetter\`.
+     */
+    readonly expression?: string;
     /** Whether a header click sorts this column. Falls back to \`defaultColDef.sortable\`, then false. */
     readonly sortable?: boolean;
     /** Header-click cycle for this column. Overrides the grid-level \`sortingOrder\`. */
@@ -210,6 +255,10 @@ export interface GridOptions<TRow extends object> {
     };
     /** Persisted state applied once at creation. */
     readonly initialState?: PersistedState | string;
+    /** Function allowlist and limits for \`columns[].expression\`. */
+    readonly expressionEngine?: GridExpressionEngineOptions;
+    /** Parse, cycle and step-limit errors of expression columns, once per column and code. */
+    readonly onExpressionError?: (error: GridExpressionColumnError) => void;
     /** Migrations for older persisted states, keyed by the version they upgrade from. */
     readonly stateMigrations?: Readonly<Record<number, StateMigration>>;
 }
@@ -717,6 +766,201 @@ export interface ListenerOptions {
     readonly signal?: AbortSignal;
 }
 export type GridListener<K extends keyof GridEventMap> = (event: GridEventMap[K]) => void;
+export {};",
+  "expression-engine.d.ts": "/**
+ * Safe expression engine for computed columns (GRID-A29-F13).
+ *
+ * A purpose-built tokenizer and recursive-descent parser turn the text into a
+ * frozen AST; a tree-walking interpreter evaluates it. Identifiers resolve only
+ * to declared fields (looked up in a Map), calls resolve only to allowlisted
+ * functions, there is no member access on values, no computed property access,
+ * no loops and no way to reach JavaScript objects. Nothing here uses \`eval\`,
+ * \`Function\` or string timers, so the engine runs under a CSP without
+ * \`'unsafe-eval'\`.
+ */
+export interface GridExpressionLimits {
+    /** Maximum expression length in UTF-16 code units. */
+    readonly maxLength: number;
+    /** Maximum nesting: AST depth, parentheses and prefix operators. */
+    readonly maxDepth: number;
+    /** Maximum interpreter steps (one per evaluated node) for one evaluation. */
+    readonly maxSteps: number;
+}
+export declare const defaultGridExpressionLimits: Readonly<GridExpressionLimits>;
+/** Upper bounds that options cannot raise. They keep the recursive parser and interpreter far from the stack limit. */
+export declare const gridExpressionHardLimits: Readonly<GridExpressionLimits>;
+export type GridExpressionErrorCode = 'syntax' | 'unknown-field' | 'forbidden-name' | 'unknown-function' | 'function-not-allowed' | 'arity' | 'max-length' | 'max-depth' | 'max-steps' | 'cycle' | 'div-zero' | 'type' | 'num' | 'read-error' | 'function-error';
+/** An error with the position of the offending text, for an editor. */
+export interface GridExpressionDiagnostic {
+    readonly code: GridExpressionErrorCode;
+    readonly message: string;
+    /** Offset of the first offending character (UTF-16 code units). */
+    readonly start: number;
+    /** Offset after the last offending character. */
+    readonly end: number;
+    /** 1-based line of \`start\`. */
+    readonly line: number;
+    /** 1-based column of \`start\` (UTF-16 code units). */
+    readonly column: number;
+    /** The limit that was hit, for limit errors. */
+    readonly limit?: keyof GridExpressionLimits;
+    /** Computed column whose expression produced the error, when known. */
+    readonly columnId?: string;
+}
+/** The value of a cell whose expression failed. \`String(value)\` is the short label, such as \`#DIV/0!\`. */
+export declare class GridExpressionErrorValue {
+    readonly label: string;
+    readonly diagnostic: GridExpressionDiagnostic;
+    constructor(diagnostic: GridExpressionDiagnostic);
+    get code(): GridExpressionErrorCode;
+    get message(): string;
+    toString(): string;
+}
+export declare const isGridExpressionError: (value: unknown) => value is GridExpressionErrorValue;
+export type GridExpressionScalar = number | string | boolean | null;
+export type GridExpressionValue = GridExpressionScalar | GridExpressionErrorValue;
+export type GridExpressionBinaryOp = '+' | '-' | '*' | '/' | '^' | '&' | '=' | '<>' | '<' | '>' | '<=' | '>=';
+interface NodeBase {
+    readonly start: number;
+    readonly end: number;
+}
+/** Syntax tree. Pure frozen data; field names are resolved through the declared schema only. */
+export type GridExpressionAst = (NodeBase & {
+    readonly type: 'number';
+    readonly value: number;
+}) | (NodeBase & {
+    readonly type: 'string';
+    readonly value: string;
+}) | (NodeBase & {
+    readonly type: 'boolean';
+    readonly value: boolean;
+}) | (NodeBase & {
+    readonly type: 'null';
+}) | (NodeBase & {
+    readonly type: 'field';
+    readonly name: string;
+}) | (NodeBase & {
+    readonly type: 'unary';
+    readonly op: '-' | '+' | 'NOT';
+    readonly operand: GridExpressionAst;
+}) | (NodeBase & {
+    readonly type: 'binary';
+    readonly op: GridExpressionBinaryOp;
+    readonly left: GridExpressionAst;
+    readonly right: GridExpressionAst;
+}) | (NodeBase & {
+    readonly type: 'logical';
+    readonly op: 'AND' | 'OR';
+    readonly left: GridExpressionAst;
+    readonly right: GridExpressionAst;
+}) | (NodeBase & {
+    readonly type: 'call';
+    readonly name: string;
+    readonly args: readonly GridExpressionAst[];
+});
+export declare function gridExpressionAstChildren(node: GridExpressionAst): readonly GridExpressionAst[];
+/** A custom function. Arguments are evaluated first; an error argument propagates without calling it. */
+export interface GridExpressionFunction {
+    readonly minArgs: number;
+    readonly maxArgs: number;
+    readonly call: (args: readonly GridExpressionScalar[]) => GridExpressionScalar;
+}
+export interface GridExpressionEngineOptions {
+    /** Function names callable from expressions. Defaults to every built-in and custom function. */
+    readonly allowedFunctions?: readonly string[];
+    readonly maxDepth?: number;
+    readonly maxLength?: number;
+    readonly maxSteps?: number;
+    /** Custom functions keyed by an upper-case ASCII name. They cannot replace built-ins. */
+    readonly functions?: Readonly<Record<string, GridExpressionFunction>>;
+}
+export interface GridExpressionParseOptions extends GridExpressionEngineOptions {
+    /** Declared field names that identifiers may name. Anything else is rejected. */
+    readonly fields: readonly string[];
+}
+export interface GridCompiledExpression {
+    readonly source: string;
+    readonly ast: GridExpressionAst;
+    /** Declared fields the expression reads, in first-use order. */
+    readonly fields: readonly string[];
+    /** Functions the expression calls, in first-use order. */
+    readonly functions: readonly string[];
+    /**
+     * Evaluates against one row. \`getField\` receives declared names only;
+     * the default reads own properties of \`row\` (dot paths walk own properties).
+     */
+    evaluate(row: object, getField?: (row: object, field: string) => unknown): GridExpressionValue;
+}
+export type GridExpressionParseResult = {
+    readonly ok: true;
+    readonly expression: GridCompiledExpression;
+} | {
+    readonly ok: false;
+    readonly error: GridExpressionDiagnostic;
+};
+/** Names of the built-in functions. */
+export declare const gridExpressionBuiltinFunctions: readonly string[];
+/**
+ * True for names that could address JavaScript internals: \`__proto__\`,
+ * \`constructor\`, \`prototype\` (any case, NFKC look-alikes included) and any
+ * \`__dunder__\` name. Checked on every identifier and every dot-separated part.
+ */
+export declare function isForbiddenExpressionName(name: string): boolean;
+/** Reads a declared field from own properties only: \`a.b\` walks own properties when \`a.b\` itself is not an own key. */
+export declare function readOwnExpressionField(row: object, field: string): unknown;
+/**
+ * Parses \`text\` against the declared \`fields\` and the function allowlist.
+ * Never throws for bad expression text: problems come back as a diagnostic
+ * with a code, a message and the position. Invalid options throw GridConfigError.
+ */
+export declare function parseExpression(text: string, options: GridExpressionParseOptions): GridExpressionParseResult;
+/** A reusable engine with validated options. */
+export interface GridExpressionEngine {
+    readonly limits: Readonly<GridExpressionLimits>;
+    readonly allowedFunctions: readonly string[];
+    parse(text: string, fields: readonly string[]): GridExpressionParseResult;
+}
+export declare function createExpressionEngine(options?: GridExpressionEngineOptions): GridExpressionEngine;
+export interface GridExpressionColumnDef {
+    readonly id: string;
+    readonly expression: string;
+}
+export interface GridExpressionColumnError {
+    readonly columnId: string;
+    readonly expression: string;
+    readonly error: GridExpressionDiagnostic;
+}
+export interface GridExpressionColumnsOptions<TRow extends object> {
+    readonly columns: readonly GridExpressionColumnDef[];
+    /** Declared non-expression fields identifiers may name. Expression column ids are always declared too. */
+    readonly fields: readonly string[];
+    readonly expressionEngine?: GridExpressionEngineOptions;
+    /** Reads a declared non-expression field. Defaults to own properties of the row. */
+    readonly getFieldValue?: (row: TRow, field: string) => unknown;
+    /** Parse, cycle and step-limit errors, once per column and code. */
+    readonly onExpressionError?: (error: GridExpressionColumnError) => void;
+}
+export interface GridExpressionColumns<TRow extends object> {
+    /** Value of a column for one row. Expression columns may return a GridExpressionErrorValue. */
+    getValue(row: TRow, columnId: string): unknown;
+    /** Evaluates several expression columns for one row, each dependency once. */
+    computeRow(row: TRow, columnIds: readonly string[]): Record<string, unknown>;
+    /** Expression columns to refresh when the given fields or columns change, in dependency order. */
+    getDependents(changed: readonly string[]): readonly string[];
+    /** The compile or cycle error of a column, if any. */
+    getError(columnId: string): GridExpressionDiagnostic | undefined;
+    getErrors(): readonly GridExpressionColumnError[];
+    getExpression(columnId: string): GridCompiledExpression | undefined;
+    isExpressionColumn(columnId: string): boolean;
+}
+/**
+ * Expression columns on top of the declared-dependency computed columns
+ * (A03-F14). Identifiers resolve to declared fields and to other expression
+ * columns; references between expression columns are checked for cycles, and
+ * every column in a cycle evaluates to a \`#CYCLE!\` error value instead of
+ * throwing, so the rest of the grid keeps working.
+ */
+export declare function createExpressionColumns<TRow extends object>(options: GridExpressionColumnsOptions<TRow>): GridExpressionColumns<TRow>;
 export {};",
   "features.d.ts": "import { type GridApi } from './create-grid.js';
 /**
