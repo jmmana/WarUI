@@ -77,6 +77,23 @@ type NativeElement = HTMLElement & {
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  messages?: Record<string, unknown>;
   pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
   mixedValues?: unknown[] | undefined;
   page?: number;
@@ -235,6 +252,23 @@ export interface WarButtonGroupProps extends Omit<
   | 'actionHandler'
   | 'menuLabel'
   | 'overflowLabel'
+  | 'locale'
+  | 'numberingSystem'
+  | 'calendar'
+  | 'timeZone'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'bidi'
+  | 'isolate'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'collator'
+  | 'messages'
   | 'pattern'
   | 'mixedValues'
   | 'page'
@@ -297,6 +331,7 @@ export interface WarButtonGroupProps extends Omit<
   | 'onButtonGroupAnnounce'
   | 'onButtonGroupKey'
   | 'onButtonGroupChangeSummary'
+  | 'onLocalechange'
 > {
   orientation?: 'horizontal' | 'vertical';
   attached?: boolean;
@@ -366,6 +401,23 @@ export interface WarButtonGroupProps extends Omit<
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  messages?: Record<string, unknown>;
   pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
   mixedValues?: unknown[] | undefined;
   page?: number;
@@ -636,6 +688,9 @@ export interface WarButtonGroupProps extends Omit<
   onButtonGroupChangeSummary?: (
     event: CustomEvent<{ summary: string }>,
   ) => void;
+  onLocalechange?: (
+    event: CustomEvent<{ locale: string; direction: string }>,
+  ) => void;
 }
 
 export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
@@ -688,6 +743,23 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       actionHandler,
       menuLabel,
       overflowLabel,
+      locale,
+      numberingSystem,
+      calendar,
+      timeZone,
+      currency,
+      unit,
+      unitSystem,
+      bidi,
+      isolate,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      numberFormat,
+      dateFormat,
+      collator,
+      messages,
       pattern,
       mixedValues,
       page,
@@ -750,6 +822,7 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       onButtonGroupAnnounce,
       onButtonGroupKey,
       onButtonGroupChangeSummary,
+      onLocalechange,
       ...attributes
     },
     ref,
@@ -807,6 +880,23 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       if (actionHandler !== undefined) node.actionHandler = actionHandler;
       if (menuLabel !== undefined) node.menuLabel = menuLabel;
       if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
+      if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (collator !== undefined) node.collator = collator;
+      if (messages !== undefined) node.messages = messages;
       if (pattern !== undefined) node.pattern = pattern;
       if (mixedValues !== undefined) node.mixedValues = mixedValues;
       if (page !== undefined) node.page = page;
@@ -1132,6 +1222,12 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
         'war-button-group-change-summary',
         handleonButtonGroupChangeSummary,
       );
+      const handleonLocalechange = (event: Event) => {
+        onLocalechange?.(
+          event as CustomEvent<{ locale: string; direction: string }>,
+        );
+      };
+      node.addEventListener('war-localechange', handleonLocalechange);
       return () => {
         node.removeEventListener('war-select', handleonSelect);
         node.removeEventListener('war-blocked', handleonBlocked);
@@ -1196,6 +1292,7 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
           'war-button-group-change-summary',
           handleonButtonGroupChangeSummary,
         );
+        node.removeEventListener('war-localechange', handleonLocalechange);
       };
     });
 

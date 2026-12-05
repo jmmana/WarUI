@@ -15,6 +15,7 @@ public sealed record WarButtonGroupButtonGroupPageChangeDetail([property: JsonPr
 public sealed record WarButtonGroupButtonGroupPersistDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("ok")] bool Ok);
 public sealed record WarButtonGroupButtonGroupAnnounceDetail([property: JsonPropertyName("message")] string Message, [property: JsonPropertyName("level")] string Level);
 public sealed record WarButtonGroupButtonGroupChangeSummaryDetail([property: JsonPropertyName("summary")] string Summary);
+public sealed record WarButtonGroupLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("direction")] string Direction);
 
 public partial class WarButtonGroup : IAsyncDisposable
 {
@@ -71,6 +72,23 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public JsonElement? ActionHandler { get; set; }
     [Parameter] public string? MenuLabel { get; set; }
     [Parameter] public string? OverflowLabel { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? LineHeight { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Pattern { get; set; }
     [Parameter] public JsonElement? MixedValues { get; set; }
     [Parameter] public double? Page { get; set; }
@@ -133,6 +151,7 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public EventCallback<WarButtonGroupButtonGroupAnnounceDetail> OnButtonGroupAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnButtonGroupKey { get; set; }
     [Parameter] public EventCallback<WarButtonGroupButtonGroupChangeSummaryDetail> OnButtonGroupChangeSummary { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? CaptionContent { get; set; }
@@ -184,6 +203,18 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["undo-duration"] = UndoDuration,
         ["menu-label"] = MenuLabel,
         ["overflow-label"] = OverflowLabel,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
         ["pattern"] = Pattern,
         ["page"] = Page,
         ["total-pages"] = TotalPages,
@@ -247,6 +278,7 @@ public partial class WarButtonGroup : IAsyncDisposable
                 ["war-button-group-announce"] = nameof(ReceiveOnButtonGroupAnnounce),
                 ["war-button-group-key"] = nameof(ReceiveOnButtonGroupKey),
                 ["war-button-group-change-summary"] = nameof(ReceiveOnButtonGroupChangeSummary),
+                ["war-localechange"] = nameof(ReceiveOnLocalechange),
             });
         }
 
@@ -300,6 +332,23 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["actionHandler"] = ActionHandler,
             ["menuLabel"] = MenuLabel,
             ["overflowLabel"] = OverflowLabel,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["collator"] = Collator,
+            ["messages"] = Messages,
             ["pattern"] = Pattern,
             ["mixedValues"] = MixedValues,
             ["page"] = Page,
@@ -498,6 +547,12 @@ public partial class WarButtonGroup : IAsyncDisposable
     public async Task ReceiveOnButtonGroupChangeSummary(WarButtonGroupButtonGroupChangeSummaryDetail detail)
     {
         await OnButtonGroupChangeSummary.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocalechange(WarButtonGroupLocalechangeDetail detail)
+    {
+        await OnLocalechange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
