@@ -1,11 +1,14 @@
 export {
   WarSpinner,
+  type WarSpinnerAlign,
   type WarSpinnerArtworkMotion,
   type WarSpinnerBarLayout,
   type WarSpinnerButtonLabelMode,
+  type WarSpinnerCancelDetail,
   type WarSpinnerColor,
   type WarSpinnerDirection,
   type WarSpinnerDotMotion,
+  type WarSpinnerEasing,
   type WarSpinnerImageMotion,
   type WarSpinnerLabelPosition,
   type WarSpinnerEscalateDetail,
@@ -17,10 +20,46 @@ export {
   type WarSpinnerScrim,
   type WarSpinnerSettled,
   type WarSpinnerStageChangeDetail,
+  type WarSpinnerStrokeCap,
   type WarSpinnerTheme,
+  type WarSpinnerTransition,
   type WarSpinnerType,
   type WarSpinnerVariant,
+  type WarSpinnerVerticalAlign,
 } from './war-spinner.js';
+export type { WarSpinnerRoleMode } from './spinner-a11y.js';
+export type { WarSpinnerI18n, WarSpinnerStrings } from './spinner-i18n.js';
+export {
+  WarSpinnerConfigElement,
+  spinnerProviderValues,
+  watchSpinnerConfig,
+  type WarSpinnerProviderValues,
+} from './spinner-config.js';
+export {
+  applySpinnerBinding,
+  defineWarSpinner,
+  listenSpinner,
+  mountSpinner,
+  registerSpinner,
+  renderSpinnerHtml,
+  renderSpinnerToString,
+  spinnerEventNames,
+  type DefineWarSpinnerOptions,
+  type RenderSpinnerOptions,
+  type WarSpinnerBinding,
+  type WarSpinnerCountChangeDetail,
+  type WarSpinnerEventMap,
+  type WarSpinnerEventName,
+  type WarSpinnerModeChangeDetail,
+  type WarSpinnerRestoreDetail,
+  type WarSpinnerSettleDetail,
+} from './framework.js';
+export {
+  cancelSpinner,
+  readSpinner,
+  setSpinnerData,
+  type WarSpinnerTestState,
+} from './testing.js';
 export {
   WarSpinnerService,
   warSpinnerService,
