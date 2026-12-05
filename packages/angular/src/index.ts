@@ -1,5 +1,6 @@
 export const VERSION = '0.0.0';
 export { WarButton } from './generated/WarButton.js';
+export { WarCheckbox } from './generated/WarCheckbox.js';
 export { WarChip } from './generated/WarChip.js';
 export { WarGridComponent } from './war-grid.js';
 export { WarGridModule, WarGridViewComponent } from './war-grid-view.js';
