@@ -62,7 +62,7 @@ export default {
     {
       kind: 'Function',
       name: 'createColumnarEngine',
-      type: '(options?: ColumnarEngineOptions) => ColumnarEngine',
+      type: '(options) => engine',
       description:
         'Creates the engine. createWorker runs queries in a worker; without it they run in the calling thread.',
     },
@@ -75,15 +75,15 @@ export default {
     },
     {
       kind: 'Method',
-      name: 'getEngineCapabilities()',
-      type: '() => EngineCapabilities',
+      name: 'getEngineCapabilities',
+      type: '() => capabilities',
       description:
         'Detected support, selected build, capacity and the fallback reason.',
     },
     {
       kind: 'Option',
       name: 'onEngineError',
-      type: '(error: EngineError) => void',
+      type: '(error) => void',
       description:
         'Allocation refusals, transfer errors, worker crashes and query errors.',
     },

@@ -88,7 +88,7 @@ export default {
     {
       kind: 'Function',
       name: 'createGridAdapter',
-      type: '(props) => GridAdapter',
+      type: '(props) => adapter',
       description:
         'The kernel every adapter uses: prop diffing, core lifecycle, deferred disposal and the reference view.',
     },
@@ -122,13 +122,6 @@ export default {
       name: 'adapter.getApi',
       type: '() => GridApi',
       description: 'The headless core behind any adapter.',
-    },
-    {
-      kind: 'Function',
-      name: 'runGridAdapterConformance',
-      type: '(harness) => Promise<Report>',
-      description:
-        'Runs the shared scenarios (render, minimal diffs, rebuild, keyboard, ARIA parity, disposal) against one adapter.',
     },
   ],
   sources,

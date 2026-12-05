@@ -52,7 +52,7 @@ export default {
     {
       kind: 'Function',
       name: 'openColumnStore',
-      type: '(options: ColumnStoreOptions) => Promise<ColumnStore>',
+      type: '(options) => Promise',
       description:
         'Opens the newest valid committed manifest, or creates an empty store from columns.',
     },
@@ -65,22 +65,22 @@ export default {
     },
     {
       kind: 'Method',
-      name: 'getStorageStats()',
-      type: '() => StorageStats',
+      name: 'getStorageStats',
+      type: '() => stats',
       description:
         'Backend, committed version, resident bytes and pages, loads, evictions and failed writes.',
     },
     {
       kind: 'Option',
       name: 'onStorageError',
-      type: '(error: ColumnStoreError) => void',
+      type: '(error) => void',
       description:
         'Receives quota, write, read, corrupt-page, corrupt-manifest and persistence-unavailable errors.',
     },
     {
       kind: 'Function',
       name: 'columnStoreSource',
-      type: '(store: ColumnStore) => RemoteSource',
+      type: '(store) => source',
       description: 'Serves store windows to createGrid with rowModel remote.',
     },
   ],
