@@ -1,13 +1,10 @@
-import {
-  adoptStyles,
-  css,
-  html,
-  nothing,
-  render,
-  type CSSResultGroup,
-  type PropertyValues,
-  type TemplateResult,
+import type {
+  CSSResultGroup,
+  PropertyDeclaration,
+  PropertyValues,
+  TemplateResult,
 } from 'lit';
+import { adoptStyles, css, html, nothing, render } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { resolveDirection, resolveLocale } from '@warlockcode/warui-core';
 import { WarUITestMode, devWarn, isDevMode } from '../../base/dev-warn.js';
@@ -97,6 +94,8 @@ import {
   resolveScheme,
   watchTheme,
 } from './spinner-theme.js';
+import { spinnerProviderValues, watchSpinnerConfig } from './spinner-config.js';
+import type { WarSpinnerEventMap } from './framework.js';
 import { registerSpinnerTokens } from './spinner-tokens.js';
 import {
   WAR_SPINNER_REFERENCE_STATES,
@@ -404,6 +403,7 @@ export interface WarSpinnerMessageChangeDetail {
  * @fires war-spinner-diagnostics - Emitted when `WarSpinner.diagnosticsEnabled` is true and a configuration diagnostic is detected; detail `{ code, message, warnings }`.
  * @slot artwork - Custom element or SVG used as the moving part.
  * @slot indicator - Same as `artwork`: a brand mark or custom SVG, clamped to `--war-spinner-size`. A decorative `<svg>` without a name is marked `aria-hidden="true"`.
+ * @slot label - Custom visible label content (falls back to `label`).
  * @slot - Wrapper mode: content that is covered while `loading`. Its layout is not changed; the element is the only box added.
  * @csspart overlay - The layer of `overlay`, `fullscreen` and wrapper mode.
  * @csspart backdrop - The translucent backdrop inside the layer.
@@ -1536,9 +1536,21 @@ export class WarSpinner extends WarElement {
   private portalHost: HTMLElement | undefined;
   private portalRoot: ShadowRoot | undefined;
   private portalTemplate: TemplateResult | typeof nothing = nothing;
+  private defaultsInitialized = false;
+  private applyingConfigDefaults = false;
+  private readonly explicitConfigProps = new Set<string>();
+  private readonly appliedConfigValues: Record<string, string> = {};
+  private slottedLabel = false;
 
   constructor() {
     super();
+    const preUpgrade: Record<string, unknown> = {};
+    for (const key of Object.keys(WarSpinner.properties)) {
+      if (Object.prototype.hasOwnProperty.call(this, key)) {
+        preUpgrade[key] = (this as unknown as Record<string, unknown>)[key];
+        delete (this as unknown as Record<string, unknown>)[key];
+      }
+    }
     this.loading = false;
     this.mode = 'inline';
     this.autoPositionParent = true;
@@ -1632,6 +1644,29 @@ export class WarSpinner extends WarElement {
     this.escalationIndex = -1;
     this.restored = false;
     this.revision = 0;
+    this.defaultsInitialized = true;
+    for (const [key, value] of Object.entries(preUpgrade)) {
+      (this as unknown as Record<string, unknown>)[key] = value;
+    }
+  }
+
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: PropertyDeclaration,
+  ): void {
+    if (
+      this.defaultsInitialized &&
+      !this.applyingConfigDefaults &&
+      typeof name === 'string' &&
+      (name === 'size' ||
+        name === 'variant' ||
+        name === 'color' ||
+        name === 'respectReducedMotion')
+    ) {
+      this.explicitConfigProps.add(name);
+    }
+    super.requestUpdate(name, oldValue, options);
   }
 
   /** Slotted artwork or indicator element, if any. */
@@ -1653,7 +1688,9 @@ export class WarSpinner extends WarElement {
   /** Locale used for the strings and numbers (see the `locale` attribute). */
   get resolvedLocale(): string {
     const config = WarUIConfig.get();
+    const provider = this.isConnected ? spinnerProviderValues(this) : undefined;
     return resolveLocale(this.locale, this.i18n?.locale, [
+      provider?.locale ?? '',
       config.locale ?? '',
       closestAttribute(this, 'lang') ?? '',
     ]);
@@ -1675,9 +1712,11 @@ export class WarSpinner extends WarElement {
 
   /** Built-in strings of the resolved locale with the `i18n` overrides on top. */
   get strings(): WarSpinnerStrings {
+    const provider = this.isConnected ? spinnerProviderValues(this) : undefined;
     return resolveStrings(
       this.resolvedLocale,
       WarUIConfig.get().i18n,
+      provider?.i18n,
       this.i18n,
     );
   }
@@ -1823,6 +1862,19 @@ export class WarSpinner extends WarElement {
   ): void {
     if (name === 'role' && this.writingRole) return;
     if (name === 'aria-label' && !this.writingRole) this.userAriaLabel = value;
+    const propName =
+      name === 'respect-reduced-motion'
+        ? 'respectReducedMotion'
+        : name === 'size' || name === 'variant' || name === 'color'
+          ? name
+          : undefined;
+    if (propName) {
+      if (value === null) {
+        this.explicitConfigProps.delete(propName);
+      } else if (this.appliedConfigValues[propName] !== value) {
+        this.explicitConfigProps.add(propName);
+      }
+    }
     super.attributeChangedCallback(name, previous, value);
   }
 
@@ -1909,7 +1961,18 @@ export class WarSpinner extends WarElement {
     this.visibilityDocument = undefined;
   }
 
+  private promotePreUpgradeProperties(): void {
+    for (const key of Object.keys(WarSpinner.properties)) {
+      if (Object.prototype.hasOwnProperty.call(this, key)) {
+        const value = (this as unknown as Record<string, unknown>)[key];
+        delete (this as unknown as Record<string, unknown>)[key];
+        (this as unknown as Record<string, unknown>)[key] = value;
+      }
+    }
+  }
+
   override connectedCallback(): void {
+    this.promotePreUpgradeProperties();
     super.connectedCallback();
     this.unwatchTheme?.();
     this.unwatchTheme = watchTheme(this.ownerDocument, () => this.syncTheme());
@@ -1920,10 +1983,22 @@ export class WarSpinner extends WarElement {
     this.unwatchLocale = watchLocale(this, this.handleLocaleChange);
     this.unwatchConfig?.();
     this.unwatchConfig = WarUIConfig.subscribe(this.handleLocaleChange);
+    this.unwatchSpinnerConfig?.();
+    this.unwatchSpinnerConfig = watchSpinnerConfig(
+      this.ownerDocument,
+      this.handleLocaleChange,
+    );
     this.syncService();
     if (typeof MutationObserver === 'function') {
       this.childObserver ??= new MutationObserver(() => {
-        if (this.hasWrappedContent() !== this.wrapped) this.requestUpdate();
+        const hasSlottedLabel =
+          this.querySelector(':scope > [slot="label"]') !== null;
+        if (
+          this.hasWrappedContent() !== this.wrapped ||
+          hasSlottedLabel !== this.slottedLabel
+        ) {
+          this.requestUpdate();
+        }
       });
       this.childObserver.observe(this, { childList: true, characterData: true, subtree: false });
     }
@@ -1947,6 +2022,7 @@ export class WarSpinner extends WarElement {
 
   private unwatchLocale: (() => void) | undefined;
   private unwatchConfig: (() => void) | undefined;
+  private unwatchSpinnerConfig: (() => void) | undefined;
 
   /** `lang` or `dir` changed somewhere above: render again, nothing else is reset. */
   private readonly handleLocaleChange = (): void => {
@@ -1958,6 +2034,8 @@ export class WarSpinner extends WarElement {
     this.unwatchLocale = undefined;
     this.unwatchConfig?.();
     this.unwatchConfig = undefined;
+    this.unwatchSpinnerConfig?.();
+    this.unwatchSpinnerConfig = undefined;
     this.slowHintShown = false;
     this.slowHintStartedAt = undefined;
     this.slowHintRemainingMs = undefined;
@@ -1999,6 +2077,8 @@ export class WarSpinner extends WarElement {
     this.unwatchLocale = undefined;
     this.unwatchConfig?.();
     this.unwatchConfig = undefined;
+    this.unwatchSpinnerConfig?.();
+    this.unwatchSpinnerConfig = undefined;
     this.unwatchTheme?.();
     this.unwatchTheme = undefined;
     this.unwatchMotion();
@@ -3406,7 +3486,47 @@ export class WarSpinner extends WarElement {
     };
   }
 
+  private applyConfigDefaults(): void {
+    const provider = this.isConnected ? spinnerProviderValues(this) : undefined;
+    const globalConfig = WarUIConfig.get() as {
+      size?: string;
+      variant?: string;
+      color?: string;
+      respectReducedMotion?: boolean;
+    };
+    this.applyingConfigDefaults = true;
+    try {
+      if (!this.explicitConfigProps.has('size')) {
+        const nextSize = provider?.size ?? globalConfig.size ?? 'md';
+        this.size = nextSize;
+        this.appliedConfigValues.size = nextSize;
+      }
+      if (!this.explicitConfigProps.has('variant')) {
+        const nextVariant = provider?.variant ?? globalConfig.variant ?? 'primary';
+        this.variant = nextVariant;
+        this.appliedConfigValues.variant = nextVariant;
+      }
+      if (!this.explicitConfigProps.has('color')) {
+        const nextColor = provider?.color ?? globalConfig.color;
+        this.color = nextColor;
+        if (nextColor !== undefined) this.appliedConfigValues.color = nextColor;
+        else delete this.appliedConfigValues.color;
+      }
+      if (!this.explicitConfigProps.has('respectReducedMotion')) {
+        const nextMotion =
+          provider?.respectReducedMotion ??
+          globalConfig.respectReducedMotion ??
+          true;
+        this.respectReducedMotion = nextMotion;
+        this.appliedConfigValues.respectReducedMotion = nextMotion ? '' : 'false';
+      }
+    } finally {
+      this.applyingConfigDefaults = false;
+    }
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
+    this.applyConfigDefaults();
     if (changed.has('active') && this.hasUpdated) this.restored = false;
     if (!this.hasUpdated) this.restorePersisted();
     this.wrapped = this.hasWrappedContent();
@@ -3686,10 +3806,11 @@ export class WarSpinner extends WarElement {
         : role === 'status'
           ? 'statusRoleDescription'
           : undefined;
+    const provider = this.isConnected ? spinnerProviderValues(this) : undefined;
     const text =
       key !== undefined &&
       (this.localizeRole ||
-        hasOverride(key, WarUIConfig.get().i18n, this.i18n))
+        hasOverride(key, WarUIConfig.get().i18n, provider?.i18n, this.i18n))
         ? this.strings[key].trim()
         : '';
     if (text !== '') {
@@ -4200,8 +4321,12 @@ export class WarSpinner extends WarElement {
         ? this.showElapsedAfterMs
         : undefined;
     const config = WarUIConfig.get();
+    const provider = this.isConnected ? spinnerProviderValues(this) : undefined;
     const explicitLocale =
-      this.locale?.trim() || this.i18n?.locale?.trim() || config.locale?.trim();
+      this.locale?.trim() ||
+      this.i18n?.locale?.trim() ||
+      provider?.locale?.trim() ||
+      config.locale?.trim();
     const autoDirection =
       this.getAttribute('dir')?.trim().toLowerCase() === 'auto'
         ? this.resolvedDirection
@@ -4262,17 +4387,22 @@ export class WarSpinner extends WarElement {
     const srContent = this.isolateBidi
       ? html`<bdi>${srLabelText}</bdi>`
       : srLabelText;
+    const hasSlottedLabel =
+      this.querySelector(':scope > [slot="label"]') !== null;
+    this.slottedLabel = hasSlottedLabel;
     const named =
-      side !== undefined && labelText !== ''
+      (side !== undefined && labelText !== '') || hasSlottedLabel
         ? html`<span
             part="label"
             class="label"
             aria-hidden=${this.isProgress ? 'true' : nothing}
-            >${content}</span
+            ><slot name="label">${content}</slot></span
           >`
         : this.isProgress
           ? nothing
-          : html`<span part="label" class="sr-only">${srContent}</span>`;
+          : html`<span part="label" class="sr-only"
+              ><slot name="label">${srContent}</slot></span
+            >`;
     const unit = html`<span
       class=${`unit ${side ?? ''}`.trim()}
       dir=${autoDirection ?? nothing}
@@ -4426,3 +4556,24 @@ export class WarSpinner extends WarElement {
 }
 
 defineWarElement('spinner', WarSpinner);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'war-spinner': WarSpinner;
+  }
+  interface HTMLElementEventMap {
+    'war-cancel': WarSpinnerEventMap['war-cancel'];
+    'war-countchange': WarSpinnerEventMap['war-countchange'];
+    'war-timeout': WarSpinnerEventMap['war-timeout'];
+    'war-modechange': WarSpinnerEventMap['war-modechange'];
+    'war-settle': WarSpinnerEventMap['war-settle'];
+    'war-escalate': WarSpinnerEventMap['war-escalate'];
+    'war-stagechange': WarSpinnerEventMap['war-stagechange'];
+    'war-retry': WarSpinnerEventMap['war-retry'];
+    'war-taskchange': WarSpinnerEventMap['war-taskchange'];
+    'war-restore': WarSpinnerEventMap['war-restore'];
+    'war-spinner-message-change': WarSpinnerEventMap['war-spinner-message-change'];
+    'war-spinner-stall': WarSpinnerEventMap['war-spinner-stall'];
+    'war-spinner-diagnostics': WarSpinnerEventMap['war-spinner-diagnostics'];
+  }
+}

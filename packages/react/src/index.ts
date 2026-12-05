@@ -16,3 +16,17 @@ export {
 } from './generated/WarEmptyState.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
+export { WarSpinner, type WarSpinnerProps } from './war-spinner.js';
+export {
+  useSpinner,
+  type SpinnerTask,
+  type UseSpinnerOptions,
+  type UseSpinnerResult,
+  type UseSpinnerTaskHelpers,
+} from './use-spinner.js';
+export {
+  WarUIConfigProvider,
+  useWarUIConfig,
+  type WarUIConfigContextValue,
+  type WarUIConfigProviderProps,
+} from './war-ui-config.js';

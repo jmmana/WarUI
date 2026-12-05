@@ -89,7 +89,7 @@ describe('SPIN-A09-F01: zero-idle-CPU GPU-composited animations & visibility opt
       'stall-timeout-ms': '2000',
     });
     spinner.addEventListener('war-spinner-stall', (event) => {
-      stalls.push((event as CustomEvent<WarSpinnerStallDetail>).detail);
+      stalls.push(event.detail);
     });
 
     vi.advanceTimersByTime(600);
@@ -529,7 +529,7 @@ describe('SPIN-A09-F10: watchdog / stall timeout event (stallTimeoutMs, war-spin
       'stall-timeout-ms': '2000',
     });
     spinner.addEventListener('war-spinner-stall', (event) => {
-      events.push((event as CustomEvent<WarSpinnerStallDetail>).detail);
+      events.push(event.detail);
     });
 
     vi.advanceTimersByTime(1500);
@@ -584,9 +584,7 @@ describe('SPIN-A09-F11: dev-mode configuration diagnostics', () => {
     spinner.setAttribute('block-interaction', 'true');
     spinner.setAttribute('stall-timeout-ms', '-100');
     spinner.addEventListener('war-spinner-diagnostics', (event) => {
-      events.push(
-        (event as CustomEvent<WarSpinnerDiagnosticsEventDetail>).detail,
-      );
+      events.push(event.detail);
     });
     document.body.append(spinner);
     await spinner.updateComplete;
