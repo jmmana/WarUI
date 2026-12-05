@@ -72,7 +72,7 @@ export function createCellRefresher(
     cellRendered(rowId, columnId, value) {
       if (disposed) return;
       let row = rendered.get(rowId);
-      if (!row) rendered.set(rowId, (row = new Map()));
+      if (!row) rendered.set(rowId, (row = new Map<string, unknown>()));
       row.set(columnId, value);
     },
     rowDetached(rowId) {

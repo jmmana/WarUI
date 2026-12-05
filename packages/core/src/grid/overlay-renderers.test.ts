@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createGrid } from './create-grid.js';
 import { createOverlay } from './overlay.js';
-import { createOverlayHost } from './overlay-renderers.js';
+import { createOverlayHost, type OverlayContext } from './overlay-renderers.js';
 
 type Row = { id: number };
 function setup(rows: Row[] = []) {
@@ -42,12 +42,12 @@ it('passes type, error, retry and displayedRowCount to each renderer', () => {
   expect(s.container.textContent).toBe('custom empty');
   s.overlay.setLoading(true);
   expect(s.container.textContent).toBe('custom loading');
-  const ctx = seen[0] as any;
-  expect(ctx.type).toBe('noRows');
-  expect(ctx.displayedRowCount).toBe(0);
-  expect(ctx.params).toEqual({ tag: 1 });
-  expect(ctx.retry()).toBe(true);
-  expect((seen[1] as any).type).toBe('loading');
+  const ctx = seen[0] as OverlayContext;
+  expect(ctx?.type).toBe('noRows');
+  expect(ctx?.displayedRowCount).toBe(0);
+  expect(ctx?.params).toEqual({ tag: 1 });
+  expect(ctx?.retry()).toBe(true);
+  expect((seen[1] as OverlayContext).type).toBe('loading');
   host.dispose();
 });
 
@@ -122,7 +122,7 @@ it('uses the default when a renderer returns nothing', () => {
 
 it('shows the noMatch renderer with filterActive', () => {
   const s = setup([{ id: 1 }]);
-  let ctx: any;
+  let ctx: OverlayContext | undefined;
   createOverlayHost(s.container, {
     ...base(s),
     isFilterActive: () => true,
@@ -134,14 +134,14 @@ it('shows the noMatch renderer with filterActive', () => {
   expect(s.container.textContent).toBe('');
   s.api.setPipeline({ filterText: { columnId: 'id', text: '99' } });
   expect(s.container.textContent).toBe('none match');
-  expect(ctx.filterActive).toBe(true);
-  expect(ctx.type).toBe('noMatch');
+  expect(ctx?.filterActive).toBe(true);
+  expect(ctx?.type).toBe('noMatch');
 });
 
 it('passes the error and message to the error renderer', () => {
   const s = setup();
   let type: 'error' | 'none' = 'none';
-  let ctx: any;
+  let ctx: OverlayContext | undefined;
   const fake = { ...s.overlay, getOverlay: () => type };
   const host = createOverlayHost(s.container, {
     ...base(s),
@@ -154,8 +154,8 @@ it('passes the error and message to the error renderer', () => {
   });
   type = 'error';
   host.refresh();
-  expect(ctx.error).toBe('E');
-  expect(ctx.errorMessage).toBe('Mapped');
+  expect(ctx?.error).toBe('E');
+  expect(ctx?.errorMessage).toBe('Mapped');
 });
 
 it('uses role=alert for the error overlay', () => {

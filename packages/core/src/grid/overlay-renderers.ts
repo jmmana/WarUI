@@ -126,8 +126,7 @@ export function createOverlayHost<TParams = unknown>(
       params,
     };
     let node: Node | undefined;
-    const renderer = renderers[rendererKeys[type]] as
-      OverlayRenderer<TParams> | undefined;
+    const renderer = renderers[rendererKeys[type]];
     if (renderer) {
       try {
         const result = renderer(context);
@@ -135,7 +134,7 @@ export function createOverlayHost<TParams = unknown>(
         else if (result && 'element' in result) {
           node = result.element;
           cleanup = result.dispose;
-        } else if (result) node = result as Node;
+        } else if (result) node = result;
       } catch (error) {
         report(error, type);
         node = undefined;

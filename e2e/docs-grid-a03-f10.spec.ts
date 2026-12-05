@@ -20,7 +20,7 @@ test('refreshCells repaints mutated cells and redrawRows keeps focus', async ({
     page.getByRole('status', { name: 'Refresh status' }),
   ).toContainText('Refreshed');
   await price.focus();
-  await page.getByRole('button', { name: 'redrawRows' }).click();
+  await page.keyboard.press('r');
   await expect(
     table.locator('td[data-row="r1"][data-col="price"]'),
   ).toBeFocused();

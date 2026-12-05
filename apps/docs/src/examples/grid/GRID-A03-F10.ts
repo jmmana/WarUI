@@ -76,6 +76,7 @@ export default {
     const redraw = doc.createElement('button');
     redraw.type = 'button';
     redraw.textContent = 'redrawRows';
+    redraw.title = 'Or press r on a focused cell, which keeps focus';
     const status = doc.createElement('p');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-label', 'Refresh status');
@@ -153,6 +154,11 @@ export default {
     };
     mutate.addEventListener('click', mutatePrices);
     redraw.addEventListener('click', () => {
+      refresher.redrawRows();
+      status.textContent = 'Rows redrawn';
+    });
+    table.addEventListener('keydown', (event) => {
+      if (event.key !== 'r') return;
       refresher.redrawRows();
       status.textContent = 'Rows redrawn';
     });
