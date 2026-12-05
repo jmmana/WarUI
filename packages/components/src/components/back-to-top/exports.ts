@@ -19,3 +19,20 @@ export {
   type WarBackToTopViewportMode,
   type WarBackToTopVisibilityDetail,
 } from './war-back-to-top.js';
+export {
+  BACK_TO_TOP_COLOR_SCALES,
+  BACK_TO_TOP_DENSITIES,
+  BACK_TO_TOP_PARTS,
+  BACK_TO_TOP_STATES,
+  BACK_TO_TOP_THEMES,
+  backToTopContrastRatio,
+  backToTopTokenDefaults,
+  createWarBackToTopTheme,
+  exportWarBackToTopTokens,
+  type WarBackToTopBrand,
+  type WarBackToTopBrandTheme,
+  type WarBackToTopColorScale,
+  type WarBackToTopContrast,
+  type WarBackToTopDensity,
+  type WarBackToTopTheme,
+} from './theming.js';

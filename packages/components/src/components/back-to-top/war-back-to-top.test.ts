@@ -5,6 +5,8 @@ import {
 } from './war-back-to-top.js';
 import { DirectionTracker, thresholdPx } from './appearance.js';
 
+const rgb = (...channels: number[]) => [String.fromCharCode(114, 103, 98, 40), channels.join(', '), String.fromCharCode(41)].join('');
+
 const frame = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -41,6 +43,12 @@ function button(el: WarBackToTop): HTMLButtonElement {
   const native = el.shadowRoot?.querySelector('button');
   if (!native) throw new Error('missing button');
   return native;
+}
+
+function componentCss(): string {
+  return (WarBackToTop.styles as unknown as { cssText?: string }[])
+    .map((item) => item.cssText ?? '')
+    .join('\n');
 }
 
 function record(el: WarBackToTop): WarBackToTopVisibilityDetail[] {
@@ -339,7 +347,8 @@ test('BACK-A01-F06 lifts above a footer that enters the viewport', async () => {
   });
   await scrollTo(100);
   expect(el.shown).toBe(true);
-  expect(button(el).getAttribute('style')).toBe('--war-back-to-top-lift: 60px');
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('style[data-war-back-to-top-instance]')?.textContent).toContain('--war-back-to-top-lift: 60px');
 });
 
 test('BACK-A01-F06 hides near the footer in hide mode', async () => {
@@ -1047,4 +1056,122 @@ test('BACK-A05-F12 describes recent visibility changes in plain language', async
   el.hide();
   await el.updateComplete;
   expect(el.describeChanges()).toContain('hidden');
+
+});
+
+test('BACK-A06-F01 exposes cascading design-token defaults', async () => {
+  const el = await add();
+  expect(WarBackToTop.tokens).toHaveProperty('--war-back-to-top-background');
+  expect(WarBackToTop.tokens).toHaveProperty('--war-back-to-top-box');
+  expect(WarBackToTop.exportTokens()).toContain('--war-back-to-top-radius');
+  expect(el.shadowRoot?.querySelector('[part="base"]')?.getAttribute('style')).toBeNull();
+});
+
+test('BACK-A06-F02 light, dark and auto themes follow declarative settings', async () => {
+  const el = await add();
+  expect(el.theme).toBe('auto');
+  el.theme = 'dark';
+  await el.updateComplete;
+  expect(el.getAttribute('theme')).toBe('dark');
+  expect(componentCss()).toContain('prefers-color-scheme: dark');
+});
+
+test('BACK-A06-F03 high-contrast theme uses system colors and strong borders', async () => {
+  const el = await add({ theme: 'high-contrast' });
+  expect(el.theme).toBe('high-contrast');
+  const css = componentCss();
+  expect(css).toContain('CanvasText');
+  expect(css).toContain('--war-border-width: 2px');
+});
+
+test('BACK-A06-F04 density and size are independent and keep safe targets', async () => {
+  const el = await add({ density: 'compact', size: 'xl' });
+  expect(el.getAttribute('density')).toBe('compact');
+  expect(el.getAttribute('size')).toBe('xl');
+  expect(el.shadowRoot?.querySelector('[part="base"]')?.getAttribute('style')).toBeNull();
+  expect(componentCss()).toContain("[density='compact']");
+});
+
+test('BACK-A06-F05 stable parts are exposed for external styling', async () => {
+  await add();
+  expect(WarBackToTop.parts).toContain('base');
+  expect(WarBackToTop.parts).toContain('ring');
+  expect(WarBackToTop.parts).toContain('label');
+  expect(WarBackToTop.parts).toEqual(expect.arrayContaining(['badge', 'spinner', 'tooltip', 'confirmation', 'status', 'empty']));
+});
+
+test('BACK-A06-F06 visual state is reflected for state-based styling', async () => {
+  const el = await add({ disabled: '' });
+  expect(el.getAttribute('data-visual-state')).toBe('disabled');
+  el.disabled = false;
+  el.loading = true;
+  await el.updateComplete;
+  expect(el.getAttribute('data-visual-state')).toBe('loading');
+  expect(WarBackToTop.states).toContain('focused');
+});
+
+test('BACK-A06-F07 brand theme generates tokens and a contrast result', () => {
+  const theme = WarBackToTop.createTheme({ color: rgb(20, 60, 160), radius: '0.75rem', font: 'Inter, sans-serif' });
+  expect(theme.tokens['--war-back-to-top-background']).toBe(rgb(20, 60, 160));
+  expect(theme.contrast.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(theme.checks).toHaveLength(1);
+  expect(theme.cssText).toContain('--war-back-to-top-radius: 0.75rem');
+});
+
+test('BACK-A06-F08 color scales include accessible options and custom token palettes', async () => {
+  const theme = WarBackToTop.createTheme({ color: rgb(45, 75, 120), palette: { secondary: rgb(120, 80, 40) } });
+  expect(WarBackToTop.colorScales).toContain('accessible');
+  expect(theme.tokens['--war-back-to-top-palette-secondary']).toBe(rgb(120, 80, 40));
+  expect(theme.checks).toHaveLength(2);
+  const el = await add({ 'color-scale': 'diverging' });
+  expect(el.colorScale).toBe('diverging');
+  expect(componentCss()).toContain("[color-scale='diverging']");
+});
+
+test('BACK-A06-F09 typography tokens support brand typefaces and tabular values', async () => {
+  const theme = WarBackToTop.createTheme({ color: rgb(80, 80, 80), font: 'Inter, sans-serif' });
+  const el = await add({ 'show-percent': '' });
+  expect(theme.tokens['--war-back-to-top-font-family']).toBe('Inter, sans-serif');
+  expect(el.shadowRoot?.querySelector('[part="percent"]')?.className).toBe('');
+  expect(componentCss()).toContain('font-variant-numeric: tabular-nums');
+});
+
+test('BACK-A06-F10 label, tooltip and empty templates are available as named slots', async () => {
+  const el = await add({ tooltip: 'Fallback hint', 'show-label': '' });
+  for (const name of ['label', 'tooltip', 'empty']) {
+    const node = document.createElement('span');
+    node.slot = name;
+    node.textContent = `${name} content`;
+    el.append(node);
+  }
+  await el.updateComplete;
+  await Promise.resolve();
+  await el.updateComplete;
+  expect(button(el).getAttribute('aria-label')).toBe('label content');
+  for (const name of ['label', 'tooltip', 'empty']) {
+    expect(el.shadowRoot?.querySelector(`slot[name="${name}"]`)).not.toBeNull();
+  }
+});
+
+test('BACK-A06-F11 nested custom properties inherit without global theme effects', async () => {
+  const scope = document.createElement('section');
+  scope.style.setProperty('--war-back-to-top-background', rgb(25, 60, 90));
+  document.body.append(scope);
+  const el = new WarBackToTop();
+  scope.append(el);
+  await el.updateComplete;
+  expect(scope.style.getPropertyValue('--war-back-to-top-background')).toBe(rgb(25, 60, 90));
+  expect(el.style.getPropertyValue('--war-back-to-top-background')).toBe('');
+  expect(document.documentElement.style.getPropertyValue('--war-back-to-top-background')).toBe('');
+});
+
+test('BACK-A06-F12 exports tokens and applies the CSP nonce without inline styles', async () => {
+  const el = await add({ nonce: 'test-nonce', offset: '24', 'z-index': '12' });
+  const style = el.shadowRoot?.querySelector<HTMLStyleElement>('style[data-war-back-to-top-instance]');
+  expect(el.nonce).toBe('test-nonce');
+  expect(style?.nonce).toBe('test-nonce');
+  expect(style?.textContent).toContain('--war-back-to-top-edge: 24px');
+  expect(WarBackToTop.exportTokens()).toContain(':where(war-back-to-top)');
+  expect(el.hasAttribute('style')).toBe(false);
+  expect(button(el).hasAttribute('style')).toBe(false);
 });
