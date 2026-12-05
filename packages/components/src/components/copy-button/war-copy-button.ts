@@ -115,6 +115,36 @@ import {
   type WarCopyKeymapEntry,
 } from './copy-a11y.js';
 import {
+  COPY_BUTTON_REFERENCE_STATES,
+  COPY_SAMPLING_METHODS,
+  CopyEventLog,
+  CopyLazyFeatureManager,
+  CopyPerfTracker,
+  CopyResourceRegistry,
+  DEFAULT_RENDER_BUDGET_MS,
+  SYSTEM_CLOCK,
+  createInitialErrorBoundaryState,
+  defaultLazyFeatureLoader,
+  formatDeterministicCount,
+  getSharedCopyObserverStats,
+  sharedCopyObservers,
+  summarizeLargeData,
+  summarizeLargeText,
+  validateCopyInput,
+  type WarCopyClock,
+  type WarCopyDataState,
+  type WarCopyDataSummary,
+  type WarCopyDiagnosticsReport,
+  type WarCopyErrorBoundaryState,
+  type WarCopyEventLogEntry,
+  type WarCopyFeatureState,
+  type WarCopyLazyFeatureResult,
+  type WarCopyPerfMetrics,
+  type WarCopyReferenceState,
+  type WarCopyStateSnapshot,
+  type WarCopyUpdatePatch,
+} from './copy-reliability.js';
+import {
   WAR_APPEARANCES,
   WAR_SHAPES,
   WAR_TONES,
@@ -891,6 +921,29 @@ export class WarCopyButton extends WarElement {
     disabledReason: { attribute: 'disabled-reason' },
     showReason: { type: Boolean, attribute: 'show-reason', reflect: true },
     error: { attribute: false },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    sampling: { reflect: true },
+    windowing: { type: Boolean, reflect: true },
+    windowStart: { type: Number, attribute: 'window-start' },
+    animateUpdates: { type: Boolean, attribute: 'animate-updates' },
+    paused: { type: Boolean, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    sharedObservers: { type: Boolean, attribute: 'shared-observers' },
+    lazy: { type: Boolean, reflect: true },
+    emptyContent: { attribute: 'empty-content' },
+    invalid: { type: Boolean, reflect: true },
+    invalidContent: { attribute: 'invalid-content' },
+    partial: { type: Boolean, reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size' },
+    testHooks: { type: Boolean, attribute: 'test-hooks' },
+    fixedLocale: { attribute: 'fixed-locale', reflect: true },
+    diagnosticsEnabled: {
+      type: Boolean,
+      attribute: 'diagnostics-enabled',
+      reflect: true,
+    },
     working: { state: true },
     announcement: { state: true },
     count: { state: true },
@@ -966,6 +1019,11 @@ export class WarCopyButton extends WarElement {
     sortValues: { type: Boolean, attribute: 'sort-values', reflect: true },
     collator: { attribute: false },
     messages: { attribute: false },
+    partsVisible: { state: true },
+    compactLayout: { state: true },
+    lazyPlaceholder: { state: true },
+    summaryNotice: { state: true },
+    diagnosticsOpen: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -1606,6 +1664,36 @@ export class WarCopyButton extends WarElement {
         clip-path: inset(50%);
         white-space: nowrap;
       }
+      :host([data-animate='off']) [part='icon'],
+      :host([data-animate='off']) [part='icon'] path,
+      :host([data-animate='off']) [part='spinner'] {
+        animation: none !important;
+      }
+      :host([data-compact]) [part='hint'] {
+        display: none;
+      }
+      [part='summary'],
+      [part='state-message'],
+      [part='placeholder'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-on-surface-muted, currentColor);
+        margin-block-start: var(--war-space-2xs, 0.125rem);
+      }
+      :host([invalid]) [part='base'] {
+        border-color: var(--war-color-error, var(--war-color-danger, currentColor));
+      }
+      [part='diagnostics'] {
+        display: block;
+        margin-block-start: var(--war-space-xs);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border, currentColor);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-family: var(--war-font-mono, monospace);
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
     `,
   ];
 
@@ -1685,6 +1773,44 @@ export class WarCopyButton extends WarElement {
   declare palette: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
   declare fontScale: number | undefined;
   declare nonce: string;
+  /** Documented frame budget in milliseconds (default 16.67ms for 60fps). */
+  declare renderBudget: number;
+  /** Maximum points/lines/items kept when summarising large data (0 = unlimited). */
+  declare maxPoints: number;
+  /** Large dataset reduction method: `none | uniform | head-tail | window`. */
+  declare sampling: 'none' | 'uniform' | 'head-tail' | 'window';
+  /** Enable windowing over large datasets. */
+  declare windowing: boolean;
+  /** Starting offset for windowing over large datasets. */
+  declare windowStart: number;
+  /** Enable animations on incremental updates (respects reduced motion). */
+  declare animateUpdates: boolean;
+  /** Pause incremental updates and timers until `resume()` is called. */
+  declare paused: boolean;
+  /** Defer optional heavy parts until the button enters the viewport. */
+  declare lazyParts: boolean;
+  /** Share ResizeObserver and IntersectionObserver instances across buttons. */
+  declare sharedObservers: boolean;
+  /** Enable on-demand lazy loading for rare optional features. */
+  declare lazy: boolean;
+  /** Custom message shown when the copy source is empty. */
+  declare emptyContent: string;
+  /** Marks the current input as invalid without throwing. */
+  declare invalid: boolean;
+  /** Custom message shown when the copy source is invalid. */
+  declare invalidContent: string;
+  /** Marks the current dataset as partial. */
+  declare partial: boolean;
+  /** Container responsiveness mode: `auto | compact | full | none`. */
+  declare resizeMode: 'auto' | 'compact' | 'full' | 'none';
+  /** Minimum inline size in pixels before switching to compact detail. */
+  declare minSize: number;
+  /** Expose `data-testid` attributes and event log (set false in production). */
+  declare testHooks: boolean;
+  /** Fixed BCP 47 locale for deterministic formatting across environments. */
+  declare fixedLocale: string;
+  /** Enable the local-only diagnostics panel (off by default in production). */
+  declare diagnosticsEnabled: boolean;
   declare private working: boolean;
   declare private count: number;
   declare private tip: string;
@@ -1728,6 +1854,15 @@ export class WarCopyButton extends WarElement {
   declare sortValues: boolean;
   declare collator: Intl.CollatorOptions | undefined;
   declare messages: Readonly<Record<string, unknown>> | undefined;
+  declare private partsVisible: boolean;
+  declare private compactLayout: boolean;
+  declare private lazyPlaceholder: string;
+  declare private summaryNotice: string;
+  declare private diagnosticsOpen: boolean;
+
+  /** Reference states for visual regression and accessibility audits. */
+  static readonly referenceStates: readonly WarCopyReferenceState[] =
+    COPY_BUTTON_REFERENCE_STATES;
 
   /** List of values joined with `separator` (property only). */
   values: readonly unknown[] | undefined;
@@ -1753,9 +1888,17 @@ export class WarCopyButton extends WarElement {
   declare tokens: Readonly<Record<string, string>> | undefined;
   /** Custom palette object applied to preview and status tokens (property only). */
   declare customPalette: ColorPalette | undefined;
+  /** Optional deterministic clock for timers, perf timings and event logs. */
+  clock: WarCopyClock | undefined;
+  /** Optional lazy feature loader override for tests or custom bundles. */
+  lazyFeatureLoader: ((feature: string) => Promise<unknown>) | undefined;
 
   private static readonly instances = new Set<WarCopyButton>();
   private readonly i18n = new LocalizeController(this, copyButtonMessages);
+  private readonly perfTracker = new CopyPerfTracker();
+  private readonly resources = new CopyResourceRegistry();
+  private readonly lazyManager = new CopyLazyFeatureManager();
+  private readonly eventHistory = new CopyEventLog();
 
   private pending: Promise<WarCopyResult> | undefined;
   private controller: AbortController | undefined;
@@ -1804,6 +1947,15 @@ export class WarCopyButton extends WarElement {
   private attrObserver: MutationObserver | undefined;
   private loadedForLocale: string | undefined;
   private lastLocaleKey: string | undefined;
+  private boundaryError: WarCopyErrorBoundaryState =
+    createInitialErrorBoundaryState();
+  private lastDataSummary: WarCopyDataSummary | undefined;
+  private queuedPatch: WarCopyUpdatePatch | undefined;
+  private lastObservedSize = { width: -1, height: -1 };
+  private stopResizeWatch: (() => void) | undefined;
+  private stopIntersectionWatch: (() => void) | undefined;
+  private previousFocus: HTMLElement | undefined;
+  private lastSeed = 0;
 
   constructor() {
     super();
@@ -1899,6 +2051,30 @@ export class WarCopyButton extends WarElement {
     this.pseudoLocale = false;
     this.writingMode = 'horizontal-tb';
     this.sortValues = false;
+    this.renderBudget = DEFAULT_RENDER_BUDGET_MS;
+    this.maxPoints = 0;
+    this.sampling = 'none';
+    this.windowing = false;
+    this.windowStart = 0;
+    this.animateUpdates = true;
+    this.paused = false;
+    this.lazyParts = false;
+    this.sharedObservers = true;
+    this.lazy = false;
+    this.emptyContent = '';
+    this.invalid = false;
+    this.invalidContent = '';
+    this.partial = false;
+    this.resizeMode = 'auto';
+    this.minSize = 120;
+    this.testHooks = true;
+    this.fixedLocale = '';
+    this.diagnosticsEnabled = false;
+    this.partsVisible = true;
+    this.compactLayout = false;
+    this.lazyPlaceholder = '';
+    this.summaryNotice = '';
+    this.diagnosticsOpen = false;
   }
 
   override click(): void {
@@ -1982,6 +2158,7 @@ export class WarCopyButton extends WarElement {
     this.syncStates();
     this.syncReveal();
     this.syncShortcut();
+    this.syncObservers();
     if (this.hasUpdated) {
       this.syncAdornment();
       this.syncCustomSheet();
@@ -2006,9 +2183,12 @@ export class WarCopyButton extends WarElement {
   override disconnectedCallback(): void {
     this.disconnectedDuringWork = true;
     WarCopyButton.instances.delete(this);
-    clearTimeout(this.announceTimer);
+    this.restoreFocusIfActive();
+    this.activeClock.clearTimeout(this.announceTimer!);
     clearTimeout(this.burstTimer);
-    clearTimeout(this.nameTipTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+    this.announceTimer = undefined;
+    this.nameTipTimer = undefined;
     this.attrObserver?.disconnect();
     this.attrObserver = undefined;
     this.removeEventListener('pointerenter', this.onHostPointerEnter);
@@ -2024,6 +2204,8 @@ export class WarCopyButton extends WarElement {
     this.stopShortcutWatch?.();
     this.stopOutsideConfirm?.();
     this.stopVisibilityWatch?.();
+    this.stopResizeWatch?.();
+    this.stopIntersectionWatch?.();
     if (this.permissionStatus) {
       this.permissionStatus.onchange = null;
       this.permissionStatus = undefined;
@@ -2033,7 +2215,10 @@ export class WarCopyButton extends WarElement {
       this.stopShortcutWatch =
       this.stopOutsideConfirm =
       this.stopVisibilityWatch =
+      this.stopResizeWatch =
+      this.stopIntersectionWatch =
         undefined;
+    this.resources.disposeAll();
     this.cancelClearTimer();
     for (const timer of this.itemTimers.values()) clearTimeout(timer);
     this.itemTimers.clear();
@@ -2043,7 +2228,359 @@ export class WarCopyButton extends WarElement {
     super.disconnectedCallback();
   }
 
+  /**
+   * Releases all listeners, timers, observers, pending work and caches.
+   * Safe to call multiple times or before removing the element.
+   */
+  destroy(): void {
+    this.restoreFocusIfActive();
+    this.activeClock.clearTimeout(this.announceTimer!);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+    this.announceTimer = undefined;
+    this.nameTipTimer = undefined;
+    this.stopWatching?.();
+    this.stopAdorning?.();
+    this.stopResizeWatch?.();
+    this.stopIntersectionWatch?.();
+    this.stopWatching =
+      this.stopAdorning =
+      this.stopResizeWatch =
+      this.stopIntersectionWatch =
+        undefined;
+    this.resources.disposeAll();
+    this.clearFeedback();
+    this.controller?.abort();
+    this.controller = undefined;
+    this.queuedPatch = undefined;
+    this.lazyManager.reset();
+    this.eventHistory.clear();
+  }
+
+  private get activeClock(): WarCopyClock {
+    return this.clock ?? SYSTEM_CLOCK;
+  }
+
+  private restoreFocusIfActive(): void {
+    const doc = this.ownerDocument;
+    const active = doc?.activeElement;
+    let shadowActive: Element | null = null;
+    try {
+      shadowActive = this.shadowRoot?.activeElement ?? null;
+    } catch {
+      shadowActive = null;
+    }
+    if (active === this || shadowActive) {
+      if (this.previousFocus?.isConnected) {
+        this.previousFocus.focus();
+      }
+    }
+  }
+
+  /** Current frame-budget and render performance metrics. */
+  get perf(): WarCopyPerfMetrics {
+    return this.perfTracker.snapshot(this.renderBudget);
+  }
+
+  /** Summary of the most recent large dataset summarisation, if any. */
+  get dataSummary(): WarCopyDataSummary | undefined {
+    return this.lastDataSummary;
+  }
+
+  /** Structured error boundary state, including `lastGoodValue` and `retryCount`. */
+  get errorState(): WarCopyErrorBoundaryState {
+    return { ...this.boundaryError };
+  }
+
+  /** Derived data state (`ready | empty | loading | partial | invalid`). */
+  get dataState(): WarCopyDataState {
+    if (this.loading || this.working) return 'loading';
+    if (this.invalid) return 'invalid';
+    const check = validateCopyInput(this.value);
+    if (!check.valid) return 'invalid';
+    if (this.partial) return 'partial';
+    const hasAltSource = Boolean(
+      this.for ||
+        this.getValue ||
+        this.url ||
+        this.currentUrl ||
+        this.copySelection ||
+        this.html ||
+        this.image ||
+        (this.values && this.values.length > 0) ||
+        (this.rows && this.rows.length > 0),
+    );
+    if (check.empty && !hasAltSource) return 'empty';
+    return 'ready';
+  }
+
+  /** Number of tracked active cleanup resources (0 after disconnect/destroy). */
+  get activeResources(): number {
+    return this.resources.count;
+  }
+
+  /** Recent recorded component events (empty when `testHooks` is false). */
+  get eventLog(): readonly WarCopyEventLogEntry[] {
+    return this.testHooks ? this.eventHistory.list() : [];
+  }
+
+  clearEventLog(): void {
+    this.eventHistory.clear();
+  }
+
+  /**
+   * Applies an incremental data patch without rebuilding the DOM.
+   * When paused, stores the latest patch and applies it on `resume()`.
+   */
+  applyUpdate(patch: WarCopyUpdatePatch): void {
+    if (this.paused) {
+      this.queuedPatch = { ...this.queuedPatch, ...patch };
+      return;
+    }
+    this.perfTracker.recordBatch();
+    if (patch.value !== undefined) this.value = patch.value;
+    if (patch.label !== undefined) this.label = patch.label;
+    if (patch.hint !== undefined) this.hint = patch.hint;
+    if (patch.values !== undefined) this.values = patch.values;
+    if (patch.rows !== undefined) this.rows = patch.rows;
+    if (patch.loading !== undefined) this.loading = patch.loading;
+    if (patch.invalid !== undefined) this.invalid = patch.invalid;
+    if (patch.partial !== undefined) this.partial = patch.partial;
+  }
+
+  /** Pauses incremental updates and feedback timers. */
+  pause(): void {
+    this.paused = true;
+    this.activeClock.clearTimeout(this.feedbackTimer!);
+    this.feedbackTimer = undefined;
+  }
+
+  /** Resumes incremental updates and flushes any queued patch in one batch. */
+  resume(): void {
+    this.paused = false;
+    if (this.queuedPatch) {
+      const pending = this.queuedPatch;
+      this.queuedPatch = undefined;
+      this.applyUpdate(pending);
+    }
+  }
+
+  /** Loads an optional rare feature on demand with polite placeholder and fallback. */
+  async loadFeature(feature: string): Promise<WarCopyLazyFeatureResult> {
+    const loader = this.lazyFeatureLoader ?? defaultLazyFeatureLoader;
+    return this.lazyManager.load(feature, loader, (detail) => {
+      if (detail.state === 'loading') {
+        this.lazyPlaceholder = `Loading ${feature}...`;
+        this.say(this.lazyPlaceholder);
+      } else if (detail.state === 'loaded') {
+        this.lazyPlaceholder = '';
+      } else if (detail.state === 'fallback') {
+        this.lazyPlaceholder = `${feature} unavailable (using basic mode)`;
+        this.say(this.lazyPlaceholder);
+      }
+      this.recordAndEmit('copy-button-lazy-load', detail);
+    });
+  }
+
+  getFeatureState(feature: string): WarCopyFeatureState {
+    return this.lazyManager.getState(feature);
+  }
+
+  /**
+   * Captures an error from a custom renderer, formatter or adapter without
+   * breaking the component, preserving `lastGoodValue` and notifying the host.
+   */
+  captureError(source: string, error: unknown): void {
+    const message =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : 'Unexpected copy error';
+    this.boundaryError = {
+      hasError: true,
+      source,
+      message,
+      error,
+      lastGoodValue: this.boundaryError.lastGoodValue || this.value,
+      retryCount: this.boundaryError.retryCount,
+      timestamp: this.activeClock.now(),
+    };
+    this.error = 'source';
+    this.tip = message;
+    this.setState('error', false);
+    this.say(message);
+    this.recordAndEmit('copy-button-error', {
+      source,
+      message,
+      error,
+      lastGoodValue: this.boundaryError.lastGoodValue,
+      retryCount: this.boundaryError.retryCount,
+    });
+  }
+
+  /** Clears the error boundary and retries the copy operation. */
+  retry(): Promise<WarCopyResult> {
+    this.boundaryError = {
+      ...this.boundaryError,
+      hasError: false,
+      retryCount: this.boundaryError.retryCount + 1,
+    };
+    this.error = undefined;
+    this.reset();
+    return this.copy();
+  }
+
+  /** Returns a complete, serialisable state snapshot for tests. */
+  getState(): WarCopyStateSnapshot {
+    return {
+      state: this.current,
+      dataState: this.dataState,
+      valueLength: typeof this.value === 'string' ? this.value.length : 0,
+      count: this.count,
+      disabled: this.disabled,
+      softDisabled: this.softDisabled,
+      loading: this.loading || this.working,
+      invalid: this.invalid || this.dataState === 'invalid',
+      empty: this.isEmpty || this.dataState === 'empty',
+      paused: this.paused,
+      compact: this.compactLayout || this.resizeMode === 'compact',
+      error: this.error,
+      errorState: this.errorState,
+      perf: this.perf,
+      dataSummary: this.lastDataSummary,
+      featureStates: this.lazyManager.getAllStates(),
+      activeResources: this.resources.count,
+    };
+  }
+
+  /**
+   * Produces a strictly local diagnostics report (never sends data over the
+   * network). Off by default in production unless `diagnosticsEnabled` is true.
+   */
+  diagnostics(options: { seed?: number } = {}): WarCopyDiagnosticsReport {
+    const seed = options.seed ?? (this.lastSeed || 1);
+    this.lastSeed = seed;
+    const perf = this.perf;
+    const warnings: string[] = [];
+    if (!perf.withinBudget) {
+      warnings.push(
+        `Last render (${perf.lastRenderMs}ms) exceeded budget (${perf.budgetMs}ms).`,
+      );
+    }
+    if (this.boundaryError.hasError) {
+      warnings.push(
+        `Error boundary active (${this.boundaryError.source}): ${this.boundaryError.message}`,
+      );
+    }
+    if (this.dataState === 'invalid') {
+      warnings.push('Copy input is in an invalid data state.');
+    }
+    const report: WarCopyDiagnosticsReport = {
+      localOnly: true,
+      generatedAt: this.activeClock.now(),
+      seed,
+      state: this.getState(),
+      perf,
+      observers: getSharedCopyObserverStats(),
+      warnings,
+      recentEvents: this.eventLog,
+      referenceStateCount: COPY_BUTTON_REFERENCE_STATES.length,
+    };
+    if (this.diagnosticsEnabled) {
+      this.recordAndEmit('copy-button-diagnostics', report);
+    }
+    return report;
+  }
+
+  /** Replays a failing diagnostic seed deterministically. */
+  replaySeed(seed: number): WarCopyDiagnosticsReport {
+    const ref = COPY_BUTTON_REFERENCE_STATES.find((s) => s.seed === seed);
+    if (ref) {
+      for (const [attr, val] of Object.entries(ref.attributes)) {
+        if (val === true) this.setAttribute(attr, '');
+        else if (val === false) this.removeAttribute(attr);
+        else this.setAttribute(attr, val);
+      }
+    }
+    return this.diagnostics({ seed });
+  }
+
+  private recordAndEmit(
+    name: string,
+    detail: unknown,
+    options?: EventInit,
+  ): boolean {
+    if (this.testHooks) {
+      this.eventHistory.record(`war-${name}`, this.activeClock.now(), detail);
+    }
+    return this.emit(name, detail, options);
+  }
+
+  private syncObservers(): void {
+    this.stopResizeWatch?.();
+    this.stopIntersectionWatch?.();
+    this.stopResizeWatch = this.stopIntersectionWatch = undefined;
+
+    if (this.resizeMode !== 'none') {
+      const handleSize = ({
+        width,
+        height,
+      }: {
+        width: number;
+        height: number;
+      }): void => {
+        if (width === 0 && height === 0) return; // hidden container: do no work
+        if (
+          width === this.lastObservedSize.width &&
+          height === this.lastObservedSize.height
+        )
+          return;
+        this.lastObservedSize = { width, height };
+        const compact =
+          this.resizeMode === 'compact' ||
+          (this.resizeMode === 'auto' && width > 0 && width < this.minSize);
+        this.compactLayout = compact;
+        this.recordAndEmit('copy-button-resize', { width, height, compact });
+      };
+      if (this.sharedObservers) {
+        const unsub = sharedCopyObservers.observeResize(this, handleSize);
+        this.stopResizeWatch = this.resources.track(unsub);
+      } else if (typeof ResizeObserver !== 'undefined') {
+        const obs = new ResizeObserver((entries) => {
+          const rect = entries[0]?.contentRect;
+          if (rect) handleSize({ width: rect.width, height: rect.height });
+        });
+        obs.observe(this);
+        this.stopResizeWatch = this.resources.track(() => obs.disconnect());
+      }
+    }
+
+    if (this.lazyParts) {
+      this.partsVisible = false;
+      const onVisible = (visible: boolean): void => {
+        if (visible && !this.partsVisible) this.partsVisible = true;
+      };
+      if (this.sharedObservers) {
+        const unsub = sharedCopyObservers.observeIntersection(this, onVisible);
+        this.stopIntersectionWatch = this.resources.track(unsub);
+      } else if (typeof IntersectionObserver !== 'undefined') {
+        const obs = new IntersectionObserver((entries) => {
+          onVisible(Boolean(entries[0]?.isIntersecting));
+        });
+        obs.observe(this);
+        this.stopIntersectionWatch = this.resources.track(() => obs.disconnect());
+      } else {
+        this.partsVisible = true;
+      }
+    } else {
+      this.partsVisible = true;
+    }
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.perfTracker.beginRender(this.activeClock.now());
+    if (changed.has('sampling'))
+      this.sampling = enumOr(this.sampling, COPY_SAMPLING_METHODS, 'none');
     if (changed.has('size')) this.size = enumOr(this.size, COPY_SIZES, 'md');
     if (changed.has('theme'))
       this.theme = enumOr(this.theme, COPY_THEMES, 'auto');
@@ -2800,24 +3337,32 @@ export class WarCopyButton extends WarElement {
 
   private readonly handleBasePointerEnter = (event: Event): void => {
     if ((event as PointerEvent).pointerType === 'touch') return;
+    if (!this.partsVisible) this.partsVisible = true;
     this.tipHovered = true;
-    clearTimeout(this.nameTipTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
     const delay = Math.max(0, Number(this.tooltipDelay) || 0);
     if (this.tooltip.trim()) {
       if (delay === 0) this.setTooltipOpen(true);
       else
-        this.nameTipTimer = setTimeout(() => this.setTooltipOpen(true), delay);
+        this.nameTipTimer = this.activeClock.setTimeout(
+          () => this.setTooltipOpen(true),
+          delay,
+        );
       return;
     }
     if (this.iconOnly || this.hasSlotContent('tooltip')) {
       if (delay === 0) this.nameTip = true;
-      else this.nameTipTimer = setTimeout(() => (this.nameTip = true), delay);
+      else
+        this.nameTipTimer = this.activeClock.setTimeout(
+          () => (this.nameTip = true),
+          delay,
+        );
     }
   };
 
   private readonly handleBasePointerLeave = (event: Event): void => {
     this.tipHovered = false;
-    clearTimeout(this.nameTipTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
     const related = (event as PointerEvent).relatedTarget;
     const pop = this.renderRoot?.querySelector('.pop');
     if (related instanceof Node && pop?.contains(related)) {
@@ -2832,7 +3377,7 @@ export class WarCopyButton extends WarElement {
 
   private readonly handlePopPointerEnter = (): void => {
     this.tipPopHovered = true;
-    clearTimeout(this.nameTipTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
   };
 
   private readonly handlePopPointerLeave = (event: Event): void => {
@@ -2849,9 +3394,12 @@ export class WarCopyButton extends WarElement {
     }
   };
 
-  private readonly handleBaseFocus = (): void => {
+  private readonly handleBaseFocus = (event: Event): void => {
+    const related = (event as FocusEvent).relatedTarget;
+    if (related instanceof HTMLElement) this.previousFocus = related;
+    if (!this.partsVisible) this.partsVisible = true;
     this.tipFocused = true;
-    clearTimeout(this.nameTipTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
     if (this.tooltip.trim()) {
       if (this.showOnFocus) this.setTooltipOpen(true);
     } else if (this.iconOnly || this.hasSlotContent('tooltip')) {
@@ -2861,7 +3409,7 @@ export class WarCopyButton extends WarElement {
 
   private readonly handleBaseBlur = (): void => {
     this.tipFocused = false;
-    clearTimeout(this.nameTipTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
     this.nameTip = false;
     if (!this.tipHovered && !this.tipPopHovered) {
       this.setTooltipOpen(false);
@@ -2869,7 +3417,7 @@ export class WarCopyButton extends WarElement {
   };
 
   private readonly hideNameTip = (): void => {
-    clearTimeout(this.nameTipTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
     this.nameTip = false;
   };
 
@@ -3169,7 +3717,8 @@ export class WarCopyButton extends WarElement {
   }
 
   private clearFeedback(): void {
-    clearTimeout(this.feedbackTimer);
+    this.activeClock.clearTimeout(this.feedbackTimer!);
+    this.feedbackTimer = undefined;
     this.removeToast?.();
     this.removeToast = undefined;
     this.error = undefined;
@@ -3288,7 +3837,7 @@ export class WarCopyButton extends WarElement {
     this.current = state;
     this.syncStates();
     this.requestUpdate();
-    this.safeEmit('copy-state-change', { state });
+    this.recordAndEmit('copy-state-change', { state });
   }
 
   private setState(state: WarCopyState, lifetime: boolean): void {
@@ -3297,9 +3846,13 @@ export class WarCopyButton extends WarElement {
     const duration = Number.isFinite(this.successDuration)
       ? Math.max(0, this.successDuration)
       : DEFAULT_SUCCESS_DURATION;
-    clearTimeout(this.feedbackTimer);
-    if (lifetime && duration > 0)
-      this.feedbackTimer = setTimeout(() => this.expireFeedback(), duration);
+    this.activeClock.clearTimeout(this.feedbackTimer!);
+    this.feedbackTimer = undefined;
+    if (lifetime && duration > 0 && !this.paused)
+      this.feedbackTimer = this.activeClock.setTimeout(
+        () => this.expireFeedback(),
+        duration,
+      );
   }
 
   private setItemState(key: string, state: WarCopyState): void {
@@ -3783,7 +4336,7 @@ export class WarCopyButton extends WarElement {
           ? { itemId: itemOverride.item.id ?? itemOverride.key, itemIndex: itemOverride.index }
           : {}),
       };
-      if (!this.safeEmit('copy', detail, { cancelable: true }))
+      if (!this.recordAndEmit('copy', detail, { cancelable: true }))
         throw new CopyFailure('canceled');
       const written = this.write(plan);
       return written
@@ -3811,7 +4364,12 @@ export class WarCopyButton extends WarElement {
             result: 'success',
             timestamp: Date.now(),
           };
-          this.safeEmit('copy-success', success);
+          this.boundaryError = {
+            ...this.boundaryError,
+            hasError: false,
+            lastGoodValue: success.text,
+          };
+          this.recordAndEmit('copy-success', success);
           this.succeed(success, plan.source, realText, itemOverride);
           this.emitInteraction({
             action: this.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
@@ -3961,7 +4519,25 @@ export class WarCopyButton extends WarElement {
       this.setItemState(itemOverride.key, 'error');
     }
     this.setState('error', !manual);
-    this.safeEmit('copy-error', detail);
+    this.recordAndEmit('copy-error', detail);
+    if (failure.reason === 'transform' || failure.reason === 'source') {
+      this.boundaryError = {
+        hasError: true,
+        source: failure.reason,
+        message,
+        error: failure.cause,
+        lastGoodValue: this.boundaryError.lastGoodValue || this.value,
+        retryCount: this.boundaryError.retryCount,
+        timestamp: this.activeClock.now(),
+      };
+      this.recordAndEmit('copy-button-error', {
+        source: failure.reason,
+        message,
+        error: failure.cause,
+        lastGoodValue: this.boundaryError.lastGoodValue,
+        retryCount: this.boundaryError.retryCount,
+      });
+    }
     this.emitInteraction({
       action: this.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
       result: failure.reason === 'canceled' ? 'canceled' : 'error',
@@ -4021,8 +4597,11 @@ export class WarCopyButton extends WarElement {
     this.flip = !this.flip;
     this.announcement = this.flip ? text : `${text}\u00A0`;
     this.emit('copy-button-announce', { message: text });
-    clearTimeout(this.announceTimer);
-    this.announceTimer = setTimeout(() => (this.announcement = ''), 3000);
+    this.activeClock.clearTimeout(this.announceTimer!);
+    this.announceTimer = this.activeClock.setTimeout(
+      () => (this.announcement = ''),
+      3000,
+    );
   }
 
   // ---- reading --------------------------------------------------------
@@ -4043,12 +4622,17 @@ export class WarCopyButton extends WarElement {
   private plan(item?: WarCopyItem): Plan {
     const fmt = this.activeFormat(item);
     if (!item && fmt === 'image') return this.planImage();
+    this.lastDataSummary = undefined;
+    this.summaryNotice = '';
     const { raw, source } = item
       ? { raw: toText(item.value), source: 'item' as WarCopySource }
       : this.read();
+    const alreadySummarized = this.lastDataSummary !== undefined;
     const finished = isThenable(raw)
-      ? Promise.resolve(raw).then((value) => this.finish(value, fmt))
-      : this.finish(raw, fmt);
+      ? Promise.resolve(raw).then((value) =>
+          this.finish(value, fmt, alreadySummarized),
+        )
+      : this.finish(raw, fmt, alreadySummarized);
     if (isThenable(finished)) {
       const settled = Promise.resolve(finished);
       settled.catch(() => undefined); // reported through write()
@@ -4086,7 +4670,11 @@ export class WarCopyButton extends WarElement {
   }
 
   /** Cleans, sanitises, transforms and validates one raw string. */
-  private finish(raw: string, fmt: WarCopyFormat = this.format): Later<Finished> {
+  private finish(
+    raw: string,
+    fmt: WarCopyFormat = this.format,
+    alreadySummarized = false,
+  ): Later<Finished> {
     let text = raw;
     let htmlOut: string | undefined;
     if (fmt === 'html') {
@@ -4105,6 +4693,21 @@ export class WarCopyButton extends WarElement {
       }
     } else if (fmt === 'text') {
       text = this.cleanCode(text);
+    }
+    if (
+      !alreadySummarized &&
+      this.maxPoints > 0 &&
+      (this.sampling !== 'none' || this.windowing)
+    ) {
+      const reduced = summarizeLargeText(text, {
+        maxPoints: this.maxPoints,
+        sampling: this.sampling,
+        windowing: this.windowing,
+        windowStart: this.windowStart,
+      });
+      text = reduced.text;
+      this.lastDataSummary = reduced.summary;
+      this.summaryNotice = reduced.summary.summaryText;
     }
     const done = (result: unknown): Finished => {
       if (typeof result !== 'string') throw new CopyFailure('transform');
@@ -4267,6 +4870,17 @@ export class WarCopyButton extends WarElement {
         this.effectiveLocale,
         this.collator,
       );
+    }
+    if (this.maxPoints > 0 && (this.sampling !== 'none' || this.windowing)) {
+      const reduced = summarizeLargeData(items, {
+        maxPoints: this.maxPoints,
+        sampling: this.sampling,
+        windowing: this.windowing,
+        windowStart: this.windowStart,
+      });
+      items = reduced.items;
+      this.lastDataSummary = reduced.summary;
+      this.summaryNotice = reduced.summary.summaryText;
     }
     return items.join(this.separator);
   }
@@ -4545,6 +5159,12 @@ export class WarCopyButton extends WarElement {
     ) {
       this.syncCustomSheet();
     }
+    if (
+      changed.has('resizeMode') ||
+      changed.has('lazyParts') ||
+      changed.has('sharedObservers')
+    )
+      this.syncObservers();
     this.syncStates();
     this.toggleAttribute(
       'data-revealed',
@@ -4553,10 +5173,17 @@ export class WarCopyButton extends WarElement {
         !!this.manualText ||
         this.confirmOpen,
     );
+    this.toggleAttribute(
+      'data-compact',
+      this.compactLayout || this.resizeMode === 'compact',
+    );
+    if (this.animateUpdates) this.removeAttribute('data-animate');
+    else this.setAttribute('data-animate', 'off');
     const pop = this.renderRoot.querySelector<HTMLElement>('.pop');
     if (!pop) {
       if (this.flipped) this.flipped = false;
     } else if (!this.flipped) {
+      this.perfTracker.recordLayoutRead();
       const rect = pop.getBoundingClientRect();
       const side = flipPlacement(
         this.tooltipPlacement,
@@ -4616,6 +5243,7 @@ export class WarCopyButton extends WarElement {
       this.pendingFocus = undefined;
       this.focus(opts);
     }
+    this.perfTracker.endRender(this.activeClock.now(), this.renderBudget);
   }
 
   private readonly handleManualKey = (event: KeyboardEvent): void => {
@@ -4656,7 +5284,27 @@ export class WarCopyButton extends WarElement {
       : this.tooltipPlacement;
   }
 
+  private testId(part: string): string | undefined {
+    return this.testHooks ? `copy-button-${part}` : undefined;
+  }
+
+  private get stateMessage(): string {
+    const ds = this.dataState;
+    if (ds === 'invalid') {
+      return this.invalidContent.trim() || 'Invalid value — fix before copying';
+    }
+    if (ds === 'empty' && this.emptyContent.trim()) {
+      return this.emptyContent.trim();
+    }
+    if (ds === 'partial') {
+      return 'Partial data loaded';
+    }
+    return '';
+  }
+
   private renderPop(name: string, hasTooltipSlot = false) {
+    if (this.lazyParts && !this.partsVisible && !this.confirmOpen)
+      return nothing;
     const dir = this.resolvedDirection;
     const bidiDir = this.bidi === 'none' ? undefined : 'auto';
     if (this.confirmOpen) {
@@ -4696,7 +5344,12 @@ export class WarCopyButton extends WarElement {
         @pointerenter=${this.handlePopPointerEnter}
         @pointerleave=${this.handlePopPointerLeave}
       >
-        <span part="tooltip" id="tip" role="tooltip" ?hidden=${!this.tooltipOpen}
+        <span
+          part="tooltip"
+          id="tip"
+          data-testid=${ifDefined(this.testId('tooltip'))}
+          role="tooltip"
+          ?hidden=${!this.tooltipOpen}
           >${this.tooltip.trim()}</span
         >
       </div>`;
@@ -4710,6 +5363,7 @@ export class WarCopyButton extends WarElement {
         <span
           part="tooltip"
           id="tip"
+          data-testid=${ifDefined(this.testId('tooltip'))}
           role=${hasTooltipSlot ? 'tooltip' : nothing}
           aria-hidden=${hasTooltipSlot ? nothing : 'true'}
           ><slot name="tooltip" @slotchange=${this.refreshSlot}>${name}</slot></span
@@ -4720,7 +5374,11 @@ export class WarCopyButton extends WarElement {
         ><slot name="tooltip" @slotchange=${this.refreshSlot}></slot
       ></span>`;
     return html`<div class="pop ${this.side}" dir=${dir}>
-      <span part="tooltip" id="tip" aria-hidden="true"
+      <span
+        part="tooltip"
+        id="tip"
+        data-testid=${ifDefined(this.testId('tooltip'))}
+        aria-hidden="true"
         ><slot name="tooltip" @slotchange=${this.refreshSlot}
           >${this.tip}${
             this.previewShown
@@ -4841,6 +5499,10 @@ export class WarCopyButton extends WarElement {
       >`;
   }
 
+  private readonly toggleDiagnostics = (): void => {
+    this.diagnosticsOpen = !this.diagnosticsOpen;
+  };
+
   override render() {
     if (this.items !== undefined) {
       return this.renderItemList();
@@ -4880,6 +5542,10 @@ export class WarCopyButton extends WarElement {
     );
     const showDesc = this.textAlternative !== 'none';
     const descriptionText = showDesc ? this.describe() : '';
+    const stateMsg = this.stateMessage;
+    const formattedCount = this.fixedLocale
+      ? formatDeterministicCount(this.count, this.fixedLocale)
+      : this.formatCountDisplay(this.count);
     const reasonId = this.isEmpty && hasEmptySlot ? 'empty' : 'reason';
     const describedBy =
       [
@@ -4888,6 +5554,7 @@ export class WarCopyButton extends WarElement {
         hasCustomTooltip || (hasTooltipSlot && this.nameTip) ? 'tip' : '',
         showDesc ? 'description' : '',
         extDesc ? 'external-description' : '',
+        stateMsg ? 'state-message' : '',
       ]
         .filter(Boolean)
         .join(' ') || undefined;
@@ -4903,6 +5570,7 @@ export class WarCopyButton extends WarElement {
         ><slot name="header" @slotchange=${this.refreshSlot}></slot></span
       ><button
         part="base"
+        data-testid=${ifDefined(this.testId('base'))}
         type="button"
         dir=${dir}
         style=${ifDefined(
@@ -4912,6 +5580,7 @@ export class WarCopyButton extends WarElement {
         ?disabled=${this.disabled}
         aria-busy=${this.loading || this.working ? 'true' : 'false'}
         aria-pressed=${this.selected ? 'true' : nothing}
+        aria-invalid=${this.dataState === 'invalid' ? 'true' : 'false'}
         aria-describedby=${ifDefined(describedBy)}
         aria-disabled=${String(this.blocked)}
         aria-keyshortcuts=${ifDefined(this.shortcutAriaLabel)}
@@ -4936,14 +5605,20 @@ export class WarCopyButton extends WarElement {
             this.state === 'success'
               ? keyed(
                   this.drawn,
-                  html`<span part="icon" aria-hidden="true"
+                  html`<span
+                    part="icon"
+                    data-testid=${ifDefined(this.testId('icon'))}
+                    aria-hidden="true"
                     ><slot name="success"
                       ><svg viewBox="0 0 24 24">
                         <path d="M5 12.5l4.5 4.5L19 7.5" /></svg></slot
                   ></span>`,
                 )
               : this.state === 'error'
-                ? html`<span part="error-icon" aria-hidden="true"
+                ? html`<span
+                    part="error-icon"
+                    data-testid=${ifDefined(this.testId('error-icon'))}
+                    aria-hidden="true"
                     ><slot name="error"
                       ><svg viewBox="0 0 24 24">
                         <path d="M6 6l12 12M18 6L6 18" /></svg></slot
@@ -4952,7 +5627,10 @@ export class WarCopyButton extends WarElement {
                     >${
                       this.noIcon
                         ? nothing
-                        : html`<span part="copy-icon" aria-hidden="true"
+                        : html`<span
+                            part="copy-icon"
+                            data-testid=${ifDefined(this.testId('copy-icon'))}
+                            aria-hidden="true"
                             ><svg viewBox="0 0 24 24">
                               <rect x="9" y="9" width="11" height="11" rx="2" />
                               <path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg
@@ -4963,6 +5641,7 @@ export class WarCopyButton extends WarElement {
         >
         <span
           part="label"
+          data-testid=${ifDefined(this.testId('label'))}
           dir=${ifDefined(bidiDir)}
           data-bidi=${this.bidi}
           title=${ifDefined(wasShortened ? fullLabel : undefined)}
@@ -4972,7 +5651,11 @@ export class WarCopyButton extends WarElement {
         >
         ${
           this.hint.trim()
-            ? html`<span part="hint" id="hint" aria-hidden="true"
+            ? html`<span
+                part="hint"
+                id="hint"
+                data-testid=${ifDefined(this.testId('hint'))}
+                aria-hidden="true"
                 >${this.hint.trim()}</span
               >`
             : nothing
@@ -4981,9 +5664,10 @@ export class WarCopyButton extends WarElement {
           this.showCount && this.count > 0
             ? html`<span
                 part="count"
+                data-testid=${ifDefined(this.testId('count'))}
                 aria-hidden="true"
                 title=${this.t('copyButtonCount', { count: this.count })}
-                >${this.formatCountDisplay(this.count)}</span
+                >${formattedCount}</span
               >`
             : nothing
         }
@@ -5020,6 +5704,54 @@ export class WarCopyButton extends WarElement {
             >`
           : nothing
       }
+      ${
+        stateMsg
+          ? html`<span id="state-message" part="state-message">${stateMsg}</span>`
+          : nothing
+      }
+      ${
+        this.summaryNotice
+          ? html`<span part="summary">${this.summaryNotice}</span>`
+          : nothing
+      }
+      ${
+        this.lazyPlaceholder
+          ? html`<span part="placeholder">${this.lazyPlaceholder}</span>`
+          : nothing
+      }
+      ${
+        this.diagnosticsEnabled
+          ? html`<div
+              part="diagnostics"
+              role="region"
+              aria-label="Copy button diagnostics"
+            >
+              <button
+                type="button"
+                aria-expanded=${String(this.diagnosticsOpen)}
+                @click=${this.toggleDiagnostics}
+              >
+                Diagnostics (${this.perf.lastRenderMs}ms /
+                ${this.perf.budgetMs}ms)
+              </button>
+              ${
+                this.diagnosticsOpen
+                  ? html`<pre>${JSON.stringify(
+                      {
+                        localOnly: true,
+                        state: this.current,
+                        dataState: this.dataState,
+                        perf: this.perf,
+                        events: this.eventLog.length,
+                      },
+                      null,
+                      2,
+                    )}</pre>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
       <span id="empty" part="empty" ?hidden=${!(this.isEmpty && hasEmptySlot)}
         ><slot name="empty" @slotchange=${this.refreshSlot}></slot
       ></span>
@@ -5028,6 +5760,7 @@ export class WarCopyButton extends WarElement {
         part="status announcer"
         role="status"
         aria-live="polite"
+        data-testid=${ifDefined(this.testId('status'))}
         >${this.announcement}</span
       >`;
   }
