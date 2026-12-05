@@ -94,4 +94,30 @@ describe('Angular WarGridModule (GRID-A01-F27)', () => {
     await mounted.unmount();
     expect(api.isDisposed()).toBe(true);
   });
+
+  it('emits gridReady with the adapter for zone-less hosts', async () => {
+    class ReadyHost {
+      ready: unknown;
+    }
+    Component({
+      standalone: true,
+      imports: [WarGridModule],
+      template: `<war-grid-view-angular [rows]="rows" [columns]="columns"
+        (gridReady)="ready = $event" />`,
+    })(ReadyHost);
+    Object.assign(ReadyHost.prototype, {
+      rows: gridConformanceProps().rows,
+      columns: gridConformanceProps().columns,
+    });
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection()],
+    });
+    const fixture = TestBed.createComponent(ReadyHost);
+    await fixture.whenStable();
+    const adapter = fixture.componentInstance
+      .ready as GridAdapter<GridConformanceRow>;
+    expect(adapter.getApi().getRowCount()).toBe(5);
+    fixture.destroy();
+    expect(adapter.isDisposed()).toBe(true);
+  });
 });

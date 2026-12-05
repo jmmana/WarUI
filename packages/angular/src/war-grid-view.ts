@@ -47,6 +47,8 @@ export class WarGridViewComponent {
   readonly selection = input<readonly string[]>();
   readonly label = input<string>();
   readonly viewChange = output<GridAdapterView>();
+  /** Emits the shared kernel once it exists; `adapter.getApi()` reaches the core. */
+  readonly gridReady = output<GridAdapter<Row>>();
 
   private kernel: GridAdapter<Row> | undefined;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -74,6 +76,7 @@ export class WarGridViewComponent {
           else this.viewChange.emit(view);
         });
         void adapter.attach(this.host.nativeElement);
+        this.gridReady.emit(adapter);
       });
     });
     inject(DestroyRef).onDestroy(() => this.kernel?.dispose());
