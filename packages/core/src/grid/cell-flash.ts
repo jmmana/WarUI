@@ -35,6 +35,8 @@ export interface FlashPaint {
   readonly restart: number;
   /** Extra class names from `flashClassRules`. */
   readonly classes: readonly string[];
+  /** True when class rules replaced the default highlight. */
+  readonly custom: boolean;
   /** Arrow glyph and hidden text when `showChangeIndicator` is on and the direction is known. */
   readonly indicator?: { readonly glyph: string; readonly text: string };
 }
@@ -73,6 +75,9 @@ export interface CellFlasherOptions {
   /** Resolves direction and styling. Used by directional flashing. */
   readonly style?: (change: FlashChange) => {
     readonly direction: FlashDirection;
+    /** True when the values compare equal after parsing: nothing flashes. */
+    readonly suppress?: boolean;
+    /** Class names that replace the default highlight. */
     readonly classes?: readonly string[];
     readonly indicator?: { readonly glyph: string; readonly text: string };
   };
@@ -172,12 +177,17 @@ export function createCellFlasher(options: CellFlasherOptions): CellFlasher {
     schedule();
   };
 
-  const start = (change: FlashChange, flash: number, fade: number): void => {
+  type Styled = ReturnType<NonNullable<CellFlasherOptions['style']>>;
+  const start = (
+    change: FlashChange,
+    flash: number,
+    fade: number,
+    styled?: Styled,
+  ): void => {
     const k = key(change.rowId, change.columnId);
     const restart = (restarts.get(k) ?? 0) + 1;
     restarts.set(k, restart);
     const isReduced = reduced();
-    const styled = options.style?.(change);
     const total = isReduced ? flash : flash + fade;
     if (active.size >= maxActive && !active.has(k)) {
       const oldest = active.entries().next().value as [string, Active];
@@ -205,6 +215,7 @@ export function createCellFlasher(options: CellFlasherOptions): CellFlasher {
         fadeDuration: isReduced ? 0 : fade,
         restart,
         classes: styled?.classes ?? [],
+        custom: (styled?.classes?.length ?? 0) > 0,
         ...(styled?.indicator ? { indicator: styled.indicator } : {}),
       },
       { rowId: change.rowId, columnId: change.columnId },
@@ -250,7 +261,9 @@ export function createCellFlasher(options: CellFlasherOptions): CellFlasher {
         !options.isVisible(change.rowId, change.columnId)
       )
         return false;
-      start(change, t.flash, t.fade);
+      const styled = options.style?.(change);
+      if (styled?.suppress) return false;
+      start(change, t.flash, t.fade, styled);
       schedule();
       return true;
     },

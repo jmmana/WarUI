@@ -7,7 +7,7 @@ import type { FlashPaint } from './cell-flash.js';
  * Defaults keep dark text on light highlights above 4.5:1 contrast.
  */
 export const cellFlashCss = `
-[data-war-flash] {
+[data-war-flash]:not([data-war-flash='custom']) {
   --war-flash-current: var(--war-flash-neutral, #ffe58a);
   color: var(--war-flash-fg, #1a1a1a);
   background-color: var(--war-flash-current);
@@ -57,7 +57,7 @@ export function paintFlashElement(
     old?.remove();
     return;
   }
-  el.setAttribute('data-war-flash', paint.direction);
+  el.setAttribute('data-war-flash', paint.custom ? 'custom' : paint.direction);
   el.setAttribute('data-war-flash-restart', String((paint.restart % 2) + 1));
   if (paint.reducedMotion) el.setAttribute('data-war-flash-static', '');
   else el.removeAttribute('data-war-flash-static');

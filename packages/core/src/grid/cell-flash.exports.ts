@@ -11,3 +11,10 @@ export {
   type FlashPaint,
 } from './cell-flash.js';
 export { cellFlashCss, paintFlashElement } from './cell-flash-dom.js';
+export {
+  computeFlashDirection,
+  createFlashStyler,
+  createFlashNumberParser,
+  type FlashClassParams,
+  type FlashStylerOptions,
+} from './flash-direction.js';
