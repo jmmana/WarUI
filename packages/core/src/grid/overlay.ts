@@ -48,6 +48,8 @@ export interface GridOverlay {
   setOverlayNoRowsText(text: string): void;
   setOverlayNoMatchText(text: string): void;
   setSuppressNoRowsOverlay(suppress: boolean): void;
+  /** Notifies after every overlay type change. */
+  onChange(listener: (event: OverlayChanged) => void): () => void;
   dispose(): void;
 }
 
@@ -72,6 +74,7 @@ export function createOverlay<TRow extends object>(
   let forced: 'show' | 'hide' | undefined;
   let current: OverlayType = 'none';
   let disposed = false;
+  const listeners = new Set<(event: OverlayChanged) => void>();
 
   const compute = (): OverlayType => {
     if (forced === 'hide') return 'none';
@@ -90,6 +93,7 @@ export function createOverlay<TRow extends object>(
     current = next;
     if (next !== 'loading') announced = false;
     options.onOverlayChanged?.({ type: next, previous });
+    for (const listener of [...listeners]) listener({ type: next, previous });
   };
   const refresh = (): void => {
     forced = undefined;
@@ -108,6 +112,7 @@ export function createOverlay<TRow extends object>(
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
     for (const release of releases) release();
+    listeners.clear();
   };
   api.onDispose(dispose);
   current = compute();
@@ -182,6 +187,10 @@ export function createOverlay<TRow extends object>(
     setSuppressNoRowsOverlay(value) {
       suppress = value;
       update();
+    },
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
     dispose,
   };
