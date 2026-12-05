@@ -21,6 +21,7 @@ type NativeElement = HTMLElement & {
     | 'danger'
     | 'info'
     | undefined;
+  color?: string | undefined;
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   avatar?: string | undefined;
   count?: number | undefined;
@@ -92,6 +93,7 @@ type NativeElement = HTMLElement & {
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
+  tooltipDelay?: number;
   showOnFocus?: boolean;
   showOnHover?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
@@ -120,6 +122,9 @@ type NativeElement = HTMLElement & {
       (war-localechange)="handleonLocalechange($event)"
       (war-key)="handleonKey($event)"
       (war-announce)="handleonAnnounce($event)"
+      (war-chip-color-invalid)="handleonChipColorInvalid($event)"
+      (war-chip-color-contrast)="handleonChipColorContrast($event)"
+      (war-chip-tooltip-toggle)="handleonChipTooltipToggle($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='label']"></ng-content>
@@ -128,6 +133,7 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='secondary']"></ng-content>
       <ng-content select="[slot='trailing']"></ng-content>
       <ng-content select="[slot='menu']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
     </war-chip>
   `,
 })
@@ -146,6 +152,7 @@ export class WarChip {
     | 'info'
     | undefined
   >();
+  readonly color = input<string | undefined>();
   readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
   readonly avatar = input<string | undefined>();
   readonly count = input<number | undefined>();
@@ -223,6 +230,7 @@ export class WarChip {
   readonly announceLevel = input<'off' | 'brief' | 'verbose'>();
   readonly textAlternative = input<'hidden' | 'visible' | 'assistive'>();
   readonly tooltip = input<string | undefined>();
+  readonly tooltipDelay = input<number>();
   readonly showOnFocus = input<boolean>();
   readonly showOnHover = input<boolean>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
@@ -258,6 +266,13 @@ export class WarChip {
   readonly key =
     output<CustomEvent<{ key: string; action: string; variant: string }>>();
   readonly announce = output<CustomEvent<{ message: string }>>();
+  readonly chipColorInvalid = output<CustomEvent<{ color: string }>>();
+  readonly chipColorContrast =
+    output<
+      CustomEvent<{ color: string; contrastRatio: number; passesAA: boolean }>
+    >();
+  readonly chipTooltipToggle =
+    output<CustomEvent<{ open: boolean; placement: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -273,6 +288,8 @@ export class WarChip {
       if (size !== undefined) control.size = size;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
+      const color = this.color();
+      if (color !== undefined) control.color = color;
       const appearance = this.appearance();
       if (appearance !== undefined) control.appearance = appearance;
       const avatar = this.avatar();
@@ -387,6 +404,8 @@ export class WarChip {
         control.textAlternative = textAlternative;
       const tooltip = this.tooltip();
       if (tooltip !== undefined) control.tooltip = tooltip;
+      const tooltipDelay = this.tooltipDelay();
+      if (tooltipDelay !== undefined) control.tooltipDelay = tooltipDelay;
       const showOnFocus = this.showOnFocus();
       if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
       const showOnHover = this.showOnHover();
@@ -508,5 +527,30 @@ export class WarChip {
     const customEvent = event as CustomEvent<{ message: string }>;
 
     this.announce.emit(customEvent);
+  }
+
+  protected handleonChipColorInvalid(event: Event): void {
+    const customEvent = event as CustomEvent<{ color: string }>;
+
+    this.chipColorInvalid.emit(customEvent);
+  }
+
+  protected handleonChipColorContrast(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      color: string;
+      contrastRatio: number;
+      passesAA: boolean;
+    }>;
+
+    this.chipColorContrast.emit(customEvent);
+  }
+
+  protected handleonChipTooltipToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      open: boolean;
+      placement: string;
+    }>;
+
+    this.chipTooltipToggle.emit(customEvent);
   }
 }

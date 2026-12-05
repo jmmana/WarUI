@@ -20,6 +20,7 @@ type NativeElement = HTMLElement & {
     | 'danger'
     | 'info'
     | undefined;
+  color?: string | undefined;
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   avatar?: string | undefined;
   count?: number | undefined;
@@ -91,6 +92,7 @@ type NativeElement = HTMLElement & {
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
+  tooltipDelay?: number;
   showOnFocus?: boolean;
   showOnHover?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
@@ -104,6 +106,7 @@ export interface WarChipProps extends Omit<
   | 'variant'
   | 'size'
   | 'tone'
+  | 'color'
   | 'appearance'
   | 'avatar'
   | 'count'
@@ -158,6 +161,7 @@ export interface WarChipProps extends Omit<
   | 'announceLevel'
   | 'textAlternative'
   | 'tooltip'
+  | 'tooltipDelay'
   | 'showOnFocus'
   | 'showOnHover'
   | 'motion'
@@ -176,6 +180,9 @@ export interface WarChipProps extends Omit<
   | 'onLocalechange'
   | 'onKey'
   | 'onAnnounce'
+  | 'onChipColorInvalid'
+  | 'onChipColorContrast'
+  | 'onChipTooltipToggle'
 > {
   label?: string;
   variant?: 'default' | 'filter' | 'choice' | 'input' | 'suggestion';
@@ -188,6 +195,7 @@ export interface WarChipProps extends Omit<
     | 'danger'
     | 'info'
     | undefined;
+  color?: string | undefined;
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   avatar?: string | undefined;
   count?: number | undefined;
@@ -259,6 +267,7 @@ export interface WarChipProps extends Omit<
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
+  tooltipDelay?: number;
   showOnFocus?: boolean;
   showOnHover?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
@@ -298,6 +307,17 @@ export interface WarChipProps extends Omit<
     event: CustomEvent<{ key: string; action: string; variant: string }>,
   ) => void;
   onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
+  onChipColorInvalid?: (event: CustomEvent<{ color: string }>) => void;
+  onChipColorContrast?: (
+    event: CustomEvent<{
+      color: string;
+      contrastRatio: number;
+      passesAA: boolean;
+    }>,
+  ) => void;
+  onChipTooltipToggle?: (
+    event: CustomEvent<{ open: boolean; placement: string }>,
+  ) => void;
 }
 
 export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
@@ -306,6 +326,7 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     variant,
     size,
     tone,
+    color,
     appearance,
     avatar,
     count,
@@ -360,6 +381,7 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     announceLevel,
     textAlternative,
     tooltip,
+    tooltipDelay,
     showOnFocus,
     showOnHover,
     motion,
@@ -378,6 +400,9 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     onLocalechange,
     onKey,
     onAnnounce,
+    onChipColorInvalid,
+    onChipColorContrast,
+    onChipTooltipToggle,
     ...attributes
   },
   ref,
@@ -392,6 +417,7 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (variant !== undefined) node.variant = variant;
     if (size !== undefined) node.size = size;
     if (tone !== undefined) node.tone = tone;
+    if (color !== undefined) node.color = color;
     if (appearance !== undefined) node.appearance = appearance;
     if (avatar !== undefined) node.avatar = avatar;
     if (count !== undefined) node.count = count;
@@ -449,6 +475,7 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (announceLevel !== undefined) node.announceLevel = announceLevel;
     if (textAlternative !== undefined) node.textAlternative = textAlternative;
     if (tooltip !== undefined) node.tooltip = tooltip;
+    if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
     if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
     if (showOnHover !== undefined) node.showOnHover = showOnHover;
     if (motion !== undefined) node.motion = motion;
@@ -535,6 +562,26 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
       onAnnounce?.(event as CustomEvent<{ message: string }>);
     };
     node.addEventListener('war-announce', handleonAnnounce);
+    const handleonChipColorInvalid = (event: Event) => {
+      onChipColorInvalid?.(event as CustomEvent<{ color: string }>);
+    };
+    node.addEventListener('war-chip-color-invalid', handleonChipColorInvalid);
+    const handleonChipColorContrast = (event: Event) => {
+      onChipColorContrast?.(
+        event as CustomEvent<{
+          color: string;
+          contrastRatio: number;
+          passesAA: boolean;
+        }>,
+      );
+    };
+    node.addEventListener('war-chip-color-contrast', handleonChipColorContrast);
+    const handleonChipTooltipToggle = (event: Event) => {
+      onChipTooltipToggle?.(
+        event as CustomEvent<{ open: boolean; placement: string }>,
+      );
+    };
+    node.addEventListener('war-chip-tooltip-toggle', handleonChipTooltipToggle);
     return () => {
       node.removeEventListener('war-click', handleonClick);
       node.removeEventListener('war-change', handleonChange);
@@ -549,6 +596,18 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
       node.removeEventListener('war-localechange', handleonLocalechange);
       node.removeEventListener('war-key', handleonKey);
       node.removeEventListener('war-announce', handleonAnnounce);
+      node.removeEventListener(
+        'war-chip-color-invalid',
+        handleonChipColorInvalid,
+      );
+      node.removeEventListener(
+        'war-chip-color-contrast',
+        handleonChipColorContrast,
+      );
+      node.removeEventListener(
+        'war-chip-tooltip-toggle',
+        handleonChipTooltipToggle,
+      );
     };
   });
 

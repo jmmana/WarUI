@@ -6,6 +6,7 @@ export {
   type WarChipStatus,
   type WarChipVariant,
 } from './war-chip.js';
+export { parseChipColor, type WarChipColorAnalysis } from './chip-color.js';
 export {
   WarChipGroup,
   type WarChipGroupSelectionMode,

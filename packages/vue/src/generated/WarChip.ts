@@ -19,6 +19,7 @@ type NativeElement = HTMLElement & {
     | 'danger'
     | 'info'
     | undefined;
+  color?: string | undefined;
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   avatar?: string | undefined;
   count?: number | undefined;
@@ -90,6 +91,7 @@ type NativeElement = HTMLElement & {
   announceLevel?: 'off' | 'brief' | 'verbose';
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   tooltip?: string | undefined;
+  tooltipDelay?: number;
   showOnFocus?: boolean;
   showOnHover?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
@@ -119,6 +121,7 @@ export const WarChip = defineComponent({
         | undefined
       >,
     },
+    color: { type: null as unknown as PropType<string | undefined> },
     appearance: {
       type: null as unknown as PropType<
         'filled' | 'outlined' | 'soft' | undefined
@@ -223,6 +226,7 @@ export const WarChip = defineComponent({
       type: null as unknown as PropType<'hidden' | 'visible' | 'assistive'>,
     },
     tooltip: { type: null as unknown as PropType<string | undefined> },
+    tooltipDelay: Number,
     showOnFocus: { type: Boolean, default: undefined },
     showOnHover: { type: Boolean, default: undefined },
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
@@ -272,6 +276,18 @@ export const WarChip = defineComponent({
     ) => event instanceof CustomEvent,
     announce: (event: CustomEvent<{ message: string }>) =>
       event instanceof CustomEvent,
+    'chip-color-invalid': (event: CustomEvent<{ color: string }>) =>
+      event instanceof CustomEvent,
+    'chip-color-contrast': (
+      event: CustomEvent<{
+        color: string;
+        contrastRatio: number;
+        passesAA: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'chip-tooltip-toggle': (
+      event: CustomEvent<{ open: boolean; placement: string }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -283,6 +299,7 @@ export const WarChip = defineComponent({
         if (props.variant !== undefined) node.variant = props.variant;
         if (props.size !== undefined) node.size = props.size;
         if (props.tone !== undefined) node.tone = props.tone;
+        if (props.color !== undefined) node.color = props.color;
         if (props.appearance !== undefined) node.appearance = props.appearance;
         if (props.avatar !== undefined) node.avatar = props.avatar;
         if (props.count !== undefined) node.count = props.count;
@@ -353,6 +370,8 @@ export const WarChip = defineComponent({
         if (props.textAlternative !== undefined)
           node.textAlternative = props.textAlternative;
         if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.tooltipDelay !== undefined)
+          node.tooltipDelay = props.tooltipDelay;
         if (props.showOnFocus !== undefined)
           node.showOnFocus = props.showOnFocus;
         if (props.showOnHover !== undefined)
@@ -458,6 +477,25 @@ export const WarChip = defineComponent({
           'on:war-announce': (event: CustomEvent<{ message: string }>) => {
             emit('announce', event);
           },
+          'on:war-chip-color-invalid': (
+            event: CustomEvent<{ color: string }>,
+          ) => {
+            emit('chip-color-invalid', event);
+          },
+          'on:war-chip-color-contrast': (
+            event: CustomEvent<{
+              color: string;
+              contrastRatio: number;
+              passesAA: boolean;
+            }>,
+          ) => {
+            emit('chip-color-contrast', event);
+          },
+          'on:war-chip-tooltip-toggle': (
+            event: CustomEvent<{ open: boolean; placement: string }>,
+          ) => {
+            emit('chip-tooltip-toggle', event);
+          },
         },
         [
           ...(slots.default?.() ?? []),
@@ -501,6 +539,13 @@ export const WarChip = defineComponent({
                 'span',
                 { slot: 'menu', style: 'display: contents' },
                 slots['menu']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
               )
             : null,
         ],
