@@ -230,6 +230,15 @@ export default {
       status.textContent = `Page ${page + 1} loaded (${fromCache ? 'from cache' : 'from disk'}). Resident: ${store.getStorageStats().residentBytes} / ${budget} bytes.`;
       paintStats();
     };
+    grid.addEventListener('click', (event) => {
+      const td = (event.target as Element).closest<HTMLElement>('[data-cell]');
+      const [row, column] = (td?.dataset.cell ?? '').split(':').map(Number);
+      if (!td || row === undefined || column === undefined) return;
+      cell = { row, column };
+      for (const other of grid.querySelectorAll<HTMLElement>('[data-cell]'))
+        other.tabIndex = other === td ? 0 : -1;
+      current.textContent = cellId();
+    });
     grid.addEventListener('keydown', (event) => {
       const move: Record<string, [number, number]> = {
         ArrowUp: [-1, 0],
