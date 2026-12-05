@@ -705,14 +705,20 @@ export class WarChip extends WarElement {
         [part='base'] {
           min-block-size: var(--war-touch-target-size, 2.75rem);
         }
-        [part='remove'] {
+        [part='remove'],
+        [part='pin'],
+        [part='menu-button'],
+        [part='undo'] {
           min-inline-size: var(--war-touch-target-size, 2.75rem);
         }
       }
       :host([touch-targets]) [part='base'] {
         min-block-size: var(--war-touch-target-size, 2.75rem);
       }
-      :host([touch-targets]) [part='remove'] {
+      :host([touch-targets]) [part='remove'],
+      :host([touch-targets]) [part='pin'],
+      :host([touch-targets]) [part='menu-button'],
+      :host([touch-targets]) [part='undo'] {
         min-inline-size: var(--war-touch-target-size, 2.75rem);
       }
       :host([touch-targets]) [part='label'],
@@ -721,7 +727,10 @@ export class WarChip extends WarElement {
         white-space: normal;
       }
       [part='control']:focus-visible,
-      [part='remove']:focus-visible {
+      [part='remove']:focus-visible,
+      [part='pin']:focus-visible,
+      [part='menu-button']:focus-visible,
+      [part='undo']:focus-visible {
         outline: var(--war-focus-ring-width, var(--war-focus-width)) solid
           var(--war-focus-ring-color, var(--war-color-focus-ring));
         outline-offset: calc(var(--war-focus-width) * -1);
@@ -802,14 +811,16 @@ export class WarChip extends WarElement {
       /* Motion override: reduce wins over the system preference, full ignores it. */
       :host([motion='reduce']) *,
       :host([motion='reduce']) *::before,
-      :host([motion='reduce']) *::after {
+      :host([motion='reduce']) *::after,
+      :host([motion='reduce'][data-removing]) [part='base'] {
         animation: none;
         transition: none;
       }
       @media (prefers-reduced-motion: reduce) {
         :host(:not([motion='full'])) *,
         :host(:not([motion='full'])) *::before,
-        :host(:not([motion='full'])) *::after {
+        :host(:not([motion='full'])) *::after,
+        :host(:not([motion='full'])[data-removing]) [part='base'] {
           animation: none;
           transition: none;
         }
@@ -871,7 +882,10 @@ export class WarChip extends WarElement {
           color: GrayText;
         }
         [part='control']:focus-visible,
-        [part='remove']:focus-visible {
+        [part='remove']:focus-visible,
+        [part='pin']:focus-visible,
+        [part='menu-button']:focus-visible,
+        [part='undo']:focus-visible {
           outline-color: CanvasText;
           outline-style: solid;
         }
@@ -2045,20 +2059,12 @@ export class WarChip extends WarElement {
     this.removeTimer = setTimeout(() => this.leave(), this.undoWindow);
   }
 
-  /** Moves focus to the next chip (else the previous one) and animates away. */
+  /** Moves focus to the next focusable chip (else previous) and animates away. */
   private leave(): void {
     clearTimeout(this.removeTimer);
-    if (this.holdsFocus) {
-      const near = [this.nextElementSibling, this.previousElementSibling].find(
-        (el): el is WarChip => el instanceof WarChip,
-      );
-      near?.focus();
-    }
+    if (this.holdsFocus) this.neighbourChip()?.focus();
     this.setAttribute('data-removing', '');
-    const reduced =
-      this.ownerDocument.defaultView?.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches ?? false;
+    const reduced = this.isMotionReduced;
     this.removeTimer = setTimeout(
       () => {
         this.emit('removed', {
@@ -2404,11 +2410,7 @@ export class WarChip extends WarElement {
     const showText = this.textAlternative !== 'hidden';
     const hasTip = this.hasTooltip;
     const describedBy =
-      [
-        showText ? altId : '',
-        description ? descId : '',
-        hasTip ? tipId : '',
-      ]
+      [showText ? altId : '', description ? descId : '', hasTip ? tipId : '']
         .filter(Boolean)
         .join(' ') || undefined;
     let control;
