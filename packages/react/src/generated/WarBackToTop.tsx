@@ -91,6 +91,18 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  confirmMessage?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  resetOnRoute?: boolean;
+  shortcut?: string | undefined;
+  printHidden?: boolean;
 };
 
 export interface WarBackToTopProps extends Omit<
@@ -145,9 +157,24 @@ export interface WarBackToTopProps extends Omit<
   | 'appearance'
   | 'size'
   | 'shape'
+  | 'tooltip'
+  | 'tooltipDelayMs'
+  | 'badge'
+  | 'badgeTarget'
+  | 'sections'
+  | 'confirm'
+  | 'confirmMessage'
+  | 'disabled'
+  | 'loading'
+  | 'resetOnRoute'
+  | 'shortcut'
+  | 'printHidden'
   | 'onVisibilityChange'
   | 'onScrollToTop'
   | 'onScrollEnd'
+  | 'onInteraction'
+  | 'onSectionChange'
+  | 'onBadgeActivate'
 > {
   position?:
     | 'bottom-end'
@@ -231,6 +258,18 @@ export interface WarBackToTopProps extends Omit<
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  confirmMessage?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  resetOnRoute?: boolean;
+  shortcut?: string | undefined;
+  printHidden?: boolean;
   onVisibilityChange?: (
     event: CustomEvent<{
       visible: boolean;
@@ -272,6 +311,25 @@ export interface WarBackToTopProps extends Omit<
       top: number;
       trigger: 'user' | 'api';
     }>,
+  ) => void;
+  onInteraction?: (
+    event: CustomEvent<{
+      action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+      source: 'click' | 'shortcut';
+      direction: 'up' | 'down';
+      position: number;
+      badgeCount: number;
+    }>,
+  ) => void;
+  onSectionChange?: (
+    event: CustomEvent<{
+      direction: 'next' | 'previous';
+      index: number;
+      target: Element;
+    }>,
+  ) => void;
+  onBadgeActivate?: (
+    event: CustomEvent<{ count: number; target: Element }>,
   ) => void;
 }
 
@@ -328,9 +386,24 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       appearance,
       size,
       shape,
+      tooltip,
+      tooltipDelayMs,
+      badge,
+      badgeTarget,
+      sections,
+      confirm,
+      confirmMessage,
+      disabled,
+      loading,
+      resetOnRoute,
+      shortcut,
+      printHidden,
       onVisibilityChange,
       onScrollToTop,
       onScrollEnd,
+      onInteraction,
+      onSectionChange,
+      onBadgeActivate,
       ...attributes
     },
     ref,
@@ -393,6 +466,18 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       if (appearance !== undefined) node.appearance = appearance;
       if (size !== undefined) node.size = size;
       if (shape !== undefined) node.shape = shape;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (tooltipDelayMs !== undefined) node.tooltipDelayMs = tooltipDelayMs;
+      if (badge !== undefined) node.badge = badge;
+      if (badgeTarget !== undefined) node.badgeTarget = badgeTarget;
+      if (sections !== undefined) node.sections = sections;
+      if (confirm !== undefined) node.confirm = confirm;
+      if (confirmMessage !== undefined) node.confirmMessage = confirmMessage;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (loading !== undefined) node.loading = loading;
+      if (resetOnRoute !== undefined) node.resetOnRoute = resetOnRoute;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (printHidden !== undefined) node.printHidden = printHidden;
       const handleonVisibilityChange = (event: Event) => {
         onVisibilityChange?.(
           event as CustomEvent<{
@@ -444,6 +529,34 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
         );
       };
       node.addEventListener('war-scroll-end', handleonScrollEnd);
+      const handleonInteraction = (event: Event) => {
+        onInteraction?.(
+          event as CustomEvent<{
+            action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+            source: 'click' | 'shortcut';
+            direction: 'up' | 'down';
+            position: number;
+            badgeCount: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-interaction', handleonInteraction);
+      const handleonSectionChange = (event: Event) => {
+        onSectionChange?.(
+          event as CustomEvent<{
+            direction: 'next' | 'previous';
+            index: number;
+            target: Element;
+          }>,
+        );
+      };
+      node.addEventListener('war-section-change', handleonSectionChange);
+      const handleonBadgeActivate = (event: Event) => {
+        onBadgeActivate?.(
+          event as CustomEvent<{ count: number; target: Element }>,
+        );
+      };
+      node.addEventListener('war-badge-activate', handleonBadgeActivate);
       return () => {
         node.removeEventListener(
           'war-visibility-change',
@@ -451,6 +564,9 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
         );
         node.removeEventListener('war-scroll-to-top', handleonScrollToTop);
         node.removeEventListener('war-scroll-end', handleonScrollEnd);
+        node.removeEventListener('war-interaction', handleonInteraction);
+        node.removeEventListener('war-section-change', handleonSectionChange);
+        node.removeEventListener('war-badge-activate', handleonBadgeActivate);
       };
     });
 

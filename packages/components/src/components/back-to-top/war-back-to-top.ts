@@ -59,11 +59,16 @@ const HASH_MODES = ['keep', 'clear', 'set'] as const;
 const HASH_HISTORIES = ['replace', 'push'] as const;
 const RESTORE_MODES = ['auto', 'off'] as const;
 const DYNAMIC_HEIGHTS = ['fixed', 'follow'] as const;
+let nextBackToTopId = 0;
 const JUMP_KEYS = {
   up: ['End', 'PageDown'],
   down: ['Home', 'PageUp'],
 } as const;
 const FOLLOW_DURATION_MS = 400;
+const enabledAttribute = {
+  fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
+  toAttribute: (value: boolean): string | null => value ? '' : null,
+};
 
 export type WarBackToTopTransition = (typeof TRANSITIONS)[number];
 export type WarBackToTopFooterBehavior = (typeof FOOTER_BEHAVIORS)[number];
@@ -109,6 +114,20 @@ export interface WarBackToTopScrollResult {
   /** Scroll offset of the tracked container when the motion ended. */
   top: number;
   trigger: 'user' | 'api';
+}
+
+export interface WarBackToTopInteractionDetail {
+  action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+  source: 'click' | 'shortcut';
+  direction: WarBackToTopDirection;
+  position: number;
+  badgeCount: number;
+}
+
+export interface WarBackToTopSectionDetail {
+  direction: 'next' | 'previous';
+  index: number;
+  target: Element;
 }
 
 interface Metrics {
@@ -173,10 +192,26 @@ interface Metrics {
  * @attr {number} elevation - Shadow depth from 0 (none, default) to 5.
  * @attr {string} responsive - JSON array of rules `{minWidth?, maxWidth?, size?, position?, hidden?}` in CSS pixels; every matching rule applies in order. Hidden by a rule gives reason `responsive`; the `visible` override still wins.
  * @attr {string} data-state - Read-only `shown | hidden`, maintained by the component.
+ * @attr {string} tooltip - Optional localized hint shown on hover or focus.
+ * @attr {number} tooltip-delay-ms - Delay before the hint appears (0-5000, default 500).
+ * @attr {number} badge - Count of new items to announce and display (0-9999).
+ * @attr {string} badge-target - Selector scrolled into view when the badge is activated.
+ * @attr {string} sections - Selector for headings/sections exposed by next/previous controls.
+ * @attr {boolean} confirm - Ask before scrolling to the selected end.
+ * @attr {string} confirm-message - Confirmation text; defaults to the localized prompt.
+ * @attr {boolean} disabled - Disables all user interactions.
+ * @attr {boolean} loading - Shows a busy state and disables interaction.
+ * @attr {boolean} reset-on-route - Return to the top after a host route-change event.
+ * @attr {string} shortcut - Keyboard shortcut such as `Alt+Home`; ignored in editable fields.
+ * @attr {boolean} print-hidden - Hide in print output (default true).
  * @slot - Icon (decorative, hidden from assistive technology); default is an arrow.
+ * @slot content - Optional custom content rendered inside the button.
  * @fires {CustomEvent<{ visible: boolean; reason: 'threshold' | 'top' | 'scroll-up' | 'scroll-down' | 'manual' | 'page-length' | 'footer' | 'section' | 'jump' | 'container' | 'responsive'; position: number }>} war-visibility-change - Shown or hidden; at most once per animation frame.
  * @fires {CustomEvent<{ behavior: 'smooth' | 'auto'; container: Element | null; trigger: 'user' | 'api'; direction: 'up' | 'down'; top: number; target: Element | null; durationMs: number }>} war-scroll-to-top - Cancelable, before scrolling.
  * @fires {CustomEvent<{ status: 'completed' | 'interrupted' | 'superseded' | 'removed' | 'canceled' | 'unavailable'; top: number; trigger: 'user' | 'api' }>} war-scroll-end - After a scroll started: `completed`, `interrupted`, `superseded` or `removed`.
+ * @fires {CustomEvent<{ action: 'scroll' | 'badge' | 'section-next' | 'section-previous'; source: 'click' | 'shortcut'; direction: 'up' | 'down'; position: number; badgeCount: number }>} war-interaction - Host-facing interaction hook for analytics without built-in tracking.
+ * @fires {CustomEvent<{ direction: 'next' | 'previous'; index: number; target: Element }>} war-section-change - A configured section was selected.
+ * @fires {CustomEvent<{ count: number; target: Element }>} war-badge-activate - Badge target was activated.
  * @csspart base - Native button.
  * @csspart icon - Decorative icon wrapper.
  * @csspart label - Visible label text.
@@ -267,9 +302,24 @@ export class WarBackToTop extends WarElement {
     appearance: { reflect: true },
     size: { reflect: true },
     shape: { reflect: true },
+    tooltip: {},
+    tooltipDelayMs: { type: Number, attribute: 'tooltip-delay-ms' },
+    badge: { type: Number },
+    badgeTarget: { attribute: 'badge-target' },
+    sections: {},
+    confirm: { converter: enabledAttribute, reflect: true },
+    confirmMessage: { attribute: 'confirm-message' },
+    disabled: { converter: enabledAttribute, reflect: true },
+    loading: { converter: enabledAttribute, reflect: true },
+    resetOnRoute: { converter: enabledAttribute, attribute: 'reset-on-route' },
+    shortcut: {},
+    printHidden: { converter: enabledAttribute, attribute: 'print-hidden', reflect: true },
     lift: { state: true },
     ratio: { state: true },
     announcement: { state: true },
+    tooltipOpen: { state: true },
+    confirming: { state: true },
+    exporting: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -308,6 +358,9 @@ export class WarBackToTop extends WarElement {
           --war-back-to-top-layer,
           var(--war-back-to-top-z-index, 10)
         );
+      }
+      :host([data-exporting]) {
+        display: none !important;
       }
       :host([data-safe-area='off']) {
         --war-back-to-top-safe-top: 0px;
@@ -393,6 +446,76 @@ export class WarBackToTop extends WarElement {
           scale var(--war-back-to-top-duration, var(--war-duration-fast)),
           visibility 0s linear
             var(--war-back-to-top-duration, var(--war-duration-fast));
+      }
+      [part='content'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        max-inline-size: 100%;
+      }
+      [part='badge'] {
+        position: absolute;
+        inset-block-start: -0.25em;
+        inset-inline-end: -0.25em;
+        min-inline-size: 1.25em;
+        padding-inline: 0.25em;
+        border-radius: var(--war-radius-full);
+        background: var(--war-color-danger);
+        color: var(--war-color-on-danger);
+        font-size: 0.7em;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+      }
+      [part='spinner'] {
+        inline-size: 1em;
+        block-size: 1em;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: var(--war-radius-full);
+        animation: war-back-to-top-spin 700ms linear infinite;
+      }
+      [part='tooltip'] {
+        position: absolute;
+        inset-block-end: calc(100% + var(--war-space-xs));
+        inset-inline-end: 0;
+        max-inline-size: min(24rem, 80vw);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border-radius: var(--war-radius-sm);
+        background: var(--war-color-inverse-surface);
+        color: var(--war-color-inverse-on-surface);
+        font-size: var(--war-font-size-sm);
+        white-space: normal;
+      }
+      [part='section-controls'] {
+        display: flex;
+        gap: var(--war-space-xs);
+        justify-content: center;
+      }
+      [part='section-controls'][hidden] {
+        display: none;
+      }
+      [part='section-controls'] button,
+      [part='confirmation'] button {
+        font: inherit;
+      }
+      [part='confirmation'] {
+        position: absolute;
+        inset-block-end: calc(100% + var(--war-space-xs));
+        inset-inline-end: 0;
+        display: grid;
+        gap: var(--war-space-xs);
+        min-inline-size: 12rem;
+        padding: var(--war-space-sm);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+      @keyframes war-back-to-top-spin {
+        to { transform: rotate(1turn); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='spinner'] { animation: none; }
       }
       [part='base']::after {
         content: '';
@@ -563,7 +686,7 @@ export class WarBackToTop extends WarElement {
         }
       }
       @media print {
-        :host {
+        :host([print-hidden]) {
           display: none;
         }
       }
@@ -681,9 +804,27 @@ export class WarBackToTop extends WarElement {
   declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   declare shape: 'circle' | 'rounded' | 'square' | 'pill';
+  declare tooltip: string | undefined;
+  declare tooltipDelayMs: number;
+  declare badge: number;
+  declare badgeTarget: string | undefined;
+  declare sections: string | undefined;
+  declare confirm: boolean;
+  declare confirmMessage: string;
+  declare disabled: boolean;
+  declare loading: boolean;
+  declare resetOnRoute: boolean;
+  declare shortcut: string | undefined;
+  declare printHidden: boolean;
+  declare private tooltipOpen: boolean;
+  declare private confirming: boolean;
+  declare private exporting: boolean;
   declare private lift: number;
 
   private readonly localize = new LocalizeController(this);
+  private readonly instanceTooltipId = `war-back-to-top-tooltip-${++nextBackToTopId}`;
+  private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+  private sectionIndex = -1;
   private readonly tracker = new DirectionTracker();
   private shownState = false;
   private lastReason: WarBackToTopReason = 'top';
@@ -729,6 +870,14 @@ export class WarBackToTop extends WarElement {
     this.label = '';
     this.size = 'md';
     this.shape = 'circle';
+    this.tooltipDelayMs = 500;
+    this.badge = 0;
+    this.confirm = false;
+    this.confirmMessage = '';
+    this.disabled = false;
+    this.loading = false;
+    this.resetOnRoute = false;
+    this.printHidden = true;
     this.lift = 0;
     this.position = 'bottom-end';
     this.mode = 'fixed';
@@ -742,6 +891,9 @@ export class WarBackToTop extends WarElement {
     this.elevation = 0;
     this.ratio = 0;
     this.announcement = '';
+    this.tooltipOpen = false;
+    this.confirming = false;
+    this.exporting = false;
   }
 
   /** Read-only: whether the button is currently shown. */
@@ -756,6 +908,11 @@ export class WarBackToTop extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.ownerDocument.addEventListener('keydown', this.handleShortcut);
+    this.ownerDocument.addEventListener('war-route-change', this.handleRouteChange);
+    this.ownerDocument.addEventListener('war-export-start', this.handleExportStart);
+    this.ownerDocument.addEventListener('war-export-end', this.handleExportEnd);
+    this.view?.addEventListener('popstate', this.handleRouteChange);
     this.setAttribute('data-state', this.shownState ? 'shown' : 'hidden');
     if (this.hasUpdated) this.requestUpdate();
   }
@@ -796,8 +953,35 @@ export class WarBackToTop extends WarElement {
     this.evaluate();
   }
 
+  /** Re-applies route-change behavior when a client router changes views. */
+  notifyRouteChange(): void {
+    this.handleRouteChange();
+  }
+
+  /** Scrolls to the next configured section, if one is available. */
+  nextSection(): boolean {
+    return this.moveSection('next');
+  }
+
+  /** Scrolls to the previous configured section, if one is available. */
+  previousSection(): boolean {
+    return this.moveSection('previous');
+  }
+
+  /** Marks the component as part of a host-driven export operation. */
+  setExporting(exporting: boolean): void {
+    this.exporting = exporting;
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.ownerDocument.removeEventListener('keydown', this.handleShortcut);
+    this.ownerDocument.removeEventListener('war-route-change', this.handleRouteChange);
+    this.ownerDocument.removeEventListener('war-export-start', this.handleExportStart);
+    this.ownerDocument.removeEventListener('war-export-end', this.handleExportEnd);
+    this.view?.removeEventListener('popstate', this.handleRouteChange);
+    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = undefined;
     this.active?.stop('removed');
   }
 
@@ -830,6 +1014,9 @@ export class WarBackToTop extends WarElement {
     if (changed.has('icon')) this.icon = enumOr(this.icon, ICONS, 'arrow');
     if (changed.has('elevation'))
       this.elevation = Math.round(clamp(this.elevation, 0, 5, 0));
+    if (changed.has('tooltipDelayMs'))
+      this.tooltipDelayMs = clamp(this.tooltipDelayMs, 0, 5000, 500);
+    if (changed.has('badge')) this.badge = clamp(this.badge, 0, 9999, 0);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -838,6 +1025,9 @@ export class WarBackToTop extends WarElement {
     }
     if (changed.has('avoid'))
       this.avoider.watch(this.ownerDocument, this.avoid ?? '', this);
+    if (changed.has('tooltip') && !this.tooltip?.trim()) this.closeTooltip();
+    if (changed.has('disabled') && this.disabled) this.confirming = false;
+    this.toggleAttribute('data-exporting', this.exporting);
     if (changed.size > 0) this.evaluate();
   }
 
@@ -1390,15 +1580,175 @@ export class WarBackToTop extends WarElement {
   }
 
   private readonly handleClick = (): void => {
+    if (this.disabled || this.loading) return;
+    this.emit('click', { direction: this.scrollDirection, position: this.currentPosition() });
+    if (this.badge > 0 && this.badgeTarget && this.scrollToBadgeTarget()) {
+      this.emitInteraction('badge', 'click', this.scrollDirection);
+      return;
+    }
+    if (this.confirm && !this.confirming) {
+      this.confirming = true;
+      return;
+    }
+    this.confirming = false;
+    this.emitInteraction('scroll', 'click', this.scrollDirection);
     void this.performScroll('user', this.scrollDirection);
   };
 
+  private readonly handleShortcut = (event: KeyboardEvent): void => {
+    const shortcut = this.shortcut?.trim();
+    if (!shortcut || this.disabled || this.loading || !this.matchesShortcut(event, shortcut)) return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'))
+    ) return;
+    event.preventDefault();
+    if (this.confirm) {
+      this.confirming = true;
+      return;
+    }
+    this.emitInteraction('scroll', 'shortcut', this.scrollDirection);
+    void this.performScroll('user', this.scrollDirection);
+  };
+
+  private readonly handleRouteChange = (): void => {
+    if (!this.resetOnRoute || this.disabled || this.loading) return;
+    this.visible = undefined;
+    this.confirming = false;
+    this.sectionIndex = -1;
+    this.evaluate();
+    queueMicrotask(() => void this.scrollToTop());
+  };
+
+  private readonly handleExportStart = (): void => this.setExporting(true);
+  private readonly handleExportEnd = (): void => this.setExporting(false);
+
+  private currentPosition(): number {
+    return Math.round(this.view?.scrollY ?? 0);
+  }
+
+  private emitInteraction(
+    action: WarBackToTopInteractionDetail['action'],
+    source: WarBackToTopInteractionDetail['source'],
+    direction: WarBackToTopDirection,
+  ): void {
+    this.emit<WarBackToTopInteractionDetail>('interaction', {
+      action,
+      source,
+      direction,
+      position: this.currentPosition(),
+      badgeCount: this.badge,
+    });
+  }
+
+  private matchesShortcut(event: KeyboardEvent, shortcut: string): boolean {
+    const keys = shortcut.toLowerCase().split('+').map((part) => part.trim());
+    const key = keys.at(-1);
+    if (!key || event.key.toLowerCase() !== key) return false;
+    return (
+      event.ctrlKey === keys.includes('ctrl') &&
+      event.metaKey === (keys.includes('meta') || keys.includes('cmd')) &&
+      event.altKey === keys.includes('alt') &&
+      event.shiftKey === keys.includes('shift')
+    );
+  }
+
+  private moveSection(direction: 'next' | 'previous'): boolean {
+    let sections: Element[] = [];
+    try {
+      sections = [...this.ownerDocument.querySelectorAll(this.sections ?? '')].filter(
+        (section) =>
+          !section.hasAttribute('hidden') &&
+          section.getAttribute('aria-hidden') !== 'true' &&
+          !section.closest('[hidden], [aria-hidden="true"]'),
+      );
+    } catch {
+      return false;
+    }
+    if (sections.length === 0) return false;
+    const index =
+      this.sectionIndex < 0
+        ? direction === 'next'
+          ? 0
+          : sections.length - 1
+        : (this.sectionIndex + (direction === 'next' ? 1 : -1) + sections.length) % sections.length;
+    const target = sections[index];
+    if (!target) return false;
+    this.sectionIndex = index;
+    try {
+      (target as HTMLElement).scrollIntoView?.({
+        behavior: this.reducedMotion ? 'auto' : this.scrollBehavior,
+        block: 'start',
+      });
+      this.emit<WarBackToTopSectionDetail>('section-change', {
+        direction,
+        index,
+        target,
+      });
+      this.emitInteraction(
+        direction === 'next' ? 'section-next' : 'section-previous',
+        'click',
+        'down',
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private scrollToBadgeTarget(): boolean {
+    try {
+      const target = this.resolveElement(this.badgeTarget);
+      if (!target) return false;
+      (target as HTMLElement).scrollIntoView?.({
+        behavior: this.reducedMotion ? 'auto' : this.scrollBehavior,
+        block: 'start',
+      });
+      this.emit('badge-activate', { count: this.badge, target });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private openTooltip = (): void => {
+    if (!this.tooltip?.trim() || this.disabled || this.loading) return;
+    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = setTimeout(() => {
+      this.tooltipTimer = undefined;
+      this.tooltipOpen = true;
+    }, this.tooltipDelayMs);
+  };
+
+  private closeTooltip = (): void => {
+    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = undefined;
+    this.tooltipOpen = false;
+  };
+
+  private readonly handleConfirm = (): void => {
+    if (this.disabled || this.loading) return;
+    this.confirming = false;
+    this.emitInteraction('scroll', 'click', this.scrollDirection);
+    void this.performScroll('user', this.scrollDirection);
+  };
+
+  private readonly handleCancel = (): void => {
+    this.confirming = false;
+  };
+
   override render() {
-    const name =
+    const baseName =
       this.label.trim() ||
       this.localize.message(
         this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
       );
+    const badgeDescription = this.badge > 0
+      ? this.localize.message('backToTopNewItems', { count: this.badge })
+      : '';
+    const name = badgeDescription ? `${baseName}, ${badgeDescription}` : baseName;
     const text = this.showLabel || this.expandOnHover;
     const percent = Math.round(this.ratio * 100);
     const iconless = this.icon === 'none' && this.showLabel;
@@ -1408,11 +1758,20 @@ export class WarBackToTop extends WarElement {
         part="base"
         type="button"
         aria-label=${name}
+        aria-describedby=${ifDefined(this.tooltip?.trim() ? this.instanceTooltipId : undefined)}
+        aria-busy=${this.loading ? 'true' : 'false'}
+        ?disabled=${this.disabled || this.loading}
         style=${ifDefined(
           this.lift ? `--war-back-to-top-lift: ${this.lift}px` : undefined,
         )}
+        @pointerenter=${this.openTooltip}
+        @pointerleave=${this.closeTooltip}
+        @focus=${this.openTooltip}
+        @blur=${this.closeTooltip}
         @click=${this.handleClick}
       >
+        <span part="content"><slot name="content"></slot></span>
+        ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
         ${
           this.progress
             ? html`<svg part="ring" viewBox="0 0 36 36" aria-hidden="true">
@@ -1444,9 +1803,35 @@ export class WarBackToTop extends WarElement {
             ? html`<span part="label" aria-hidden="true">${name}</span>`
             : nothing
         }
+        ${this.badge > 0
+          ? html`<span part="badge" aria-hidden="true">${this.badge > 99 ? '99+' : this.badge}</span>`
+          : nothing}
       </button>
+      ${this.tooltip?.trim()
+        ? html`<span
+            part="tooltip"
+            id=${this.instanceTooltipId}
+            role="tooltip"
+            ?hidden=${!this.tooltipOpen}
+          >${this.tooltip}</span>`
+        : nothing}
+      ${this.confirming
+        ? html`<div part="confirmation" role="alertdialog" aria-modal="false" aria-labelledby="${this.instanceTooltipId}-confirm">
+            <p id="${this.instanceTooltipId}-confirm">${this.confirmMessage || this.localize.message('backToTopConfirm')}</p>
+            <div>
+              <button part="confirm" type="button" @click=${this.handleConfirm}>${this.localize.message('backToTopContinue')}</button>
+              <button part="cancel" type="button" @click=${this.handleCancel}>${this.localize.message('backToTopCancel')}</button>
+            </div>
+          </div>`
+        : nothing}
+      ${this.sections
+        ? html`<div part="section-controls" ?hidden=${!this.shown}>
+            <button part="previous-section" type="button" @click=${() => this.previousSection()}>${this.localize.message('backToTopPreviousSection')}</button>
+            <button part="next-section" type="button" @click=${() => this.nextSection()}>${this.localize.message('backToTopNextSection')}</button>
+          </div>`
+        : nothing}
       <span part="status" class="sr" role="status" aria-live="polite"
-        >${this.announcement}</span
+        >${this.loading ? this.localize.message('backToTopLoading') : this.announcement}</span
       >`;
   }
 }

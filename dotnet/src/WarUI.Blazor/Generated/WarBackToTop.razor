@@ -4,4 +4,8 @@
 
 <war-back-to-top @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (ContentContent is not null)
+    {
+        <span slot="content">@ContentContent</span>
+    }
 </war-back-to-top>

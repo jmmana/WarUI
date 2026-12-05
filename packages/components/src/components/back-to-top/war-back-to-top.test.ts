@@ -755,3 +755,154 @@ test('hiding is exposed through data-state and the button is an ordinary tab sto
   expect(el.getAttribute('data-state')).toBe('shown');
   expect(button(el).disabled).toBe(false);
 });
+
+test('BACK-A04-F01 tooltip opens after its configured delay and has a unique accessible id', async () => {
+  const first = await add({ tooltip: 'Return to top', 'tooltip-delay-ms': '200' });
+  const second = await add({ tooltip: 'Return to top', 'tooltip-delay-ms': '200' });
+  const hints = [first, second].map((el) => el.shadowRoot?.querySelector('[role="tooltip"]'));
+  expect(hints[0]?.id).not.toBe(hints[1]?.id);
+  button(first).dispatchEvent(new FocusEvent('focus'));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(hints[0]?.hasAttribute('hidden')).toBe(true);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  await first.updateComplete;
+  expect(first.shadowRoot?.querySelector('[role="tooltip"]')?.hasAttribute('hidden')).toBe(false);
+});
+
+test('BACK-A04-F02 badge announces a count and activates its target', async () => {
+  const target = document.createElement('section');
+  target.id = 'new-items';
+  const intoView = vi.fn();
+  target.scrollIntoView = intoView;
+  document.body.append(target);
+  const el = await add({ badge: '12', 'badge-target': '#new-items' });
+  expect(button(el).getAttribute('aria-label')).toContain('12 new items');
+  expect(el.shadowRoot?.querySelector('[part="badge"]')?.textContent).toBe('12');
+  button(el).click();
+  expect(intoView).toHaveBeenCalledOnce();
+});
+
+test('BACK-A04-F03 next and previous controls navigate configured sections', async () => {
+  const calls = [vi.fn(), vi.fn()];
+  ['first', 'second'].forEach((id, index) => {
+    const section = document.createElement('h2');
+    section.id = id;
+    section.scrollIntoView = calls[index]!;
+    document.body.append(section);
+  });
+  const el = await add({ sections: 'h2' });
+  expect(el.nextSection()).toBe(true);
+  expect(calls[0]).toHaveBeenCalledOnce();
+  expect(el.nextSection()).toBe(true);
+  expect(calls[1]).toHaveBeenCalledOnce();
+  expect(el.previousSection()).toBe(true);
+  expect(calls[0]).toHaveBeenCalledTimes(2);
+});
+
+test('BACK-A04-F04 requires confirmation and lets the user cancel', async () => {
+  const scroll = vi.fn();
+  window.scrollTo = scroll;
+  const el = await add({ 'confirm-message': 'Confirm scroll' });
+  el.confirm = true;
+  await el.updateComplete;
+  button(el).click();
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('[role="alertdialog"]')?.textContent ?? '').toContain('Confirm scroll');
+  el.shadowRoot?.querySelector<HTMLButtonElement>('[part="cancel"]')?.click();
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('[role="alertdialog"]')).toBeNull();
+  button(el).click();
+  await el.updateComplete;
+  el.shadowRoot?.querySelector<HTMLButtonElement>('[part="confirm"]')?.click();
+  await frame();
+  expect(scroll).toHaveBeenCalled();
+});
+
+test('BACK-A04-F05 disabled and loading states prevent activation', async () => {
+  const scroll = vi.fn();
+  window.scrollTo = scroll;
+  const disabled = await add({ disabled: '' });
+  expect(button(disabled).disabled).toBe(true);
+  button(disabled).click();
+  const loading = await add({ loading: '' });
+  expect(button(loading).disabled).toBe(true);
+  expect(loading.shadowRoot?.querySelector('[part="spinner"]')).not.toBeNull();
+  expect(scroll).not.toHaveBeenCalled();
+});
+
+test('BACK-A04-F06 supports a named custom content slot', async () => {
+  const el = await add();
+  const content = document.createElement('span');
+  content.slot = 'content';
+  content.textContent = 'Go up';
+  el.append(content);
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('[part="content"] slot[name="content"]')).not.toBeNull();
+  expect(el.shadowRoot?.querySelector('slot[name="content"]')).not.toBeNull();
+});
+
+test('BACK-A04-F07 multiple instances keep tooltip ids independent', async () => {
+  const first = await add({ tooltip: 'First' });
+  const second = await add({ tooltip: 'Second' });
+  expect(first.shadowRoot?.querySelector('[role="tooltip"]')?.id).not.toBe(
+    second.shadowRoot?.querySelector('[role="tooltip"]')?.id,
+  );
+});
+
+test('BACK-A04-F08 a route change resets state and returns the viewport to the top', async () => {
+  const scroll = vi.fn();
+  window.scrollTo = scroll;
+  const el = await add({ 'reset-on-route': '' });
+  el.notifyRouteChange();
+  expect(el.visible).toBeUndefined();
+  await frame();
+  expect(scroll).toHaveBeenCalled();
+});
+
+test('BACK-A04-F09 keyboard shortcut scrolls but ignores editable controls', async () => {
+  const scroll = vi.fn();
+  window.scrollTo = scroll;
+  const field = document.createElement('input');
+  document.body.append(field);
+  await add({ shortcut: 'Alt+Home' });
+  field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', altKey: true, bubbles: true, cancelable: true }));
+  expect(scroll).not.toHaveBeenCalled();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', altKey: true, bubbles: true, cancelable: true }));
+  expect(scroll).toHaveBeenCalled();
+});
+
+test('BACK-A04-F10 print visibility is configurable and host exports hide the component', async () => {
+  const el = await add();
+  expect(el.hasAttribute('print-hidden')).toBe(true);
+  el.setAttribute('print-hidden', 'false');
+  await el.updateComplete;
+  expect(el.getAttribute('print-hidden')).toBe('false');
+  el.setExporting(true);
+  await el.updateComplete;
+  expect(el.hasAttribute('data-exporting')).toBe(true);
+  el.setExporting(false);
+  await el.updateComplete;
+  expect(el.hasAttribute('data-exporting')).toBe(false);
+});
+
+test('BACK-A04-F11 route and export hooks work through host events', async () => {
+  const el = await add({ 'reset-on-route': '' });
+  document.dispatchEvent(new Event('war-export-start'));
+  await el.updateComplete;
+  expect(el.hasAttribute('data-exporting')).toBe(true);
+  document.dispatchEvent(new Event('war-export-end'));
+  await el.updateComplete;
+  expect(el.hasAttribute('data-exporting')).toBe(false);
+});
+
+test('BACK-A04-F12 interaction events expose host usage without built-in analytics', async () => {
+  window.scrollTo = vi.fn();
+  const el = await add();
+  const interactions: CustomEvent[] = [];
+  el.addEventListener('war-interaction', (event) => interactions.push(event as CustomEvent));
+  button(el).click();
+  expect(interactions).toHaveLength(1);
+  expect(interactions[0]?.detail).toMatchObject({ action: 'scroll', source: 'click', direction: 'up' });
+  expect(interactions[0]?.bubbles).toBe(true);
+  expect(interactions[0]?.composed).toBe(true);
+});
