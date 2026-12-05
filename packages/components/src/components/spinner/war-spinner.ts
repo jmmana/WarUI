@@ -42,8 +42,14 @@ import {
   boundedInt,
   formatValue,
   fractionOf,
+  joinSyncGroup,
+  leaveSyncGroup,
   ms,
+  normalizeAngle,
+  normalizeDirection,
+  parseGradientStops,
   parseLength,
+  parseMessages,
   parseNumberList,
   type SpinnerContext,
   type ValueFormatter,
@@ -141,7 +147,10 @@ const DEFAULT_OUTCOME_MS = 1500;
 const DEFAULT_SLOW_AFTER_MS = 5000;
 const DEFAULT_TRANSITION_MS = 300;
 const DEFAULT_DURATION_MS = 1000;
+const DEFAULT_MESSAGE_INTERVAL_MS = 4000;
+const MIN_MESSAGE_INTERVAL_MS = 1000;
 const STEP_COUNT = 12;
+let nextGradientId = 1;
 function supportsColor(value: string): boolean {
   const css = (globalThis as { CSS?: { supports?: (p: string, v: string) => boolean } }).CSS;
   return css?.supports?.('color', value) ?? true;
@@ -168,6 +177,7 @@ export type WarSpinnerStrokeCap = (typeof STROKE_CAPS)[number];
 export type WarSpinnerEasing = (typeof EASINGS)[number];
 export type WarSpinnerVerticalAlign = (typeof VERTICAL_ALIGNS)[number];
 export type WarSpinnerAlign = (typeof ALIGNS)[number];
+export type WarSpinnerDirection = 'cw' | 'ccw';
 export type WarSpinnerOutcome = (typeof OUTCOMES)[number];
 export type WarSpinnerTransition = (typeof TRANSITIONS)[number];
 export type { WarSpinnerHandle } from './spinner-overlay.js';
@@ -214,6 +224,14 @@ export interface WarSpinnerRetryDetail {
   maxRetries: number;
 }
 
+/** Detail of `war-spinner-message-change`. */
+export interface WarSpinnerMessageChangeDetail {
+  message: string;
+  index: number;
+  previous: string | undefined;
+  total: number;
+}
+
 /**
  * Busy indicator and progress ring with several swappable animation types.
  * @tag war-spinner
@@ -243,9 +261,17 @@ export interface WarSpinnerRetryDetail {
  * @attr {boolean} track - Draws the faint ring track (default true); `track="false"` hides it.
  * @attr {string} track-color - Any CSS colour for the track; follows the variant by default.
  * @attr {number} track-opacity - Track opacity, 0 to 1 (default 1).
+ * @attr {boolean} gradient - Paints the ring arc with a multi-colour gradient instead of a solid colour.
+ * @attr {string} gradient-stops - Comma or pipe separated CSS colours for the gradient stops (also accepts an array property).
+ * @attr {number} gradient-angle - Rotation angle of the gradient in degrees (default 0).
  * @attr {number} duration - Milliseconds of one cycle, 16 to 600000 (default 1000); invalid or non-positive values use the default.
  * @attr {WarSpinnerEasing} easing - `linear | ease | ease-in | ease-out | ease-in-out | steps` for the turning ring and artwork.
  * @attr {number} speed - Pace multiplier, 0.1 to 10 (default 1); `2` turns twice as fast (the duration is divided). Reduced motion overrides it.
+ * @attr {WarSpinnerDirection} direction - `cw | ccw` (`clockwise | counter-clockwise`) rotation direction (default `cw`); no semantic meaning (JS property `spinDirection`).
+ * @attr {number} phase - Starting rotation offset in degrees (default 0).
+ * @attr {string} sync-group - Shared clock name so spinners in the same group turn in unison even when mounted late.
+ * @attr {string} messages - Pipe-separated or JSON array list of rotating tips shown under the spinner (also accepts an array property).
+ * @attr {number} message-interval - Milliseconds between rotating tips, 1000 to 600000 (default 4000).
  * @attr {string} label - Text alternative announced to assistive technology (default `Loading`). Shown as visible text when `label-position` is a side.
  * @attr {string} label-gap - Space between the drawing and the visible label, a CSS length or a number of pixels.
  * @attr {boolean} inline - Sits in a line of text: 1em tall (unless a size preset is set), aligned to the baseline and never taller than the line.
@@ -337,6 +363,7 @@ export interface WarSpinnerRetryDetail {
  * @fires war-retry - Retry was requested (cancelable); detail `{ attempt, maxRetries }`.
  * @fires war-taskchange - A task was added, finished or became slow; detail is the task summary.
  * @fires war-restore - State was restored from `persist-key`; detail `{ active, elapsed }`.
+ * @fires war-spinner-message-change - The rotating tip changed; detail `{ message, index, previous, total }`.
  * @slot artwork - Custom element or SVG used as the moving part.
  * @slot indicator - Same as `artwork`: a brand mark or custom SVG, clamped to `--war-spinner-size`. A decorative `<svg>` without a name is marked `aria-hidden="true"`.
  * @slot - Wrapper mode: content that is covered while `loading`. Its layout is not changed; the element is the only box added.
@@ -352,6 +379,7 @@ export interface WarSpinnerRetryDetail {
  * @csspart value - Progress label.
  * @csspart label - Status text; visually hidden unless `label-position` is a side.
  * @csspart track - Ring track circle.
+ * @csspart tip - Rotating tip message rendered below the spinner.
  * @cssprop --war-spinner-size - Width and height of the drawing (any length, including `1em`).
  * @cssprop --war-spinner-color - Colour of the moving part.
  * @cssprop --war-spinner-track - Colour of the ring track.
@@ -391,9 +419,17 @@ export class WarSpinner extends WarElement {
     track: { converter: attributeUnlessFalse },
     trackColor: { attribute: 'track-color' },
     trackOpacity: { type: Number, attribute: 'track-opacity' },
+    gradient: { type: Boolean, reflect: true },
+    gradientStops: { attribute: 'gradient-stops' },
+    gradientAngle: { type: Number, attribute: 'gradient-angle' },
     duration: { type: Number },
     easing: {},
     speed: { type: Number },
+    spinDirection: { attribute: 'direction' },
+    phase: { type: Number },
+    syncGroup: { attribute: 'sync-group' },
+    messages: {},
+    messageInterval: { type: Number, attribute: 'message-interval' },
     labelGap: { attribute: 'label-gap' },
     inline: { type: Boolean, reflect: true },
     verticalAlign: { attribute: 'vertical-align' },
@@ -514,6 +550,7 @@ export class WarSpinner extends WarElement {
     frame: { state: true },
     imageFailed: { state: true },
     artworkVersion: { state: true },
+    messageIndex: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -801,6 +838,8 @@ export class WarSpinner extends WarElement {
       }
       .artwork.rotate {
         animation-name: war-spinner-spin-plain;
+        animation-direction: var(--war-spinner-direction, normal);
+        animation-delay: var(--war-spinner-delay, 0ms);
       }
       .artwork.pulse {
         animation-name: war-spinner-artwork-pulse;
@@ -862,6 +901,34 @@ export class WarSpinner extends WarElement {
         font-size: var(--war-font-size-xs, 0.75rem);
         font-variant-numeric: tabular-nums;
         color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+      }
+      .with-tip {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--war-space-xs);
+        max-inline-size: 100%;
+      }
+      .tip {
+        font-family: var(--war-spinner-label-font, var(--war-font-sans, inherit));
+        font-size: var(--war-spinner-label-size, var(--war-font-size-sm));
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+        overflow-wrap: anywhere;
+        max-inline-size: 100%;
+        text-align: center;
+        line-height: 1.35;
+        animation: war-spinner-tip-fade var(--war-duration-normal, 250ms) ease;
+      }
+      .tip:is(:lang(ar), :lang(he), :lang(ja), :lang(zh), :lang(ko)) {
+        line-height: 1.55;
+      }
+      @keyframes war-spinner-tip-fade {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
       }
       .retry,
       .cancel {
@@ -1039,6 +1106,10 @@ export class WarSpinner extends WarElement {
         .ring .track {
           stroke: GrayText;
         }
+        .ring .arc,
+        .ring .segment.active {
+          stroke: currentColor !important;
+        }
         .stage {
           color: Highlight;
           forced-color-adjust: none;
@@ -1046,7 +1117,8 @@ export class WarSpinner extends WarElement {
         .label,
         .value,
         .message,
-        .eta {
+        .eta,
+        .tip {
           color: CanvasText;
         }
         .panel {
@@ -1089,9 +1161,17 @@ export class WarSpinner extends WarElement {
   declare track: boolean;
   declare trackColor: string | undefined;
   declare trackOpacity: number;
+  declare gradient: boolean;
+  declare gradientStops: string | readonly string[] | undefined;
+  declare gradientAngle: number;
   declare duration: number | undefined;
   declare easing: string | undefined;
   declare speed: number;
+  declare spinDirection: string;
+  declare phase: number;
+  declare syncGroup: string | undefined;
+  declare messages: string | readonly string[] | undefined;
+  declare messageInterval: number;
   declare labelGap: string | undefined;
   declare inline: boolean;
   declare verticalAlign: string | undefined;
@@ -1202,6 +1282,11 @@ export class WarSpinner extends WarElement {
   declare private frame: number;
   declare private imageFailed: boolean;
   declare private artworkVersion: number;
+  declare private messageIndex: number;
+  private readonly gradientId = `war-spinner-grad-${nextGradientId++}`;
+  private activeSyncGroup: string | undefined;
+  private syncOffsetMs = 0;
+  private messageTimer: ReturnType<typeof setInterval> | undefined;
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private reported: boolean | undefined;
   private nextReason: string | undefined;
@@ -1281,7 +1366,13 @@ export class WarSpinner extends WarElement {
     this.strokeCap = 'round';
     this.track = true;
     this.trackOpacity = 1;
+    this.gradient = false;
+    this.gradientAngle = 0;
     this.speed = 1;
+    this.spinDirection = 'cw';
+    this.phase = 0;
+    this.messageInterval = DEFAULT_MESSAGE_INTERVAL_MS;
+    this.messageIndex = 0;
     this.inline = false;
     this.fill = false;
     this.label = 'Loading';
@@ -1572,10 +1663,12 @@ export class WarSpinner extends WarElement {
       this.syncGate();
       this.syncCover();
       this.syncTimer();
+      this.syncMessageTimer();
       this.syncSchedule();
       this.armOutcome();
       this.armTaskTimers();
       this.syncSlowHint();
+      if (this.syncGroup?.trim()) this.requestUpdate();
     }
   }
 
@@ -1599,6 +1692,10 @@ export class WarSpinner extends WarElement {
     this.announcer.dispose();
     this.listenForEscape(false);
     this.stopTimer();
+    this.stopMessageTimer();
+    leaveSyncGroup(this, this.activeSyncGroup);
+    this.activeSyncGroup = undefined;
+    this.syncOffsetMs = 0;
     this.clearTimers();
     this.gate.dispose();
     this.childObserver?.disconnect();
@@ -2500,6 +2597,8 @@ export class WarSpinner extends WarElement {
     }
     if (changed.has('align') && this.align !== undefined && this.align !== null)
       this.align = enumOr(this.align, ALIGNS, undefined);
+    if (changed.has('messages')) this.messageIndex = 0;
+    this.syncGroupClock();
     this.applyLayout();
     if (changed.has('determinate') && this.hasUpdated && this.determinate) {
       this.settleFrom = this.currentAngle();
@@ -2567,6 +2666,15 @@ export class WarSpinner extends WarElement {
       changed.has('segments')
     )
       this.syncTimer();
+    if (
+      changed.has('messages') ||
+      changed.has('messageInterval') ||
+      changed.has('presented') ||
+      changed.has('paused') ||
+      changed.has('outcome') ||
+      !this.hasUpdatedOnce
+    )
+      this.syncMessageTimer();
   }
 
   /** Sets a custom property on the host and remembers it; `undefined` removes only what this element set. */
@@ -2786,7 +2894,7 @@ export class WarSpinner extends WarElement {
     return state ? `${label} (${state})` : label;
   }
 
-  private get messages(): { polite: string; assertive: string } {
+  private get statusMessages(): { polite: string; assertive: string } {
     const outcome = this.resolvedOutcome;
     if (outcome === 'error')
       return { polite: '', assertive: this.outcomeMessage ?? this.errorMessage };
@@ -2865,6 +2973,90 @@ export class WarSpinner extends WarElement {
     this.timer = undefined;
   }
 
+  private get resolvedCycleMs(): number {
+    const speed = clamp(this.speed, 0.1, 10, 1);
+    const baseDuration =
+      typeof this.duration === 'number' &&
+      Number.isFinite(this.duration) &&
+      this.duration > 0
+        ? clamp(this.duration, 16, 600000)
+        : undefined;
+    return Math.round((baseDuration ?? DEFAULT_DURATION_MS) / speed);
+  }
+
+  private syncGroupClock(): void {
+    const next =
+      this.isConnected && this.presented && this.running
+        ? this.syncGroup?.trim() || undefined
+        : undefined;
+    if (this.activeSyncGroup && this.activeSyncGroup !== next) {
+      leaveSyncGroup(this, this.activeSyncGroup);
+      this.activeSyncGroup = undefined;
+    }
+    if (!next) {
+      this.syncOffsetMs = 0;
+      return;
+    }
+    if (this.activeSyncGroup !== next) {
+      this.activeSyncGroup = next;
+      const elapsed = joinSyncGroup(this, next);
+      const cycle = this.resolvedCycleMs;
+      this.syncOffsetMs = cycle > 0 ? elapsed % cycle : 0;
+    }
+  }
+
+  private get resolvedMessages(): string[] {
+    return parseMessages(this.messages);
+  }
+
+  /** Currently displayed rotating tip message, or `undefined` when empty or hidden. */
+  get currentMessage(): string | undefined {
+    const list = this.resolvedMessages;
+    if (list.length === 0 || !this.presented || this.resolvedOutcome !== undefined)
+      return undefined;
+    return list[this.messageIndex % list.length];
+  }
+
+  private stopMessageTimer(): void {
+    if (this.messageTimer !== undefined) clearInterval(this.messageTimer);
+    this.messageTimer = undefined;
+  }
+
+  private syncMessageTimer(): void {
+    this.stopMessageTimer();
+    const list = this.resolvedMessages;
+    if (
+      list.length <= 1 ||
+      !this.presented ||
+      this.paused ||
+      !this.isConnected ||
+      this.resolvedOutcome !== undefined
+    ) {
+      return;
+    }
+    const interval = clamp(
+      this.messageInterval,
+      MIN_MESSAGE_INTERVAL_MS,
+      600000,
+      DEFAULT_MESSAGE_INTERVAL_MS,
+    );
+    this.messageTimer = setInterval(() => {
+      const items = this.resolvedMessages;
+      if (items.length <= 1) return;
+      const currentIndex = this.messageIndex % items.length;
+      const previous = items[currentIndex];
+      const nextIndex = (currentIndex + 1) % items.length;
+      const message = items[nextIndex] as string;
+      this.messageIndex = nextIndex;
+      this.emit<WarSpinnerMessageChangeDetail>('spinner-message-change', {
+        message,
+        index: nextIndex,
+        previous,
+        total: items.length,
+      });
+    }, interval);
+  }
+
   private get resolvedFrames(): readonly string[] {
     return resolveFrames(this.frames);
   }
@@ -2919,6 +3111,10 @@ export class WarSpinner extends WarElement {
           : enumOr(this.strokeCap, ['round', 'square'] as const, 'round'),
       track: this.track !== false,
       trackOpacity: clamp(this.trackOpacity, 0, 1, 1),
+      gradient: Boolean(this.gradient),
+      gradientId: this.gradientId,
+      gradientStops: parseGradientStops(this.gradientStops, supportsColor),
+      gradientAngle: normalizeAngle(this.gradientAngle),
       breathe: this.breathe,
       fraction: this.progressive || this.segmentCount > 0 ? this.fraction : undefined,
       segments: this.segmentCount,
@@ -3005,6 +3201,12 @@ export class WarSpinner extends WarElement {
         ? clamp(this.duration, 16, 600000)
         : undefined;
     const relative = this.hasAttribute('data-relative');
+    const direction = normalizeDirection(this.spinDirection);
+    const phaseDeg = normalizeAngle(this.phase);
+    const cycleMs = this.resolvedCycleMs;
+    const phaseMs = (phaseDeg / 360) * cycleMs;
+    const totalDelayMs = Math.round((this.syncOffsetMs + phaseMs) % cycleMs);
+    const hasDelay = this.syncOffsetMs > 0 || phaseDeg !== 0;
     const vars = styleMap({
       '--war-spinner-play-state':
         this.spinning && !this.paused ? 'running' : 'paused',
@@ -3021,6 +3223,8 @@ export class WarSpinner extends WarElement {
           : easing === 'steps'
             ? `steps(${STEP_COUNT})`
             : easing,
+      '--war-spinner-direction': direction === 'ccw' ? 'reverse' : undefined,
+      '--war-spinner-delay': hasDelay ? ms(-totalDelayMs) : undefined,
       '--war-spinner-track': this.trackColor?.trim() || undefined,
     });
     const side =
@@ -3028,7 +3232,7 @@ export class WarSpinner extends WarElement {
       enumOr(this.labelPosition, LABEL_SIDES, undefined);
     const labelText = this.labelText;
     const marked = this.resolvedOutcome !== undefined;
-    const messages = this.messages;
+    const messages = this.statusMessages;
     const eta = this.etaFormat?.trim() ? this.eta : undefined;
     const hintAfter =
       typeof this.showElapsedAfterMs === 'number' &&
@@ -3111,11 +3315,29 @@ export class WarSpinner extends WarElement {
         class="stage"
         style=${vars}
         data-easing=${easing === undefined ? nothing : easing}
+        data-direction=${direction === 'ccw' ? 'ccw' : nothing}
         >${marked ? this.renderMark() : this.renderDrawing(kind)}${this.renderArtwork(
           marked,
         )}${position === 'center' && !marked ? label : nothing}</span
       >${position === 'outside' && !marked ? label : nothing}${marked ? nothing : named}${extras}</span
     >`;
+    const tip = this.currentMessage;
+    const tipNode =
+      tip !== undefined
+        ? html`<span
+            part="tip"
+            class="tip"
+            role=${this.decorative ? nothing : 'status'}
+            aria-live=${this.decorative ? nothing : 'polite'}
+            aria-atomic=${this.decorative ? nothing : 'true'}
+            data-index=${this.messageIndex % Math.max(1, this.resolvedMessages.length)}
+            >${tip}</span
+          >`
+        : nothing;
+    const contentUnit =
+      tipNode === nothing
+        ? unit
+        : html`<span class="with-tip">${unit}${tipNode}</span>`;
     const mode = this.layerMode;
     const speaker = this.announces
       ? html`<span
@@ -3126,7 +3348,7 @@ export class WarSpinner extends WarElement {
           >${this.announcement}</span
         >`
       : nothing;
-    return html`${mode === undefined ? unit : this.renderLayer(mode, unit)}${speaker}`;
+    return html`${mode === undefined ? contentUnit : this.renderLayer(mode, contentUnit)}${speaker}`;
   }
 
   private renderLayer(mode: LayerMode, unit: TemplateResult) {

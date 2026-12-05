@@ -24,6 +24,8 @@ export const ringStyles = css`
   }
   .ring.turning {
     animation: war-spinner-spin var(--war-spinner-duration) linear infinite;
+    animation-direction: var(--war-spinner-direction, normal);
+    animation-delay: var(--war-spinner-delay, 0ms);
     animation-play-state: var(--war-spinner-play-state, running);
   }
   .ring .track {
@@ -36,7 +38,7 @@ export const ringStyles = css`
     );
   }
   .ring .arc {
-    stroke: currentColor;
+    stroke: var(--war-spinner-arc-stroke, currentColor);
     stroke-linecap: var(--war-spinner-cap, round);
     transition:
       stroke-dasharray var(--war-spinner-transition, var(--war-duration-slow))
@@ -61,7 +63,7 @@ export const ringStyles = css`
       ease-out;
   }
   .ring .segment.active {
-    stroke: currentColor;
+    stroke: var(--war-spinner-arc-stroke, currentColor);
   }
   @keyframes war-spinner-spin {
     from {
@@ -93,7 +95,38 @@ function strokeStyle(ctx: SpinnerContext): string {
     ctx.strokeWidth === DEFAULT_STROKE
       ? `var(--war-spinner-stroke-width, ${DEFAULT_STROKE})`
       : String(ctx.strokeWidth);
-  return `stroke-width: ${width}; --war-spinner-cap: ${ctx.strokeCap}`;
+  const stroke =
+    ctx.gradient && ctx.gradientStops.length > 0
+      ? `; --war-spinner-arc-stroke: url(#${ctx.gradientId})`
+      : '';
+  return `stroke-width: ${width}; --war-spinner-cap: ${ctx.strokeCap}${stroke}`;
+}
+
+function renderGradient(ctx: SpinnerContext) {
+  if (!ctx.gradient || ctx.gradientStops.length === 0) return nothing;
+  const stops =
+    ctx.gradientStops.length === 1
+      ? [ctx.gradientStops[0] as string, ctx.gradientStops[0] as string]
+      : ctx.gradientStops;
+  return svg`<defs>
+    <linearGradient
+      id=${ctx.gradientId}
+      gradientUnits="userSpaceOnUse"
+      x1="0"
+      y1="0"
+      x2="100"
+      y2="0"
+      gradientTransform=${`rotate(${ctx.gradientAngle} 50 50)`}
+    >
+      ${stops.map(
+        (color, index) =>
+          svg`<stop
+            offset=${`${(index / (stops.length - 1)) * 100}%`}
+            stop-color=${color}
+          ></stop>`,
+      )}
+    </linearGradient>
+  </defs>`;
 }
 
 /** Ring: indeterminate arc, determinate progress ring or segmented ring. */
@@ -119,6 +152,7 @@ export function renderRing(ctx: SpinnerContext) {
     aria-hidden="true"
     focusable="false"
   >
+    ${renderGradient(ctx)}
     ${ctx.track
       ? html`<circle
           class="track"
@@ -153,6 +187,7 @@ function renderSegments(ctx: SpinnerContext) {
     aria-hidden="true"
     focusable="false"
   >
+    ${renderGradient(ctx)}
     ${Array.from({ length: ctx.segments }, (_, index) =>
       svg`<circle
         class=${index < ctx.activeSegments ? 'segment active' : 'segment'}

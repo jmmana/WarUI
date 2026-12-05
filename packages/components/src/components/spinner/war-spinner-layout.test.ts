@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { WarSpinner } from './war-spinner.js';
 import { parseLength } from './spinner-shared.js';
 
@@ -37,6 +37,7 @@ function stageStyle(spinner: WarSpinner): string {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.replaceChildren();
 });
 
@@ -325,4 +326,188 @@ test('F11 every edge is available with logical properties and unknown values are
   const spinner = await add({ align: 'diagonal' });
   expect(spinner.hasAttribute('align')).toBe(false);
   expect(spinner.getAttribute('role')).toBe('status');
+});
+
+// F05 gradient and multicolour stroke
+test('F05 gradient renders editable stops, rotatable angle and unique ids', async () => {
+  const first = await add({
+    gradient: '',
+    'gradient-stops': 'var(--war-color-primary), var(--war-color-danger)',
+    'gradient-angle': '45',
+  });
+  const second = await add({ gradient: '' });
+  const grad1 = one(first, 'linearGradient');
+  const grad2 = one(second, 'linearGradient');
+  expect(grad1.id).not.toBe('');
+  expect(grad1.id).not.toBe(grad2.id);
+  expect(grad1.getAttribute('gradientTransform')).toBe('rotate(45 50 50)');
+  const stops = Array.from(grad1.querySelectorAll('stop'));
+  expect(stops.map((s) => s.getAttribute('stop-color'))).toEqual([
+    'var(--war-color-primary)',
+    'var(--war-color-danger)',
+  ]);
+  expect(stops.map((s) => s.getAttribute('offset'))).toEqual(['0%', '100%']);
+  expect(one(first, '.ring').getAttribute('style')).toContain(
+    `--war-spinner-arc-stroke: url(#${grad1.id})`,
+  );
+
+  first.gradientStops = [
+    'var(--war-color-primary)',
+    'var(--war-color-success)',
+    'var(--war-color-warning)',
+  ];
+  first.gradientAngle = 135;
+  await first.updateComplete;
+  expect(one(first, 'linearGradient').getAttribute('gradientTransform')).toBe(
+    'rotate(135 50 50)',
+  );
+  expect(Array.from(first.shadowRoot!.querySelectorAll('stop')).map((s) => s.getAttribute('offset'))).toEqual([
+    '0%',
+    '50%',
+    '100%',
+  ]);
+});
+
+test('F05 single stop, identical stops and forced-colors mode are handled', async () => {
+  const spinner = await add({
+    gradient: '',
+    'gradient-stops': 'var(--war-color-success)',
+  });
+  const stops = Array.from(spinner.shadowRoot!.querySelectorAll('stop'));
+  expect(stops.length).toBe(2);
+  expect(stops.map((s) => s.getAttribute('stop-color'))).toEqual([
+    'var(--war-color-success)',
+    'var(--war-color-success)',
+  ]);
+  spinner.gradientStops = 'var(--war-color-warning), var(--war-color-warning)';
+  await spinner.updateComplete;
+  expect(
+    Array.from(spinner.shadowRoot!.querySelectorAll('stop')).map((s) =>
+      s.getAttribute('stop-color'),
+    ),
+  ).toEqual(['var(--war-color-warning)', 'var(--war-color-warning)']);
+  expect(styleText()).toMatch(
+    /forced-colors: active\) \{[\s\S]*\.ring \.arc, \.ring \.segment\.active \{ stroke: currentColor !important; \}/,
+  );
+});
+
+// F08 direction and starting phase
+test('F08 direction reverses rotation without changing semantics and phase offsets start', async () => {
+  const spinner = await add({ direction: 'ccw', phase: '90', duration: '1000' });
+  const stage = one(spinner, '.stage');
+  expect(stage.getAttribute('data-direction')).toBe('ccw');
+  expect(stageStyle(spinner)).toContain('--war-spinner-direction:reverse');
+  expect(stageStyle(spinner)).toContain('--war-spinner-delay:-250ms');
+  expect(spinner.getAttribute('role')).toBe('status');
+
+  spinner.spinDirection = 'counter-clockwise';
+  spinner.phase = 0;
+  await spinner.updateComplete;
+  expect(stageStyle(spinner)).toContain('--war-spinner-direction:reverse');
+  expect(stageStyle(spinner)).not.toContain('--war-spinner-delay');
+
+  spinner.spinDirection = 'sideways';
+  await spinner.updateComplete;
+  expect(stage.hasAttribute('data-direction')).toBe(false);
+  expect(stageStyle(spinner)).not.toContain('--war-spinner-direction');
+});
+
+test('F08 syncGroup shares a clock for late-mounted and hidden spinners', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(10_000);
+  const first = await add({ 'sync-group': 'grid', duration: '1000' });
+  expect(stageStyle(first)).not.toContain('--war-spinner-delay');
+
+  await vi.advanceTimersByTimeAsync(350);
+  const late = await add({ 'sync-group': 'grid', duration: '1000' });
+  expect(stageStyle(late)).toContain('--war-spinner-delay:-350ms');
+
+  const hidden = await add({
+    'sync-group': 'grid',
+    duration: '1000',
+    active: 'false',
+  });
+  expect(stageStyle(hidden)).not.toContain('--war-spinner-delay');
+  await vi.advanceTimersByTimeAsync(200);
+  hidden.active = true;
+  await hidden.updateComplete;
+  expect(stageStyle(hidden)).toContain('--war-spinner-delay:-550ms');
+
+  first.remove();
+  late.remove();
+  hidden.remove();
+  await vi.advanceTimersByTimeAsync(250);
+  const fresh = await add({ 'sync-group': 'grid', duration: '1000' });
+  expect(stageStyle(fresh)).not.toContain('--war-spinner-delay');
+});
+
+// F12 rotating tips and messages
+test('F12 messages rotate at interval, expose currentMessage and emit war-spinner-message-change', async () => {
+  vi.useFakeTimers();
+  const spinner = await add({
+    messages: 'Fetching data|Crunching numbers|Almost ready',
+    'message-interval': '2000',
+  });
+  const events: Array<{ message: string; index: number; previous: string | undefined; total: number }> = [];
+  spinner.addEventListener('war-spinner-message-change', (event) => {
+    events.push(
+      (
+        event as CustomEvent<{
+          message: string;
+          index: number;
+          previous: string | undefined;
+          total: number;
+        }>
+      ).detail,
+    );
+  });
+
+  expect(spinner.currentMessage).toBe('Fetching data');
+  const tip = one(spinner, '.tip');
+  expect(tip.textContent).toBe('Fetching data');
+  expect(tip.getAttribute('role')).toBe('status');
+  expect(tip.getAttribute('aria-live')).toBe('polite');
+
+  await vi.advanceTimersByTimeAsync(2000);
+  await spinner.updateComplete;
+  expect(spinner.currentMessage).toBe('Crunching numbers');
+  expect(one(spinner, '.tip').textContent).toBe('Crunching numbers');
+  expect(events).toEqual([
+    { message: 'Crunching numbers', index: 1, previous: 'Fetching data', total: 3 },
+  ]);
+
+  await vi.advanceTimersByTimeAsync(2000);
+  await spinner.updateComplete;
+  expect(spinner.currentMessage).toBe('Almost ready');
+  await vi.advanceTimersByTimeAsync(2000);
+  await spinner.updateComplete;
+  expect(spinner.currentMessage).toBe('Fetching data');
+});
+
+test('F12 single message, empty list, minimum interval and smooth wrap styles', async () => {
+  vi.useFakeTimers();
+  const single = await add({ messages: 'Only one tip', 'message-interval': '100' });
+  const fired: string[] = [];
+  single.addEventListener('war-spinner-message-change', () => fired.push('changed'));
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(single.currentMessage).toBe('Only one tip');
+  expect(fired).toEqual([]);
+
+  single.messages = [];
+  await single.updateComplete;
+  expect(single.currentMessage).toBeUndefined();
+  expect(maybe(single, '.tip')).toBeNull();
+
+  // Minimum 1000ms interval protects assistive technology from rapid updates.
+  single.messages = ['First', 'Second'];
+  await single.updateComplete;
+  await vi.advanceTimersByTimeAsync(500);
+  expect(single.currentMessage).toBe('First');
+  await vi.advanceTimersByTimeAsync(500);
+  await single.updateComplete;
+  expect(single.currentMessage).toBe('Second');
+
+  const css = styleText();
+  expect(css).toMatch(/\.tip \{[^}]*overflow-wrap: anywhere/);
+  expect(css).toContain('war-spinner-tip-fade');
 });
