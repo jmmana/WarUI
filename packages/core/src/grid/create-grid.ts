@@ -1,3 +1,30 @@
+import {
+  createFeatureHost,
+  type FeatureApi,
+  type GridFeature,
+} from './features.js';
+import {
+  jsonEquals,
+  type FilterSlice,
+  type GridSliceName,
+  type GridStateAtoms,
+  type GridStateSlices,
+  type StateAtom,
+} from './state-atoms.js';
+import {
+  createInputRouter,
+  type InputRoutingOptions,
+  type InputTarget,
+} from './input-router.js';
+import {
+  createDiagnostics,
+  type DiagnosticsReport,
+  type StageTiming,
+} from './dev-diagnostics.js';
+import {
+  getDefaultGridEnvironment,
+  type GridEnvironment,
+} from './grid-environment.js';
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
 import { createJsonExport, type JsonExportOptions } from './json-export.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
@@ -213,6 +240,22 @@ export type SortCycleStep = 'asc' | 'desc' | null;
 export type AriaSortValue = 'ascending' | 'descending' | 'none';
 
 export interface GridOptions<TRow extends object> {
+  /** Unique id of this instance within its environment. Generated when omitted. */
+  readonly instanceId?: string;
+  /** Features registered at creation; their typed methods appear on the returned grid. */
+  readonly features?: readonly GridFeature[];
+  /** Host-owned atoms that are the shared source of truth for individual state slices. */
+  readonly stateAtoms?: GridStateAtoms;
+  /** Explicit event target that routes keyboard and pointer input to this grid. */
+  readonly inputTarget?: InputTarget;
+  /** Called after `setInputTarget` replaces the target. */
+  readonly onInputTargetChange?: InputRoutingOptions<TRow>['onInputTargetChange'];
+  /** Opt-in invariant checks and local performance marks (`wargrid:*`). Nothing is sent anywhere. */
+  readonly devMode?: boolean;
+  /** Registry for instance ids, shared listeners and name checks. Defaults to the shared one. */
+  readonly environment?: GridEnvironment;
+  /** Accessible name of the grid. A dev warning appears when two grids share it. */
+  readonly accessibleName?: string;
   /** Treat dots in `field` as literal key characters. Defaults to false. */
   readonly suppressFieldDotNotation?: boolean;
   readonly rows: readonly TRow[];
@@ -317,6 +360,34 @@ export class GridConfigError extends Error {
 
 export interface GridApi<TRow extends object> {
   readonly version: typeof VERSION;
+  /** The unique id of this instance. */
+  getInstanceId(this: void): string;
+  /**
+   * Registers a feature after creation and returns its methods, which are also
+   * added to this grid at runtime. Types widen only for features given at creation.
+   */
+  registerFeature<A extends object>(
+    this: void,
+    feature: GridFeature<string, A>,
+  ): A;
+  /** Subscribes to one state slice only; other slices never notify the listener. */
+  subscribeSlice<K extends GridSliceName>(
+    this: void,
+    slice: K,
+    listener: (value: GridStateSlices[K], previous: GridStateSlices[K]) => void,
+  ): Unsubscribe;
+  /** Rebinds input routing to another target, or unbinds with undefined. Focus is preserved. */
+  setInputTarget(this: void, target: InputTarget | undefined): void;
+  getInputTarget(this: void): InputTarget | undefined;
+  /** Turns local diagnostics on or off at runtime. Off adds no overhead and clears all marks. */
+  setDevMode(this: void, enabled: boolean): void;
+  /** Local-only diagnostics: stage timings, frame timings and invariant violations. */
+  getDiagnostics(this: void): DiagnosticsReport;
+  getStageTimings(this: void): readonly StageTiming[];
+  /** Renderers report the number of elements carrying tabindex=0; more than one is a violation. */
+  reportTabStops(this: void, count: number): void;
+  /** Renderers report the duration of a render frame in milliseconds. */
+  reportRenderFrame(this: void, ms: number): void;
   getCapabilities(this: void): readonly GridCapability[];
   hasCapability(this: void, capability: GridCapability): boolean;
   provideCapability(provider: CapabilityProvider): Unsubscribe;
@@ -525,8 +596,51 @@ export interface GridApi<TRow extends object> {
 const isArray: (value: unknown) => boolean = Array.isArray;
 
 /** Creates an isolated instance without a renderer or access to the DOM. */
+export function createGrid<
+  TRow extends object,
+  const F extends readonly GridFeature[],
+>(
+  options: GridOptions<TRow> & { readonly features: F },
+): GridApi<TRow> & FeatureApi<F>;
 export function createGrid<TRow extends object>(
   options: GridOptions<TRow>,
+): GridApi<TRow>;
+export function createGrid<TRow extends object>(
+  options: GridOptions<TRow>,
+): GridApi<TRow> {
+  const environment = options.environment ?? getDefaultGridEnvironment();
+  const instanceId = environment.claimInstanceId(options.instanceId);
+  try {
+    const api = createGridCore(options, { id: instanceId, environment });
+    api.onDispose(() => environment.releaseInstanceId(instanceId));
+    const host = createFeatureHost(api, api);
+    api.onDispose(() => host.dispose());
+    Object.assign(api, {
+      registerFeature(feature: GridFeature) {
+        if (api.isDisposed()) throw new GridDisposedError();
+        return host.register([feature]);
+      },
+    });
+    if (options.features !== undefined) {
+      if (!Array.isArray(options.features))
+        throw new GridConfigError('features', 'expected an array');
+      host.register(options.features);
+    }
+    return api;
+  } catch (error) {
+    environment.releaseInstanceId(instanceId);
+    throw error;
+  }
+}
+
+interface InstanceContext {
+  readonly id: string;
+  readonly environment: GridEnvironment;
+}
+
+function createGridCore<TRow extends object>(
+  options: GridOptions<TRow>,
+  instance: InstanceContext,
 ): GridApi<TRow> {
   if (!isArray(options.rows)) {
     throw new GridConfigError('rows', 'expected an array');
@@ -664,6 +778,12 @@ export function createGrid<TRow extends object>(
     () => new GridDisposedError(),
   );
   const capabilities = createGridCapabilities();
+  const diagnostics = createDiagnostics({
+    enabled: options.devMode === true,
+    onViolation: (violation) =>
+      events.emit('diagnostics:invariantViolation', violation),
+  });
+  lifecycle.onDispose(() => diagnostics.dispose());
   const commandLog = createCommandLog(options.commandLog ?? false, report);
   const validateLogLimit = (limit: number) => {
     if (!Number.isSafeInteger(limit) || limit < 1)
@@ -982,23 +1102,37 @@ export function createGrid<TRow extends object>(
     const column = columnLookup.get(columnId);
     if (!column)
       throw new GridConfigError('columnId', `unknown column "${columnId}"`);
-    if (column.valueGetter) return column.valueGetter(row);
+    if (column.valueGetter) {
+      const getter = column.valueGetter;
+      return diagnostics.isEnabled()
+        ? diagnostics.checkGetter(column.id, row, () => getter(row))
+        : getter(row);
+    }
     return column.field === undefined
       ? undefined
       : resolveFieldPath(row, column.field, suppressDots);
   };
 
+  let recomputes = 0;
   const pipeline = createPipeline<TRow>(
     getCellValue,
-    (stages) =>
-      store.afterBatch(() => events.emit('rowModel:recomputed', { stages })),
+    (stages) => {
+      recomputes++;
+      store.afterBatch(() => events.emit('rowModel:recomputed', { stages }));
+    },
     freeze,
     defaultNulls,
   );
   let warnedAboutUnsafeExport = false;
   const getRowModel = () => {
     const { rows, query } = active();
-    return pipeline.read(rows, query.sort, query.pipeline);
+    if (!diagnostics.isEnabled())
+      return pipeline.read(rows, query.sort, query.pipeline);
+    const before = recomputes;
+    const startedAt = diagnostics.start();
+    const model = pipeline.read(rows, query.sort, query.pipeline);
+    if (recomputes !== before) diagnostics.record('rowModel', startedAt);
+    return model;
   };
 
   const groupReader = createGroupReader(getCellValue);
@@ -1364,7 +1498,9 @@ export function createGrid<TRow extends object>(
         let result: void | PromiseLike<void> = undefined;
         guard.run(plugin.id, hook, () => {
           try {
-            result = plugin[hook]?.(context);
+            result = diagnostics.attribute(plugin.id, () =>
+              plugin[hook]?.(context),
+            );
           } catch (error) {
             failure = { error };
             throw error;
@@ -1447,6 +1583,45 @@ export function createGrid<TRow extends object>(
   }
   const api: GridApi<TRow> = {
     version: VERSION,
+    getInstanceId: () => instance.id,
+    registerFeature() {
+      throw new GridConfigError('features', 'not available during creation');
+    },
+    subscribeSlice(slice, listener) {
+      active();
+      return store.subscribe(
+        (snapshot) => selectSlice(snapshot, slice),
+        listener as (value: unknown, previous: unknown) => void,
+        { equalityFn: jsonEquals },
+        active(),
+      );
+    },
+    setInputTarget(target) {
+      active();
+      inputRouter.setInputTarget(target);
+    },
+    getInputTarget: () => inputRouter.getInputTarget(),
+    setDevMode(enabled) {
+      const snapshot = active();
+      diagnostics.setEnabled(enabled);
+      if (enabled) diagnostics.snapshotRows(snapshot.rows, rowIdOf);
+    },
+    getDiagnostics() {
+      active();
+      return diagnostics.getReport();
+    },
+    getStageTimings() {
+      active();
+      return diagnostics.getStageTimings();
+    },
+    reportTabStops(count) {
+      active();
+      diagnostics.checkTabStops(count);
+    },
+    reportRenderFrame(ms) {
+      active();
+      diagnostics.recordFrame(ms);
+    },
     getCapabilities() {
       active();
       return capabilities.list();
@@ -2536,6 +2711,14 @@ export function createGrid<TRow extends object>(
     },
   };
   lifecycle.onDispose(() => groupReader.clear());
+  if (options.accessibleName !== undefined) {
+    const releaseName = instance.environment.registerAccessibleName(
+      instance.id,
+      options.accessibleName,
+      development ? warn : () => undefined,
+    );
+    lifecycle.onDispose(releaseName);
+  }
   if (history) {
     capabilities.provide({
       capability: 'history',
@@ -2575,6 +2758,84 @@ export function createGrid<TRow extends object>(
     validation.on((errors) => events.emit('validation:changed', { errors }));
   }
   lifecycle.onDispose(() => plugins.disposeAll());
+  if (options.stateAtoms) {
+    const atoms = options.stateAtoms;
+    let syncing = false;
+    const applySlice = (slice: GridSliceName, value: unknown) => {
+      const snapshot = active();
+      if (slice === 'sort') api.setSort(value as readonly GridSort[]);
+      else if (slice === 'selection')
+        api.setSelection(value as readonly string[]);
+      else {
+        const { filterText: _previous, ...rest } = snapshot.query.pipeline;
+        void _previous;
+        api.setPipeline({
+          ...rest,
+          ...(value !== undefined && { filterText: value as FilterSlice }),
+        });
+      }
+    };
+    for (const slice of ['sort', 'filter', 'selection'] as const) {
+      const atom = atoms[slice] as StateAtom<unknown> | undefined;
+      if (!atom) continue;
+      const initial = atom.get();
+      if (!jsonEquals(initial, selectSlice(active(), slice)))
+        applySlice(slice, initial);
+      const stop = atom.subscribe((value) => {
+        if (syncing || lifecycle.phase() === 'disposed') return;
+        syncing = true;
+        try {
+          applySlice(slice, value);
+        } catch (error) {
+          report(error);
+        } finally {
+          syncing = false;
+        }
+      });
+      lifecycle.onDispose(stop);
+      const stopGrid = store.subscribe(
+        (snapshot) => selectSlice(snapshot, slice),
+        (value) => {
+          if (syncing) return;
+          syncing = true;
+          try {
+            if (!atom.set(value)) applySlice(slice, atom.get());
+          } catch (error) {
+            report(error);
+          } finally {
+            syncing = false;
+          }
+        },
+        { equalityFn: jsonEquals },
+        active(),
+      );
+      lifecycle.onDispose(stopGrid);
+    }
+  }
+  const inputRouter = createInputRouter(api, instance.environment, {
+    inputTarget: options.inputTarget,
+    ...(options.onInputTargetChange && {
+      onInputTargetChange: options.onInputTargetChange,
+    }),
+    ...(options.getRowId && { getRowId: options.getRowId }),
+  });
+  lifecycle.onDispose(() => inputRouter.dispose());
+  const rowIdOf = (row: object) => String(active().rows.indexOf(row as TRow));
+  if (diagnostics.isEnabled()) diagnostics.snapshotRows(rows, rowIdOf);
+  store.subscribe(
+    (snapshot) => snapshot.version,
+    () => {
+      if (!diagnostics.isEnabled()) return;
+      const snapshot = active();
+      diagnostics.checkVersion(snapshot.version);
+      diagnostics.verifyRows(snapshot.rows, rowIdOf);
+      diagnostics.checkRowIds(
+        snapshot.rows.map((row, i) => String(getRowId ? getRowId(row, i) : i)),
+      );
+    },
+    {},
+    active(),
+  );
   if (options.plugins !== undefined) {
     if (!isArray(options.plugins))
       throw new GridConfigError('plugins', 'expected an array');
@@ -2632,6 +2893,15 @@ export function createGrid<TRow extends object>(
     );
   }
   return api;
+}
+
+function selectSlice<TRow extends object>(
+  snapshot: GridState<TRow>,
+  slice: GridSliceName,
+): unknown {
+  if (slice === 'sort') return snapshot.query.sort;
+  if (slice === 'selection') return snapshot.selection.rowIds;
+  return snapshot.query.pipeline.filterText;
 }
 
 function cloneLogRows<TRow extends object>(

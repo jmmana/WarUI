@@ -1,3 +1,4 @@
+import type { InvariantViolation } from './dev-diagnostics.js';
 import type { GridGroupExpansion } from './grouping.js';
 import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
@@ -68,6 +69,7 @@ export interface GridEventMap extends LifecycleEvents {
   'history:changed': HistoryChange;
   'validation:changed': { readonly errors: readonly GridValidationError[] };
   'grid:error': GridPluginError;
+  'diagnostics:invariantViolation': InvariantViolation;
   'viewport:changed': ViewportState;
   'state:imported': {
     readonly warnings: readonly string[];
