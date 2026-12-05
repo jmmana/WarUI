@@ -109,6 +109,32 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  loading?: boolean;
+  partial?: boolean;
+  emptyContent?: string | undefined;
+  invalidContent?: string | undefined;
+  partialContent?: string | undefined;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  labelFormatter?: ((label: string) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 @Component({
@@ -135,6 +161,8 @@ type NativeElement = HTMLElement & {
       (war-chip-color-invalid)="handleonChipColorInvalid($event)"
       (war-chip-color-contrast)="handleonChipColorContrast($event)"
       (war-chip-tooltip-toggle)="handleonChipTooltipToggle($event)"
+      (war-chip-error)="handleonChipError($event)"
+      (war-chip-diagnostics)="handleonChipDiagnostics($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='label']"></ng-content>
@@ -258,6 +286,33 @@ export class WarChip {
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<boolean>();
   readonly changeSummary = input<string>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'cap' | 'compact' | 'round' | 'window'>();
+  readonly windowing = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly paused = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly partial = input<boolean>();
+  readonly emptyContent = input<string | undefined>();
+  readonly invalidContent = input<string | undefined>();
+  readonly partialContent = input<string | undefined>();
+  readonly resizeMode = input<'none' | 'observe' | 'adapt'>();
+  readonly minSize = input<number>();
+  readonly fixedLocale = input<string | undefined>();
+  readonly clock = input<
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined
+  >();
+  readonly formatter = input<((count: number) => string) | undefined>();
+  readonly labelFormatter = input<((label: string) => string) | undefined>();
+  readonly focusReturn = input<HTMLElement | undefined>();
   readonly click =
     output<CustomEvent<{ variant: string; value: string; data: unknown }>>();
   readonly change =
@@ -295,6 +350,26 @@ export class WarChip {
     >();
   readonly chipTooltipToggle =
     output<CustomEvent<{ open: boolean; placement: string }>>();
+  readonly chipError =
+    output<
+      CustomEvent<{
+        source: string;
+        message: string;
+        error: unknown;
+        recoverable: boolean;
+      }>
+    >();
+  readonly chipDiagnostics =
+    output<
+      CustomEvent<{
+        perf: unknown;
+        events: unknown;
+        warnings: unknown;
+        state: unknown;
+        localOnly: boolean;
+        enabled: boolean;
+      }>
+    >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -458,6 +533,46 @@ export class WarChip {
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
       const changeSummary = this.changeSummary();
       if (changeSummary !== undefined) control.changeSummary = changeSummary;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const partial = this.partial();
+      if (partial !== undefined) control.partial = partial;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const invalidContent = this.invalidContent();
+      if (invalidContent !== undefined) control.invalidContent = invalidContent;
+      const partialContent = this.partialContent();
+      if (partialContent !== undefined) control.partialContent = partialContent;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const formatter = this.formatter();
+      if (formatter !== undefined) control.formatter = formatter;
+      const labelFormatter = this.labelFormatter();
+      if (labelFormatter !== undefined) control.labelFormatter = labelFormatter;
+      const focusReturn = this.focusReturn();
+      if (focusReturn !== undefined) control.focusReturn = focusReturn;
     });
   }
 
@@ -594,5 +709,29 @@ export class WarChip {
     }>;
 
     this.chipTooltipToggle.emit(customEvent);
+  }
+
+  protected handleonChipError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>;
+
+    this.chipError.emit(customEvent);
+  }
+
+  protected handleonChipDiagnostics(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      perf: unknown;
+      events: unknown;
+      warnings: unknown;
+      state: unknown;
+      localOnly: boolean;
+      enabled: boolean;
+    }>;
+
+    this.chipDiagnostics.emit(customEvent);
   }
 }
