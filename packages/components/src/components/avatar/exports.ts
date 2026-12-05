@@ -4,6 +4,7 @@ export {
   initialsOf,
   type WarAvatarClickDetail,
   type WarAvatarCopyDetail,
+  type WarAvatarPerformanceDetail,
   type WarAvatarEventMap,
   type WarAvatarTextAlternative,
   type WarAvatarStatus,

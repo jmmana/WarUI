@@ -13,6 +13,7 @@ import type {
   WarAvatarMotion,
   WarAvatarNameRules,
   WarAvatarPadding,
+  WarAvatarPerformanceDetail,
   WarAvatarPresence,
   WarAvatarResolver,
   WarAvatarRing,
@@ -36,6 +37,10 @@ type NativeElement = HTMLElement & {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  perf?: boolean;
+  renderBudget?: number;
+  testId?: string | undefined;
+  testClock?: (() => number) | undefined;
   locale?: string | undefined;
   calendar?: string | undefined;
   timeZone?: string | undefined;
@@ -116,6 +121,10 @@ export interface WarAvatarProps extends Omit<
   | 'src'
   | 'alt'
   | 'name'
+  | 'perf'
+  | 'renderBudget'
+  | 'testId'
+  | 'testClock'
   | 'locale'
   | 'calendar'
   | 'timeZone'
@@ -198,10 +207,15 @@ export interface WarAvatarProps extends Omit<
   | 'onClick'
   | 'onSelect'
   | 'onCopy'
+  | 'onPerf'
 > {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  perf?: boolean;
+  renderBudget?: number;
+  testId?: string | undefined;
+  testClock?: (() => number) | undefined;
   locale?: string | undefined;
   calendar?: string | undefined;
   timeZone?: string | undefined;
@@ -286,6 +300,7 @@ export interface WarAvatarProps extends Omit<
   onClick?: (event: CustomEvent<WarAvatarClickDetail>) => void;
   onSelect?: (event: CustomEvent<WarAvatarSelectDetail>) => void;
   onCopy?: (event: CustomEvent<WarAvatarCopyDetail>) => void;
+  onPerf?: (event: CustomEvent<WarAvatarPerformanceDetail>) => void;
 }
 
 export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
@@ -294,6 +309,10 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       src,
       alt,
       name,
+      perf,
+      renderBudget,
+      testId,
+      testClock,
       locale,
       calendar,
       timeZone,
@@ -376,6 +395,7 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       onClick,
       onSelect,
       onCopy,
+      onPerf,
       ...attributes
     },
     ref,
@@ -389,6 +409,10 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       if (src !== undefined) node.src = src;
       if (alt !== undefined) node.alt = alt;
       if (name !== undefined) node.name = name;
+      if (perf !== undefined) node.perf = perf;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (testId !== undefined) node.testId = testId;
+      if (testClock !== undefined) node.testClock = testClock;
       if (locale !== undefined) node.locale = locale;
       if (calendar !== undefined) node.calendar = calendar;
       if (timeZone !== undefined) node.timeZone = timeZone;
@@ -501,6 +525,10 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
         onCopy?.(event as CustomEvent<WarAvatarCopyDetail>);
       };
       node.addEventListener('war-copy', handleonCopy);
+      const handleonPerf = (event: Event) => {
+        onPerf?.(event as CustomEvent<WarAvatarPerformanceDetail>);
+      };
+      node.addEventListener('war-perf', handleonPerf);
       return () => {
         node.removeEventListener('war-load', handleonLoad);
         node.removeEventListener('war-error', handleonError);
@@ -511,6 +539,7 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
         node.removeEventListener('war-click', handleonClick);
         node.removeEventListener('war-select', handleonSelect);
         node.removeEventListener('war-copy', handleonCopy);
+        node.removeEventListener('war-perf', handleonPerf);
       };
     });
 

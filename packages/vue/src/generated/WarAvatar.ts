@@ -13,6 +13,7 @@ import type {
   WarAvatarMotion,
   WarAvatarNameRules,
   WarAvatarPadding,
+  WarAvatarPerformanceDetail,
   WarAvatarPresence,
   WarAvatarResolver,
   WarAvatarRing,
@@ -35,6 +36,10 @@ type NativeElement = HTMLElement & {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  perf?: boolean;
+  renderBudget?: number;
+  testId?: string | undefined;
+  testClock?: (() => number) | undefined;
   locale?: string | undefined;
   calendar?: string | undefined;
   timeZone?: string | undefined;
@@ -117,6 +122,12 @@ export const WarAvatar = defineComponent({
     src: { type: null as unknown as PropType<string | undefined> },
     alt: { type: null as unknown as PropType<string | undefined> },
     name: { type: null as unknown as PropType<string | undefined> },
+    perf: { type: Boolean, default: undefined },
+    renderBudget: Number,
+    testId: { type: null as unknown as PropType<string | undefined> },
+    testClock: {
+      type: null as unknown as PropType<(() => number) | undefined>,
+    },
     locale: { type: null as unknown as PropType<string | undefined> },
     calendar: { type: null as unknown as PropType<string | undefined> },
     timeZone: { type: null as unknown as PropType<string | undefined> },
@@ -230,6 +241,8 @@ export const WarAvatar = defineComponent({
       event instanceof CustomEvent,
     copy: (event: CustomEvent<WarAvatarCopyDetail>) =>
       event instanceof CustomEvent,
+    perf: (event: CustomEvent<WarAvatarPerformanceDetail>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -240,6 +253,11 @@ export const WarAvatar = defineComponent({
         if (props.src !== undefined) node.src = props.src;
         if (props.alt !== undefined) node.alt = props.alt;
         if (props.name !== undefined) node.name = props.name;
+        if (props.perf !== undefined) node.perf = props.perf;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.testClock !== undefined) node.testClock = props.testClock;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.calendar !== undefined) node.calendar = props.calendar;
         if (props.timeZone !== undefined) node.timeZone = props.timeZone;
@@ -380,6 +398,9 @@ export const WarAvatar = defineComponent({
           },
           'on:war-copy': (event: CustomEvent<WarAvatarCopyDetail>) => {
             emit('copy', event);
+          },
+          'on:war-perf': (event: CustomEvent<WarAvatarPerformanceDetail>) => {
+            emit('perf', event);
           },
         },
         [

@@ -22,6 +22,7 @@ import type {
   WarAvatarMotion,
   WarAvatarNameRules,
   WarAvatarPadding,
+  WarAvatarPerformanceDetail,
   WarAvatarPresence,
   WarAvatarResolver,
   WarAvatarRing,
@@ -37,6 +38,10 @@ type NativeElement = HTMLElement & {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  perf?: boolean;
+  renderBudget?: number;
+  testId?: string | undefined;
+  testClock?: (() => number) | undefined;
   locale?: string | undefined;
   calendar?: string | undefined;
   timeZone?: string | undefined;
@@ -129,6 +134,7 @@ type NativeElement = HTMLElement & {
       (war-click)="handleonClick($event)"
       (war-select)="handleonSelect($event)"
       (war-copy)="handleonCopy($event)"
+      (war-perf)="handleonPerf($event)"
     >
       <ng-content select="[slot='icon']"></ng-content>
       <ng-content select="[slot='mark']"></ng-content>
@@ -143,6 +149,10 @@ export class WarAvatar {
   readonly src = input<string | undefined>();
   readonly alt = input<string | undefined>();
   readonly name = input<string | undefined>();
+  readonly perf = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly testId = input<string | undefined>();
+  readonly testClock = input<(() => number) | undefined>();
   readonly locale = input<string | undefined>();
   readonly calendar = input<string | undefined>();
   readonly timeZone = input<string | undefined>();
@@ -226,6 +236,7 @@ export class WarAvatar {
   readonly click = output<CustomEvent<WarAvatarClickDetail>>();
   readonly select = output<CustomEvent<WarAvatarSelectDetail>>();
   readonly copy = output<CustomEvent<WarAvatarCopyDetail>>();
+  readonly perfEvent = output<CustomEvent<WarAvatarPerformanceDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -239,6 +250,14 @@ export class WarAvatar {
       if (alt !== undefined) control.alt = alt;
       const name = this.name();
       if (name !== undefined) control.name = name;
+      const perf = this.perf();
+      if (perf !== undefined) control.perf = perf;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const testClock = this.testClock();
+      if (testClock !== undefined) control.testClock = testClock;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
       const calendar = this.calendar();
@@ -449,5 +468,11 @@ export class WarAvatar {
     const customEvent = event as CustomEvent<WarAvatarCopyDetail>;
 
     this.copy.emit(customEvent);
+  }
+
+  protected handleonPerf(event: Event): void {
+    const customEvent = event as CustomEvent<WarAvatarPerformanceDetail>;
+
+    this.perfEvent.emit(customEvent);
   }
 }
