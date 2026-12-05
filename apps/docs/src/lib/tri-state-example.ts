@@ -6,7 +6,7 @@ type Setup = (
   target: HTMLElement,
   values: Parameters<Example['render']>[1],
   refresh: () => void,
-) => void;
+) => void | Promise<void>;
 
 export function triStateExample(
   config: Pick<
@@ -45,7 +45,7 @@ export function triStateExample(
         output.textContent = `State: ${control.getState()} · Value: ${control.value} · Dirty: ${control.dirty} · Touched: ${control.touched}`;
       };
       target.append(control, output);
-      setup(control, target, values, refresh);
+      await setup(control, target, values, refresh);
       control.addEventListener('war-change', () => queueMicrotask(refresh));
       control.addEventListener('focusout', () => queueMicrotask(refresh));
       await control.updateComplete;
