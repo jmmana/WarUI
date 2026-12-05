@@ -19,7 +19,7 @@ test('ArrowDown advances only the grid whose container received it', async ({
   await page.getByLabel('Dispatch on').selectOption('sibling');
   await page.getByRole('button', { name: 'Dispatch ArrowDown' }).click();
   await expect(status).toContainText(
-    'This grid focus: Row 2; sibling focus: Row 2',
+    'This grid focus: Row 1; sibling focus: Row 2',
   );
   await page.getByLabel('Mounted').uncheck();
   await page.getByLabel('Dispatch on').selectOption('this');
