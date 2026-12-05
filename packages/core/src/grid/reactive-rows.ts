@@ -90,8 +90,8 @@ export function observeRows<TRow extends object>(
   remember();
 
   const unwrap = <T>(v: T): T =>
-    (typeof v === 'object' && v !== null && toRaw.get(v as object)
-      ? toRaw.get(v as object)
+    (typeof v === 'object' && v !== null && toRaw.get(v)
+      ? toRaw.get(v)
       : v) as T;
 
   const changed = (owner: TRow | undefined) => {
@@ -153,7 +153,7 @@ export function observeRows<TRow extends object>(
     },
     set(target, prop, newValue, receiver) {
       const isIndex = typeof prop === 'string' && /^\d+$/.test(prop);
-      const raw = isIndex ? (unwrap(newValue) as unknown) : newValue;
+      const raw: unknown = isIndex ? unwrap(newValue) : newValue;
       const had = Reflect.get(target, prop) as unknown;
       const ok = Reflect.set(target, prop, raw, receiver);
       if (ok && (isIndex || MUTATORS.has(String(prop))) && !Object.is(had, raw))

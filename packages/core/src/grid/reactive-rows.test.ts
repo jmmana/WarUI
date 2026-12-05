@@ -4,6 +4,7 @@ import {
   bindReactiveRows,
   observeRows,
   type BindingChange,
+  type ReactiveCommit,
 } from './reactive-rows.js';
 
 interface Task {
@@ -38,10 +39,7 @@ const make = () => {
   return { grid, binding, changes, summaries, ids };
 };
 const commits = (c: BindingChange[]) =>
-  c.filter((x) => x.type === 'commit') as Extract<
-    BindingChange,
-    { type: 'commit' }
-  >[];
+  c.flatMap((x) => (x.type === 'commit' ? [x] : []));
 
 describe('reactive local array binding', () => {
   it('binds the initial rows', () => {
@@ -99,7 +97,7 @@ describe('reactive local array binding', () => {
   });
 
   it('commits once per task in the default microtask mode', async () => {
-    const onCommit = vi.fn();
+    const onCommit = vi.fn<(c: ReactiveCommit) => void>();
     const o = observeRows(tasks(), { getRowId: (r) => r.id, onCommit });
     o.reactiveRows[0]!.title = 'x';
     o.reactiveRows[0]!.status = 'y';
@@ -107,7 +105,10 @@ describe('reactive local array binding', () => {
     expect(onCommit).not.toHaveBeenCalled();
     await Promise.resolve();
     expect(onCommit).toHaveBeenCalledTimes(1);
-    expect(onCommit.mock.calls[0]![0].updated.sort()).toEqual(['t1', 't2']);
+    expect([...onCommit.mock.calls[0]![0].updated].sort()).toEqual([
+      't1',
+      't2',
+    ]);
   });
 
   it('does not publish when a value is assigned unchanged', () => {
