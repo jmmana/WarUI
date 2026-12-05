@@ -1,5 +1,6 @@
 import { GridConfigError, type GridApi } from './create-grid.js';
 import { resolveDirection } from '../i18n/locale.js';
+import { formatValidatorMessage } from './safe-error.js';
 import {
   compileRule,
   resolveRuleMessage,
@@ -162,7 +163,7 @@ export function createCellValidation<TRow extends object>(
       : error.message;
     return Object.freeze({
       key: error.key,
-      message,
+      message: formatValidatorMessage(message),
       ...(error.params && { params: error.params }),
     });
   };
