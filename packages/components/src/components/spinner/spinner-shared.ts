@@ -32,6 +32,14 @@ export interface SpinnerContext {
   track: boolean;
   /** Track opacity (0-1). */
   trackOpacity: number;
+  /** Whether the ring arc uses a gradient stroke. */
+  gradient: boolean;
+  /** Instance-unique SVG gradient id. */
+  gradientId: string;
+  /** Resolved CSS color stops for the gradient stroke. */
+  gradientStops: readonly string[];
+  /** Gradient rotation angle in degrees. */
+  gradientAngle: number;
   /** Fraction (0-1) of the ring that is filled when progress is known. */
   fraction: number | undefined;
   /** Number of ring segments; 0 means unsegmented. */
@@ -145,3 +153,108 @@ export function parseLength(value: unknown): string | undefined {
 
 /** Formats a CSS time in milliseconds. */
 export const ms = (value: number): string => `${value}ms`;
+
+export const DEFAULT_GRADIENT_STOPS = [
+  'var(--war-color-primary)',
+  'var(--war-color-success)',
+  'var(--war-color-warning)',
+] as const;
+
+/** Normalises an angle in degrees into `[0, 360)`. */
+export function normalizeAngle(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? ((value % 360) + 360) % 360
+    : 0;
+}
+
+/** Normalises rotation direction; `'ccw'` or `'counter-clockwise'` reverses. */
+export function normalizeDirection(value: unknown): 'cw' | 'ccw' {
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return text === 'ccw' || text === 'counter-clockwise' ? 'ccw' : 'cw';
+}
+
+/** Splits a string on top-level commas or pipes without breaking functional CSS colours. */
+function splitStopList(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '(') depth += 1;
+    else if (ch === ')' && depth > 0) depth -= 1;
+    else if (depth === 0 && (ch === ',' || ch === '|')) {
+      out.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(text.slice(start));
+  return out;
+}
+
+/** Parses `gradientStops` (comma/pipe string or array) into valid CSS colours; empty falls back. */
+export function parseGradientStops(
+  value: unknown,
+  isSupported: (color: string) => boolean,
+  fallback: readonly string[] = DEFAULT_GRADIENT_STOPS,
+): string[] {
+  const raw = Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : typeof value === 'string'
+      ? splitStopList(value)
+      : [];
+  const valid = raw
+    .map((item) => item.trim())
+    .filter((item) => item !== '' && isSupported(item));
+  return valid.length > 0 ? valid : [...fallback];
+}
+
+/** Parses rotating messages from an array, a JSON array string, or a `|`-delimited string. */
+export function parseMessages(value: unknown): string[] {
+  let items: unknown[] = [];
+  if (Array.isArray(value)) {
+    items = value;
+  } else if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        items = Array.isArray(parsed) ? parsed : trimmed.split('|');
+      } catch {
+        items = trimmed.split('|');
+      }
+    } else if (trimmed !== '') {
+      items = trimmed.split('|');
+    }
+  }
+  return items
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+}
+
+interface SyncGroupEntry {
+  startedAt: number;
+  members: Set<object>;
+}
+
+const syncGroups = new Map<string, SyncGroupEntry>();
+
+/** Joins a shared rotation clock and returns elapsed milliseconds since the group started. */
+export function joinSyncGroup(member: object, group: string, now = Date.now()): number {
+  let entry = syncGroups.get(group);
+  if (!entry) {
+    entry = { startedAt: now, members: new Set() };
+    syncGroups.set(group, entry);
+  }
+  entry.members.add(member);
+  return Math.max(0, now - entry.startedAt);
+}
+
+/** Removes a spinner from its shared rotation clock and frees empty groups. */
+export function leaveSyncGroup(member: object, group: string | undefined): void {
+  if (!group) return;
+  const entry = syncGroups.get(group);
+  if (!entry) return;
+  entry.members.delete(member);
+  if (entry.members.size === 0) syncGroups.delete(group);
+}
