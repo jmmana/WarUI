@@ -13,6 +13,8 @@ public sealed record WarButtonGroupOverflowChangeDetail([property: JsonPropertyN
 public sealed record WarButtonGroupResponsiveChangeDetail([property: JsonPropertyName("mode")] string Mode, [property: JsonPropertyName("active")] bool Active);
 public sealed record WarButtonGroupButtonGroupPageChangeDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("previousPage")] double PreviousPage, [property: JsonPropertyName("totalPages")] double TotalPages);
 public sealed record WarButtonGroupButtonGroupPersistDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("ok")] bool Ok);
+public sealed record WarButtonGroupButtonGroupAnnounceDetail([property: JsonPropertyName("message")] string Message, [property: JsonPropertyName("level")] string Level);
+public sealed record WarButtonGroupButtonGroupChangeSummaryDetail([property: JsonPropertyName("summary")] string Summary);
 
 public partial class WarButtonGroup : IAsyncDisposable
 {
@@ -89,6 +91,13 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public double? ToolbarPriority { get; set; }
     [Parameter] public JsonElement? ToolbarRules { get; set; }
     [Parameter] public bool? Interaction { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public bool? PointerDisabled { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
@@ -113,6 +122,9 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public EventCallback<WarButtonGroupButtonGroupPersistDetail> OnButtonGroupPersist { get; set; }
     [Parameter] public EventCallback<JsonElement> OnButtonGroupToolbarCollapse { get; set; }
     [Parameter] public EventCallback<JsonElement> OnButtonGroupInteraction { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupButtonGroupAnnounceDetail> OnButtonGroupAnnounce { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupKey { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupButtonGroupChangeSummaryDetail> OnButtonGroupChangeSummary { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? CaptionContent { get; set; }
     [Parameter] public RenderFragment? MenuContent { get; set; }
@@ -175,6 +187,13 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["toolbar"] = Toolbar,
         ["toolbar-priority"] = ToolbarPriority,
         ["interaction"] = Interaction,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["forced-colors"] = ForcedColors,
+        ["pointer-disabled"] = PointerDisabled,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -209,6 +228,9 @@ public partial class WarButtonGroup : IAsyncDisposable
                 ["war-button-group-persist"] = nameof(ReceiveOnButtonGroupPersist),
                 ["war-button-group-toolbar-collapse"] = nameof(ReceiveOnButtonGroupToolbarCollapse),
                 ["war-button-group-interaction"] = nameof(ReceiveOnButtonGroupInteraction),
+                ["war-button-group-announce"] = nameof(ReceiveOnButtonGroupAnnounce),
+                ["war-button-group-key"] = nameof(ReceiveOnButtonGroupKey),
+                ["war-button-group-change-summary"] = nameof(ReceiveOnButtonGroupChangeSummary),
             });
         }
 
@@ -282,6 +304,13 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["toolbarPriority"] = ToolbarPriority,
             ["toolbarRules"] = ToolbarRules,
             ["interaction"] = Interaction,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["forcedColors"] = ForcedColors,
+            ["pointerDisabled"] = PointerDisabled,
         });
     }
 
@@ -427,6 +456,24 @@ public partial class WarButtonGroup : IAsyncDisposable
     public async Task ReceiveOnButtonGroupInteraction(JsonElement detail)
     {
         await OnButtonGroupInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupAnnounce(WarButtonGroupButtonGroupAnnounceDetail detail)
+    {
+        await OnButtonGroupAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupKey(JsonElement detail)
+    {
+        await OnButtonGroupKey.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupChangeSummary(WarButtonGroupButtonGroupChangeSummaryDetail detail)
+    {
+        await OnButtonGroupChangeSummary.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

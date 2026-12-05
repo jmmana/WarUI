@@ -152,6 +152,13 @@ type NativeElement = HTMLElement & {
       }[]
     | undefined;
   interaction?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'hidden' | 'sr-only' | 'visible';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedColors?: boolean;
+  pointerDisabled?: boolean;
 };
 
 export interface WarButtonGroupProps extends Omit<
@@ -223,6 +230,13 @@ export interface WarButtonGroupProps extends Omit<
   | 'toolbarPriority'
   | 'toolbarRules'
   | 'interaction'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
+  | 'forcedColors'
+  | 'pointerDisabled'
   | 'onSelect'
   | 'onBlocked'
   | 'onToggle'
@@ -247,6 +261,9 @@ export interface WarButtonGroupProps extends Omit<
   | 'onButtonGroupPersist'
   | 'onButtonGroupToolbarCollapse'
   | 'onButtonGroupInteraction'
+  | 'onButtonGroupAnnounce'
+  | 'onButtonGroupKey'
+  | 'onButtonGroupChangeSummary'
 > {
   orientation?: 'horizontal' | 'vertical';
   attached?: boolean;
@@ -391,6 +408,13 @@ export interface WarButtonGroupProps extends Omit<
       }[]
     | undefined;
   interaction?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'hidden' | 'sr-only' | 'visible';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedColors?: boolean;
+  pointerDisabled?: boolean;
   onSelect?: (
     event: CustomEvent<{
       value: unknown;
@@ -545,6 +569,15 @@ export interface WarButtonGroupProps extends Omit<
       timestamp: number;
     }>,
   ) => void;
+  onButtonGroupAnnounce?: (
+    event: CustomEvent<{ message: string; level: string }>,
+  ) => void;
+  onButtonGroupKey?: (
+    event: CustomEvent<{ key: string; action: string; button?: HTMLElement }>,
+  ) => void;
+  onButtonGroupChangeSummary?: (
+    event: CustomEvent<{ summary: string }>,
+  ) => void;
 }
 
 export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
@@ -617,6 +650,13 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       toolbarPriority,
       toolbarRules,
       interaction,
+      announceLevel,
+      textAlternative,
+      showOnFocus,
+      motion,
+      touchTargets,
+      forcedColors,
+      pointerDisabled,
       onSelect,
       onBlocked,
       onToggle,
@@ -641,6 +681,9 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       onButtonGroupPersist,
       onButtonGroupToolbarCollapse,
       onButtonGroupInteraction,
+      onButtonGroupAnnounce,
+      onButtonGroupKey,
+      onButtonGroupChangeSummary,
       ...attributes
     },
     ref,
@@ -718,6 +761,13 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       if (toolbarPriority !== undefined) node.toolbarPriority = toolbarPriority;
       if (toolbarRules !== undefined) node.toolbarRules = toolbarRules;
       if (interaction !== undefined) node.interaction = interaction;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (forcedColors !== undefined) node.forcedColors = forcedColors;
+      if (pointerDisabled !== undefined) node.pointerDisabled = pointerDisabled;
       const handleonSelect = (event: Event) => {
         onSelect?.(
           event as CustomEvent<{
@@ -982,6 +1032,32 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
         'war-button-group-interaction',
         handleonButtonGroupInteraction,
       );
+      const handleonButtonGroupAnnounce = (event: Event) => {
+        onButtonGroupAnnounce?.(
+          event as CustomEvent<{ message: string; level: string }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-announce',
+        handleonButtonGroupAnnounce,
+      );
+      const handleonButtonGroupKey = (event: Event) => {
+        onButtonGroupKey?.(
+          event as CustomEvent<{
+            key: string;
+            action: string;
+            button?: HTMLElement;
+          }>,
+        );
+      };
+      node.addEventListener('war-button-group-key', handleonButtonGroupKey);
+      const handleonButtonGroupChangeSummary = (event: Event) => {
+        onButtonGroupChangeSummary?.(event as CustomEvent<{ summary: string }>);
+      };
+      node.addEventListener(
+        'war-button-group-change-summary',
+        handleonButtonGroupChangeSummary,
+      );
       return () => {
         node.removeEventListener('war-select', handleonSelect);
         node.removeEventListener('war-blocked', handleonBlocked);
@@ -1033,6 +1109,18 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
         node.removeEventListener(
           'war-button-group-interaction',
           handleonButtonGroupInteraction,
+        );
+        node.removeEventListener(
+          'war-button-group-announce',
+          handleonButtonGroupAnnounce,
+        );
+        node.removeEventListener(
+          'war-button-group-key',
+          handleonButtonGroupKey,
+        );
+        node.removeEventListener(
+          'war-button-group-change-summary',
+          handleonButtonGroupChangeSummary,
         );
       };
     });

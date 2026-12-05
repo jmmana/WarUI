@@ -151,6 +151,13 @@ type NativeElement = HTMLElement & {
       }[]
     | undefined;
   interaction?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'hidden' | 'sr-only' | 'visible';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedColors?: boolean;
+  pointerDisabled?: boolean;
 };
 
 export const WarButtonGroup = defineComponent({
@@ -353,6 +360,19 @@ export const WarButtonGroup = defineComponent({
       >,
     },
     interaction: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<
+        'off' | 'minimal' | 'normal' | 'verbose'
+      >,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'hidden' | 'sr-only' | 'visible'>,
+    },
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    forcedColors: { type: Boolean, default: undefined },
+    pointerDisabled: { type: Boolean, default: undefined },
   },
   emits: {
     select: (
@@ -521,6 +541,14 @@ export const WarButtonGroup = defineComponent({
         timestamp: number;
       }>,
     ) => event instanceof CustomEvent,
+    'button-group-announce': (
+      event: CustomEvent<{ message: string; level: string }>,
+    ) => event instanceof CustomEvent,
+    'button-group-key': (
+      event: CustomEvent<{ key: string; action: string; button?: HTMLElement }>,
+    ) => event instanceof CustomEvent,
+    'button-group-change-summary': (event: CustomEvent<{ summary: string }>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -618,6 +646,19 @@ export const WarButtonGroup = defineComponent({
           node.toolbarRules = props.toolbarRules;
         if (props.interaction !== undefined)
           node.interaction = props.interaction;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
+        if (props.pointerDisabled !== undefined)
+          node.pointerDisabled = props.pointerDisabled;
       },
       { flush: 'post' },
     );
@@ -845,6 +886,25 @@ export const WarButtonGroup = defineComponent({
             }>,
           ) => {
             emit('button-group-interaction', event);
+          },
+          'on:war-button-group-announce': (
+            event: CustomEvent<{ message: string; level: string }>,
+          ) => {
+            emit('button-group-announce', event);
+          },
+          'on:war-button-group-key': (
+            event: CustomEvent<{
+              key: string;
+              action: string;
+              button?: HTMLElement;
+            }>,
+          ) => {
+            emit('button-group-key', event);
+          },
+          'on:war-button-group-change-summary': (
+            event: CustomEvent<{ summary: string }>,
+          ) => {
+            emit('button-group-change-summary', event);
           },
         },
         [
