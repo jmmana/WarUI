@@ -154,6 +154,8 @@ export function siblingsUpTo(node: Element, root: Element): Element[] {
   return result;
 }
 
+const inertCounts = new WeakMap<Element, number>();
+
 /** Makes elements inert and remembers which ones it changed, so only those are restored. */
 export class InertScope {
   private changed: Element[] = [];
@@ -165,8 +167,7 @@ export class InertScope {
 
   /** Blocks the elements; remembers a focused element inside them to restore later. */
   apply(elements: readonly Element[], doc: Document): void {
-    for (const element of this.changed) element.removeAttribute('inert');
-    this.changed = [];
+    this.unmarkChanged();
     const current = doc.activeElement;
     if (
       current instanceof HTMLElement &&
@@ -174,7 +175,9 @@ export class InertScope {
     )
       this.focused = current;
     for (const element of elements) {
-      if (element.hasAttribute('inert')) continue;
+      const count = inertCounts.get(element) ?? 0;
+      if (count === 0 && element.hasAttribute('inert')) continue;
+      inertCounts.set(element, count + 1);
       element.setAttribute('inert', '');
       this.changed.push(element);
     }
@@ -182,14 +185,26 @@ export class InertScope {
 
   /** Unblocks and, when asked, gives focus back to the element that had it. */
   release(restoreFocus = true): void {
-    for (const element of this.changed) element.removeAttribute('inert');
-    this.changed = [];
+    this.unmarkChanged();
     const focused = this.focused;
     this.focused = undefined;
     if (!restoreFocus || !focused || !focused.isConnected) return;
     const doc = focused.ownerDocument;
     if (doc.activeElement === null || doc.activeElement === doc.body)
       focused.focus({ preventScroll: true });
+  }
+
+  private unmarkChanged(): void {
+    for (const element of this.changed) {
+      const next = Math.max(0, (inertCounts.get(element) ?? 1) - 1);
+      if (next === 0) {
+        inertCounts.delete(element);
+        element.removeAttribute('inert');
+      } else {
+        inertCounts.set(element, next);
+      }
+    }
+    this.changed = [];
   }
 }
 
