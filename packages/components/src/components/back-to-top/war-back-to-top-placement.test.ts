@@ -50,6 +50,10 @@ async function add(
 const part = (el: WarBackToTop, name: string): HTMLElement | null =>
   el.shadowRoot?.querySelector<HTMLElement>(`[part=${name}]`) ?? null;
 
+const instanceCss = (el: WarBackToTop): string =>
+  el.shadowRoot?.querySelector('style[data-war-back-to-top-instance]')?.textContent ?? '';
+
+
 function box(top: number, bottom: number, left = 900, right = 960): DOMRect {
   return {
     top,
@@ -104,16 +108,16 @@ test('BACK-A03-F01 invalid positions fall back to the default', async () => {
 
 test('BACK-A03-F01 offset sets the edge distance and ignores invalid values', async () => {
   const el = await add({ offset: '24' });
-  expect(el.style.getPropertyValue('--war-back-to-top-edge')).toBe('24px');
+  expect(instanceCss(el)).toContain('--war-back-to-top-edge: 24px');
   el.offset = 5000;
   await el.updateComplete;
-  expect(el.style.getPropertyValue('--war-back-to-top-edge')).toBe('1000px');
+  expect(instanceCss(el)).toContain('--war-back-to-top-edge: 1000px');
   el.offset = -4;
   await el.updateComplete;
-  expect(el.style.getPropertyValue('--war-back-to-top-edge')).toBe('0px');
+  expect(instanceCss(el)).toContain('--war-back-to-top-edge: 0px');
   el.offset = Number.NaN;
   await el.updateComplete;
-  expect(el.style.getPropertyValue('--war-back-to-top-edge')).toBe('');
+  expect(instanceCss(el)).not.toContain('--war-back-to-top-edge:');
 });
 
 test('BACK-A03-F01 keeps the same accessible button at any position', async () => {
@@ -146,11 +150,11 @@ test('BACK-A03-F02 moves clear of a matching element and follows it', async () =
   base.getBoundingClientRect = () => box(740, 780);
   el.refresh();
   await el.updateComplete;
-  expect(base.style.getPropertyValue('--war-back-to-top-lift')).toBe('68px');
+  expect(instanceCss(el)).toContain('--war-back-to-top-lift: 68px');
   rect = box(700, 800);
   el.refresh();
   await el.updateComplete;
-  expect(base.style.getPropertyValue('--war-back-to-top-lift')).toBe('108px');
+  expect(instanceCss(el)).toContain('--war-back-to-top-lift: 108px');
 });
 
 test('BACK-A03-F02 reacts to elements that appear later', async () => {
@@ -164,7 +168,7 @@ test('BACK-A03-F02 reacts to elements that appear later', async () => {
   document.body.append(bar);
   await frame();
   await el.updateComplete;
-  expect(base.style.getPropertyValue('--war-back-to-top-lift')).toBe('88px');
+  expect(instanceCss(el)).toContain('--war-back-to-top-lift: 88px');
 });
 
 test('BACK-A03-F02 invalid selectors and missing elements are harmless', async () => {
@@ -417,18 +421,18 @@ test('BACK-A03-F09 safe areas are on by default and can be turned off', async ()
 // BACK-A03-F10 z-index and stacking
 test('BACK-A03-F10 z-index is applied as a token and removed again', async () => {
   const el = await add({ 'z-index': '999' });
-  expect(el.style.getPropertyValue('--war-back-to-top-layer')).toBe('999');
+  expect(instanceCss(el)).toContain('--war-back-to-top-layer: 999');
   el.zIndex = 12.9;
   await el.updateComplete;
-  expect(el.style.getPropertyValue('--war-back-to-top-layer')).toBe('12');
+  expect(instanceCss(el)).toContain('--war-back-to-top-layer: 12');
   el.zIndex = undefined;
   await el.updateComplete;
-  expect(el.style.getPropertyValue('--war-back-to-top-layer')).toBe('');
+  expect(instanceCss(el)).not.toContain('--war-back-to-top-layer:');
 });
 
 test('BACK-A03-F10 invalid values leave the stylesheet token in charge', async () => {
   const el = await add({ 'z-index': 'high' });
-  expect(el.style.getPropertyValue('--war-back-to-top-layer')).toBe('');
+  expect(instanceCss(el)).not.toContain('--war-back-to-top-layer:');
 });
 
 // BACK-A03-F11 shadow, border and elevation

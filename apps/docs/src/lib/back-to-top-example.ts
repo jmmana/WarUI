@@ -4,6 +4,7 @@ import {
   defineElementExample,
   type Attribute,
 } from './element-example.js';
+import type { Control } from './examples.js';
 
 const { source, example, create } = defineElementExample({
   tag: 'war-back-to-top',
@@ -107,4 +108,35 @@ export function backToTopDemo(
   frame.append(panel, button);
   root.append(frame, status, result);
   return { root, panel, button, status, result };
+}
+
+export function backToTopDesignExample(spec: {
+  featureId: string;
+  title: string;
+  description: string;
+  expectedBehavior: string;
+  controls: readonly Control[];
+  attributes: readonly Attribute[] | ((values: Readonly<Record<string, string | boolean | number>>) => readonly Attribute[]);
+  source: readonly Attribute[];
+  configure?: (demo: BackToTopDemo, values: Readonly<Record<string, string | boolean | number>>, target: HTMLElement) => void;
+  api?: readonly { kind: string; name: string; type?: string; description: string }[];
+}) {
+  return backToTopExample(
+    {
+      featureId: spec.featureId,
+      title: spec.title,
+      description: spec.description,
+      expectedBehavior: spec.expectedBehavior,
+      controls: spec.controls,
+      api: spec.api,
+      render(target, values) {
+        const attributes = typeof spec.attributes === 'function' ? spec.attributes(values) : spec.attributes;
+        const demo = backToTopDemo(target.ownerDocument, [['threshold', '40'], ...attributes]);
+        demo.button.setAttribute('visible', 'true');
+        spec.configure?.(demo, values, target);
+        target.append(demo.root);
+      },
+    },
+    (frame) => backToTopSource(frame, '', [['threshold', '40'], ...spec.source]),
+  );
 }

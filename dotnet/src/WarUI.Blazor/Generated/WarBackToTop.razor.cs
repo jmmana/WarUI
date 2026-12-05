@@ -85,6 +85,10 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public bool? ShowOnFocus { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? ColorScale { get; set; }
+    [Parameter] public string? Nonce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollToTop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollEnd { get; set; }
@@ -94,6 +98,9 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public EventCallback<WarBackToTopAnnounceDetail> OnAnnounce { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ContentContent { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -155,6 +162,10 @@ public partial class WarBackToTop : IAsyncDisposable
         ["show-on-focus"] = ShowOnFocus,
         ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["color-scale"] = ColorScale,
+        ["nonce"] = Nonce,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -245,6 +256,10 @@ public partial class WarBackToTop : IAsyncDisposable
             ["showOnFocus"] = ShowOnFocus,
             ["motion"] = Motion,
             ["touchTargets"] = TouchTargets,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["colorScale"] = ColorScale,
+            ["nonce"] = Nonce,
         });
     }
 

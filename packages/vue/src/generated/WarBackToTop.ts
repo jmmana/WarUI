@@ -107,6 +107,10 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
 };
 
 export const WarBackToTop = defineComponent({
@@ -241,6 +245,20 @@ export const WarBackToTop = defineComponent({
     showOnFocus: { type: Boolean, default: undefined },
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     touchTargets: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    colorScale: {
+      type: null as unknown as PropType<
+        'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool'
+      >,
+    },
+    nonce: String,
   },
   emits: {
     'visibility-change': (
@@ -410,6 +428,10 @@ export const WarBackToTop = defineComponent({
         if (props.motion !== undefined) node.motion = props.motion;
         if (props.touchTargets !== undefined)
           node.touchTargets = props.touchTargets;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
       },
       { flush: 'post' },
     );
@@ -504,6 +526,27 @@ export const WarBackToTop = defineComponent({
                 'span',
                 { slot: 'content', style: 'display: contents' },
                 slots['content']?.(),
+              )
+            : null,
+          slots['label']
+            ? h(
+                'span',
+                { slot: 'label', style: 'display: contents' },
+                slots['label']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],

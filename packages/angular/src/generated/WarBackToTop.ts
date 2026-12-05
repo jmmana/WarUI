@@ -109,6 +109,10 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
 };
 
 @Component({
@@ -129,6 +133,9 @@ type NativeElement = HTMLElement & {
     >
       <ng-content></ng-content>
       <ng-content select="[slot='content']"></ng-content>
+      <ng-content select="[slot='label']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-back-to-top>
   `,
 })
@@ -235,6 +242,12 @@ export class WarBackToTop {
   readonly showOnFocus = input<boolean>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<boolean>();
+  readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly colorScale = input<
+    'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool'
+  >();
+  readonly nonce = input<string>();
   readonly visibilityChange =
     output<
       CustomEvent<{
@@ -447,6 +460,14 @@ export class WarBackToTop {
       if (motion !== undefined) control.motion = motion;
       const touchTargets = this.touchTargets();
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
     });
   }
 

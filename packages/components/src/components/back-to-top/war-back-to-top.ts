@@ -49,6 +49,18 @@ import {
   type WarBackToTopPosition,
   type WarBackToTopResponsiveRule,
 } from './placement.js';
+import {
+  BACK_TO_TOP_COLOR_SCALES,
+  BACK_TO_TOP_DENSITIES,
+  BACK_TO_TOP_PARTS,
+  BACK_TO_TOP_STATES,
+  BACK_TO_TOP_THEMES,
+  backToTopTokenDefaults,
+  createWarBackToTopTheme,
+  exportWarBackToTopTokens,
+  type WarBackToTopBrand,
+  type WarBackToTopBrandTheme,
+} from './theming.js';
 
 const TRANSITIONS = ['fade', 'slide', 'scale', 'none'] as const;
 const FOOTER_BEHAVIORS = ['lift', 'hide'] as const;
@@ -196,6 +208,7 @@ interface Metrics {
  * @attr {number} elevation - Shadow depth from 0 (none, default) to 5.
  * @attr {string} responsive - JSON array of rules `{minWidth?, maxWidth?, size?, position?, hidden?}` in CSS pixels; every matching rule applies in order. Hidden by a rule gives reason `responsive`; the `visible` override still wins.
  * @attr {string} data-state - Read-only `shown | hidden`, maintained by the component.
+ * @attr {string} data-visual-state - Read-only `shown | hidden | hovered | focused | disabled | loading | empty` styling state.
  * @attr {string} tooltip - Optional localized hint shown on hover or focus.
  * @attr {number} tooltip-delay-ms - Delay before the hint appears (0-5000, default 500).
  * @attr {number} badge - Count of new items to announce and display (0-9999).
@@ -213,8 +226,16 @@ interface Metrics {
  * @attr {boolean} show-on-focus - Reveal tooltip text on keyboard focus (default true).
  * @attr {'auto' | 'reduce' | 'full'} motion - `auto` follows system preferences, `reduce` disables motion, `full` opts into motion.
  * @attr {boolean} touch-targets - Keep the button target at least 44 CSS pixels (default true).
+
+ * @attr {WarBackToTopTheme} theme - `light | dark | auto | high-contrast`; auto follows the page/system colour scheme.
+ * @attr {WarBackToTopDensity} density - `compact | comfortable | spacious`; defaults to comfortable.
+ * @attr {WarBackToTopColorScale} color-scale - Named color palette, with accessible by default.
+ * @attr {string} nonce - CSP nonce applied to any instance style element.
  * @slot - Icon (decorative, hidden from assistive technology); default is an arrow.
  * @slot content - Optional custom content rendered inside the button.
+ * @slot label - Replaces the visible button label.
+ * @slot tooltip - Replaces the tooltip copy.
+ * @slot empty - Optional content for a host-managed empty state.
  * @fires {CustomEvent<{ visible: boolean; reason: 'threshold' | 'top' | 'scroll-up' | 'scroll-down' | 'manual' | 'page-length' | 'footer' | 'section' | 'jump' | 'container' | 'responsive'; position: number }>} war-visibility-change - Shown or hidden; at most once per animation frame.
  * @fires {CustomEvent<{ behavior: 'smooth' | 'auto'; container: Element | null; trigger: 'user' | 'api'; direction: 'up' | 'down'; top: number; target: Element | null; durationMs: number }>} war-scroll-to-top - Cancelable, before scrolling.
  * @fires {CustomEvent<{ status: 'completed' | 'interrupted' | 'superseded' | 'removed' | 'canceled' | 'unavailable'; top: number; trigger: 'user' | 'api' }>} war-scroll-end - After a scroll started: `completed`, `interrupted`, `superseded` or `removed`.
@@ -223,10 +244,22 @@ interface Metrics {
  * @fires {CustomEvent<{ count: number; target: Element }>} war-badge-activate - Badge target was activated.
  * @fires {CustomEvent<{ message: string }>} war-announce - A host-requested plain-text announcement.
  * @csspart base - Native button.
+ * @csspart content - Wrapper for custom button content.
  * @csspart icon - Decorative icon wrapper.
  * @csspart label - Visible label text.
  * @csspart percent - Percentage text of `show-percent`.
  * @csspart ring - Progress ring.
+ * @csspart badge - New-item count badge.
+ * @csspart spinner - Busy indicator.
+ * @csspart tooltip - Tooltip content.
+ * @csspart section-controls - Section navigation group.
+ * @csspart previous-section - Previous-section button.
+ * @csspart next-section - Next-section button.
+ * @csspart confirmation - Confirmation dialog.
+ * @csspart confirm - Confirmation action.
+ * @csspart cancel - Cancel action.
+ * @csspart description - Visually hidden button description.
+ * @csspart empty - Optional empty-state slot.
  * @csspart status - Visually hidden live region.
  * @cssprop --war-back-to-top-background - Custom background.
  * @cssprop --war-back-to-top-foreground - Custom foreground.
@@ -246,6 +279,21 @@ export class WarBackToTop extends WarElement {
     shortcut: 'Configured with the shortcut attribute; ignored in editable fields.',
     dismiss: ['Escape'],
   });
+
+  static readonly parts = BACK_TO_TOP_PARTS;
+  static readonly states = BACK_TO_TOP_STATES;
+  static readonly tokens = backToTopTokenDefaults;
+
+  static createTheme(brand: WarBackToTopBrand): WarBackToTopBrandTheme {
+    return createWarBackToTopTheme(brand);
+  }
+
+  static exportTokens(theme?: Pick<WarBackToTopBrandTheme, 'tokens'>): string {
+    return exportWarBackToTopTokens(theme?.tokens);
+  }
+
+  static readonly colorScales = BACK_TO_TOP_COLOR_SCALES;
+  static readonly themes = BACK_TO_TOP_THEMES;
 
   static override properties = {
     container: { reflect: true },
@@ -337,6 +385,11 @@ export class WarBackToTop extends WarElement {
     motion: { reflect: true },
     touchTargets: { converter: enabledAttribute, attribute: 'touch-targets', reflect: true },
     changeSummary: { state: true },
+
+    theme: { reflect: true },
+    density: { reflect: true },
+    colorScale: { attribute: 'color-scale', reflect: true },
+    nonce: {},
     lift: { state: true },
     ratio: { state: true },
     announcement: { state: true },
@@ -354,7 +407,6 @@ export class WarBackToTop extends WarElement {
         --war-back-to-top-fill: var(--war-color-primary);
         --war-back-to-top-text: var(--war-color-on-primary);
         --war-back-to-top-stroke: var(--war-color-primary);
-        --war-back-to-top-box: var(--war-control-block-size);
         --war-back-to-top-gap: var(
           --war-back-to-top-edge,
           var(--war-back-to-top-offset, var(--war-space-lg))
@@ -381,6 +433,59 @@ export class WarBackToTop extends WarElement {
           --war-back-to-top-layer,
           var(--war-back-to-top-z-index, 10)
         );
+      }
+      :host([theme='dark']) { color-scheme: dark; }
+      :host([theme='light']) { color-scheme: light; }
+      :host([theme='auto']) { color-scheme: light dark; }
+      :host([theme='dark']) {
+        --war-back-to-top-background: var(--war-color-neutral-800, oklch(0.24 0 0));
+        --war-back-to-top-foreground: var(--war-color-neutral-50, oklch(0.98 0 0));
+        --war-back-to-top-border: var(--war-color-neutral-500, oklch(0.55 0 0));
+        --war-back-to-top-surface: var(--war-color-neutral-900, oklch(0.18 0 0));
+        --war-back-to-top-on-surface: var(--war-color-neutral-50, oklch(0.98 0 0));
+        --war-back-to-top-tooltip-background: var(--war-color-neutral-900, oklch(0.18 0 0));
+        --war-back-to-top-tooltip-foreground: var(--war-color-neutral-50, oklch(0.98 0 0));
+      }
+      @media (prefers-color-scheme: dark) {
+        :host([theme='auto']) {
+          --war-back-to-top-background: var(--war-color-neutral-800, oklch(0.24 0 0));
+          --war-back-to-top-foreground: var(--war-color-neutral-50, oklch(0.98 0 0));
+          --war-back-to-top-border: var(--war-color-neutral-500, oklch(0.55 0 0));
+        --war-back-to-top-surface: var(--war-color-neutral-900, oklch(0.18 0 0));
+        --war-back-to-top-on-surface: var(--war-color-neutral-50, oklch(0.98 0 0));
+        --war-back-to-top-tooltip-background: var(--war-color-neutral-900, oklch(0.18 0 0));
+        --war-back-to-top-tooltip-foreground: var(--war-color-neutral-50, oklch(0.98 0 0));
+        }
+      }
+      :host([theme='high-contrast']) {
+        --war-back-to-top-background: Canvas;
+        --war-back-to-top-foreground: CanvasText;
+        --war-back-to-top-border: CanvasText;
+        --war-back-to-top-surface: Canvas;
+        --war-back-to-top-on-surface: CanvasText;
+        --war-back-to-top-tooltip-background: Canvas;
+        --war-back-to-top-tooltip-foreground: CanvasText;
+        --war-back-to-top-shadow: none;
+        --war-back-to-top-focus-ring: Highlight;
+        --war-border-width: 2px;
+      }
+      :host([density='compact']) {
+        --war-back-to-top-density: compact;
+      }
+      :host([density='spacious']) {
+        --war-back-to-top-density: spacious;
+      }
+      :host([color-scale='sequential']) {
+        --war-back-to-top-fill: color-mix(in oklch, var(--war-back-to-top-palette-primary, var(--war-color-primary)) 84%, var(--war-color-surface));
+      }
+      :host([color-scale='diverging']) {
+        --war-back-to-top-fill: color-mix(in oklch, var(--war-back-to-top-palette-danger, var(--war-color-warning)) 50%, var(--war-back-to-top-palette-accent, var(--war-color-info)));
+      }
+      :host([color-scale='warm']) {
+        --war-back-to-top-fill: var(--war-back-to-top-palette-danger, var(--war-color-danger));
+      }
+      :host([color-scale='cool']) {
+        --war-back-to-top-fill: var(--war-back-to-top-palette-accent, var(--war-color-info));
       }
       :host([data-exporting]) {
         display: none !important;
@@ -433,18 +538,32 @@ export class WarBackToTop extends WarElement {
       :host([data-position='end']) {
         inset-inline: auto var(--war-back-to-top-x);
       }
+      :host([data-lift]) [part='base'] {
+        inset-block-start: calc(-1 * var(--war-back-to-top-lift, 0px));
+      }
       :host([data-size='xs']) {
-        --war-back-to-top-box: calc(var(--war-control-block-size) * 0.75);
+        --war-back-to-top-computed-box: calc(var(--war-control-block-size) * 0.75);
       }
       :host([data-size='sm']) {
-        --war-back-to-top-box: calc(var(--war-control-block-size) * 0.875);
+        --war-back-to-top-computed-box: calc(var(--war-control-block-size) * 0.875);
       }
       :host([data-size='lg']) {
-        --war-back-to-top-box: calc(var(--war-control-block-size) * 1.25);
+        --war-back-to-top-computed-box: calc(var(--war-control-block-size) * 1.25);
       }
       :host([data-size='xl']) {
-        --war-back-to-top-box: calc(var(--war-control-block-size) * 1.5);
+        --war-back-to-top-computed-box: calc(var(--war-control-block-size) * 1.5);
       }
+      :host([density='compact']) [part='base'] {
+        padding: var(--war-back-to-top-padding, 0.25rem);
+      }
+      :host([density='spacious']) [part='base'] {
+        padding: var(--war-back-to-top-padding, 0.5rem);
+      }
+      :host([data-visual-state='hovered']) [part='base'] { filter: brightness(1.08); }
+      :host([data-visual-state='focused']) [part='base'] { outline: 3px solid var(--war-back-to-top-focus-ring, Highlight); outline-offset: 3px; }
+      :host([data-visual-state='disabled']) [part='base'] { cursor: not-allowed; opacity: 0.55; }
+      :host([data-visual-state='loading']) [part='base'] { cursor: progress; }
+      :host([data-visual-state='empty']) [part='empty'] { display: block; }
       ${toneStyles('back-to-top')}
       [part='base'] {
         display: inline-flex;
@@ -458,14 +577,24 @@ export class WarBackToTop extends WarElement {
         min-block-size: 2.75rem;
         padding: 0;
         border: var(--war-border-width) solid
+
+        inset-block-start: 0;
+        inline-size: var(--war-back-to-top-box, var(--war-back-to-top-computed-box, var(--war-control-block-size)));
+        block-size: var(--war-back-to-top-box, var(--war-back-to-top-computed-box, var(--war-control-block-size)));
+        min-inline-size: var(--war-back-to-top-min-target, 2.75rem);
+        min-block-size: var(--war-back-to-top-min-target, 2.75rem);
+        padding: var(--war-back-to-top-padding, 0);
+        border: var(--war-border-width, 1px) solid
           var(--war-back-to-top-border, var(--war-back-to-top-stroke));
-        border-radius: 50%;
+        border-radius: var(--war-back-to-top-radius, 50%);
         background: var(
           --war-back-to-top-background,
           var(--war-back-to-top-fill)
         );
         color: var(--war-back-to-top-foreground, var(--war-back-to-top-text));
-        font: inherit;
+        font-family: var(--war-back-to-top-font-family, inherit);
+        font-size: var(--war-back-to-top-font-size, inherit);
+        font-weight: var(--war-back-to-top-font-weight, inherit);
         cursor: pointer;
         opacity: 0;
         visibility: hidden;
@@ -497,8 +626,8 @@ export class WarBackToTop extends WarElement {
         min-inline-size: 1.25em;
         padding-inline: 0.25em;
         border-radius: var(--war-radius-full);
-        background: var(--war-color-danger);
-        color: var(--war-color-on-danger);
+        background: var(--war-back-to-top-badge-background, var(--war-color-danger));
+        color: var(--war-back-to-top-badge-foreground, var(--war-color-on-danger));
         font-size: 0.7em;
         line-height: 1.25;
         font-variant-numeric: tabular-nums;
@@ -507,7 +636,7 @@ export class WarBackToTop extends WarElement {
         inline-size: 1em;
         block-size: 1em;
         border: 2px solid currentColor;
-        border-inline-end-color: transparent;
+        border-inline-end-width: 0;
         border-radius: var(--war-radius-full);
         animation: war-back-to-top-spin 700ms linear infinite;
       }
@@ -517,9 +646,12 @@ export class WarBackToTop extends WarElement {
         inset-inline-end: 0;
         max-inline-size: min(24rem, 80vw);
         padding: var(--war-space-xs) var(--war-space-sm);
-        border-radius: var(--war-radius-sm);
-        background: var(--war-color-inverse-surface);
-        color: var(--war-color-inverse-on-surface);
+        border-radius: var(--war-back-to-top-tooltip-radius, var(--war-radius-sm));
+        font-family: var(--war-back-to-top-font-family, inherit);
+        font-weight: var(--war-back-to-top-font-weight, inherit);
+        font-size: var(--war-back-to-top-font-size, var(--war-font-size-sm));
+        background: var(--war-back-to-top-tooltip-background, var(--war-color-inverse-surface));
+        color: var(--war-back-to-top-tooltip-foreground, var(--war-color-inverse-on-surface));
         font-size: var(--war-font-size-sm);
         white-space: normal;
       }
@@ -545,8 +677,8 @@ export class WarBackToTop extends WarElement {
         padding: var(--war-space-sm);
         border: 1px solid var(--war-color-border);
         border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
+        background: var(--war-back-to-top-surface, var(--war-color-surface));
+        color: var(--war-back-to-top-on-surface, var(--war-color-on-surface));
       }
       @keyframes war-back-to-top-spin {
         to { transform: rotate(1turn); }
@@ -581,17 +713,17 @@ export class WarBackToTop extends WarElement {
       :host([show-label]) [part='base'],
       :host([expand-on-hover]) [part='base'] {
         inline-size: auto;
-        min-inline-size: var(--war-back-to-top-box);
-        border-radius: var(--war-radius-full);
-        padding-inline: calc(var(--war-back-to-top-box) * 0.28);
+        min-inline-size: var(--war-back-to-top-box, var(--war-back-to-top-computed-box, var(--war-control-block-size)));
+        border-radius: var(--war-back-to-top-radius, var(--war-radius-full));
+        padding-inline: calc(var(--war-back-to-top-box, var(--war-back-to-top-computed-box, var(--war-control-block-size))) * 0.28);
       }
       :host([show-label][shape='rounded']) [part='base'],
       :host([expand-on-hover][shape='rounded']) [part='base'] {
-        border-radius: var(--war-radius-md);
+        border-radius: var(--war-back-to-top-radius, var(--war-radius-md));
       }
       :host([show-label][shape='square']) [part='base'],
       :host([expand-on-hover][shape='square']) [part='base'] {
-        border-radius: 0;
+        border-radius: var(--war-back-to-top-radius, 0);
       }
       [part='label'] {
         display: inline-block;
@@ -879,6 +1011,11 @@ export class WarBackToTop extends WarElement {
   declare motion: 'auto' | 'reduce' | 'full';
   declare touchTargets: boolean;
   declare private changeSummary: string;
+
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare colorScale: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  declare nonce: string;
   declare private tooltipOpen: boolean;
   declare private confirming: boolean;
   declare private exporting: boolean;
@@ -887,6 +1024,9 @@ export class WarBackToTop extends WarElement {
   private readonly localize = new LocalizeController(this);
   private readonly instanceTooltipId = `war-back-to-top-tooltip-${++nextBackToTopId}`;
   private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+  private instanceStyle: HTMLStyleElement | undefined;
+  private edgeOffset: string | undefined;
+  private layerValue: string | undefined;
   private sectionIndex = -1;
   private confirmationWasOpen = false;
   private readonly tracker = new DirectionTracker();
@@ -948,6 +1088,11 @@ export class WarBackToTop extends WarElement {
     this.motion = 'auto';
     this.touchTargets = true;
     this.changeSummary = '';
+
+    this.theme = 'auto';
+    this.density = 'comfortable';
+    this.colorScale = 'accessible';
+    this.nonce = '';
     this.lift = 0;
     this.position = 'bottom-end';
     this.mode = 'fixed';
@@ -1117,6 +1262,10 @@ export class WarBackToTop extends WarElement {
     if (changed.has('announceLevel'))
       this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'polite');
     if (changed.has('motion')) this.motion = enumOr(this.motion, MOTIONS, 'auto');
+
+    if (changed.has('theme')) this.theme = enumOr(this.theme, BACK_TO_TOP_THEMES, 'auto');
+    if (changed.has('density')) this.density = enumOr(this.density, BACK_TO_TOP_DENSITIES, 'comfortable');
+    if (changed.has('colorScale')) this.colorScale = enumOr(this.colorScale, BACK_TO_TOP_COLOR_SCALES, 'accessible');
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -1139,7 +1288,67 @@ export class WarBackToTop extends WarElement {
       this.confirmationWasOpen = false;
       queueMicrotask(() => this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus());
     }
+
+    this.syncVisualState();
+    this.applyNonce();
     if (changed.size > 0) this.evaluate();
+  }
+
+  private syncVisualState(): void {
+    const state = this.loading
+      ? 'loading'
+      : this.disabled
+        ? 'disabled'
+        : this.sections && this.queryAll(this.sections).length === 0
+          ? 'empty'
+          : this.shown
+            ? 'shown'
+            : 'hidden';
+    this.setAttribute('data-visual-state', state);
+  }
+
+  private readonly handlePointerEnter = (): void => {
+    this.setAttribute('data-visual-state', 'hovered');
+    this.openTooltip();
+  };
+
+  private readonly handlePointerLeave = (): void => {
+    this.closeTooltip();
+    this.syncVisualState();
+  };
+
+  private readonly handleVisualFocus = (): void => {
+    this.setAttribute('data-visual-state', 'focused');
+    if (this.showOnFocus) this.openTooltip();
+  };
+
+  private readonly handleVisualBlur = (): void => {
+    this.closeTooltip();
+    this.syncVisualState();
+  };
+
+  private applyNonce(): void {
+    const declarations = [
+      this.edgeOffset ? `--war-back-to-top-edge: ${this.edgeOffset};` : '',
+      this.layerValue ? `--war-back-to-top-layer: ${this.layerValue};` : '',
+      this.lift ? `--war-back-to-top-lift: ${this.lift}px;` : '',
+    ].filter(Boolean);
+    if (!this.nonce && declarations.length === 0) {
+      this.instanceStyle?.remove();
+      this.instanceStyle = undefined;
+      return;
+    }
+    if (!this.instanceStyle) {
+      this.instanceStyle = this.ownerDocument.createElement('style');
+      this.instanceStyle.dataset.warBackToTopInstance = '';
+      if (this.nonce) this.instanceStyle.nonce = this.nonce;
+      this.renderRoot.append(this.instanceStyle);
+    }
+    if (this.nonce) this.instanceStyle.nonce = this.nonce;
+    else this.instanceStyle.removeAttribute('nonce');
+    this.instanceStyle.textContent = declarations.length
+      ? `:host { ${declarations.join(' ')} }`
+      : '';
   }
 
   /** Mirrors placement settings (and the responsive rules for the current width) onto the host. */
@@ -1155,19 +1364,20 @@ export class WarBackToTop extends WarElement {
       typeof this.offset === 'number' && Number.isFinite(this.offset)
         ? `${clamp(this.offset, 0, 1000)}px`
         : undefined;
-    if (edge) this.style.setProperty('--war-back-to-top-edge', edge);
-    else this.style.removeProperty('--war-back-to-top-edge');
+    this.edgeOffset = edge;
     const layer =
       typeof this.zIndex === 'number' && Number.isFinite(this.zIndex)
         ? Math.trunc(this.zIndex)
         : undefined;
     if (layer !== undefined) {
-      this.style.setProperty('--war-back-to-top-layer', String(layer));
+      this.layerValue = String(layer);
       this.layerSet = true;
     } else if (this.layerSet) {
-      this.style.removeProperty('--war-back-to-top-layer');
+      this.layerValue = undefined;
       this.layerSet = false;
     }
+    this.toggleAttribute('data-lift', this.lift !== 0);
+    this.applyNonce();
   }
 
   /** Vertical edge the button hugs, or null when it is centred on the side. */
@@ -1463,6 +1673,7 @@ export class WarBackToTop extends WarElement {
       want ? 'backToTopShown' : 'backToTopHidden',
     );
     this.setAttribute('data-state', want ? 'shown' : 'hidden');
+    this.syncVisualState();
     this.emit<WarBackToTopVisibilityDetail>('visibility-change', {
       visible: want,
       reason,
@@ -1836,13 +2047,18 @@ export class WarBackToTop extends WarElement {
   }
 
   private openTooltip = (): void => {
-    if (!this.tooltip?.trim() || this.disabled || this.loading) return;
+    if ((!this.tooltip?.trim() && !this.hasSlottedTooltip()) || this.disabled || this.loading) return;
     if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
     this.tooltipTimer = setTimeout(() => {
       this.tooltipTimer = undefined;
       this.tooltipOpen = true;
     }, this.tooltipDelayMs);
   };
+
+  private hasSlottedTooltip(): boolean {
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="tooltip"]');
+    return slot ? slot.assignedNodes().length > 0 : false;
+  }
 
   private closeTooltip = (): void => {
     if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
@@ -1885,10 +2101,14 @@ export class WarBackToTop extends WarElement {
   };
 
   override render() {
+    const slottedLabel = Array.from(
+      this.renderRoot.querySelector<HTMLSlotElement>('slot[name="label"]')?.assignedNodes() ?? [],
+    ).map((node) => node.textContent ?? '').join(' ').trim();
     const baseName =
       this.label.trim() ||
       this.getAttribute('aria-label')?.trim() ||
       this.getAttribute('title')?.trim() ||
+      slottedLabel ||
       this.localize.message(
         this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
       );
@@ -1916,19 +2136,17 @@ export class WarBackToTop extends WarElement {
         aria-label=${ifDefined(labelledBy ? undefined : name)}
         aria-labelledby=${ifDefined(labelledBy)}
         aria-describedby=${describedBy}
+
         aria-busy=${this.loading ? 'true' : 'false'}
         aria-controls=${ifDefined(this.tooltip?.trim() ? this.instanceTooltipId : undefined)}
         aria-expanded=${this.tooltip?.trim() ? String(this.tooltipOpen) : nothing}
         ?disabled=${this.disabled || this.loading}
-        style=${ifDefined(
-          this.lift ? `--war-back-to-top-lift: ${this.lift}px` : undefined,
-        )}
-        @pointerenter=${this.openTooltip}
-        @pointerleave=${this.closeTooltip}
-        @focus=${this.handleFocus}
-        @blur=${this.closeTooltip}
-        @keydown=${this.handleEscape}
+        @pointerenter=${this.handlePointerEnter}
+        @pointerleave=${this.handlePointerLeave}
+        @focus=${this.handleVisualFocus}
+        @blur=${this.handleVisualBlur}
         @click=${this.handleClick}
+        @keydown=${this.handleEscape}
       >
         <span part="content"><slot name="content"></slot></span>
         ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
@@ -1960,23 +2178,21 @@ export class WarBackToTop extends WarElement {
         }
         ${
           text
-            ? html`<span part="label" aria-hidden="true">${name}</span>`
+            ? html`<span part="label" aria-hidden="true"><slot name="label" @slotchange=${() => this.requestUpdate()}>${name}</slot></span>`
             : nothing
         }
         ${this.badge > 0
           ? html`<span part="badge" aria-hidden="true">${this.badge > 99 ? '99+' : this.badge}</span>`
           : nothing}
       </button>
-      ${this.tooltip?.trim()
-        ? html`<span
-            part="tooltip"
-            id=${this.instanceTooltipId}
-            role="tooltip"
-            @pointerenter=${this.keepTooltipOpen}
-            @pointerleave=${this.closeTooltip}
-            ?hidden=${!this.tooltipOpen}
-          >${this.tooltip}</span>`
-        : nothing}
+      ${this.tooltip ? html`<span
+        part="tooltip"
+        id=${this.instanceTooltipId}
+        role="tooltip"
+        @pointerenter=${this.keepTooltipOpen}
+        @pointerleave=${this.closeTooltip}
+        ?hidden=${!this.tooltipOpen}
+      ><slot name="tooltip">${this.tooltip}</slot></span>` : nothing}
       <span part="description" id="${this.instanceTooltipId}-description" class="sr">${description}</span>
       ${this.confirming
         ? html`<div part="confirmation" role="alertdialog" aria-modal="false" aria-labelledby="${this.instanceTooltipId}-confirm">
@@ -1996,8 +2212,8 @@ export class WarBackToTop extends WarElement {
       <span part="status" class="sr" role="status" aria-live=${this.announceLevel}
         >${this.loading
           ? this.localize.message('backToTopLoading')
-          : this.announcement || (this.showPercent && !this.announceMilestones ? '' : this.changeSummary)}</span
-      >`;
+          : this.announcement || (this.showPercent && !this.announceMilestones ? '' : this.changeSummary)}</span>
+      <span part="empty"><slot name="empty"></slot></span>`;
   }
 }
 

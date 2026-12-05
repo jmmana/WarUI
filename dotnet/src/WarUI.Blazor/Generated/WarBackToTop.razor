@@ -8,4 +8,16 @@
     {
         <span slot="content">@ContentContent</span>
     }
+    @if (LabelContent is not null)
+    {
+        <span slot="label">@LabelContent</span>
+    }
+    @if (TooltipContent is not null)
+    {
+        <span slot="tooltip">@TooltipContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
 </war-back-to-top>

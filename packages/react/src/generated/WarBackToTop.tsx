@@ -108,6 +108,10 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
 };
 
 export interface WarBackToTopProps extends Omit<
@@ -179,6 +183,10 @@ export interface WarBackToTopProps extends Omit<
   | 'showOnFocus'
   | 'motion'
   | 'touchTargets'
+  | 'theme'
+  | 'density'
+  | 'colorScale'
+  | 'nonce'
   | 'onVisibilityChange'
   | 'onScrollToTop'
   | 'onScrollEnd'
@@ -286,6 +294,10 @@ export interface WarBackToTopProps extends Omit<
   showOnFocus?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
   onVisibilityChange?: (
     event: CustomEvent<{
       visible: boolean;
@@ -420,6 +432,10 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       showOnFocus,
       motion,
       touchTargets,
+      theme,
+      density,
+      colorScale,
+      nonce,
       onVisibilityChange,
       onScrollToTop,
       onScrollEnd,
@@ -506,6 +522,10 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
       if (motion !== undefined) node.motion = motion;
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (colorScale !== undefined) node.colorScale = colorScale;
+      if (nonce !== undefined) node.nonce = nonce;
       const handleonVisibilityChange = (event: Event) => {
         onVisibilityChange?.(
           event as CustomEvent<{
