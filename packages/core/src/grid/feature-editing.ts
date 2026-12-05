@@ -33,14 +33,18 @@ export function editingFeature(options: CellEditingOptions<object> = {}) {
       );
       editing = instance;
       return {
-        startEditing: instance.startEditing,
-        stopEditing: instance.stopEditing,
-        isEditing: instance.isEditing,
-        getEditingCell: instance.getEditingCell,
-        isCellEditable: instance.isCellEditable,
-        setColumnEditable: instance.setColumnEditable,
-        setEditorValue: instance.setEditorValue,
-        getEditorLabel: instance.getEditorLabel,
+        startEditing: (rowId, columnId) =>
+          instance.startEditing(rowId, columnId),
+        stopEditing: (cancel) => instance.stopEditing(cancel),
+        isEditing: () => instance.isEditing(),
+        getEditingCell: () => instance.getEditingCell(),
+        isCellEditable: (rowId, columnId) =>
+          instance.isCellEditable(rowId, columnId),
+        setColumnEditable: (columnId, editable) =>
+          instance.setColumnEditable(columnId, editable),
+        setEditorValue: (text) => instance.setEditorValue(text),
+        getEditorLabel: (rowId, columnId) =>
+          instance.getEditorLabel(rowId, columnId),
       };
     },
     dispose: () => editing?.dispose(),
