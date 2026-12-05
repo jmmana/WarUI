@@ -107,6 +107,36 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
+  locale?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | '';
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  maxChars?: number;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
@@ -245,6 +275,52 @@ export const WarBackToTop = defineComponent({
     showOnFocus: { type: Boolean, default: undefined },
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     touchTargets: { type: Boolean, default: undefined },
+    locale: String,
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    calendar: String,
+    timeZone: String,
+    numberingSystem: String,
+    currency: String,
+    unit: String,
+    unitSystem: {
+      type: null as unknown as PropType<'metric' | 'imperial' | ''>,
+    },
+    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
+    isolate: { type: Boolean, default: undefined },
+    messageFormat: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: Record<string, unknown>;
+          }
+        | undefined
+      >,
+    },
+    pseudoLocale: {
+      type: null as unknown as PropType<'off' | 'expand' | 'mirror' | 'full'>,
+    },
+    collator: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    abbreviate: { type: Boolean, default: undefined },
+    maxChars: Number,
+    writingMode: {
+      type: null as unknown as PropType<
+        | 'horizontal-tb'
+        | 'vertical-rl'
+        | 'vertical-lr'
+        | 'sideways-rl'
+        | 'sideways-lr'
+      >,
+    },
+    lineHeight: Number,
     theme: {
       type: null as unknown as PropType<
         'light' | 'dark' | 'auto' | 'high-contrast'
@@ -261,6 +337,13 @@ export const WarBackToTop = defineComponent({
     nonce: String,
   },
   emits: {
+    'locale-change': (
+      event: CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>,
+    ) => event instanceof CustomEvent,
     'visibility-change': (
       event: CustomEvent<{
         visible: boolean;
@@ -428,6 +511,29 @@ export const WarBackToTop = defineComponent({
         if (props.motion !== undefined) node.motion = props.motion;
         if (props.touchTargets !== undefined)
           node.touchTargets = props.touchTargets;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.messageFormat !== undefined)
+          node.messageFormat = props.messageFormat;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.maxChars !== undefined) node.maxChars = props.maxChars;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.density !== undefined) node.density = props.density;
         if (props.colorScale !== undefined) node.colorScale = props.colorScale;
@@ -442,6 +548,15 @@ export const WarBackToTop = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-locale-change': (
+            event: CustomEvent<{
+              locale: string;
+              previous: string;
+              direction: 'ltr' | 'rtl';
+            }>,
+          ) => {
+            emit('locale-change', event);
+          },
           'on:war-visibility-change': (
             event: CustomEvent<{
               visible: boolean;

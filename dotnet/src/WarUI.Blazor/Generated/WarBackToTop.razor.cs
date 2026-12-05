@@ -85,10 +85,29 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public bool? ShowOnFocus { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? UnitSystem { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public JsonElement? MessageFormat { get; set; }
+    [Parameter] public string? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public double? MaxChars { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? ColorScale { get; set; }
     [Parameter] public string? Nonce { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollToTop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollEnd { get; set; }
@@ -162,6 +181,19 @@ public partial class WarBackToTop : IAsyncDisposable
         ["show-on-focus"] = ShowOnFocus,
         ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
+        ["locale"] = Locale,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["numbering-system"] = NumberingSystem,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["abbreviate"] = Abbreviate,
+        ["max-chars"] = MaxChars,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
         ["theme"] = Theme,
         ["density"] = Density,
         ["color-scale"] = ColorScale,
@@ -176,6 +208,7 @@ public partial class WarBackToTop : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
                 ["war-scroll-to-top"] = nameof(ReceiveOnScrollToTop),
                 ["war-scroll-end"] = nameof(ReceiveOnScrollEnd),
@@ -256,11 +289,35 @@ public partial class WarBackToTop : IAsyncDisposable
             ["showOnFocus"] = ShowOnFocus,
             ["motion"] = Motion,
             ["touchTargets"] = TouchTargets,
+            ["locale"] = Locale,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["numberingSystem"] = NumberingSystem,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["messageFormat"] = MessageFormat,
+            ["pseudoLocale"] = PseudoLocale,
+            ["collator"] = Collator,
+            ["abbreviate"] = Abbreviate,
+            ["maxChars"] = MaxChars,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
             ["theme"] = Theme,
             ["density"] = Density,
             ["colorScale"] = ColorScale,
             ["nonce"] = Nonce,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(JsonElement detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

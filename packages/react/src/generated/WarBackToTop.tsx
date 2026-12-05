@@ -108,6 +108,36 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
+  locale?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | '';
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  maxChars?: number;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
@@ -183,10 +213,29 @@ export interface WarBackToTopProps extends Omit<
   | 'showOnFocus'
   | 'motion'
   | 'touchTargets'
+  | 'locale'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'numberingSystem'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'bidi'
+  | 'isolate'
+  | 'messageFormat'
+  | 'pseudoLocale'
+  | 'collator'
+  | 'abbreviate'
+  | 'maxChars'
+  | 'writingMode'
+  | 'lineHeight'
   | 'theme'
   | 'density'
   | 'colorScale'
   | 'nonce'
+  | 'onLocaleChange'
   | 'onVisibilityChange'
   | 'onScrollToTop'
   | 'onScrollEnd'
@@ -294,10 +343,47 @@ export interface WarBackToTopProps extends Omit<
   showOnFocus?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
+  locale?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | '';
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  maxChars?: number;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
   nonce?: string;
+  onLocaleChange?: (
+    event: CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>,
+  ) => void;
   onVisibilityChange?: (
     event: CustomEvent<{
       visible: boolean;
@@ -432,10 +518,29 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       showOnFocus,
       motion,
       touchTargets,
+      locale,
+      numberFormat,
+      dateFormat,
+      calendar,
+      timeZone,
+      numberingSystem,
+      currency,
+      unit,
+      unitSystem,
+      bidi,
+      isolate,
+      messageFormat,
+      pseudoLocale,
+      collator,
+      abbreviate,
+      maxChars,
+      writingMode,
+      lineHeight,
       theme,
       density,
       colorScale,
       nonce,
+      onLocaleChange,
       onVisibilityChange,
       onScrollToTop,
       onScrollEnd,
@@ -522,10 +627,38 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
       if (motion !== undefined) node.motion = motion;
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (locale !== undefined) node.locale = locale;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (collator !== undefined) node.collator = collator;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (maxChars !== undefined) node.maxChars = maxChars;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
       if (theme !== undefined) node.theme = theme;
       if (density !== undefined) node.density = density;
       if (colorScale !== undefined) node.colorScale = colorScale;
       if (nonce !== undefined) node.nonce = nonce;
+      const handleonLocaleChange = (event: Event) => {
+        onLocaleChange?.(
+          event as CustomEvent<{
+            locale: string;
+            previous: string;
+            direction: 'ltr' | 'rtl';
+          }>,
+        );
+      };
+      node.addEventListener('war-locale-change', handleonLocaleChange);
       const handleonVisibilityChange = (event: Event) => {
         onVisibilityChange?.(
           event as CustomEvent<{
@@ -610,6 +743,7 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       };
       node.addEventListener('war-announce', handleonAnnounce);
       return () => {
+        node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener(
           'war-visibility-change',
           handleonVisibilityChange,

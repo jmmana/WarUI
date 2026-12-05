@@ -6,6 +6,15 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import {
+  Messages,
+  formatMessage as intlFormatMessage,
+  formatNumber as intlFormatNumber,
+  formatRelativeTime as intlFormatRelativeTime,
+  normalizeDigits,
+  type Message,
+  type MessageValues,
+} from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import {
   WAR_APPEARANCES,
@@ -18,6 +27,24 @@ import {
 } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  abbreviateLabel,
+  arrowMove,
+  formatMeasure,
+  formatWhen,
+  inheritedDirection,
+  labelDirection,
+  pluralCategory,
+  pseudoText,
+  resolvedDirection,
+  resolvedLocale,
+  scriptLineHeight,
+  validLocale,
+  BACK_TO_TOP_BIDI,
+  BACK_TO_TOP_PSEUDO_LOCALES,
+  BACK_TO_TOP_WRITING_MODES,
+  type WarBackToTopLocaleChangeDetail,
+} from './back-to-top-locale.js';
 import {
   DirectionTracker,
   decide,
@@ -231,6 +258,15 @@ interface Metrics {
  * @attr {WarBackToTopDensity} density - `compact | comfortable | spacious`; defaults to comfortable.
  * @attr {WarBackToTopColorScale} color-scale - Named color palette, with accessible by default.
  * @attr {string} nonce - CSP nonce applied to any instance style element.
+
+ * @attr {string} locale - BCP 47 locale override; otherwise the nearest `lang` and document language are used.
+ * @attr {string} numbering-system - Optional Intl numbering system for formatted values.
+ * @attr {string} time-zone - Optional IANA time zone used by `formatDate()`.
+ * @attr {string} calendar - Optional Intl calendar used by `formatDate()`.
+ * @attr {'auto' | 'ltr' | 'rtl'} bidi - Direction policy for labels; `auto` follows the resolved locale.
+ * @attr {'off' | 'expand' | 'mirror' | 'full'} pseudo-locale - Test-only text expansion or mirroring.
+ * @attr {'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | 'sideways-rl' | 'sideways-lr'} writing-mode - Horizontal or vertical label writing mode.
+ * @fires {CustomEvent<{ locale: string; previous: string; direction: 'ltr' | 'rtl' }>} war-locale-change - Locale changed without resetting scroll or focus.
  * @slot - Icon (decorative, hidden from assistive technology); default is an arrow.
  * @slot content - Optional custom content rendered inside the button.
  * @slot label - Replaces the visible button label.
@@ -384,6 +420,24 @@ export class WarBackToTop extends WarElement {
     showOnFocus: { converter: enabledAttribute, attribute: 'show-on-focus', reflect: true },
     motion: { reflect: true },
     touchTargets: { converter: enabledAttribute, attribute: 'touch-targets', reflect: true },
+    locale: { reflect: true },
+    numberFormat: { attribute: false },
+    dateFormat: { attribute: false },
+    calendar: {},
+    timeZone: { attribute: 'time-zone' },
+    numberingSystem: { attribute: 'numbering-system' },
+    currency: {},
+    unit: {},
+    unitSystem: { attribute: 'unit-system' },
+    bidi: { reflect: true },
+    isolate: { type: Boolean, reflect: true },
+    messageFormat: { attribute: false },
+    pseudoLocale: { attribute: 'pseudo-locale', reflect: true },
+    collator: { attribute: false },
+    abbreviate: { type: Boolean, reflect: true },
+    maxChars: { type: Number, attribute: 'max-chars' },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    lineHeight: { type: Number, attribute: 'line-height' },
     changeSummary: { state: true },
 
     theme: { reflect: true },
@@ -486,6 +540,14 @@ export class WarBackToTop extends WarElement {
       }
       :host([color-scale='cool']) {
         --war-back-to-top-fill: var(--war-back-to-top-palette-accent, var(--war-color-info));
+
+      :host([data-direction='rtl']) {
+        direction: rtl;
+        inset-inline-start: var(--war-back-to-top-x);
+        inset-inline-end: auto;
+      }
+      :host([data-direction='ltr']) {
+        direction: ltr;
       }
       :host([data-exporting]) {
         display: none !important;
@@ -707,6 +769,7 @@ export class WarBackToTop extends WarElement {
         translate: -50% -50%;
       }
       :host([dir='rtl']) [part='base']::after,
+      :host([data-direction='rtl']) [part='base']::after,
       :host(:dir(rtl)) [part='base']::after {
         translate: 50% -50%;
       }
@@ -728,10 +791,16 @@ export class WarBackToTop extends WarElement {
       [part='label'] {
         display: inline-block;
         max-inline-size: var(--war-back-to-top-label-max, 12ch);
+        writing-mode: var(--war-back-to-top-writing-mode, horizontal-tb);
+        line-height: var(--war-back-to-top-line-height, 1.5);
+        unicode-bidi: isolate;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         pointer-events: none;
+      }
+      :host(:not([isolate])) [part='label'] {
+        unicode-bidi: normal;
       }
       [part='icon'] + [part='label'],
       [part='percent'] + [part='label'] {
@@ -1010,6 +1079,24 @@ export class WarBackToTop extends WarElement {
   declare showOnFocus: boolean;
   declare motion: 'auto' | 'reduce' | 'full';
   declare touchTargets: boolean;
+  declare locale: string;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare calendar: string;
+  declare timeZone: string;
+  declare numberingSystem: string;
+  declare currency: string;
+  declare unit: string;
+  declare unitSystem: 'metric' | 'imperial' | '';
+  declare bidi: 'auto' | 'ltr' | 'rtl';
+  declare isolate: boolean;
+  declare messageFormat: Message | undefined;
+  declare pseudoLocale: 'off' | 'expand' | 'mirror' | 'full';
+  declare collator: Intl.CollatorOptions | undefined;
+  declare abbreviate: boolean;
+  declare maxChars: number;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | 'sideways-rl' | 'sideways-lr';
+  declare lineHeight: number;
   declare private changeSummary: string;
 
   declare theme: 'light' | 'dark' | 'auto' | 'high-contrast';
@@ -1022,6 +1109,9 @@ export class WarBackToTop extends WarElement {
   declare private lift: number;
 
   private readonly localize = new LocalizeController(this);
+  private readonly messages = new Messages();
+  private lastLocale: string | undefined;
+  private lastDirection: 'ltr' | 'rtl' | undefined;
   private readonly instanceTooltipId = `war-back-to-top-tooltip-${++nextBackToTopId}`;
   private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
   private instanceStyle: HTMLStyleElement | undefined;
@@ -1087,6 +1177,20 @@ export class WarBackToTop extends WarElement {
     this.showOnFocus = true;
     this.motion = 'auto';
     this.touchTargets = true;
+    this.locale = '';
+    this.calendar = '';
+    this.timeZone = '';
+    this.numberingSystem = '';
+    this.currency = '';
+    this.unit = '';
+    this.unitSystem = '';
+    this.bidi = 'auto';
+    this.isolate = true;
+    this.pseudoLocale = 'off';
+    this.abbreviate = false;
+    this.maxChars = 24;
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = 0;
     this.changeSummary = '';
 
     this.theme = 'auto';
@@ -1193,18 +1297,149 @@ export class WarBackToTop extends WarElement {
   }
 
   /** Returns a screen-reader-ready summary of the current scroll position. */
+  get effectiveLocale(): string {
+    return resolvedLocale(this.locale || this.getAttribute('lang'), this.localize.locale);
+  }
+
+  get direction(): 'ltr' | 'rtl' {
+    const own = this.getAttribute('dir')?.trim().toLowerCase();
+    const explicit = this.bidi !== 'auto' ? this.bidi : own;
+    const inherited = inheritedDirection(this);
+    return resolvedDirection(
+      this.effectiveLocale,
+      explicit,
+      inherited ?? (this.locale ? undefined : this.localize.direction),
+    );
+  }
+
+  /** Registers validated messages for one language; invalid entries are returned by key. */
+  setMessages(locale: string, messages: Readonly<Record<string, unknown>>): Record<string, string[]> {
+    const rejected = this.messages.register(locale, messages);
+    this.requestUpdate();
+    return rejected;
+  }
+
+  formatMessage(key: string, values: MessageValues = {}): string {
+    return this.messages.format(key, this.effectiveLocale, values);
+  }
+
+  formatMessageTemplate(values: MessageValues = {}): string {
+    if (!this.messageFormat) return '';
+    return intlFormatMessage(this.messageFormat, this.effectiveLocale, values);
+  }
+
+  formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
+    try {
+      const locale = this.numberingSystem
+        ? new Intl.Locale(this.effectiveLocale, { numberingSystem: this.numberingSystem }).toString()
+        : this.effectiveLocale;
+      return intlFormatNumber(value, locale, { ...this.numberFormat, ...options });
+    } catch {
+      return String(value);
+    }
+  }
+
+  formatDate(value: Date | number | string): string {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return formatWhen(date, {
+      locale: this.effectiveLocale,
+      dateFormat: (this.dateFormat ?? { dateStyle: 'medium' }) as Record<string, string | number | boolean>,
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+      relative: false,
+      now: new Date(),
+    });
+  }
+
+  formatRelative(value: number, unit: Intl.RelativeTimeFormatUnit = 'day'): string {
+    try {
+      return intlFormatRelativeTime(value, unit, this.effectiveLocale, { numeric: 'auto' });
+    } catch {
+      return String(value);
+    }
+  }
+
+  formatMeasure(value: number): string {
+    return formatMeasure(value, {
+      locale: this.effectiveLocale,
+      numberFormat: (this.numberFormat ?? {}) as Record<string, string | number | boolean>,
+      numberingSystem: this.numberingSystem,
+      currency: this.currency,
+      unit: this.unit,
+      unitSystem: this.unitSystem,
+      long: false,
+    });
+  }
+
+  pluralCategory(value: number): Intl.LDMLPluralRule {
+    return pluralCategory(value, this.effectiveLocale);
+  }
+
+  localizeDigits(value: string): string {
+    if (!this.numberingSystem) return value;
+    const digits = Array.from({ length: 10 }, (_, index) =>
+      intlFormatNumber(index, this.effectiveLocale, {
+        useGrouping: false,
+        numberingSystem: this.numberingSystem,
+      }),
+    );
+    return value.replace(/[0-9]/g, (digit) => digits[Number(digit)] ?? digit);
+  }
+
+  sortLabels(values: readonly string[]): string[] {
+    try {
+      return [...values].sort(new Intl.Collator(this.effectiveLocale, this.collator).compare);
+    } catch {
+      return [...values].sort((left, right) => left.localeCompare(right));
+    }
+  }
+
+  formatLabel(value: string): string {
+    const shortened = this.abbreviate
+      ? abbreviateLabel(value, this.maxChars, this.effectiveLocale)
+      : value;
+    return this.pseudoLocale === 'off'
+      ? shortened
+      : pseudoText(shortened, this.pseudoLocale, false);
+  }
+
+  directionForLabel(value: string): 'ltr' | 'rtl' {
+    return this.bidi === 'auto'
+      ? (labelDirection(value) ?? this.direction)
+      : this.bidi;
+  }
+
+  normalizeInput(value: string): string {
+    return normalizeDigits(value);
+  }
+
+  localizedLineHeight(): number {
+    return this.lineHeight > 0 ? this.lineHeight : (scriptLineHeight(this.effectiveLocale) ?? 1.5);
+  }
+
+  arrowMove(key: string): 'previous' | 'next' | undefined {
+    return arrowMove(key, this.direction);
+  }
+
+  /** Locale metadata for host applications; changing locale keeps focus and scroll state. */
+  localeChange(previous: string): { locale: string; previous: string; direction: 'ltr' | 'rtl' } {
+    return { locale: this.effectiveLocale, previous, direction: this.direction };
+  }
+
   describe(): string {
     const top = this.currentPosition();
     const range = this.maxTop(this.tracked ?? null);
-    return this.localize.message('backToTopDescription', {
-      position: top,
-      percent: range > 0 ? Math.round((top / range) * 100) : 0,
+    return this.formatMessage('backToTopDescription', {
+      position: this.formatNumber(top),
+      percent: this.formatNumber(range > 0 ? Math.round((top / range) * 100) : 0),
     });
   }
 
   /** Returns a short text summary of the most recent visibility or scroll change. */
   describeChanges(): string {
-    return this.changeSummary || this.localize.message('backToTopNoRecentChanges');
+    return this.changeSummary || this.formatMessage('backToTopNoRecentChanges');
   }
 
   /** Publishes a plain-text announcement to the component live region and host. */
@@ -1228,6 +1463,14 @@ export class WarBackToTop extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('locale')) this.locale = validLocale(this.locale) ?? '';
+    if (changed.has('bidi')) this.bidi = enumOr(this.bidi, BACK_TO_TOP_BIDI, 'auto');
+    if (changed.has('pseudoLocale'))
+      this.pseudoLocale = enumOr(this.pseudoLocale, BACK_TO_TOP_PSEUDO_LOCALES, 'off');
+    if (changed.has('writingMode'))
+      this.writingMode = enumOr(this.writingMode, BACK_TO_TOP_WRITING_MODES, 'horizontal-tb');
+    if (changed.has('maxChars'))
+      this.maxChars = Number.isFinite(this.maxChars) ? Math.max(2, Math.min(80, Math.trunc(this.maxChars))) : 24;
     if (changed.has('tone') && this.tone !== undefined)
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && this.appearance !== undefined)
@@ -1291,6 +1534,34 @@ export class WarBackToTop extends WarElement {
 
     this.syncVisualState();
     this.applyNonce();
+
+    const locale = this.effectiveLocale;
+    const direction = this.direction;
+    if (this.lastLocale !== locale) {
+      void this.messages.load(locale).then(() => this.requestUpdate());
+      if (this.lastLocale && this.lastLocale !== locale) {
+        this.emit('locale-change', {
+          locale,
+          previous: this.lastLocale,
+          direction,
+        } satisfies WarBackToTopLocaleChangeDetail);
+      }
+      this.lastLocale = locale;
+    }
+    if (this.lastDirection !== direction) {
+      this.lastDirection = direction;
+      this.setAttribute('data-direction', direction);
+    }
+    if (changed.has('lineHeight')) {
+      if (this.lineHeight > 0)
+        this.style.setProperty('--war-back-to-top-line-height', String(this.localizedLineHeight()));
+      else this.style.removeProperty('--war-back-to-top-line-height');
+    }
+    if (changed.has('writingMode')) {
+      if (this.writingMode !== 'horizontal-tb')
+        this.style.setProperty('--war-back-to-top-writing-mode', this.writingMode);
+      else this.style.removeProperty('--war-back-to-top-writing-mode');
+    }
     if (changed.size > 0) this.evaluate();
   }
 
@@ -1422,8 +1693,8 @@ export class WarBackToTop extends WarElement {
       this.announceMilestones &&
       !quiet
     ) {
-      this.announcement = this.localize.message('readingProgress', {
-        percent: mark,
+      this.announcement = this.formatMessage('readingProgress', {
+        percent: this.formatNumber(mark),
       });
     }
     this.milestone = mark;
@@ -1539,6 +1810,18 @@ export class WarBackToTop extends WarElement {
   }
 
   private handleKey(event: KeyboardEvent): void {
+    const active = this.shadowRoot?.activeElement;
+    if (this.sections && active?.matches('[part=previous-section], [part=next-section]') &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      const move = arrowMove(event.key, this.direction);
+      if (move) {
+        event.preventDefault();
+        this.renderRoot.querySelector<HTMLElement>(
+          move === 'next' ? '[part=next-section]' : '[part=previous-section]',
+        )?.focus();
+        return;
+      }
+    }
     if (
       !this.showOnJump ||
       event.defaultPrevented ||
@@ -1669,7 +1952,7 @@ export class WarBackToTop extends WarElement {
     }
     this.shownState = want;
     this.lastReason = reason;
-    this.changeSummary = this.localize.message(
+    this.changeSummary = this.formatMessage(
       want ? 'backToTopShown' : 'backToTopHidden',
     );
     this.setAttribute('data-state', want ? 'shown' : 'hidden');
@@ -1862,7 +2145,7 @@ export class WarBackToTop extends WarElement {
     return done.then((status) => {
       const result = outcome(status, main.read());
       if (status === 'completed') {
-        this.changeSummary = this.localize.message('backToTopScrollSummary', {
+        this.changeSummary = this.formatMessage('backToTopScrollSummary', {
           position: result.top,
         });
       }
@@ -2109,11 +2392,11 @@ export class WarBackToTop extends WarElement {
       this.getAttribute('aria-label')?.trim() ||
       this.getAttribute('title')?.trim() ||
       slottedLabel ||
-      this.localize.message(
+      this.formatMessage(
         this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
       );
     const badgeDescription = this.badge > 0
-      ? this.localize.message('backToTopNewItems', { count: this.badge })
+      ? this.formatMessage('backToTopNewItems', { count: this.formatNumber(this.badge) })
       : '';
     const name = badgeDescription ? `${baseName}, ${badgeDescription}` : baseName;
     const labelledBy = this.getAttribute('aria-labelledby')?.trim();
@@ -2133,6 +2416,7 @@ export class WarBackToTop extends WarElement {
     return html`<button
         part="base"
         type="button"
+        dir=${this.direction}
         aria-label=${ifDefined(labelledBy ? undefined : name)}
         aria-labelledby=${ifDefined(labelledBy)}
         aria-describedby=${describedBy}
@@ -2178,11 +2462,11 @@ export class WarBackToTop extends WarElement {
         }
         ${
           text
-            ? html`<span part="label" aria-hidden="true"><slot name="label" @slotchange=${() => this.requestUpdate()}>${name}</slot></span>`
+            ? html`<span part="label" aria-hidden="true" dir=${this.bidi === 'auto' ? 'auto' : this.direction}><slot name="label" @slotchange=${() => this.requestUpdate()}>${this.formatLabel(name)}</slot></span>`
             : nothing
         }
         ${this.badge > 0
-          ? html`<span part="badge" aria-hidden="true">${this.badge > 99 ? '99+' : this.badge}</span>`
+          ? html`<span part="badge" aria-hidden="true" dir="ltr">${this.badge > 99 ? `${this.formatNumber(99)}+` : this.formatNumber(this.badge)}</span>`
           : nothing}
       </button>
       ${this.tooltip ? html`<span
@@ -2196,24 +2480,25 @@ export class WarBackToTop extends WarElement {
       <span part="description" id="${this.instanceTooltipId}-description" class="sr">${description}</span>
       ${this.confirming
         ? html`<div part="confirmation" role="alertdialog" aria-modal="false" aria-labelledby="${this.instanceTooltipId}-confirm">
-            <p id="${this.instanceTooltipId}-confirm">${this.confirmMessage || this.localize.message('backToTopConfirm')}</p>
+            <p id="${this.instanceTooltipId}-confirm">${this.confirmMessage || this.formatMessage('backToTopConfirm')}</p>
             <div>
-              <button part="confirm" type="button" @click=${this.handleConfirm}>${this.localize.message('backToTopContinue')}</button>
-              <button part="cancel" type="button" @click=${this.handleCancel}>${this.localize.message('backToTopCancel')}</button>
+              <button part="confirm" type="button" @click=${this.handleConfirm}>${this.formatMessage('backToTopContinue')}</button>
+              <button part="cancel" type="button" @click=${this.handleCancel}>${this.formatMessage('backToTopCancel')}</button>
             </div>
           </div>`
         : nothing}
       ${this.sections
-        ? html`<div part="section-controls" role="group" aria-label=${this.localize.message('backToTopSectionNavigation')} ?hidden=${!this.shown}>
-            <button part="previous-section" type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.previousSection()}>${this.localize.message('backToTopPreviousSection')}</button>
-            <button part="next-section" type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.nextSection()}>${this.localize.message('backToTopNextSection')}</button>
+        ? html`<div part="section-controls" role="group" aria-label=${this.formatMessage('backToTopSectionNavigation')} ?hidden=${!this.shown}>
+            <button part="previous-section" type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.previousSection()}>${this.formatMessage('backToTopPreviousSection')}</button>
+            <button part="next-section" type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.nextSection()}>${this.formatMessage('backToTopNextSection')}</button>
           </div>`
         : nothing}
+      <span part="empty"><slot name="empty"></slot></span>
       <span part="status" class="sr" role="status" aria-live=${this.announceLevel}
         >${this.loading
-          ? this.localize.message('backToTopLoading')
-          : this.announcement || (this.showPercent && !this.announceMilestones ? '' : this.changeSummary)}</span>
-      <span part="empty"><slot name="empty"></slot></span>`;
+          ? this.formatMessage('backToTopLoading')
+          : this.announcement || (this.showPercent && !this.announceMilestones ? '' : this.changeSummary)}</span
+      >`;
   }
 }
 
