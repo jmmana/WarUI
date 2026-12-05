@@ -102,6 +102,26 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? Motion { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public string? ChangeSummary { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? Partial { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? InvalidContent { get; set; }
+    [Parameter] public string? PartialContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public JsonElement? LabelFormatter { get; set; }
+    [Parameter] public JsonElement? FocusReturn { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRemove { get; set; }
@@ -118,6 +138,8 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public EventCallback<WarChipChipColorInvalidDetail> OnChipColorInvalid { get; set; }
     [Parameter] public EventCallback<WarChipChipColorContrastDetail> OnChipColorContrast { get; set; }
     [Parameter] public EventCallback<WarChipChipTooltipToggleDetail> OnChipTooltipToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChipError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChipDiagnostics { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
@@ -189,6 +211,22 @@ public partial class WarChip : IAsyncDisposable
         ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
         ["changeSummary"] = ChangeSummary,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["animated"] = Animated,
+        ["paused"] = Paused,
+        ["lazy-parts"] = LazyParts,
+        ["lazy"] = Lazy,
+        ["loading"] = Loading,
+        ["partial"] = Partial,
+        ["empty-content"] = EmptyContent,
+        ["invalid-content"] = InvalidContent,
+        ["partial-content"] = PartialContent,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -215,6 +253,8 @@ public partial class WarChip : IAsyncDisposable
                 ["war-chip-color-invalid"] = nameof(ReceiveOnChipColorInvalid),
                 ["war-chip-color-contrast"] = nameof(ReceiveOnChipColorContrast),
                 ["war-chip-tooltip-toggle"] = nameof(ReceiveOnChipTooltipToggle),
+                ["war-chip-error"] = nameof(ReceiveOnChipError),
+                ["war-chip-diagnostics"] = nameof(ReceiveOnChipDiagnostics),
             });
         }
 
@@ -296,6 +336,26 @@ public partial class WarChip : IAsyncDisposable
             ["motion"] = Motion,
             ["touchTargets"] = TouchTargets,
             ["changeSummary"] = ChangeSummary,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["animated"] = Animated,
+            ["paused"] = Paused,
+            ["lazyParts"] = LazyParts,
+            ["lazy"] = Lazy,
+            ["loading"] = Loading,
+            ["partial"] = Partial,
+            ["emptyContent"] = EmptyContent,
+            ["invalidContent"] = InvalidContent,
+            ["partialContent"] = PartialContent,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["fixedLocale"] = FixedLocale,
+            ["clock"] = Clock,
+            ["formatter"] = Formatter,
+            ["labelFormatter"] = LabelFormatter,
+            ["focusReturn"] = FocusReturn,
         });
     }
 
@@ -393,6 +453,18 @@ public partial class WarChip : IAsyncDisposable
     public async Task ReceiveOnChipTooltipToggle(WarChipChipTooltipToggleDetail detail)
     {
         await OnChipTooltipToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipError(JsonElement detail)
+    {
+        await OnChipError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipDiagnostics(JsonElement detail)
+    {
+        await OnChipDiagnostics.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

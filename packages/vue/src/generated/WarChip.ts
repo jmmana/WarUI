@@ -107,6 +107,32 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  loading?: boolean;
+  partial?: boolean;
+  emptyContent?: string | undefined;
+  invalidContent?: string | undefined;
+  partialContent?: string | undefined;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  labelFormatter?: ((label: string) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 export const WarChip = defineComponent({
@@ -260,6 +286,47 @@ export const WarChip = defineComponent({
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     touchTargets: { type: Boolean, default: undefined },
     changeSummary: String,
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: {
+      type: null as unknown as PropType<'cap' | 'compact' | 'round' | 'window'>,
+    },
+    windowing: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    paused: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    partial: { type: Boolean, default: undefined },
+    emptyContent: { type: null as unknown as PropType<string | undefined> },
+    invalidContent: { type: null as unknown as PropType<string | undefined> },
+    partialContent: { type: null as unknown as PropType<string | undefined> },
+    resizeMode: {
+      type: null as unknown as PropType<'none' | 'observe' | 'adapt'>,
+    },
+    minSize: Number,
+    fixedLocale: { type: null as unknown as PropType<string | undefined> },
+    clock: {
+      type: null as unknown as PropType<
+        | {
+            now(): number;
+            setTimeout(callback: () => void, delay: number): unknown;
+            clearTimeout(handle: unknown): void;
+          }
+        | undefined
+      >,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        ((count: number) => string) | undefined
+      >,
+    },
+    labelFormatter: {
+      type: null as unknown as PropType<
+        ((label: string) => string) | undefined
+      >,
+    },
+    focusReturn: { type: null as unknown as PropType<HTMLElement | undefined> },
   },
   emits: {
     click: (
@@ -315,6 +382,24 @@ export const WarChip = defineComponent({
     ) => event instanceof CustomEvent,
     'chip-tooltip-toggle': (
       event: CustomEvent<{ open: boolean; placement: string }>,
+    ) => event instanceof CustomEvent,
+    'chip-error': (
+      event: CustomEvent<{
+        source: string;
+        message: string;
+        error: unknown;
+        recoverable: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'chip-diagnostics': (
+      event: CustomEvent<{
+        perf: unknown;
+        events: unknown;
+        warnings: unknown;
+        state: unknown;
+        localOnly: boolean;
+        enabled: boolean;
+      }>,
     ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -421,6 +506,33 @@ export const WarChip = defineComponent({
           node.touchTargets = props.touchTargets;
         if (props.changeSummary !== undefined)
           node.changeSummary = props.changeSummary;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.partial !== undefined) node.partial = props.partial;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.invalidContent !== undefined)
+          node.invalidContent = props.invalidContent;
+        if (props.partialContent !== undefined)
+          node.partialContent = props.partialContent;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.labelFormatter !== undefined)
+          node.labelFormatter = props.labelFormatter;
+        if (props.focusReturn !== undefined)
+          node.focusReturn = props.focusReturn;
       },
       { flush: 'post' },
     );
@@ -535,6 +647,28 @@ export const WarChip = defineComponent({
             event: CustomEvent<{ open: boolean; placement: string }>,
           ) => {
             emit('chip-tooltip-toggle', event);
+          },
+          'on:war-chip-error': (
+            event: CustomEvent<{
+              source: string;
+              message: string;
+              error: unknown;
+              recoverable: boolean;
+            }>,
+          ) => {
+            emit('chip-error', event);
+          },
+          'on:war-chip-diagnostics': (
+            event: CustomEvent<{
+              perf: unknown;
+              events: unknown;
+              warnings: unknown;
+              state: unknown;
+              localOnly: boolean;
+              enabled: boolean;
+            }>,
+          ) => {
+            emit('chip-diagnostics', event);
           },
         },
         [
