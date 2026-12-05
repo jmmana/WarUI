@@ -92,6 +92,18 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  confirmMessage?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  resetOnRoute?: boolean;
+  shortcut?: string | undefined;
+  printHidden?: boolean;
 };
 
 @Component({
@@ -105,8 +117,12 @@ type NativeElement = HTMLElement & {
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-scroll-to-top)="handleonScrollToTop($event)"
       (war-scroll-end)="handleonScrollEnd($event)"
+      (war-interaction)="handleonInteraction($event)"
+      (war-section-change)="handleonSectionChange($event)"
+      (war-badge-activate)="handleonBadgeActivate($event)"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='content']"></ng-content>
     </war-back-to-top>
   `,
 })
@@ -196,6 +212,18 @@ export class WarBackToTop {
   readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
   readonly size = input<'xs' | 'sm' | 'md' | 'lg' | 'xl'>();
   readonly shape = input<'circle' | 'rounded' | 'square' | 'pill'>();
+  readonly tooltip = input<string | undefined>();
+  readonly tooltipDelayMs = input<number>();
+  readonly badge = input<number>();
+  readonly badgeTarget = input<string | undefined>();
+  readonly sections = input<string | undefined>();
+  readonly confirm = input<boolean>();
+  readonly confirmMessage = input<string>();
+  readonly disabled = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly resetOnRoute = input<boolean>();
+  readonly shortcut = input<string | undefined>();
+  readonly printHidden = input<boolean>();
   readonly visibilityChange =
     output<
       CustomEvent<{
@@ -241,6 +269,10 @@ export class WarBackToTop {
         trigger: 'user' | 'api';
       }>
     >();
+  readonly interaction = output<CustomEvent<WarBackToTopInteractionDetail>>();
+  readonly sectionChange = output<CustomEvent<WarBackToTopSectionDetail>>();
+  readonly badgeActivate =
+    output<CustomEvent<{ count: number; target: Element }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -352,6 +384,30 @@ export class WarBackToTop {
       if (size !== undefined) control.size = size;
       const shape = this.shape();
       if (shape !== undefined) control.shape = shape;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const tooltipDelayMs = this.tooltipDelayMs();
+      if (tooltipDelayMs !== undefined) control.tooltipDelayMs = tooltipDelayMs;
+      const badge = this.badge();
+      if (badge !== undefined) control.badge = badge;
+      const badgeTarget = this.badgeTarget();
+      if (badgeTarget !== undefined) control.badgeTarget = badgeTarget;
+      const sections = this.sections();
+      if (sections !== undefined) control.sections = sections;
+      const confirm = this.confirm();
+      if (confirm !== undefined) control.confirm = confirm;
+      const confirmMessage = this.confirmMessage();
+      if (confirmMessage !== undefined) control.confirmMessage = confirmMessage;
+      const disabled = this.disabled();
+      if (disabled !== undefined) control.disabled = disabled;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const resetOnRoute = this.resetOnRoute();
+      if (resetOnRoute !== undefined) control.resetOnRoute = resetOnRoute;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const printHidden = this.printHidden();
+      if (printHidden !== undefined) control.printHidden = printHidden;
     });
   }
 
@@ -404,5 +460,26 @@ export class WarBackToTop {
     }>;
 
     this.scrollEnd.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<WarBackToTopInteractionDetail>;
+
+    this.interaction.emit(customEvent);
+  }
+
+  protected handleonSectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarBackToTopSectionDetail>;
+
+    this.sectionChange.emit(customEvent);
+  }
+
+  protected handleonBadgeActivate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      count: number;
+      target: Element;
+    }>;
+
+    this.badgeActivate.emit(customEvent);
   }
 }
