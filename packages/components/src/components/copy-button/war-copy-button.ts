@@ -8,6 +8,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
+import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -25,6 +26,29 @@ import {
   watchParentActivity,
   type WarCopyTooltipPlacement,
 } from './copy-layout.js';
+import {
+  FALLBACK_MODES,
+  clearPersistedSettings,
+  detectSecureContext,
+  formatAriaShortcut,
+  isInIframe,
+  isNativeCopyConflict,
+  isTypingTarget,
+  loadPersistedSettings,
+  maskValue,
+  matchesShortcut,
+  normalizeCopyItems,
+  parseShortcut,
+  queryClipboardPermission,
+  savePersistedSettings,
+  type NormalizedCopyItem,
+  type ParsedShortcut,
+  type WarCopyFallback,
+  type WarCopyItem,
+  type WarCopyMask,
+  type WarCopyPermissionState,
+  type WarCopySupportStatus,
+} from './copy-security.js';
 import {
   WAR_APPEARANCES,
   WAR_SHAPES,
@@ -73,6 +97,13 @@ export type WarCopyVariant = (typeof VARIANTS)[number];
 export type { WarCopyTooltipPlacement };
 export type WarCopyAnimation = (typeof ANIMATIONS)[number];
 export type { WarCopyToastPosition };
+export type {
+  WarCopyFallback,
+  WarCopyItem,
+  WarCopyMask,
+  WarCopyPermissionState,
+  WarCopySupportStatus,
+};
 export type WarCopyErrorMessages = Partial<
   Record<WarCopyFailureReason, string>
 >;
@@ -87,7 +118,8 @@ export type WarCopySource =
   | 'rows'
   | 'html'
   | 'value'
-  | 'image';
+  | 'image'
+  | 'item';
 
 /** Why a copy did not happen. Stable, safe to switch on. */
 export type WarCopyFailureReason =
@@ -97,30 +129,46 @@ export type WarCopyFailureReason =
   | 'invalid' // bad input such as an unparsable url or a non-PNG blob
   | 'too-large' // longer than `max-length` / `max-bytes`
   | 'source' // `getValue` or reading the source failed
-  | 'timeout' // `getValue` took longer than `timeout`
+  | 'before-copy' // `beforeCopy` hook threw or rejected
+  | 'timeout' // `getValue` or `beforeCopy` took longer than `timeout`
   | 'transform' // `transform` threw
   | 'denied' // the browser refused clipboard access
   | 'unsupported' // no clipboard path available for this format
   | 'disabled' // disabled, soft-disabled or loading (copy() only)
-  | 'canceled'; // a `war-copy` listener called preventDefault()
+  | 'canceled'; // canceled by `war-copy`, `war-copy-before`, `beforeCopy` or confirmation
 
 export interface WarCopyDetail {
-  /** Plain text to be written. Undefined while an async source is still pending. */
+  /** Plain text to be written (masked when `mask` is enabled). Undefined while an async source is pending. */
   text?: string;
-  /** Sanitised HTML, only for `format="html"` and sync sources. */
+  /** Alias of `text` for convenience (masked when `mask` is enabled). */
+  value?: string;
+  /** Sanitised HTML, only for `format="html"` and sync sources (omitted when masked). */
   html?: string;
   format: WarCopyFormat;
   source: WarCopySource;
   /** Free-form data, e.g. the code language. */
   language: string;
+  /** True when `text`/`value` were masked to protect sensitive values in logs/previews. */
+  masked?: boolean;
+  /** Item identifier when triggered from an `items` list row. */
+  itemId?: string;
+  /** Zero-based row index when triggered from an `items` list row. */
+  itemIndex?: number;
 }
 
 export interface WarCopySuccessDetail extends WarCopyDetail {
   text: string;
-  /** `clipboard` = async Clipboard API, `legacy` = execCommand fallback. */
+  value: string;
+  /** `clipboard` = async Clipboard API, `legacy` = selection execCommand fallback. */
   method: 'clipboard' | 'legacy';
+  /** True when the selection-based fallback wrote to the clipboard. */
+  fallback: boolean;
   /** True when a richer format fell back to plain text. */
   degraded: boolean;
+  /** Always `'success'` on `war-copy-success`. */
+  result: 'success';
+  /** Epoch timestamp in milliseconds when the copy finished. */
+  timestamp: number;
 }
 
 export interface WarCopyErrorDetail {
@@ -128,6 +176,11 @@ export interface WarCopyErrorDetail {
   error?: unknown;
   /** True when the manual selection prompt was opened because the clipboard was blocked. */
   manual?: boolean;
+  format?: WarCopyFormat;
+  result?: 'canceled' | 'error';
+  timestamp?: number;
+  itemId?: string;
+  itemIndex?: number;
 }
 
 export interface WarCopyStateDetail {
@@ -139,6 +192,108 @@ export interface WarCopyEmptyDetail {
   empty: boolean;
 }
 
+export interface WarCopyClearDetail {
+  /** True when the clipboard was cleared to an empty string. */
+  cleared: boolean;
+  /** Why clearing did not occur when `cleared` is false. */
+  reason?: 'denied' | 'changed' | 'hidden';
+  error?: unknown;
+}
+
+export interface WarCopyBeforeContext {
+  value: string;
+  text: string;
+  html?: string;
+  format: WarCopyFormat;
+  source: WarCopySource;
+  language: string;
+  signal: AbortSignal;
+}
+
+export type WarCopyBeforeResult =
+  | void
+  | boolean
+  | string
+  | {
+      cancel?: boolean;
+      value?: string;
+      text?: string;
+      html?: string;
+    };
+
+export type WarCopyBeforeHook = (
+  context: WarCopyBeforeContext,
+) => WarCopyBeforeResult | Promise<WarCopyBeforeResult>;
+
+export interface WarCopyBeforeEventDetail {
+  /** Mutable value that listeners may override before copy proceeds. */
+  value: string;
+  /** Alias of `value`. */
+  text: string;
+  html?: string;
+  format: WarCopyFormat;
+  source: WarCopySource;
+  language: string;
+}
+
+export interface WarCopyConfirmContext {
+  format: WarCopyFormat;
+  source: WarCopySource;
+  sensitive: boolean;
+  itemId?: string;
+}
+
+export type WarCopyConfirmOption =
+  | boolean
+  | string
+  | ((context: WarCopyConfirmContext) => boolean | Promise<boolean>);
+
+export interface WarCopyResetOptions {
+  /** Also reset the copy counter to 0. */
+  count?: boolean;
+  /** Remove persisted settings from storage and restore defaults. */
+  clearPersisted?: boolean;
+  /** Cancel any active auto-clear clipboard timer (default true). */
+  cancelClear?: boolean;
+}
+
+export type WarCopyInteractionAction =
+  | 'copy'
+  | 'shortcut'
+  | 'confirm-open'
+  | 'confirm-accept'
+  | 'confirm-cancel'
+  | 'clear'
+  | 'reset'
+  | 'disabled-attempt';
+
+export interface WarCopyInteractionDetail {
+  action: WarCopyInteractionAction;
+  result?: 'success' | 'error' | 'canceled' | 'blocked';
+  format: WarCopyFormat;
+  method?: 'clipboard' | 'legacy';
+  source?: WarCopySource;
+  reason?: WarCopyFailureReason | 'changed' | 'hidden';
+  trigger: 'click' | 'shortcut' | 'api';
+  sensitive: boolean;
+  /** Character length of copied text; omitted when sensitive or masked. */
+  length?: number;
+  itemId?: string;
+  sequence: number;
+  timestamp: number;
+}
+
+export interface WarCopyEventMap {
+  'war-copy': CustomEvent<WarCopyDetail>;
+  'war-copy-before': CustomEvent<WarCopyBeforeEventDetail>;
+  'war-copy-success': CustomEvent<WarCopySuccessDetail>;
+  'war-copy-error': CustomEvent<WarCopyErrorDetail>;
+  'war-copy-state-change': CustomEvent<WarCopyStateDetail>;
+  'war-copy-empty-change': CustomEvent<WarCopyEmptyDetail>;
+  'war-copy-clear': CustomEvent<WarCopyClearDetail>;
+  'war-copy-interaction': CustomEvent<WarCopyInteractionDetail>;
+}
+
 export type WarCopyResult =
   ({ ok: true } & WarCopySuccessDetail) | ({ ok: false } & WarCopyErrorDetail);
 
@@ -146,6 +301,7 @@ export type WarCopyResult =
 export interface WarClipboard {
   writeText(text: string): Promise<void>;
   write?(items: ClipboardItem[]): Promise<void>;
+  readText?(): Promise<string>;
 }
 
 export interface WarCopyContext {
@@ -443,16 +599,25 @@ function ghostRules(): string {
  * @attr {number} tooltip-delay - Milliseconds before the icon-only name tooltip shows on hover (default 500; focus shows it at once).
  * @attr {string} hint - Small secondary text (such as a shortcut) after the label; described to assistive technology, not part of the name.
  * @attr {boolean} no-icon - Hide the default copy icon (the `start` slot still works).
+ * @attr {WarCopyFallback} fallback - Selection fallback strategy: `auto | selection | none` (default `auto`).
+ * @attr {boolean|string} mask - Hide the value in previews and event logs while copying the real text. Pass `true` (or bare `mask`) for default bullets, a custom string, or a function property.
+ * @attr {number} clear-after - Milliseconds after a copy to clear the clipboard (0 = off). Shows a live countdown and skips clearing if the clipboard changed.
+ * @attr {boolean|string} confirm - Require confirmation before copying sensitive data. Pass `true`, a custom prompt string, or an async/sync predicate function property.
+ * @attr {string} shortcut - Global keyboard shortcut that triggers copy (e.g. `Mod+Shift+C`), ignoring typing fields, IME composition, and native copy when text is selected.
+ * @attr {string} persist-key - Storage key used to remember format/settings across reloads.
  * @slot - Label (default: localized "Copy").
  * @slot start - Leading content such as an icon.
  * @slot end - Trailing content.
  * @slot success - Icon shown during the success state (default: a check mark).
  * @slot error - Icon shown during the error state (default: a cross).
+ * @fires {CustomEvent<WarCopyBeforeEventDetail>} war-copy-before - Cancelable, fires before `beforeCopy` and `war-copy` so hosts can cancel or override the value.
  * @fires {CustomEvent<WarCopyDetail>} war-copy - Cancelable, before anything is written.
  * @fires {CustomEvent<WarCopySuccessDetail>} war-copy-success - After a successful write.
  * @fires {CustomEvent<WarCopyErrorDetail>} war-copy-error - When copying failed or was canceled.
  * @fires {CustomEvent<WarCopyStateDetail>} war-copy-state-change - When the read-only `state` changes (also `:state(success|error)` and `data-state`).
  * @fires {CustomEvent<WarCopyEmptyDetail>} war-copy-empty-change - When `disable-when-empty` starts or stops finding nothing to copy.
+ * @fires {CustomEvent<WarCopyClearDetail>} war-copy-clear - When an auto-clear clipboard timer finishes, is skipped, or is denied.
+ * @fires {CustomEvent<WarCopyInteractionDetail>} war-copy-interaction - Analytics-free, privacy-safe plain interaction hook for host measurement.
  * @csspart base - Native button.
  * @csspart label - Label wrapper.
  * @csspart start - Leading content wrapper.
@@ -467,6 +632,18 @@ function ghostRules(): string {
  * @csspart preview - Preview of the copied text.
  * @csspart reason - Why the button is blocked.
  * @csspart manual - Manual selection prompt (textarea).
+ * @csspart countdown - Active auto-clear clipboard countdown indicator.
+ * @csspart confirm - Confirmation dialog popover.
+ * @csspart confirm-message - Confirmation dialog prompt text.
+ * @csspart confirm-actions - Confirmation dialog button bar.
+ * @csspart confirm-accept - Confirmation accept button.
+ * @csspart confirm-cancel - Confirmation cancel button.
+ * @csspart list - Data-driven copy item list (`items`).
+ * @csspart item - Single row in `items` list.
+ * @csspart item-label - Row label in `items` list.
+ * @csspart item-value - Row value preview in `items` list.
+ * @csspart item-button - Row copy button in `items` list.
+ * @csspart list-empty - Empty state shown when `items` is empty.
  * @cssprop --war-copy-button-background - Custom background.
  * @cssprop --war-copy-button-foreground - Custom foreground.
  * @cssprop --war-copy-button-border - Custom border color.
@@ -519,6 +696,29 @@ export class WarCopyButton extends WarElement {
     timeout: { type: Number },
     allowEmpty: { type: Boolean, attribute: 'allow-empty', reflect: true },
     noFallback: { type: Boolean, attribute: 'no-fallback', reflect: true },
+    fallback: { reflect: true },
+    mask: {
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null || value === 'false') return false;
+          if (value === '' || value === 'true') return true;
+          return value;
+        },
+      },
+    },
+    clearAfter: { type: Number, attribute: 'clear-after' },
+    confirm: {
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null || value === 'false') return false;
+          if (value === '' || value === 'true') return true;
+          return value;
+        },
+      },
+    },
+    shortcut: { reflect: true },
+    persistKey: { attribute: 'persist-key', reflect: true },
+    items: { attribute: false },
     label: { reflect: true },
     iconOnly: { type: Boolean, attribute: 'icon-only', reflect: true },
     loading: { type: Boolean, reflect: true },
@@ -574,6 +774,10 @@ export class WarCopyButton extends WarElement {
     manualText: { state: true },
     isEmpty: { state: true },
     drawn: { state: true },
+    clearRemaining: { state: true },
+    confirmOpen: { state: true },
+    confirmPromptText: { state: true },
+    itemStates: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -831,7 +1035,8 @@ export class WarCopyButton extends WarElement {
         max-inline-size: min(20rem, 80vw);
         pointer-events: none;
       }
-      .pop:has([part='manual']) {
+      .pop:has([part='manual']),
+      .pop:has([part='confirm']) {
         pointer-events: auto;
       }
       .pop.bottom,
@@ -896,6 +1101,107 @@ export class WarCopyButton extends WarElement {
         font: inherit;
         color: initial;
       }
+      [part='countdown'] {
+        display: inline-block;
+        margin-inline-start: var(--war-space-xs);
+        font-size: var(--war-font-size-sm);
+        font-variant-numeric: tabular-nums;
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+      }
+      [part='confirm'] {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-xs);
+        padding: var(--war-space-sm);
+        border: var(--war-border-width) solid
+          var(--war-color-border, var(--war-color-on-surface));
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-sm);
+        text-align: start;
+      }
+      [part='confirm-actions'] {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--war-space-xs);
+      }
+      [part='confirm-cancel'],
+      [part='confirm-accept'] {
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border, currentColor);
+        border-radius: var(--war-radius-sm, var(--war-radius-md));
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='confirm-cancel'] {
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+      [part='confirm-accept'] {
+        background: var(--war-color-primary);
+        border-color: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+      }
+      [part='list'] {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      [part='item'] {
+        display: grid;
+        grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--war-space-sm);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid
+          var(--war-color-border, var(--war-color-surface-variant));
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+      [part='item-label'] {
+        font-weight: var(--war-font-weight-semibold);
+      }
+      [part='item-value'] {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: var(--war-font-mono, monospace);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='item-button'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--war-space-xs);
+        min-block-size: var(--war-control-block-size);
+        padding-inline: var(--war-space-sm);
+        border: var(--war-border-width) solid
+          var(--war-copy-button-border, var(--war-copy-button-stroke));
+        border-radius: var(--war-copy-button-radius, var(--war-radius-md));
+        background: var(
+          --war-copy-button-background,
+          var(--war-copy-button-fill)
+        );
+        color: var(--war-copy-button-foreground, var(--war-copy-button-text));
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='item-button'][aria-disabled='true'] {
+        background: var(--war-color-disabled);
+        color: var(--war-color-on-disabled);
+        cursor: default;
+      }
+      [part='list-empty'] {
+        padding: var(--war-space-sm);
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+        font-size: var(--war-font-size-sm);
+      }
       .visually-hidden {
         position: absolute;
         inline-size: 1px;
@@ -933,6 +1239,13 @@ export class WarCopyButton extends WarElement {
   declare timeout: number;
   declare allowEmpty: boolean;
   declare noFallback: boolean;
+  declare fallback: WarCopyFallback;
+  declare mask: WarCopyMask;
+  declare clearAfter: number;
+  declare confirm: WarCopyConfirmOption;
+  declare shortcut: string;
+  declare persistKey: string;
+  declare items: readonly WarCopyItem[] | undefined;
   declare label: string;
   declare iconOnly: boolean;
   declare loading: boolean;
@@ -977,6 +1290,10 @@ export class WarCopyButton extends WarElement {
   declare private isEmpty: boolean;
   declare private drawn: number;
   declare private announcement: string;
+  declare private clearRemaining: number;
+  declare private confirmOpen: boolean;
+  declare private confirmPromptText: string;
+  declare private itemStates: Readonly<Record<string, WarCopyState>>;
 
   /** List of values joined with `separator` (property only). */
   values: readonly unknown[] | undefined;
@@ -988,6 +1305,12 @@ export class WarCopyButton extends WarElement {
   getValue: ((context: WarCopyContext) => Later<string>) | undefined;
   /** Changes the plain text just before it is copied; may be async (property only). */
   transform: ((text: string) => Later<string>) | undefined;
+  /** Cancelable sync or async hook called before writing to the clipboard (property only). */
+  beforeCopy: WarCopyBeforeHook | undefined;
+  /** Optional analytics-free interaction observer callback (property only). */
+  interaction: ((detail: WarCopyInteractionDetail) => void) | undefined;
+  /** Optional storage override for `persistKey` (defaults to `window.localStorage`; set `null` to disable). */
+  storage: Storage | null | undefined;
   /** Per-instance clipboard; defaults to `navigator.clipboard`. Inject a mock in tests. */
   clipboard: WarClipboard | undefined;
   /** Messages by failure reason, overriding the translated defaults (property only). */
@@ -999,6 +1322,34 @@ export class WarCopyButton extends WarElement {
   private controller: AbortController | undefined;
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
+  private clearTimer: ReturnType<typeof setTimeout> | undefined;
+  private clearIntervalTimer: ReturnType<typeof setInterval> | undefined;
+  private clearDeadline = 0;
+  private lastCopiedSecret = '';
+  private clearDeferredOnVisible = false;
+  private stopVisibilityWatch: (() => void) | undefined;
+  private stopShortcutWatch: (() => void) | undefined;
+  private stopOutsideConfirm: (() => void) | undefined;
+  private parsedShortcut: ParsedShortcut | null = null;
+  private permissionState: WarCopyPermissionState = 'unknown';
+  private permissionStatus: PermissionStatus | undefined;
+  private confirmResolver: ((accepted: boolean) => void) | undefined;
+  private confirmExecution:
+    | {
+        resolve: (result: WarCopyResult) => void;
+        runNow: () => Promise<WarCopyResult>;
+      }
+    | undefined;
+  private pendingFocus: FocusOptions | undefined;
+  private disconnectedDuringWork = false;
+  private persistedHydrated = false;
+  private hydratingPersist = false;
+  private interactionSeq = 0;
+  private nextTrigger: 'click' | 'shortcut' | 'api' = 'api';
+  private readonly itemTimers = new Map<
+    string,
+    ReturnType<typeof setTimeout>
+  >();
   private flip = false;
   private lastEmpty = false;
   private removeToast: (() => void) | undefined;
@@ -1034,6 +1385,12 @@ export class WarCopyButton extends WarElement {
     this.timeout = 0;
     this.allowEmpty = false;
     this.noFallback = false;
+    this.fallback = 'auto';
+    this.mask = false;
+    this.clearAfter = 0;
+    this.confirm = false;
+    this.shortcut = '';
+    this.persistKey = '';
     this.label = '';
     this.iconOnly = false;
     this.loading = false;
@@ -1071,26 +1428,72 @@ export class WarCopyButton extends WarElement {
     this.manualText = '';
     this.isEmpty = false;
     this.drawn = 0;
+    this.clearRemaining = 0;
+    this.confirmOpen = false;
+    this.confirmPromptText = '';
+    this.itemStates = {};
   }
 
   override click(): void {
-    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+    this.renderRoot?.querySelector<HTMLElement>('[part=base]')?.click();
+  }
+
+  /**
+   * Focuses the underlying interactive button. Safe to call before mount or
+   * after removal; if called while connecting, focus applies on first render.
+   */
+  override focus(options?: FocusOptions): void {
+    const target =
+      this.renderRoot?.querySelector<HTMLElement>('[part=base]') ??
+      this.renderRoot?.querySelector<HTMLElement>('[part=item-button]');
+    if (target && this.isConnected) {
+      this.pendingFocus = undefined;
+      try {
+        target.focus(options);
+      } catch {
+        // ignore detached focus errors
+      }
+      return;
+    }
+    if (this.isConnected) {
+      this.pendingFocus = options ?? {};
+    }
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.disconnectedDuringWork = false;
     if (!this.hasAttribute('data-state'))
       this.setAttribute('data-state', this.current);
+    this.hydratePersisted();
     this.syncReveal();
+    this.syncShortcut();
     if (this.hasUpdated) this.syncAdornment();
   }
 
   override disconnectedCallback(): void {
+    this.disconnectedDuringWork = true;
     clearTimeout(this.announceTimer);
     clearTimeout(this.nameTipTimer);
     this.stopWatching?.();
     this.stopAdorning?.();
-    this.stopWatching = this.stopAdorning = undefined;
+    this.stopShortcutWatch?.();
+    this.stopOutsideConfirm?.();
+    this.stopVisibilityWatch?.();
+    if (this.permissionStatus) {
+      this.permissionStatus.onchange = null;
+      this.permissionStatus = undefined;
+    }
+    this.stopWatching =
+      this.stopAdorning =
+      this.stopShortcutWatch =
+      this.stopOutsideConfirm =
+      this.stopVisibilityWatch =
+        undefined;
+    this.cancelClearTimer();
+    for (const timer of this.itemTimers.values()) clearTimeout(timer);
+    this.itemTimers.clear();
+    this.dismissConfirm(false);
     this.clearFeedback();
     this.controller?.abort();
     super.disconnectedCallback();
@@ -1100,13 +1503,30 @@ export class WarCopyButton extends WarElement {
     if (changed.has('size')) this.size = enumOr(this.size, COPY_SIZES, 'md');
     if (changed.has('format'))
       this.format = enumOr(this.format, FORMATS, 'text');
+    if (changed.has('fallback'))
+      this.fallback = enumOr(this.fallback, FALLBACK_MODES, 'auto');
     if (changed.has('animation'))
       this.animation = enumOr(this.animation, ANIMATIONS, 'none');
     if (changed.has('toast') && this.toast !== undefined)
       this.toast = enumOr(this.toast, TOAST_POSITIONS, undefined);
+    if (changed.has('shortcut'))
+      this.parsedShortcut = parseShortcut(this.shortcut);
+    if (changed.has('persistKey')) {
+      this.persistedHydrated = false;
+      this.hydratePersisted();
+    } else if (
+      this.persistedHydrated &&
+      !this.hydratingPersist &&
+      this.persistKey.trim() &&
+      (['format', 'delimiter', 'trim', 'keepHash'] as const).some((k) =>
+        changed.has(k),
+      )
+    ) {
+      this.persistSettings();
+    }
     if (changed.has('disabled') && this.disabled) this.reset();
     if (this.state !== 'idle' && SOURCE_PROPERTIES.some((k) => changed.has(k)))
-      this.reset(); // the value changed: re-arm
+      this.expireFeedback(); // the value changed: re-arm without killing clear timer
     if (this.disableWhenEmpty || this.isEmpty) this.checkEmpty();
     if (changed.has('tone') && this.tone !== undefined)
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
@@ -1129,6 +1549,456 @@ export class WarCopyButton extends WarElement {
     }
     if (changed.has('tooltipPlacement') || changed.has('iconOnly'))
       this.flipped = false;
+  }
+
+  // ---- secure context, permissions & support (COPY-A04-F01) -----------
+
+  /**
+   * True when at least one clipboard path (modern Clipboard API in a secure
+   * context, an injected `clipboard`, or an enabled selection fallback) is
+   * available in the current environment.
+   */
+  get supported(): boolean {
+    return this.computeSupportStatus().supported;
+  }
+
+  /**
+   * Checks secure context, iframe embedding, `clipboard-write` permission
+   * state and fallback availability. Safe to call in browsers that do not
+   * support querying the `clipboard-write` permission.
+   */
+  async checkSupport(): Promise<WarCopySupportStatus> {
+    const win = this.ownerDocument?.defaultView;
+    if (!this.clipboard) {
+      const { state, status } = await queryClipboardPermission(win);
+      this.permissionState = state;
+      if (this.permissionStatus && this.permissionStatus !== status) {
+        this.permissionStatus.onchange = null;
+      }
+      if (status) {
+        this.permissionStatus = status;
+        status.onchange = () => {
+          this.permissionState =
+            status.state === 'granted' ||
+            status.state === 'prompt' ||
+            status.state === 'denied'
+              ? status.state
+              : 'unknown';
+          this.requestUpdate();
+        };
+      }
+    }
+    return this.computeSupportStatus();
+  }
+
+  private computeSupportStatus(): WarCopySupportStatus {
+    const doc = this.ownerDocument;
+    const win = doc?.defaultView;
+    const secureContext = this.clipboard ? true : detectSecureContext(win);
+    const iframe = isInIframe(win);
+    const clipboardApi = Boolean(
+      this.clipboard ||
+        (secureContext && typeof win?.navigator?.clipboard?.writeText === 'function'),
+    );
+    const fallbackAllowed = !this.noFallback && this.fallback !== 'none';
+    const fallback =
+      fallbackAllowed && typeof doc?.execCommand === 'function';
+    const permission: WarCopyPermissionState = this.clipboard
+      ? 'granted'
+      : this.permissionState;
+    const usableClipboard =
+      this.fallback !== 'selection' && clipboardApi && permission !== 'denied';
+    const supported = usableClipboard || fallback;
+    let reason: WarCopySupportStatus['reason'];
+    if (!usableClipboard) {
+      if (!secureContext) reason = 'insecure-context';
+      else if (permission === 'denied') reason = 'permission-denied';
+      else reason = 'unsupported';
+    }
+    return {
+      supported,
+      secureContext,
+      clipboardApi,
+      fallback,
+      permission,
+      iframe,
+      ...(reason ? { reason } : {}),
+    };
+  }
+
+  // ---- persistence (COPY-A04-F10) -------------------------------------
+
+  private hydratePersisted(): void {
+    if (this.persistedHydrated || !this.persistKey.trim()) return;
+    this.persistedHydrated = true;
+    const saved = loadPersistedSettings(
+      this.persistKey,
+      this.ownerDocument?.defaultView,
+      this.storage,
+    );
+    if (!saved) return;
+    this.hydratingPersist = true;
+    try {
+      if (saved.format !== undefined) this.format = saved.format;
+      if (saved.delimiter !== undefined) this.delimiter = saved.delimiter;
+      if (saved.trim !== undefined) this.trim = saved.trim;
+      if (saved.keepHash !== undefined) this.keepHash = saved.keepHash;
+    } finally {
+      this.hydratingPersist = false;
+    }
+  }
+
+  private persistSettings(): void {
+    if (!this.persistKey.trim()) return;
+    savePersistedSettings(
+      this.persistKey,
+      {
+        format: this.format,
+        delimiter: this.delimiter,
+        trim: this.trim,
+        keepHash: this.keepHash,
+      },
+      this.ownerDocument?.defaultView,
+      this.storage,
+    );
+  }
+
+  /** Removes persisted settings for `persistKey` from storage and restores defaults. */
+  clearPersisted(): void {
+    clearPersistedSettings(
+      this.persistKey,
+      this.ownerDocument?.defaultView,
+      this.storage,
+    );
+    this.hydratingPersist = true;
+    try {
+      this.format = 'text';
+      this.delimiter = '';
+      this.trim = false;
+      this.keepHash = false;
+    } finally {
+      this.hydratingPersist = false;
+    }
+  }
+
+  // ---- keyboard shortcut (COPY-A04-F06) -------------------------------
+
+  private get isMacPlatform(): boolean {
+    const nav = this.ownerDocument?.defaultView?.navigator;
+    const uaData = (nav as { userAgentData?: { platform?: string } } | undefined)
+      ?.userAgentData;
+    const platform = uaData?.platform ?? nav?.platform ?? nav?.userAgent ?? '';
+    return /mac|iphone|ipad|ipod/i.test(platform);
+  }
+
+  private get shortcutAriaLabel(): string | undefined {
+    return this.parsedShortcut
+      ? formatAriaShortcut(this.parsedShortcut, this.isMacPlatform)
+      : undefined;
+  }
+
+  private syncShortcut(): void {
+    this.stopShortcutWatch?.();
+    this.stopShortcutWatch = undefined;
+    this.parsedShortcut = parseShortcut(this.shortcut);
+    if (!this.parsedShortcut || !this.isConnected) return;
+    const doc = this.ownerDocument;
+    if (!doc) return;
+    const listener = (event: KeyboardEvent): void => {
+      if (
+        !this.parsedShortcut ||
+        !this.isConnected ||
+        event.defaultPrevented ||
+        this.confirmOpen
+      ) {
+        return;
+      }
+      if (isTypingTarget(event)) return;
+      if (!matchesShortcut(event, this.parsedShortcut, this.isMacPlatform))
+        return;
+      if (isNativeCopyConflict(this.parsedShortcut, doc)) return;
+      if (this.blocked) {
+        this.emitInteraction({
+          action: 'disabled-attempt',
+          result: 'blocked',
+          reason: this.isEmpty ? 'empty' : 'disabled',
+          trigger: 'shortcut',
+        });
+        return;
+      }
+      event.preventDefault();
+      this.userInitiated = true;
+      this.nextTrigger = 'shortcut';
+      void this.copy();
+    };
+    doc.addEventListener('keydown', listener);
+    this.stopShortcutWatch = () => doc.removeEventListener('keydown', listener);
+  }
+
+  // ---- analytics-free interaction hook (COPY-A04-F12) -----------------
+
+  private safeEmit<T>(
+    name: string,
+    detail: T,
+    options?: { cancelable?: boolean },
+  ): boolean {
+    try {
+      return this.emit(name, detail, options);
+    } catch {
+      return true;
+    }
+  }
+
+  private emitInteraction(
+    info: Omit<
+      WarCopyInteractionDetail,
+      'format' | 'sensitive' | 'sequence' | 'timestamp'
+    > & {
+      format?: WarCopyFormat;
+      sensitive?: boolean;
+    },
+  ): void {
+    const sensitive = info.sensitive ?? this.isSensitiveFor();
+    this.interactionSeq += 1;
+    const detail: WarCopyInteractionDetail = {
+      action: info.action,
+      ...(info.result !== undefined ? { result: info.result } : {}),
+      format: info.format ?? this.format,
+      ...(info.method !== undefined ? { method: info.method } : {}),
+      ...(info.source !== undefined ? { source: info.source } : {}),
+      ...(info.reason !== undefined ? { reason: info.reason } : {}),
+      trigger: info.trigger,
+      sensitive,
+      ...(!sensitive && info.length !== undefined
+        ? { length: info.length }
+        : {}),
+      ...(info.itemId !== undefined ? { itemId: info.itemId } : {}),
+      sequence: this.interactionSeq,
+      timestamp: Date.now(),
+    };
+    if (typeof this.interaction === 'function') {
+      try {
+        this.interaction(detail);
+      } catch {
+        // host callback errors must never break the component
+      }
+    }
+    this.safeEmit('copy-interaction', detail);
+  }
+
+  // ---- auto-clear clipboard timer (COPY-A04-F04) ----------------------
+
+  private cancelClearTimer(): void {
+    clearTimeout(this.clearTimer);
+    clearInterval(this.clearIntervalTimer);
+    this.clearTimer = undefined;
+    this.clearIntervalTimer = undefined;
+    this.clearDeadline = 0;
+    this.clearRemaining = 0;
+    this.clearDeferredOnVisible = false;
+    this.lastCopiedSecret = '';
+    this.stopVisibilityWatch?.();
+    this.stopVisibilityWatch = undefined;
+  }
+
+  private scheduleClear(secretText: string): void {
+    this.cancelClearTimer();
+    const duration = this.clearAfter;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    const ms = Math.max(1, Math.floor(duration));
+    this.lastCopiedSecret = secretText;
+    this.clearDeadline = Date.now() + ms;
+    this.clearRemaining = Math.max(1, Math.ceil(ms / 1000));
+    this.clearIntervalTimer = setInterval(() => {
+      const remaining = this.clearDeadline - Date.now();
+      this.clearRemaining = remaining > 0 ? Math.ceil(remaining / 1000) : 0;
+    }, 1000);
+    this.clearTimer = setTimeout(() => {
+      void this.handleClearElapsed();
+    }, ms);
+  }
+
+  private async handleClearElapsed(): Promise<void> {
+    clearTimeout(this.clearTimer);
+    clearInterval(this.clearIntervalTimer);
+    this.clearTimer = undefined;
+    this.clearIntervalTimer = undefined;
+    if (this.disconnectedDuringWork) {
+      this.cancelClearTimer();
+      return;
+    }
+    const doc = this.ownerDocument;
+    if (doc?.visibilityState === 'hidden') {
+      this.clearRemaining = 0;
+      this.clearDeferredOnVisible = true;
+      this.safeEmit('copy-clear', { cleared: false, reason: 'hidden' });
+      this.emitInteraction({
+        action: 'clear',
+        result: 'canceled',
+        reason: 'hidden',
+        trigger: 'api',
+      });
+      this.stopVisibilityWatch?.();
+      const onVisible = (): void => {
+        if (doc.visibilityState !== 'visible') return;
+        this.stopVisibilityWatch?.();
+        this.stopVisibilityWatch = undefined;
+        if (this.clearDeferredOnVisible) {
+          void this.performClipboardClear();
+        }
+      };
+      doc.addEventListener('visibilitychange', onVisible);
+      this.stopVisibilityWatch = () =>
+        doc.removeEventListener('visibilitychange', onVisible);
+      return;
+    }
+    await this.performClipboardClear();
+  }
+
+  private async performClipboardClear(): Promise<void> {
+    const expected = this.lastCopiedSecret;
+    this.cancelClearTimer();
+    const win = this.ownerDocument?.defaultView;
+    const clipboard =
+      this.clipboard ??
+      (detectSecureContext(win) ? win?.navigator?.clipboard : undefined);
+    if (clipboard?.readText) {
+      try {
+        const current = await clipboard.readText();
+        if (current !== expected) {
+          this.say(this.i18n.message('copyClearSkipped'));
+          this.safeEmit('copy-clear', { cleared: false, reason: 'changed' });
+          this.emitInteraction({
+            action: 'clear',
+            result: 'canceled',
+            reason: 'changed',
+            trigger: 'api',
+          });
+          return;
+        }
+      } catch {
+        // readText permission may not be granted while writeText works
+      }
+    }
+    if (!clipboard?.writeText) {
+      this.say(this.i18n.message('copyClearFailed'));
+      this.safeEmit('copy-clear', { cleared: false, reason: 'denied' });
+      this.emitInteraction({
+        action: 'clear',
+        result: 'error',
+        reason: 'denied',
+        trigger: 'api',
+      });
+      return;
+    }
+    try {
+      await clipboard.writeText('');
+      this.say(this.i18n.message('copyCleared'));
+      this.safeEmit('copy-clear', { cleared: true });
+      this.emitInteraction({
+        action: 'clear',
+        result: 'success',
+        trigger: 'api',
+      });
+    } catch (error) {
+      this.say(this.i18n.message('copyClearFailed'));
+      this.safeEmit('copy-clear', {
+        cleared: false,
+        reason: 'denied',
+        error,
+      });
+      this.emitInteraction({
+        action: 'clear',
+        result: 'error',
+        reason: 'denied',
+        trigger: 'api',
+      });
+    }
+  }
+
+  // ---- confirmation dialog (COPY-A04-F05) -----------------------------
+
+  private dismissConfirm(returnFocus = true): void {
+    this.stopOutsideConfirm?.();
+    this.stopOutsideConfirm = undefined;
+    if (!this.confirmOpen && !this.confirmExecution && !this.confirmResolver)
+      return;
+    this.confirmOpen = false;
+    this.confirmPromptText = '';
+    const exec = this.confirmExecution;
+    this.confirmExecution = undefined;
+    const resolver = this.confirmResolver;
+    this.confirmResolver = undefined;
+    if (exec) {
+      this.emitInteraction({
+        action: 'confirm-cancel',
+        result: 'canceled',
+        reason: 'canceled',
+        trigger: this.activeTrigger,
+      });
+      exec.resolve(this.fail(new CopyFailure('canceled')));
+    } else if (resolver) {
+      resolver(false);
+    }
+    if (returnFocus && this.isConnected) {
+      void this.updateComplete.then(() =>
+        this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(),
+      );
+    }
+  }
+
+  private readonly cancelConfirm = (): void => {
+    this.dismissConfirm(true);
+  };
+
+  private readonly acceptConfirm = (): void => {
+    this.stopOutsideConfirm?.();
+    this.stopOutsideConfirm = undefined;
+    const exec = this.confirmExecution;
+    this.confirmExecution = undefined;
+    this.confirmOpen = false;
+    this.confirmPromptText = '';
+    if (!exec) return;
+    this.emitInteraction({
+      action: 'confirm-accept',
+      trigger: this.activeTrigger,
+    });
+    // Call synchronously inside this click handler to preserve user gesture
+    void exec.runNow().then(exec.resolve);
+  };
+
+  private readonly handleConfirmKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.dismissConfirm(true);
+    }
+  };
+
+  private openConfirmDialog(
+    prompt: string,
+    runNow: () => Promise<WarCopyResult>,
+  ): Promise<WarCopyResult> {
+    this.confirmPromptText = prompt;
+    this.confirmOpen = true;
+    this.emitInteraction({
+      action: 'confirm-open',
+      trigger: this.activeTrigger,
+    });
+    const doc = this.ownerDocument;
+    if (doc) {
+      const onPointerDown = (event: Event): void => {
+        const path =
+          typeof event.composedPath === 'function' ? event.composedPath() : [];
+        if (!path.includes(this)) this.dismissConfirm(false);
+      };
+      doc.addEventListener('pointerdown', onPointerDown, true);
+      this.stopOutsideConfirm = () =>
+        doc.removeEventListener('pointerdown', onPointerDown, true);
+    }
+    return new Promise<WarCopyResult>((resolve) => {
+      this.confirmExecution = { resolve, runNow };
+    });
   }
 
   private stopWatching: (() => void) | undefined;
@@ -1206,13 +2076,33 @@ export class WarCopyButton extends WarElement {
 
   /**
    * Returns the feedback to `idle`: clears the check icon, message, toast,
-   * preview, manual prompt and `error`. A copy that is still running keeps
-   * running and shows its own feedback when it ends. `{ count: true }` also
-   * zeroes the counter.
+   * preview, manual prompt, confirmation popover, `error` and (by default)
+   * any active auto-clear timer. Safe before mount and after removal.
+   * `{ count: true }` zeroes the counter; `{ clearPersisted: true }` clears
+   * persisted storage; `{ cancelClear: false }` preserves an active clear timer.
    */
-  reset(options: { count?: boolean } = {}): void {
+  reset(options: WarCopyResetOptions = {}): void {
+    this.dismissConfirm(false);
     this.clearFeedback();
+    if (options.cancelClear !== false) this.cancelClearTimer();
     if (options.count) this.count = 0;
+    if (options.clearPersisted) this.clearPersisted();
+    if (Object.keys(this.itemStates).length > 0) {
+      for (const timer of this.itemTimers.values()) clearTimeout(timer);
+      this.itemTimers.clear();
+      this.itemStates = {};
+    }
+    if (this.state !== 'idle') this.put('idle');
+    if (this.disableWhenEmpty) this.checkEmpty();
+    this.emitInteraction({
+      action: 'reset',
+      trigger: 'api',
+    });
+  }
+
+  /** Internal feedback expiry: does NOT cancel active auto-clear timer or emit reset interaction. */
+  private expireFeedback(): void {
+    this.clearFeedback();
     if (this.state !== 'idle') this.put('idle');
     if (this.disableWhenEmpty) this.checkEmpty();
   }
@@ -1230,10 +2120,15 @@ export class WarCopyButton extends WarElement {
   private current: WarCopyState = 'idle';
   private internals: ElementInternals | undefined;
   private manualDetail:
-    { detail: WarCopySuccessDetail; source: WarCopySource } | undefined;
+    {
+      detail: WarCopySuccessDetail;
+      source: WarCopySource;
+      realText: string;
+    } | undefined;
   private promptFocus = false;
   private userInitiated = false;
   private gesture = false;
+  private activeTrigger: 'click' | 'shortcut' | 'api' = 'api';
 
   /** Feedback state. Read-only: set it through `copy()` and `reset()`. */
   get state(): WarCopyState {
@@ -1252,7 +2147,7 @@ export class WarCopyButton extends WarElement {
     this.current = state;
     this.setAttribute('data-state', state); // styling hook, overwritten on every change
     this.requestUpdate();
-    this.emit('copy-state-change', { state });
+    this.safeEmit('copy-state-change', { state });
   }
 
   private setState(state: WarCopyState, lifetime: boolean): void {
@@ -1263,79 +2158,572 @@ export class WarCopyButton extends WarElement {
       : DEFAULT_SUCCESS_DURATION;
     clearTimeout(this.feedbackTimer);
     if (lifetime && duration > 0)
-      this.feedbackTimer = setTimeout(() => this.reset(), duration);
+      this.feedbackTimer = setTimeout(() => this.expireFeedback(), duration);
+  }
+
+  private setItemState(key: string, state: WarCopyState): void {
+    const prevTimer = this.itemTimers.get(key);
+    if (prevTimer) clearTimeout(prevTimer);
+    this.itemStates = { ...this.itemStates, [key]: state };
+    const duration = Number.isFinite(this.successDuration)
+      ? Math.max(0, this.successDuration)
+      : DEFAULT_SUCCESS_DURATION;
+    if (state !== 'idle' && duration > 0) {
+      const timer = setTimeout(() => {
+        this.itemTimers.delete(key);
+        const next = { ...this.itemStates };
+        delete next[key];
+        this.itemStates = next;
+      }, duration);
+      this.itemTimers.set(key, timer);
+    }
+  }
+
+  private resolveItemOverride(
+    target?: string | number | NormalizedCopyItem,
+  ): { item: WarCopyItem; key: string; index: number } | undefined {
+    if (!this.items) return undefined;
+    if (target && typeof target === 'object') {
+      return { item: target.item, key: target.key, index: target.index };
+    }
+    const normalized = normalizeCopyItems(this.items);
+    if (typeof target === 'number') {
+      const found = normalized[target];
+      return found
+        ? { item: found.item, key: found.key, index: found.index }
+        : undefined;
+    }
+    if (typeof target === 'string') {
+      const found = normalized.find(
+        (entry) => entry.item.id === target || entry.key === target,
+      );
+      return found
+        ? { item: found.item, key: found.key, index: found.index }
+        : undefined;
+    }
+    const first = normalized.find((entry) => !entry.item.disabled);
+    return first
+      ? { item: first.item, key: first.key, index: first.index }
+      : undefined;
   }
 
   /**
    * Reads the source and writes it to the clipboard. Never rejects: the
    * promise resolves with a result object. Concurrent calls share one run
-   * (double clicks do not copy twice). The clipboard is invoked synchronously
-   * for synchronous sources, so call this from a user gesture.
+   * (double clicks do not copy twice). Safe before mount and after removal.
+   * The clipboard is invoked synchronously for synchronous sources, so call
+   * this from a user gesture.
    */
-  copy(): Promise<WarCopyResult> {
+  copy(targetItem?: string | number): Promise<WarCopyResult> {
     if (this.pending) return this.pending;
     if (this.blocked) return Promise.resolve({ ok: false, reason: 'disabled' });
+    const itemOverride =
+      this.items !== undefined
+        ? this.resolveItemOverride(targetItem)
+        : undefined;
+    if (this.items !== undefined && !itemOverride) {
+      return Promise.resolve(this.fail(new CopyFailure('empty')));
+    }
+    if (itemOverride?.item.disabled) {
+      return Promise.resolve({ ok: false, reason: 'disabled' });
+    }
+    return this.startCopy(itemOverride);
+  }
+
+  private startCopy(
+    itemOverride?: { item: WarCopyItem; key: string; index: number },
+  ): Promise<WarCopyResult> {
+    if (this.pending) return this.pending;
+    this.disconnectedDuringWork = false;
     this.gesture = this.userInitiated;
     this.userInitiated = false;
+    this.activeTrigger = this.nextTrigger;
+    this.nextTrigger = 'api';
     this.working = true;
     this.announcement = '';
     this.clearFeedback();
     if (this.state !== 'idle') this.put('idle');
-    this.pending = this.run().finally(() => {
+    this.pending = this.run(itemOverride).finally(() => {
       this.pending = undefined;
       this.working = false;
     });
     return this.pending;
   }
 
-  private run(): Promise<WarCopyResult> {
+  private activeMask(item?: WarCopyItem): WarCopyMask {
+    if (item && item.mask !== undefined) return item.mask;
+    return this.mask;
+  }
+
+  private isSensitiveFor(item?: WarCopyItem): boolean {
+    return Boolean(item?.sensitive || item?.mask || this.mask || this.isSensitive());
+  }
+
+  private activeFormat(item?: WarCopyItem): WarCopyFormat {
+    return item?.format
+      ? enumOr(item.format, FORMATS, this.format)
+      : this.format;
+  }
+
+  private run(
+    itemOverride?: { item: WarCopyItem; key: string; index: number },
+  ): Promise<WarCopyResult> {
+    const confirmOpt = this.confirm;
+    if (typeof confirmOpt === 'function') {
+      const fmt = this.activeFormat(itemOverride?.item);
+      const src: WarCopySource = itemOverride ? 'item' : 'value';
+      const ctx: WarCopyConfirmContext = {
+        format: fmt,
+        source: src,
+        sensitive: this.isSensitiveFor(itemOverride?.item),
+        ...(itemOverride?.item.id ? { itemId: itemOverride.item.id } : {}),
+      };
+      this.emitInteraction({
+        action: 'confirm-open',
+        format: fmt,
+        sensitive: ctx.sensitive,
+        itemId: itemOverride?.item.id,
+        trigger: this.activeTrigger,
+      });
+      let decision: boolean | Promise<boolean>;
+      try {
+        decision = confirmOpt(ctx);
+      } catch {
+        this.emitInteraction({
+          action: 'confirm-cancel',
+          result: 'canceled',
+          reason: 'canceled',
+          format: fmt,
+          sensitive: ctx.sensitive,
+          itemId: itemOverride?.item.id,
+          trigger: this.activeTrigger,
+        });
+        return Promise.resolve(
+          this.fail(new CopyFailure('canceled'), undefined, itemOverride),
+        );
+      }
+      if (!isThenable(decision)) {
+        if (!decision) {
+          this.emitInteraction({
+            action: 'confirm-cancel',
+            result: 'canceled',
+            reason: 'canceled',
+            format: fmt,
+            sensitive: ctx.sensitive,
+            itemId: itemOverride?.item.id,
+            trigger: this.activeTrigger,
+          });
+          return Promise.resolve(
+            this.fail(new CopyFailure('canceled'), undefined, itemOverride),
+          );
+        }
+        this.emitInteraction({
+          action: 'confirm-accept',
+          format: fmt,
+          sensitive: ctx.sensitive,
+          itemId: itemOverride?.item.id,
+          trigger: this.activeTrigger,
+        });
+        return this.executePlanAndWrite(itemOverride);
+      }
+      return Promise.resolve(decision)
+        .then((accepted) => {
+          if (this.disconnectedDuringWork || !accepted) {
+            this.emitInteraction({
+              action: 'confirm-cancel',
+              result: 'canceled',
+              reason: 'canceled',
+              format: fmt,
+              sensitive: ctx.sensitive,
+              itemId: itemOverride?.item.id,
+              trigger: this.activeTrigger,
+            });
+            return this.fail(
+              new CopyFailure('canceled'),
+              undefined,
+              itemOverride,
+            );
+          }
+          this.emitInteraction({
+            action: 'confirm-accept',
+            format: fmt,
+            sensitive: ctx.sensitive,
+            itemId: itemOverride?.item.id,
+            trigger: this.activeTrigger,
+          });
+          return this.executePlanAndWrite(itemOverride);
+        })
+        .catch(() => {
+          this.emitInteraction({
+            action: 'confirm-cancel',
+            result: 'canceled',
+            reason: 'canceled',
+            format: fmt,
+            sensitive: ctx.sensitive,
+            itemId: itemOverride?.item.id,
+            trigger: this.activeTrigger,
+          });
+          return this.fail(
+            new CopyFailure('canceled'),
+            undefined,
+            itemOverride,
+          );
+        });
+    }
+
+    if (
+      confirmOpt === true ||
+      (typeof confirmOpt === 'string' && confirmOpt.trim().length > 0)
+    ) {
+      const prompt =
+        typeof confirmOpt === 'string' && confirmOpt.trim()
+          ? confirmOpt.trim()
+          : this.i18n.message('copyConfirmPrompt');
+      return this.openConfirmDialog(prompt, () =>
+        this.executePlanAndWrite(itemOverride),
+      );
+    }
+
+    return this.executePlanAndWrite(itemOverride);
+  }
+
+  private executePlanAndWrite(
+    itemOverride?: { item: WarCopyItem; key: string; index: number },
+  ): Promise<WarCopyResult> {
     let plan: Plan;
     try {
-      plan = this.plan();
+      plan = this.plan(itemOverride?.item);
+    } catch (error) {
+      return Promise.resolve(this.fail(error, undefined, itemOverride));
+    }
+
+    const fmt = this.activeFormat(itemOverride?.item);
+    const hasHook = typeof this.beforeCopy === 'function';
+
+    // Synchronous path for war-copy-before + sync beforeCopy (preserves user gesture!)
+    if (typeof plan.text === 'string') {
+      try {
+        const beforeEvent: WarCopyBeforeEventDetail = {
+          value: plan.text,
+          text: plan.text,
+          html: typeof plan.html === 'string' ? plan.html : undefined,
+          format: fmt,
+          source: plan.source,
+          language: this.language,
+        };
+        if (!this.safeEmit('copy-before', beforeEvent, { cancelable: true })) {
+          throw new CopyFailure('canceled');
+        }
+        const eventText =
+          beforeEvent.value !== plan.text
+            ? beforeEvent.value
+            : beforeEvent.text;
+        if (eventText !== plan.text || beforeEvent.html !== plan.html) {
+          plan = this.applyHookOverride(plan, eventText, beforeEvent.html, fmt);
+        }
+        if (hasHook) {
+          const hookOut = this.invokeBeforeCopy(plan, fmt);
+          if (isThenable(hookOut)) {
+            return hookOut
+              .then((nextPlan) => {
+                if (this.disconnectedDuringWork)
+                  throw new CopyFailure('canceled');
+                return this.dispatchAndWrite(nextPlan, fmt, itemOverride);
+              })
+              .catch((error: unknown) =>
+                this.fail(error, plan, itemOverride),
+              );
+          }
+          plan = hookOut;
+        }
+        return this.dispatchAndWrite(plan, fmt, itemOverride);
+      } catch (error) {
+        return Promise.resolve(this.fail(error, plan, itemOverride));
+      }
+    }
+
+    // Async source + beforeCopy hook: resolve source first so hook sees the text
+    if (hasHook) {
+      return Promise.resolve(plan.settled)
+        .then(async () => {
+          if (this.disconnectedDuringWork) throw new CopyFailure('canceled');
+          const resolvedText = await plan.text;
+          const resolvedHtml =
+            plan.html !== undefined ? await plan.html : undefined;
+          let syncPlan: Plan = {
+            ...plan,
+            text: resolvedText,
+            html: resolvedHtml,
+            settled: Promise.resolve({
+              text: resolvedText,
+              html: resolvedHtml,
+            }),
+          };
+          const beforeEvent: WarCopyBeforeEventDetail = {
+            value: resolvedText,
+            text: resolvedText,
+            html: resolvedHtml,
+            format: fmt,
+            source: plan.source,
+            language: this.language,
+          };
+          if (
+            !this.safeEmit('copy-before', beforeEvent, { cancelable: true })
+          ) {
+            throw new CopyFailure('canceled');
+          }
+          const eventText =
+            beforeEvent.value !== resolvedText
+              ? beforeEvent.value
+              : beforeEvent.text;
+          if (
+            eventText !== resolvedText ||
+            beforeEvent.html !== resolvedHtml
+          ) {
+            syncPlan = this.applyHookOverride(
+              syncPlan,
+              eventText,
+              beforeEvent.html,
+              fmt,
+            );
+          }
+          const nextPlan = await this.invokeBeforeCopy(syncPlan, fmt);
+          if (this.disconnectedDuringWork) throw new CopyFailure('canceled');
+          return this.dispatchAndWrite(nextPlan, fmt, itemOverride);
+        })
+        .catch((error: unknown) => this.fail(error, plan, itemOverride));
+    }
+
+    return this.dispatchAndWrite(plan, fmt, itemOverride);
+  }
+
+  private applyHookOverride(
+    plan: Plan,
+    nextText: unknown,
+    nextHtml: unknown,
+    fmt: WarCopyFormat,
+  ): Plan {
+    if (typeof nextText !== 'string') return plan;
+    let htmlOut =
+      typeof nextHtml === 'string'
+        ? nextHtml
+        : typeof plan.html === 'string'
+          ? plan.html
+          : undefined;
+    let textOut = nextText;
+    if (fmt === 'html' && typeof nextHtml === 'string') {
+      const view = this.ownerDocument?.defaultView;
+      if (view && !this.noSanitize) {
+        const sanitized = sanitizeHtml(view, nextHtml, {
+          remoteImages: this.remoteImages,
+          base: this.ownerDocument.baseURI,
+        });
+        htmlOut = sanitized.html;
+        if (nextText === (typeof plan.text === 'string' ? plan.text : '')) {
+          textOut = sanitized.text;
+        }
+      }
+    }
+    const size = Math.max(textOut.length, htmlOut?.length ?? 0);
+    if (!size && !this.allowEmpty) throw new CopyFailure('empty');
+    if (size > this.charLimit) throw new CopyFailure('too-large');
+    const finished: Finished = { text: textOut, html: htmlOut };
+    return {
+      ...plan,
+      text: textOut,
+      html: htmlOut,
+      settled: Promise.resolve(finished),
+    };
+  }
+
+  private invokeBeforeCopy(
+    plan: Plan,
+    fmt: WarCopyFormat,
+  ): Later<Plan> {
+    const hook = this.beforeCopy;
+    if (typeof hook !== 'function') return plan;
+    const currentText = typeof plan.text === 'string' ? plan.text : '';
+    const currentHtml = typeof plan.html === 'string' ? plan.html : undefined;
+    this.controller?.abort();
+    const controller = new AbortController();
+    this.controller = controller;
+    const ctx: WarCopyBeforeContext = {
+      value: currentText,
+      text: currentText,
+      html: currentHtml,
+      format: fmt,
+      source: plan.source,
+      language: this.language,
+      signal: controller.signal,
+    };
+    const interpret = (result: WarCopyBeforeResult): Plan => {
+      if (result === false) throw new CopyFailure('canceled');
+      if (typeof result === 'string') {
+        return this.applyHookOverride(plan, result, currentHtml, fmt);
+      }
+      if (result && typeof result === 'object') {
+        if (result.cancel) throw new CopyFailure('canceled');
+        const nextText =
+          typeof result.value === 'string'
+            ? result.value
+            : typeof result.text === 'string'
+              ? result.text
+              : currentText;
+        const nextHtml =
+          typeof result.html === 'string' ? result.html : currentHtml;
+        if (nextText !== currentText || nextHtml !== currentHtml) {
+          return this.applyHookOverride(plan, nextText, nextHtml, fmt);
+        }
+      }
+      return plan;
+    };
+
+    let rawResult: WarCopyBeforeResult | Promise<WarCopyBeforeResult>;
+    try {
+      rawResult = hook(ctx);
+    } catch (error) {
+      throw error instanceof CopyFailure
+        ? error
+        : new CopyFailure('before-copy', error);
+    }
+    if (!isThenable(rawResult)) return interpret(rawResult);
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const task = Promise.resolve(rawResult);
+    const guarded =
+      this.timeout > 0
+        ? Promise.race([
+            task,
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => {
+                controller.abort();
+                reject(new CopyFailure('timeout'));
+              }, this.timeout);
+            }),
+          ])
+        : task;
+
+    return guarded
+      .then(interpret)
+      .catch((error: unknown) => {
+        throw error instanceof CopyFailure
+          ? error
+          : new CopyFailure('before-copy', error);
+      })
+      .finally(() => clearTimeout(timer));
+  }
+
+  private dispatchAndWrite(
+    plan: Plan,
+    fmt: WarCopyFormat,
+    itemOverride?: { item: WarCopyItem; key: string; index: number },
+  ): Promise<WarCopyResult> {
+    try {
+      const maskCfg = this.activeMask(itemOverride?.item);
+      const isMasked = Boolean(maskCfg);
+      const rawSyncText =
+        typeof plan.text === 'string' ? plan.text : undefined;
+      const reportedSyncText =
+        rawSyncText !== undefined
+          ? isMasked
+            ? maskValue(rawSyncText, maskCfg)
+            : rawSyncText
+          : undefined;
       const detail: WarCopyDetail = {
-        text: typeof plan.text === 'string' ? plan.text : undefined,
-        html: typeof plan.html === 'string' ? plan.html : undefined,
-        format: this.format,
+        text: reportedSyncText,
+        value: reportedSyncText,
+        html:
+          !isMasked && typeof plan.html === 'string' ? plan.html : undefined,
+        format: fmt,
         source: plan.source,
         language: this.language,
+        masked: isMasked,
+        ...(itemOverride
+          ? { itemId: itemOverride.item.id ?? itemOverride.key, itemIndex: itemOverride.index }
+          : {}),
       };
-      if (!this.emit('copy', detail, { cancelable: true }))
+      if (!this.safeEmit('copy', detail, { cancelable: true }))
         throw new CopyFailure('canceled');
       const written = this.write(plan);
       return written
         .then(async (done) => {
           const final = (await plan.settled) as Finished | undefined;
+          if (this.disconnectedDuringWork) {
+            return this.fail(
+              new CopyFailure('canceled'),
+              plan,
+              itemOverride,
+            );
+          }
+          const realText = final?.text ?? (await plan.text);
+          const reportedText = isMasked
+            ? maskValue(realText, maskCfg)
+            : realText;
           const success: WarCopySuccessDetail = {
             ...detail,
-            text: final?.text ?? (await plan.text),
-            html: final?.html ?? detail.html,
+            text: reportedText,
+            value: reportedText,
+            html: isMasked ? undefined : (final?.html ?? detail.html),
+            masked: isMasked,
             ...done,
+            fallback: done.method === 'legacy',
+            result: 'success',
+            timestamp: Date.now(),
           };
-          this.emit('copy-success', success);
-          this.succeed(success, plan.source);
+          this.safeEmit('copy-success', success);
+          this.succeed(success, plan.source, realText, itemOverride);
+          this.emitInteraction({
+            action: this.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
+            result: 'success',
+            format: fmt,
+            method: done.method,
+            source: plan.source,
+            trigger: this.activeTrigger,
+            sensitive: this.isSensitiveFor(itemOverride?.item),
+            length: realText.length,
+            itemId: itemOverride?.item.id ?? itemOverride?.key,
+          });
           const result: WarCopyResult = { ok: true, ...success };
           return result;
         })
-        .catch((error: unknown) => this.fail(error, plan));
+        .catch((error: unknown) => this.fail(error, plan, itemOverride));
     } catch (error) {
-      return Promise.resolve(this.fail(error));
+      return Promise.resolve(this.fail(error, plan, itemOverride));
     }
   }
 
-  private succeed(detail: WarCopySuccessDetail, source: WarCopySource): void {
+  private succeed(
+    detail: WarCopySuccessDetail,
+    source: WarCopySource,
+    realText: string,
+    itemOverride?: { item: WarCopyItem; key: string; index: number },
+  ): void {
     this.count += 1;
     this.tip = this.successMessage.trim() || this.i18n.message('copied');
-    this.previewShown =
-      source === 'image'
-        ? ''
-        : previewText(
-            detail.text,
-            this.previewLength,
-            this.previewMask || this.isSensitive(),
-          );
+    const maskCfg = this.activeMask(itemOverride?.item);
+    if (source === 'image') {
+      this.previewShown = '';
+    } else if (maskCfg && this.previewLength > 0) {
+      this.previewShown = maskValue(realText, maskCfg);
+    } else {
+      this.previewShown = previewText(
+        realText,
+        this.previewLength,
+        this.previewMask || this.isSensitiveFor(itemOverride?.item),
+      );
+    }
+    if (itemOverride) {
+      this.setItemState(itemOverride.key, 'success');
+    }
     this.setState('success', true);
     this.notify(this.tip);
-    this.say(this.successAnnouncement.trim() || this.tip);
+    const announcement = itemOverride
+      ? `${itemOverride.item.label}: ${this.successAnnouncement.trim() || this.tip}`
+      : this.successAnnouncement.trim() || this.tip;
+    this.say(announcement);
+    if (this.clearAfter > 0 && source !== 'image') {
+      this.scheduleClear(realText);
+    }
   }
 
   /** Explicit `sensitive`, or a password source (always implied). */
@@ -1348,22 +2736,34 @@ export class WarCopyButton extends WarElement {
     }
   }
 
-  private fail(error: unknown, plan?: Plan): WarCopyResult {
+  private fail(
+    error: unknown,
+    plan?: Plan,
+    itemOverride?: { item: WarCopyItem; key: string; index: number },
+  ): WarCopyResult {
     const failure =
       error instanceof CopyFailure ? error : new CopyFailure('source', error);
     const blocked =
       failure.reason === 'denied' || failure.reason === 'unsupported';
+    const isSensitive = this.isSensitiveFor(itemOverride?.item);
     const manual =
       blocked &&
       !this.noManualFallback &&
       typeof plan?.text === 'string' &&
       plan.text !== '' &&
       plan.source !== 'image' &&
-      !this.isSensitive();
+      !isSensitive;
+    const fmt = this.activeFormat(itemOverride?.item);
     const detail: WarCopyErrorDetail = {
       reason: failure.reason,
       error: failure.cause,
       manual,
+      format: fmt,
+      result: failure.reason === 'canceled' ? 'canceled' : 'error',
+      timestamp: Date.now(),
+      ...(itemOverride
+        ? { itemId: itemOverride.item.id ?? itemOverride.key, itemIndex: itemOverride.index }
+        : {}),
     };
     const message = this.errorMessage(failure.reason);
     this.error = failure.reason;
@@ -1374,19 +2774,38 @@ export class WarCopyButton extends WarElement {
       manual && plan
         ? {
             source: plan.source,
+            realText: plan.text as string,
             detail: {
               text: plan.text as string,
-              format: this.format,
+              value: plan.text as string,
+              format: fmt,
               source: plan.source,
               language: this.language,
+              masked: false,
               method: 'legacy',
+              fallback: true,
               degraded: false,
+              result: 'success',
+              timestamp: Date.now(),
             },
           }
         : undefined;
     this.promptFocus = manual && this.gesture;
+    if (itemOverride) {
+      this.setItemState(itemOverride.key, 'error');
+    }
     this.setState('error', !manual);
-    this.emit('copy-error', detail);
+    this.safeEmit('copy-error', detail);
+    this.emitInteraction({
+      action: this.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
+      result: failure.reason === 'canceled' ? 'canceled' : 'error',
+      format: fmt,
+      source: plan?.source,
+      reason: failure.reason,
+      trigger: this.activeTrigger,
+      sensitive: isSensitive,
+      itemId: itemOverride?.item.id ?? itemOverride?.key,
+    });
     this.notify(message);
     this.say(message);
     return { ok: false, ...detail };
@@ -1395,6 +2814,13 @@ export class WarCopyButton extends WarElement {
   private errorMessage(reason: WarCopyFailureReason): string {
     const custom = this.errorMessages?.[reason];
     if (typeof custom === 'string' && custom.trim()) return custom;
+    if (
+      reason === 'unsupported' &&
+      !this.clipboard &&
+      !detectSecureContext(this.ownerDocument?.defaultView)
+    ) {
+      return this.i18n.message('copyInsecureContext');
+    }
     const key =
       reason === 'denied'
         ? 'copyDenied'
@@ -1436,19 +2862,22 @@ export class WarCopyButton extends WarElement {
   }
 
   /** Builds what to write. Synchronous sources produce plain strings. */
-  private plan(): Plan {
-    if (this.format === 'image') return this.planImage();
-    const { raw, source } = this.read();
+  private plan(item?: WarCopyItem): Plan {
+    const fmt = this.activeFormat(item);
+    if (!item && fmt === 'image') return this.planImage();
+    const { raw, source } = item
+      ? { raw: toText(item.value), source: 'item' as WarCopySource }
+      : this.read();
     const finished = isThenable(raw)
-      ? Promise.resolve(raw).then((value) => this.finish(value))
-      : this.finish(raw);
+      ? Promise.resolve(raw).then((value) => this.finish(value, fmt))
+      : this.finish(raw, fmt);
     if (isThenable(finished)) {
       const settled = Promise.resolve(finished);
       settled.catch(() => undefined); // reported through write()
       const text = settled.then((f) => f.text);
       text.catch(() => undefined);
       const rich =
-        this.format === 'html' ? settled.then((f) => f.html ?? '') : undefined;
+        fmt === 'html' ? settled.then((f) => f.html ?? '') : undefined;
       rich?.catch(() => undefined);
       return { source, settled, text, html: rich };
     }
@@ -1479,10 +2908,10 @@ export class WarCopyButton extends WarElement {
   }
 
   /** Cleans, sanitises, transforms and validates one raw string. */
-  private finish(raw: string): Later<Finished> {
+  private finish(raw: string, fmt: WarCopyFormat = this.format): Later<Finished> {
     let text = raw;
     let htmlOut: string | undefined;
-    if (this.format === 'html') {
+    if (fmt === 'html') {
       const view = this.ownerDocument.defaultView;
       if (!view) throw new CopyFailure('unsupported');
       if (this.noSanitize) {
@@ -1496,7 +2925,7 @@ export class WarCopyButton extends WarElement {
           base: this.ownerDocument.baseURI,
         }));
       }
-    } else if (this.format === 'text') {
+    } else if (fmt === 'text') {
       text = this.cleanCode(text);
     }
     const done = (result: unknown): Finished => {
@@ -1740,8 +3169,23 @@ export class WarCopyButton extends WarElement {
   private async write(
     plan: Plan,
   ): Promise<Pick<WarCopySuccessDetail, 'method' | 'degraded'>> {
+    const win = this.ownerDocument?.defaultView;
+    const secure = this.clipboard ? true : detectSecureContext(win);
     const clipboard =
-      this.clipboard ?? this.ownerDocument.defaultView?.navigator.clipboard;
+      this.clipboard ?? (secure ? win?.navigator?.clipboard : undefined);
+    const fallbackDisabled = this.noFallback || this.fallback === 'none';
+    const rich = plan.html !== undefined || plan.image !== undefined;
+    let degraded = rich;
+    let denied = false;
+
+    // Explicit selection fallback mode (COPY-A04-F02)
+    if (this.fallback === 'selection') {
+      await plan.settled;
+      const text = await plan.text;
+      if (text && this.legacyCopy(text)) return { method: 'legacy', degraded };
+      throw new CopyFailure('unsupported');
+    }
+
     const Item = (globalThis as { ClipboardItem?: typeof ClipboardItem })
       .ClipboardItem;
     const blob = (data: Later<string>) =>
@@ -1752,9 +3196,7 @@ export class WarCopyButton extends WarElement {
       typeof data === 'string'
         ? new Blob([data], { type: 'text/html' })
         : data.then((text) => new Blob([text], { type: 'text/html' }));
-    const rich = plan.html !== undefined || plan.image !== undefined;
-    let degraded = rich;
-    let denied = false;
+
     try {
       if (!clipboard) throw new CopyFailure('unsupported');
       if (clipboard.write && Item && (rich || typeof plan.text !== 'string')) {
@@ -1779,8 +3221,9 @@ export class WarCopyButton extends WarElement {
       return { method: 'clipboard', degraded };
     } catch (error) {
       await plan.settled; // a failing source reports its own reason
-      denied = (error as { name?: string } | null)?.name === 'NotAllowedError';
-      if (this.noFallback)
+      const errName = (error as { name?: string } | null)?.name;
+      denied = errName === 'NotAllowedError' || errName === 'SecurityError';
+      if (fallbackDisabled)
         throw new CopyFailure(denied ? 'denied' : 'unsupported', error);
       degraded = rich;
     }
@@ -1789,10 +3232,14 @@ export class WarCopyButton extends WarElement {
     throw new CopyFailure(denied ? 'denied' : 'unsupported');
   }
 
-  /** Last resort: plain text only, via an off-screen textarea. Restores focus and selection. */
+  /**
+   * Selection-based fallback: plain text only, via an off-screen textarea.
+   * Restores focus (without scrolling) and existing selection ranges safely.
+   */
   private legacyCopy(text: string): boolean {
     const doc = this.ownerDocument;
-    if (typeof doc.execCommand !== 'function' || !doc.body) return false;
+    if (!doc || typeof doc.execCommand !== 'function' || !doc.body)
+      return false;
     const selection = doc.getSelection();
     const ranges = selection
       ? Array.from({ length: selection.rangeCount }, (_, i) =>
@@ -1804,21 +3251,32 @@ export class WarCopyButton extends WarElement {
     const field = doc.createElement('textarea');
     field.value = text;
     field.readOnly = true;
+    field.setAttribute('tabindex', '-1');
     field.setAttribute('aria-hidden', 'true');
     field.style.cssText =
-      'position:fixed;inset-block-start:0;inset-inline-start:-9999px;opacity:0';
+      'position:fixed;inset-block-start:0;inset-inline-start:-9999px;opacity:0;pointer-events:none;font-size:16px';
     doc.body.append(field);
     try {
+      field.focus?.({ preventScroll: true });
       field.select();
+      field.setSelectionRange?.(0, text.length);
       return doc.execCommand('copy');
     } catch {
       return false;
     } finally {
       field.remove();
-      active?.focus?.();
+      try {
+        active?.focus?.({ preventScroll: true });
+      } catch {
+        // ignore if previous activeElement is no longer focusable
+      }
       if (selection) {
-        selection.removeAllRanges();
-        for (const range of ranges) selection.addRange(range);
+        try {
+          selection.removeAllRanges();
+          for (const range of ranges) selection.addRange(range);
+        } catch {
+          // ignore detached selection ranges
+        }
       }
     }
   }
@@ -1829,10 +3287,42 @@ export class WarCopyButton extends WarElement {
     if (this.blocked) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      this.emitInteraction({
+        action: 'disabled-attempt',
+        result: 'blocked',
+        reason: this.isEmpty ? 'empty' : 'disabled',
+        trigger: 'click',
+      });
       return;
     }
     this.userInitiated = true; // a click or key press: the prompt may take focus
+    this.nextTrigger = 'click';
     void this.copy();
+  };
+
+  private readonly handleItemClick = (
+    entry: NormalizedCopyItem,
+    event: MouseEvent,
+  ): void => {
+    if (this.blocked || entry.item.disabled) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.emitInteraction({
+        action: 'disabled-attempt',
+        result: 'blocked',
+        reason: 'disabled',
+        itemId: entry.item.id ?? entry.key,
+        trigger: 'click',
+      });
+      return;
+    }
+    this.userInitiated = true;
+    this.nextTrigger = 'click';
+    void this.startCopy({
+      item: entry.item,
+      key: entry.key,
+      index: entry.index,
+    });
   };
 
   private readonly refreshSlot = (): void => this.requestUpdate();
@@ -1841,9 +3331,13 @@ export class WarCopyButton extends WarElement {
     if (changed.has('overlay') || changed.has('revealOnHover'))
       this.syncReveal();
     if (changed.has('adornment') || changed.has('for')) this.syncAdornment();
+    if (changed.has('shortcut')) this.syncShortcut();
     this.toggleAttribute(
       'data-revealed',
-      this.parentActive || this.state !== 'idle' || !!this.manualText,
+      this.parentActive ||
+        this.state !== 'idle' ||
+        !!this.manualText ||
+        this.confirmOpen,
     );
     const pop = this.renderRoot.querySelector<HTMLElement>('.pop');
     if (!pop) {
@@ -1864,16 +3358,28 @@ export class WarCopyButton extends WarElement {
       if (this.promptFocus) field?.focus();
       field?.select();
     }
+    if (changed.has('confirmOpen') && this.confirmOpen) {
+      // Focus cancel by default so accidental double-Enter never copies sensitive data
+      const cancelBtn = this.renderRoot.querySelector<HTMLButtonElement>(
+        '[part=confirm-cancel]',
+      );
+      cancelBtn?.focus();
+    }
+    if (this.pendingFocus && this.isConnected) {
+      const opts = this.pendingFocus;
+      this.pendingFocus = undefined;
+      this.focus(opts);
+    }
   }
 
   private readonly handleManualKey = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape') return;
     event.stopPropagation();
-    this.reset();
+    this.expireFeedback();
     this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
   };
 
-  private readonly handleManualBlur = (): void => this.reset();
+  private readonly handleManualBlur = (): void => this.expireFeedback();
 
   /** The user copied from the prompt: that counts as a successful copy. */
   private readonly handleManualCopy = (): void => {
@@ -1884,8 +3390,8 @@ export class WarCopyButton extends WarElement {
     const hadFocus = this.shadowRoot?.activeElement === field;
     this.clearFeedback();
     this.manualDetail = undefined;
-    this.emit('copy-success', manual.detail);
-    this.succeed(manual.detail, manual.source);
+    this.safeEmit('copy-success', manual.detail);
+    this.succeed(manual.detail, manual.source, manual.realText);
     if (hadFocus)
       void this.updateComplete.then(() =>
         this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(),
@@ -1905,6 +3411,36 @@ export class WarCopyButton extends WarElement {
   }
 
   private renderPop(name: string) {
+    if (this.confirmOpen) {
+      return html`<div class="pop ${this.side}">
+        <div
+          part="confirm"
+          role="alertdialog"
+          aria-labelledby="confirm-msg"
+          @keydown=${this.handleConfirmKey}
+        >
+          <span id="confirm-msg" part="confirm-message"
+            >${this.confirmPromptText}</span
+          >
+          <div part="confirm-actions">
+            <button
+              type="button"
+              part="confirm-cancel"
+              @click=${this.cancelConfirm}
+            >
+              ${this.i18n.message('confirmNo')}
+            </button>
+            <button
+              type="button"
+              part="confirm-accept"
+              @click=${this.acceptConfirm}
+            >
+              ${this.i18n.message('confirmYes')}
+            </button>
+          </div>
+        </div>
+      </div>`;
+    }
     if (this.state === 'idle' && this.nameTip && this.iconOnly)
       return html`<div class="pop ${this.side}">
         <span part="tooltip" aria-hidden="true">${name}</span>
@@ -1936,7 +3472,99 @@ export class WarCopyButton extends WarElement {
     </div>`;
   }
 
+  private renderCountdown() {
+    if (this.clearRemaining <= 0) return nothing;
+    return html`<span part="countdown" aria-live="off"
+      >${this.i18n.message('copyClearingIn', {
+        seconds: this.clearRemaining,
+      })}</span
+    >`;
+  }
+
+  private renderItemList() {
+    const entries = normalizeCopyItems(this.items ?? []);
+    if (entries.length === 0) {
+      return html`<div part="list-empty" role="status">
+          ${this.disabledReason.trim() || this.i18n.message('copyListEmpty')}
+        </div>
+        <span class="visually-hidden" role="status" aria-live="polite"
+          >${this.announcement}</span
+        >`;
+    }
+    return html`<ul part="list" role="list">
+        ${repeat(
+          entries,
+          (entry) => entry.key,
+          (entry) => {
+            const { item, key } = entry;
+            const rowState = this.itemStates[key] ?? 'idle';
+            const rowMask = this.activeMask(item);
+            const displayVal = rowMask
+              ? maskValue(toText(item.value), rowMask)
+              : item.sensitive || this.sensitive
+                ? maskValue(toText(item.value), true)
+                : toText(item.value);
+            const rowDisabled = this.blocked || Boolean(item.disabled);
+            const btnAriaLabel =
+              item.copyLabel?.trim() ||
+              this.i18n.message('copyItemLabel', { label: item.label });
+            return html`<li part="item" data-state=${rowState}>
+              <span part="item-label">${item.label}</span>
+              <code part="item-value">${displayVal}</code>
+              <button
+                type="button"
+                part="item-button"
+                ?disabled=${this.disabled || Boolean(item.disabled)}
+                aria-disabled=${String(rowDisabled)}
+                aria-label=${btnAriaLabel}
+                @click=${(e: MouseEvent) => this.handleItemClick(entry, e)}
+              >
+                ${
+                  rowState === 'success'
+                    ? html`<span part="icon" aria-hidden="true"
+                        ><svg viewBox="0 0 24 24">
+                          <path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+                      ></span>`
+                    : rowState === 'error'
+                      ? html`<span part="error-icon" aria-hidden="true"
+                          ><svg viewBox="0 0 24 24">
+                            <path d="M6 6l12 12M18 6L6 18" /></svg
+                        ></span>`
+                      : html`<span part="copy-icon" aria-hidden="true"
+                          ><svg viewBox="0 0 24 24">
+                            <rect
+                              x="9"
+                              y="9"
+                              width="11"
+                              height="11"
+                              rx="2"
+                            />
+                            <path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg
+                        ></span>`
+                }
+                ${
+                  item.hint?.trim()
+                    ? html`<span part="hint" aria-hidden="true"
+                        >${item.hint.trim()}</span
+                      >`
+                    : nothing
+                }
+              </button>
+            </li>`;
+          },
+        )}
+      </ul>
+      ${this.renderCountdown()}
+      ${this.confirmOpen ? this.renderPop('') : nothing}
+      <span class="visually-hidden" role="status" aria-live="polite"
+        >${this.announcement}</span
+      >`;
+  }
+
   override render() {
+    if (this.items !== undefined) {
+      return this.renderItemList();
+    }
     const defaultText = this.i18n.message('copy');
     const slotted = [...this.childNodes].filter(
       (node) =>
@@ -1961,6 +3589,7 @@ export class WarCopyButton extends WarElement {
             .join(' ') || undefined,
         )}
         aria-disabled=${String(this.blocked)}
+        aria-keyshortcuts=${ifDefined(this.shortcutAriaLabel)}
         aria-label=${ifDefined(name)}
         @click=${this.handleClick}
         @pointerenter=${this.showNameTip}
@@ -2025,6 +3654,7 @@ export class WarCopyButton extends WarElement {
         }
         <span part="end"><slot name="end"></slot></span>
       </button>
+      ${this.renderCountdown()}
       ${this.renderPop(name ?? (this.label.trim() || defaultText))}
       ${
         this.reasonText
