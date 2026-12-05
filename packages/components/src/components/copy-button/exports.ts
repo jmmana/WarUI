@@ -43,3 +43,13 @@ export {
   type ParsedShortcut,
   type WarCopyPersistedSettings,
 } from './copy-security.js';
+export {
+  COPY_BUTTON_KEYMAP,
+  type WarCopyAnnounceLevel,
+  type WarCopyItemRole,
+  type WarCopyItemState,
+  type WarCopyKeyboardAlternative,
+  type WarCopyKeymapEntry,
+  type WarCopyMotion,
+  type WarCopyTextAlternative,
+} from './copy-a11y.js';

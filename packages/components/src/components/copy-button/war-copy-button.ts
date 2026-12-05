@@ -50,6 +50,23 @@ import {
   type WarCopySupportStatus,
 } from './copy-security.js';
 import {
+  ANNOUNCE_LEVELS,
+  COPY_BUTTON_KEYMAP,
+  ITEM_ROLES,
+  MOTIONS,
+  TEXT_ALTERNATIVES,
+  buildKeyboardAlternatives,
+  computeChangeSummary,
+  computeTextAlternative,
+  resolveIdListText,
+  resolveItemPosition,
+  resolveKeyAction,
+  type WarCopyA11ySnapshot,
+  type WarCopyItemState,
+  type WarCopyKeyboardAlternative,
+  type WarCopyKeymapEntry,
+} from './copy-a11y.js';
+import {
   WAR_APPEARANCES,
   WAR_SHAPES,
   WAR_TONES,
@@ -657,6 +674,14 @@ function ghostRules(): string {
  * @cssprop --war-copy-button-animation-duration - Length of the pulse/draw animation.
  */
 export class WarCopyButton extends WarElement {
+  /** Enable development-time accessibility warnings (e.g. missing label). */
+  static development = false;
+
+  /** Keys the copy button responds to, exposed for help screens. */
+  static get keymap(): readonly WarCopyKeymapEntry[] {
+    return COPY_BUTTON_KEYMAP;
+  }
+
   static override properties = {
     value: { reflect: true },
     for: {},
@@ -778,6 +803,31 @@ export class WarCopyButton extends WarElement {
     confirmOpen: { state: true },
     confirmPromptText: { state: true },
     itemStates: { state: true },
+    announceLevel: { attribute: 'announce-level', reflect: true },
+    textAlternative: { attribute: 'text-alternative', reflect: true },
+    tooltip: { reflect: true },
+    showOnFocus: {
+      type: Boolean,
+      attribute: 'show-on-focus',
+      converter: {
+        fromAttribute: (v: string | null) => v !== null && v !== 'false',
+      },
+    },
+    motion: { reflect: true },
+    touchTargets: {
+      type: Boolean,
+      attribute: 'touch-targets',
+      reflect: true,
+    },
+    itemPosition: { type: Number, attribute: 'item-position' },
+    itemCount: { type: Number, attribute: 'item-count' },
+    itemRole: { attribute: 'item-role', reflect: true },
+    forcedPreview: {
+      type: Boolean,
+      attribute: 'forced-preview',
+      reflect: true,
+    },
+    tooltipOpen: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -938,17 +988,72 @@ export class WarCopyButton extends WarElement {
           display: none;
         }
       }
+      :host {
+        max-inline-size: 100%;
+      }
+      [part='base'] {
+        max-inline-size: 100%;
+        flex-wrap: wrap;
+      }
+      [part='base']:focus-visible {
+        outline: var(--war-focus-ring-width, var(--war-focus-width, 2px)) solid
+          var(--war-focus-ring-color, var(--war-color-focus-ring));
+        outline-offset: var(--war-focus-ring-offset, 2px);
+      }
+      :host([touch-targets]:not([inline])) [part='base'] {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+        padding-block: var(--war-space-xs);
+      }
       @media (forced-colors: active) {
         [part='base'] {
+          background: ButtonFace;
+          color: ButtonText;
           border-color: ButtonText;
         }
         [part='base']:focus-visible {
           outline: 2px solid Highlight;
+          outline-offset: 2px;
         }
         [part='base'][aria-disabled='true'] {
           border-color: GrayText;
           color: GrayText;
         }
+        :host([data-state='success']) [part='base'] {
+          border-color: Highlight;
+        }
+        :host([data-state='error']) [part='base'] {
+          border-color: Mark;
+        }
+        [part='tooltip'] {
+          background: Canvas;
+          color: CanvasText;
+          border: 1px solid ButtonText;
+        }
+      }
+      :host([forced-preview]) [part='base'] {
+        background: ButtonFace;
+        color: ButtonText;
+        border-color: ButtonText;
+      }
+      :host([forced-preview]) [part='base']:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+      :host([forced-preview]) [part='base'][aria-disabled='true'] {
+        border-color: GrayText;
+        color: GrayText;
+      }
+      :host([forced-preview][data-state='success']) [part='base'] {
+        border-color: Highlight;
+      }
+      :host([forced-preview][data-state='error']) [part='base'] {
+        border-color: Mark;
+      }
+      :host([forced-preview]) [part='tooltip'] {
+        background: Canvas;
+        color: CanvasText;
+        border: 1px solid ButtonText;
       }
       [part='base'][aria-disabled='true'] {
         background-color: var(--war-color-disabled);
@@ -1015,11 +1120,20 @@ export class WarCopyButton extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        [part='icon'],
-        [part='icon'] path,
-        [part='spinner'] {
+        :host(:not([motion='full'])),
+        :host(:not([motion='full'])) [part='icon'],
+        :host(:not([motion='full'])) [part='icon'] path,
+        :host(:not([motion='full'])) [part='spinner'] {
           animation: none !important;
+          transition: none !important;
         }
+      }
+      :host([motion='reduce']),
+      :host([motion='reduce']) [part='icon'],
+      :host([motion='reduce']) [part='icon'] path,
+      :host([motion='reduce']) [part='spinner'] {
+        animation: none !important;
+        transition: none !important;
       }
       [part='count'] {
         font-variant-numeric: tabular-nums;
@@ -1035,6 +1149,7 @@ export class WarCopyButton extends WarElement {
         max-inline-size: min(20rem, 80vw);
         pointer-events: none;
       }
+      .pop.interactive,
       .pop:has([part='manual']),
       .pop:has([part='confirm']) {
         pointer-events: auto;
@@ -1090,8 +1205,15 @@ export class WarCopyButton extends WarElement {
         display: block;
         font-size: var(--war-font-size-sm);
       }
-      [part='reason'][hidden] {
+      [part='reason'][hidden],
+      [part='tooltip'][hidden] {
         display: none;
+      }
+      [part='description'] {
+        display: block;
+        margin-block-start: var(--war-space-xs);
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-on-surface-variant, inherit);
       }
       [part='manual'] {
         display: block;
@@ -1294,6 +1416,17 @@ export class WarCopyButton extends WarElement {
   declare private confirmOpen: boolean;
   declare private confirmPromptText: string;
   declare private itemStates: Readonly<Record<string, WarCopyState>>;
+  declare announceLevel: 'off' | 'brief' | 'verbose';
+  declare textAlternative: 'none' | 'assistive' | 'visible';
+  declare tooltip: string;
+  declare showOnFocus: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare itemPosition: number | undefined;
+  declare itemCount: number | undefined;
+  declare itemRole: 'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined;
+  declare forcedPreview: boolean;
+  declare private tooltipOpen: boolean;
 
   /** List of values joined with `separator` (property only). */
   values: readonly unknown[] | undefined;
@@ -1353,6 +1486,16 @@ export class WarCopyButton extends WarElement {
   private flip = false;
   private lastEmpty = false;
   private removeToast: (() => void) | undefined;
+  private burstTimer: ReturnType<typeof setTimeout> | undefined;
+  private pendingAnnouncements = new Map<string, string>();
+  private a11yBaseline: WarCopyA11ySnapshot | undefined;
+  private lastChangeSummary = '';
+  private warnedMissingLabel = false;
+  private tipHovered = false;
+  private tipPopHovered = false;
+  private tipFocused = false;
+  private hadManualFocus = false;
+  private attrObserver: MutationObserver | undefined;
 
   constructor() {
     super();
@@ -1432,6 +1575,14 @@ export class WarCopyButton extends WarElement {
     this.confirmOpen = false;
     this.confirmPromptText = '';
     this.itemStates = {};
+    this.announceLevel = 'brief';
+    this.textAlternative = 'none';
+    this.tooltip = '';
+    this.showOnFocus = true;
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.forcedPreview = false;
+    this.tooltipOpen = false;
   }
 
   override click(): void {
@@ -1469,12 +1620,30 @@ export class WarCopyButton extends WarElement {
     this.syncReveal();
     this.syncShortcut();
     if (this.hasUpdated) this.syncAdornment();
+    if (typeof MutationObserver !== 'undefined' && !this.attrObserver) {
+      this.attrObserver = new MutationObserver(() => this.requestUpdate());
+      this.attrObserver.observe(this, {
+        attributes: true,
+        attributeFilter: [
+          'aria-label',
+          'aria-labelledby',
+          'aria-describedby',
+          'aria-posinset',
+          'aria-setsize',
+          'aria-level',
+          'role',
+        ],
+      });
+    }
   }
 
   override disconnectedCallback(): void {
     this.disconnectedDuringWork = true;
     clearTimeout(this.announceTimer);
+    clearTimeout(this.burstTimer);
     clearTimeout(this.nameTipTimer);
+    this.attrObserver?.disconnect();
+    this.attrObserver = undefined;
     this.stopWatching?.();
     this.stopAdorning?.();
     this.stopShortcutWatch?.();
@@ -1549,6 +1718,21 @@ export class WarCopyButton extends WarElement {
     }
     if (changed.has('tooltipPlacement') || changed.has('iconOnly'))
       this.flipped = false;
+    if (changed.has('announceLevel'))
+      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'brief');
+    if (changed.has('textAlternative'))
+      this.textAlternative = enumOr(
+        this.textAlternative,
+        TEXT_ALTERNATIVES,
+        'none',
+      );
+    if (changed.has('motion'))
+      this.motion = enumOr(this.motion, MOTIONS, 'auto');
+    if (changed.has('itemRole') && this.itemRole !== undefined)
+      this.itemRole = enumOr(this.itemRole, ITEM_ROLES, undefined);
+    if (changed.has('tooltip') && !this.tooltip.trim()) {
+      this.tooltipOpen = false;
+    }
   }
 
   // ---- secure context, permissions & support (COPY-A04-F01) -----------
@@ -2029,13 +2213,74 @@ export class WarCopyButton extends WarElement {
     }
   }
 
-  private readonly showNameTip = (event: Event): void => {
+  private readonly handleBasePointerEnter = (event: Event): void => {
     if ((event as PointerEvent).pointerType === 'touch') return;
+    this.tipHovered = true;
     clearTimeout(this.nameTipTimer);
-    const delay =
-      event.type === 'focus' ? 0 : Math.max(0, Number(this.tooltipDelay) || 0);
-    if (delay === 0) this.nameTip = true;
-    else this.nameTipTimer = setTimeout(() => (this.nameTip = true), delay);
+    const delay = Math.max(0, Number(this.tooltipDelay) || 0);
+    if (this.tooltip.trim()) {
+      if (delay === 0) this.setTooltipOpen(true);
+      else
+        this.nameTipTimer = setTimeout(() => this.setTooltipOpen(true), delay);
+      return;
+    }
+    if (this.iconOnly) {
+      if (delay === 0) this.nameTip = true;
+      else this.nameTipTimer = setTimeout(() => (this.nameTip = true), delay);
+    }
+  };
+
+  private readonly handleBasePointerLeave = (event: Event): void => {
+    this.tipHovered = false;
+    clearTimeout(this.nameTipTimer);
+    const related = (event as PointerEvent).relatedTarget;
+    const pop = this.renderRoot?.querySelector('.pop');
+    if (related instanceof Node && pop?.contains(related)) {
+      this.tipPopHovered = true;
+      return;
+    }
+    this.nameTip = false;
+    if (this.tooltip.trim() && !(this.tipFocused && this.showOnFocus)) {
+      this.setTooltipOpen(false);
+    }
+  };
+
+  private readonly handlePopPointerEnter = (): void => {
+    this.tipPopHovered = true;
+    clearTimeout(this.nameTipTimer);
+  };
+
+  private readonly handlePopPointerLeave = (event: Event): void => {
+    this.tipPopHovered = false;
+    const related = (event as PointerEvent).relatedTarget;
+    const base = this.renderRoot?.querySelector('[part=base]');
+    if (related instanceof Node && base?.contains(related)) return;
+    if (
+      this.tooltip.trim() &&
+      !this.tipHovered &&
+      !(this.tipFocused && this.showOnFocus)
+    ) {
+      this.setTooltipOpen(false);
+    }
+  };
+
+  private readonly handleBaseFocus = (): void => {
+    this.tipFocused = true;
+    clearTimeout(this.nameTipTimer);
+    if (this.tooltip.trim()) {
+      if (this.showOnFocus) this.setTooltipOpen(true);
+    } else if (this.iconOnly) {
+      this.nameTip = true;
+    }
+  };
+
+  private readonly handleBaseBlur = (): void => {
+    this.tipFocused = false;
+    clearTimeout(this.nameTipTimer);
+    this.nameTip = false;
+    if (!this.tipHovered && !this.tipPopHovered) {
+      this.setTooltipOpen(false);
+    }
   };
 
   private readonly hideNameTip = (): void => {
@@ -2043,9 +2288,226 @@ export class WarCopyButton extends WarElement {
     this.nameTip = false;
   };
 
+  private setTooltipOpen(open: boolean): void {
+    if (this.tooltipOpen === open) return;
+    this.tooltipOpen = open;
+    this.emit('copy-button-tooltip-change', { open });
+  }
+
+  /** Programmatically open the `tooltip` (when `tooltip` text is set). */
+  showTooltip(): void {
+    if (this.tooltip.trim()) this.setTooltipOpen(true);
+  }
+
+  /** Programmatically dismiss the `tooltip` or icon-only name tip. */
+  hideTooltip(): void {
+    this.hideNameTip();
+    this.setTooltipOpen(false);
+  }
+
   private readonly handleBaseKey = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.nameTip) this.hideNameTip();
+    const action = resolveKeyAction(event);
+    if (!action) return;
+    if (action === 'copy') {
+      event.preventDefault();
+      this.emit('copy-button-key', { key: event.key, action });
+      if (!this.blocked) {
+        this.userInitiated = true;
+        void this.copy();
+      }
+      return;
+    }
+    this.emit('copy-button-key', { key: event.key, action });
+    if (this.nameTip) this.hideNameTip();
+    if (this.tooltipOpen) this.setTooltipOpen(false);
+    if (this.state !== 'idle' || this.manualText) this.reset();
   };
+
+  /** Keys the button responds to, for help screens. */
+  get keymap(): readonly WarCopyKeymapEntry[] {
+    return COPY_BUTTON_KEYMAP;
+  }
+
+  /** Pointer actions and their keyboard alternatives. */
+  get keyboardAlternatives(): readonly WarCopyKeyboardAlternative[] {
+    return buildKeyboardAlternatives(
+      {
+        hasTooltip: Boolean(this.tooltip.trim() || this.iconOnly),
+        hasManualPrompt: !this.noManualFallback,
+        hasReveal: Boolean(this.overlay || this.revealOnHover),
+      },
+      (key, values) => this.i18n.message(key, values),
+    );
+  }
+
+  private visibleSlottedText(): string {
+    return [...this.childNodes]
+      .filter(
+        (node) =>
+          (node instanceof Element && !node.hasAttribute('slot')) ||
+          (node.nodeType === 3 && node.textContent?.trim()),
+      )
+      .map((node) => node.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  private hasVisibleContent(): boolean {
+    const slotted = [...this.childNodes].filter(
+      (node) =>
+        (node instanceof Element && !node.hasAttribute('slot')) ||
+        (node.nodeType === 3 && node.textContent?.trim()),
+    );
+    return slotted.length
+      ? slotted.some((node) => node.textContent?.trim())
+      : !this.iconOnly;
+  }
+
+  private resolveComputedLabel(defaultText: string): {
+    ariaLabel: string | undefined;
+    accessibleName: string;
+  } {
+    const labelledBy = resolveIdListText(
+      this.getRootNode(),
+      this.ownerDocument,
+      this.getAttribute('aria-labelledby'),
+    );
+    if (labelledBy) {
+      return { ariaLabel: labelledBy, accessibleName: labelledBy };
+    }
+    const hostAriaLabel = this.getAttribute('aria-label')?.trim() ?? '';
+    if (hostAriaLabel) {
+      return { ariaLabel: hostAriaLabel, accessibleName: hostAriaLabel };
+    }
+    const visibleText = this.hasVisibleContent();
+    if (this.iconOnly || !visibleText) {
+      const name = this.label.trim() || defaultText;
+      return { ariaLabel: name, accessibleName: name };
+    }
+    const accessibleName =
+      this.visibleSlottedText() || this.label.trim() || defaultText;
+    return { ariaLabel: undefined, accessibleName };
+  }
+
+  /** Computed accessible name of the button. */
+  get accessibleName(): string {
+    return this.resolveComputedLabel(this.i18n.message('copy')).accessibleName;
+  }
+
+  private previewSourceText(): string {
+    if (this.format === 'image') return '';
+    if (this.value) return this.value;
+    if (this.url) return this.url;
+    if (this.values?.length) return this.readValues();
+    if (this.html) return this.html;
+    if (this.for) {
+      try {
+        const el = this.resolve(this.for);
+        return this.readElement(el, false, false);
+      } catch {
+        return '';
+      }
+    }
+    return '';
+  }
+
+  /** Full text alternative describing the button, target content and current status. */
+  describe(): string {
+    const { position, size } = resolveItemPosition(
+      this.getAttribute('aria-posinset'),
+      this.getAttribute('aria-setsize'),
+      this.itemPosition,
+      this.itemCount,
+    );
+    const sensitive = this.isSensitive();
+    const raw = sensitive ? '' : this.previewSourceText();
+    return computeTextAlternative(
+      {
+        name: this.accessibleName,
+        valuePreview: previewText(raw, 80, false),
+        sensitive,
+        format: this.format,
+        state: this.current,
+        blocked: this.blocked,
+        loading: this.loading || this.working,
+        reasonText: this.reasonText,
+        count: this.count,
+        showCount: this.showCount,
+        position,
+        size,
+      },
+      (key, values) => this.i18n.message(key, values),
+    );
+  }
+
+  /** Name, value, state and set position for item-level semantics. */
+  getItemState(): WarCopyItemState {
+    const { position, size } = resolveItemPosition(
+      this.getAttribute('aria-posinset'),
+      this.getAttribute('aria-setsize'),
+      this.itemPosition,
+      this.itemCount,
+    );
+    const role =
+      this.itemRole ?? (this.getAttribute('role')?.trim() || 'button');
+    return {
+      name: this.accessibleName,
+      value: this.isSensitive() ? '' : this.previewSourceText(),
+      state: this.current,
+      disabled: this.blocked,
+      busy: this.loading || this.working,
+      position,
+      size,
+      role,
+    };
+  }
+
+  private takeSnapshot(): WarCopyA11ySnapshot {
+    const valueText = this.isSensitive() ? '' : this.previewSourceText();
+    return {
+      name: this.accessibleName,
+      valueText,
+      valueLength: valueText.length,
+      state: this.current,
+      disabled: this.blocked,
+      loading: this.loading || this.working,
+      count: this.count,
+    };
+  }
+
+  /** Last summary produced by `describeChanges()`. */
+  get changeSummary(): string {
+    return this.lastChangeSummary;
+  }
+
+  /** Summarise what changed since the last summary (or initial render) and announce it politely. */
+  describeChanges(): string {
+    const now = this.takeSnapshot();
+    const before = this.a11yBaseline ?? now;
+    this.a11yBaseline = now;
+    const summary = computeChangeSummary(
+      before,
+      now,
+      this.isSensitive(),
+      (key, values) => this.i18n.message(key, values),
+    );
+    this.lastChangeSummary = summary;
+    this.emit('copy-button-change-summary', { summary });
+    this.announce(summary, 'summary');
+    return summary;
+  }
+
+  /** Queue a polite live-region announcement; bursts sharing the timer are grouped into one message. */
+  announce(message: string, key = message): void {
+    if (this.announceLevel === 'off' || !message) return;
+    this.pendingAnnouncements.set(key, message);
+    clearTimeout(this.burstTimer);
+    this.burstTimer = setTimeout(() => {
+      const joined = [...this.pendingAnnouncements.values()].join('. ');
+      this.pendingAnnouncements.clear();
+      if (joined) this.say(joined);
+    }, 120);
+  }
 
   private get blocked(): boolean {
     return this.disabled || this.softDisabled || this.loading || this.isEmpty;
@@ -2717,9 +3179,14 @@ export class WarCopyButton extends WarElement {
     }
     this.setState('success', true);
     this.notify(this.tip);
+    const baseAnnouncement = this.successAnnouncement.trim() || this.tip;
+    const verboseAnnouncement =
+      this.announceLevel === 'verbose' && !this.successAnnouncement.trim()
+        ? `${baseAnnouncement}. ${this.describe()}`
+        : baseAnnouncement;
     const announcement = itemOverride
-      ? `${itemOverride.item.label}: ${this.successAnnouncement.trim() || this.tip}`
-      : this.successAnnouncement.trim() || this.tip;
+      ? `${itemOverride.item.label}: ${verboseAnnouncement}`
+      : verboseAnnouncement;
     this.say(announcement);
     if (this.clearAfter > 0 && source !== 'image') {
       this.scheduleClear(realText);
@@ -2807,7 +3274,11 @@ export class WarCopyButton extends WarElement {
       itemId: itemOverride?.item.id ?? itemOverride?.key,
     });
     this.notify(message);
-    this.say(message);
+    const announcement =
+      this.announceLevel === 'verbose' && manual
+        ? this.i18n.message('copyButtonPromptOpened')
+        : message;
+    this.say(announcement);
     return { ok: false, ...detail };
   }
 
@@ -2840,9 +3311,14 @@ export class WarCopyButton extends WarElement {
   }
 
   private say(text: string): void {
+    if (this.announceLevel === 'off' || !text) {
+      if (this.announceLevel === 'off') this.announcement = '';
+      return;
+    }
     // Alternate a trailing no-break space so an identical repeat still changes the live region.
     this.flip = !this.flip;
     this.announcement = this.flip ? text : `${text}\u00A0`;
+    this.emit('copy-button-announce', { message: text });
     clearTimeout(this.announceTimer);
     this.announceTimer = setTimeout(() => (this.announcement = ''), 3000);
   }
@@ -3357,6 +3833,38 @@ export class WarCopyButton extends WarElement {
         this.renderRoot.querySelector<HTMLTextAreaElement>('[part=manual]');
       if (this.promptFocus) field?.focus();
       field?.select();
+      this.hadManualFocus =
+        this.shadowRoot?.activeElement === field || this.promptFocus;
+    } else if (changed.has('manualText') && !this.manualText && this.hadManualFocus) {
+      this.hadManualFocus = false;
+      if (!this.disabled) {
+        this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
+      }
+    }
+    if ((this.constructor as typeof WarCopyButton).development) {
+      const hasLabel = Boolean(
+        this.label.trim() ||
+          this.visibleSlottedText() ||
+          this.getAttribute('aria-label')?.trim() ||
+          this.getAttribute('aria-labelledby')?.trim(),
+      );
+      if (!hasLabel && !this.warnedMissingLabel) {
+        this.warnedMissingLabel = true;
+        console.warn(
+          'war-copy-button: a copy button without visible text needs a label.',
+        );
+      } else if (hasLabel) {
+        this.warnedMissingLabel = false;
+      }
+    }
+    const hadBaseline = this.a11yBaseline !== undefined;
+    this.a11yBaseline ??= this.takeSnapshot();
+    if (
+      hadBaseline &&
+      this.announceLevel === 'verbose' &&
+      (changed.has('value') || changed.has('label') || changed.has('disabled'))
+    ) {
+      this.announce(this.describe(), 'state');
     }
     if (changed.has('confirmOpen') && this.confirmOpen) {
       // Focus cancel by default so accidental double-Enter never copies sensitive data
@@ -3439,6 +3947,17 @@ export class WarCopyButton extends WarElement {
             </button>
           </div>
         </div>
+      </div>`;
+    }
+    if (this.state === 'idle' && this.tooltip.trim()) {
+      return html`<div
+        class="pop interactive ${this.side}"
+        @pointerenter=${this.handlePopPointerEnter}
+        @pointerleave=${this.handlePopPointerLeave}
+      >
+        <span part="tooltip" id="tip" role="tooltip" ?hidden=${!this.tooltipOpen}
+          >${this.tooltip.trim()}</span
+        >
       </div>`;
     }
     if (this.state === 'idle' && this.nameTip && this.iconOnly)
@@ -3566,36 +4085,52 @@ export class WarCopyButton extends WarElement {
       return this.renderItemList();
     }
     const defaultText = this.i18n.message('copy');
-    const slotted = [...this.childNodes].filter(
-      (node) =>
-        (node instanceof Element && !node.hasAttribute('slot')) ||
-        (node.nodeType === 3 && node.textContent?.trim()),
+    const { ariaLabel: name, accessibleName } =
+      this.resolveComputedLabel(defaultText);
+    const hasCustomTooltip = this.state === 'idle' && Boolean(this.tooltip.trim());
+    const extDesc = resolveIdListText(
+      this.getRootNode(),
+      this.ownerDocument,
+      this.getAttribute('aria-describedby'),
     );
-    const visibleText = slotted.length
-      ? slotted.some((node) => node.textContent?.trim())
-      : !this.iconOnly;
-    const name =
-      this.iconOnly || !visibleText
-        ? this.label.trim() || defaultText
-        : undefined;
+    const showDesc = this.textAlternative !== 'none';
+    const descriptionText = showDesc ? this.describe() : '';
+    const describedBy =
+      [
+        this.reasonText ? 'reason' : '',
+        this.hint.trim() ? 'hint' : '',
+        hasCustomTooltip ? 'tip' : '',
+        showDesc ? 'description' : '',
+        extDesc ? 'external-description' : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined;
+    const { position, size } = resolveItemPosition(
+      this.getAttribute('aria-posinset'),
+      this.getAttribute('aria-setsize'),
+      this.itemPosition,
+      this.itemCount,
+    );
+    const role = this.itemRole ?? (this.getAttribute('role')?.trim() || undefined);
+    const level = this.getAttribute('aria-level')?.trim() || undefined;
     return html`<button
         part="base"
         type="button"
+        role=${ifDefined(role)}
         ?disabled=${this.disabled}
         aria-busy=${this.loading || this.working ? 'true' : 'false'}
-        aria-describedby=${ifDefined(
-          [this.reasonText ? 'reason' : '', this.hint.trim() ? 'hint' : '']
-            .filter(Boolean)
-            .join(' ') || undefined,
-        )}
+        aria-describedby=${ifDefined(describedBy)}
         aria-disabled=${String(this.blocked)}
         aria-keyshortcuts=${ifDefined(this.shortcutAriaLabel)}
         aria-label=${ifDefined(name)}
+        aria-posinset=${ifDefined(position ?? undefined)}
+        aria-setsize=${ifDefined(size ?? undefined)}
+        aria-level=${ifDefined(level)}
         @click=${this.handleClick}
-        @pointerenter=${this.showNameTip}
-        @pointerleave=${this.hideNameTip}
-        @focus=${this.showNameTip}
-        @blur=${this.hideNameTip}
+        @pointerenter=${this.handleBasePointerEnter}
+        @pointerleave=${this.handleBasePointerLeave}
+        @focus=${this.handleBaseFocus}
+        @blur=${this.handleBaseBlur}
         @keydown=${this.handleBaseKey}
       >
         ${
@@ -3655,7 +4190,7 @@ export class WarCopyButton extends WarElement {
         <span part="end"><slot name="end"></slot></span>
       </button>
       ${this.renderCountdown()}
-      ${this.renderPop(name ?? (this.label.trim() || defaultText))}
+      ${this.renderPop(name ?? accessibleName)}
       ${
         this.reasonText
           ? html`<span id="reason" part="reason" ?hidden=${!this.showReason}
@@ -3663,7 +4198,30 @@ export class WarCopyButton extends WarElement {
             >`
           : nothing
       }
-      <span class="visually-hidden" role="status" aria-live="polite"
+      ${
+        showDesc
+          ? html`<span
+              id="description"
+              part="description"
+              class=${this.textAlternative === 'assistive'
+                ? 'visually-hidden'
+                : ''}
+              >${descriptionText}</span
+            >`
+          : nothing
+      }
+      ${
+        extDesc
+          ? html`<span id="external-description" class="visually-hidden"
+              >${extDesc}</span
+            >`
+          : nothing
+      }
+      <span
+        class="visually-hidden"
+        part="announcer"
+        role="status"
+        aria-live="polite"
         >${this.announcement}</span
       >`;
   }
