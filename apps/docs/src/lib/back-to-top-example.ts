@@ -24,11 +24,26 @@ export const backToTop = create;
 export interface BackToTopDemo {
   root: HTMLElement;
   panel: HTMLElement;
-  button: HTMLElement;
+  button: BackToTopDemoButton;
   status: HTMLElement;
   /** Mirrors `war-scroll-end`. */
   result: HTMLElement;
 }
+
+export type BackToTopDemoButton = HTMLElement & {
+  showLabel: boolean;
+  show(): void;
+  hide(): void;
+  focus(options?: FocusOptions): void;
+  notifyRouteChange(): void;
+  setExporting(exporting: boolean): void;
+  announce(message: string): void;
+  describe(): string;
+  describeChanges(): string;
+  nextSection(): boolean;
+  previousSection(): boolean;
+  scrollToTop(): Promise<unknown>;
+};
 
 /** A plain button below the demo that runs `action`. */
 export function actionButton(
@@ -66,7 +81,7 @@ export function backToTopDemo(
     p.textContent = `Paragraph ${i}. Scroll this panel to see the button react.`;
     panel.append(p);
   }
-  const button = backToTop(doc, '', attributes);
+  const button = backToTop(doc, '', attributes) as BackToTopDemoButton;
   button.style.position = 'absolute';
   (button as HTMLElement & { container: Element }).container = panel;
   const status = doc.createElement('p');

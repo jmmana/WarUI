@@ -104,6 +104,11 @@ type NativeElement = HTMLElement & {
   resetOnRoute?: boolean;
   shortcut?: string | undefined;
   printHidden?: boolean;
+  textAlternative?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'assertive';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
 };
 
 @Component({
@@ -120,6 +125,7 @@ type NativeElement = HTMLElement & {
       (war-interaction)="handleonInteraction($event)"
       (war-section-change)="handleonSectionChange($event)"
       (war-badge-activate)="handleonBadgeActivate($event)"
+      (war-announce)="handleonAnnounce($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='content']"></ng-content>
@@ -224,6 +230,11 @@ export class WarBackToTop {
   readonly resetOnRoute = input<boolean>();
   readonly shortcut = input<string | undefined>();
   readonly printHidden = input<boolean>();
+  readonly textAlternative = input<string | undefined>();
+  readonly announceLevel = input<'off' | 'polite' | 'assertive'>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
   readonly visibilityChange =
     output<
       CustomEvent<{
@@ -289,6 +300,7 @@ export class WarBackToTop {
     >();
   readonly badgeActivate =
     output<CustomEvent<{ count: number; target: Element }>>();
+  readonly announce = output<CustomEvent<{ message: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -424,6 +436,17 @@ export class WarBackToTop {
       if (shortcut !== undefined) control.shortcut = shortcut;
       const printHidden = this.printHidden();
       if (printHidden !== undefined) control.printHidden = printHidden;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
     });
   }
 
@@ -507,5 +530,11 @@ export class WarBackToTop {
     }>;
 
     this.badgeActivate.emit(customEvent);
+  }
+
+  protected handleonAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.announce.emit(customEvent);
   }
 }

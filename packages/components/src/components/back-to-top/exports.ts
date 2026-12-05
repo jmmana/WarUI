@@ -1,10 +1,12 @@
 export {
   WarBackToTop,
   type WarBackToTopDirection,
+  type WarBackToTopAnnounceLevel,
   type WarBackToTopDynamicHeight,
   type WarBackToTopFooterBehavior,
   type WarBackToTopHashHistory,
   type WarBackToTopHashMode,
+  type WarBackToTopMotion,
   type WarBackToTopInteractionDetail,
   type WarBackToTopReason,
   type WarBackToTopRestoreMode,

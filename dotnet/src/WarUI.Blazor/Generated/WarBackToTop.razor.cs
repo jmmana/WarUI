@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarBackToTopAnnounceDetail([property: JsonPropertyName("message")] string Message);
 
 public partial class WarBackToTop : IAsyncDisposable
 {
@@ -79,12 +80,18 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public bool? ResetOnRoute { get; set; }
     [Parameter] public string? Shortcut { get; set; }
     [Parameter] public bool? PrintHidden { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollToTop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInteraction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBadgeActivate { get; set; }
+    [Parameter] public EventCallback<WarBackToTopAnnounceDetail> OnAnnounce { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ContentContent { get; set; }
 
@@ -143,6 +150,11 @@ public partial class WarBackToTop : IAsyncDisposable
         ["reset-on-route"] = ResetOnRoute,
         ["shortcut"] = Shortcut,
         ["print-hidden"] = PrintHidden,
+        ["text-alternative"] = TextAlternative,
+        ["announce-level"] = AnnounceLevel,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -159,6 +171,7 @@ public partial class WarBackToTop : IAsyncDisposable
                 ["war-interaction"] = nameof(ReceiveOnInteraction),
                 ["war-section-change"] = nameof(ReceiveOnSectionChange),
                 ["war-badge-activate"] = nameof(ReceiveOnBadgeActivate),
+                ["war-announce"] = nameof(ReceiveOnAnnounce),
             });
         }
 
@@ -227,6 +240,11 @@ public partial class WarBackToTop : IAsyncDisposable
             ["resetOnRoute"] = ResetOnRoute,
             ["shortcut"] = Shortcut,
             ["printHidden"] = PrintHidden,
+            ["textAlternative"] = TextAlternative,
+            ["announceLevel"] = AnnounceLevel,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
         });
     }
 
@@ -264,6 +282,12 @@ public partial class WarBackToTop : IAsyncDisposable
     public async Task ReceiveOnBadgeActivate(JsonElement detail)
     {
         await OnBadgeActivate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnnounce(WarBackToTopAnnounceDetail detail)
+    {
+        await OnAnnounce.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

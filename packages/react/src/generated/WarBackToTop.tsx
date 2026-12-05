@@ -103,6 +103,11 @@ type NativeElement = HTMLElement & {
   resetOnRoute?: boolean;
   shortcut?: string | undefined;
   printHidden?: boolean;
+  textAlternative?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'assertive';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
 };
 
 export interface WarBackToTopProps extends Omit<
@@ -169,12 +174,18 @@ export interface WarBackToTopProps extends Omit<
   | 'resetOnRoute'
   | 'shortcut'
   | 'printHidden'
+  | 'textAlternative'
+  | 'announceLevel'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
   | 'onVisibilityChange'
   | 'onScrollToTop'
   | 'onScrollEnd'
   | 'onInteraction'
   | 'onSectionChange'
   | 'onBadgeActivate'
+  | 'onAnnounce'
 > {
   position?:
     | 'bottom-end'
@@ -270,6 +281,11 @@ export interface WarBackToTopProps extends Omit<
   resetOnRoute?: boolean;
   shortcut?: string | undefined;
   printHidden?: boolean;
+  textAlternative?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'assertive';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
   onVisibilityChange?: (
     event: CustomEvent<{
       visible: boolean;
@@ -331,6 +347,7 @@ export interface WarBackToTopProps extends Omit<
   onBadgeActivate?: (
     event: CustomEvent<{ count: number; target: Element }>,
   ) => void;
+  onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
 }
 
 export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
@@ -398,12 +415,18 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       resetOnRoute,
       shortcut,
       printHidden,
+      textAlternative,
+      announceLevel,
+      showOnFocus,
+      motion,
+      touchTargets,
       onVisibilityChange,
       onScrollToTop,
       onScrollEnd,
       onInteraction,
       onSectionChange,
       onBadgeActivate,
+      onAnnounce,
       ...attributes
     },
     ref,
@@ -478,6 +501,11 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       if (resetOnRoute !== undefined) node.resetOnRoute = resetOnRoute;
       if (shortcut !== undefined) node.shortcut = shortcut;
       if (printHidden !== undefined) node.printHidden = printHidden;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
       const handleonVisibilityChange = (event: Event) => {
         onVisibilityChange?.(
           event as CustomEvent<{
@@ -557,6 +585,10 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
         );
       };
       node.addEventListener('war-badge-activate', handleonBadgeActivate);
+      const handleonAnnounce = (event: Event) => {
+        onAnnounce?.(event as CustomEvent<{ message: string }>);
+      };
+      node.addEventListener('war-announce', handleonAnnounce);
       return () => {
         node.removeEventListener(
           'war-visibility-change',
@@ -567,6 +599,7 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
         node.removeEventListener('war-interaction', handleonInteraction);
         node.removeEventListener('war-section-change', handleonSectionChange);
         node.removeEventListener('war-badge-activate', handleonBadgeActivate);
+        node.removeEventListener('war-announce', handleonAnnounce);
       };
     });
 
