@@ -67,10 +67,26 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public double? TooltipDelayMs { get; set; }
+    [Parameter] public double? Badge { get; set; }
+    [Parameter] public string? BadgeTarget { get; set; }
+    [Parameter] public string? Sections { get; set; }
+    [Parameter] public bool? Confirm { get; set; }
+    [Parameter] public string? ConfirmMessage { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? ResetOnRoute { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public bool? PrintHidden { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollToTop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnInteraction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBadgeActivate { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? ContentContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -115,6 +131,18 @@ public partial class WarBackToTop : IAsyncDisposable
         ["appearance"] = Appearance,
         ["size"] = Size,
         ["shape"] = Shape,
+        ["tooltip"] = Tooltip,
+        ["tooltip-delay-ms"] = TooltipDelayMs,
+        ["badge"] = Badge,
+        ["badge-target"] = BadgeTarget,
+        ["sections"] = Sections,
+        ["confirm"] = Confirm,
+        ["confirm-message"] = ConfirmMessage,
+        ["disabled"] = Disabled,
+        ["loading"] = Loading,
+        ["reset-on-route"] = ResetOnRoute,
+        ["shortcut"] = Shortcut,
+        ["print-hidden"] = PrintHidden,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -128,6 +156,9 @@ public partial class WarBackToTop : IAsyncDisposable
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
                 ["war-scroll-to-top"] = nameof(ReceiveOnScrollToTop),
                 ["war-scroll-end"] = nameof(ReceiveOnScrollEnd),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-section-change"] = nameof(ReceiveOnSectionChange),
+                ["war-badge-activate"] = nameof(ReceiveOnBadgeActivate),
             });
         }
 
@@ -184,6 +215,18 @@ public partial class WarBackToTop : IAsyncDisposable
             ["appearance"] = Appearance,
             ["size"] = Size,
             ["shape"] = Shape,
+            ["tooltip"] = Tooltip,
+            ["tooltipDelayMs"] = TooltipDelayMs,
+            ["badge"] = Badge,
+            ["badgeTarget"] = BadgeTarget,
+            ["sections"] = Sections,
+            ["confirm"] = Confirm,
+            ["confirmMessage"] = ConfirmMessage,
+            ["disabled"] = Disabled,
+            ["loading"] = Loading,
+            ["resetOnRoute"] = ResetOnRoute,
+            ["shortcut"] = Shortcut,
+            ["printHidden"] = PrintHidden,
         });
     }
 
@@ -203,6 +246,24 @@ public partial class WarBackToTop : IAsyncDisposable
     public async Task ReceiveOnScrollEnd(JsonElement detail)
     {
         await OnScrollEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(JsonElement detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSectionChange(JsonElement detail)
+    {
+        await OnSectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBadgeActivate(JsonElement detail)
+    {
+        await OnBadgeActivate.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
