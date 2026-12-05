@@ -32,6 +32,16 @@ type NativeElement = HTMLElement & {
   externalLabel?: string | undefined;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
   numberFormat?: Intl.NumberFormatOptions;
   messages?: Record<
@@ -118,6 +128,16 @@ export interface WarChipProps extends Omit<
   | 'externalLabel'
   | 'locale'
   | 'numberingSystem'
+  | 'date'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
   | 'bidi'
   | 'numberFormat'
   | 'messages'
@@ -207,6 +227,16 @@ export interface WarChipProps extends Omit<
   externalLabel?: string | undefined;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
   numberFormat?: Intl.NumberFormatOptions;
   messages?: Record<
@@ -338,6 +368,16 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     externalLabel,
     locale,
     numberingSystem,
+    date,
+    dateFormat,
+    calendar,
+    timeZone,
+    currency,
+    unit,
+    unitSystem,
+    abbreviate,
+    pseudoLocale,
+    writingMode,
     bidi,
     numberFormat,
     messages,
@@ -429,6 +469,16 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (externalLabel !== undefined) node.externalLabel = externalLabel;
     if (locale !== undefined) node.locale = locale;
     if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+    if (date !== undefined) node.date = date;
+    if (dateFormat !== undefined) node.dateFormat = dateFormat;
+    if (calendar !== undefined) node.calendar = calendar;
+    if (timeZone !== undefined) node.timeZone = timeZone;
+    if (currency !== undefined) node.currency = currency;
+    if (unit !== undefined) node.unit = unit;
+    if (unitSystem !== undefined) node.unitSystem = unitSystem;
+    if (abbreviate !== undefined) node.abbreviate = abbreviate;
+    if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+    if (writingMode !== undefined) node.writingMode = writingMode;
     if (bidi !== undefined) node.bidi = bidi;
     if (numberFormat !== undefined) node.numberFormat = numberFormat;
     if (messages !== undefined) node.messages = messages;

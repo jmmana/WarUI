@@ -43,6 +43,16 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? ExternalLabel { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Date { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? Bidi { get; set; }
     [Parameter] public JsonElement? NumberFormat { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -134,6 +144,14 @@ public partial class WarChip : IAsyncDisposable
         ["external-label"] = ExternalLabel,
         ["locale"] = Locale,
         ["numbering-system"] = NumberingSystem,
+        ["date"] = Date,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
         ["bidi"] = Bidi,
         ["selectable"] = Selectable,
         ["selected"] = Selected,
@@ -219,6 +237,16 @@ public partial class WarChip : IAsyncDisposable
             ["externalLabel"] = ExternalLabel,
             ["locale"] = Locale,
             ["numberingSystem"] = NumberingSystem,
+            ["date"] = Date,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
             ["bidi"] = Bidi,
             ["numberFormat"] = NumberFormat,
             ["messages"] = Messages,

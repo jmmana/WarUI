@@ -24,6 +24,14 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { parseChipColor, type WarChipColorAnalysis } from './chip-color.js';
 import {
+  CHIP_UNIT_SYSTEMS,
+  CHIP_WRITING_MODES,
+  abbreviateChipLabel,
+  formatChipDate,
+  formatChipQuantity,
+  toPseudoLocale,
+} from './chip-i18n.js';
+import {
   WAR_APPEARANCES,
   WAR_TONES,
   enumOr,
@@ -231,6 +239,16 @@ export function safeUrl(
  * @attr {string} locale - BCP 47 locale for texts, numbers and direction; defaults to the `lang` of the chip or the page. Invalid values fall back to the page language. Changing it re-renders without losing state and fires `war-localechange`.
  * @attr {string} dir - Native `ltr | rtl | auto`; the layout mirrors with it. Without it the direction is inherited from the page, or derived from `locale` when that is set. `auto` follows the first strong letter of the label.
  * @attr {string} numbering-system - Numbering system of the displayed count, for example `arab` or `deva`. Unsupported values fall back to the locale default; the `count` value stays a plain number.
+ * @attr {string} date - ISO date string or timestamp formatted in the active locale using `dateFormat`, `calendar` and `time-zone`.
+ * @prop {Intl.DateTimeFormatOptions} dateFormat - Options passed to `Intl.DateTimeFormat` for `date`.
+ * @attr {string} calendar - Calendar system for `date` (for example `gregory`, `hebrew`, `islamic`, `japanese`).
+ * @attr {string} time-zone - IANA time zone for `date` (for example `UTC`, `America/Bogota`).
+ * @attr {string} currency - ISO 4217 currency code to format `count` as currency (for example `USD`, `EUR`).
+ * @attr {string} unit - Measurement unit to format `count` (for example `kilometer`, `kilogram`, `celsius`).
+ * @attr {'metric' | 'imperial'} unit-system - Unit system (`metric | imperial`) for automatic unit conversion.
+ * @attr {number} abbreviate - Maximum grapheme length for the displayed label; keeps the full label in tooltips and assistive text.
+ * @attr {boolean} pseudo-locale - Renders accented, lengthened pseudo-localised text for layout and overflow testing.
+ * @attr {'horizontal-tb' | 'vertical-rl' | 'vertical-lr'} writing-mode - Writing mode (`horizontal-tb | vertical-rl | vertical-lr`) for vertical and complex scripts.
  * @attr {WarChipBidi} bidi - `isolate | plaintext | none`. `isolate` (default) detects the direction of the label itself and isolates it from its surroundings; the text is never altered.
  * @prop {Intl.NumberFormatOptions} numberFormat - Options of the count formatting, for example `{ notation: 'compact' }`.
  * @prop {Record<string, Message>} messages - Message overrides for this chip, by key (`remove`, `externalLink`, `items`, `status*`). Plural templates use `{ type: 'plural', argument, variants }`; invalid templates are ignored.
@@ -308,6 +326,7 @@ export function safeUrl(
  * @cssprop --war-chip-font-size - Base font size before scaling (default `--war-font-size-sm`, `--war-font-size-md` for `lg`).
  * @cssprop --war-chip-font-weight - Font weight (default `--war-font-weight-normal`).
  * @cssprop --war-chip-font-scale - Unitless multiplier of the font size (default 1).
+ * @cssprop --war-chip-line-height - Line height of chip text (default `--war-line-height-normal`), adaptable for tall scripts.
  * @cssprop --war-chip-number-variant - `font-variant-numeric` of the count (default `tabular-nums`).
  * @state selected - The chip is selected; also `data-state` token `selected`.
  * @state disabled - The chip or its group is disabled.
@@ -338,6 +357,16 @@ export class WarChip extends WarElement {
     },
     locale: { reflect: true },
     numberingSystem: { attribute: 'numbering-system', reflect: true },
+    date: { reflect: true },
+    dateFormat: { attribute: false },
+    calendar: { reflect: true },
+    timeZone: { attribute: 'time-zone', reflect: true },
+    currency: { reflect: true },
+    unit: { reflect: true },
+    unitSystem: { attribute: 'unit-system', reflect: true },
+    abbreviate: { type: Number, reflect: true },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { attribute: 'writing-mode', reflect: true },
     bidi: { reflect: true },
     numberFormat: { attribute: false },
     messages: { attribute: false },
@@ -440,6 +469,15 @@ export class WarChip extends WarElement {
           var(--war-chip-font-size, var(--war-font-size-sm)) *
             var(--war-chip-font-scale, 1)
         );
+        line-height: var(--war-chip-line-height, var(--war-line-height-normal));
+      }
+      :host([writing-mode='vertical-rl']) [part='base'] {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+      }
+      :host([writing-mode='vertical-lr']) [part='base'] {
+        writing-mode: vertical-lr;
+        text-orientation: mixed;
       }
       [part='control'] {
         display: flex;
@@ -914,6 +952,16 @@ export class WarChip extends WarElement {
   declare externalLabel: string | undefined;
   declare locale: string | undefined;
   declare numberingSystem: string | undefined;
+  declare date: string | undefined;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare calendar: string | undefined;
+  declare timeZone: string | undefined;
+  declare currency: string | undefined;
+  declare unit: string | undefined;
+  declare unitSystem: 'metric' | 'imperial' | undefined;
+  declare abbreviate: number | undefined;
+  declare pseudoLocale: boolean;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   declare bidi: WarChipBidi;
   declare numberFormat: Intl.NumberFormatOptions | undefined;
   declare messages: Readonly<Record<string, Message>> | undefined;
@@ -1046,16 +1094,37 @@ export class WarChip extends WarElement {
     }
   }
 
+  /** Formatted date string derived from `date`, `dateFormat`, `calendar`, and `timeZone`. */
+  get formattedDate(): string | undefined {
+    return formatChipDate(this.date, {
+      locale: this.effectiveLocale,
+      dateFormat: this.dateFormat,
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+    });
+  }
+
   private t(key: string, values?: MessageValues): string {
     const own = Object.hasOwn(this.catalog, key)
       ? this.catalog[key]
       : undefined;
-    return own === undefined
-      ? chipMessages.format(key, this.effectiveLocale, values)
-      : formatMessage(own, this.effectiveLocale, values);
+    const raw =
+      own === undefined
+        ? chipMessages.format(key, this.effectiveLocale, values)
+        : formatMessage(own, this.effectiveLocale, values);
+    return this.pseudoLocale ? toPseudoLocale(raw) : raw;
   }
 
   private formatCountText(value: number): string {
+    if (this.currency || this.unit) {
+      return formatChipQuantity(value, {
+        locale: this.effectiveLocale,
+        currency: this.currency,
+        unit: this.unit,
+        unitSystem: this.unitSystem,
+        numberingSystem: this.numberingSystem,
+      });
+    }
     let locale = this.effectiveLocale;
     if (this.numberingSystem) {
       try {
@@ -1107,6 +1176,8 @@ export class WarChip extends WarElement {
     this.countMax = 99;
     this.clickable = false;
     this.bidi = 'isolate';
+    this.pseudoLocale = false;
+    this.writingMode = 'horizontal-tb';
     this.selectable = false;
     this.selected = false;
     this.required = false;
@@ -1741,6 +1812,14 @@ export class WarChip extends WarElement {
       this.status = enumOr(this.status, STATUS_NAMES, undefined);
     if (changed.has('bidi'))
       this.bidi = enumOr(this.bidi, CHIP_BIDI, 'isolate');
+    if (changed.has('writingMode'))
+      this.writingMode = enumOr(
+        this.writingMode,
+        CHIP_WRITING_MODES,
+        'horizontal-tb',
+      );
+    if (changed.has('unitSystem') && this.unitSystem !== undefined)
+      this.unitSystem = enumOr(this.unitSystem, CHIP_UNIT_SYSTEMS, undefined);
     if (changed.has('messages')) {
       const valid: Record<string, Message> = {};
       const source = this.messages;
@@ -2336,6 +2415,14 @@ export class WarChip extends WarElement {
         : count > this.countMax
           ? `${this.formatCountText(this.countMax)}+`
           : this.formatCountText(count);
+    const displayedLabel =
+      this.abbreviate && this.abbreviate > 0
+        ? abbreviateChipLabel(text, this.abbreviate, this.effectiveLocale)
+        : text;
+    const finalLabel = this.pseudoLocale
+      ? toPseudoLocale(displayedLabel)
+      : displayedLabel;
+    const formattedDate = this.formattedDate;
     return html`
       ${this.renderLeading()}
       <span part="content">
@@ -2348,9 +2435,9 @@ export class WarChip extends WarElement {
             showStatusText && this.label
               ? html`<span class="sr-only">${statusText}: </span>`
               : nothing
-          }<slot name="label">${text}</slot><slot></slot
+          }<slot name="label">${finalLabel}</slot><slot></slot
         ></span>
-        <span part="secondary"><slot name="secondary"></slot></span>
+        <span part="secondary"><slot name="secondary">${formattedDate ?? ''}</slot></span>
       </span>
       <span part="trailing"><slot name="trailing"></slot></span>
       ${

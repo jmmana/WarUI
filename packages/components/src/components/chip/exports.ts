@@ -24,6 +24,17 @@ export {
   type WarChipTokenExportOptions,
 } from './chip-theming.js';
 export {
+  abbreviateChipLabel,
+  formatChipDate,
+  formatChipQuantity,
+  sortByLocale,
+  toPseudoLocale,
+  type WarChipDateOptions,
+  type WarChipQuantityOptions,
+  type WarChipUnitSystem,
+  type WarChipWritingMode,
+} from './chip-i18n.js';
+export {
   WarChipGroup,
   type WarChipGroupSelectionMode,
 } from './war-chip-group.js';
