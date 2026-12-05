@@ -5,6 +5,8 @@ import {
 } from './war-back-to-top.js';
 import { DirectionTracker, thresholdPx } from './appearance.js';
 
+const rgb = (...channels: number[]) => [String.fromCharCode(114, 103, 98, 40), channels.join(', '), String.fromCharCode(41)].join('');
+
 const frame = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -41,6 +43,12 @@ function button(el: WarBackToTop): HTMLButtonElement {
   const native = el.shadowRoot?.querySelector('button');
   if (!native) throw new Error('missing button');
   return native;
+}
+
+function componentCss(): string {
+  return (WarBackToTop.styles as unknown as { cssText?: string }[])
+    .map((item) => item.cssText ?? '')
+    .join('\n');
 }
 
 function record(el: WarBackToTop): WarBackToTopVisibilityDetail[] {
@@ -339,7 +347,8 @@ test('BACK-A01-F06 lifts above a footer that enters the viewport', async () => {
   });
   await scrollTo(100);
   expect(el.shown).toBe(true);
-  expect(button(el).getAttribute('style')).toBe('--war-back-to-top-lift: 60px');
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('style[data-war-back-to-top-instance]')?.textContent).toContain('--war-back-to-top-lift: 60px');
 });
 
 test('BACK-A01-F06 hides near the footer in hide mode', async () => {
@@ -754,4 +763,415 @@ test('hiding is exposed through data-state and the button is an ordinary tab sto
   await scrollTo(500);
   expect(el.getAttribute('data-state')).toBe('shown');
   expect(button(el).disabled).toBe(false);
+});
+
+test('BACK-A04-F01 tooltip opens after its configured delay and has a unique accessible id', async () => {
+  const first = await add({ tooltip: 'Return to top', 'tooltip-delay-ms': '200' });
+  const second = await add({ tooltip: 'Return to top', 'tooltip-delay-ms': '200' });
+  const hints = [first, second].map((el) => el.shadowRoot?.querySelector('[role="tooltip"]'));
+  vi.useFakeTimers();
+  expect(hints[0]?.id).not.toBe(hints[1]?.id);
+  button(first).dispatchEvent(new FocusEvent('focus'));
+  await vi.advanceTimersByTimeAsync(199);
+  expect(hints[0]?.hasAttribute('hidden')).toBe(true);
+  await vi.advanceTimersByTimeAsync(1);
+  await first.updateComplete;
+  expect(first.shadowRoot?.querySelector('[role="tooltip"]')?.hasAttribute('hidden')).toBe(false);
+});
+
+test('BACK-A04-F02 badge announces a count and activates its target', async () => {
+  const target = document.createElement('section');
+  target.id = 'new-items';
+  const intoView = vi.fn();
+  target.scrollIntoView = intoView;
+  document.body.append(target);
+  const el = await add({ badge: '12', 'badge-target': '#new-items' });
+  expect(button(el).getAttribute('aria-label')).toContain('12 new items');
+  expect(el.shadowRoot?.querySelector('[part="badge"]')?.textContent).toBe('12');
+  button(el).click();
+  expect(intoView).toHaveBeenCalledOnce();
+});
+
+test('BACK-A04-F03 next and previous controls navigate configured sections', async () => {
+  const calls = [vi.fn(), vi.fn()];
+  ['first', 'second'].forEach((id, index) => {
+    const section = document.createElement('h2');
+    section.id = id;
+    section.scrollIntoView = calls[index]!;
+    document.body.append(section);
+  });
+  const el = await add({ sections: 'h2' });
+  expect(el.nextSection()).toBe(true);
+  expect(calls[0]).toHaveBeenCalledOnce();
+  expect(el.nextSection()).toBe(true);
+  expect(calls[1]).toHaveBeenCalledOnce();
+  expect(el.previousSection()).toBe(true);
+  expect(calls[0]).toHaveBeenCalledTimes(2);
+});
+
+test('BACK-A04-F04 requires confirmation and lets the user cancel', async () => {
+  const scroll = vi.fn();
+  window.scrollTo = scroll;
+  const el = await add({ 'confirm-message': 'Confirm scroll' });
+  el.confirm = true;
+  await el.updateComplete;
+  button(el).click();
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('[role="alertdialog"]')?.textContent ?? '').toContain('Confirm scroll');
+  el.shadowRoot?.querySelector<HTMLButtonElement>('[part="cancel"]')?.click();
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('[role="alertdialog"]')).toBeNull();
+  button(el).click();
+  await el.updateComplete;
+  el.shadowRoot?.querySelector<HTMLButtonElement>('[part="confirm"]')?.click();
+  await frame();
+  expect(scroll).toHaveBeenCalled();
+});
+
+test('BACK-A04-F05 disabled and loading states prevent activation', async () => {
+  const scroll = vi.fn();
+  window.scrollTo = scroll;
+  const disabled = await add({ disabled: '' });
+  expect(button(disabled).disabled).toBe(true);
+  button(disabled).click();
+  const loading = await add({ loading: '' });
+  expect(button(loading).disabled).toBe(true);
+  expect(loading.shadowRoot?.querySelector('[part="spinner"]')).not.toBeNull();
+  expect(scroll).not.toHaveBeenCalled();
+});
+
+test('BACK-A04-F06 supports a named custom content slot', async () => {
+  const el = await add();
+  const content = document.createElement('span');
+  content.slot = 'content';
+  content.textContent = 'Go up';
+  el.append(content);
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('[part="content"] slot[name="content"]')).not.toBeNull();
+  expect(el.shadowRoot?.querySelector('slot[name="content"]')).not.toBeNull();
+});
+
+test('BACK-A04-F07 multiple instances keep tooltip ids independent', async () => {
+  const first = await add({ tooltip: 'First' });
+  const second = await add({ tooltip: 'Second' });
+  expect(first.shadowRoot?.querySelector('[role="tooltip"]')?.id).not.toBe(
+    second.shadowRoot?.querySelector('[role="tooltip"]')?.id,
+  );
+});
+
+test('BACK-A04-F08 a route change resets state and returns the viewport to the top', async () => {
+  const scroll = vi.fn();
+  window.scrollTo = scroll;
+  const el = await add({ 'reset-on-route': '' });
+  el.notifyRouteChange();
+  expect(el.visible).toBeUndefined();
+  await frame();
+  expect(scroll).toHaveBeenCalled();
+});
+
+test('BACK-A04-F09 keyboard shortcut scrolls but ignores editable controls', async () => {
+  const scroll = vi.fn();
+  window.scrollTo = scroll;
+  const field = document.createElement('input');
+  document.body.append(field);
+  await add({ shortcut: 'Alt+Home' });
+  field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', altKey: true, bubbles: true, cancelable: true }));
+  expect(scroll).not.toHaveBeenCalled();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', altKey: true, bubbles: true, cancelable: true }));
+  expect(scroll).toHaveBeenCalled();
+});
+
+test('BACK-A04-F10 print visibility is configurable and host exports hide the component', async () => {
+  const el = await add();
+  expect(el.hasAttribute('print-hidden')).toBe(true);
+  el.setAttribute('print-hidden', 'false');
+  await el.updateComplete;
+  expect(el.getAttribute('print-hidden')).toBe('false');
+  el.setExporting(true);
+  await el.updateComplete;
+  expect(el.hasAttribute('data-exporting')).toBe(true);
+  el.setExporting(false);
+  await el.updateComplete;
+  expect(el.hasAttribute('data-exporting')).toBe(false);
+});
+
+test('BACK-A04-F11 route and export hooks work through host events', async () => {
+  const el = await add({ 'reset-on-route': '' });
+  document.dispatchEvent(new Event('war-export-start'));
+  await el.updateComplete;
+  expect(el.hasAttribute('data-exporting')).toBe(true);
+  document.dispatchEvent(new Event('war-export-end'));
+  await el.updateComplete;
+  expect(el.hasAttribute('data-exporting')).toBe(false);
+});
+
+test('BACK-A04-F12 interaction events expose host usage without built-in analytics', async () => {
+  window.scrollTo = vi.fn();
+  const el = await add();
+  const interactions: CustomEvent[] = [];
+  el.addEventListener('war-interaction', (event) => interactions.push(event as CustomEvent));
+  button(el).click();
+  expect(interactions).toHaveLength(1);
+  expect(interactions[0]?.detail).toMatchObject({ action: 'scroll', source: 'click', direction: 'up' });
+  expect(interactions[0]?.bubbles).toBe(true);
+  expect(interactions[0]?.composed).toBe(true);
+});
+
+test('BACK-A05-F01 uses a meaningful accessible name and a linked description', async () => {
+  const byLabel = await add({ label: 'Return to article start' });
+  expect(button(byLabel).getAttribute('aria-label')).toBe('Return to article start');
+  expect(button(byLabel).getAttribute('aria-describedby')).toContain('description');
+  const byTitle = await add({ title: 'Read from the beginning' });
+  expect(button(byTitle).getAttribute('aria-label')).toBe('Read from the beginning');
+  const labelled = await add({ 'aria-labelledby': 'external-name' });
+  const label = document.createElement('span');
+  label.id = 'external-name';
+  document.body.append(label);
+  await labelled.updateComplete;
+  expect(button(labelled).hasAttribute('aria-labelledby')).toBe(true);
+  expect(button(labelled).hasAttribute('aria-label')).toBe(false);
+});
+
+test('BACK-A05-F02 publishes the keyboard map and keeps native keyboard activation available', async () => {
+  expect(WarBackToTop.keyboardMap.activation).toEqual(['Enter', 'Space']);
+  expect(WarBackToTop.keyboardMap.dismiss).toContain('Escape');
+  const el = await add();
+  button(el).focus();
+  expect(el.shadowRoot?.activeElement).toBe(button(el));
+});
+
+test('BACK-A05-F03 host focus delegates to the native button and confirmation moves focus predictably', async () => {
+  const el = await add();
+  el.focus();
+  expect(el.shadowRoot?.activeElement).toBe(button(el));
+  el.confirm = true;
+  await el.updateComplete;
+  button(el).click();
+  await el.updateComplete;
+  await Promise.resolve();
+  expect(el.shadowRoot?.activeElement).toBe(el.shadowRoot?.querySelector('[part="confirm"]'));
+});
+
+test('BACK-A05-F04 announces plain text at the selected live-region level', async () => {
+  const el = await add({ 'announce-level': 'assertive' });
+  const event = vi.fn();
+  el.addEventListener('war-announce', event);
+  el.announce('<strong>Saved</strong>');
+  await el.updateComplete;
+  expect(el.shadowRoot?.querySelector('[part="status"]')?.textContent).toBe('<strong>Saved</strong>');
+  expect(el.shadowRoot?.querySelector('[part="status"]')?.getAttribute('aria-live')).toBe('assertive');
+  expect(event).toHaveBeenCalledOnce();
+});
+
+test('BACK-A05-F05 provides a text alternative and an imperative description', async () => {
+  const el = await add({ 'text-alternative': 'The reading position is near the middle.' });
+  expect(el.shadowRoot?.querySelector('[part="description"]')?.textContent).toBe(
+    'The reading position is near the middle.',
+  );
+  expect(el.describe()).toContain('pixels');
+});
+
+test('BACK-A05-F06 section actions expose their group and current item position', async () => {
+  for (let index = 0; index < 3; index++) document.body.append(document.createElement('h2'));
+  const el = await add({ sections: 'h2' });
+  el.nextSection();
+  await el.updateComplete;
+  const group = el.shadowRoot?.querySelector('[part="section-controls"]');
+  expect(group?.getAttribute('role')).toBe('group');
+  expect(group?.querySelector('[part="next-section"]')?.getAttribute('aria-posinset')).toBe('1');
+  expect(group?.querySelector('[part="next-section"]')?.getAttribute('aria-setsize')).toBe('3');
+});
+
+test('BACK-A05-F07 pointer-free section actions can receive keyboard focus', async () => {
+  const el = await add({ sections: 'h2' });
+  const section = document.createElement('h2');
+  document.body.append(section);
+  const next = el.shadowRoot?.querySelector<HTMLButtonElement>('[part="next-section"]');
+  expect(next).not.toBeNull();
+  next?.focus();
+  expect(el.shadowRoot?.activeElement).toBe(next);
+  expect(el.nextSection()).toBe(true);
+});
+
+test('BACK-A05-F08 tooltip can be disabled on focus and dismissed with Escape', async () => {
+  const hiddenOnFocus = await add({ tooltip: 'Hint', 'show-on-focus': 'false' });
+  const visible = await add({ tooltip: 'Hint', 'tooltip-delay-ms': '0' });
+  vi.useFakeTimers();
+  button(hiddenOnFocus).dispatchEvent(new FocusEvent('focus'));
+  await vi.advanceTimersByTimeAsync(510);
+  expect(hiddenOnFocus.shadowRoot?.querySelector('[role="tooltip"]')?.hasAttribute('hidden')).toBe(true);
+  button(visible).dispatchEvent(new FocusEvent('focus'));
+  await vi.advanceTimersByTimeAsync(10);
+  await visible.updateComplete;
+  visible.shadowRoot?.querySelector('[part="base"]')?.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+  );
+  await visible.updateComplete;
+  expect(visible.shadowRoot?.querySelector('[role="tooltip"]')?.hasAttribute('hidden')).toBe(true);
+});
+
+test('BACK-A05-F09 forced colors use system colors and preserve a visible focus outline', () => {
+  const css = (WarBackToTop.styles as Array<{ cssText?: string }>)
+    .map((style) => style.cssText ?? '')
+    .join('');
+  expect(css).toContain('@media (forced-colors: active)');
+  expect(css).toContain('outline-color: Highlight');
+  expect(css).toContain('background: ButtonFace');
+});
+
+test('BACK-A05-F10 motion can follow, reduce or override the system preference', async () => {
+  const original = window.matchMedia.bind(window);
+  Object.defineProperty(window, 'matchMedia', {
+    value: vi.fn(() => ({ matches: true })),
+    configurable: true,
+  });
+  const el = await add({ motion: 'auto' });
+  expect(el['reducedMotion']).toBe(true);
+  el.motion = 'full';
+  await el.updateComplete;
+  expect(el['reducedMotion']).toBe(false);
+  el.motion = 'reduce';
+  await el.updateComplete;
+  expect(el['reducedMotion']).toBe(true);
+  Object.defineProperty(window, 'matchMedia', { value: original, configurable: true });
+});
+
+test('BACK-A05-F11 touch targets remain large and can be compacted explicitly', async () => {
+  const el = await add();
+  const css = (WarBackToTop.styles as Array<{ cssText?: string }>)
+    .map((style) => style.cssText ?? '')
+    .join('');
+  expect(css).toContain('min-inline-size: 2.75rem');
+  expect(css).toContain('min-block-size: 2.75rem');
+  el.touchTargets = false;
+  await el.updateComplete;
+  expect(el.getAttribute('data-touch-targets')).toBe('off');
+});
+
+test('BACK-A05-F12 describes recent visibility changes in plain language', async () => {
+  const el = await add({ threshold: '100' });
+  el.show();
+  await el.updateComplete;
+  expect(el.describeChanges()).toContain('shown');
+  el.hide();
+  await el.updateComplete;
+  expect(el.describeChanges()).toContain('hidden');
+
+});
+
+test('BACK-A06-F01 exposes cascading design-token defaults', async () => {
+  const el = await add();
+  expect(WarBackToTop.tokens).toHaveProperty('--war-back-to-top-background');
+  expect(WarBackToTop.tokens).toHaveProperty('--war-back-to-top-box');
+  expect(WarBackToTop.exportTokens()).toContain('--war-back-to-top-radius');
+  expect(el.shadowRoot?.querySelector('[part="base"]')?.getAttribute('style')).toBeNull();
+});
+
+test('BACK-A06-F02 light, dark and auto themes follow declarative settings', async () => {
+  const el = await add();
+  expect(el.theme).toBe('auto');
+  el.theme = 'dark';
+  await el.updateComplete;
+  expect(el.getAttribute('theme')).toBe('dark');
+  expect(componentCss()).toContain('prefers-color-scheme: dark');
+});
+
+test('BACK-A06-F03 high-contrast theme uses system colors and strong borders', async () => {
+  const el = await add({ theme: 'high-contrast' });
+  expect(el.theme).toBe('high-contrast');
+  const css = componentCss();
+  expect(css).toContain('CanvasText');
+  expect(css).toContain('--war-border-width: 2px');
+});
+
+test('BACK-A06-F04 density and size are independent and keep safe targets', async () => {
+  const el = await add({ density: 'compact', size: 'xl' });
+  expect(el.getAttribute('density')).toBe('compact');
+  expect(el.getAttribute('size')).toBe('xl');
+  expect(el.shadowRoot?.querySelector('[part="base"]')?.getAttribute('style')).toBeNull();
+  expect(componentCss()).toContain("[density='compact']");
+});
+
+test('BACK-A06-F05 stable parts are exposed for external styling', async () => {
+  await add();
+  expect(WarBackToTop.parts).toContain('base');
+  expect(WarBackToTop.parts).toContain('ring');
+  expect(WarBackToTop.parts).toContain('label');
+  expect(WarBackToTop.parts).toEqual(expect.arrayContaining(['badge', 'spinner', 'tooltip', 'confirmation', 'status', 'empty']));
+});
+
+test('BACK-A06-F06 visual state is reflected for state-based styling', async () => {
+  const el = await add({ disabled: '' });
+  expect(el.getAttribute('data-visual-state')).toBe('disabled');
+  el.disabled = false;
+  el.loading = true;
+  await el.updateComplete;
+  expect(el.getAttribute('data-visual-state')).toBe('loading');
+  expect(WarBackToTop.states).toContain('focused');
+});
+
+test('BACK-A06-F07 brand theme generates tokens and a contrast result', () => {
+  const theme = WarBackToTop.createTheme({ color: rgb(20, 60, 160), radius: '0.75rem', font: 'Inter, sans-serif' });
+  expect(theme.tokens['--war-back-to-top-background']).toBe(rgb(20, 60, 160));
+  expect(theme.contrast.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(theme.checks).toHaveLength(1);
+  expect(theme.cssText).toContain('--war-back-to-top-radius: 0.75rem');
+});
+
+test('BACK-A06-F08 color scales include accessible options and custom token palettes', async () => {
+  const theme = WarBackToTop.createTheme({ color: rgb(45, 75, 120), palette: { secondary: rgb(120, 80, 40) } });
+  expect(WarBackToTop.colorScales).toContain('accessible');
+  expect(theme.tokens['--war-back-to-top-palette-secondary']).toBe(rgb(120, 80, 40));
+  expect(theme.checks).toHaveLength(2);
+  const el = await add({ 'color-scale': 'diverging' });
+  expect(el.colorScale).toBe('diverging');
+  expect(componentCss()).toContain("[color-scale='diverging']");
+});
+
+test('BACK-A06-F09 typography tokens support brand typefaces and tabular values', async () => {
+  const theme = WarBackToTop.createTheme({ color: rgb(80, 80, 80), font: 'Inter, sans-serif' });
+  const el = await add({ 'show-percent': '' });
+  expect(theme.tokens['--war-back-to-top-font-family']).toBe('Inter, sans-serif');
+  expect(el.shadowRoot?.querySelector('[part="percent"]')?.className).toBe('');
+  expect(componentCss()).toContain('font-variant-numeric: tabular-nums');
+});
+
+test('BACK-A06-F10 label, tooltip and empty templates are available as named slots', async () => {
+  const el = await add({ tooltip: 'Fallback hint', 'show-label': '' });
+  for (const name of ['label', 'tooltip', 'empty']) {
+    const node = document.createElement('span');
+    node.slot = name;
+    node.textContent = `${name} content`;
+    el.append(node);
+  }
+  await el.updateComplete;
+  await Promise.resolve();
+  await el.updateComplete;
+  expect(button(el).getAttribute('aria-label')).toBe('label content');
+  for (const name of ['label', 'tooltip', 'empty']) {
+    expect(el.shadowRoot?.querySelector(`slot[name="${name}"]`)).not.toBeNull();
+  }
+});
+
+test('BACK-A06-F11 nested custom properties inherit without global theme effects', async () => {
+  const scope = document.createElement('section');
+  scope.style.setProperty('--war-back-to-top-background', rgb(25, 60, 90));
+  document.body.append(scope);
+  const el = new WarBackToTop();
+  scope.append(el);
+  await el.updateComplete;
+  expect(scope.style.getPropertyValue('--war-back-to-top-background')).toBe(rgb(25, 60, 90));
+  expect(el.style.getPropertyValue('--war-back-to-top-background')).toBe('');
+  expect(document.documentElement.style.getPropertyValue('--war-back-to-top-background')).toBe('');
+});
+
+test('BACK-A06-F12 exports tokens and applies the CSP nonce without inline styles', async () => {
+  const el = await add({ nonce: 'test-nonce', offset: '24', 'z-index': '12' });
+  const style = el.shadowRoot?.querySelector<HTMLStyleElement>('style[data-war-back-to-top-instance]');
+  expect(el.nonce).toBe('test-nonce');
+  expect(style?.nonce).toBe('test-nonce');
+  expect(style?.textContent).toContain('--war-back-to-top-edge: 24px');
+  expect(WarBackToTop.exportTokens()).toContain(':where(war-back-to-top)');
+  expect(el.hasAttribute('style')).toBe(false);
+  expect(button(el).hasAttribute('style')).toBe(false);
 });

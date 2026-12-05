@@ -9,9 +9,12 @@ function cssText(group: CSSResultGroup): string {
   return group.cssText;
 }
 import {
+  ButtonScope,
   HoldCounter,
   InertScope,
   ShowGate,
+  computeAnchorPosition,
+  isAnchorVisible,
   sanitizeMs,
   siblingsUpTo,
 } from './spinner-overlay.js';
@@ -573,4 +576,235 @@ test('the cancel button is reachable, labelled, immediate without delay and gone
 test('without cancelable there is no cancel button', async () => {
   const spinner = await add({ overlay: '', loading: '' }, card());
   expect(spinner.shadowRoot?.querySelector('.cancel')).toBeNull();
+});
+
+test('a spinner with delay and announce speaks nothing if work ends before delay', async () => {
+  vi.useFakeTimers();
+  const spinner = await add({ delay: '300', announce: '', active: 'false' });
+  await spinner.show();
+  vi.advanceTimersByTime(150);
+  await spinner.hide();
+  vi.advanceTimersByTime(1000);
+  await spinner.updateComplete;
+  expect(spinner.shadowRoot?.querySelector('[part="announcer"]')?.textContent).toBe('');
+});
+
+// SPIN-A03-F06 Button loading state
+test('button-mode preserves width, keeps focus, marks busy and ignores clicks while loading', async () => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  let clicks = 0;
+  button.addEventListener('click', () => {
+    clicks += 1;
+  });
+  vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+    width: 96,
+    height: 36,
+    top: 0,
+    left: 0,
+    right: 96,
+    bottom: 36,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+  const spinner = new WarSpinner();
+  spinner.buttonMode = true;
+  spinner.textContent = 'Save';
+  button.append(spinner);
+  document.body.append(button);
+  await spinner.updateComplete;
+
+  button.focus();
+  expect(document.activeElement).toBe(button);
+  button.click();
+  expect(clicks).toBe(1);
+  expect(spinner.shadowRoot?.querySelector('.button-spinner')?.hasAttribute('hidden')).toBe(true);
+
+  await spinner.show();
+  expect(button.getAttribute('aria-busy')).toBe('true');
+  expect(button.getAttribute('aria-disabled')).toBe('true');
+  expect(button.style.minInlineSize).toBe('96px');
+  expect(document.activeElement).toBe(button);
+  expect(spinner.shadowRoot?.querySelector('.button-spinner')?.hasAttribute('hidden')).toBe(false);
+  expect(spinner.shadowRoot?.querySelector('.button-content')?.hasAttribute('hidden')).toBe(false);
+
+  button.click();
+  button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  expect(clicks).toBe(1);
+
+  await spinner.hide();
+  expect(button.hasAttribute('aria-busy')).toBe(false);
+  expect(button.hasAttribute('aria-disabled')).toBe(false);
+  expect(button.style.minInlineSize).toBe('');
+  expect(document.activeElement).toBe(button);
+  button.click();
+  expect(clicks).toBe(2);
+});
+
+test('labelWhileLoading supports keep, hide, replace and custom text, and preserveWidth can turn off', async () => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+    width: 110,
+    height: 40,
+    top: 0,
+    left: 0,
+    right: 110,
+    bottom: 40,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+  const spinner = new WarSpinner();
+  spinner.buttonMode = true;
+  spinner.labelWhileLoading = 'hide';
+  spinner.textContent = 'Save changes';
+  button.append(spinner);
+  document.body.append(button);
+  await spinner.updateComplete;
+
+  spinner.loading = true;
+  await spinner.updateComplete;
+  expect(spinner.shadowRoot?.querySelector('.button-content')?.hasAttribute('hidden')).toBe(true);
+  expect(button.style.inlineSize).toBe('110px');
+
+  spinner.preserveWidth = false;
+  await spinner.updateComplete;
+  expect(button.style.inlineSize).toBe('');
+  expect(button.style.minInlineSize).toBe('');
+
+  spinner.preserveWidth = true;
+  spinner.labelWhileLoading = 'Saving…';
+  await spinner.updateComplete;
+  expect(button.style.inlineSize).toBe('110px');
+  expect(spinner.shadowRoot?.querySelector('.button-label')?.textContent?.trim()).toBe('Saving…');
+
+  spinner.labelWhileLoading = 'replace';
+  await spinner.updateComplete;
+  expect(spinner.shadowRoot?.querySelector('.button-label')?.textContent?.trim()).toBe('Loading');
+});
+
+test('button-mode supports icon-only buttons, sibling placement and ButtonScope unit behaviour', async () => {
+  const iconButton = document.createElement('button');
+  iconButton.type = 'button';
+  iconButton.setAttribute('aria-label', 'Refresh');
+  const icon = document.createElement('span');
+  icon.textContent = '↻';
+  const spinner = new WarSpinner();
+  spinner.buttonMode = true;
+  spinner.labelWhileLoading = 'hide';
+  spinner.append(icon);
+  iconButton.append(spinner);
+  document.body.append(iconButton);
+  await spinner.updateComplete;
+
+  spinner.loading = true;
+  await spinner.updateComplete;
+  expect(iconButton.getAttribute('aria-label')).toBe('Refresh');
+  expect(iconButton.getAttribute('aria-busy')).toBe('true');
+  expect(spinner.shadowRoot?.querySelector('.button-content')?.hasAttribute('hidden')).toBe(true);
+
+  const siblingBtn = document.createElement('button');
+  const textSpan = document.createElement('span');
+  textSpan.textContent = 'Submit';
+  const siblingSpinner = new WarSpinner();
+  siblingSpinner.buttonMode = true;
+  siblingSpinner.labelWhileLoading = 'hide';
+  siblingBtn.append(siblingSpinner, textSpan);
+  document.body.append(siblingBtn);
+  await siblingSpinner.updateComplete;
+
+  siblingSpinner.loading = true;
+  await siblingSpinner.updateComplete;
+  expect(textSpan.hidden).toBe(true);
+  siblingSpinner.loading = false;
+  await siblingSpinner.updateComplete;
+  expect(textSpan.hidden).toBe(false);
+
+  const scope = new ButtonScope();
+  expect(scope.target).toBeUndefined();
+});
+
+// SPIN-A03-F12 Anchored and portal placement
+test('anchor tracks the target element across placements, scroll, resize and RTL', async () => {
+  const target = card();
+  target.id = 'anchor-card';
+  const rect = { top: 100, left: 200, right: 320, bottom: 160, width: 120, height: 60 };
+  vi.spyOn(target, 'getBoundingClientRect').mockImplementation(() => rect as DOMRect);
+
+  const spinner = await add({ anchor: '#anchor-card', placement: 'bottom' });
+  expect(spinner.visible).toBe(true);
+  expect(spinner.getAttribute('aria-controls')).toBe('anchor-card');
+  expect(target.getAttribute('aria-busy')).toBe('true');
+  expect(spinner.style.getPropertyValue('--war-spinner-anchor-top')).toBe('168px');
+  expect(spinner.style.getPropertyValue('--war-spinner-anchor-start')).toBe('260px');
+  expect(spinner.style.getPropertyValue('--war-spinner-anchor-transform')).toBe('translate(-50%, 0%)');
+
+  rect.top = 40;
+  rect.bottom = 100;
+  window.dispatchEvent(new Event('scroll'));
+  expect(spinner.style.getPropertyValue('--war-spinner-anchor-top')).toBe('108px');
+
+  spinner.placement = 'top-end';
+  await spinner.updateComplete;
+  expect(spinner.style.getPropertyValue('--war-spinner-anchor-top')).toBe('32px');
+  expect(spinner.style.getPropertyValue('--war-spinner-anchor-start')).toBe('320px');
+
+  const rtlPos = computeAnchorPosition(rect, 'end', true, 1000, 8);
+  expect(rtlPos.start).toBe(1000 - (200 - 8));
+  expect(rtlPos.transform).toBe('translate(0%, -50%)');
+});
+
+test('removing or hiding the anchor hides the spinner and cleans up association', async () => {
+  const target = card();
+  target.id = 'removable-card';
+  const spinner = await add({ anchor: '#removable-card', placement: 'top' });
+  expect(spinner.visible).toBe(true);
+  expect(target.getAttribute('aria-busy')).toBe('true');
+
+  target.hidden = true;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await spinner.updateComplete;
+  expect(isAnchorVisible(target, window)).toBe(false);
+  expect(spinner.visible).toBe(false);
+  expect(target.hasAttribute('aria-busy')).toBe(false);
+
+  target.hidden = false;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await spinner.updateComplete;
+  expect(spinner.visible).toBe(true);
+  expect(target.getAttribute('aria-busy')).toBe('true');
+
+  target.remove();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await spinner.updateComplete;
+  expect(spinner.visible).toBe(false);
+  expect(spinner.hasAttribute('aria-controls')).toBe(false);
+});
+
+test('portal renders into document.body outside clipped ancestors and cleans up on disconnect', async () => {
+  const target = card();
+  target.id = 'portal-anchor';
+  vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({
+    top: 80,
+    left: 100,
+    right: 220,
+    bottom: 140,
+    width: 120,
+    height: 60,
+  } as DOMRect);
+  const clipped = document.createElement('div');
+  clipped.style.overflow = 'hidden';
+  document.body.append(clipped);
+
+  const spinner = await add({ anchor: '#portal-anchor', placement: 'end', portal: '' }, clipped);
+  const portalHost = document.body.querySelector<HTMLElement>('[data-war-spinner-portal]');
+  expect(portalHost).not.toBeNull();
+  expect(portalHost?.parentElement).toBe(document.body);
+  expect(portalHost?.shadowRoot?.querySelector('.anchored')).not.toBeNull();
+  expect(portalHost?.style.getPropertyValue('--war-spinner-anchor-start')).toBe('228px');
+
+  spinner.remove();
+  expect(document.body.querySelector('[data-war-spinner-portal]')).toBeNull();
 });

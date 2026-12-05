@@ -23,19 +23,19 @@ export interface ElementModel {
   eventMap?: string;
 }
 
-/** Imports public event and property types in generated wrappers. */
-export function componentTypeImport(element: ElementModel): string {
-  if (!['WarAvatar', 'WarBreadcrumb'].includes(element.name)) return '';
+/** Imports public component event/property types in generated wrappers. */
+export function publicTypeImport(element: ElementModel): string {
   const source = [
     ...element.properties.map(({ type }) => type),
     ...element.events.map(({ type }) => type),
   ].join(' ');
+  const prefix = element.name;
   const types = [
     ...new Set(
-      source.match(new RegExp(`\\b${element.name}[A-Za-z0-9_]+\\b`, 'g')) ?? [],
+      source.match(new RegExp(`\\b${prefix}[A-Za-z0-9_]+\\b`, 'g')) ?? [],
     ),
   ]
-    .filter((name) => name !== `${element.name}Props`)
+    .filter((name) => name !== `${prefix}Props`)
     .sort();
   return types.length
     ? `import type { ${types.join(', ')} } from '@warlockcode/warui';`

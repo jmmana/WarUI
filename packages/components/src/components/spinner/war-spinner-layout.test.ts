@@ -32,6 +32,10 @@ function styleText(): string {
     .replace(/ \)/g, ')');
 }
 
+function elementStyle(element: HTMLElement): string {
+  return (element.getAttribute('style') ?? '').replace(/:\s*/g, ': ');
+}
+
 function stageStyle(spinner: WarSpinner): string {
   return (one(spinner, '.stage').getAttribute('style') ?? '').replaceAll(': ', ':');
 }
@@ -60,7 +64,7 @@ test('F01 stroke is expressed in viewBox units so it scales with the size', asyn
   const spinner = await add({ size: 'xl' });
   const ring = one(spinner, '.ring');
   expect(ring.getAttribute('viewBox')).toBe('0 0 100 100');
-  expect(ring.getAttribute('style')).toContain('stroke-width: var(--war-spinner-stroke-width, 8)');
+  expect(elementStyle(ring)).toContain('stroke-width: var(--war-spinner-stroke-width, 8)');
 });
 
 test('F01 unknown sizes fall back to md and size never changes semantics', async () => {
@@ -120,18 +124,18 @@ test('F02 a user-set inline custom property is left alone', async () => {
 // F03 stroke
 test('F03 width is relative to the size and clamped', async () => {
   const spinner = await add({ 'stroke-width': '4' });
-  expect(one(spinner, '.ring').getAttribute('style')).toContain('stroke-width: 4');
+  expect(elementStyle(one(spinner, '.ring'))).toContain('stroke-width: 4');
   spinner.strokeWidth = 400;
   await spinner.updateComplete;
-  expect(one(spinner, '.ring').getAttribute('style')).toContain('stroke-width: 50');
+  expect(elementStyle(one(spinner, '.ring'))).toContain('stroke-width: 50');
   spinner.strokeWidth = 0;
   await spinner.updateComplete;
-  expect(one(spinner, '.ring').getAttribute('style')).toContain('stroke-width: 0');
+  expect(elementStyle(one(spinner, '.ring'))).toContain('stroke-width: 0');
 });
 
 test('F03 caps have round, square and flat options', async () => {
   const spinner = await add();
-  const cap = () => one(spinner, '.ring').getAttribute('style');
+  const cap = () => elementStyle(one(spinner, '.ring'));
   expect(cap()).toContain('--war-spinner-cap: round');
   spinner.strokeCap = 'square';
   await spinner.updateComplete;
@@ -189,13 +193,13 @@ test('F06 the track can be hidden and is decorative', async () => {
 
 test('F06 opacity and colour are adjustable and the colour follows the variant by default', async () => {
   const spinner = await add({ 'track-opacity': '0.3' });
-  expect(one(spinner, '.track').getAttribute('style')).toContain('stroke-opacity: 0.3');
+  expect(elementStyle(one(spinner, '.track'))).toContain('stroke-opacity: 0.3');
   spinner.trackOpacity = 0;
   await spinner.updateComplete;
-  expect(one(spinner, '.track').getAttribute('style')).toContain('stroke-opacity: 0');
+  expect(elementStyle(one(spinner, '.track'))).toContain('stroke-opacity: 0');
   spinner.trackOpacity = 5;
   await spinner.updateComplete;
-  expect(one(spinner, '.track').getAttribute('style')).toContain('stroke-opacity: 1');
+  expect(elementStyle(one(spinner, '.track'))).toContain('stroke-opacity: 1');
   expect(one(spinner, '.stage').getAttribute('style')).not.toContain('--war-spinner-track');
   spinner.trackColor = 'var(--war-color-border)';
   await spinner.updateComplete;
@@ -347,7 +351,7 @@ test('F05 gradient renders editable stops, rotatable angle and unique ids', asyn
     'var(--war-color-danger)',
   ]);
   expect(stops.map((s) => s.getAttribute('offset'))).toEqual(['0%', '100%']);
-  expect(one(first, '.ring').getAttribute('style')).toContain(
+  expect(elementStyle(one(first, '.ring'))).toContain(
     `--war-spinner-arc-stroke: url(#${grad1.id})`,
   );
 

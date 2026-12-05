@@ -31,6 +31,16 @@ type NativeElement = HTMLElement & {
   externalLabel?: string | undefined;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
   numberFormat?: Intl.NumberFormatOptions;
   messages?: Record<
@@ -97,6 +107,32 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  loading?: boolean;
+  partial?: boolean;
+  emptyContent?: string | undefined;
+  invalidContent?: string | undefined;
+  partialContent?: string | undefined;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  labelFormatter?: ((label: string) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 export const WarChip = defineComponent({
@@ -137,6 +173,24 @@ export const WarChip = defineComponent({
     externalLabel: { type: null as unknown as PropType<string | undefined> },
     locale: { type: null as unknown as PropType<string | undefined> },
     numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    date: { type: null as unknown as PropType<string | undefined> },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions>,
+    },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    unitSystem: {
+      type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
+    },
+    abbreviate: { type: null as unknown as PropType<number | undefined> },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
     bidi: {
       type: null as unknown as PropType<'isolate' | 'plaintext' | 'none'>,
     },
@@ -232,6 +286,47 @@ export const WarChip = defineComponent({
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     touchTargets: { type: Boolean, default: undefined },
     changeSummary: String,
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: {
+      type: null as unknown as PropType<'cap' | 'compact' | 'round' | 'window'>,
+    },
+    windowing: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    paused: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    partial: { type: Boolean, default: undefined },
+    emptyContent: { type: null as unknown as PropType<string | undefined> },
+    invalidContent: { type: null as unknown as PropType<string | undefined> },
+    partialContent: { type: null as unknown as PropType<string | undefined> },
+    resizeMode: {
+      type: null as unknown as PropType<'none' | 'observe' | 'adapt'>,
+    },
+    minSize: Number,
+    fixedLocale: { type: null as unknown as PropType<string | undefined> },
+    clock: {
+      type: null as unknown as PropType<
+        | {
+            now(): number;
+            setTimeout(callback: () => void, delay: number): unknown;
+            clearTimeout(handle: unknown): void;
+          }
+        | undefined
+      >,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        ((count: number) => string) | undefined
+      >,
+    },
+    labelFormatter: {
+      type: null as unknown as PropType<
+        ((label: string) => string) | undefined
+      >,
+    },
+    focusReturn: { type: null as unknown as PropType<HTMLElement | undefined> },
   },
   emits: {
     click: (
@@ -288,6 +383,24 @@ export const WarChip = defineComponent({
     'chip-tooltip-toggle': (
       event: CustomEvent<{ open: boolean; placement: string }>,
     ) => event instanceof CustomEvent,
+    'chip-error': (
+      event: CustomEvent<{
+        source: string;
+        message: string;
+        error: unknown;
+        recoverable: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'chip-diagnostics': (
+      event: CustomEvent<{
+        perf: unknown;
+        events: unknown;
+        warnings: unknown;
+        state: unknown;
+        localOnly: boolean;
+        enabled: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -313,6 +426,18 @@ export const WarChip = defineComponent({
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.numberingSystem !== undefined)
           node.numberingSystem = props.numberingSystem;
+        if (props.date !== undefined) node.date = props.date;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
         if (props.bidi !== undefined) node.bidi = props.bidi;
         if (props.numberFormat !== undefined)
           node.numberFormat = props.numberFormat;
@@ -381,6 +506,33 @@ export const WarChip = defineComponent({
           node.touchTargets = props.touchTargets;
         if (props.changeSummary !== undefined)
           node.changeSummary = props.changeSummary;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.partial !== undefined) node.partial = props.partial;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.invalidContent !== undefined)
+          node.invalidContent = props.invalidContent;
+        if (props.partialContent !== undefined)
+          node.partialContent = props.partialContent;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.labelFormatter !== undefined)
+          node.labelFormatter = props.labelFormatter;
+        if (props.focusReturn !== undefined)
+          node.focusReturn = props.focusReturn;
       },
       { flush: 'post' },
     );
@@ -495,6 +647,28 @@ export const WarChip = defineComponent({
             event: CustomEvent<{ open: boolean; placement: string }>,
           ) => {
             emit('chip-tooltip-toggle', event);
+          },
+          'on:war-chip-error': (
+            event: CustomEvent<{
+              source: string;
+              message: string;
+              error: unknown;
+              recoverable: boolean;
+            }>,
+          ) => {
+            emit('chip-error', event);
+          },
+          'on:war-chip-diagnostics': (
+            event: CustomEvent<{
+              perf: unknown;
+              events: unknown;
+              warnings: unknown;
+              state: unknown;
+              localOnly: boolean;
+              enabled: boolean;
+            }>,
+          ) => {
+            emit('chip-diagnostics', event);
           },
         },
         [

@@ -1,0 +1,323 @@
+import {
+  gridConformanceProps,
+  runGridAdapterConformance,
+  type GridAdapterProps,
+  type GridAdapterView,
+  type GridConformanceRow,
+  type MountedGridAdapter,
+} from '@warlockcode/warui-core';
+import type { Example } from '../../lib/examples.js';
+import { action } from '../../lib/grid-demo.js';
+
+const shared = `const columns = [
+  { id: 'name', field: 'name', header: 'Name', sortable: true },
+  { id: 'age', field: 'age', header: 'Age', sortable: true },
+];
+const props = { rows, columns, getRowId: (row) => row.id, sort, pageSize, selectionMode, label: 'People' };`;
+
+const sources = {
+  html: `<war-grid-view label="People" page-size="3" selection-mode="single"></war-grid-view>
+<script type="module">
+  import { defineWarGridView } from '@warlockcode/warui-core';
+  defineWarGridView();
+  const grid = document.querySelector('war-grid-view');
+  Object.assign(grid, { rows, columns, getRowId: (row) => row.id });
+  grid.sort = [{ columnId: 'age', direction: 'desc' }]; // one minimal patch
+  console.log(grid.adapter.getApi().getState());
+</script>`,
+  react: `import { useWarGrid } from '@warlockcode/warui-react';
+
+${shared}
+
+function People({ sort, pageSize, selectionMode }) {
+  const grid = useWarGrid({ rows, columns, getRowId: (row) => row.id, sort, pageSize, selectionMode, label: 'People' });
+  return <div ref={grid.ref} />;   // grid.adapter.getApi() reaches the core
+}`,
+  vue: `<script setup>
+import { WarGrid } from '@warlockcode/warui-vue';
+${shared}
+</script>
+
+<template>
+  <KeepAlive>
+    <WarGrid :rows="rows" :columns="columns" :get-row-id="(row) => row.id"
+      :sort="sort" :page-size="pageSize" :selection-mode="selectionMode"
+      label="People" @view-change="onView" />
+  </KeepAlive>
+</template>`,
+  angular: `import { Component, signal } from '@angular/core';
+import { WarGridModule } from '@warlockcode/warui-angular';
+
+@Component({
+  imports: [WarGridModule],
+  template: \`<war-grid-view-angular [rows]="rows" [columns]="columns" [getRowId]="getRowId"
+    [sort]="sort()" [pageSize]="pageSize()" selectionMode="single" label="People" />\`,
+})
+export class People {
+  sort = signal([{ columnId: 'age', direction: 'desc' }]);
+  pageSize = signal(3);
+}`,
+  blazor:
+    '// Blazor uses the <war-grid-view> custom element through JavaScript interop.\n<war-grid-view label="People" page-size="3"></war-grid-view>',
+};
+
+const FRAMEWORKS = [
+  ['web-component', 'Web Component'],
+  ['react', 'React'],
+  ['vue', 'Vue'],
+  ['angular', 'Angular'],
+] as const;
+
+type Props = GridAdapterProps<GridConformanceRow>;
+
+const summary = (view: GridAdapterView) =>
+  `rows ${view.rows.map((row) => row.id).join(' ')}; sort ${
+    view.sort.map((s) => `${s.columnId} ${s.direction}`).join(', ') || 'none'
+  }; selected ${view.selection.join(' ') || 'none'}`;
+
+export default {
+  featureId: 'GRID-A01-F27',
+  title: 'Thin framework adapters over one core',
+  description:
+    'The Web Component, React, Vue and Angular adapters only map framework props to one shared kernel, which owns the core, the option diffing and the ARIA grid view.',
+  expectedBehavior:
+    'All tabs show identical state for identical inputs. The conformance scenario reports pass per adapter. Changing a prop updates the core with one minimal patch.',
+  status: 'experimental',
+  controls: [],
+  api: [
+    {
+      kind: 'Function',
+      name: 'createGridAdapter',
+      type: '(props) => adapter',
+      description:
+        'The kernel every adapter uses: prop diffing, core lifecycle, deferred disposal and the reference view.',
+    },
+    {
+      kind: 'Hook',
+      name: 'useWarGrid',
+      type: 'hook',
+      description: 'React binding: returns ref, adapter and view.',
+    },
+    {
+      kind: 'Component',
+      name: 'WarGrid',
+      type: 'component',
+      description: 'Vue binding: keep-alive keeps the core.',
+    },
+    {
+      kind: 'Module',
+      name: 'WarGridModule',
+      type: 'NgModule',
+      description: 'Angular binding: works with zone-less change detection.',
+    },
+    {
+      kind: 'Element',
+      name: '<war-grid-view>',
+      type: 'custom element',
+      description:
+        'Web Component binding: moving the element keeps the same core.',
+    },
+    {
+      kind: 'Method',
+      name: 'adapter.getApi',
+      type: '() => GridApi',
+      description: 'The headless core behind any adapter.',
+    },
+  ],
+  sources,
+  async render(target) {
+    const doc = target.ownerDocument;
+    const { harnesses } = await import('../../lib/grid-adapters-demo.js');
+    // Matches the control defaults, so changing one control patches one key.
+    let props: Props = {
+      ...gridConformanceProps(),
+      pageSize: 5,
+      selectionMode: 'single',
+    };
+
+    const select = (label: string, options: readonly [string, string][]) => {
+      const wrapper = doc.createElement('label');
+      wrapper.textContent = `${label} `;
+      const element = doc.createElement('select');
+      element.setAttribute('aria-label', label);
+      for (const [value, text] of options) element.add(new Option(text, value));
+      wrapper.append(element);
+      return { wrapper, element };
+    };
+    const sort = select('Sort', [
+      ['', 'None'],
+      ['name:asc', 'Name ascending'],
+      ['age:desc', 'Age descending'],
+    ]);
+    const pageSize = select('Page size', [
+      ['5', '5'],
+      ['3', '3'],
+      ['2', '2'],
+    ]);
+    const mode = select('Selection mode', [
+      ['single', 'Single'],
+      ['multi', 'Multiple'],
+      ['none', 'None'],
+    ]);
+    const options = doc.createElement('div');
+    options.setAttribute('role', 'group');
+    options.setAttribute('aria-label', 'Shared options');
+    options.append(sort.wrapper, ' ', pageSize.wrapper, ' ', mode.wrapper);
+
+    const status = doc.createElement('p');
+    status.setAttribute('role', 'status');
+    const parity = doc.createElement('p');
+    const report = doc.createElement('ul');
+    report.setAttribute('aria-label', 'Conformance results');
+
+    const tablist = doc.createElement('div');
+    tablist.setAttribute('role', 'tablist');
+    tablist.setAttribute('aria-label', 'Live adapter');
+    const panels = doc.createElement('div');
+    const mounted = new Map<string, MountedGridAdapter>();
+    const lines = new Map<string, HTMLElement>();
+    const tabs: HTMLButtonElement[] = [];
+    const tabPanels: HTMLElement[] = [];
+
+    const refresh = () => {
+      const seen = new Set<string>();
+      for (const [key, line] of lines) {
+        const adapter = mounted.get(key)?.adapter;
+        if (!adapter) continue;
+        const view = adapter.getView();
+        seen.add(summary(view));
+        const patch = Object.keys(adapter.getLastPatch() ?? {}).join(', ');
+        line.textContent = `State: ${summary(view)}. Last patch: ${patch || 'none'}.`;
+      }
+      parity.textContent =
+        mounted.size === FRAMEWORKS.length
+          ? `All adapters show identical state: ${seen.size === 1 ? 'yes' : 'no'}.`
+          : 'Loading adapters…';
+    };
+
+    const choose = (index: number, focus: boolean) => {
+      tabs.forEach((tab, i) => {
+        const selected = i === index;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        const panel = tabPanels[i];
+        if (panel) panel.hidden = !selected;
+      });
+      if (focus) tabs[index]?.focus();
+    };
+
+    FRAMEWORKS.forEach(([key, label], index) => {
+      const tab = doc.createElement('button');
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.id = `grid-a01-f27-tab-${key}`;
+      tab.setAttribute('aria-controls', `grid-a01-f27-panel-${key}`);
+      tab.textContent = label;
+      tab.addEventListener('click', () => choose(index, false));
+      tab.addEventListener('keydown', (event) => {
+        const next = (
+          {
+            ArrowRight: index + 1,
+            ArrowLeft: index - 1,
+            Home: 0,
+            End: FRAMEWORKS.length - 1,
+          } as Record<string, number>
+        )[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        choose((next + FRAMEWORKS.length) % FRAMEWORKS.length, true);
+      });
+      tabs.push(tab);
+      tablist.append(tab);
+      const panel = doc.createElement('div');
+      panel.setAttribute('role', 'tabpanel');
+      panel.id = `grid-a01-f27-panel-${key}`;
+      panel.setAttribute('aria-labelledby', tab.id);
+      const host = doc.createElement('div');
+      const line = doc.createElement('p');
+      lines.set(key, line);
+      panel.append(host, line);
+      panels.append(panel);
+      tabPanels.push(panel);
+      void harnesses[key](host)
+        .mount({ ...props, label: `People (${label})` })
+        .then(async (adapter) => {
+          mounted.set(key, adapter);
+          adapter.adapter.subscribe(refresh);
+          await adapter.adapter.settled();
+          refresh();
+        })
+        .catch((error: unknown) => {
+          line.textContent = `The ${label} adapter could not load: ${String(error)}`;
+        });
+    });
+    choose(0, false);
+
+    const apply = async () => {
+      const [column, direction] = sort.element.value.split(':');
+      props = {
+        ...gridConformanceProps(),
+        ...(column && {
+          sort: [
+            {
+              columnId: column,
+              direction: direction === 'desc' ? 'desc' : 'asc',
+            },
+          ],
+        }),
+        pageSize: Number(pageSize.element.value),
+        selectionMode: mode.element.value as 'single' | 'multi' | 'none',
+      };
+      await Promise.all(
+        FRAMEWORKS.map(async ([key, label]) => {
+          const adapter = mounted.get(key);
+          if (!adapter) return;
+          await adapter.update({ ...props, label: `People (${label})` });
+          await adapter.adapter.settled();
+        }),
+      );
+      refresh();
+      status.textContent = 'Shared options applied to every adapter.';
+    };
+    for (const control of [sort, pageSize, mode])
+      control.element.addEventListener('change', () => void apply());
+
+    const scratch = doc.createElement('div');
+    scratch.hidden = true;
+    const run = action(doc, 'Run conformance scenario', () => {
+      run.disabled = true;
+      status.textContent = 'Running the conformance scenario…';
+      report.replaceChildren();
+      void (async () => {
+        let passed = 0;
+        for (const [key, label] of FRAMEWORKS) {
+          const result = await runGridAdapterConformance({
+            ...harnesses[key](scratch),
+            name: label,
+          });
+          const total = result.results.length;
+          const ok = result.results.filter((r) => r.passed).length;
+          if (result.passed) passed++;
+          const item = doc.createElement('li');
+          const failed = result.results.find((r) => !r.passed);
+          item.textContent = `${label}: ${result.passed ? 'pass' : 'fail'} (${ok}/${total})${failed ? ` — ${failed.title}: ${failed.error}` : ''}`;
+          report.append(item);
+        }
+        status.textContent = `Conformance: ${passed} of ${FRAMEWORKS.length} adapters pass.`;
+        run.disabled = false;
+      })();
+    });
+
+    target.append(
+      options,
+      tablist,
+      panels,
+      parity,
+      run,
+      status,
+      report,
+      scratch,
+    );
+    refresh();
+  },
+} satisfies Example;

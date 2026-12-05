@@ -59,6 +59,32 @@ export function parseHexColor(
   ) as [number, number, number];
 }
 
+/** Parses `#rgb`, `#rrggbb`, or `rgb(r, g, b)` / `rgba(r, g, b, a)` into 0-255 channels. */
+export function parseCssColor(
+  value: string | undefined | null,
+): [number, number, number] | undefined {
+  const hex = parseHexColor(value);
+  if (hex) return hex;
+  const match =
+    /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(
+      (value ?? '').trim(),
+    );
+  if (!match) return undefined;
+  if (match[4] !== undefined) {
+    const alphaRaw = match[4];
+    const alpha = alphaRaw.endsWith('%')
+      ? Number.parseFloat(alphaRaw) / 100
+      : Number.parseFloat(alphaRaw);
+    if (!Number.isFinite(alpha) || alpha <= 0) return undefined;
+  }
+  const channels = [match[1], match[2], match[3]].map((part) => {
+    const num = Number.parseFloat(part ?? '');
+    return Number.isFinite(num) ? Math.min(255, Math.max(0, Math.round(num))) : -1;
+  });
+  if (channels.some((channel) => channel < 0)) return undefined;
+  return channels as [number, number, number];
+}
+
 function luminance([red, green, blue]: readonly [number, number, number]): number {
   const [r = 0, g = 0, b = 0] = [red, green, blue].map((channel) => {
     const value = channel / 255;
@@ -67,13 +93,13 @@ function luminance([red, green, blue]: readonly [number, number, number]): numbe
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** WCAG contrast ratio of two `#rgb` / `#rrggbb` colours; `undefined` when one cannot be parsed. */
+/** WCAG contrast ratio of two CSS colours (`#rgb`, `#rrggbb`, `rgb()`); `undefined` when one cannot be parsed. */
 export function contrastRatio(
   foreground: string | undefined | null,
   background: string | undefined | null,
 ): number | undefined {
-  const a = parseHexColor(foreground);
-  const b = parseHexColor(background);
+  const a = parseCssColor(foreground);
+  const b = parseCssColor(background);
   if (!a || !b) return undefined;
   const high = Math.max(luminance(a), luminance(b));
   const low = Math.min(luminance(a), luminance(b));

@@ -32,6 +32,16 @@ type NativeElement = HTMLElement & {
   externalLabel?: string | undefined;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
   numberFormat?: Intl.NumberFormatOptions;
   messages?: Record<
@@ -98,6 +108,32 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  loading?: boolean;
+  partial?: boolean;
+  emptyContent?: string | undefined;
+  invalidContent?: string | undefined;
+  partialContent?: string | undefined;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  labelFormatter?: ((label: string) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 export interface WarChipProps extends Omit<
@@ -118,6 +154,16 @@ export interface WarChipProps extends Omit<
   | 'externalLabel'
   | 'locale'
   | 'numberingSystem'
+  | 'date'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
   | 'bidi'
   | 'numberFormat'
   | 'messages'
@@ -167,6 +213,26 @@ export interface WarChipProps extends Omit<
   | 'motion'
   | 'touchTargets'
   | 'changeSummary'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'windowing'
+  | 'animated'
+  | 'paused'
+  | 'lazyParts'
+  | 'lazy'
+  | 'loading'
+  | 'partial'
+  | 'emptyContent'
+  | 'invalidContent'
+  | 'partialContent'
+  | 'resizeMode'
+  | 'minSize'
+  | 'fixedLocale'
+  | 'clock'
+  | 'formatter'
+  | 'labelFormatter'
+  | 'focusReturn'
   | 'onClick'
   | 'onChange'
   | 'onRemove'
@@ -183,6 +249,8 @@ export interface WarChipProps extends Omit<
   | 'onChipColorInvalid'
   | 'onChipColorContrast'
   | 'onChipTooltipToggle'
+  | 'onChipError'
+  | 'onChipDiagnostics'
 > {
   label?: string;
   variant?: 'default' | 'filter' | 'choice' | 'input' | 'suggestion';
@@ -207,6 +275,16 @@ export interface WarChipProps extends Omit<
   externalLabel?: string | undefined;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
   numberFormat?: Intl.NumberFormatOptions;
   messages?: Record<
@@ -273,6 +351,32 @@ export interface WarChipProps extends Omit<
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  loading?: boolean;
+  partial?: boolean;
+  emptyContent?: string | undefined;
+  invalidContent?: string | undefined;
+  partialContent?: string | undefined;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  labelFormatter?: ((label: string) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
   onClick?: (
     event: CustomEvent<{ variant: string; value: string; data: unknown }>,
   ) => void;
@@ -318,6 +422,24 @@ export interface WarChipProps extends Omit<
   onChipTooltipToggle?: (
     event: CustomEvent<{ open: boolean; placement: string }>,
   ) => void;
+  onChipError?: (
+    event: CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>,
+  ) => void;
+  onChipDiagnostics?: (
+    event: CustomEvent<{
+      perf: unknown;
+      events: unknown;
+      warnings: unknown;
+      state: unknown;
+      localOnly: boolean;
+      enabled: boolean;
+    }>,
+  ) => void;
 }
 
 export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
@@ -338,6 +460,16 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     externalLabel,
     locale,
     numberingSystem,
+    date,
+    dateFormat,
+    calendar,
+    timeZone,
+    currency,
+    unit,
+    unitSystem,
+    abbreviate,
+    pseudoLocale,
+    writingMode,
     bidi,
     numberFormat,
     messages,
@@ -387,6 +519,26 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     motion,
     touchTargets,
     changeSummary,
+    renderBudget,
+    maxPoints,
+    sampling,
+    windowing,
+    animated,
+    paused,
+    lazyParts,
+    lazy,
+    loading,
+    partial,
+    emptyContent,
+    invalidContent,
+    partialContent,
+    resizeMode,
+    minSize,
+    fixedLocale,
+    clock,
+    formatter,
+    labelFormatter,
+    focusReturn,
     onClick,
     onChange,
     onRemove,
@@ -403,6 +555,8 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     onChipColorInvalid,
     onChipColorContrast,
     onChipTooltipToggle,
+    onChipError,
+    onChipDiagnostics,
     ...attributes
   },
   ref,
@@ -429,6 +583,16 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (externalLabel !== undefined) node.externalLabel = externalLabel;
     if (locale !== undefined) node.locale = locale;
     if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+    if (date !== undefined) node.date = date;
+    if (dateFormat !== undefined) node.dateFormat = dateFormat;
+    if (calendar !== undefined) node.calendar = calendar;
+    if (timeZone !== undefined) node.timeZone = timeZone;
+    if (currency !== undefined) node.currency = currency;
+    if (unit !== undefined) node.unit = unit;
+    if (unitSystem !== undefined) node.unitSystem = unitSystem;
+    if (abbreviate !== undefined) node.abbreviate = abbreviate;
+    if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+    if (writingMode !== undefined) node.writingMode = writingMode;
     if (bidi !== undefined) node.bidi = bidi;
     if (numberFormat !== undefined) node.numberFormat = numberFormat;
     if (messages !== undefined) node.messages = messages;
@@ -481,6 +645,26 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (motion !== undefined) node.motion = motion;
     if (touchTargets !== undefined) node.touchTargets = touchTargets;
     if (changeSummary !== undefined) node.changeSummary = changeSummary;
+    if (renderBudget !== undefined) node.renderBudget = renderBudget;
+    if (maxPoints !== undefined) node.maxPoints = maxPoints;
+    if (sampling !== undefined) node.sampling = sampling;
+    if (windowing !== undefined) node.windowing = windowing;
+    if (animated !== undefined) node.animated = animated;
+    if (paused !== undefined) node.paused = paused;
+    if (lazyParts !== undefined) node.lazyParts = lazyParts;
+    if (lazy !== undefined) node.lazy = lazy;
+    if (loading !== undefined) node.loading = loading;
+    if (partial !== undefined) node.partial = partial;
+    if (emptyContent !== undefined) node.emptyContent = emptyContent;
+    if (invalidContent !== undefined) node.invalidContent = invalidContent;
+    if (partialContent !== undefined) node.partialContent = partialContent;
+    if (resizeMode !== undefined) node.resizeMode = resizeMode;
+    if (minSize !== undefined) node.minSize = minSize;
+    if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+    if (clock !== undefined) node.clock = clock;
+    if (formatter !== undefined) node.formatter = formatter;
+    if (labelFormatter !== undefined) node.labelFormatter = labelFormatter;
+    if (focusReturn !== undefined) node.focusReturn = focusReturn;
     const handleonClick = (event: Event) => {
       onClick?.(
         event as CustomEvent<{ variant: string; value: string; data: unknown }>,
@@ -582,6 +766,30 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
       );
     };
     node.addEventListener('war-chip-tooltip-toggle', handleonChipTooltipToggle);
+    const handleonChipError = (event: Event) => {
+      onChipError?.(
+        event as CustomEvent<{
+          source: string;
+          message: string;
+          error: unknown;
+          recoverable: boolean;
+        }>,
+      );
+    };
+    node.addEventListener('war-chip-error', handleonChipError);
+    const handleonChipDiagnostics = (event: Event) => {
+      onChipDiagnostics?.(
+        event as CustomEvent<{
+          perf: unknown;
+          events: unknown;
+          warnings: unknown;
+          state: unknown;
+          localOnly: boolean;
+          enabled: boolean;
+        }>,
+      );
+    };
+    node.addEventListener('war-chip-diagnostics', handleonChipDiagnostics);
     return () => {
       node.removeEventListener('war-click', handleonClick);
       node.removeEventListener('war-change', handleonChange);
@@ -608,6 +816,8 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
         'war-chip-tooltip-toggle',
         handleonChipTooltipToggle,
       );
+      node.removeEventListener('war-chip-error', handleonChipError);
+      node.removeEventListener('war-chip-diagnostics', handleonChipDiagnostics);
     };
   });
 

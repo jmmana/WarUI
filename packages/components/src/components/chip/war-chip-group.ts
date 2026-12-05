@@ -12,6 +12,7 @@ import { reducedMotion } from '../../base/styles.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
 import type { WarChip } from './war-chip.js';
+import { sortByLocale as sortChipsByLocale } from './chip-i18n.js';
 
 const SELECTION_MODES = ['none', 'single', 'multiple'] as const;
 const MAX_SKELETONS = 24;
@@ -879,6 +880,23 @@ export class WarChipGroup extends WarElement {
     if (!chip) return false;
     chip.count = count;
     return true;
+  }
+
+  /** Sorts data-driven `items` using locale-aware collation (`Intl.Collator`). */
+  sortByLocale(
+    locale = this.ownerDocument.documentElement.lang || 'en',
+    options?: Intl.CollatorOptions,
+  ): void {
+    this.sanitiseItems();
+    const sorted = sortChipsByLocale(
+      this.rows,
+      (row) => row.label,
+      locale,
+      options,
+    );
+    this.items = sorted.map((row) => row.data);
+    this.sanitiseItems();
+    this.fire('items-change', { items: [...this.items], reason: 'sort' });
   }
 
   /** Values that count as active: the selection, or every enabled chip when nothing is selectable. */

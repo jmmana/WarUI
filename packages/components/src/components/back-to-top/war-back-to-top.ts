@@ -6,6 +6,15 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import {
+  Messages,
+  formatMessage as intlFormatMessage,
+  formatNumber as intlFormatNumber,
+  formatRelativeTime as intlFormatRelativeTime,
+  normalizeDigits,
+  type Message,
+  type MessageValues,
+} from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import {
   WAR_APPEARANCES,
@@ -18,6 +27,24 @@ import {
 } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  abbreviateLabel,
+  arrowMove,
+  formatMeasure,
+  formatWhen,
+  inheritedDirection,
+  labelDirection,
+  pluralCategory,
+  pseudoText,
+  resolvedDirection,
+  resolvedLocale,
+  scriptLineHeight,
+  validLocale,
+  BACK_TO_TOP_BIDI,
+  BACK_TO_TOP_PSEUDO_LOCALES,
+  BACK_TO_TOP_WRITING_MODES,
+  type WarBackToTopLocaleChangeDetail,
+} from './back-to-top-locale.js';
 import {
   DirectionTracker,
   decide,
@@ -49,6 +76,18 @@ import {
   type WarBackToTopPosition,
   type WarBackToTopResponsiveRule,
 } from './placement.js';
+import {
+  BACK_TO_TOP_COLOR_SCALES,
+  BACK_TO_TOP_DENSITIES,
+  BACK_TO_TOP_PARTS,
+  BACK_TO_TOP_STATES,
+  BACK_TO_TOP_THEMES,
+  backToTopTokenDefaults,
+  createWarBackToTopTheme,
+  exportWarBackToTopTokens,
+  type WarBackToTopBrand,
+  type WarBackToTopBrandTheme,
+} from './theming.js';
 
 const TRANSITIONS = ['fade', 'slide', 'scale', 'none'] as const;
 const FOOTER_BEHAVIORS = ['lift', 'hide'] as const;
@@ -59,11 +98,18 @@ const HASH_MODES = ['keep', 'clear', 'set'] as const;
 const HASH_HISTORIES = ['replace', 'push'] as const;
 const RESTORE_MODES = ['auto', 'off'] as const;
 const DYNAMIC_HEIGHTS = ['fixed', 'follow'] as const;
+const MOTIONS = ['auto', 'reduce', 'full'] as const;
+const ANNOUNCE_LEVELS = ['off', 'polite', 'assertive'] as const;
+let nextBackToTopId = 0;
 const JUMP_KEYS = {
   up: ['End', 'PageDown'],
   down: ['Home', 'PageUp'],
 } as const;
 const FOLLOW_DURATION_MS = 400;
+const enabledAttribute = {
+  fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
+  toAttribute: (value: boolean): string | null => value ? '' : null,
+};
 
 export type WarBackToTopTransition = (typeof TRANSITIONS)[number];
 export type WarBackToTopFooterBehavior = (typeof FOOTER_BEHAVIORS)[number];
@@ -74,6 +120,8 @@ export type WarBackToTopHashMode = (typeof HASH_MODES)[number];
 export type WarBackToTopHashHistory = (typeof HASH_HISTORIES)[number];
 export type WarBackToTopRestoreMode = (typeof RESTORE_MODES)[number];
 export type WarBackToTopDynamicHeight = (typeof DYNAMIC_HEIGHTS)[number];
+export type WarBackToTopMotion = (typeof MOTIONS)[number];
+export type WarBackToTopAnnounceLevel = (typeof ANNOUNCE_LEVELS)[number];
 export type {
   WarBackToTopIcon,
   WarBackToTopMode,
@@ -109,6 +157,20 @@ export interface WarBackToTopScrollResult {
   /** Scroll offset of the tracked container when the motion ended. */
   top: number;
   trigger: 'user' | 'api';
+}
+
+export interface WarBackToTopInteractionDetail {
+  action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+  source: 'click' | 'shortcut';
+  direction: WarBackToTopDirection;
+  position: number;
+  badgeCount: number;
+}
+
+export interface WarBackToTopSectionDetail {
+  direction: 'next' | 'previous';
+  index: number;
+  target: Element;
 }
 
 interface Metrics {
@@ -173,15 +235,67 @@ interface Metrics {
  * @attr {number} elevation - Shadow depth from 0 (none, default) to 5.
  * @attr {string} responsive - JSON array of rules `{minWidth?, maxWidth?, size?, position?, hidden?}` in CSS pixels; every matching rule applies in order. Hidden by a rule gives reason `responsive`; the `visible` override still wins.
  * @attr {string} data-state - Read-only `shown | hidden`, maintained by the component.
+ * @attr {string} data-visual-state - Read-only `shown | hidden | hovered | focused | disabled | loading | empty` styling state.
+ * @attr {string} tooltip - Optional localized hint shown on hover or focus.
+ * @attr {number} tooltip-delay-ms - Delay before the hint appears (0-5000, default 500).
+ * @attr {number} badge - Count of new items to announce and display (0-9999).
+ * @attr {string} badge-target - Selector scrolled into view when the badge is activated.
+ * @attr {string} sections - Selector for headings/sections exposed by next/previous controls.
+ * @attr {boolean} confirm - Ask before scrolling to the selected end.
+ * @attr {string} confirm-message - Confirmation text; defaults to the localized prompt.
+ * @attr {boolean} disabled - Disables all user interactions.
+ * @attr {boolean} loading - Shows a busy state and disables interaction.
+ * @attr {boolean} reset-on-route - Return to the top after a host route-change event.
+ * @attr {string} shortcut - Keyboard shortcut such as `Alt+Home`; ignored in editable fields.
+ * @attr {boolean} print-hidden - Hide in print output (default true).
+ * @attr {string} text-alternative - Optional full textual description linked to the native button.
+ * @attr {'off' | 'polite' | 'assertive'} announce-level - Live-region verbosity: `off`, `polite` (default) or `assertive`.
+ * @attr {boolean} show-on-focus - Reveal tooltip text on keyboard focus (default true).
+ * @attr {'auto' | 'reduce' | 'full'} motion - `auto` follows system preferences, `reduce` disables motion, `full` opts into motion.
+ * @attr {boolean} touch-targets - Keep the button target at least 44 CSS pixels (default true).
+
+ * @attr {WarBackToTopTheme} theme - `light | dark | auto | high-contrast`; auto follows the page/system colour scheme.
+ * @attr {WarBackToTopDensity} density - `compact | comfortable | spacious`; defaults to comfortable.
+ * @attr {WarBackToTopColorScale} color-scale - Named color palette, with accessible by default.
+ * @attr {string} nonce - CSP nonce applied to any instance style element.
+
+ * @attr {string} locale - BCP 47 locale override; otherwise the nearest `lang` and document language are used.
+ * @attr {string} numbering-system - Optional Intl numbering system for formatted values.
+ * @attr {string} time-zone - Optional IANA time zone used by `formatDate()`.
+ * @attr {string} calendar - Optional Intl calendar used by `formatDate()`.
+ * @attr {'auto' | 'ltr' | 'rtl'} bidi - Direction policy for labels; `auto` follows the resolved locale.
+ * @attr {'off' | 'expand' | 'mirror' | 'full'} pseudo-locale - Test-only text expansion or mirroring.
+ * @attr {'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | 'sideways-rl' | 'sideways-lr'} writing-mode - Horizontal or vertical label writing mode.
+ * @fires {CustomEvent<{ locale: string; previous: string; direction: 'ltr' | 'rtl' }>} war-locale-change - Locale changed without resetting scroll or focus.
  * @slot - Icon (decorative, hidden from assistive technology); default is an arrow.
+ * @slot content - Optional custom content rendered inside the button.
+ * @slot label - Replaces the visible button label.
+ * @slot tooltip - Replaces the tooltip copy.
+ * @slot empty - Optional content for a host-managed empty state.
  * @fires {CustomEvent<{ visible: boolean; reason: 'threshold' | 'top' | 'scroll-up' | 'scroll-down' | 'manual' | 'page-length' | 'footer' | 'section' | 'jump' | 'container' | 'responsive'; position: number }>} war-visibility-change - Shown or hidden; at most once per animation frame.
  * @fires {CustomEvent<{ behavior: 'smooth' | 'auto'; container: Element | null; trigger: 'user' | 'api'; direction: 'up' | 'down'; top: number; target: Element | null; durationMs: number }>} war-scroll-to-top - Cancelable, before scrolling.
  * @fires {CustomEvent<{ status: 'completed' | 'interrupted' | 'superseded' | 'removed' | 'canceled' | 'unavailable'; top: number; trigger: 'user' | 'api' }>} war-scroll-end - After a scroll started: `completed`, `interrupted`, `superseded` or `removed`.
+ * @fires {CustomEvent<{ action: 'scroll' | 'badge' | 'section-next' | 'section-previous'; source: 'click' | 'shortcut'; direction: 'up' | 'down'; position: number; badgeCount: number }>} war-interaction - Host-facing interaction hook for analytics without built-in tracking.
+ * @fires {CustomEvent<{ direction: 'next' | 'previous'; index: number; target: Element }>} war-section-change - A configured section was selected.
+ * @fires {CustomEvent<{ count: number; target: Element }>} war-badge-activate - Badge target was activated.
+ * @fires {CustomEvent<{ message: string }>} war-announce - A host-requested plain-text announcement.
  * @csspart base - Native button.
+ * @csspart content - Wrapper for custom button content.
  * @csspart icon - Decorative icon wrapper.
  * @csspart label - Visible label text.
  * @csspart percent - Percentage text of `show-percent`.
  * @csspart ring - Progress ring.
+ * @csspart badge - New-item count badge.
+ * @csspart spinner - Busy indicator.
+ * @csspart tooltip - Tooltip content.
+ * @csspart section-controls - Section navigation group.
+ * @csspart previous-section - Previous-section button.
+ * @csspart next-section - Next-section button.
+ * @csspart confirmation - Confirmation dialog.
+ * @csspart confirm - Confirmation action.
+ * @csspart cancel - Cancel action.
+ * @csspart description - Visually hidden button description.
+ * @csspart empty - Optional empty-state slot.
  * @csspart status - Visually hidden live region.
  * @cssprop --war-back-to-top-background - Custom background.
  * @cssprop --war-back-to-top-foreground - Custom foreground.
@@ -195,6 +309,28 @@ interface Metrics {
  * @cssprop --war-back-to-top-blur - Backdrop blur radius (default 0px).
  */
 export class WarBackToTop extends WarElement {
+  static readonly keyboardMap = Object.freeze({
+    activation: ['Enter', 'Space'],
+    navigation: ['Tab', 'Shift+Tab'],
+    shortcut: 'Configured with the shortcut attribute; ignored in editable fields.',
+    dismiss: ['Escape'],
+  });
+
+  static readonly parts = BACK_TO_TOP_PARTS;
+  static readonly states = BACK_TO_TOP_STATES;
+  static readonly tokens = backToTopTokenDefaults;
+
+  static createTheme(brand: WarBackToTopBrand): WarBackToTopBrandTheme {
+    return createWarBackToTopTheme(brand);
+  }
+
+  static exportTokens(theme?: Pick<WarBackToTopBrandTheme, 'tokens'>): string {
+    return exportWarBackToTopTokens(theme?.tokens);
+  }
+
+  static readonly colorScales = BACK_TO_TOP_COLOR_SCALES;
+  static readonly themes = BACK_TO_TOP_THEMES;
+
   static override properties = {
     container: { reflect: true },
     threshold: {},
@@ -267,9 +403,53 @@ export class WarBackToTop extends WarElement {
     appearance: { reflect: true },
     size: { reflect: true },
     shape: { reflect: true },
+    tooltip: {},
+    tooltipDelayMs: { type: Number, attribute: 'tooltip-delay-ms' },
+    badge: { type: Number },
+    badgeTarget: { attribute: 'badge-target' },
+    sections: {},
+    confirm: { converter: enabledAttribute, reflect: true },
+    confirmMessage: { attribute: 'confirm-message' },
+    disabled: { converter: enabledAttribute, reflect: true },
+    loading: { converter: enabledAttribute, reflect: true },
+    resetOnRoute: { converter: enabledAttribute, attribute: 'reset-on-route' },
+    shortcut: {},
+    printHidden: { converter: enabledAttribute, attribute: 'print-hidden', reflect: true },
+    textAlternative: { attribute: 'text-alternative' },
+    announceLevel: { attribute: 'announce-level', reflect: true },
+    showOnFocus: { converter: enabledAttribute, attribute: 'show-on-focus', reflect: true },
+    motion: { reflect: true },
+    touchTargets: { converter: enabledAttribute, attribute: 'touch-targets', reflect: true },
+    locale: { reflect: true },
+    numberFormat: { attribute: false },
+    dateFormat: { attribute: false },
+    calendar: {},
+    timeZone: { attribute: 'time-zone' },
+    numberingSystem: { attribute: 'numbering-system' },
+    currency: {},
+    unit: {},
+    unitSystem: { attribute: 'unit-system' },
+    bidi: { reflect: true },
+    isolate: { type: Boolean, reflect: true },
+    messageFormat: { attribute: false },
+    pseudoLocale: { attribute: 'pseudo-locale', reflect: true },
+    collator: { attribute: false },
+    abbreviate: { type: Boolean, reflect: true },
+    maxChars: { type: Number, attribute: 'max-chars' },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    lineHeight: { type: Number, attribute: 'line-height' },
+    changeSummary: { state: true },
+
+    theme: { reflect: true },
+    density: { reflect: true },
+    colorScale: { attribute: 'color-scale', reflect: true },
+    nonce: {},
     lift: { state: true },
     ratio: { state: true },
     announcement: { state: true },
+    tooltipOpen: { state: true },
+    confirming: { state: true },
+    exporting: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -281,7 +461,6 @@ export class WarBackToTop extends WarElement {
         --war-back-to-top-fill: var(--war-color-primary);
         --war-back-to-top-text: var(--war-color-on-primary);
         --war-back-to-top-stroke: var(--war-color-primary);
-        --war-back-to-top-box: var(--war-control-block-size);
         --war-back-to-top-gap: var(
           --war-back-to-top-edge,
           var(--war-back-to-top-offset, var(--war-space-lg))
@@ -308,6 +487,74 @@ export class WarBackToTop extends WarElement {
           --war-back-to-top-layer,
           var(--war-back-to-top-z-index, 10)
         );
+      }
+      :host([theme='dark']) { color-scheme: dark; }
+      :host([theme='light']) { color-scheme: light; }
+      :host([theme='auto']) { color-scheme: light dark; }
+      :host([theme='dark']) {
+        --war-back-to-top-background: var(--war-color-neutral-800, oklch(0.24 0 0));
+        --war-back-to-top-foreground: var(--war-color-neutral-50, oklch(0.98 0 0));
+        --war-back-to-top-border: var(--war-color-neutral-500, oklch(0.55 0 0));
+        --war-back-to-top-surface: var(--war-color-neutral-900, oklch(0.18 0 0));
+        --war-back-to-top-on-surface: var(--war-color-neutral-50, oklch(0.98 0 0));
+        --war-back-to-top-tooltip-background: var(--war-color-neutral-900, oklch(0.18 0 0));
+        --war-back-to-top-tooltip-foreground: var(--war-color-neutral-50, oklch(0.98 0 0));
+      }
+      @media (prefers-color-scheme: dark) {
+        :host([theme='auto']) {
+          --war-back-to-top-background: var(--war-color-neutral-800, oklch(0.24 0 0));
+          --war-back-to-top-foreground: var(--war-color-neutral-50, oklch(0.98 0 0));
+          --war-back-to-top-border: var(--war-color-neutral-500, oklch(0.55 0 0));
+        --war-back-to-top-surface: var(--war-color-neutral-900, oklch(0.18 0 0));
+        --war-back-to-top-on-surface: var(--war-color-neutral-50, oklch(0.98 0 0));
+        --war-back-to-top-tooltip-background: var(--war-color-neutral-900, oklch(0.18 0 0));
+        --war-back-to-top-tooltip-foreground: var(--war-color-neutral-50, oklch(0.98 0 0));
+        }
+      }
+      :host([theme='high-contrast']) {
+        --war-back-to-top-background: Canvas;
+        --war-back-to-top-foreground: CanvasText;
+        --war-back-to-top-border: CanvasText;
+        --war-back-to-top-surface: Canvas;
+        --war-back-to-top-on-surface: CanvasText;
+        --war-back-to-top-tooltip-background: Canvas;
+        --war-back-to-top-tooltip-foreground: CanvasText;
+        --war-back-to-top-shadow: none;
+        --war-back-to-top-focus-ring: Highlight;
+        --war-border-width: 2px;
+      }
+      :host([density='compact']) {
+        --war-back-to-top-density: compact;
+      }
+      :host([density='spacious']) {
+        --war-back-to-top-density: spacious;
+      }
+      :host([color-scale='sequential']) {
+        --war-back-to-top-fill: color-mix(in oklch, var(--war-back-to-top-palette-primary, var(--war-color-primary)) 84%, var(--war-color-surface));
+      }
+      :host([color-scale='diverging']) {
+        --war-back-to-top-fill: color-mix(in oklch, var(--war-back-to-top-palette-danger, var(--war-color-warning)) 50%, var(--war-back-to-top-palette-accent, var(--war-color-info)));
+      }
+      :host([color-scale='warm']) {
+        --war-back-to-top-fill: var(--war-back-to-top-palette-danger, var(--war-color-danger));
+      }
+      :host([color-scale='cool']) {
+        --war-back-to-top-fill: var(--war-back-to-top-palette-accent, var(--war-color-info));
+
+      :host([data-direction='rtl']) {
+        direction: rtl;
+        inset-inline-start: var(--war-back-to-top-x);
+        inset-inline-end: auto;
+      }
+      :host([data-direction='ltr']) {
+        direction: ltr;
+      }
+      :host([data-exporting]) {
+        display: none !important;
+      }
+      :host([data-touch-targets='off']) [part='base'] {
+        min-inline-size: var(--war-back-to-top-box);
+        min-block-size: var(--war-back-to-top-box);
       }
       :host([data-safe-area='off']) {
         --war-back-to-top-safe-top: 0px;
@@ -353,18 +600,32 @@ export class WarBackToTop extends WarElement {
       :host([data-position='end']) {
         inset-inline: auto var(--war-back-to-top-x);
       }
+      :host([data-lift]) [part='base'] {
+        inset-block-start: calc(-1 * var(--war-back-to-top-lift, 0px));
+      }
       :host([data-size='xs']) {
-        --war-back-to-top-box: calc(var(--war-control-block-size) * 0.75);
+        --war-back-to-top-computed-box: calc(var(--war-control-block-size) * 0.75);
       }
       :host([data-size='sm']) {
-        --war-back-to-top-box: calc(var(--war-control-block-size) * 0.875);
+        --war-back-to-top-computed-box: calc(var(--war-control-block-size) * 0.875);
       }
       :host([data-size='lg']) {
-        --war-back-to-top-box: calc(var(--war-control-block-size) * 1.25);
+        --war-back-to-top-computed-box: calc(var(--war-control-block-size) * 1.25);
       }
       :host([data-size='xl']) {
-        --war-back-to-top-box: calc(var(--war-control-block-size) * 1.5);
+        --war-back-to-top-computed-box: calc(var(--war-control-block-size) * 1.5);
       }
+      :host([density='compact']) [part='base'] {
+        padding: var(--war-back-to-top-padding, 0.25rem);
+      }
+      :host([density='spacious']) [part='base'] {
+        padding: var(--war-back-to-top-padding, 0.5rem);
+      }
+      :host([data-visual-state='hovered']) [part='base'] { filter: brightness(1.08); }
+      :host([data-visual-state='focused']) [part='base'] { outline: 3px solid var(--war-back-to-top-focus-ring, Highlight); outline-offset: 3px; }
+      :host([data-visual-state='disabled']) [part='base'] { cursor: not-allowed; opacity: 0.55; }
+      :host([data-visual-state='loading']) [part='base'] { cursor: progress; }
+      :host([data-visual-state='empty']) [part='empty'] { display: block; }
       ${toneStyles('back-to-top')}
       [part='base'] {
         display: inline-flex;
@@ -374,16 +635,28 @@ export class WarBackToTop extends WarElement {
         inset-block-start: calc(-1 * var(--war-back-to-top-lift, 0px));
         inline-size: var(--war-back-to-top-box);
         block-size: var(--war-back-to-top-box);
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
         padding: 0;
         border: var(--war-border-width) solid
+
+        inset-block-start: 0;
+        inline-size: var(--war-back-to-top-box, var(--war-back-to-top-computed-box, var(--war-control-block-size)));
+        block-size: var(--war-back-to-top-box, var(--war-back-to-top-computed-box, var(--war-control-block-size)));
+        min-inline-size: var(--war-back-to-top-min-target, 2.75rem);
+        min-block-size: var(--war-back-to-top-min-target, 2.75rem);
+        padding: var(--war-back-to-top-padding, 0);
+        border: var(--war-border-width, 1px) solid
           var(--war-back-to-top-border, var(--war-back-to-top-stroke));
-        border-radius: 50%;
+        border-radius: var(--war-back-to-top-radius, 50%);
         background: var(
           --war-back-to-top-background,
           var(--war-back-to-top-fill)
         );
         color: var(--war-back-to-top-foreground, var(--war-back-to-top-text));
-        font: inherit;
+        font-family: var(--war-back-to-top-font-family, inherit);
+        font-size: var(--war-back-to-top-font-size, inherit);
+        font-weight: var(--war-back-to-top-font-weight, inherit);
         cursor: pointer;
         opacity: 0;
         visibility: hidden;
@@ -394,6 +667,98 @@ export class WarBackToTop extends WarElement {
           visibility 0s linear
             var(--war-back-to-top-duration, var(--war-duration-fast));
       }
+      [part='base']:focus-visible,
+      [part='confirm']:focus-visible,
+      [part='cancel']:focus-visible,
+      [part='previous-section']:focus-visible,
+      [part='next-section']:focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 3px;
+      }
+      [part='content'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        max-inline-size: 100%;
+      }
+      [part='badge'] {
+        position: absolute;
+        inset-block-start: -0.25em;
+        inset-inline-end: -0.25em;
+        min-inline-size: 1.25em;
+        padding-inline: 0.25em;
+        border-radius: var(--war-radius-full);
+        background: var(--war-back-to-top-badge-background, var(--war-color-danger));
+        color: var(--war-back-to-top-badge-foreground, var(--war-color-on-danger));
+        font-size: 0.7em;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+      }
+      [part='spinner'] {
+        inline-size: 1em;
+        block-size: 1em;
+        border: 2px solid currentColor;
+        border-inline-end-width: 0;
+        border-radius: var(--war-radius-full);
+        animation: war-back-to-top-spin 700ms linear infinite;
+      }
+      [part='tooltip'] {
+        position: absolute;
+        inset-block-end: calc(100% + var(--war-space-xs));
+        inset-inline-end: 0;
+        max-inline-size: min(24rem, 80vw);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border-radius: var(--war-back-to-top-tooltip-radius, var(--war-radius-sm));
+        font-family: var(--war-back-to-top-font-family, inherit);
+        font-weight: var(--war-back-to-top-font-weight, inherit);
+        font-size: var(--war-back-to-top-font-size, var(--war-font-size-sm));
+        background: var(--war-back-to-top-tooltip-background, var(--war-color-inverse-surface));
+        color: var(--war-back-to-top-tooltip-foreground, var(--war-color-inverse-on-surface));
+        font-size: var(--war-font-size-sm);
+        white-space: normal;
+      }
+      [part='section-controls'] {
+        display: flex;
+        gap: var(--war-space-xs);
+        justify-content: center;
+      }
+      [part='section-controls'][hidden] {
+        display: none;
+      }
+      [part='section-controls'] button,
+      [part='confirmation'] button {
+        font: inherit;
+      }
+      [part='confirmation'] {
+        position: absolute;
+        inset-block-end: calc(100% + var(--war-space-xs));
+        inset-inline-end: 0;
+        display: grid;
+        gap: var(--war-space-xs);
+        min-inline-size: 12rem;
+        padding: var(--war-space-sm);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-back-to-top-surface, var(--war-color-surface));
+        color: var(--war-back-to-top-on-surface, var(--war-color-on-surface));
+      }
+      @keyframes war-back-to-top-spin {
+        to { transform: rotate(1turn); }
+      }
+      :host([motion='reduce']) [part='base'],
+      :host([motion='reduce']) .bar,
+      :host([motion='reduce']) [part='label'] {
+        transition: none;
+      }
+      :host([motion='reduce'])[transition]:not([data-state='shown'])
+        [part='base'] {
+        translate: none;
+        scale: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([motion='full'])) [part='spinner'] { animation: none; }
+      }
+      :host([motion='reduce']) [part='spinner'] { animation: none; }
       [part='base']::after {
         content: '';
         position: absolute;
@@ -404,31 +769,38 @@ export class WarBackToTop extends WarElement {
         translate: -50% -50%;
       }
       :host([dir='rtl']) [part='base']::after,
+      :host([data-direction='rtl']) [part='base']::after,
       :host(:dir(rtl)) [part='base']::after {
         translate: 50% -50%;
       }
       :host([show-label]) [part='base'],
       :host([expand-on-hover]) [part='base'] {
         inline-size: auto;
-        min-inline-size: var(--war-back-to-top-box);
-        border-radius: var(--war-radius-full);
-        padding-inline: calc(var(--war-back-to-top-box) * 0.28);
+        min-inline-size: var(--war-back-to-top-box, var(--war-back-to-top-computed-box, var(--war-control-block-size)));
+        border-radius: var(--war-back-to-top-radius, var(--war-radius-full));
+        padding-inline: calc(var(--war-back-to-top-box, var(--war-back-to-top-computed-box, var(--war-control-block-size))) * 0.28);
       }
       :host([show-label][shape='rounded']) [part='base'],
       :host([expand-on-hover][shape='rounded']) [part='base'] {
-        border-radius: var(--war-radius-md);
+        border-radius: var(--war-back-to-top-radius, var(--war-radius-md));
       }
       :host([show-label][shape='square']) [part='base'],
       :host([expand-on-hover][shape='square']) [part='base'] {
-        border-radius: 0;
+        border-radius: var(--war-back-to-top-radius, 0);
       }
       [part='label'] {
         display: inline-block;
         max-inline-size: var(--war-back-to-top-label-max, 12ch);
+        writing-mode: var(--war-back-to-top-writing-mode, horizontal-tb);
+        line-height: var(--war-back-to-top-line-height, 1.5);
+        unicode-bidi: isolate;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         pointer-events: none;
+      }
+      :host(:not([isolate])) [part='label'] {
+        unicode-bidi: normal;
       }
       [part='icon'] + [part='label'],
       [part='percent'] + [part='label'] {
@@ -563,7 +935,7 @@ export class WarBackToTop extends WarElement {
         }
       }
       @media print {
-        :host {
+        :host([print-hidden]) {
           display: none;
         }
       }
@@ -575,6 +947,13 @@ export class WarBackToTop extends WarElement {
           box-shadow: none;
           backdrop-filter: none;
         }
+        [part='base']:focus-visible,
+        [part='confirm']:focus-visible,
+        [part='cancel']:focus-visible,
+        [part='previous-section']:focus-visible,
+        [part='next-section']:focus-visible {
+          outline-color: Highlight;
+        }
         .track {
           stroke: GrayText;
           opacity: 1;
@@ -584,12 +963,14 @@ export class WarBackToTop extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        [part='base'],
-        .bar,
-        [part='label'] {
+        :host(:not([motion='full']))
+          [part='base'],
+        :host(:not([motion='full'])) .bar,
+        :host(:not([motion='full'])) [part='label'] {
           transition: none;
         }
-        :host([transition]:not([data-state='shown'])) [part='base'] {
+        :host(:not([motion='full']))[transition]:not([data-state='shown'])
+          [part='base'] {
           translate: none;
           scale: none;
         }
@@ -681,9 +1062,63 @@ export class WarBackToTop extends WarElement {
   declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   declare shape: 'circle' | 'rounded' | 'square' | 'pill';
+  declare tooltip: string | undefined;
+  declare tooltipDelayMs: number;
+  declare badge: number;
+  declare badgeTarget: string | undefined;
+  declare sections: string | undefined;
+  declare confirm: boolean;
+  declare confirmMessage: string;
+  declare disabled: boolean;
+  declare loading: boolean;
+  declare resetOnRoute: boolean;
+  declare shortcut: string | undefined;
+  declare printHidden: boolean;
+  declare textAlternative: string | undefined;
+  declare announceLevel: 'off' | 'polite' | 'assertive';
+  declare showOnFocus: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare locale: string;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare calendar: string;
+  declare timeZone: string;
+  declare numberingSystem: string;
+  declare currency: string;
+  declare unit: string;
+  declare unitSystem: 'metric' | 'imperial' | '';
+  declare bidi: 'auto' | 'ltr' | 'rtl';
+  declare isolate: boolean;
+  declare messageFormat: Message | undefined;
+  declare pseudoLocale: 'off' | 'expand' | 'mirror' | 'full';
+  declare collator: Intl.CollatorOptions | undefined;
+  declare abbreviate: boolean;
+  declare maxChars: number;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | 'sideways-rl' | 'sideways-lr';
+  declare lineHeight: number;
+  declare private changeSummary: string;
+
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare colorScale: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  declare nonce: string;
+  declare private tooltipOpen: boolean;
+  declare private confirming: boolean;
+  declare private exporting: boolean;
   declare private lift: number;
 
   private readonly localize = new LocalizeController(this);
+  private readonly messages = new Messages();
+  private lastLocale: string | undefined;
+  private lastDirection: 'ltr' | 'rtl' | undefined;
+  private readonly instanceTooltipId = `war-back-to-top-tooltip-${++nextBackToTopId}`;
+  private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+  private instanceStyle: HTMLStyleElement | undefined;
+  private edgeOffset: string | undefined;
+  private layerValue: string | undefined;
+  private sectionIndex = -1;
+  private confirmationWasOpen = false;
   private readonly tracker = new DirectionTracker();
   private shownState = false;
   private lastReason: WarBackToTopReason = 'top';
@@ -729,6 +1164,39 @@ export class WarBackToTop extends WarElement {
     this.label = '';
     this.size = 'md';
     this.shape = 'circle';
+    this.tooltipDelayMs = 500;
+    this.badge = 0;
+    this.confirm = false;
+    this.confirmMessage = '';
+    this.disabled = false;
+    this.loading = false;
+    this.resetOnRoute = false;
+    this.printHidden = true;
+    this.textAlternative = '';
+    this.announceLevel = 'polite';
+    this.showOnFocus = true;
+    this.motion = 'auto';
+    this.touchTargets = true;
+    this.locale = '';
+    this.calendar = '';
+    this.timeZone = '';
+    this.numberingSystem = '';
+    this.currency = '';
+    this.unit = '';
+    this.unitSystem = '';
+    this.bidi = 'auto';
+    this.isolate = true;
+    this.pseudoLocale = 'off';
+    this.abbreviate = false;
+    this.maxChars = 24;
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = 0;
+    this.changeSummary = '';
+
+    this.theme = 'auto';
+    this.density = 'comfortable';
+    this.colorScale = 'accessible';
+    this.nonce = '';
     this.lift = 0;
     this.position = 'bottom-end';
     this.mode = 'fixed';
@@ -742,6 +1210,9 @@ export class WarBackToTop extends WarElement {
     this.elevation = 0;
     this.ratio = 0;
     this.announcement = '';
+    this.tooltipOpen = false;
+    this.confirming = false;
+    this.exporting = false;
   }
 
   /** Read-only: whether the button is currently shown. */
@@ -756,12 +1227,21 @@ export class WarBackToTop extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.ownerDocument.addEventListener('keydown', this.handleShortcut);
+    this.ownerDocument.addEventListener('war-route-change', this.handleRouteChange);
+    this.ownerDocument.addEventListener('war-export-start', this.handleExportStart);
+    this.ownerDocument.addEventListener('war-export-end', this.handleExportEnd);
+    this.view?.addEventListener('popstate', this.handleRouteChange);
     this.setAttribute('data-state', this.shownState ? 'shown' : 'hidden');
     if (this.hasUpdated) this.requestUpdate();
   }
 
   override click(): void {
     this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(options);
   }
 
   /** Re-reads the container and the page geometry, for dynamic content. */
@@ -796,12 +1276,201 @@ export class WarBackToTop extends WarElement {
     this.evaluate();
   }
 
+  /** Re-applies route-change behavior when a client router changes views. */
+  notifyRouteChange(): void {
+    this.handleRouteChange();
+  }
+
+  /** Scrolls to the next configured section, if one is available. */
+  nextSection(): boolean {
+    return this.moveSection('next');
+  }
+
+  /** Scrolls to the previous configured section, if one is available. */
+  previousSection(): boolean {
+    return this.moveSection('previous');
+  }
+
+  /** Marks the component as part of a host-driven export operation. */
+  setExporting(exporting: boolean): void {
+    this.exporting = exporting;
+  }
+
+  /** Returns a screen-reader-ready summary of the current scroll position. */
+  get effectiveLocale(): string {
+    return resolvedLocale(this.locale || this.getAttribute('lang'), this.localize.locale);
+  }
+
+  get direction(): 'ltr' | 'rtl' {
+    const own = this.getAttribute('dir')?.trim().toLowerCase();
+    const explicit = this.bidi !== 'auto' ? this.bidi : own;
+    const inherited = inheritedDirection(this);
+    return resolvedDirection(
+      this.effectiveLocale,
+      explicit,
+      inherited ?? (this.locale ? undefined : this.localize.direction),
+    );
+  }
+
+  /** Registers validated messages for one language; invalid entries are returned by key. */
+  setMessages(locale: string, messages: Readonly<Record<string, unknown>>): Record<string, string[]> {
+    const rejected = this.messages.register(locale, messages);
+    this.requestUpdate();
+    return rejected;
+  }
+
+  formatMessage(key: string, values: MessageValues = {}): string {
+    return this.messages.format(key, this.effectiveLocale, values);
+  }
+
+  formatMessageTemplate(values: MessageValues = {}): string {
+    if (!this.messageFormat) return '';
+    return intlFormatMessage(this.messageFormat, this.effectiveLocale, values);
+  }
+
+  formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
+    try {
+      const locale = this.numberingSystem
+        ? new Intl.Locale(this.effectiveLocale, { numberingSystem: this.numberingSystem }).toString()
+        : this.effectiveLocale;
+      return intlFormatNumber(value, locale, { ...this.numberFormat, ...options });
+    } catch {
+      return String(value);
+    }
+  }
+
+  formatDate(value: Date | number | string): string {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return formatWhen(date, {
+      locale: this.effectiveLocale,
+      dateFormat: (this.dateFormat ?? { dateStyle: 'medium' }) as Record<string, string | number | boolean>,
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+      relative: false,
+      now: new Date(),
+    });
+  }
+
+  formatRelative(value: number, unit: Intl.RelativeTimeFormatUnit = 'day'): string {
+    try {
+      return intlFormatRelativeTime(value, unit, this.effectiveLocale, { numeric: 'auto' });
+    } catch {
+      return String(value);
+    }
+  }
+
+  formatMeasure(value: number): string {
+    return formatMeasure(value, {
+      locale: this.effectiveLocale,
+      numberFormat: (this.numberFormat ?? {}) as Record<string, string | number | boolean>,
+      numberingSystem: this.numberingSystem,
+      currency: this.currency,
+      unit: this.unit,
+      unitSystem: this.unitSystem,
+      long: false,
+    });
+  }
+
+  pluralCategory(value: number): Intl.LDMLPluralRule {
+    return pluralCategory(value, this.effectiveLocale);
+  }
+
+  localizeDigits(value: string): string {
+    if (!this.numberingSystem) return value;
+    const digits = Array.from({ length: 10 }, (_, index) =>
+      intlFormatNumber(index, this.effectiveLocale, {
+        useGrouping: false,
+        numberingSystem: this.numberingSystem,
+      }),
+    );
+    return value.replace(/[0-9]/g, (digit) => digits[Number(digit)] ?? digit);
+  }
+
+  sortLabels(values: readonly string[]): string[] {
+    try {
+      return [...values].sort(new Intl.Collator(this.effectiveLocale, this.collator).compare);
+    } catch {
+      return [...values].sort((left, right) => left.localeCompare(right));
+    }
+  }
+
+  formatLabel(value: string): string {
+    const shortened = this.abbreviate
+      ? abbreviateLabel(value, this.maxChars, this.effectiveLocale)
+      : value;
+    return this.pseudoLocale === 'off'
+      ? shortened
+      : pseudoText(shortened, this.pseudoLocale, false);
+  }
+
+  directionForLabel(value: string): 'ltr' | 'rtl' {
+    return this.bidi === 'auto'
+      ? (labelDirection(value) ?? this.direction)
+      : this.bidi;
+  }
+
+  normalizeInput(value: string): string {
+    return normalizeDigits(value);
+  }
+
+  localizedLineHeight(): number {
+    return this.lineHeight > 0 ? this.lineHeight : (scriptLineHeight(this.effectiveLocale) ?? 1.5);
+  }
+
+  arrowMove(key: string): 'previous' | 'next' | undefined {
+    return arrowMove(key, this.direction);
+  }
+
+  /** Locale metadata for host applications; changing locale keeps focus and scroll state. */
+  localeChange(previous: string): { locale: string; previous: string; direction: 'ltr' | 'rtl' } {
+    return { locale: this.effectiveLocale, previous, direction: this.direction };
+  }
+
+  describe(): string {
+    const top = this.currentPosition();
+    const range = this.maxTop(this.tracked ?? null);
+    return this.formatMessage('backToTopDescription', {
+      position: this.formatNumber(top),
+      percent: this.formatNumber(range > 0 ? Math.round((top / range) * 100) : 0),
+    });
+  }
+
+  /** Returns a short text summary of the most recent visibility or scroll change. */
+  describeChanges(): string {
+    return this.changeSummary || this.formatMessage('backToTopNoRecentChanges');
+  }
+
+  /** Publishes a plain-text announcement to the component live region and host. */
+  announce(message: string): void {
+    const text = message.trim();
+    if (!text) return;
+    this.announcement = text;
+    this.emit('announce', { message: text });
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.ownerDocument.removeEventListener('keydown', this.handleShortcut);
+    this.ownerDocument.removeEventListener('war-route-change', this.handleRouteChange);
+    this.ownerDocument.removeEventListener('war-export-start', this.handleExportStart);
+    this.ownerDocument.removeEventListener('war-export-end', this.handleExportEnd);
+    this.view?.removeEventListener('popstate', this.handleRouteChange);
+    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = undefined;
     this.active?.stop('removed');
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('locale')) this.locale = validLocale(this.locale) ?? '';
+    if (changed.has('bidi')) this.bidi = enumOr(this.bidi, BACK_TO_TOP_BIDI, 'auto');
+    if (changed.has('pseudoLocale'))
+      this.pseudoLocale = enumOr(this.pseudoLocale, BACK_TO_TOP_PSEUDO_LOCALES, 'off');
+    if (changed.has('writingMode'))
+      this.writingMode = enumOr(this.writingMode, BACK_TO_TOP_WRITING_MODES, 'horizontal-tb');
+    if (changed.has('maxChars'))
+      this.maxChars = Number.isFinite(this.maxChars) ? Math.max(2, Math.min(80, Math.trunc(this.maxChars))) : 24;
     if (changed.has('tone') && this.tone !== undefined)
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && this.appearance !== undefined)
@@ -830,6 +1499,16 @@ export class WarBackToTop extends WarElement {
     if (changed.has('icon')) this.icon = enumOr(this.icon, ICONS, 'arrow');
     if (changed.has('elevation'))
       this.elevation = Math.round(clamp(this.elevation, 0, 5, 0));
+    if (changed.has('tooltipDelayMs'))
+      this.tooltipDelayMs = clamp(this.tooltipDelayMs, 0, 5000, 500);
+    if (changed.has('badge')) this.badge = clamp(this.badge, 0, 9999, 0);
+    if (changed.has('announceLevel'))
+      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'polite');
+    if (changed.has('motion')) this.motion = enumOr(this.motion, MOTIONS, 'auto');
+
+    if (changed.has('theme')) this.theme = enumOr(this.theme, BACK_TO_TOP_THEMES, 'auto');
+    if (changed.has('density')) this.density = enumOr(this.density, BACK_TO_TOP_DENSITIES, 'comfortable');
+    if (changed.has('colorScale')) this.colorScale = enumOr(this.colorScale, BACK_TO_TOP_COLOR_SCALES, 'accessible');
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -838,7 +1517,109 @@ export class WarBackToTop extends WarElement {
     }
     if (changed.has('avoid'))
       this.avoider.watch(this.ownerDocument, this.avoid ?? '', this);
+    if (changed.has('tooltip') && !this.tooltip?.trim()) this.closeTooltip();
+    if (changed.has('disabled') && this.disabled) this.confirming = false;
+    this.toggleAttribute('data-exporting', this.exporting);
+    if (this.touchTargets) this.removeAttribute('data-touch-targets');
+    else this.setAttribute('data-touch-targets', 'off');
+    if (this.confirming && !this.confirmationWasOpen) {
+      this.confirmationWasOpen = true;
+      queueMicrotask(() => {
+        this.renderRoot.querySelector<HTMLElement>('[part=confirm]')?.focus();
+      });
+    } else if (!this.confirming && this.confirmationWasOpen) {
+      this.confirmationWasOpen = false;
+      queueMicrotask(() => this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus());
+    }
+
+    this.syncVisualState();
+    this.applyNonce();
+
+    const locale = this.effectiveLocale;
+    const direction = this.direction;
+    if (this.lastLocale !== locale) {
+      void this.messages.load(locale).then(() => this.requestUpdate());
+      if (this.lastLocale && this.lastLocale !== locale) {
+        this.emit('locale-change', {
+          locale,
+          previous: this.lastLocale,
+          direction,
+        } satisfies WarBackToTopLocaleChangeDetail);
+      }
+      this.lastLocale = locale;
+    }
+    if (this.lastDirection !== direction) {
+      this.lastDirection = direction;
+      this.setAttribute('data-direction', direction);
+    }
+    if (changed.has('lineHeight')) {
+      if (this.lineHeight > 0)
+        this.style.setProperty('--war-back-to-top-line-height', String(this.localizedLineHeight()));
+      else this.style.removeProperty('--war-back-to-top-line-height');
+    }
+    if (changed.has('writingMode')) {
+      if (this.writingMode !== 'horizontal-tb')
+        this.style.setProperty('--war-back-to-top-writing-mode', this.writingMode);
+      else this.style.removeProperty('--war-back-to-top-writing-mode');
+    }
     if (changed.size > 0) this.evaluate();
+  }
+
+  private syncVisualState(): void {
+    const state = this.loading
+      ? 'loading'
+      : this.disabled
+        ? 'disabled'
+        : this.sections && this.queryAll(this.sections).length === 0
+          ? 'empty'
+          : this.shown
+            ? 'shown'
+            : 'hidden';
+    this.setAttribute('data-visual-state', state);
+  }
+
+  private readonly handlePointerEnter = (): void => {
+    this.setAttribute('data-visual-state', 'hovered');
+    this.openTooltip();
+  };
+
+  private readonly handlePointerLeave = (): void => {
+    this.closeTooltip();
+    this.syncVisualState();
+  };
+
+  private readonly handleVisualFocus = (): void => {
+    this.setAttribute('data-visual-state', 'focused');
+    if (this.showOnFocus) this.openTooltip();
+  };
+
+  private readonly handleVisualBlur = (): void => {
+    this.closeTooltip();
+    this.syncVisualState();
+  };
+
+  private applyNonce(): void {
+    const declarations = [
+      this.edgeOffset ? `--war-back-to-top-edge: ${this.edgeOffset};` : '',
+      this.layerValue ? `--war-back-to-top-layer: ${this.layerValue};` : '',
+      this.lift ? `--war-back-to-top-lift: ${this.lift}px;` : '',
+    ].filter(Boolean);
+    if (!this.nonce && declarations.length === 0) {
+      this.instanceStyle?.remove();
+      this.instanceStyle = undefined;
+      return;
+    }
+    if (!this.instanceStyle) {
+      this.instanceStyle = this.ownerDocument.createElement('style');
+      this.instanceStyle.dataset.warBackToTopInstance = '';
+      if (this.nonce) this.instanceStyle.nonce = this.nonce;
+      this.renderRoot.append(this.instanceStyle);
+    }
+    if (this.nonce) this.instanceStyle.nonce = this.nonce;
+    else this.instanceStyle.removeAttribute('nonce');
+    this.instanceStyle.textContent = declarations.length
+      ? `:host { ${declarations.join(' ')} }`
+      : '';
   }
 
   /** Mirrors placement settings (and the responsive rules for the current width) onto the host. */
@@ -854,19 +1635,20 @@ export class WarBackToTop extends WarElement {
       typeof this.offset === 'number' && Number.isFinite(this.offset)
         ? `${clamp(this.offset, 0, 1000)}px`
         : undefined;
-    if (edge) this.style.setProperty('--war-back-to-top-edge', edge);
-    else this.style.removeProperty('--war-back-to-top-edge');
+    this.edgeOffset = edge;
     const layer =
       typeof this.zIndex === 'number' && Number.isFinite(this.zIndex)
         ? Math.trunc(this.zIndex)
         : undefined;
     if (layer !== undefined) {
-      this.style.setProperty('--war-back-to-top-layer', String(layer));
+      this.layerValue = String(layer);
       this.layerSet = true;
     } else if (this.layerSet) {
-      this.style.removeProperty('--war-back-to-top-layer');
+      this.layerValue = undefined;
       this.layerSet = false;
     }
+    this.toggleAttribute('data-lift', this.lift !== 0);
+    this.applyNonce();
   }
 
   /** Vertical edge the button hugs, or null when it is centred on the side. */
@@ -911,8 +1693,8 @@ export class WarBackToTop extends WarElement {
       this.announceMilestones &&
       !quiet
     ) {
-      this.announcement = this.localize.message('readingProgress', {
-        percent: mark,
+      this.announcement = this.formatMessage('readingProgress', {
+        percent: this.formatNumber(mark),
       });
     }
     this.milestone = mark;
@@ -923,10 +1705,10 @@ export class WarBackToTop extends WarElement {
   }
 
   private get reducedMotion(): boolean {
-    return (
+    return this.motion === 'reduce' || (this.motion === 'auto' && (
       this.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ===
       true
-    );
+    ));
   }
 
   /** `null` is the window, `undefined` a container that cannot be found. */
@@ -1028,6 +1810,18 @@ export class WarBackToTop extends WarElement {
   }
 
   private handleKey(event: KeyboardEvent): void {
+    const active = this.shadowRoot?.activeElement;
+    if (this.sections && active?.matches('[part=previous-section], [part=next-section]') &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      const move = arrowMove(event.key, this.direction);
+      if (move) {
+        event.preventDefault();
+        this.renderRoot.querySelector<HTMLElement>(
+          move === 'next' ? '[part=next-section]' : '[part=previous-section]',
+        )?.focus();
+        return;
+      }
+    }
     if (
       !this.showOnJump ||
       event.defaultPrevented ||
@@ -1158,7 +1952,11 @@ export class WarBackToTop extends WarElement {
     }
     this.shownState = want;
     this.lastReason = reason;
+    this.changeSummary = this.formatMessage(
+      want ? 'backToTopShown' : 'backToTopHidden',
+    );
     this.setAttribute('data-state', want ? 'shown' : 'hidden');
+    this.syncVisualState();
     this.emit<WarBackToTopVisibilityDetail>('visibility-change', {
       visible: want,
       reason,
@@ -1346,6 +2144,11 @@ export class WarBackToTop extends WarElement {
     }
     return done.then((status) => {
       const result = outcome(status, main.read());
+      if (status === 'completed') {
+        this.changeSummary = this.formatMessage('backToTopScrollSummary', {
+          position: result.top,
+        });
+      }
       this.emit<WarBackToTopScrollResult>('scroll-end', result);
       if (status === 'completed' && trigger === 'user') this.applyHash(target);
       return result;
@@ -1390,15 +2193,221 @@ export class WarBackToTop extends WarElement {
   }
 
   private readonly handleClick = (): void => {
+    if (this.disabled || this.loading) return;
+    this.emit('click', { direction: this.scrollDirection, position: this.currentPosition() });
+    if (this.badge > 0 && this.badgeTarget && this.scrollToBadgeTarget()) {
+      this.emitInteraction('badge', 'click', this.scrollDirection);
+      return;
+    }
+    if (this.confirm && !this.confirming) {
+      this.confirming = true;
+      return;
+    }
+    this.confirming = false;
+    this.emitInteraction('scroll', 'click', this.scrollDirection);
     void this.performScroll('user', this.scrollDirection);
   };
 
+  private readonly handleShortcut = (event: KeyboardEvent): void => {
+    const shortcut = this.shortcut?.trim();
+    if (!shortcut || this.disabled || this.loading || !this.matchesShortcut(event, shortcut)) return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'))
+    ) return;
+    event.preventDefault();
+    if (this.confirm) {
+      this.confirming = true;
+      return;
+    }
+    this.emitInteraction('scroll', 'shortcut', this.scrollDirection);
+    void this.performScroll('user', this.scrollDirection);
+  };
+
+  private readonly handleRouteChange = (): void => {
+    if (!this.resetOnRoute || this.disabled || this.loading) return;
+    this.visible = undefined;
+    this.confirming = false;
+    this.sectionIndex = -1;
+    this.evaluate();
+    queueMicrotask(() => void this.scrollToTop());
+  };
+
+  private readonly handleExportStart = (): void => this.setExporting(true);
+  private readonly handleExportEnd = (): void => this.setExporting(false);
+
+  private currentPosition(): number {
+    return Math.round(
+      this.tracked === undefined ? this.view?.scrollY ?? 0 : this.readTop(this.tracked),
+    );
+  }
+
+  private emitInteraction(
+    action: WarBackToTopInteractionDetail['action'],
+    source: WarBackToTopInteractionDetail['source'],
+    direction: WarBackToTopDirection,
+  ): void {
+    this.emit<WarBackToTopInteractionDetail>('interaction', {
+      action,
+      source,
+      direction,
+      position: this.currentPosition(),
+      badgeCount: this.badge,
+    });
+  }
+
+  private matchesShortcut(event: KeyboardEvent, shortcut: string): boolean {
+    const keys = shortcut.toLowerCase().split('+').map((part) => part.trim());
+    const key = keys.at(-1);
+    if (!key || event.key.toLowerCase() !== key) return false;
+    return (
+      event.ctrlKey === keys.includes('ctrl') &&
+      event.metaKey === (keys.includes('meta') || keys.includes('cmd')) &&
+      event.altKey === keys.includes('alt') &&
+      event.shiftKey === keys.includes('shift')
+    );
+  }
+
+  private moveSection(direction: 'next' | 'previous'): boolean {
+    let sections: Element[] = [];
+    try {
+      sections = [...this.ownerDocument.querySelectorAll(this.sections ?? '')].filter(
+        (section) =>
+          !section.hasAttribute('hidden') &&
+          section.getAttribute('aria-hidden') !== 'true' &&
+          !section.closest('[hidden], [aria-hidden="true"]'),
+      );
+    } catch {
+      return false;
+    }
+    if (sections.length === 0) return false;
+    const index =
+      this.sectionIndex < 0
+        ? direction === 'next'
+          ? 0
+          : sections.length - 1
+        : (this.sectionIndex + (direction === 'next' ? 1 : -1) + sections.length) % sections.length;
+    const target = sections[index];
+    if (!target) return false;
+    this.sectionIndex = index;
+    this.requestUpdate();
+    try {
+      (target as HTMLElement).scrollIntoView?.({
+        behavior: this.reducedMotion ? 'auto' : this.scrollBehavior,
+        block: 'start',
+      });
+      this.emit<WarBackToTopSectionDetail>('section-change', {
+        direction,
+        index,
+        target,
+      });
+      this.emitInteraction(
+        direction === 'next' ? 'section-next' : 'section-previous',
+        'click',
+        'down',
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private scrollToBadgeTarget(): boolean {
+    try {
+      const target = this.resolveElement(this.badgeTarget);
+      if (!target) return false;
+      (target as HTMLElement).scrollIntoView?.({
+        behavior: this.reducedMotion ? 'auto' : this.scrollBehavior,
+        block: 'start',
+      });
+      this.emit('badge-activate', { count: this.badge, target });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private openTooltip = (): void => {
+    if ((!this.tooltip?.trim() && !this.hasSlottedTooltip()) || this.disabled || this.loading) return;
+    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = setTimeout(() => {
+      this.tooltipTimer = undefined;
+      this.tooltipOpen = true;
+    }, this.tooltipDelayMs);
+  };
+
+  private hasSlottedTooltip(): boolean {
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="tooltip"]');
+    return slot ? slot.assignedNodes().length > 0 : false;
+  }
+
+  private closeTooltip = (): void => {
+    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = undefined;
+    this.tooltipOpen = false;
+  };
+
+  private readonly handleFocus = (): void => {
+    if (this.showOnFocus) this.openTooltip();
+  };
+
+  private readonly keepTooltipOpen = (): void => {
+    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = undefined;
+    this.tooltipOpen = true;
+  };
+
+  private readonly handleEscape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    if (this.confirming) {
+      event.preventDefault();
+      this.handleCancel();
+      return;
+    }
+    if (this.tooltipOpen || this.tooltipTimer !== undefined) {
+      event.preventDefault();
+      this.closeTooltip();
+    }
+  };
+
+  private readonly handleConfirm = (): void => {
+    if (this.disabled || this.loading) return;
+    this.confirming = false;
+    this.emitInteraction('scroll', 'click', this.scrollDirection);
+    void this.performScroll('user', this.scrollDirection);
+  };
+
+  private readonly handleCancel = (): void => {
+    this.confirming = false;
+  };
+
   override render() {
-    const name =
+    const slottedLabel = Array.from(
+      this.renderRoot.querySelector<HTMLSlotElement>('slot[name="label"]')?.assignedNodes() ?? [],
+    ).map((node) => node.textContent ?? '').join(' ').trim();
+    const baseName =
       this.label.trim() ||
-      this.localize.message(
+      this.getAttribute('aria-label')?.trim() ||
+      this.getAttribute('title')?.trim() ||
+      slottedLabel ||
+      this.formatMessage(
         this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
       );
+    const badgeDescription = this.badge > 0
+      ? this.formatMessage('backToTopNewItems', { count: this.formatNumber(this.badge) })
+      : '';
+    const name = badgeDescription ? `${baseName}, ${badgeDescription}` : baseName;
+    const labelledBy = this.getAttribute('aria-labelledby')?.trim();
+    const describedBy = [
+      this.getAttribute('aria-describedby')?.trim(),
+      this.tooltip?.trim() ? this.instanceTooltipId : undefined,
+      `${this.instanceTooltipId}-description`,
+    ].filter(Boolean).join(' ');
+    const sectionCount = this.sections ? this.queryAll(this.sections).length : 0;
+    const sectionPosition = this.sectionIndex >= 0 ? this.sectionIndex + 1 : undefined;
+    const description = this.textAlternative?.trim() || this.describe();
     const text = this.showLabel || this.expandOnHover;
     const percent = Math.round(this.ratio * 100);
     const iconless = this.icon === 'none' && this.showLabel;
@@ -1407,12 +2416,24 @@ export class WarBackToTop extends WarElement {
     return html`<button
         part="base"
         type="button"
-        aria-label=${name}
-        style=${ifDefined(
-          this.lift ? `--war-back-to-top-lift: ${this.lift}px` : undefined,
-        )}
+        dir=${this.direction}
+        aria-label=${ifDefined(labelledBy ? undefined : name)}
+        aria-labelledby=${ifDefined(labelledBy)}
+        aria-describedby=${describedBy}
+
+        aria-busy=${this.loading ? 'true' : 'false'}
+        aria-controls=${ifDefined(this.tooltip?.trim() ? this.instanceTooltipId : undefined)}
+        aria-expanded=${this.tooltip?.trim() ? String(this.tooltipOpen) : nothing}
+        ?disabled=${this.disabled || this.loading}
+        @pointerenter=${this.handlePointerEnter}
+        @pointerleave=${this.handlePointerLeave}
+        @focus=${this.handleVisualFocus}
+        @blur=${this.handleVisualBlur}
         @click=${this.handleClick}
+        @keydown=${this.handleEscape}
       >
+        <span part="content"><slot name="content"></slot></span>
+        ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
         ${
           this.progress
             ? html`<svg part="ring" viewBox="0 0 36 36" aria-hidden="true">
@@ -1441,12 +2462,42 @@ export class WarBackToTop extends WarElement {
         }
         ${
           text
-            ? html`<span part="label" aria-hidden="true">${name}</span>`
+            ? html`<span part="label" aria-hidden="true" dir=${this.bidi === 'auto' ? 'auto' : this.direction}><slot name="label" @slotchange=${() => this.requestUpdate()}>${this.formatLabel(name)}</slot></span>`
             : nothing
         }
+        ${this.badge > 0
+          ? html`<span part="badge" aria-hidden="true" dir="ltr">${this.badge > 99 ? `${this.formatNumber(99)}+` : this.formatNumber(this.badge)}</span>`
+          : nothing}
       </button>
-      <span part="status" class="sr" role="status" aria-live="polite"
-        >${this.announcement}</span
+      ${this.tooltip ? html`<span
+        part="tooltip"
+        id=${this.instanceTooltipId}
+        role="tooltip"
+        @pointerenter=${this.keepTooltipOpen}
+        @pointerleave=${this.closeTooltip}
+        ?hidden=${!this.tooltipOpen}
+      ><slot name="tooltip">${this.tooltip}</slot></span>` : nothing}
+      <span part="description" id="${this.instanceTooltipId}-description" class="sr">${description}</span>
+      ${this.confirming
+        ? html`<div part="confirmation" role="alertdialog" aria-modal="false" aria-labelledby="${this.instanceTooltipId}-confirm">
+            <p id="${this.instanceTooltipId}-confirm">${this.confirmMessage || this.formatMessage('backToTopConfirm')}</p>
+            <div>
+              <button part="confirm" type="button" @click=${this.handleConfirm}>${this.formatMessage('backToTopContinue')}</button>
+              <button part="cancel" type="button" @click=${this.handleCancel}>${this.formatMessage('backToTopCancel')}</button>
+            </div>
+          </div>`
+        : nothing}
+      ${this.sections
+        ? html`<div part="section-controls" role="group" aria-label=${this.formatMessage('backToTopSectionNavigation')} ?hidden=${!this.shown}>
+            <button part="previous-section" type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.previousSection()}>${this.formatMessage('backToTopPreviousSection')}</button>
+            <button part="next-section" type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.nextSection()}>${this.formatMessage('backToTopNextSection')}</button>
+          </div>`
+        : nothing}
+      <span part="empty"><slot name="empty"></slot></span>
+      <span part="status" class="sr" role="status" aria-live=${this.announceLevel}
+        >${this.loading
+          ? this.formatMessage('backToTopLoading')
+          : this.announcement || (this.showPercent && !this.announceMilestones ? '' : this.changeSummary)}</span
       >`;
   }
 }
