@@ -36,6 +36,14 @@ type NativeElement = HTMLElement & {
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  locale?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?: Readonly<Record<string, unknown>> | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
   lastSeen?: string | undefined;
   copyValue?: string | undefined;
   value?: string | undefined;
@@ -108,6 +116,14 @@ export interface WarAvatarProps extends Omit<
   | 'src'
   | 'alt'
   | 'name'
+  | 'locale'
+  | 'calendar'
+  | 'timeZone'
+  | 'numberingSystem'
+  | 'numberFormat'
+  | 'messages'
+  | 'pseudoLocale'
+  | 'writingMode'
   | 'lastSeen'
   | 'copyValue'
   | 'value'
@@ -186,6 +202,14 @@ export interface WarAvatarProps extends Omit<
   src?: string | undefined;
   alt?: string | undefined;
   name?: string | undefined;
+  locale?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  numberingSystem?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?: Readonly<Record<string, unknown>> | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
   lastSeen?: string | undefined;
   copyValue?: string | undefined;
   value?: string | undefined;
@@ -270,6 +294,14 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       src,
       alt,
       name,
+      locale,
+      calendar,
+      timeZone,
+      numberingSystem,
+      numberFormat,
+      messages,
+      pseudoLocale,
+      writingMode,
       lastSeen,
       copyValue,
       value,
@@ -357,6 +389,14 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       if (src !== undefined) node.src = src;
       if (alt !== undefined) node.alt = alt;
       if (name !== undefined) node.name = name;
+      if (locale !== undefined) node.locale = locale;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (messages !== undefined) node.messages = messages;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
       if (lastSeen !== undefined) node.lastSeen = lastSeen;
       if (copyValue !== undefined) node.copyValue = copyValue;
       if (value !== undefined) node.value = value;
