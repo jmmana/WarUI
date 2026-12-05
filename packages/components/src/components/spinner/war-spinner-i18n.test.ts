@@ -89,7 +89,9 @@ test('a cancel button next to a label keeps the label before the actions in rtl'
   });
   const unit = spinner.shadowRoot?.querySelector('.unit');
   const parts = [...(unit?.children ?? [])].map((child) => child.getAttribute('part'));
-  expect(parts.indexOf('label')).toBeLessThan(parts.indexOf('cancel'));
+  const hasPart = (name: string): number =>
+    parts.findIndex((part) => (part?.split(/\s+/) ?? []).includes(name));
+  expect(hasPart('label')).toBeLessThan(hasPart('cancel'));
 });
 
 // SPIN-A07-F02 built-in localized strings

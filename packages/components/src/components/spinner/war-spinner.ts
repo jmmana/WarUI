@@ -833,9 +833,10 @@ export class WarSpinner extends WarElement {
         clip-path: inset(50%);
       }
       .value {
+        font-family: var(--war-spinner-label-font, var(--war-font-sans, inherit));
         font-size: var(--war-font-size-sm);
         font-variant-numeric: tabular-nums;
-        color: var(--war-color-on-surface);
+        color: var(--war-spinner-label-color, var(--war-color-on-surface));
         overflow-wrap: anywhere;
       }
       .value.center {
@@ -1540,9 +1541,12 @@ export class WarSpinner extends WarElement {
     this.revision = 0;
   }
 
-  /** Slotted artwork element, if any. */
+  /** Slotted artwork or indicator element, if any. */
   get artwork(): Element | null {
-    return this.querySelector(':scope > [slot="artwork"]');
+    return (
+      this.querySelector(':scope > [slot="artwork"]') ??
+      this.querySelector(':scope > [slot="indicator"]')
+    );
   }
 
   /** Which drawing is shown; artwork wins over an image, which wins over the type. */
@@ -3694,15 +3698,32 @@ export class WarSpinner extends WarElement {
       artwork !== null &&
       Boolean(
         artwork.getAttribute('aria-label')?.trim() ||
+          artwork.getAttribute('aria-labelledby')?.trim() ||
           artwork.textContent?.trim(),
       );
-    const motion = enumOr(this.artworkMotion, ARTWORK_MOTIONS, 'rotate');
+    if (
+      artwork &&
+      artwork.getAttribute('slot') === 'indicator' &&
+      artwork.localName === 'svg' &&
+      !named &&
+      !artwork.hasAttribute('aria-hidden')
+    ) {
+      artwork.setAttribute('aria-hidden', 'true');
+      if (!artwork.hasAttribute('focusable')) artwork.setAttribute('focusable', 'false');
+    }
+    const motion =
+      this.spinCustomSlot !== undefined
+        ? this.spinCustomSlot
+          ? 'rotate'
+          : 'pulse'
+        : enumOr(this.artworkMotion, ARTWORK_MOTIONS, 'rotate');
     return html`<span
-      part="artwork"
+      part="artwork indicator"
       class=${`artwork ${motion}`}
       ?hidden=${artwork === null || hidden}
       aria-hidden=${named ? 'false' : 'true'}
       ><slot name="artwork" @slotchange=${this.handleSlotChange}></slot
+      ><slot name="indicator" @slotchange=${this.handleSlotChange}></slot
     ></span>`;
   }
 
@@ -3807,7 +3828,7 @@ export class WarSpinner extends WarElement {
         >`
       : nothing}${this.cancelVisible
       ? html`<button
-          part="cancel"
+          part="cancel cancel-button"
           class="cancel"
           type="button"
           aria-disabled=${String(this.cancelSent)}
@@ -3982,7 +4003,7 @@ export class WarSpinner extends WarElement {
         ?data-block=${this.blockInteraction !== false}
         ><span part="backdrop" class="backdrop"></span
         ><span
-          part="panel"
+          part=${this.showCard ? 'panel card' : 'panel'}
           class="panel"
           role=${mode === 'wrap' ? 'status' : nothing}
           aria-label=${mode === 'wrap' ? (this.bridgedLabelText || this.userAriaLabel?.trim() || nothing) : nothing}
