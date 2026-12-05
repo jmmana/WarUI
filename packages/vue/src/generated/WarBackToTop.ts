@@ -273,10 +273,22 @@ export const WarBackToTop = defineComponent({
         trigger: 'user' | 'api';
       }>,
     ) => event instanceof CustomEvent,
-    interaction: (event: CustomEvent<WarBackToTopInteractionDetail>) =>
-      event instanceof CustomEvent,
-    'section-change': (event: CustomEvent<WarBackToTopSectionDetail>) =>
-      event instanceof CustomEvent,
+    interaction: (
+      event: CustomEvent<{
+        action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+        source: 'click' | 'shortcut';
+        direction: 'up' | 'down';
+        position: number;
+        badgeCount: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    'section-change': (
+      event: CustomEvent<{
+        direction: 'next' | 'previous';
+        index: number;
+        target: Element;
+      }>,
+    ) => event instanceof CustomEvent,
     'badge-activate': (
       event: CustomEvent<{ count: number; target: Element }>,
     ) => event instanceof CustomEvent,
@@ -434,12 +446,22 @@ export const WarBackToTop = defineComponent({
             emit('scroll-end', event);
           },
           'on:war-interaction': (
-            event: CustomEvent<WarBackToTopInteractionDetail>,
+            event: CustomEvent<{
+              action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+              source: 'click' | 'shortcut';
+              direction: 'up' | 'down';
+              position: number;
+              badgeCount: number;
+            }>,
           ) => {
             emit('interaction', event);
           },
           'on:war-section-change': (
-            event: CustomEvent<WarBackToTopSectionDetail>,
+            event: CustomEvent<{
+              direction: 'next' | 'previous';
+              index: number;
+              target: Element;
+            }>,
           ) => {
             emit('section-change', event);
           },
