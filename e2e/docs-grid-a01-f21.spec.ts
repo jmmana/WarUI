@@ -6,10 +6,9 @@ test('removes foreign nodes from the owned body and keeps slot content', async (
   page,
 }) => {
   await page.goto('/components/grid/GRID-A01-F21/');
-  const grid = page.getByRole('grid', { name: 'Products' });
-  await expect(
-    grid.getByRole('gridcell', { name: 'Product 1', exact: true }),
-  ).toBeVisible();
+  const grid = page.getByRole('grid', { name: 'Owned DOM' });
+  await expect(grid.getByRole('gridcell').first()).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'People' })).toBeVisible();
   await page.getByLabel('Ownership overlay').check();
   await page.getByLabel('Toolbar content').fill('Hello toolbar');
   await expect(page.getByText('Hello toolbar', { exact: true })).toBeVisible();
@@ -25,6 +24,6 @@ test('removes foreign nodes from the owned body and keeps slot content', async (
   ).toContainText('Toolbar node kept: yes');
   await expect(page.getByText('Hello toolbar', { exact: true })).toBeVisible();
   await expect(
-    grid.getByRole('gridcell', { name: 'Product 6', exact: true }),
+    grid.getByRole('gridcell', { name: 'New person 41', exact: true }),
   ).toBeVisible();
 });
