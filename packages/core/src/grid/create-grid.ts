@@ -26,6 +26,13 @@ import {
   type GridEnvironment,
 } from './grid-environment.js';
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
+import {
+  getExportAdapter,
+  getExportAdapters,
+  isBuiltinExportAdapter,
+  runAdapterExport,
+  type ExportAdapter,
+} from './export-adapters.js';
 import { createJsonExport, type JsonExportOptions } from './json-export.js';
 import {
   runExport,
@@ -485,7 +492,11 @@ export interface GridApi<TRow extends object> {
    * `ExportCancelledError` or an `AbortError`.
    */
   runExport(
-    options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
+    options:
+      | GridExportOptions
+      | JsonExportOptions
+      | XlsxExportOptions
+      | ExportStartOptions,
   ): Promise<ExportResult>;
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
@@ -1246,6 +1257,35 @@ function createGridCore<TRow extends object>(
       snapshot.query.sort,
       getCellValue,
       defaultNulls,
+    );
+  }
+
+  function runAdapterForGrid(
+    adapter: ExportAdapter,
+    current: ExportStartOptions,
+    warn: (code: string, columnId?: string) => void,
+  ) {
+    const rows = getExportRows(current.scope);
+    if (current.scope === 'selected' && rows.length === 0) {
+      events.emit('export:warning', { code: 'empty-selection' });
+      warn('empty-selection');
+    }
+    return runAdapterExport(
+      adapter,
+      {
+        grid: api,
+        rows,
+        gridLocale,
+        getRowId: (row, position) => getRowId?.(row, position),
+        onError: (columnId, error) =>
+          events.emit('exportError', { columnId, error }),
+        onDuplicate: (columnIds) => {
+          events.emit('export:duplicate-columns', { columnIds });
+          warn('duplicate-columns');
+        },
+      },
+      current,
+      warn,
     );
   }
 
@@ -2048,6 +2088,15 @@ function createGridCore<TRow extends object>(
             getExportRows(current.scope)
               .length,
           produce: (current, warn) => {
+            const adapter = getExportAdapter(current.format);
+            if (!adapter)
+              throw new RangeError(
+                `Unknown export format "${current.format}". Registered formats: ${getExportAdapters()
+                  .map(({ id }) => id)
+                  .join(', ')}.`,
+              );
+            if (!isBuiltinExportAdapter(adapter))
+              return runAdapterForGrid(adapter, current, warn);
             const built = buildExport(
               { ...current, download: false } as never,
               warn,

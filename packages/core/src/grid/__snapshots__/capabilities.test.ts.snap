@@ -95,7 +95,7 @@ import { type DiagnosticsReport, type StageTiming } from './dev-diagnostics.js';
 import { type GridEnvironment } from './grid-environment.js';
 import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
-import { type ExportResult } from './export-output.js';
+import { type ExportResult, type ExportStartOptions } from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
 import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
@@ -359,7 +359,7 @@ export interface GridApi<TRow extends object> {
      * file as a Blob, text or chunks, or downloads it. Rejects with
      * \`ExportCancelledError\` or an \`AbortError\`.
      */
-    runExport(options: GridExportOptions | JsonExportOptions | XlsxExportOptions): Promise<ExportResult>;
+    runExport(options: GridExportOptions | JsonExportOptions | XlsxExportOptions | ExportStartOptions): Promise<ExportResult>;
     getRowCount(): number;
     getColumns(): readonly ColumnDef<TRow>[];
     getCellValue(row: TRow, columnId: string): unknown;
@@ -825,6 +825,100 @@ export interface ListenerOptions {
 }
 export type GridListener<K extends keyof GridEventMap> = (event: GridEventMap[K]) => void;
 export {};",
+  "export-adapters.d.ts": "import { type ExportHeaderMatrix } from './export-headers.js';
+import type { ExportProduced, ExportStartOptions } from './export-output.js';
+import { type ExportRowGrid, type ExportRowKind } from './export-rows.js';
+export type ExportColumnType = 'string' | 'number' | 'boolean' | 'date';
+export interface ExportAdapterCapabilities {
+    /** Can render merged multi-level headers (\`header.merges\`). */
+    readonly groupedHeaders?: boolean;
+    /** Understands \`group\`, \`subtotal\` and \`total\` rows. */
+    readonly totals?: boolean;
+    /** Can write live formulas. */
+    readonly formulas?: boolean;
+    /** Consumes rows incrementally; \`onChunk\` raises no warning. */
+    readonly streaming?: boolean;
+    /** String values pass through the spreadsheet formula guard first. */
+    readonly sanitizeFormulas?: boolean;
+}
+export interface ExportModelColumn {
+    readonly id: string;
+    readonly label: string;
+    /** \`exportType\`, or inferred from the first non-empty value. */
+    readonly type: ExportColumnType;
+    readonly width?: number;
+    readonly numberFormat?: string;
+    /** Suggested alignment: \`end\` for numbers and dates. */
+    readonly align: 'start' | 'end';
+}
+export interface ExportModelRow {
+    readonly kind: ExportRowKind;
+    readonly level: number;
+    readonly rowId?: string | number;
+    /** One value per column, resolved per \`valueMode\`; aggregates for totals, label in the first cell of group, subtotal and total rows. */
+    readonly values: readonly unknown[];
+    /** Display text per column: locale or formatter applied, HTML stripped, \`''\` when empty. */
+    readonly text: readonly string[];
+}
+export interface ExportModel {
+    readonly columns: readonly ExportModelColumn[];
+    /** Undefined when \`includeHeader\` is false. */
+    readonly header: ExportHeaderMatrix | undefined;
+    readonly direction: 'ltr' | 'rtl';
+    readonly locale: string;
+    readonly title: string | undefined;
+    /** File name including the adapter extension. */
+    readonly fileName: string;
+    readonly rowCount: number;
+    /** The raw export options, for format-specific keys such as \`options.pdf\`. */
+    readonly options: Readonly<Record<string, unknown>>;
+}
+export interface ExportAdapterContext extends ExportModel {
+    readonly format: string;
+    readonly signal: AbortSignal | undefined;
+    /** Adds a warning to \`ExportResult.warnings\` and \`exportComplete\`. */
+    warn(code: string, columnId?: string): void;
+}
+type Awaitable<T> = T | Promise<T>;
+export interface ExportAdapter<TState = unknown> {
+    readonly id: string;
+    readonly label: string;
+    /** File extension without the dot. */
+    readonly extension: string;
+    readonly mimeType: string;
+    /** Binary adapters produce a \`Uint8Array\` and reject the \`string\` output. */
+    readonly binary: boolean;
+    readonly capabilities?: ExportAdapterCapabilities;
+    begin(context: ExportAdapterContext): Awaitable<TState>;
+    writeRows(state: TState, rows: readonly ExportModelRow[], context: ExportAdapterContext): Awaitable<void>;
+    end(state: TState, context: ExportAdapterContext): Awaitable<string | Uint8Array>;
+}
+/** Registers an adapter. A duplicate id fails unless \`replace\` is true. */
+export declare function registerExportAdapter<TState>(adapter: ExportAdapter<TState>, options?: {
+    readonly replace?: boolean;
+}): void;
+/** Removes an adapter; returns whether it existed. */
+export declare function unregisterExportAdapter(id: string): boolean;
+export declare function getExportAdapters(): readonly ExportAdapter[];
+export declare function getExportAdapter(id: string): ExportAdapter | undefined;
+/** True for the unreplaced built-in csv, json and xlsx entries. */
+export declare function isBuiltinExportAdapter(adapter: ExportAdapter): boolean;
+export interface AdapterExportHost<TRow extends object> {
+    readonly grid: ExportRowGrid<TRow>;
+    readonly rows: readonly TRow[];
+    readonly gridLocale?: string | undefined;
+    readonly getRowId?: ((row: TRow, position: number) => unknown) | undefined;
+    readonly onError?: (columnId: string, error: unknown) => void;
+    readonly onDuplicate?: (ids: readonly string[]) => void;
+}
+/**
+ * Runs an adapter over the grid rows: negotiates capabilities, builds the
+ * normalized model and drives begin, writeRows and end.
+ */
+export declare function runAdapterExport<TRow extends object>(adapter: ExportAdapter, host: AdapterExportHost<TRow>, startOptions: ExportStartOptions, warn: (code: string, columnId?: string) => void): Promise<ExportProduced>;
+/** A small sample adapter that writes a GitHub-flavoured Markdown table. */
+export declare function createMarkdownExportAdapter(): ExportAdapter<ExportModelRow[]>;
+export {};",
   "export-headers.d.ts": "/** GRID-A20-F10: multi-level header construction shared by every export format. */
 export type ExportHeaderGroupMode = 'merge' | 'repeat' | 'flatten' | 'omit';
 export interface ExportHeaderGroup {
@@ -956,6 +1050,8 @@ export declare const exportMimeTypes: Readonly<Record<string, string>>;
 export interface ExportProduced {
     readonly text?: string;
     readonly bytes?: Uint8Array<ArrayBuffer>;
+    /** MIME type of a registry adapter; \`options.mimeType\` still wins. */
+    readonly mimeType?: string;
     readonly fileName: string;
     readonly rowCount: number;
 }
@@ -964,7 +1060,7 @@ export interface ExportRequest {
     readonly options: ExportStartOptions;
     /** Total rows to process, evaluated after \`exportStart\` so option edits count. */
     readonly totalRows: (options: ExportStartOptions) => number;
-    readonly produce: (options: ExportStartOptions, warn: (code: string, columnId?: string) => void) => ExportProduced;
+    readonly produce: (options: ExportStartOptions, warn: (code: string, columnId?: string) => void) => ExportProduced | Promise<ExportProduced>;
 }
 export interface ExportRunHost {
     readonly events: ReturnType<typeof createGridEvents>;

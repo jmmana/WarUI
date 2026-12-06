@@ -80,6 +80,8 @@ export const exportMimeTypes: Readonly<Record<string, string>> = {
 export interface ExportProduced {
   readonly text?: string;
   readonly bytes?: Uint8Array<ArrayBuffer>;
+  /** MIME type of a registry adapter; `options.mimeType` still wins. */
+  readonly mimeType?: string;
   readonly fileName: string;
   readonly rowCount: number;
 }
@@ -92,7 +94,7 @@ export interface ExportRequest {
   readonly produce: (
     options: ExportStartOptions,
     warn: (code: string, columnId?: string) => void,
-  ) => ExportProduced;
+  ) => ExportProduced | Promise<ExportProduced>;
 }
 
 export interface ExportRunHost {
@@ -205,13 +207,15 @@ export async function runExport(
       callerProgress?.(processed, total);
       publish(processed, total);
     };
-    const produced = request.produce(options, (code, columnId) => {
+    const produced = await request.produce(options, (code, columnId) => {
       warnings.push({ code, ...(columnId !== undefined && { columnId }) });
     });
     if (options.signal?.aborted) throw abortError();
     if (totalRows === 0) publish(0, 0);
 
-    const mimeType = options.mimeType ?? exportMimeTypes[format] ?? 'application/octet-stream';
+    const mimeType = options.mimeType ??
+      produced.mimeType ??
+      exportMimeTypes[format] ?? 'application/octet-stream';
     const output = options.output ?? 'download';
     const payload: BlobPart =
       produced.bytes ?? (produced.text !== undefined ? produced.text : '');
