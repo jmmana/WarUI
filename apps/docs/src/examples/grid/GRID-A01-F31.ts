@@ -5,7 +5,7 @@ import {
   type GridSort,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const sort = createAtom([]);
 const api = createGrid({ rows, columns, stateAtoms: { sort } });
@@ -52,7 +52,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const rows: Row[] = Array.from({ length: 6 }, (_, i) => ({
       id: `r${i + 1}`,
       qty: i + 1,
@@ -72,20 +71,30 @@ export default {
     });
     let sortRenders = 0;
     let filterRenders = 0;
-    const order = doc.createElement('p');
-    order.setAttribute('role', 'status');
-    const indicator = doc.createElement('p');
-    const counters = doc.createElement('p');
+    const demo = mountGridDemo(target, {
+      grid: api,
+      label: 'Quantities',
+      selection: 'none',
+      editable: [],
+      height: 260,
+    });
+    const order = demo.output('Row order', '', 'Visible rows');
+    const indicator = demo.output(
+      'Sort indicator',
+      'Sort indicator: none',
+      'Sort slice',
+    );
+    const counters = demo.output('Slice renders', '', 'Subscriber counters');
     const paint = () => {
-      order.textContent = `Rows: ${api
+      order.value = `Rows: ${api
         .getVisibleRows()
         .map((row) => row.id)
         .join(' ')}`;
-      counters.textContent = `Sort renders: ${sortRenders}; filter renders: ${filterRenders}`;
+      counters.value = `Sort renders: ${sortRenders}; filter renders: ${filterRenders}`;
     };
     api.subscribeSlice('sort', (value) => {
       sortRenders++;
-      indicator.textContent = `Sort indicator: ${
+      indicator.value = `Sort indicator: ${
         value.map((s) => `${s.columnId} ${s.direction}`).join(', ') || 'none'
       }`;
       paint();
@@ -94,19 +103,13 @@ export default {
       filterRenders++;
       paint();
     });
-    indicator.textContent = 'Sort indicator: none';
-    target.append(
-      action(doc, 'Sort descending (atom)', () =>
-        sort.set([{ columnId: 'qty', direction: 'desc' }]),
-      ),
-      action(doc, 'Filter odd rows (atom)', () =>
-        filter.set({ columnId: 'kind', text: 'odd' }),
-      ),
-      action(doc, 'Clear filter (atom)', () => filter.set(undefined)),
-      indicator,
-      order,
-      counters,
+    demo.button('Sort descending (atom)', () =>
+      sort.set([{ columnId: 'qty', direction: 'desc' }]),
     );
+    demo.button('Filter odd rows (atom)', () =>
+      filter.set({ columnId: 'kind', text: 'odd' }),
+    );
+    demo.button('Clear filter (atom)', () => filter.set(undefined));
     paint();
   },
 } satisfies Example;
