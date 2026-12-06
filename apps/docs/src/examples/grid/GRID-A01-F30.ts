@@ -8,7 +8,7 @@ import {
   type WasmBuild,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `// columnar-engine.worker.ts
 import { startColumnarWorker } from '@warlockcode/warui-core';
@@ -102,43 +102,46 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   async render(target) {
-    const doc = target.ownerDocument;
     const amount = Float64Array.from(
       { length: ROWS },
       (_, i) => amountAt(i) ?? Number.NaN,
     );
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const caps = doc.createElement('p');
-    const result = doc.createElement('p');
-    const compare = doc.createElement('p');
-    const sample = doc.createElement('table');
-    const caption = sample.createCaption();
-    caption.textContent = `Sample rows (${ROWS.toLocaleString('en')} in total)`;
-    const head = sample.createTHead().insertRow();
-    for (const text of ['Row', 'Amount']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = text;
-      head.append(th);
-    }
-    const body = sample.createTBody();
-    for (let i = 0; i < 5; i++) {
-      const tr = body.insertRow();
-      tr.insertCell().textContent = String(i + 1);
-      tr.insertCell().textContent = String(amountAt(i) ?? '—');
-    }
-
-    const buildLabel = doc.createElement('label');
-    buildLabel.textContent = 'Engine build ';
-    const build = doc.createElement('select');
-    for (const value of ['auto', 'wasm64', 'wasm32', 'js'])
-      build.add(new Option(value, value));
-    buildLabel.append(build);
-    const simLabel = doc.createElement('label');
-    const noMemory64 = doc.createElement('input');
-    noMemory64.type = 'checkbox';
-    simLabel.append(noMemory64, ' Simulate no Memory64 support');
+    const sampleRows = Array.from({ length: 2_000 }, (_, i) => ({
+      row: i + 1,
+      amount: amountAt(i),
+    }));
+    const demo = mountGridDemo(target, {
+      data: sampleRows,
+      columns: [
+        { id: 'row', field: 'row', header: 'Row', width: 100, sortable: true },
+        {
+          id: 'amount',
+          field: 'amount',
+          header: 'Amount',
+          width: 160,
+          sortable: true,
+          valueFormatter: (value) => (value === null ? '—' : String(value)),
+        },
+      ],
+      gridOptions: { getRowId: (row) => String(row.row) },
+      label: 'Sample rows',
+      selection: 'single',
+      editable: [],
+      height: 280,
+    });
+    demo.stat('Engine rows', ROWS.toLocaleString('en'));
+    const status = demo.output('Engine status', '', 'Engine status');
+    const caps = demo.output('Engine capabilities', '', 'Capabilities');
+    const result = demo.output('Query result', '', 'Query result');
+    const compare = demo.output('Build comparison', '', 'Compare builds');
+    const build = demo.select(
+      'Engine build',
+      ['auto', 'wasm64', 'wasm32', 'js'].map((v) => [v, v] as const),
+      () => reset(),
+    );
+    const noMemory64 = demo.toggle('Simulate no Memory64 support', false, () =>
+      reset(),
+    );
 
     const make = (
       wasmBuild: WasmBuild,
@@ -149,7 +152,7 @@ export default {
         simulate: { memory64: noMemory64.checked ? false : undefined },
         onEngineError: (error) => {
           if (error.code !== 'cancelled')
-            status.textContent = `Engine error: ${error.code}. ${error.message}`;
+            status.value = `Engine error: ${error.code}. ${error.message}`;
         },
         ...extra,
       };
@@ -171,84 +174,73 @@ export default {
     const reset = () => {
       engine.dispose();
       engine = make(build.value as WasmBuild);
-      caps.textContent = describe(engine.getEngineCapabilities());
+      caps.value = describe(engine.getEngineCapabilities());
       loaded = engine
         .load({ amount })
-        .then(
-          () => (caps.textContent = describe(engine.getEngineCapabilities())),
-        );
+        .then(() => (caps.value = describe(engine.getEngineCapabilities())));
     };
-    build.addEventListener('change', reset);
-    noMemory64.addEventListener('change', reset);
     const show = (r: QueryResult) =>
       `${r.op} = ${r.value} (${r.build}, query ${r.generation})`;
     const failed = (error: unknown) => {
-      status.textContent = `Query failed: ${error instanceof EngineError ? error.code : String(error)}.`;
+      status.value = `Query failed: ${error instanceof EngineError ? error.code : String(error)}.`;
     };
 
-    const controls = doc.createElement('div');
-    controls.append(buildLabel, ' ', simLabel);
-    const actions = doc.createElement('div');
-    actions.append(
-      action(doc, 'Sum amount', () => {
-        status.textContent = 'Running sum…';
-        void loaded
-          .then(() => engine.query({ op: 'sum', column: 'amount' }).result)
-          .then((r) => {
-            result.textContent = `Result: ${show(r)}`;
-            status.textContent = `Query ${r.generation} finished: sum = ${r.value} (${r.build}).`;
-          }, failed);
-      }),
-      action(doc, 'Compare builds', () => {
-        status.textContent = 'Comparing builds…';
-        const first = make('wasm64');
-        const pair: WasmBuild[] =
-          first.getEngineCapabilities().selectedBuild === 'wasm64'
-            ? ['wasm64', 'wasm32']
-            : ['wasm32', 'js'];
-        first.dispose();
-        void Promise.all(
-          pair.map(async (b) => {
-            const e = make(b);
-            try {
-              await e.load({ amount: amount.slice() });
-              return await e.query({ op: 'sum', column: 'amount' }).result;
-            } finally {
-              e.dispose();
-            }
-          }),
-        ).then(([a, b]) => {
-          if (!a || !b) return;
-          const same = Object.is(a.value, b.value);
-          compare.textContent = `${a.build}: ${a.value}; ${b.build}: ${b.value}. Same result in both builds: ${same ? 'yes' : 'no'}.`;
-          status.textContent = `Comparison finished: ${same ? 'identical' : 'different'} sums.`;
+    demo.button('Sum amount', () => {
+      status.value = 'Running sum…';
+      void loaded
+        .then(() => engine.query({ op: 'sum', column: 'amount' }).result)
+        .then((r) => {
+          result.value = `Result: ${show(r)}`;
+          status.value = `Query ${r.generation} finished: sum = ${r.value} (${r.build}).`;
         }, failed);
-      }),
-      action(doc, 'Run slow query, then cancel it', () => {
-        const slowEngine = make(build.value as WasmBuild, { chunkSize: 2_000 });
-        void slowEngine.load({ amount: amount.slice() }).then(async () => {
-          const slow = slowEngine.query({ op: 'sum', column: 'amount' });
-          const newer = slowEngine.query({ op: 'max', column: 'amount' });
-          slow.cancel();
-          const outcome = await slow.result.then(
-            () => 'finished',
-            (e: unknown) => (e instanceof EngineError ? e.code : 'failed'),
-          );
-          const latest = await newer.result;
-          const shown = slowEngine.getLatestResult();
-          status.textContent = `Query ${slow.generation} ${outcome === 'cancelled' ? 'was cancelled' : outcome}; the latest result is from query ${shown?.generation ?? '?'}.`;
-          result.textContent = `Result: ${show(latest)}`;
-          slowEngine.dispose();
-        }, failed);
-      }),
-    );
-    target.append(controls, caps, actions, status, result, compare, sample);
-    caps.textContent = describe(engine.getEngineCapabilities());
+    });
+    demo.button('Compare builds', () => {
+      status.value = 'Comparing builds…';
+      const first = make('wasm64');
+      const pair: WasmBuild[] =
+        first.getEngineCapabilities().selectedBuild === 'wasm64'
+          ? ['wasm64', 'wasm32']
+          : ['wasm32', 'js'];
+      first.dispose();
+      void Promise.all(
+        pair.map(async (b) => {
+          const e = make(b);
+          try {
+            await e.load({ amount: amount.slice() });
+            return await e.query({ op: 'sum', column: 'amount' }).result;
+          } finally {
+            e.dispose();
+          }
+        }),
+      ).then(([a, b]) => {
+        if (!a || !b) return;
+        const same = Object.is(a.value, b.value);
+        compare.value = `${a.build}: ${a.value}; ${b.build}: ${b.value}. Same result in both builds: ${same ? 'yes' : 'no'}.`;
+        status.value = `Comparison finished: ${same ? 'identical' : 'different'} sums.`;
+      }, failed);
+    });
+    demo.button('Run slow query, then cancel it', () => {
+      const slowEngine = make(build.value as WasmBuild, { chunkSize: 2_000 });
+      void slowEngine.load({ amount: amount.slice() }).then(async () => {
+        const slow = slowEngine.query({ op: 'sum', column: 'amount' });
+        const newer = slowEngine.query({ op: 'max', column: 'amount' });
+        slow.cancel();
+        const outcome = await slow.result.then(
+          () => 'finished',
+          (e: unknown) => (e instanceof EngineError ? e.code : 'failed'),
+        );
+        const latest = await newer.result;
+        const shown = slowEngine.getLatestResult();
+        status.value = `Query ${slow.generation} ${outcome === 'cancelled' ? 'was cancelled' : outcome}; the latest result is from query ${shown?.generation ?? '?'}.`;
+        result.value = `Result: ${show(latest)}`;
+        slowEngine.dispose();
+      }, failed);
+    });
+
+    caps.value = describe(engine.getEngineCapabilities());
     loaded = engine
       .load({ amount })
-      .then(
-        () => (caps.textContent = describe(engine.getEngineCapabilities())),
-      );
+      .then(() => (caps.value = describe(engine.getEngineCapabilities())));
     await loaded.catch(failed);
   },
 } satisfies Example;

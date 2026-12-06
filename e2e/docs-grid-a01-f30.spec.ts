@@ -8,9 +8,7 @@ test('the columnar engine sums identically across builds, shows the Memory64 fal
   browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F30/');
-  const status = page
-    .getByRole('status')
-    .filter({ hasText: /Query|Comparison|Running|Comparing|Engine/ });
+  const status = page.getByRole('status', { name: 'Engine status' });
   await expect(page.getByText(/^Requested build: auto\./)).toBeVisible();
 
   await page.getByLabel('Engine build').selectOption('wasm32');
