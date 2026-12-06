@@ -108,7 +108,7 @@ import { type DuplicateRowIdInfo, type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
-import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore, type RefreshDisplay, type RefreshOptions, type InvalidateOptions } from './remote.js';
+import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore, type RefreshDisplay, type RefreshOptions, type InvalidateOptions, type PrefetchIssued } from './remote.js';
 import { type GridSelectionMode, type GridSelectionState } from './selection-engine.js';
 import { type HistoryHandler, type HistoryKeyEvent, type HistoryOptions } from './history-engine.js';
 import { type CellValidationResult, type GridValidationError, type ValidationEngineOptions, type ValidationSummary } from './validation-engine.js';
@@ -235,6 +235,12 @@ export interface GridOptions<TRow extends object> {
     readonly evictionPolicy?: EvictionPolicy;
     /** Abort in-flight requests whose range left the viewport. Defaults to true. */
     readonly cancelOutOfRangeRequests?: boolean;
+    /** Blocks fetched ahead of the viewport with \`prefetch\` priority. Requires blockSize. Defaults to 0 (off). */
+    readonly prefetchBlocks?: number;
+    /** Prefetch follows the scroll direction. Defaults to true; false always prefetches downward. */
+    readonly prefetchDirectionAware?: boolean;
+    /** Called for every prefetch-priority request. */
+    readonly onPrefetchIssued?: (info: PrefetchIssued) => void;
     /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
     readonly refreshDisplay?: RefreshDisplay;
     /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -2263,6 +2269,8 @@ export interface WindowRequest {
     readonly signal: AbortSignal;
     /** Cursor returned as nextCursor by the previous block. Absent for the first block. */
     readonly cursor?: unknown;
+    /** \`visible\` for rows in view, \`prefetch\` for blocks fetched ahead of the viewport. */
+    readonly priority?: 'visible' | 'prefetch';
 }
 export interface WindowResult<TRow extends object> {
     /** Rows for startIndex, startIndex + 1, and so on. */
@@ -2363,6 +2371,14 @@ export interface RemoteWindowFailed {
     readonly startIndex: number;
     readonly endIndex: number;
     readonly error: unknown;
+}
+export type PrefetchDirection = 'down' | 'up';
+export interface PrefetchIssued {
+    readonly requestId: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    readonly blockIndex: number;
+    readonly direction: PrefetchDirection;
 }
 /** Returns the scroll height for a row count. The 'scale' strategy compresses it below maxHeight, 'clamp' cuts it. */
 export declare function virtualHeight(count: number, rowHeight: number, maxHeight: number, strategy?: 'scale' | 'clamp'): {

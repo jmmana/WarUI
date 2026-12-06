@@ -128,6 +128,7 @@ import {
   type RefreshDisplay,
   type RefreshOptions,
   type InvalidateOptions,
+  type PrefetchIssued,
 } from './remote.js';
 import {
   createSelectionEngine,
@@ -348,6 +349,12 @@ export interface GridOptions<TRow extends object> {
   readonly evictionPolicy?: EvictionPolicy;
   /** Abort in-flight requests whose range left the viewport. Defaults to true. */
   readonly cancelOutOfRangeRequests?: boolean;
+  /** Blocks fetched ahead of the viewport with `prefetch` priority. Requires blockSize. Defaults to 0 (off). */
+  readonly prefetchBlocks?: number;
+  /** Prefetch follows the scroll direction. Defaults to true; false always prefetches downward. */
+  readonly prefetchDirectionAware?: boolean;
+  /** Called for every prefetch-priority request. */
+  readonly onPrefetchIssued?: (info: PrefetchIssued) => void;
   /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
   readonly refreshDisplay?: RefreshDisplay;
   /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -996,6 +1003,28 @@ function createGridCore<TRow extends object>(
     typeof options.cancelOutOfRangeRequests !== 'boolean'
   )
     throw new GridConfigError('cancelOutOfRangeRequests', 'expected a boolean');
+  if (options.prefetchBlocks !== undefined) {
+    if (
+      !Number.isSafeInteger(options.prefetchBlocks) ||
+      options.prefetchBlocks < 0
+    )
+      throw new GridConfigError(
+        'prefetchBlocks',
+        'expected a non-negative safe integer',
+      );
+    if (options.prefetchBlocks > 0 && options.blockSize === undefined)
+      throw new GridConfigError('prefetchBlocks', 'requires blockSize');
+  }
+  if (
+    options.prefetchDirectionAware !== undefined &&
+    typeof options.prefetchDirectionAware !== 'boolean'
+  )
+    throw new GridConfigError('prefetchDirectionAware', 'expected a boolean');
+  if (
+    options.onPrefetchIssued !== undefined &&
+    typeof options.onPrefetchIssued !== 'function'
+  )
+    throw new GridConfigError('onPrefetchIssued', 'expected a function');
   if (
     options.protectBlock !== undefined &&
     typeof options.protectBlock !== 'function'
@@ -1048,6 +1077,21 @@ function createGridCore<TRow extends object>(
           evicted: (payload) => events.emit('blockEvicted', payload),
           cancelled: (payload) => events.emit('requestCancelled', payload),
           cancelOutOfRange: options.cancelOutOfRangeRequests ?? true,
+          ...(options.prefetchBlocks !== undefined && {
+            prefetchBlocks: options.prefetchBlocks,
+          }),
+          ...(options.prefetchDirectionAware !== undefined && {
+            prefetchDirectionAware: options.prefetchDirectionAware,
+          }),
+          ...(options.onPrefetchIssued !== undefined && {
+            prefetchIssued: (payload: PrefetchIssued) => {
+              try {
+                options.onPrefetchIssued?.(payload);
+              } catch (error) {
+                report(error);
+              }
+            },
+          }),
           ...(options.getRowId !== undefined && {
             getId: (row: TRow, position: number) => {
               const id = options.getRowId?.(row, position) as unknown;
