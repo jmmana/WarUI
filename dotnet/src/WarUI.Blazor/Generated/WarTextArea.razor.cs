@@ -148,6 +148,25 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public JsonElement? RecentValues { get; set; }
     [Parameter] public double? MaxRecentValues { get; set; }
     [Parameter] public bool? Sensitive { get; set; }
+    [Parameter] public string? SubmitAs { get; set; }
+    [Parameter] public JsonElement? Preview { get; set; }
+    [Parameter] public JsonElement? Prompts { get; set; }
+    [Parameter] public JsonElement? SmsRules { get; set; }
+    [Parameter] public string? Signature { get; set; }
+    [Parameter] public string? QuotedText { get; set; }
+    [Parameter] public bool? SendGuard { get; set; }
+    [Parameter] public double? Rating { get; set; }
+    [Parameter] public double? MaxRating { get; set; }
+    [Parameter] public JsonElement? ReviewTags { get; set; }
+    [Parameter] public JsonElement? SelectedTags { get; set; }
+    [Parameter] public JsonElement? DeriveTitle { get; set; }
+    [Parameter] public JsonElement? Languages { get; set; }
+    [Parameter] public string? ActiveLanguage { get; set; }
+    [Parameter] public JsonElement? Translations { get; set; }
+    [Parameter] public string? CodeLanguage { get; set; }
+    [Parameter] public bool? Editing { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public bool? Testing { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaFullscreen { get; set; }
@@ -192,6 +211,15 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaExport { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaRecentSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaRecentClear { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaPreviewChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaSmsChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaSendBlocked { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaReviewChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaNoteChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaLanguageChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaTranslationsChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaInlineSave { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaInlineCancel { get; set; }
     [Parameter] public RenderFragment? PrefixContent { get; set; }
     [Parameter] public RenderFragment? SuffixContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
@@ -290,6 +318,17 @@ public partial class WarTextArea : IAsyncDisposable
         ["import-large-file-warn-bytes"] = ImportLargeFileWarnBytes,
         ["max-recent-values"] = MaxRecentValues,
         ["sensitive"] = Sensitive,
+        ["submit-as"] = SubmitAs,
+        ["signature"] = Signature,
+        ["quoted-text"] = QuotedText,
+        ["send-guard"] = SendGuard,
+        ["rating"] = Rating,
+        ["max-rating"] = MaxRating,
+        ["active-language"] = ActiveLanguage,
+        ["code-language"] = CodeLanguage,
+        ["editing"] = Editing,
+        ["empty-text"] = EmptyText,
+        ["testing"] = Testing,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -344,6 +383,15 @@ public partial class WarTextArea : IAsyncDisposable
                 ["war-text-area-export"] = nameof(ReceiveOnTextAreaExport),
                 ["war-text-area-recent-select"] = nameof(ReceiveOnTextAreaRecentSelect),
                 ["war-text-area-recent-clear"] = nameof(ReceiveOnTextAreaRecentClear),
+                ["war-text-area-preview-change"] = nameof(ReceiveOnTextAreaPreviewChange),
+                ["war-text-area-sms-change"] = nameof(ReceiveOnTextAreaSmsChange),
+                ["war-text-area-send-blocked"] = nameof(ReceiveOnTextAreaSendBlocked),
+                ["war-text-area-review-change"] = nameof(ReceiveOnTextAreaReviewChange),
+                ["war-text-area-note-change"] = nameof(ReceiveOnTextAreaNoteChange),
+                ["war-text-area-language-change"] = nameof(ReceiveOnTextAreaLanguageChange),
+                ["war-text-area-translations-change"] = nameof(ReceiveOnTextAreaTranslationsChange),
+                ["war-text-area-inline-save"] = nameof(ReceiveOnTextAreaInlineSave),
+                ["war-text-area-inline-cancel"] = nameof(ReceiveOnTextAreaInlineCancel),
             });
         }
 
@@ -481,6 +529,25 @@ public partial class WarTextArea : IAsyncDisposable
             ["recentValues"] = RecentValues,
             ["maxRecentValues"] = MaxRecentValues,
             ["sensitive"] = Sensitive,
+            ["submitAs"] = SubmitAs,
+            ["preview"] = Preview,
+            ["prompts"] = Prompts,
+            ["smsRules"] = SmsRules,
+            ["signature"] = Signature,
+            ["quotedText"] = QuotedText,
+            ["sendGuard"] = SendGuard,
+            ["rating"] = Rating,
+            ["maxRating"] = MaxRating,
+            ["reviewTags"] = ReviewTags,
+            ["selectedTags"] = SelectedTags,
+            ["deriveTitle"] = DeriveTitle,
+            ["languages"] = Languages,
+            ["activeLanguage"] = ActiveLanguage,
+            ["translations"] = Translations,
+            ["codeLanguage"] = CodeLanguage,
+            ["editing"] = Editing,
+            ["emptyText"] = EmptyText,
+            ["testing"] = Testing,
         });
     }
 
@@ -746,6 +813,60 @@ public partial class WarTextArea : IAsyncDisposable
     public async Task ReceiveOnTextAreaRecentClear(JsonElement detail)
     {
         await OnTextAreaRecentClear.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaPreviewChange(JsonElement detail)
+    {
+        await OnTextAreaPreviewChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaSmsChange(JsonElement detail)
+    {
+        await OnTextAreaSmsChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaSendBlocked(JsonElement detail)
+    {
+        await OnTextAreaSendBlocked.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaReviewChange(JsonElement detail)
+    {
+        await OnTextAreaReviewChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaNoteChange(JsonElement detail)
+    {
+        await OnTextAreaNoteChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaLanguageChange(JsonElement detail)
+    {
+        await OnTextAreaLanguageChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaTranslationsChange(JsonElement detail)
+    {
+        await OnTextAreaTranslationsChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaInlineSave(JsonElement detail)
+    {
+        await OnTextAreaInlineSave.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaInlineCancel(JsonElement detail)
+    {
+        await OnTextAreaInlineCancel.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

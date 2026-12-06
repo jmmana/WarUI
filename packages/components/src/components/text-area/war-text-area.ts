@@ -139,6 +139,28 @@ import {
   type WarTextAreaSaveState,
   type WarTextAreaVersion,
 } from './text-area-collaboration-helpers.js';
+import {
+  analyzeSmsText,
+  deriveNoteParts,
+  evaluateTicketPrompts,
+  extractEmailBodyWithoutSignature,
+  formatEmailSignatureBlock,
+  formatQuotedEmailReply,
+  isBuiltinPattern,
+  normalizeLanguageItems,
+  normalizeSubmitAs,
+  parseBioSegments,
+  renderSafeMarkdownPreview,
+  sanitizePreviewContent,
+  type WarTextAreaDebugState,
+  type WarTextAreaLanguageItem,
+  type WarTextAreaNoteParts,
+  type WarTextAreaPreviewMode,
+  type WarTextAreaPromptItem,
+  type WarTextAreaPromptStatus,
+  type WarTextAreaReviewValue,
+  type WarTextAreaSmsAnalysis,
+} from './text-area-patterns-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -387,6 +409,44 @@ export interface WarTextAreaRecentClearDetail {
   key: string;
 }
 
+export interface WarTextAreaPreviewChangeDetail {
+  mode: WarTextAreaPreviewMode;
+}
+
+export interface WarTextAreaSmsChangeDetail {
+  analysis: WarTextAreaSmsAnalysis;
+}
+
+export interface WarTextAreaSendBlockedDetail {
+  reason: 'empty-body';
+  message: string;
+}
+
+export type WarTextAreaReviewChangeDetail = WarTextAreaReviewValue;
+
+export type WarTextAreaNoteChangeDetail = WarTextAreaNoteParts;
+
+export interface WarTextAreaLanguageChangeDetail {
+  language: string;
+  previousLanguage: string;
+}
+
+export interface WarTextAreaTranslationsChangeDetail {
+  activeLanguage: string;
+  translations: Record<string, string>;
+  completedCount: number;
+  totalCount: number;
+}
+
+export interface WarTextAreaInlineSaveDetail {
+  value: string;
+  previousValue: string;
+}
+
+export interface WarTextAreaInlineCancelDetail {
+  value: string;
+}
+
 export interface WarTextAreaInvalidDetail {
   valid: false;
   errors: readonly string[];
@@ -580,6 +640,48 @@ export interface WarTextAreaStrings {
   textAreaRecentValuesClear?: string;
   textAreaRecentValuesCleared?: string;
   textAreaRecentValueSelected?: string;
+  textAreaTabWrite?: string;
+  textAreaTabPreview?: string;
+  textAreaPreviewEmpty?: string;
+  textAreaPreviewRegion?: string;
+  textAreaPromptsLabel?: string;
+  textAreaPromptSteps?: string;
+  textAreaPromptExpected?: string;
+  textAreaPromptActual?: string;
+  textAreaPromptEnvironment?: string;
+  textAreaPromptCompleted?: string;
+  textAreaPromptPending?: string;
+  textAreaSmsSegments?: string;
+  textAreaSmsRemaining?: string;
+  textAreaSmsEncodingWarning?: string;
+  textAreaEmailInsertSignature?: string;
+  textAreaEmailSignatureInserted?: string;
+  textAreaEmailQuotedToggle?: string;
+  textAreaEmailEmptyGuard?: string;
+  textAreaReviewRatingLabel?: string;
+  textAreaReviewStarLabel?: string;
+  textAreaReviewTagsLabel?: string;
+  textAreaReviewTagQuality?: string;
+  textAreaReviewTagValue?: string;
+  textAreaReviewTagEasyToUse?: string;
+  textAreaReviewTagSupport?: string;
+  textAreaReviewMinHint?: string;
+  textAreaReviewMinMet?: string;
+  textAreaNoteUntitled?: string;
+  textAreaNotePreviewLabel?: string;
+  textAreaLanguagesLabel?: string;
+  textAreaLanguagesCompleteness?: string;
+  textAreaCodeLanguageDefault?: string;
+  textAreaBioPreviewLabel?: string;
+  textAreaBioPreviewEmpty?: string;
+  textAreaInlineEmpty?: string;
+  textAreaInlineEditAria?: string;
+  textAreaInlineSave?: string;
+  textAreaInlineCancel?: string;
+  textAreaInlineEditingAnnounce?: string;
+  textAreaInlineSavedAnnounce?: string;
+  textAreaInlineCanceledAnnounce?: string;
+  textAreaDebugLabel?: string;
 }
 
 interface ValidationSnapshot {
@@ -724,6 +826,24 @@ let nextId = 0;
  * @attr {boolean} recent-values - Opt-in per-field history of recent values stored locally.
  * @attr {number} max-recent-values - Maximum number of recent field values retained.
  * @attr {boolean} sensitive - Disables local persistence for drafts and recent values.
+ * @attr {'text' | 'trimmed' | 'json' | 'lines' | 'file'} submit-as - Form submission payload format.
+ * @attr {boolean} preview - Enables Write/Preview tabs for markdown comments.
+ * @attr {string} prompts - JSON array of prompt/checklist items for ticket/review patterns.
+ * @attr {string} signature - Optional email signature inserted in email pattern mode.
+ * @attr {string} quoted-text - Optional quoted thread text preserved in email pattern mode.
+ * @attr {boolean} send-guard - Guards against sending empty messages in email pattern mode.
+ * @attr {number} rating - Active star rating in review pattern mode.
+ * @attr {number} max-rating - Maximum rating stars in review pattern mode.
+ * @attr {string} review-tags - Comma-separated or JSON array of selectable review tags.
+ * @attr {string} selected-tags - Comma-separated or JSON array of selected review tags.
+ * @attr {boolean} derive-title - Enables deriving title and summary from note text.
+ * @attr {string} languages - Comma-separated or JSON array of languages for multi-language editing.
+ * @attr {string} active-language - Currently active language code in multi-language editing.
+ * @attr {string} translations - JSON object mapping language codes to translated text.
+ * @attr {string} code-language - Language label badge displayed in code pattern mode.
+ * @attr {boolean} editing - Active edit state when using `pattern="inline"`.
+ * @attr {string} empty-text - Placeholder text shown in inline display mode when empty.
+ * @attr {boolean} testing - Enables optional live debug state panel for testing and diagnostics.
  * @slot prefix - Leading icon, text, or control placed before the textarea.
  * @slot suffix - Trailing icon, text, or action button placed after the textarea.
  * @slot header - Optional custom content rendered in the header toolbar area.
@@ -773,6 +893,15 @@ let nextId = 0;
  * @fires war-text-area-export - Fired when text is exported to a local file. Detail: `{ fileName, encoding, lineEnding, size }`.
  * @fires war-text-area-recent-select - Fired when a recent field value is selected. Detail: `{ value }`.
  * @fires war-text-area-recent-clear - Fired when per-field recent values are cleared. Detail: `{ key }`.
+ * @fires war-text-area-preview-change - Fired when switching between Write and Preview tabs. Detail: `{ mode }`.
+ * @fires war-text-area-sms-change - Fired when SMS segment count or encoding updates. Detail: `{ analysis }`.
+ * @fires war-text-area-send-blocked - Fired when email send guard blocks an empty message. Detail: `{ reason, message }`.
+ * @fires war-text-area-review-change - Fired when combined review rating, tags, or text changes. Detail: `{ rating, tags, text, complete }`.
+ * @fires war-text-area-note-change - Fired when derived note title or summary updates. Detail: `{ title, summary, body }`.
+ * @fires war-text-area-language-change - Fired when active translation language tab changes. Detail: `{ language, previousLanguage }`.
+ * @fires war-text-area-translations-change - Fired when multi-language translations map updates. Detail: `{ activeLanguage, translations, completedCount, totalCount }`.
+ * @fires war-text-area-inline-save - Fired when inline edit saves. Detail: `{ value, previousValue }`.
+ * @fires war-text-area-inline-cancel - Fired when inline edit cancels. Detail: `{ value }`.
  * @csspart base - Outer field wrapper.
  * @csspart label - Linked `<label>` element.
  * @csspart container - Box wrapping the textarea and resize handle.
@@ -866,6 +995,20 @@ let nextId = 0;
  * @csspart recent-values-button - Toolbar button to open per-field recent values menu.
  * @csspart recent-values-menu - Menu listing recent field values.
  * @csspart recent-values-clear - Button to clear stored recent values.
+ * @csspart pattern-tabs - Write/Preview tablist bar for comment preview mode.
+ * @csspart comment-preview - Safe rendered comment preview panel.
+ * @csspart ticket-prompts - Prompts and checklist region for ticket pattern mode.
+ * @csspart sms-status - SMS encoding, segment count, and remaining character status bar.
+ * @csspart sms-warning - Warning badge shown when SMS switches to UCS-2 encoding.
+ * @csspart email-bar - Email composer controls bar (signature and quoted reply).
+ * @csspart email-quoted - Collapsible quoted reply thread preview in email mode.
+ * @csspart review-controls - Combined rating and tag selection controls in review mode.
+ * @csspart note-preview - Derived auto-title and summary strip in note mode.
+ * @csspart language-tabs - Multi-language switcher tabs with completeness marker.
+ * @csspart code-language - Language label badge shown in code pattern mode.
+ * @csspart bio-preview - Live profile bio preview with detected links.
+ * @csspart inline-display - Clickable/focusable plain-text view in inline edit mode.
+ * @csspart debug-panel - Optional live state debug inspector shown when `testing` is enabled.
  */
 export class WarTextArea extends WarElement {
   static formAssociated = true;
@@ -1186,6 +1329,131 @@ export class WarTextArea extends WarElement {
     },
     maxRecentValues: { type: Number, attribute: 'max-recent-values' },
     sensitive: { type: Boolean, reflect: true },
+    submitAs: { type: String, attribute: 'submit-as', reflect: true },
+    preview: {
+      converter: {
+        fromAttribute(value: string | null): boolean | undefined {
+          if (value === null) return undefined;
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === 'false' || trimmed === 'off') return false;
+          return true;
+        },
+      },
+    },
+    prompts: {
+      converter: {
+        fromAttribute(value: string | null): readonly WarTextAreaPromptItem[] {
+          if (!value) return [];
+          try {
+            const parsed: unknown = JSON.parse(value);
+            return Array.isArray(parsed)
+              ? (parsed as WarTextAreaPromptItem[])
+              : [];
+          } catch {
+            return [];
+          }
+        },
+      },
+    },
+    smsRules: { attribute: false },
+    signature: { type: String },
+    quotedText: { type: String, attribute: 'quoted-text' },
+    sendGuard: { type: Boolean, attribute: 'send-guard' },
+    rating: { type: Number },
+    maxRating: { type: Number, attribute: 'max-rating' },
+    reviewTags: {
+      attribute: 'review-tags',
+      converter: {
+        fromAttribute(value: string | null): readonly string[] {
+          if (!value) return [];
+          const trimmed = value.trim();
+          if (trimmed.startsWith('[')) {
+            try {
+              const parsed: unknown = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) return parsed.map(String);
+            } catch {
+              // Fall back to comma-separated.
+            }
+          }
+          return trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+        },
+      },
+    },
+    selectedTags: {
+      attribute: 'selected-tags',
+      converter: {
+        fromAttribute(value: string | null): readonly string[] {
+          if (!value) return [];
+          const trimmed = value.trim();
+          if (trimmed.startsWith('[')) {
+            try {
+              const parsed: unknown = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) return parsed.map(String);
+            } catch {
+              // Fall back to comma-separated.
+            }
+          }
+          return trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+        },
+      },
+    },
+    deriveTitle: {
+      attribute: 'derive-title',
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null) return undefined;
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === 'false' || trimmed === 'off') return false;
+          return true;
+        },
+      },
+    },
+    languages: {
+      converter: {
+        fromAttribute(
+          value: string | null,
+        ): readonly (string | WarTextAreaLanguageItem)[] {
+          if (!value) return [];
+          const trimmed = value.trim();
+          if (trimmed.startsWith('[')) {
+            try {
+              const parsed: unknown = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) {
+                return parsed as (string | WarTextAreaLanguageItem)[];
+              }
+            } catch {
+              // Fall back to comma-separated.
+            }
+          }
+          return trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+        },
+      },
+    },
+    activeLanguage: { type: String, attribute: 'active-language', reflect: true },
+    translations: {
+      converter: {
+        fromAttribute(value: string | null): Record<string, string> {
+          if (!value) return {};
+          try {
+            const parsed: unknown = JSON.parse(value);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              const out: Record<string, string> = {};
+              for (const [k, v] of Object.entries(parsed)) {
+                out[k] = String(v ?? '');
+              }
+              return out;
+            }
+          } catch {
+            // Ignore invalid JSON.
+          }
+          return {};
+        },
+      },
+    },
+    codeLanguage: { type: String, attribute: 'code-language' },
+    editing: { type: Boolean, reflect: true },
+    emptyText: { type: String, attribute: 'empty-text' },
+    testing: { type: Boolean, reflect: true },
     focused: { state: true },
     manualHeight: { state: true },
     manualWidth: { state: true },
@@ -1238,6 +1506,10 @@ export class WarTextArea extends WarElement {
     selectedLineEnding: { state: true },
     recentValuesOpen: { state: true },
     storedRecentValues: { state: true },
+    previewMode: { state: true },
+    includeQuotedReply: { state: true },
+    emailGuardError: { state: true },
+    fieldsetDisabled: { state: true },
   };
 
   static override styles = [
@@ -2768,6 +3040,335 @@ export class WarTextArea extends WarElement {
         background: var(--war-color-surface-subtle, var(--war-color-surface));
         border-color: var(--war-color-border);
       }
+
+      .pattern-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-xs, 0.35rem);
+        padding-block: var(--war-space-2xs, 0.25rem);
+        padding-inline: var(--_pad-x);
+        border-block-end: 1px solid var(--war-color-border-subtle);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+
+      .tab-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.25rem);
+      }
+
+      .pattern-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.25rem);
+        min-block-size: var(--_control-min);
+        padding-block: 0.2rem;
+        padding-inline: var(--war-space-sm, 0.5rem);
+        border: 1px solid transparent;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: transparent;
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+        font-size: var(--war-font-size-xs, 0.75rem);
+        font-weight: var(--war-font-weight-medium, 500);
+        cursor: pointer;
+      }
+
+      .pattern-tab[aria-selected='true'] {
+        border-color: var(--war-color-border);
+        background: var(--war-color-surface);
+        color: var(--war-color-primary);
+      }
+
+      .pattern-tab:focus-visible,
+      .review-star:focus-visible,
+      .review-tag:focus-visible,
+      .prompt-chip:focus-visible,
+      .inline-display:focus-visible {
+        outline: 2px solid var(--war-color-focus, var(--war-color-primary));
+        outline-offset: 1px;
+      }
+
+      .comment-preview {
+        min-block-size: calc(var(--_min-rows, 3) * 1.5em);
+        padding-block: var(--_pad-y);
+        padding-inline: var(--_pad-x);
+        color: var(--war-color-on-surface);
+        font-size: var(--_font-size, var(--war-font-size-md, 0.9375rem));
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+
+      .comment-preview > :first-child {
+        margin-block-start: 0;
+      }
+
+      .comment-preview > :last-child {
+        margin-block-end: 0;
+      }
+
+      .comment-preview pre {
+        padding: var(--war-space-xs, 0.4rem);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        border: 1px solid var(--war-color-border-subtle);
+        overflow-x: auto;
+      }
+
+      .comment-preview code {
+        font-family: var(--war-font-mono, ui-monospace, monospace);
+        font-size: 0.9em;
+      }
+
+      .comment-preview blockquote {
+        margin-inline: 0;
+        padding-inline-start: var(--war-space-sm, 0.5rem);
+        border-inline-start: 3px solid var(--war-color-border);
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+      }
+
+      .comment-preview img {
+        max-inline-size: 100%;
+        block-size: auto;
+        border-radius: var(--war-radius-sm, 0.25rem);
+      }
+
+      .ticket-prompts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.25rem);
+        padding-block: var(--war-space-xs, 0.35rem);
+        padding-inline: var(--_pad-x);
+        border-block-end: 1px solid var(--war-color-border-subtle);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+
+      .prompt-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.25rem);
+        min-block-size: var(--_control-min);
+        padding-block: 0.15rem;
+        padding-inline: var(--war-space-xs, 0.45rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-full, 999px);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        cursor: pointer;
+      }
+
+      .prompt-chip.is-done {
+        border-color: var(--war-color-success);
+        background: color-mix(in srgb, var(--war-color-success) 14%, var(--war-color-surface));
+      }
+
+      .sms-bar,
+      .email-bar,
+      .review-controls,
+      .note-preview,
+      .bio-preview,
+      .debug-panel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-xs, 0.35rem);
+        padding-block: var(--war-space-xs, 0.35rem);
+        padding-inline: var(--_pad-x);
+        border-block-start: 1px solid var(--war-color-border-subtle);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .sms-warning {
+        color: var(--war-color-warning);
+        font-weight: var(--war-font-weight-medium, 500);
+      }
+
+      .email-quoted {
+        inline-size: 100%;
+        padding: var(--war-space-xs, 0.4rem);
+        border: 1px solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+      }
+
+      .email-quoted pre {
+        margin: var(--war-space-2xs, 0.25rem) 0 0;
+        white-space: pre-wrap;
+        font-family: inherit;
+      }
+
+      .review-controls {
+        border-block-start: none;
+        border-block-end: 1px solid var(--war-color-border-subtle);
+      }
+
+      .review-stars,
+      .review-tags {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.25rem);
+      }
+
+      .review-star {
+        min-inline-size: var(--_control-min);
+        min-block-size: var(--_control-min);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+        cursor: pointer;
+      }
+
+      .review-star.is-active {
+        border-color: var(--war-color-warning);
+        color: var(--war-color-warning);
+        background: color-mix(in srgb, var(--war-color-warning) 14%, var(--war-color-surface));
+      }
+
+      .review-tag {
+        min-block-size: var(--_control-min);
+        padding-block: 0.15rem;
+        padding-inline: var(--war-space-xs, 0.45rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-full, 999px);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        cursor: pointer;
+      }
+
+      .review-tag[aria-pressed='true'] {
+        border-color: var(--war-color-primary);
+        background: color-mix(in srgb, var(--war-color-primary) 14%, var(--war-color-surface));
+        color: var(--war-color-primary);
+      }
+
+      .note-preview {
+        flex-direction: column;
+        align-items: stretch;
+        border-block-start: none;
+        border-block-end: 1px solid var(--war-color-border-subtle);
+      }
+
+      .note-title {
+        font-weight: var(--war-font-weight-semibold, 600);
+        color: var(--war-color-on-surface);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .note-summary {
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .lang-dot {
+        display: inline-block;
+        inline-size: 0.45rem;
+        block-size: 0.45rem;
+        border-radius: 50%;
+        background: var(--war-color-border);
+      }
+
+      .lang-dot.is-filled {
+        background: var(--war-color-success);
+      }
+
+      .code-language-badge {
+        display: inline-flex;
+        align-items: center;
+        padding-block: 0.1rem;
+        padding-inline: var(--war-space-xs, 0.4rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+        font-family: var(--war-font-mono, ui-monospace, monospace);
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .bio-preview {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .bio-preview-body {
+        margin: 0;
+        color: var(--war-color-on-surface);
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        white-space: pre-wrap;
+      }
+
+      .bio-link {
+        color: var(--war-color-primary);
+        text-decoration: underline;
+      }
+
+      .bio-token {
+        color: var(--war-color-primary);
+        font-weight: var(--war-font-weight-medium, 500);
+      }
+
+      .inline-display {
+        display: block;
+        inline-size: 100%;
+        min-block-size: var(--_control-min);
+        padding-block: var(--_pad-y);
+        padding-inline: var(--_pad-x);
+        border: 1px solid transparent;
+        border-radius: var(--war-radius-md, 0.375rem);
+        background: transparent;
+        color: var(--war-color-on-surface);
+        font: inherit;
+        text-align: start;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+
+      .inline-display:hover:not([aria-disabled='true']) {
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        border-color: var(--war-color-border-subtle);
+      }
+
+      .inline-display.is-empty {
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+      }
+
+      .inline-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--war-space-xs, 0.35rem);
+        padding-block: var(--war-space-xs, 0.35rem);
+        padding-inline: var(--_pad-x);
+        border-block-start: 1px solid var(--war-color-border-subtle);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+
+      .debug-panel {
+        flex-direction: column;
+        align-items: stretch;
+        font-family: var(--war-font-mono, ui-monospace, monospace);
+      }
+
+      .debug-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--war-space-sm, 0.5rem);
+      }
     `,
   ];
 
@@ -3242,6 +3843,59 @@ export class WarTextArea extends WarElement {
   declare recentValues: boolean | readonly string[];
   declare maxRecentValues: number;
   declare sensitive: boolean;
+  declare submitAs: 'text' | 'trimmed' | 'json' | 'lines' | 'file';
+  declare preview: boolean | ((text: string) => string | Node) | undefined;
+  declare prompts: readonly {
+    id: string;
+    label: string;
+    hint?: string;
+    snippet?: string;
+    keywords?: readonly string[];
+    match?: string | RegExp;
+    completed?: boolean;
+  }[];
+  declare smsRules:
+    | {
+        gsm7Single?: number;
+        gsm7Concat?: number;
+        ucs2Single?: number;
+        ucs2Concat?: number;
+        gsm7Charset?: string;
+        gsm7ExtendedCharset?: string;
+      }
+    | undefined;
+  declare signature: string;
+  declare quotedText: string;
+  declare sendGuard: boolean;
+  declare rating: number;
+  declare maxRating: number;
+  declare reviewTags: readonly string[];
+  declare selectedTags: readonly string[];
+  declare deriveTitle:
+    | boolean
+    | {
+        maxTitleLength?: number;
+        maxSummaryLength?: number;
+        stripMarkdown?: boolean;
+        fallbackTitle?: string;
+      }
+    | ((text: string) => { title: string; summary: string })
+    | undefined;
+  declare languages: readonly (
+    | string
+    | {
+        code: string;
+        label: string;
+        dir?: 'ltr' | 'rtl' | 'auto';
+        required?: boolean;
+      }
+  )[];
+  declare activeLanguage: string;
+  declare translations: Record<string, string>;
+  declare codeLanguage: string;
+  declare editing: boolean;
+  declare emptyText: string;
+  declare testing: boolean;
 
   private declare focused: boolean;
   private declare manualHeight: number | undefined;
@@ -3310,6 +3964,10 @@ export class WarTextArea extends WarElement {
   private declare selectedLineEnding: WarTextAreaLineEnding;
   private declare recentValuesOpen: boolean;
   private declare storedRecentValues: readonly string[];
+  private declare previewMode: WarTextAreaPreviewMode;
+  private declare includeQuotedReply: boolean;
+  private declare emailGuardError: string;
+  private declare fieldsetDisabled: boolean;
 
   private readonly textareaId = `war-text-area-${++nextId}`;
   private readonly reasonId = `${this.textareaId}-reason`;
@@ -3322,6 +3980,14 @@ export class WarTextArea extends WarElement {
   private readonly counterId = `${this.textareaId}-counter`;
   private readonly mentionListId = `${this.textareaId}-mentions`;
   private readonly chatHintId = `${this.textareaId}-chat-hint`;
+  private readonly promptsId = `${this.textareaId}-prompts`;
+  private readonly smsStatusId = `${this.textareaId}-sms`;
+  private readonly reviewHintId = `${this.textareaId}-review-hint`;
+  private readonly notePreviewId = `${this.textareaId}-note`;
+  private readonly bioPreviewId = `${this.textareaId}-bio`;
+  private readonly commentPreviewId = `${this.textareaId}-comment-preview`;
+  private readonly commentWriteTabId = `${this.textareaId}-tab-write`;
+  private readonly commentPreviewTabId = `${this.textareaId}-tab-preview`;
   private readonly internals: ElementInternals | undefined;
   private readonly live: LiveRegionController;
   private committedValue = '';
@@ -3363,6 +4029,22 @@ export class WarTextArea extends WarElement {
   private rowsExplicitlySet = false;
   private autoGrowExplicitlySet = false;
   private maxRowsExplicitlySet = false;
+  private wrapExplicitlySet = false;
+  private lineNumbersExplicitlySet = false;
+  private copyButtonExplicitlySet = false;
+  private tabBehaviorExplicitlySet = false;
+  private showCountExplicitlySet = false;
+  private attachableExplicitlySet = false;
+  private fontFamilyExplicitlySet = false;
+  private maxLengthExplicitlySet = false;
+  private lastSmsKey = '';
+  private lastNoteKey = '';
+  private lastReviewKey = '';
+  private lastPreviewRenderKey = '';
+  private internalTranslations: Record<string, string> = {};
+  private inlineOriginalValue = '';
+  private inlinePendingFocusTextarea = false;
+  private boundExternalForm: HTMLFormElement | null = null;
   private syntaxCache:
     | {
         text: string;
@@ -3527,6 +4209,25 @@ export class WarTextArea extends WarElement {
     this.recentValues = false;
     this.maxRecentValues = DEFAULT_MAX_RECENT_VALUES;
     this.sensitive = false;
+    this.submitAs = 'text';
+    this.preview = undefined;
+    this.prompts = [];
+    this.smsRules = undefined;
+    this.signature = '';
+    this.quotedText = '';
+    this.sendGuard = true;
+    this.rating = 0;
+    this.maxRating = 5;
+    this.reviewTags = [];
+    this.selectedTags = [];
+    this.deriveTitle = undefined;
+    this.languages = [];
+    this.activeLanguage = '';
+    this.translations = {};
+    this.codeLanguage = '';
+    this.editing = false;
+    this.emptyText = '';
+    this.testing = false;
     this.focused = false;
     this.manualHeight = undefined;
     this.manualWidth = undefined;
@@ -3579,6 +4280,10 @@ export class WarTextArea extends WarElement {
     this.selectedLineEnding = 'lf';
     this.recentValuesOpen = false;
     this.storedRecentValues = [];
+    this.previewMode = 'write';
+    this.includeQuotedReply = true;
+    this.emailGuardError = '';
+    this.fieldsetDisabled = false;
     this.internals =
       typeof this.attachInternals === 'function'
         ? this.attachInternals()
@@ -3604,6 +4309,26 @@ export class WarTextArea extends WarElement {
   /** Current validation message exposed through ElementInternals. */
   get validationMessage(): string {
     return this.internals?.validationMessage ?? '';
+  }
+
+  /** Associated `<form>` element (via ElementInternals, `form` attribute, or ancestor). */
+  get form(): HTMLFormElement | null {
+    if (this.internals?.form) return this.internals.form;
+    const formAttr = this.getAttribute('form');
+    if (formAttr) {
+      const root = this.getRootNode();
+      if (root instanceof Document || root instanceof ShadowRoot) {
+        const el = root.getElementById(formAttr);
+        if (el instanceof HTMLFormElement) return el;
+      }
+      const docEl = this.ownerDocument.getElementById(formAttr);
+      if (docEl instanceof HTMLFormElement) return docEl;
+    }
+    return this.closest('form');
+  }
+
+  private get isEffectivelyDisabled(): boolean {
+    return this.disabled || this.fieldsetDisabled;
   }
 
   /** Whether an undo step is currently available. */
@@ -3697,9 +4422,31 @@ export class WarTextArea extends WarElement {
     rows: number;
     maxRows: number | undefined;
     isChat: boolean;
+    isCode: boolean;
+    isTicket: boolean;
+    isEmail: boolean;
+    isBio: boolean;
+    isInline: boolean;
+    isCommentPreview: boolean;
+    lineNumbers: boolean;
+    wrap: 'soft' | 'hard' | 'off';
+    copyButton: boolean;
+    tabBehavior: 'focus' | 'indent';
+    showCount: boolean;
+    attachable: boolean;
+    fontFamily: string;
+    maxLength: number | undefined;
     sendMode: ReturnType<typeof resolveSendOnEnter>;
   } {
     const isChat = this.pattern === 'chat';
+    const isCode = this.pattern === 'code';
+    const isTicket = this.pattern === 'ticket';
+    const isEmail = this.pattern === 'email';
+    const isBio = this.pattern === 'bio';
+    const isInline = this.pattern === 'inline';
+    const isCommentPreview =
+      (this.pattern === 'comment' && this.preview !== false) ||
+      Boolean(this.preview);
     const autoGrow = this.autoGrow || (isChat && !this.autoGrowExplicitlySet);
     const rows =
       isChat && !this.rowsExplicitlySet ? 1 : this.rows;
@@ -3707,8 +4454,58 @@ export class WarTextArea extends WarElement {
       isChat && !this.maxRowsExplicitlySet && this.maxRows === undefined
         ? 6
         : this.maxRows;
-    const sendMode = resolveSendOnEnter(this.sendOnEnter, isChat);
-    return { autoGrow, rows, maxRows, isChat, sendMode };
+    const sendMode = resolveSendOnEnter(
+      this.sendOnEnter,
+      isChat,
+    );
+    const effectiveSendMode =
+      isEmail && this.sendOnEnter === undefined ? 'mod-enter' : sendMode;
+    const lineNumbers =
+      this.lineNumbers || (isCode && !this.lineNumbersExplicitlySet);
+    const wrap =
+      isCode && !this.wrapExplicitlySet ? 'off' : normalizeWrap(this.wrap);
+    const copyButton =
+      this.copyButton || (isCode && !this.copyButtonExplicitlySet);
+    const tabBehavior =
+      isCode && !this.tabBehaviorExplicitlySet ? 'indent' : this.tabBehavior;
+    const showCount =
+      this.showCount ||
+      ((isTicket || isBio) && !this.showCountExplicitlySet);
+    const attachable =
+      this.attachable || (isTicket && !this.attachableExplicitlySet);
+    const fontFamily =
+      isCode && !this.fontFamilyExplicitlySet && !this.fontFamily
+        ? 'mono'
+        : this.fontFamily;
+    const maxLength =
+      isBio &&
+      !this.maxLengthExplicitlySet &&
+      this.maxLength === undefined &&
+      this.hardLimit === undefined &&
+      this.softLimit === undefined
+        ? 160
+        : this.maxLength;
+    return {
+      autoGrow,
+      rows,
+      maxRows,
+      isChat,
+      isCode,
+      isTicket,
+      isEmail,
+      isBio,
+      isInline,
+      isCommentPreview,
+      lineNumbers,
+      wrap,
+      copyButton,
+      tabBehavior,
+      showCount,
+      attachable,
+      fontFamily,
+      maxLength,
+      sendMode: effectiveSendMode,
+    };
   }
 
   private activeLocale(): string {
@@ -3753,6 +4550,17 @@ export class WarTextArea extends WarElement {
     if (name === 'rows') this.rowsExplicitlySet = newValue !== null;
     if (name === 'auto-grow') this.autoGrowExplicitlySet = newValue !== null;
     if (name === 'max-rows') this.maxRowsExplicitlySet = newValue !== null;
+    if (name === 'wrap') this.wrapExplicitlySet = newValue !== null;
+    if (name === 'line-numbers') this.lineNumbersExplicitlySet = newValue !== null;
+    if (name === 'copy-button') this.copyButtonExplicitlySet = newValue !== null;
+    if (name === 'tab-behavior') this.tabBehaviorExplicitlySet = newValue !== null;
+    if (name === 'show-count') this.showCountExplicitlySet = newValue !== null;
+    if (name === 'attachable') this.attachableExplicitlySet = newValue !== null;
+    if (name === 'font-family') this.fontFamilyExplicitlySet = newValue !== null;
+    if (name === 'max-length') this.maxLengthExplicitlySet = newValue !== null;
+    if (name === 'form' && this.isConnected) {
+      this.syncFormFallbackBinding();
+    }
     super.attributeChangedCallback(name, oldValue, newValue);
   }
 
@@ -3786,6 +4594,7 @@ export class WarTextArea extends WarElement {
     }
     this.syncFormValue();
     this.syncHostFlags();
+    this.syncFormFallbackBinding();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -3827,6 +4636,7 @@ export class WarTextArea extends WarElement {
       this.copyResetTimer = undefined;
     }
     this.revokeCreatedObjectUrls();
+    this.unbindExternalForm();
     this.gutterMirror?.remove();
     this.gutterMirror = undefined;
     this.stopDictation();
@@ -3878,6 +4688,47 @@ export class WarTextArea extends WarElement {
       if (changed.has('rows')) this.rowsExplicitlySet = true;
       if (changed.has('autoGrow')) this.autoGrowExplicitlySet = true;
       if (changed.has('maxRows')) this.maxRowsExplicitlySet = true;
+      if (changed.has('wrap')) this.wrapExplicitlySet = true;
+      if (changed.has('lineNumbers')) this.lineNumbersExplicitlySet = true;
+      if (changed.has('copyButton')) this.copyButtonExplicitlySet = true;
+      if (changed.has('tabBehavior')) this.tabBehaviorExplicitlySet = true;
+      if (changed.has('showCount')) this.showCountExplicitlySet = true;
+      if (changed.has('attachable')) this.attachableExplicitlySet = true;
+      if (changed.has('fontFamily')) this.fontFamilyExplicitlySet = true;
+      if (changed.has('maxLength')) this.maxLengthExplicitlySet = true;
+    }
+    if (changed.has('translations')) {
+      this.internalTranslations = { ...this.translations };
+      const langItems = normalizeLanguageItems(this.languages);
+      const activeLang = this.resolveActiveLanguageCode(langItems);
+      if (activeLang && this.internalTranslations[activeLang] !== undefined) {
+        this.pendingInternalValue = this.internalTranslations[activeLang];
+        this.value = this.internalTranslations[activeLang]!;
+      }
+    }
+    if (changed.has('languages') || changed.has('activeLanguage')) {
+      const langItems = normalizeLanguageItems(this.languages);
+      const activeLang = this.resolveActiveLanguageCode(langItems);
+      if (activeLang) {
+        if (
+          this.internalTranslations[activeLang] === undefined &&
+          this.value.length > 0 &&
+          Object.keys(this.internalTranslations).length === 0
+        ) {
+          this.internalTranslations = {
+            ...this.internalTranslations,
+            [activeLang]: this.value,
+          };
+        } else if (
+          changed.has('activeLanguage') &&
+          this.internalTranslations[activeLang] !== undefined &&
+          this.value !== this.internalTranslations[activeLang]
+        ) {
+          const nextVal = this.internalTranslations[activeLang];
+          this.pendingInternalValue = nextVal;
+          this.value = nextVal;
+        }
+      }
     }
     if (changed.has('codeMode') || changed.has('fontFamily')) {
       const isCode =
@@ -3954,7 +4805,16 @@ export class WarTextArea extends WarElement {
         this.emitMentionsIfChanged();
       }
     }
-    if (changed.has('value') || changed.has('disabled')) {
+    if (
+      changed.has('value') ||
+      changed.has('disabled') ||
+      changed.has('submitAs') ||
+      changed.has('name') ||
+      changed.has('rating') ||
+      changed.has('selectedTags') ||
+      changed.has('translations') ||
+      changed.has('pattern')
+    ) {
       this.syncFormValue();
     }
     if (changed.has('asyncValidator') && !this.asyncValidator) {
@@ -4017,9 +4877,10 @@ export class WarTextArea extends WarElement {
 
     this.syncScrollCues();
     if (
-      this.lineNumbers &&
+      box.lineNumbers &&
       (changed.has('value') ||
         changed.has('lineNumbers') ||
+        changed.has('pattern') ||
         changed.has('wrap') ||
         changed.has('fontFamily') ||
         changed.has('fontSize') ||
@@ -4031,6 +4892,21 @@ export class WarTextArea extends WarElement {
       this.syncGutterHeights();
     }
 
+    if (this.inlinePendingFocusTextarea && this.editing && textarea) {
+      this.inlinePendingFocusTextarea = false;
+      queueMicrotask(() => {
+        if (!this.isConnected || !this.editing) return;
+        const ta = this.textareaElement;
+        if (!ta) return;
+        ta.focus();
+        const end = this.value.length;
+        ta.setSelectionRange(end, end);
+      });
+    }
+
+    this.syncCommentPreviewDom(box.isCommentPreview);
+    this.syncPatternChangeNotifications(changed);
+
     const validation = this.computeValidationState();
     this.syncHostFlags();
     this.syncFormValidity(validation);
@@ -4041,6 +4917,39 @@ export class WarTextArea extends WarElement {
   /** Native form reset callback. */
   formResetCallback(): void {
     this.reset();
+  }
+
+  /** Native form disabled callback (e.g. `<fieldset disabled>`). */
+  formDisabledCallback(disabled: boolean): void {
+    this.fieldsetDisabled = disabled;
+    this.syncFormValue();
+  }
+
+  /** Native form state restore callback (autofill & history navigation). */
+  formStateRestoreCallback(
+    state: string | File | FormData | null,
+    mode?: 'restore' | 'autocomplete',
+  ): void {
+    void mode;
+    if (typeof state === 'string') {
+      this.setValue(state);
+      return;
+    }
+    if (state instanceof FormData) {
+      const entries = this.name ? state.getAll(this.name) : [];
+      const text = entries
+        .filter((entry): entry is string => typeof entry === 'string')
+        .join('\n');
+      if (text || entries.length > 0) {
+        this.setValue(text);
+      }
+      return;
+    }
+    if (state instanceof File && typeof state.text === 'function') {
+      void state.text().then((txt) => {
+        if (this.isConnected) this.setValue(txt);
+      });
+    }
   }
 
   /** Checks validity against all validation rules without showing UI feedback. */
@@ -4102,6 +5011,18 @@ export class WarTextArea extends WarElement {
     this.activePlaceholders = [];
     this.activePlaceholderIndex = -1;
     this.pendingTypographyRevert = undefined;
+    this.emailGuardError = '';
+    this.rating = 0;
+    this.selectedTags = [];
+    this.previewMode = 'write';
+    this.internalTranslations = {};
+    this.lastSmsKey = '';
+    this.lastNoteKey = '';
+    this.lastReviewKey = '';
+    if (this.pattern === 'inline') {
+      this.editing = false;
+      this.inlineOriginalValue = next;
+    }
     this.pendingInternalValue = next;
     this.value = next;
     this.committedValue = next;
@@ -5763,19 +6684,40 @@ export class WarTextArea extends WarElement {
     ];
   }
 
-  /** Emits a chat send event and clears the draft when `clearOnSend` is enabled. */
+  /** Emits a chat or email send event and clears the draft when `clearOnSend` is enabled. */
   send(
     trigger: 'enter' | 'shortcut' | 'button' | 'method' = 'method',
   ): boolean {
-    if (this.disabled || this.readOnly) return false;
+    if (this.isEffectivelyDisabled || this.readOnly) return false;
+    if (this.pattern === 'email' && this.sendGuard) {
+      const bodyOnly = extractEmailBodyWithoutSignature(
+        this.value,
+        this.signature,
+      );
+      if (!bodyOnly) {
+        const msg = this.t('textAreaEmailEmptyGuard');
+        this.emailGuardError = msg;
+        this.reported = true;
+        this.live.announce(msg);
+        this.emit<WarTextAreaSendBlockedDetail>('text-area-send-blocked', {
+          reason: 'empty-body',
+          message: msg,
+        });
+        this.focusTextarea(undefined, false);
+        return false;
+      }
+      this.emailGuardError = '';
+    }
     const trimmed = this.value.trim();
     if (!trimmed && this.attachments.length === 0) return false;
 
     const currentAttachments = [...this.attachments];
+    const payloadValue =
+      this.pattern === 'email' ? this.getEmailBody() : this.value;
     const allowed = this.emit<WarTextAreaSendDetail>(
       'text-area-send',
       {
-        value: this.value,
+        value: payloadValue,
         attachments: currentAttachments,
         trigger,
       },
@@ -5844,9 +6786,82 @@ export class WarTextArea extends WarElement {
     });
   }
 
+  private syncFormFallbackBinding(): void {
+    this.unbindExternalForm();
+    if (this.internals?.form) return;
+    const target = this.form;
+    if (!target) return;
+    this.boundExternalForm = target;
+    target.addEventListener('formdata', this.handleExternalFormData);
+    target.addEventListener('reset', this.handleExternalFormReset);
+  }
+
+  private unbindExternalForm(): void {
+    if (!this.boundExternalForm) return;
+    this.boundExternalForm.removeEventListener(
+      'formdata',
+      this.handleExternalFormData,
+    );
+    this.boundExternalForm.removeEventListener(
+      'reset',
+      this.handleExternalFormReset,
+    );
+    this.boundExternalForm = null;
+  }
+
+  private handleExternalFormData = (event: FormDataEvent): void => {
+    if (this.isEffectivelyDisabled || !this.name) return;
+    const payload = this.buildFormSubmissionValue();
+    if (payload === null) return;
+    if (payload instanceof FormData) {
+      for (const [k, v] of payload.entries()) {
+        event.formData.append(k, v);
+      }
+    } else {
+      event.formData.set(this.name, payload);
+    }
+  };
+
+  private handleExternalFormReset = (): void => {
+    this.reset();
+  };
+
+  private buildFormSubmissionValue(): string | File | FormData | null {
+    if (this.isEffectivelyDisabled) return null;
+    const mode = normalizeSubmitAs(this.submitAs);
+    switch (mode) {
+      case 'trimmed':
+        return this.value.trim();
+      case 'json':
+        return JSON.stringify(this.getStructuredValue());
+      case 'lines': {
+        if (!this.name) return this.value;
+        const fd = new FormData();
+        const lines =
+          this.value === '' ? [] : this.value.replace(/\r\n?/g, '\n').split('\n');
+        for (const line of lines) {
+          fd.append(this.name, line);
+        }
+        return fd;
+      }
+      case 'file':
+        return new File([this.value], `${this.name || 'text'}.txt`, {
+          type: 'text/plain',
+        });
+      case 'text':
+      default:
+        return this.value;
+    }
+  }
+
   private syncFormValue(): void {
     if (!this.internals) return;
-    this.internals.setFormValue(this.disabled ? null : this.value);
+    this.internals.setFormValue(this.buildFormSubmissionValue());
+  }
+
+  /** Returns the current payload submitted to a parent or associated form. */
+  getFormValue(): string | File | FormData | null {
+    return this.buildFormSubmissionValue();
   }
 
   private syncHostFlags(): void {
@@ -5869,7 +6884,7 @@ export class WarTextArea extends WarElement {
 
   private syncFormValidity(snapshot: ValidationSnapshot): void {
     if (!this.internals) return;
-    if (this.disabled) {
+    if (this.isEffectivelyDisabled) {
       this.internals.setValidity({});
       return;
     }
@@ -5903,10 +6918,11 @@ export class WarTextArea extends WarElement {
         ? countLines(this.value)
         : 0;
 
+    const box = this.resolveEffectiveBoxConfig();
     const softLim = normalizeNonNegativeLimit(this.softLimit);
     const hardLim =
       normalizeNonNegativeLimit(this.hardLimit) ??
-      normalizeNonNegativeLimit(this.maxLength);
+      normalizeNonNegativeLimit(box.maxLength);
     const minLen = normalizeNonNegativeLimit(this.minLength);
     const maxLinesLim = normalizePositiveLimit(this.maxLines);
     const maxLineLenLim = normalizePositiveLimit(this.maxLineLength);
@@ -5930,6 +6946,11 @@ export class WarTextArea extends WarElement {
     const externalError = this.error.trim();
     if (externalError) {
       ruleErrors.push(externalError);
+      customError = true;
+    }
+
+    if (this.emailGuardError) {
+      ruleErrors.push(this.emailGuardError);
       customError = true;
     }
 
@@ -5990,7 +7011,7 @@ export class WarTextArea extends WarElement {
 
     if (
       this.pattern &&
-      this.pattern !== 'chat' &&
+      !isBuiltinPattern(this.pattern) &&
       this.value.length > 0 &&
       !testPatternAttribute(this.value, this.pattern)
     ) {
@@ -6789,7 +7810,7 @@ export class WarTextArea extends WarElement {
 
       const effectiveHardLimit =
         normalizeNonNegativeLimit(this.hardLimit) ??
-        normalizeNonNegativeLimit(this.maxLength);
+        normalizeNonNegativeLimit(this.resolveEffectiveBoxConfig().maxLength);
       if (
         effectiveHardLimit !== undefined &&
         countText(proposed, mode, locale) > effectiveHardLimit
@@ -6877,6 +7898,14 @@ export class WarTextArea extends WarElement {
     }
 
     this.transientNotice = notice;
+    if (this.emailGuardError) {
+      const bodyOnly = extractEmailBodyWithoutSignature(
+        proposed,
+        this.signature,
+      );
+      if (bodyOnly) this.emailGuardError = '';
+    }
+    this.syncActiveLanguageTranslation(proposed);
     this.selectionStart = caretStart;
     this.selectionEnd = caretEnd;
     this.recordHistoryStep(
@@ -7492,6 +8521,20 @@ export class WarTextArea extends WarElement {
       }
     }
 
+    // 5a. Inline edit Escape / Mod+Enter
+    if (this.pattern === 'inline' && this.editing) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.cancelInlineEdit();
+        return;
+      }
+      if (mod && event.key === 'Enter') {
+        event.preventDefault();
+        this.saveInlineEdit();
+        return;
+      }
+    }
+
     // 5b. Chat / sendOnEnter submission
     const box = this.resolveEffectiveBoxConfig();
     if (matchesSendKey(event, box.sendMode)) {
@@ -7501,7 +8544,7 @@ export class WarTextArea extends WarElement {
     }
 
     // 6. Tab behavior (`focus` vs `indent`) with Escape to leave
-    if (normalizeTabBehavior(this.tabBehavior) === 'indent') {
+    if (normalizeTabBehavior(box.tabBehavior) === 'indent') {
       if (event.key === 'Escape' && !this.tabEscaped) {
         event.preventDefault();
         this.tabEscaped = true;
@@ -7826,7 +8869,7 @@ export class WarTextArea extends WarElement {
     });
   };
 
-  private handleBlur = (): void => {
+  private handleBlur = (event: FocusEvent): void => {
     this.focused = false;
     this.touched = true;
     this.tabEscaped = false;
@@ -7837,6 +8880,16 @@ export class WarTextArea extends WarElement {
     this.emit<WarTextAreaFocusDetail>('text-area-blur', {
       value: this.value,
     });
+    if (this.pattern === 'inline' && this.editing) {
+      const related = event.relatedTarget as Node | null;
+      if (!related || !this.shadowRoot?.contains(related)) {
+        if (this.checkValidity()) {
+          this.saveInlineEdit(false);
+        } else {
+          this.reported = true;
+        }
+      }
+    }
   };
 
   private handleSelectionActivity = (): void => {
@@ -8019,14 +9072,15 @@ export class WarTextArea extends WarElement {
     return this.t('textAreaCountRuleGrapheme');
   }
 
-  private renderCounter(snapshot: ValidationSnapshot) {
-    const hasCounter = this.showCount || this.showWords || this.showLines;
+  private renderCounter(snapshot: ValidationSnapshot, showCountOverride?: boolean) {
+    const showCount = showCountOverride ?? this.showCount;
+    const hasCounter = showCount || this.showWords || this.showLines;
     if (!hasCounter) return nothing;
 
     const parts: string[] = [];
     const minLen = normalizeNonNegativeLimit(this.minLength);
 
-    if (this.showCount) {
+    if (showCount) {
       if (snapshot.activeLimit !== undefined) {
         parts.push(
           this.t('textAreaCountLimit', {
@@ -9092,8 +10146,8 @@ export class WarTextArea extends WarElement {
     </div>`;
   }
 
-  private renderGutter() {
-    if (!this.lineNumbers) return nothing;
+  private renderGutter(showLineNumbers: boolean) {
+    if (!showLineNumbers) return nothing;
     const lines: WarTextAreaGutterLine[] = computeGutterLines(
       this.value,
       this.gutterMarkers,
@@ -9114,19 +10168,23 @@ export class WarTextArea extends WarElement {
     </div>`;
   }
 
-  private renderCornerActions(isChat: boolean) {
+  private renderCornerActions(box: ReturnType<WarTextArea['resolveEffectiveBoxConfig']>) {
+    const isChat = box.isChat;
     const showClear =
       this.clearable &&
       this.value.length > 0 &&
-      !this.disabled &&
+      !this.isEffectivelyDisabled &&
       !this.readOnly;
     const showCopy =
-      this.copyButton && this.value.length > 0 && !this.disabled;
+      box.copyButton && this.value.length > 0 && !this.isEffectivelyDisabled;
     const showFullscreenEnter = this.fullscreen && !this.fullscreenOpen;
     const showFullscreenClose = this.fullscreenOpen;
     const showAttach =
-      (isChat || this.attachable) && !this.disabled && !this.readOnly;
-    const showSend = isChat;
+      (isChat || box.attachable) &&
+      !this.isEffectivelyDisabled &&
+      !this.readOnly;
+    const showSend = isChat || box.isEmail;
+    const showCodeLang = box.isCode;
 
     const actionsSlotEl = html`<slot
       name="actions"
@@ -9143,21 +10201,30 @@ export class WarTextArea extends WarElement {
       !showFullscreenClose &&
       !showAttach &&
       !showSend &&
+      !showCodeLang &&
       !hasActionsContent
     ) {
       return html`<div hidden>${actionsSlotEl}</div>`;
     }
 
     const canSend =
-      !this.disabled &&
+      !this.isEffectivelyDisabled &&
       !this.readOnly &&
-      (this.value.trim().length > 0 || this.attachments.length > 0);
+      (box.isEmail ||
+        this.value.trim().length > 0 ||
+        this.attachments.length > 0);
 
     return html`<div
       part="actions"
       class=${`corner-actions ${isChat ? 'is-chat' : ''}`}
     >
       ${actionsSlotEl}
+      ${showCodeLang
+        ? html`<span part="code-language" class="code-language-badge"
+            >${this.codeLanguage.trim() ||
+            this.t('textAreaCodeLanguageDefault')}</span
+          >`
+        : nothing}
       ${showClear
         ? html`<button
             type="button"
@@ -10169,12 +11236,872 @@ export class WarTextArea extends WarElement {
     </div>`;
   }
 
+  /** Switches between `'write'` and `'preview'` tabs in comment preview mode. */
+  setPreviewMode(mode: WarTextAreaPreviewMode): void {
+    if (this.previewMode === mode) return;
+    if (mode === 'preview') {
+      const ta = this.textareaElement;
+      if (ta) {
+        this.savedSelection = {
+          start: ta.selectionStart,
+          end: ta.selectionEnd,
+        };
+        this.selectionStart = ta.selectionStart;
+        this.selectionEnd = ta.selectionEnd;
+      }
+      this.previewMode = 'preview';
+    } else {
+      this.previewMode = 'write';
+      void this.updateComplete.then(() => {
+        const ta = this.textareaElement;
+        if (ta && !this.isEffectivelyDisabled) {
+          ta.focus();
+          const start = this.selectionStart ?? this.value.length;
+          const end = this.selectionEnd ?? start;
+          this.applySelectionToElement(start, end);
+        }
+      });
+    }
+    this.emit<WarTextAreaPreviewChangeDetail>('text-area-preview-change', {
+      mode: this.previewMode,
+    });
+  }
+
+  /** Toggles between `'write'` and `'preview'` tabs. */
+  togglePreview(): WarTextAreaPreviewMode {
+    const next: WarTextAreaPreviewMode =
+      this.previewMode === 'write' ? 'preview' : 'write';
+    this.setPreviewMode(next);
+    return next;
+  }
+
+  /** Inserts an email signature block without duplicating an existing signature. */
+  insertSignature(sig = this.signature): boolean {
+    if (this.isEffectivelyDisabled || this.readOnly) return false;
+    const block = formatEmailSignatureBlock(sig);
+    if (!block) return false;
+    if (this.value.includes(block)) return false;
+    const prefix = this.value.length === 0 ? '\n\n' : this.value.endsWith('\n') ? '\n' : '\n\n';
+    const nextValue = `${this.value}${prefix}${block}`;
+    const caret = this.value.length === 0 ? 0 : this.value.length;
+    this.commitEditedValue(nextValue, caret, caret, 'programmatic', {
+      groupKind: 'discrete',
+    });
+    this.live.announce(this.t('textAreaEmailSignatureInserted'));
+    return true;
+  }
+
+  /** Returns the composed email body including quoted reply text when active. */
+  getEmailBody(): string {
+    const quoted =
+      this.includeQuotedReply && this.quotedText.trim()
+        ? formatQuotedEmailReply(this.quotedText)
+        : '';
+    if (!quoted) return this.value;
+    if (!this.value.trim()) return quoted;
+    return `${this.value}\n\n${quoted}`;
+  }
+
+  /** Returns the combined review structure (`{ rating, tags, text, complete }`). */
+  getReviewValue(): WarTextAreaReviewValue {
+    const minLen = normalizeNonNegativeLimit(this.minLength) ?? 20;
+    const chars = countText(
+      this.value,
+      normalizeCountMode(this.countMode),
+      this.activeLocale(),
+    );
+    return {
+      rating: this.rating,
+      tags: [...this.selectedTags],
+      text: this.value,
+      complete:
+        this.rating > 0 &&
+        this.value.trim().length > 0 &&
+        chars >= minLen,
+    };
+  }
+
+  /** Derives note title, summary, and full body according to `deriveTitle` rules. */
+  getNoteParts(): WarTextAreaNoteParts {
+    return deriveNoteParts(
+      this.value,
+      this.deriveTitle === true ? undefined : this.deriveTitle || undefined,
+      this.t('textAreaNoteUntitled'),
+    );
+  }
+
+  /** Returns a map of all configured language codes to their current translated text. */
+  getTranslations(): Record<string, string> {
+    const items = normalizeLanguageItems(this.languages);
+    const result: Record<string, string> = {};
+    for (const item of items) {
+      result[item.code] = this.internalTranslations[item.code] ?? '';
+    }
+    for (const [k, v] of Object.entries(this.internalTranslations)) {
+      if (!(k in result)) result[k] = v;
+    }
+    return result;
+  }
+
+  /** Replaces the multi-language translation map and updates the active language text. */
+  setTranslations(map: Record<string, string>): void {
+    const items = normalizeLanguageItems(this.languages);
+    this.internalTranslations = { ...map };
+    this.translations = { ...map };
+    const active = this.resolveActiveLanguageCode(items);
+    if (active) {
+      const nextVal = this.internalTranslations[active] ?? '';
+      this.pendingInternalValue = nextVal;
+      this.value = nextVal;
+      this.committedValue = nextVal;
+      const ta = this.textareaElement;
+      if (ta) ta.value = nextVal;
+      this.syncFormValue();
+    }
+    this.emitTranslationsChanged(items, active);
+  }
+
+  /** Switches the active language tab in multi-language mode. */
+  selectLanguage(code: string): boolean {
+    const items = normalizeLanguageItems(this.languages);
+    if (!items.some((item) => item.code === code)) return false;
+    const prev = this.resolveActiveLanguageCode(items);
+    if (prev) {
+      this.internalTranslations = {
+        ...this.internalTranslations,
+        [prev]: this.value,
+      };
+    }
+    this.activeLanguage = code;
+    const nextVal = this.internalTranslations[code] ?? '';
+    this.pendingInternalValue = nextVal;
+    this.value = nextVal;
+    this.committedValue = nextVal;
+    const ta = this.textareaElement;
+    if (ta) ta.value = nextVal;
+    this.syncFormValue();
+    this.syncHostFlags();
+    if (prev !== code) {
+      this.emit<WarTextAreaLanguageChangeDetail>('text-area-language-change', {
+        language: code,
+        previousLanguage: prev,
+      });
+    }
+    this.emitTranslationsChanged(items, code);
+    return true;
+  }
+
+  /** Returns detected `http(s)` / `www.` links in the current text (useful in bio mode). */
+  getDetectedLinks(): readonly string[] {
+    return parseBioSegments(this.value)
+      .filter((seg) => seg.kind === 'link' && Boolean(seg.href))
+      .map((seg) => seg.href!);
+  }
+
+  /** Switches `pattern="inline"` into active editing mode. */
+  enterInlineEdit(): boolean {
+    if (this.isEffectivelyDisabled || this.readOnly) return false;
+    if (this.editing) return true;
+    this.inlineOriginalValue = this.value;
+    this.inlinePendingFocusTextarea = true;
+    this.editing = true;
+    this.live.announce(this.t('textAreaInlineEditingAnnounce'));
+    return true;
+  }
+
+  /** Validates and saves the current value in `pattern="inline"` mode. */
+  saveInlineEdit(returnFocusToDisplay = true): boolean {
+    if (!this.editing) return false;
+    if (!this.reportValidity()) {
+      return false;
+    }
+    const previousValue = this.inlineOriginalValue;
+    this.editing = false;
+    this.inlineOriginalValue = this.value;
+    this.emit<WarTextAreaInlineSaveDetail>('text-area-inline-save', {
+      value: this.value,
+      previousValue,
+    });
+    this.live.announce(this.t('textAreaInlineSavedAnnounce'));
+    if (returnFocusToDisplay) {
+      void this.updateComplete.then(() => {
+        this.shadowRoot
+          ?.querySelector<HTMLElement>('[part="inline-display"]')
+          ?.focus();
+      });
+    }
+    return true;
+  }
+
+  /** Cancels editing in `pattern="inline"` mode and restores the pre-edit value. */
+  cancelInlineEdit(returnFocusToDisplay = true): void {
+    const original = this.inlineOriginalValue;
+    this.reported = false;
+    this.pendingInternalValue = original;
+    this.value = original;
+    this.committedValue = original;
+    const ta = this.textareaElement;
+    if (ta) ta.value = original;
+    this.syncFormValue();
+    this.syncHostFlags();
+    this.editing = false;
+    this.emit<WarTextAreaInlineCancelDetail>('text-area-inline-cancel', {
+      value: original,
+    });
+    this.live.announce(this.t('textAreaInlineCanceledAnnounce'));
+    if (returnFocusToDisplay) {
+      void this.updateComplete.then(() => {
+        this.shadowRoot
+          ?.querySelector<HTMLElement>('[part="inline-display"]')
+          ?.focus();
+      });
+    }
+  }
+
+  /** Returns the structured payload for form `submitAs="json"` or host inspection. */
+  getStructuredValue(): unknown {
+    if (this.pattern === 'review') return this.getReviewValue();
+    if (normalizeLanguageItems(this.languages).length > 0) {
+      return this.getTranslations();
+    }
+    if (this.pattern === 'note' || Boolean(this.deriveTitle)) {
+      return this.getNoteParts();
+    }
+    return { value: this.value };
+  }
+
+  /** Returns a full debug/testing snapshot of the current control state. */
+  getState(): WarTextAreaDebugState {
+    const validation = this.computeValidationState();
+    const range = this.getActiveSelectionRange();
+    const langItems = normalizeLanguageItems(this.languages);
+    const activeLang =
+      langItems.length > 0
+        ? this.resolveActiveLanguageCode(langItems)
+        : undefined;
+    return {
+      value: this.value,
+      defaultValue: safeString(this.defaultValue) ?? '',
+      selectionStart: range.start,
+      selectionEnd: range.end,
+      selectedText: this.value.slice(range.start, range.end),
+      charCount: validation.charCount,
+      wordCount: countWords(this.value, this.activeLocale()),
+      lineCount: countLines(this.value),
+      focused: this.focused,
+      disabled: this.isEffectivelyDisabled,
+      readOnly: this.readOnly,
+      valid: validation.valid,
+      validating: this.validating,
+      dirty: this.dirty,
+      pristine: this.pristine,
+      touched: this.touched,
+      errors: validation.ruleErrors,
+      warnings: validation.warnings,
+      pattern: this.pattern,
+      ...(activeLang ? { activeLanguage: activeLang } : {}),
+      ...(this.pattern === 'inline' ? { editing: this.editing } : {}),
+    };
+  }
+
+  private resolveActiveLanguageCode(
+    items: readonly WarTextAreaLanguageItem[],
+  ): string {
+    if (items.length === 0) return '';
+    if (
+      this.activeLanguage &&
+      items.some((item) => item.code === this.activeLanguage)
+    ) {
+      return this.activeLanguage;
+    }
+    return items[0]!.code;
+  }
+
+  private syncActiveLanguageTranslation(nextValue: string): void {
+    const items = normalizeLanguageItems(this.languages);
+    if (items.length === 0) return;
+    const active = this.resolveActiveLanguageCode(items);
+    if (!active) return;
+    this.internalTranslations = {
+      ...this.internalTranslations,
+      [active]: nextValue,
+    };
+    this.emitTranslationsChanged(items, active);
+  }
+
+  private emitTranslationsChanged(
+    items: readonly WarTextAreaLanguageItem[],
+    activeLanguage: string,
+  ): void {
+    const translations = this.getTranslations();
+    const completedCount = items.filter(
+      (item) => (translations[item.code] ?? '').trim().length > 0,
+    ).length;
+    this.emit<WarTextAreaTranslationsChangeDetail>(
+      'text-area-translations-change',
+      {
+        activeLanguage,
+        translations,
+        completedCount,
+        totalCount: items.length,
+      },
+    );
+  }
+
+  private resolveTicketPrompts(): readonly WarTextAreaPromptStatus[] {
+    const source: readonly WarTextAreaPromptItem[] =
+      Array.isArray(this.prompts) && this.prompts.length > 0
+        ? this.prompts
+        : [
+            {
+              id: 'steps',
+              label: this.t('textAreaPromptSteps'),
+              snippet: `## ${this.t('textAreaPromptSteps')}\n1. `,
+              keywords: ['steps', 'reproduce', 'pasos', 'reproducir'],
+            },
+            {
+              id: 'expected',
+              label: this.t('textAreaPromptExpected'),
+              snippet: `## ${this.t('textAreaPromptExpected')}\n`,
+              keywords: ['expected', 'esperado'],
+            },
+            {
+              id: 'actual',
+              label: this.t('textAreaPromptActual'),
+              snippet: `## ${this.t('textAreaPromptActual')}\n`,
+              keywords: ['actual', 'observed', 'resultado actual'],
+            },
+            {
+              id: 'env',
+              label: this.t('textAreaPromptEnvironment'),
+              snippet: `## ${this.t('textAreaPromptEnvironment')}\n`,
+              keywords: ['environment', 'browser', 'os', 'entorno'],
+            },
+          ];
+    return evaluateTicketPrompts(this.value, source);
+  }
+
+  private insertPromptSnippet(item: WarTextAreaPromptItem): void {
+    if (this.isEffectivelyDisabled || this.readOnly) return;
+    const snippet = item.snippet || `## ${item.label}\n`;
+    const prefix =
+      this.value.length === 0
+        ? ''
+        : this.value.endsWith('\n')
+          ? '\n'
+          : '\n\n';
+    const nextText = `${this.value}${prefix}${snippet}`;
+    const caret = nextText.length;
+    this.commitEditedValue(nextText, caret, caret, 'programmatic', {
+      groupKind: 'discrete',
+    });
+    this.focusTextarea(undefined, false);
+  }
+
+  private syncCommentPreviewDom(isCommentPreview: boolean): void {
+    const previewEl = this.shadowRoot?.querySelector<HTMLElement>(
+      '[part="comment-preview"]',
+    );
+    if (!previewEl || !isCommentPreview || this.previewMode !== 'preview') {
+      this.lastPreviewRenderKey = '';
+      return;
+    }
+    const renderKey = `${this.value}|${typeof this.preview}`;
+    if (renderKey === this.lastPreviewRenderKey) return;
+    this.lastPreviewRenderKey = renderKey;
+    const doc = this.ownerDocument;
+    if (!this.value.trim()) {
+      const empty = doc.createElement('p');
+      empty.className = 'option-meta';
+      empty.textContent = this.t('textAreaPreviewEmpty');
+      previewEl.replaceChildren(empty);
+      return;
+    }
+    if (typeof this.preview === 'function') {
+      const hostOutput = this.preview(this.value);
+      previewEl.replaceChildren(sanitizePreviewContent(hostOutput, doc));
+      return;
+    }
+    previewEl.replaceChildren(renderSafeMarkdownPreview(this.value, doc));
+  }
+
+  private syncPatternChangeNotifications(changed: PropertyValues<this>): void {
+    if (this.pattern === 'sms') {
+      const analysis = analyzeSmsText(this.value, this.smsRules);
+      const key = `${analysis.encoding}:${analysis.segments}:${analysis.remaining}`;
+      if (key !== this.lastSmsKey) {
+        const prevEncoding = this.lastSmsKey.split(':')[0];
+        this.lastSmsKey = key;
+        if (
+          prevEncoding === 'gsm7' &&
+          analysis.encoding === 'ucs2' &&
+          analysis.encodingSwitched
+        ) {
+          this.live.announce(
+            this.t('textAreaSmsEncodingWarning', {
+              limit: analysis.singleLimit,
+            }),
+          );
+        }
+        this.emit<WarTextAreaSmsChangeDetail>('text-area-sms-change', {
+          analysis,
+        });
+      }
+    }
+
+    if (this.pattern === 'note' || Boolean(this.deriveTitle)) {
+      const parts = this.getNoteParts();
+      const key = `${parts.title}\0${parts.summary}`;
+      if (key !== this.lastNoteKey) {
+        this.lastNoteKey = key;
+        this.emit<WarTextAreaNoteChangeDetail>('text-area-note-change', parts);
+      }
+    }
+
+    if (
+      this.pattern === 'review' &&
+      (changed.has('value') ||
+        changed.has('rating') ||
+        changed.has('selectedTags') ||
+        changed.has('pattern'))
+    ) {
+      const review = this.getReviewValue();
+      const key = `${review.rating}|${review.tags.join(',')}|${review.text}`;
+      if (key !== this.lastReviewKey) {
+        this.lastReviewKey = key;
+        this.emit<WarTextAreaReviewChangeDetail>(
+          'text-area-review-change',
+          review,
+        );
+      }
+    }
+  }
+
+  private renderCommentTabs(isCommentPreview: boolean) {
+    if (!isCommentPreview) return nothing;
+    return html`<div
+      part="pattern-tabs"
+      class="pattern-tabs"
+      role="tablist"
+      aria-label=${this.t('textAreaPreviewRegion')}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const next = this.togglePreview();
+          void this.updateComplete.then(() => {
+            const id =
+              next === 'write'
+                ? this.commentWriteTabId
+                : this.commentPreviewTabId;
+            this.shadowRoot?.getElementById(id)?.focus();
+          });
+        }
+      }}
+    >
+      <div class="tab-strip">
+        <button
+          type="button"
+          id=${this.commentWriteTabId}
+          role="tab"
+          class="pattern-tab"
+          aria-selected=${this.previewMode === 'write' ? 'true' : 'false'}
+          tabindex=${this.previewMode === 'write' ? '0' : '-1'}
+          @click=${() => this.setPreviewMode('write')}
+        >
+          ${this.t('textAreaTabWrite')}
+        </button>
+        <button
+          type="button"
+          id=${this.commentPreviewTabId}
+          role="tab"
+          class="pattern-tab"
+          aria-selected=${this.previewMode === 'preview' ? 'true' : 'false'}
+          aria-controls=${this.commentPreviewId}
+          tabindex=${this.previewMode === 'preview' ? '0' : '-1'}
+          @click=${() => this.setPreviewMode('preview')}
+        >
+          ${this.t('textAreaTabPreview')}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  private renderCommentPreview(isCommentPreview: boolean) {
+    if (!isCommentPreview || this.previewMode !== 'preview') return nothing;
+    return html`<div
+      part="comment-preview"
+      id=${this.commentPreviewId}
+      class="comment-preview"
+      role="tabpanel"
+      aria-labelledby=${this.commentPreviewTabId}
+      tabindex="0"
+    ></div>`;
+  }
+
+  private renderTicketPrompts(isTicket: boolean) {
+    if (!isTicket && (!Array.isArray(this.prompts) || this.prompts.length === 0)) {
+      return nothing;
+    }
+    const items = this.resolveTicketPrompts();
+    return html`<div
+      part="ticket-prompts"
+      id=${this.promptsId}
+      class="ticket-prompts"
+      role="region"
+      aria-label=${this.t('textAreaPromptsLabel')}
+    >
+      ${items.map(
+        (item) => html`<button
+          type="button"
+          class=${`prompt-chip ${item.done ? 'is-done' : ''}`}
+          aria-label=${this.t(
+            item.done ? 'textAreaPromptCompleted' : 'textAreaPromptPending',
+            { label: item.label },
+          )}
+          aria-pressed=${item.done ? 'true' : 'false'}
+          ?disabled=${this.isEffectivelyDisabled || this.readOnly}
+          title=${item.hint ?? nothing}
+          @click=${() => this.insertPromptSnippet(item)}
+        >
+          <span aria-hidden="true">${item.done ? '✓' : '○'}</span>
+          <span>${item.label}</span>
+        </button>`,
+      )}
+    </div>`;
+  }
+
+  private renderSmsStatus() {
+    if (this.pattern !== 'sms') return nothing;
+    const analysis = analyzeSmsText(this.value, this.smsRules);
+    const encLabel = analysis.encoding === 'gsm7' ? 'GSM-7' : 'UCS-2';
+    return html`<div
+      part="sms-status"
+      id=${this.smsStatusId}
+      class="sms-bar"
+      role="status"
+      aria-live="polite"
+    >
+      <span>
+        ${encLabel} ·
+        ${this.t('textAreaSmsSegments', { count: analysis.segments })} ·
+        ${this.t('textAreaSmsRemaining', { remaining: analysis.remaining })}
+      </span>
+      ${analysis.encodingSwitched
+        ? html`<span part="sms-warning" class="sms-warning">
+            ${this.t('textAreaSmsEncodingWarning', {
+              limit: analysis.singleLimit,
+            })}
+          </span>`
+        : nothing}
+    </div>`;
+  }
+
+  private renderEmailControls() {
+    if (this.pattern !== 'email') return nothing;
+    const hasQuoted = Boolean(this.quotedText.trim());
+    const hasSig = Boolean(this.signature.trim());
+    if (!hasQuoted && !hasSig) return nothing;
+    return html`<div part="email-bar" class="email-bar">
+      <div class="tab-strip">
+        ${hasSig
+          ? html`<button
+              type="button"
+              part="email-signature-btn"
+              class="tool-btn"
+              ?disabled=${this.isEffectivelyDisabled || this.readOnly}
+              @click=${() => this.insertSignature()}
+            >
+              ${this.t('textAreaEmailInsertSignature')}
+            </button>`
+          : nothing}
+        ${hasQuoted
+          ? html`<button
+              type="button"
+              class="tool-btn"
+              aria-expanded=${this.includeQuotedReply ? 'true' : 'false'}
+              @click=${() => {
+                this.includeQuotedReply = !this.includeQuotedReply;
+              }}
+            >
+              ${this.t('textAreaEmailQuotedToggle')}
+            </button>`
+          : nothing}
+      </div>
+      ${hasQuoted && this.includeQuotedReply
+        ? html`<div part="email-quoted" class="email-quoted">
+            <pre>${formatQuotedEmailReply(this.quotedText)}</pre>
+          </div>`
+        : nothing}
+    </div>`;
+  }
+
+  private renderReviewControls() {
+    if (this.pattern !== 'review') return nothing;
+    const maxStars = normalizePositiveLimit(this.maxRating) ?? 5;
+    const tags =
+      this.reviewTags.length > 0
+        ? this.reviewTags
+        : [
+            this.t('textAreaReviewTagQuality'),
+            this.t('textAreaReviewTagValue'),
+            this.t('textAreaReviewTagEasyToUse'),
+            this.t('textAreaReviewTagSupport'),
+          ];
+    const minLen = normalizeNonNegativeLimit(this.minLength) ?? 20;
+    const chars = countText(
+      this.value,
+      normalizeCountMode(this.countMode),
+      this.activeLocale(),
+    );
+    const remaining = Math.max(0, minLen - chars);
+
+    return html`<div part="review-controls" class="review-controls">
+      <div
+        class="review-stars"
+        role="radiogroup"
+        aria-label=${this.t('textAreaReviewRatingLabel')}
+      >
+        ${Array.from({ length: maxStars }, (_, idx) => {
+          const star = idx + 1;
+          const active = star <= this.rating;
+          return html`<button
+            type="button"
+            class=${`review-star ${active ? 'is-active' : ''}`}
+            role="radio"
+            aria-checked=${this.rating === star ? 'true' : 'false'}
+            aria-label=${this.t('textAreaReviewStarLabel', {
+              stars: star,
+              max: maxStars,
+            })}
+            ?disabled=${this.isEffectivelyDisabled || this.readOnly}
+            @click=${() => {
+              this.rating = this.rating === star ? 0 : star;
+            }}
+          >
+            ${active ? '★' : '☆'}
+          </button>`;
+        })}
+      </div>
+      <div
+        class="review-tags"
+        role="group"
+        aria-label=${this.t('textAreaReviewTagsLabel')}
+      >
+        ${tags.map((tag) => {
+          const pressed = this.selectedTags.includes(tag);
+          return html`<button
+            type="button"
+            class="review-tag"
+            aria-pressed=${pressed ? 'true' : 'false'}
+            ?disabled=${this.isEffectivelyDisabled || this.readOnly}
+            @click=${() => {
+              this.selectedTags = pressed
+                ? this.selectedTags.filter((t) => t !== tag)
+                : [...this.selectedTags, tag];
+            }}
+          >
+            ${tag}
+          </button>`;
+        })}
+      </div>
+      ${minLen > 0
+        ? html`<span id=${this.reviewHintId} class="option-meta">
+            ${remaining > 0
+              ? this.t('textAreaReviewMinHint', { remaining })
+              : this.t('textAreaReviewMinMet')}
+          </span>`
+        : nothing}
+    </div>`;
+  }
+
+  private renderNotePreview() {
+    if (this.pattern !== 'note' && !this.deriveTitle) return nothing;
+    if (this.deriveTitle === false) return nothing;
+    const parts = this.getNoteParts();
+    return html`<div
+      part="note-preview"
+      id=${this.notePreviewId}
+      class="note-preview"
+      role="region"
+      aria-label=${this.t('textAreaNotePreviewLabel', { title: parts.title })}
+    >
+      <span part="note-title" class="note-title">${parts.title}</span>
+      ${parts.summary
+        ? html`<span part="note-summary" class="note-summary"
+            >${parts.summary}</span
+          >`
+        : nothing}
+    </div>`;
+  }
+
+  private renderLanguageTabs() {
+    const items = normalizeLanguageItems(this.languages);
+    if (items.length === 0) return nothing;
+    const active = this.resolveActiveLanguageCode(items);
+    const translations = this.getTranslations();
+    const completed = items.filter(
+      (item) => (translations[item.code] ?? '').trim().length > 0,
+    ).length;
+
+    return html`<div part="language-tabs" class="pattern-tabs">
+      <div
+        class="tab-strip"
+        role="tablist"
+        aria-label=${this.t('textAreaLanguagesLabel')}
+        @keydown=${(e: KeyboardEvent) => {
+          const idx = items.findIndex((it) => it.code === active);
+          if (idx === -1) return;
+          let nextIdx = -1;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % items.length;
+          else if (e.key === 'ArrowLeft')
+            nextIdx = (idx - 1 + items.length) % items.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = items.length - 1;
+          if (nextIdx >= 0) {
+            e.preventDefault();
+            const target = items[nextIdx]!;
+            this.selectLanguage(target.code);
+            void this.updateComplete.then(() => {
+              this.shadowRoot
+                ?.querySelector<HTMLElement>(
+                  `[data-lang-code="${target.code}"]`,
+                )
+                ?.focus();
+            });
+          }
+        }}
+      >
+        ${items.map((item) => {
+          const selected = item.code === active;
+          const filled = (translations[item.code] ?? '').trim().length > 0;
+          return html`<button
+            type="button"
+            role="tab"
+            class="pattern-tab"
+            data-lang-code=${item.code}
+            aria-selected=${selected ? 'true' : 'false'}
+            tabindex=${selected ? '0' : '-1'}
+            @click=${() => this.selectLanguage(item.code)}
+          >
+            <span
+              class=${`lang-dot ${filled ? 'is-filled' : ''}`}
+              aria-hidden="true"
+            ></span>
+            <span>${item.label}</span>
+          </button>`;
+        })}
+      </div>
+      <span class="option-meta">
+        ${this.t('textAreaLanguagesCompleteness', {
+          completed,
+          total: items.length,
+        })}
+      </span>
+    </div>`;
+  }
+
+  private renderBioPreview() {
+    if (this.pattern !== 'bio') return nothing;
+    const segments = parseBioSegments(this.value);
+    return html`<div
+      part="bio-preview"
+      id=${this.bioPreviewId}
+      class="bio-preview"
+      role="region"
+      aria-label=${this.t('textAreaBioPreviewLabel')}
+    >
+      <p class="bio-preview-body">
+        ${segments.length === 0
+          ? html`<span class="option-meta"
+              >${this.t('textAreaBioPreviewEmpty')}</span
+            >`
+          : segments.map((seg) =>
+              seg.kind === 'link' && seg.href
+                ? html`<a
+                    class="bio-link"
+                    href=${seg.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >${seg.text}</a
+                  >`
+                : seg.kind === 'mention' || seg.kind === 'hashtag'
+                  ? html`<span class="bio-token">${seg.text}</span>`
+                  : seg.text,
+            )}
+      </p>
+    </div>`;
+  }
+
+  private renderInlineDisplay(isInlineDisplay: boolean) {
+    if (!isInlineDisplay) return nothing;
+    const hasValue = this.value.length > 0;
+    const displayLabel = hasValue
+      ? this.value
+      : this.emptyText || this.placeholder || this.t('textAreaInlineEmpty');
+    const ariaLabel = hasValue
+      ? this.t('textAreaInlineEditAria', { text: this.value })
+      : this.t('textAreaInlineEmpty');
+    return html`<button
+      type="button"
+      part="inline-display"
+      class=${`inline-display ${hasValue ? '' : 'is-empty'}`}
+      aria-label=${ariaLabel}
+      aria-disabled=${this.isEffectivelyDisabled || this.readOnly ? 'true' : 'false'}
+      @click=${() => this.enterInlineEdit()}
+    >
+      ${displayLabel}
+    </button>`;
+  }
+
+  private renderInlineActions(isInlineEdit: boolean) {
+    if (!isInlineEdit) return nothing;
+    return html`<div class="inline-actions">
+      <button
+        type="button"
+        part="inline-cancel"
+        class="tool-btn"
+        @click=${() => this.cancelInlineEdit()}
+      >
+        ${this.t('textAreaInlineCancel')}
+      </button>
+      <button
+        type="button"
+        part="inline-save"
+        class="action-btn is-primary"
+        @click=${() => this.saveInlineEdit()}
+      >
+        ${this.t('textAreaInlineSave')}
+      </button>
+    </div>`;
+  }
+
+  private renderDebugPanel() {
+    if (!this.testing) return nothing;
+    const state = this.getState();
+    return html`<div
+      part="debug-panel"
+      class="debug-panel"
+      role="region"
+      aria-label=${this.t('textAreaDebugLabel')}
+    >
+      <div class="debug-grid">
+        <span>len:${state.charCount}</span>
+        <span>words:${state.wordCount}</span>
+        <span>lines:${state.lineCount}</span>
+        <span>sel:${state.selectionStart}..${state.selectionEnd}</span>
+        <span>valid:${String(state.valid)}</span>
+        <span>dirty:${String(state.dirty)}</span>
+        <span>touched:${String(state.touched)}</span>
+      </div>
+    </div>`;
+  }
+
   override render() {
     const box = this.resolveEffectiveBoxConfig();
     const visibleRows = resolveVisibleRows(box.rows, this.minRows);
     const cols = normalizeCols(this.cols);
     const resizeMode = normalizeResize(this.resize);
-    const wrapMode = normalizeWrap(this.wrap);
+    const wrapMode = box.wrap;
     const sizeMode = normalizeSize(this.size);
     const densityMode = normalizeDensity(this.density);
     const variantMode = normalizeVariant(this.variant);
@@ -10186,7 +12113,7 @@ export class WarTextArea extends WarElement {
     const isFloated =
       placement === 'floating' &&
       (this.focused || this.value.length > 0 || this.placeholder.length > 0);
-    const activeReason = this.disabled
+    const activeReason = this.isEffectivelyDisabled
       ? this.disabledReason
       : this.readOnly
         ? this.readOnlyReason
@@ -10194,8 +12121,9 @@ export class WarTextArea extends WarElement {
 
     const isCodeDefaults =
       this.codeMode ||
-      this.fontFamily === 'mono' ||
-      this.fontFamily === 'monospace';
+      box.isCode ||
+      box.fontFamily === 'mono' ||
+      box.fontFamily === 'monospace';
     const effectiveSpellcheck = this.spellcheckSet
       ? this.spellcheck
       : isCodeDefaults
@@ -10217,7 +12145,7 @@ export class WarTextArea extends WarElement {
         ? 'off'
         : this.autocomplete;
 
-    const tabIndentActive = normalizeTabBehavior(this.tabBehavior) === 'indent';
+    const tabIndentActive = normalizeTabBehavior(box.tabBehavior) === 'indent';
     const placeholderHintText =
       this.activePlaceholders.length > 0 && this.activePlaceholderIndex >= 0
         ? this.t('textAreaSnippetPlaceholderHint', {
@@ -10247,7 +12175,7 @@ export class WarTextArea extends WarElement {
     const hasWarning = validation.warnings.length > 0;
     const successText = !hasVisibleError ? this.success.trim() : '';
     const hintText = this.hint.trim();
-    const hasCounter = this.showCount || this.showWords || this.showLines;
+    const hasCounter = box.showCount || this.showWords || this.showLines;
     const hasSaveIndicator = this.effectiveSaveState() !== 'idle';
     const hasFooterMessages =
       hasVisibleError ||
@@ -10266,7 +12194,7 @@ export class WarTextArea extends WarElement {
           ? 'state-success'
           : '';
 
-    const fontFamilyCss = resolveFontFamily(this.fontFamily);
+    const fontFamilyCss = resolveFontFamily(box.fontFamily);
     const fontSizeCss = resolveFontSize(this.fontSize || sizeMode);
     const lineHeightCss = resolveLineHeight(this.lineHeight);
     const numericLineHeight = Number.parseFloat(this.lineHeight);
@@ -10318,6 +12246,16 @@ export class WarTextArea extends WarElement {
       ? this.ariaLabel || this.t('textAreaField')
       : nothing;
 
+    const langItems = normalizeLanguageItems(this.languages);
+    const activeLangCode = this.resolveActiveLanguageCode(langItems);
+    const activeLangItem = langItems.find((it) => it.code === activeLangCode);
+    const hasTicketPrompts =
+      box.isTicket || (Array.isArray(this.prompts) && this.prompts.length > 0);
+    const showCommentPreviewPanel =
+      box.isCommentPreview && this.previewMode === 'preview';
+    const isInlineDisplay = box.isInline && !this.editing;
+    const isInlineEdit = box.isInline && this.editing;
+
     const describedByIds = [
       activeReason ? this.reasonId : '',
       hasVisibleError ? this.errorId : '',
@@ -10326,6 +12264,11 @@ export class WarTextArea extends WarElement {
       hintText ? this.hintId : '',
       tabHintText ? this.tabHintId : '',
       chatHintText ? this.chatHintId : '',
+      hasTicketPrompts ? this.promptsId : '',
+      this.pattern === 'sms' ? this.smsStatusId : '',
+      this.pattern === 'review' ? this.reviewHintId : '',
+      this.pattern === 'note' || this.deriveTitle ? this.notePreviewId : '',
+      box.isBio ? this.bioPreviewId : '',
       this.validating ? this.busyId : '',
       hasCounter ? this.counterId : '',
     ]
@@ -10412,6 +12355,11 @@ export class WarTextArea extends WarElement {
           @drop=${this.handleDrop}
         >
           ${placement === 'inside' ? labelTemplate : nothing}
+          ${this.renderLanguageTabs()}
+          ${this.renderCommentTabs(box.isCommentPreview)}
+          ${this.renderTicketPrompts(box.isTicket)}
+          ${this.renderReviewControls()}
+          ${this.renderNotePreview()}
           ${this.renderDraftBanner()}
           ${this.renderCollaboratorsStrip()}
           ${this.renderToolbar('header')}
@@ -10428,7 +12376,13 @@ export class WarTextArea extends WarElement {
                 ${this.speechStatusMessage}
               </p>`
             : nothing}
-          <div part="field-row" class="field-row">
+          ${this.renderInlineDisplay(isInlineDisplay)}
+          ${this.renderCommentPreview(box.isCommentPreview)}
+          <div
+            part="field-row"
+            class="field-row"
+            ?hidden=${showCommentPreviewPanel || isInlineDisplay}
+          >
             <div
               class="adornment adornment-prefix"
               ?hidden=${!(this.hasPrefixSlot || this.slotHasLightChild('prefix'))}
@@ -10438,7 +12392,7 @@ export class WarTextArea extends WarElement {
                 @slotchange=${(e: Event) => this.handleSlotChange('prefix', e)}
               ></slot>
             </div>
-            ${this.renderGutter()}
+            ${this.renderGutter(box.lineNumbers)}
             <div part="textarea-wrapper" class="textarea-wrapper">
               ${placement === 'floating' ? labelTemplate : nothing}
               ${scrollbarMode !== 'native' && scrollbarMode !== 'hidden'
@@ -10516,6 +12470,7 @@ export class WarTextArea extends WarElement {
                   .join(' ')}
                 style=${textareaStyles}
                 name=${this.name || nothing}
+                dir=${activeLangItem?.dir || nothing}
                 rows=${visibleRows}
                 cols=${cols ?? nothing}
                 wrap=${wrapMode}
@@ -10536,7 +12491,7 @@ export class WarTextArea extends WarElement {
                   : nothing}
                 aria-controls=${hasMentionFeature ? this.mentionListId : nothing}
                 aria-activedescendant=${activeDescendantId ?? nothing}
-                ?disabled=${this.disabled}
+                ?disabled=${this.isEffectivelyDisabled}
                 ?readonly=${this.readOnly}
                 ?required=${this.required}
                 aria-label=${computedAriaLabel}
@@ -10570,8 +12525,12 @@ export class WarTextArea extends WarElement {
                 @slotchange=${(e: Event) => this.handleSlotChange('suffix', e)}
               ></slot>
             </div>
-            ${this.renderCornerActions(box.isChat)}
+            ${this.renderCornerActions(box)}
           </div>
+          ${this.renderInlineActions(isInlineEdit)}
+          ${this.renderSmsStatus()}
+          ${this.renderEmailControls()}
+          ${this.renderBioPreview()}
           ${this.renderAttachments()}
           ${this.renderAnnotationsSection()}
           ${this.renderVersionsPanel()}
@@ -10581,7 +12540,8 @@ export class WarTextArea extends WarElement {
           ${this.renderMentionList()}
           ${this.renderEmojiPicker()}
           ${this.renderSnippetsMenu()}
-          ${resizeMode !== 'none' && !this.disabled
+          ${this.renderDebugPanel()}
+          ${resizeMode !== 'none' && !this.isEffectivelyDisabled && !isInlineDisplay && !showCommentPreviewPanel
             ? html`<button
                 type="button"
                 part="resize-handle"
@@ -10674,7 +12634,7 @@ export class WarTextArea extends WarElement {
                   </div>`
                 : nothing}
               ${this.renderSaveIndicator()}
-              ${this.renderCounter(validation)}
+              ${this.renderCounter(validation, box.showCount)}
             </div>`
           : nothing}
         ${activeReason

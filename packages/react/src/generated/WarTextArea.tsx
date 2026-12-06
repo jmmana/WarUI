@@ -498,6 +498,59 @@ type NativeElement = HTMLElement & {
   recentValues?: boolean | readonly string[];
   maxRecentValues?: number;
   sensitive?: boolean;
+  submitAs?: 'text' | 'trimmed' | 'json' | 'lines' | 'file';
+  preview?: boolean | ((text: string) => string | Node) | undefined;
+  prompts?: readonly {
+    id: string;
+    label: string;
+    hint?: string;
+    snippet?: string;
+    keywords?: readonly string[];
+    match?: string | RegExp;
+    completed?: boolean;
+  }[];
+  smsRules?:
+    | {
+        gsm7Single?: number;
+        gsm7Concat?: number;
+        ucs2Single?: number;
+        ucs2Concat?: number;
+        gsm7Charset?: string;
+        gsm7ExtendedCharset?: string;
+      }
+    | undefined;
+  signature?: string;
+  quotedText?: string;
+  sendGuard?: boolean;
+  rating?: number;
+  maxRating?: number;
+  reviewTags?: readonly string[];
+  selectedTags?: readonly string[];
+  deriveTitle?:
+    | boolean
+    | {
+        maxTitleLength?: number;
+        maxSummaryLength?: number;
+        stripMarkdown?: boolean;
+        fallbackTitle?: string;
+      }
+    | ((text: string) => { title: string; summary: string })
+    | undefined;
+  languages?: readonly (
+    | string
+    | {
+        code: string;
+        label: string;
+        dir?: 'ltr' | 'rtl' | 'auto';
+        required?: boolean;
+      }
+  )[];
+  activeLanguage?: string;
+  translations?: Record<string, string>;
+  codeLanguage?: string;
+  editing?: boolean;
+  emptyText?: string;
+  testing?: boolean;
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -633,6 +686,25 @@ export interface WarTextAreaProps extends Omit<
   | 'recentValues'
   | 'maxRecentValues'
   | 'sensitive'
+  | 'submitAs'
+  | 'preview'
+  | 'prompts'
+  | 'smsRules'
+  | 'signature'
+  | 'quotedText'
+  | 'sendGuard'
+  | 'rating'
+  | 'maxRating'
+  | 'reviewTags'
+  | 'selectedTags'
+  | 'deriveTitle'
+  | 'languages'
+  | 'activeLanguage'
+  | 'translations'
+  | 'codeLanguage'
+  | 'editing'
+  | 'emptyText'
+  | 'testing'
   | 'onTextAreaClear'
   | 'onTextAreaCopy'
   | 'onTextAreaFullscreen'
@@ -677,6 +749,15 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaExport'
   | 'onTextAreaRecentSelect'
   | 'onTextAreaRecentClear'
+  | 'onTextAreaPreviewChange'
+  | 'onTextAreaSmsChange'
+  | 'onTextAreaSendBlocked'
+  | 'onTextAreaReviewChange'
+  | 'onTextAreaNoteChange'
+  | 'onTextAreaLanguageChange'
+  | 'onTextAreaTranslationsChange'
+  | 'onTextAreaInlineSave'
+  | 'onTextAreaInlineCancel'
 > {
   value?: string;
   defaultValue?: string;
@@ -1166,6 +1247,59 @@ export interface WarTextAreaProps extends Omit<
   recentValues?: boolean | readonly string[];
   maxRecentValues?: number;
   sensitive?: boolean;
+  submitAs?: 'text' | 'trimmed' | 'json' | 'lines' | 'file';
+  preview?: boolean | ((text: string) => string | Node) | undefined;
+  prompts?: readonly {
+    id: string;
+    label: string;
+    hint?: string;
+    snippet?: string;
+    keywords?: readonly string[];
+    match?: string | RegExp;
+    completed?: boolean;
+  }[];
+  smsRules?:
+    | {
+        gsm7Single?: number;
+        gsm7Concat?: number;
+        ucs2Single?: number;
+        ucs2Concat?: number;
+        gsm7Charset?: string;
+        gsm7ExtendedCharset?: string;
+      }
+    | undefined;
+  signature?: string;
+  quotedText?: string;
+  sendGuard?: boolean;
+  rating?: number;
+  maxRating?: number;
+  reviewTags?: readonly string[];
+  selectedTags?: readonly string[];
+  deriveTitle?:
+    | boolean
+    | {
+        maxTitleLength?: number;
+        maxSummaryLength?: number;
+        stripMarkdown?: boolean;
+        fallbackTitle?: string;
+      }
+    | ((text: string) => { title: string; summary: string })
+    | undefined;
+  languages?: readonly (
+    | string
+    | {
+        code: string;
+        label: string;
+        dir?: 'ltr' | 'rtl' | 'auto';
+        required?: boolean;
+      }
+  )[];
+  activeLanguage?: string;
+  translations?: Record<string, string>;
+  codeLanguage?: string;
+  editing?: boolean;
+  emptyText?: string;
+  testing?: boolean;
   onTextAreaClear?: (event: CustomEvent<unknown>) => void;
   onTextAreaCopy?: (event: CustomEvent<unknown>) => void;
   onTextAreaFullscreen?: (event: CustomEvent<unknown>) => void;
@@ -1210,6 +1344,15 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaExport?: (event: CustomEvent<unknown>) => void;
   onTextAreaRecentSelect?: (event: CustomEvent<unknown>) => void;
   onTextAreaRecentClear?: (event: CustomEvent<unknown>) => void;
+  onTextAreaPreviewChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaSmsChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaSendBlocked?: (event: CustomEvent<unknown>) => void;
+  onTextAreaReviewChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaNoteChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaLanguageChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaTranslationsChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaInlineSave?: (event: CustomEvent<unknown>) => void;
+  onTextAreaInlineCancel?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
@@ -1346,6 +1489,25 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       recentValues,
       maxRecentValues,
       sensitive,
+      submitAs,
+      preview,
+      prompts,
+      smsRules,
+      signature,
+      quotedText,
+      sendGuard,
+      rating,
+      maxRating,
+      reviewTags,
+      selectedTags,
+      deriveTitle,
+      languages,
+      activeLanguage,
+      translations,
+      codeLanguage,
+      editing,
+      emptyText,
+      testing,
       onTextAreaClear,
       onTextAreaCopy,
       onTextAreaFullscreen,
@@ -1390,6 +1552,15 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaExport,
       onTextAreaRecentSelect,
       onTextAreaRecentClear,
+      onTextAreaPreviewChange,
+      onTextAreaSmsChange,
+      onTextAreaSendBlocked,
+      onTextAreaReviewChange,
+      onTextAreaNoteChange,
+      onTextAreaLanguageChange,
+      onTextAreaTranslationsChange,
+      onTextAreaInlineSave,
+      onTextAreaInlineCancel,
       ...attributes
     },
     ref,
@@ -1539,6 +1710,25 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (recentValues !== undefined) node.recentValues = recentValues;
       if (maxRecentValues !== undefined) node.maxRecentValues = maxRecentValues;
       if (sensitive !== undefined) node.sensitive = sensitive;
+      if (submitAs !== undefined) node.submitAs = submitAs;
+      if (preview !== undefined) node.preview = preview;
+      if (prompts !== undefined) node.prompts = prompts;
+      if (smsRules !== undefined) node.smsRules = smsRules;
+      if (signature !== undefined) node.signature = signature;
+      if (quotedText !== undefined) node.quotedText = quotedText;
+      if (sendGuard !== undefined) node.sendGuard = sendGuard;
+      if (rating !== undefined) node.rating = rating;
+      if (maxRating !== undefined) node.maxRating = maxRating;
+      if (reviewTags !== undefined) node.reviewTags = reviewTags;
+      if (selectedTags !== undefined) node.selectedTags = selectedTags;
+      if (deriveTitle !== undefined) node.deriveTitle = deriveTitle;
+      if (languages !== undefined) node.languages = languages;
+      if (activeLanguage !== undefined) node.activeLanguage = activeLanguage;
+      if (translations !== undefined) node.translations = translations;
+      if (codeLanguage !== undefined) node.codeLanguage = codeLanguage;
+      if (editing !== undefined) node.editing = editing;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (testing !== undefined) node.testing = testing;
       const handleonTextAreaClear = (event: Event) => {
         onTextAreaClear?.(event as CustomEvent<unknown>);
       };
@@ -1787,6 +1977,69 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         'war-text-area-recent-clear',
         handleonTextAreaRecentClear,
       );
+      const handleonTextAreaPreviewChange = (event: Event) => {
+        onTextAreaPreviewChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-preview-change',
+        handleonTextAreaPreviewChange,
+      );
+      const handleonTextAreaSmsChange = (event: Event) => {
+        onTextAreaSmsChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-sms-change',
+        handleonTextAreaSmsChange,
+      );
+      const handleonTextAreaSendBlocked = (event: Event) => {
+        onTextAreaSendBlocked?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-send-blocked',
+        handleonTextAreaSendBlocked,
+      );
+      const handleonTextAreaReviewChange = (event: Event) => {
+        onTextAreaReviewChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-review-change',
+        handleonTextAreaReviewChange,
+      );
+      const handleonTextAreaNoteChange = (event: Event) => {
+        onTextAreaNoteChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-note-change',
+        handleonTextAreaNoteChange,
+      );
+      const handleonTextAreaLanguageChange = (event: Event) => {
+        onTextAreaLanguageChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-language-change',
+        handleonTextAreaLanguageChange,
+      );
+      const handleonTextAreaTranslationsChange = (event: Event) => {
+        onTextAreaTranslationsChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-translations-change',
+        handleonTextAreaTranslationsChange,
+      );
+      const handleonTextAreaInlineSave = (event: Event) => {
+        onTextAreaInlineSave?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-inline-save',
+        handleonTextAreaInlineSave,
+      );
+      const handleonTextAreaInlineCancel = (event: Event) => {
+        onTextAreaInlineCancel?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-inline-cancel',
+        handleonTextAreaInlineCancel,
+      );
       return () => {
         node.removeEventListener('war-text-area-clear', handleonTextAreaClear);
         node.removeEventListener('war-text-area-copy', handleonTextAreaCopy);
@@ -1930,6 +2183,42 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         node.removeEventListener(
           'war-text-area-recent-clear',
           handleonTextAreaRecentClear,
+        );
+        node.removeEventListener(
+          'war-text-area-preview-change',
+          handleonTextAreaPreviewChange,
+        );
+        node.removeEventListener(
+          'war-text-area-sms-change',
+          handleonTextAreaSmsChange,
+        );
+        node.removeEventListener(
+          'war-text-area-send-blocked',
+          handleonTextAreaSendBlocked,
+        );
+        node.removeEventListener(
+          'war-text-area-review-change',
+          handleonTextAreaReviewChange,
+        );
+        node.removeEventListener(
+          'war-text-area-note-change',
+          handleonTextAreaNoteChange,
+        );
+        node.removeEventListener(
+          'war-text-area-language-change',
+          handleonTextAreaLanguageChange,
+        );
+        node.removeEventListener(
+          'war-text-area-translations-change',
+          handleonTextAreaTranslationsChange,
+        );
+        node.removeEventListener(
+          'war-text-area-inline-save',
+          handleonTextAreaInlineSave,
+        );
+        node.removeEventListener(
+          'war-text-area-inline-cancel',
+          handleonTextAreaInlineCancel,
         );
       };
     });
