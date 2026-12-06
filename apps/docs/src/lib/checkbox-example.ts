@@ -129,13 +129,36 @@ export function checkboxExample(featureId: string): Example {
       const checkbox = new WarCheckbox() as WarCheckbox;
       checkbox.name = 'newsletter';
       checkbox.value = 'weekly';
-      checkbox.label = 'Weekly newsletter';
+      checkbox.label = String(values.label ?? 'Weekly newsletter');
+      checkbox.labelPosition = String(values.labelPosition ?? 'end') as
+        'start' | 'end';
+      checkbox.description = String(values.description ?? '');
+      checkbox.required = Boolean(values.required);
+      checkbox.hideLabel = Boolean(values.hideLabel);
+      checkbox.ariaLabel = String(values.ariaLabel ?? '');
+      checkbox.labelWrap =
+        values.labelWrap === undefined ? true : Boolean(values.labelWrap);
+      checkbox.align = String(values.align ?? 'start') as 'start' | 'center';
+      checkbox.layout = String(values.layout ?? 'stacked') as
+        'inline' | 'stacked';
+      checkbox.helperText = String(values.helperText ?? '');
+      checkbox.error = String(values.error ?? '');
       checkbox.defaultChecked = Boolean(values.defaultChecked);
       checkbox.triState = Boolean(values.triState);
       checkbox.readOnly = Boolean(values.readOnly);
       checkbox.disabled = Boolean(values.disabled);
       checkbox.persist = index === 9;
       checkbox.storageKey = 'checkbox-example';
+      if (Boolean(values.richLabel)) {
+        const content = document.createElement('span');
+        content.slot = 'label';
+        content.append(document.createTextNode('Accept the '));
+        const link = document.createElement('a');
+        link.href = '#terms';
+        link.textContent = 'terms of service';
+        content.append(link);
+        checkbox.append(content);
+      }
       const output = document.createElement('output');
       output.setAttribute('aria-live', 'polite');
       output.style.display = 'block';

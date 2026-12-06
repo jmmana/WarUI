@@ -1,4 +1,4 @@
-import { css, html } from 'lit';
+import { css, html, nothing } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -34,7 +34,7 @@ const booleanValue = (value: unknown): boolean => {
  * @tag war-checkbox
  * @fires {CustomEvent<WarCheckboxChangeDetail>} war-input - Cancelable user input request.
  * @fires {CustomEvent<WarCheckboxChangeDetail>} war-change - State transition after it is applied, or controlled request.
- * @slot - Checkbox label.
+ * @slot label - Rich checkbox label content.
  */
 export class WarCheckbox extends WarElement {
   static readonly formAssociated = true;
@@ -48,6 +48,17 @@ export class WarCheckbox extends WarElement {
     },
     name: { type: String, reflect: true },
     label: { type: String },
+    labelPosition: { type: String, attribute: 'label-position', reflect: true },
+    description: { type: String },
+    required: { type: Boolean, reflect: true },
+    hideLabel: { type: Boolean, attribute: 'hide-label', reflect: true },
+    ariaLabel: { type: String, attribute: 'aria-label' },
+    ariaDescribedBy: { type: String, attribute: 'aria-describedby' },
+    labelWrap: { type: Boolean, attribute: 'label-wrap', reflect: true },
+    align: { type: String, reflect: true },
+    layout: { type: String, reflect: true },
+    helperText: { type: String, attribute: 'helper-text' },
+    error: { type: String },
     disabled: { type: Boolean, reflect: true },
     readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
     persist: { type: Boolean, reflect: true },
@@ -60,6 +71,71 @@ export class WarCheckbox extends WarElement {
     :host {
       display: inline-block;
       color: inherit;
+    }
+    [part='row'] {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--war-space-sm, 0.5rem);
+      max-inline-size: 100%;
+    }
+    :host([label-position='start']) [part='row'] {
+      flex-direction: row-reverse;
+    }
+    :host([align='center']) [part='row'] {
+      align-items: center;
+    }
+    [part='content'] {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      gap: var(--war-space-2xs, 0.125rem);
+      min-inline-size: 0;
+    }
+    :host([layout='inline']) [part='content'] {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: var(--war-space-sm, 0.5rem);
+    }
+    [part='label'] {
+      display: block;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    :host(:not([label-wrap])) [part='label'] {
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+    [part='description'],
+    [part='helper'],
+    [part='error'] {
+      display: block;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    [part='description'],
+    [part='helper'] {
+      color: var(--war-color-text-subtle, GrayText);
+      font-size: 0.9em;
+    }
+    [part='required'] {
+      color: var(--war-checkbox-required, currentColor);
+      margin-inline-start: 0.2em;
+    }
+    [part='error'] {
+      color: var(--war-color-danger, currentColor);
+    }
+    .visually-hidden {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
     [part='control'] {
       display: inline-flex;
@@ -116,6 +192,17 @@ export class WarCheckbox extends WarElement {
   declare value: string;
   declare name: string;
   declare label: string;
+  declare labelPosition: 'start' | 'end';
+  declare description: string;
+  declare required: boolean;
+  declare hideLabel: boolean;
+  declare ariaLabel: string;
+  declare ariaDescribedBy: string;
+  declare labelWrap: boolean;
+  declare align: 'start' | 'center';
+  declare layout: 'inline' | 'stacked';
+  declare helperText: string;
+  declare error: string;
   declare disabled: boolean;
   declare readOnly: boolean;
   declare persist: boolean;
@@ -131,6 +218,11 @@ export class WarCheckbox extends WarElement {
   private formDisabled = false;
   private explicitChecked = false;
   private explicitIndeterminate = false;
+  private static instanceCount = 0;
+  private readonly labelId = `war-checkbox-label-${++WarCheckbox.instanceCount}`;
+  private readonly descriptionId = `war-checkbox-description-${++WarCheckbox.instanceCount}`;
+  private readonly helperId = `war-checkbox-helper-${++WarCheckbox.instanceCount}`;
+  private readonly errorId = `war-checkbox-error-${++WarCheckbox.instanceCount}`;
 
   constructor() {
     super();
@@ -139,6 +231,17 @@ export class WarCheckbox extends WarElement {
     this.value = 'on';
     this.name = '';
     this.label = '';
+    this.labelPosition = 'end';
+    this.description = '';
+    this.required = false;
+    this.hideLabel = false;
+    this.ariaLabel = '';
+    this.ariaDescribedBy = '';
+    this.labelWrap = true;
+    this.align = 'start';
+    this.layout = 'stacked';
+    this.helperText = '';
+    this.error = '';
     this.disabled = false;
     this.readOnly = false;
     this.persist = false;
@@ -177,7 +280,15 @@ export class WarCheckbox extends WarElement {
 
   protected override updated(): void {
     this.internals?.setFormValue?.(this.currentFormValue());
-    this.internals?.setValidity?.({}, '');
+    const missing = this.required && !this.checked;
+    this.internals?.setValidity?.(
+      this.error
+        ? { customError: true }
+        : missing
+          ? { valueMissing: true }
+          : {},
+      this.error || (missing ? this.localize.message('checkboxRequired') : ''),
+    );
     if (this.persist) this.persistState();
   }
 
@@ -273,6 +384,15 @@ export class WarCheckbox extends WarElement {
     } else if (this.indeterminate) checked = true;
     this.setState(checked, indeterminate, cause);
   }
+  private onLabelClick(event: MouseEvent): void {
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('a,button,input,[role="button"]')
+    )
+      return;
+    this.activate('pointer');
+  }
   private persistState(): void {
     if (!this.storageKey || typeof localStorage === 'undefined') return;
     try {
@@ -304,23 +424,57 @@ export class WarCheckbox extends WarElement {
   }
   protected override render() {
     const state = this.indeterminate ? 'mixed' : String(this.checked);
-    return html`<button
-      part="control"
-      type="button"
-      role="checkbox"
-      aria-checked=${state}
-      aria-readonly=${String(this.readOnly)}
-      ?disabled=${this.isDisabled()}
-      @click=${(event: MouseEvent) => this.activate(event.detail ? 'pointer' : 'keyboard')}
-      @keydown=${(event: KeyboardEvent) => {
-        if (event.key === 'Enter') event.preventDefault();
-      }}
-    >
-      <span part="indicator" aria-hidden="true"
-        >${this.indeterminate ? '−' : this.checked ? '✓' : ''}</span
+    const describedBy =
+      [
+        this.ariaDescribedBy,
+        this.description ? this.descriptionId : '',
+        this.helperText ? this.helperId : '',
+        this.error ? this.errorId : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined;
+    return html`<div part="row">
+      <button
+        part="control"
+        type="button"
+        role="checkbox"
+        aria-checked=${state}
+        aria-labelledby=${this.ariaLabel ? nothing : this.labelId}
+        aria-label=${this.ariaLabel || nothing}
+        aria-describedby=${describedBy ?? nothing}
+        aria-required=${String(this.required)}
+        aria-invalid=${String(Boolean(this.error))}
+        aria-readonly=${String(this.readOnly)}
+        ?disabled=${this.isDisabled()}
+        @click=${(event: MouseEvent) => this.activate(event.detail ? 'pointer' : 'keyboard')}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            this.activate('keyboard');
+          }
+        }}
       >
-      <slot>${this.label || this.localize.message('checkboxLabel')}</slot>
-    </button>`;
+        <span part="indicator" aria-hidden="true"
+          >${this.indeterminate ? '−' : this.checked ? '✓' : ''}</span
+        >
+      </button>
+      <div part="content">
+        <span
+          id=${this.labelId}
+          part="label"
+          class=${this.hideLabel ? 'visually-hidden' : ''}
+          @click=${(event: MouseEvent) => this.onLabelClick(event)}
+        >
+          <slot name="label"
+            >${this.label || this.localize.message('checkboxLabel')}</slot
+          >
+          ${this.required ? html`<span part="required" aria-hidden="true">*</span>` : ''}
+        </span>
+        ${this.description ? html`<span id=${this.descriptionId} part="description">${this.description}</span>` : ''}
+        ${this.helperText ? html`<span id=${this.helperId} part="helper">${this.helperText}</span>` : ''}
+        ${this.error ? html`<span id=${this.errorId} part="error">${this.error}</span>` : ''}
+      </div>
+    </div>`;
   }
 }
 
