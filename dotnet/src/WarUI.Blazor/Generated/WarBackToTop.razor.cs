@@ -107,6 +107,25 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? ColorScale { get; set; }
     [Parameter] public string? Nonce { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public double? WindowOffset { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? InvalidMessage { get; set; }
+    [Parameter] public bool? Partial { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public bool? DiagnosticsEnabled { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? FocusReturn { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBackToTopError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBackToTopDiagnostics { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScrollToTop { get; set; }
@@ -198,6 +217,21 @@ public partial class WarBackToTop : IAsyncDisposable
         ["density"] = Density,
         ["color-scale"] = ColorScale,
         ["nonce"] = Nonce,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["window-offset"] = WindowOffset,
+        ["animated"] = Animated,
+        ["lazy-parts"] = LazyParts,
+        ["lazy"] = Lazy,
+        ["empty-message"] = EmptyMessage,
+        ["invalid"] = Invalid,
+        ["invalid-message"] = InvalidMessage,
+        ["partial"] = Partial,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
+        ["diagnostics-enabled"] = DiagnosticsEnabled,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -208,6 +242,8 @@ public partial class WarBackToTop : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-back-to-top-error"] = nameof(ReceiveOnBackToTopError),
+                ["war-back-to-top-diagnostics"] = nameof(ReceiveOnBackToTopDiagnostics),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
                 ["war-scroll-to-top"] = nameof(ReceiveOnScrollToTop),
@@ -311,7 +347,36 @@ public partial class WarBackToTop : IAsyncDisposable
             ["density"] = Density,
             ["colorScale"] = ColorScale,
             ["nonce"] = Nonce,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowOffset"] = WindowOffset,
+            ["animated"] = Animated,
+            ["lazyParts"] = LazyParts,
+            ["lazy"] = Lazy,
+            ["emptyMessage"] = EmptyMessage,
+            ["invalid"] = Invalid,
+            ["invalidMessage"] = InvalidMessage,
+            ["partial"] = Partial,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["fixedLocale"] = FixedLocale,
+            ["diagnosticsEnabled"] = DiagnosticsEnabled,
+            ["clock"] = Clock,
+            ["focusReturn"] = FocusReturn,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBackToTopError(JsonElement detail)
+    {
+        await OnBackToTopError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBackToTopDiagnostics(JsonElement detail)
+    {
+        await OnBackToTopDiagnostics.InvokeAsync(detail);
     }
 
     [JSInvokable]

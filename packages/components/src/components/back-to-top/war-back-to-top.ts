@@ -88,6 +88,36 @@ import {
   type WarBackToTopBrand,
   type WarBackToTopBrandTheme,
 } from './theming.js';
+import {
+  BACK_TO_TOP_EVENT_LOG_LIMIT,
+  BACK_TO_TOP_RESIZE_MODES,
+  BACK_TO_TOP_SAMPLING_METHODS,
+  BackToTopRingLog,
+  DEFAULT_BACK_TO_TOP_RENDER_BUDGET_MS,
+  WAR_BACK_TO_TOP_REFERENCE_STATES,
+  isInvalidBackToTopValue,
+  observeBackToTopSize,
+  observeBackToTopVisibility,
+  sharedBackToTopObserverStats,
+  summariseBackToTopCount,
+  systemBackToTopClock,
+  warBackToTopTestHooks,
+  windowBackToTopSections,
+  type WarBackToTopClock,
+  type WarBackToTopCountSummary,
+  type WarBackToTopDiagnostics,
+  type WarBackToTopErrorDetail,
+  type WarBackToTopErrorState,
+  type WarBackToTopFeature,
+  type WarBackToTopFeatureState,
+  type WarBackToTopHealth,
+  type WarBackToTopLogEntry,
+  type WarBackToTopPerf,
+  type WarBackToTopReferenceState,
+  type WarBackToTopSnapshot,
+  type WarBackToTopTestPart,
+  type WarBackToTopWindowResult,
+} from './back-to-top-reliability.js';
 
 const TRANSITIONS = ['fade', 'slide', 'scale', 'none'] as const;
 const FOOTER_BEHAVIORS = ['lift', 'hide'] as const;
@@ -258,6 +288,26 @@ interface Metrics {
  * @attr {WarBackToTopDensity} density - `compact | comfortable | spacious`; defaults to comfortable.
  * @attr {WarBackToTopColorScale} color-scale - Named color palette, with accessible by default.
  * @attr {string} nonce - CSP nonce applied to any instance style element.
+ * @attr {number} render-budget - Frame budget in milliseconds used by `perf` (default 16).
+ * @attr {number} max-points - Maximum exact count or section items before summarising (0 = unlimited).
+ * @attr {'cap' | 'compact' | 'round' | 'window'} sampling - Summarisation method above `max-points` (default `cap`).
+ * @attr {number} window-offset - Start index used when windowing large section lists (default 0).
+ * @attr {boolean} animated - Enables transitions and scroll animations (default true; `animated="false"` disables them).
+ * @attr {boolean} lazy-parts - Defers secondary visual parts until the button intersects the viewport.
+ * @attr {boolean} lazy - Loads registered features on first `loadFeature()` call (default true; `lazy="false"` loads immediately).
+ * @attr {string} empty-message - Custom message shown when the component is in the empty state.
+ * @attr {boolean} invalid - Marks the component as having invalid data and shows guidance.
+ * @attr {string} invalid-message - Custom guidance text shown in the invalid state.
+ * @attr {boolean} partial - Marks the component as displaying partial data.
+ * @attr {'none' | 'observe' | 'adapt'} resize-mode - Container resize observation mode (default `none`).
+ * @attr {number} min-size - Container width threshold in pixels below which `resize-mode="adapt"` switches to compact layout.
+ * @attr {string} fixed-locale - Deterministic BCP 47 locale override for repeatable formatting in tests.
+ * @attr {boolean} diagnostics-enabled - Enables local-only diagnostics warnings on this instance (off by default).
+ * @fires {CustomEvent<{ source: string; message: string; error: unknown; recoverable: boolean }>} war-back-to-top-error - Raised when a runtime fault is contained by the error boundary.
+ * @fires {CustomEvent<{ perf: unknown; events: unknown; warnings: unknown; state: unknown; localOnly: boolean; enabled: boolean }>} war-back-to-top-diagnostics - Local-only diagnostics snapshot when requested via `diagnostics({ emit: true })`.
+ * @csspart retry - Recovery action button rendered in the error state.
+ * @csspart state-message - Inline status or guidance message for empty, loading, partial, invalid or error states.
+ * @csspart feature-placeholder - Polite loading placeholder for a lazily loaded feature.
 
  * @attr {string} locale - BCP 47 locale override; otherwise the nearest `lang` and document language are used.
  * @attr {string} numbering-system - Optional Intl numbering system for formatted values.
@@ -330,6 +380,28 @@ export class WarBackToTop extends WarElement {
 
   static readonly colorScales = BACK_TO_TOP_COLOR_SCALES;
   static readonly themes = BACK_TO_TOP_THEMES;
+
+  /** Turns local-only diagnostics warnings on (`diagnostics()`). Off by default in production. */
+  static diagnosticsEnabled = false;
+
+  /** Global switch for `data-testid` attributes and `eventLog` recording. */
+  static get testHooks(): boolean {
+    return warBackToTopTestHooks.enabled;
+  }
+
+  static set testHooks(value: boolean) {
+    warBackToTopTestHooks.enabled = Boolean(value);
+  }
+
+  /** Counters of the shared resize and visibility observers across all instances. */
+  static observerStats(): ReturnType<typeof sharedBackToTopObserverStats> {
+    return sharedBackToTopObserverStats();
+  }
+
+  /** Reference states for visual regression and accessibility suites. */
+  static get referenceStates(): readonly WarBackToTopReferenceState[] {
+    return WAR_BACK_TO_TOP_REFERENCE_STATES;
+  }
 
   static override properties = {
     container: { reflect: true },
@@ -444,12 +516,35 @@ export class WarBackToTop extends WarElement {
     density: { reflect: true },
     colorScale: { attribute: 'color-scale', reflect: true },
     nonce: {},
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points', reflect: true },
+    sampling: { reflect: true },
+    windowOffset: { type: Number, attribute: 'window-offset' },
+    animated: { converter: enabledAttribute, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    lazy: { converter: enabledAttribute },
+    emptyMessage: { attribute: 'empty-message' },
+    invalid: { converter: enabledAttribute, reflect: true },
+    invalidMessage: { attribute: 'invalid-message' },
+    partial: { type: Boolean, reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size' },
+    fixedLocale: { attribute: 'fixed-locale', reflect: true },
+    diagnosticsEnabled: { type: Boolean, attribute: 'diagnostics-enabled' },
+    clock: { attribute: false },
+    focusReturn: { attribute: false },
     lift: { state: true },
     ratio: { state: true },
     announcement: { state: true },
     tooltipOpen: { state: true },
     confirming: { state: true },
     exporting: { state: true },
+    errorInfo: { state: true },
+    partsReady: { state: true },
+    compact: { state: true },
+    featureStates: { state: true },
+    invalidValue: { state: true },
+    pausedState: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -540,6 +635,31 @@ export class WarBackToTop extends WarElement {
       }
       :host([color-scale='cool']) {
         --war-back-to-top-fill: var(--war-back-to-top-palette-accent, var(--war-color-info));
+      }
+      :host([data-animate='off']) [part='base'],
+      :host([data-animate='off']) .bar,
+      :host([data-animate='off']) [part='label'] {
+        transition: none;
+      }
+      :host([data-compact]) [part='label'] {
+        display: none;
+      }
+      [part='state-message'],
+      [part='feature-placeholder'] {
+        display: inline-block;
+        margin-inline-start: var(--war-space-xs, 0.25rem);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-back-to-top-on-surface, var(--war-color-text));
+      }
+      [part='retry'] {
+        margin-inline-start: var(--war-space-xs, 0.25rem);
+        padding: var(--war-space-2xs, 0.125rem) var(--war-space-xs, 0.5rem);
+        border: var(--war-border-width, 1px) solid var(--war-back-to-top-border, currentColor);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-back-to-top-surface, var(--war-color-surface));
+        color: var(--war-back-to-top-on-surface, var(--war-color-text));
+        cursor: pointer;
+      }
 
       :host([data-direction='rtl']) {
         direction: rtl;
@@ -1103,17 +1223,40 @@ export class WarBackToTop extends WarElement {
   declare density: 'compact' | 'comfortable' | 'spacious';
   declare colorScale: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
   declare nonce: string;
+  declare renderBudget: number;
+  declare maxPoints: number;
+  declare sampling: 'cap' | 'compact' | 'round' | 'window';
+  declare windowOffset: number;
+  declare animated: boolean;
+  declare lazyParts: boolean;
+  declare lazy: boolean;
+  declare emptyMessage: string;
+  declare invalid: boolean;
+  declare invalidMessage: string;
+  declare partial: boolean;
+  declare resizeMode: 'none' | 'observe' | 'adapt';
+  declare minSize: number;
+  declare fixedLocale: string;
+  declare diagnosticsEnabled: boolean;
+  declare clock: WarBackToTopClock | undefined;
+  declare focusReturn: HTMLElement | undefined;
   declare private tooltipOpen: boolean;
   declare private confirming: boolean;
   declare private exporting: boolean;
   declare private lift: number;
+  declare private errorInfo: WarBackToTopErrorState | undefined;
+  declare private partsReady: boolean;
+  declare private compact: boolean;
+  declare private featureStates: Record<string, WarBackToTopFeatureState>;
+  declare private invalidValue: boolean;
+  declare private pausedState: boolean;
 
   private readonly localize = new LocalizeController(this);
   private readonly messages = new Messages();
   private lastLocale: string | undefined;
   private lastDirection: 'ltr' | 'rtl' | undefined;
   private readonly instanceTooltipId = `war-back-to-top-tooltip-${++nextBackToTopId}`;
-  private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipTimer: unknown;
   private instanceStyle: HTMLStyleElement | undefined;
   private edgeOffset: string | undefined;
   private layerValue: string | undefined;
@@ -1125,7 +1268,7 @@ export class WarBackToTop extends WarElement {
   private unbind: (() => void) | undefined;
   private tracked: Element | null | undefined;
   private frame: number | undefined;
-  private delayTimer: ReturnType<typeof setTimeout> | undefined;
+  private delayTimer: unknown;
   private jumped = false;
   private stableHeight = 0;
   private active: Motion | undefined;
@@ -1133,6 +1276,37 @@ export class WarBackToTop extends WarElement {
   private milestone = 0;
   private layerSet = false;
   private readonly avoider = new AvoidWatcher(() => this.schedule());
+  private readonly log = new BackToTopRingLog<WarBackToTopLogEntry>(
+    BACK_TO_TOP_EVENT_LOG_LIMIT,
+  );
+  private readonly warnings = new BackToTopRingLog<string>(
+    BACK_TO_TOP_EVENT_LOG_LIMIT,
+  );
+  private readonly stats = {
+    renders: 0,
+    totalMs: 0,
+    lastMs: 0,
+    maxMs: 0,
+    overBudget: 0,
+    layoutReads: 0,
+  };
+  private readonly heldChanges = new Map<PropertyKey, true>();
+  private readonly features = new Map<
+    string,
+    {
+      loader: () => Promise<unknown>;
+      state: WarBackToTopFeatureState;
+      loads: number;
+      promise?: Promise<void>;
+      result?: unknown;
+    }
+  >();
+  private pendingFault: { source: string; error: unknown } | undefined;
+  private faultCount = 0;
+  private stopSize: (() => void) | undefined;
+  private stopVisible: (() => void) | undefined;
+  private lastSize: { width: number; height: number } | undefined;
+  private holdsFocus = false;
 
   constructor() {
     super();
@@ -1197,6 +1371,21 @@ export class WarBackToTop extends WarElement {
     this.density = 'comfortable';
     this.colorScale = 'accessible';
     this.nonce = '';
+    this.renderBudget = DEFAULT_BACK_TO_TOP_RENDER_BUDGET_MS;
+    this.maxPoints = 0;
+    this.sampling = 'cap';
+    this.windowOffset = 0;
+    this.animated = true;
+    this.lazyParts = false;
+    this.lazy = true;
+    this.emptyMessage = '';
+    this.invalid = false;
+    this.invalidMessage = '';
+    this.partial = false;
+    this.resizeMode = 'none';
+    this.minSize = 0;
+    this.fixedLocale = '';
+    this.diagnosticsEnabled = false;
     this.lift = 0;
     this.position = 'bottom-end';
     this.mode = 'fixed';
@@ -1213,6 +1402,398 @@ export class WarBackToTop extends WarElement {
     this.tooltipOpen = false;
     this.confirming = false;
     this.exporting = false;
+    this.errorInfo = undefined;
+    this.partsReady = true;
+    this.compact = false;
+    this.featureStates = {};
+    this.invalidValue = false;
+    this.pausedState = false;
+  }
+
+  private get activeClock(): WarBackToTopClock {
+    return this.clock ?? systemBackToTopClock;
+  }
+
+  private get diagnosticsOn(): boolean {
+    return this.diagnosticsEnabled || WarBackToTop.diagnosticsEnabled;
+  }
+
+  private warn(message: string): void {
+    if (this.diagnosticsOn) this.warnings.push(message);
+  }
+
+  private testId(part: WarBackToTopTestPart): string | undefined {
+    return warBackToTopTestHooks.testId(part);
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    if (WarBackToTop.testHooks) {
+      this.log.push({
+        type: `war-${name}`,
+        detail,
+        at: this.activeClock.now(),
+      });
+    }
+    return super.emit(name, detail, options);
+  }
+
+  private get budget(): number {
+    const value = Number(this.renderBudget);
+    return Number.isFinite(value) && value > 0
+      ? value
+      : DEFAULT_BACK_TO_TOP_RENDER_BUDGET_MS;
+  }
+
+  /** Render timing counters since the element was created. */
+  get perf(): WarBackToTopPerf {
+    const { renders, totalMs, lastMs, maxMs, overBudget, layoutReads } =
+      this.stats;
+    return {
+      renders,
+      lastMs,
+      maxMs,
+      averageMs: renders === 0 ? 0 : totalMs / renders,
+      budgetMs: this.budget,
+      overBudget,
+      layoutReads,
+    };
+  }
+
+  /** True when rendering and scroll evaluation are paused via `pause()`. */
+  get paused(): boolean {
+    return this.pausedState;
+  }
+
+  /** Suspends rendering and scroll evaluation; changes made while paused flush on `resume()`. */
+  pause(): void {
+    this.pausedState = true;
+    this.setAttribute('paused', '');
+  }
+
+  /** Resumes rendering and flushes changes coalesced while paused in one render. */
+  resume(): void {
+    this.pausedState = false;
+    this.removeAttribute('paused');
+    this.requestUpdate();
+    if (this.isConnected) this.evaluate();
+  }
+
+  /** Applies multiple property changes in one batched render; unknown keys are ignored. */
+  updateData(changes: Readonly<Record<string, unknown>>): Promise<boolean> {
+    const known = WarBackToTop.properties as Record<string, { state?: boolean }>;
+    for (const [name, value] of Object.entries(changes)) {
+      if (known[name] && !known[name].state) {
+        (this as unknown as Record<string, unknown>)[name] = value;
+      } else {
+        this.warn(`updateData ignored unknown property "${name}".`);
+      }
+    }
+    return this.updateComplete;
+  }
+
+  /** Removes the element, clears timers/observers/logs and restores focus to `focusReturn`. */
+  destroy(): void {
+    let focused = this.holdsFocus;
+    if (!focused) {
+      try {
+        focused = this.matches(':focus-within');
+      } catch {
+        focused = false;
+      }
+    }
+    this.clearTimers();
+    this.active?.stop('removed');
+    this.unbind?.();
+    this.unbindObservers();
+    this.instanceStyle?.remove();
+    this.instanceStyle = undefined;
+    this.log.clear();
+    this.warnings.clear();
+    this.remove();
+    if (focused && this.focusReturn?.isConnected) this.focusReturn.focus();
+  }
+
+  private clearTimers(): void {
+    if (this.tooltipTimer !== undefined) {
+      this.activeClock.clearTimeout(this.tooltipTimer);
+      this.tooltipTimer = undefined;
+    }
+    if (this.delayTimer !== undefined) {
+      this.activeClock.clearTimeout(this.delayTimer);
+      this.delayTimer = undefined;
+    }
+    if (this.frame !== undefined) {
+      this.view?.cancelAnimationFrame?.(this.frame);
+      this.frame = undefined;
+    }
+  }
+
+  /** Summarisation details for `badge` when `maxPoints > 0`. */
+  get badgeSummary(): WarBackToTopCountSummary {
+    return summariseBackToTopCount(this.badge, {
+      maxPoints: this.maxPoints,
+      sampling: this.sampling,
+      locale: this.effectiveLocale,
+    });
+  }
+
+  /** Windows or samples matched sections when `maxPoints > 0`. */
+  windowedSections(): WarBackToTopWindowResult<Element> {
+    const all = this.sections ? this.queryAll(this.sections) : [];
+    return windowBackToTopSections(all, {
+      maxPoints: this.maxPoints,
+      offset: this.windowOffset,
+      method: this.sampling === 'window' ? 'window' : 'sample',
+    });
+  }
+
+  /** Current view/data health state: `ready`, `empty`, `loading`, `partial`, `invalid` or `error`. */
+  get health(): WarBackToTopHealth {
+    if (this.errorInfo) return 'error';
+    if (this.loading) return 'loading';
+    if (this.invalid || this.invalidValue) return 'invalid';
+    if (this.partial) return 'partial';
+    if (
+      this.emptyMessage.trim() ||
+      (this.sections && this.queryAll(this.sections).length === 0)
+    ) {
+      return 'empty';
+    }
+    return 'ready';
+  }
+
+  /** Last contained runtime fault, or `undefined` when healthy. */
+  get errorState(): WarBackToTopErrorState | undefined {
+    return this.errorInfo;
+  }
+
+  private recordFault(source: string, error: unknown): void {
+    this.pendingFault = { source, error };
+    queueMicrotask(() => this.flushFault());
+  }
+
+  private flushFault(): void {
+    const fault = this.pendingFault;
+    if (!fault) return;
+    this.pendingFault = undefined;
+    this.faultCount += 1;
+    const message =
+      fault.error instanceof Error ? fault.error.message : String(fault.error);
+    const same =
+      this.errorInfo?.source === fault.source &&
+      this.errorInfo.message === message;
+    this.errorInfo = {
+      source: fault.source,
+      message,
+      count: this.faultCount,
+    };
+    this.warn(`${fault.source} fault: ${message}`);
+    this.announce(`Error: ${message}`);
+    if (!same) {
+      this.emit<WarBackToTopErrorDetail>('back-to-top-error', {
+        source: fault.source,
+        message,
+        error: fault.error,
+        recoverable: true,
+      });
+    }
+  }
+
+  /** Reports an external/handler fault into the error boundary so the button stays recoverable. */
+  reportError(source: string, error: unknown): void {
+    this.recordFault(source, error);
+  }
+
+  /** Clears the contained error state and re-renders; returns true when an error was cleared. */
+  retry(): boolean {
+    const had = this.errorInfo !== undefined;
+    this.errorInfo = undefined;
+    this.pendingFault = undefined;
+    this.faultCount = 0;
+    this.requestUpdate();
+    return had;
+  }
+
+  /** Registers a rarely used feature; loads on first `loadFeature()` call when `lazy` is true. */
+  registerFeature(name: string, loader: () => Promise<unknown>): void {
+    this.features.set(name, { loader, state: 'idle', loads: 0 });
+    this.syncFeatures();
+    if (!this.lazy) void this.loadFeature(name);
+  }
+
+  /** Loads a registered feature once; concurrent calls share the promise. Resolves true when ready. */
+  async loadFeature(name: string): Promise<boolean> {
+    const feature = this.features.get(name);
+    if (!feature) return false;
+    if (feature.state === 'ready') return true;
+    if (!feature.promise) {
+      feature.state = 'loading';
+      feature.loads += 1;
+      this.syncFeatures();
+      feature.promise = Promise.resolve()
+        .then(() => feature.loader())
+        .then((result) => {
+          feature.result = result;
+          feature.state = 'ready';
+        })
+        .catch((error: unknown) => {
+          feature.state = 'failed';
+          feature.promise = undefined;
+          this.recordFault(`feature:${name}`, error);
+        })
+        .finally(() => this.syncFeatures());
+    }
+    await feature.promise;
+    return (feature.state as WarBackToTopFeatureState) === 'ready';
+  }
+
+  /** Returns the loaded module/value for a feature, or `undefined` if not ready. */
+  getFeatureResult(name: string): unknown {
+    const feature = this.features.get(name);
+    return feature?.state === 'ready' ? feature.result : undefined;
+  }
+
+  /** Metadata for all registered lazy features. */
+  get featureList(): WarBackToTopFeature[] {
+    return [...this.features].map(([name, feature]) => ({
+      name,
+      state: feature.state,
+      loads: feature.loads,
+    }));
+  }
+
+  private get hasLoadingFeature(): boolean {
+    return Object.values(this.featureStates).includes('loading');
+  }
+
+  private syncFeatures(): void {
+    this.featureStates = Object.fromEntries(
+      [...this.features].map(([name, feature]) => [name, feature.state]),
+    );
+  }
+
+  /** Recent `war-*` events in chronological order. Empty when test hooks are disabled. */
+  get eventLog(): readonly WarBackToTopLogEntry[] {
+    return this.log.entries;
+  }
+
+  /** Complete plain-object snapshot of the component's public state for tests and diagnostics. */
+  getState(): WarBackToTopSnapshot {
+    return {
+      health: this.health,
+      shown: this.shownState,
+      reason: this.lastReason,
+      label: this.label,
+      position: this.position,
+      mode: this.mode,
+      size: this.size,
+      scrollDirection: this.scrollDirection,
+      badge: this.badge,
+      progress: this.progress,
+      ratio: this.ratio,
+      disabled: this.disabled,
+      loading: this.loading,
+      invalid: this.invalid || this.invalidValue,
+      partial: this.partial,
+      paused: this.pausedState,
+      animated: this.animated,
+      tooltipOpen: this.tooltipOpen,
+      confirming: this.confirming,
+      summarised: this.badgeSummary.summarised,
+      compact: this.compact,
+      partsReady: this.partsReady,
+      connected: this.isConnected,
+      locale: this.effectiveLocale,
+      direction: this.direction,
+      error: this.errorInfo,
+      features: this.featureList,
+      perf: this.perf,
+    };
+  }
+
+  /**
+   * Local-only diagnostics snapshot (timings, events, warnings and state).
+   * Never sends data anywhere; warnings are collected only when diagnostics are enabled.
+   */
+  diagnostics(options: { emit?: boolean } = {}): WarBackToTopDiagnostics {
+    const report: WarBackToTopDiagnostics = {
+      perf: this.perf,
+      events: this.log.entries,
+      warnings: this.diagnosticsOn ? this.warnings.entries : [],
+      state: this.getState(),
+      localOnly: true,
+      enabled: this.diagnosticsOn,
+    };
+    if (options.emit && this.diagnosticsOn)
+      this.emit('back-to-top-diagnostics', report);
+    return report;
+  }
+
+  private readonly handleFocusIn = (): void => {
+    this.holdsFocus = true;
+  };
+
+  private readonly handleFocusOut = (): void => {
+    this.holdsFocus = false;
+  };
+
+  private bindObservers(): void {
+    if (!this.isConnected) {
+      this.unbindObservers();
+      return;
+    }
+    if (this.lazyParts && !this.partsReady) {
+      if (!this.stopVisible) {
+        this.stopVisible = observeBackToTopVisibility(this, (visible) => {
+          if (visible) {
+            this.partsReady = true;
+            this.stopVisible?.();
+            this.stopVisible = undefined;
+          }
+        });
+        if (this.partsReady) {
+          this.stopVisible?.();
+          this.stopVisible = undefined;
+        }
+      }
+    } else if (this.stopVisible) {
+      this.stopVisible();
+      this.stopVisible = undefined;
+    }
+    if (this.resizeMode === 'observe' || this.resizeMode === 'adapt') {
+      if (!this.stopSize) {
+        this.stopSize = observeBackToTopSize(this, (size) => {
+          // Hidden containers report 0x0 and perform no work.
+          if (size.width === 0 && size.height === 0) return;
+          if (
+            this.lastSize &&
+            this.lastSize.width === size.width &&
+            this.lastSize.height === size.height
+          ) {
+            return;
+          }
+          this.lastSize = size;
+          this.compact =
+            this.resizeMode === 'adapt' &&
+            this.minSize > 0 &&
+            size.width < this.minSize;
+        });
+      }
+    } else if (this.stopSize) {
+      this.stopSize();
+      this.stopSize = undefined;
+    }
+  }
+
+  private unbindObservers(): void {
+    this.stopVisible?.();
+    this.stopVisible = undefined;
+    this.stopSize?.();
+    this.stopSize = undefined;
   }
 
   /** Read-only: whether the button is currently shown. */
@@ -1227,12 +1808,16 @@ export class WarBackToTop extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.addEventListener('focusin', this.handleFocusIn);
+    this.addEventListener('focusout', this.handleFocusOut);
     this.ownerDocument.addEventListener('keydown', this.handleShortcut);
     this.ownerDocument.addEventListener('war-route-change', this.handleRouteChange);
     this.ownerDocument.addEventListener('war-export-start', this.handleExportStart);
     this.ownerDocument.addEventListener('war-export-end', this.handleExportEnd);
     this.view?.addEventListener('popstate', this.handleRouteChange);
     this.setAttribute('data-state', this.shownState ? 'shown' : 'hidden');
+    if (this.lazyParts) this.partsReady = false;
+    this.bindObservers();
     if (this.hasUpdated) this.requestUpdate();
   }
 
@@ -1298,6 +1883,8 @@ export class WarBackToTop extends WarElement {
 
   /** Returns a screen-reader-ready summary of the current scroll position. */
   get effectiveLocale(): string {
+    const fixed = validLocale(this.fixedLocale);
+    if (fixed) return fixed;
     return resolvedLocale(this.locale || this.getAttribute('lang'), this.localize.locale);
   }
 
@@ -1452,14 +2039,41 @@ export class WarBackToTop extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener('focusin', this.handleFocusIn);
+    this.removeEventListener('focusout', this.handleFocusOut);
     this.ownerDocument.removeEventListener('keydown', this.handleShortcut);
     this.ownerDocument.removeEventListener('war-route-change', this.handleRouteChange);
     this.ownerDocument.removeEventListener('war-export-start', this.handleExportStart);
     this.ownerDocument.removeEventListener('war-export-end', this.handleExportEnd);
     this.view?.removeEventListener('popstate', this.handleRouteChange);
-    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
-    this.tooltipTimer = undefined;
+    this.clearTimers();
+    this.unbind?.();
+    this.unbindObservers();
     this.active?.stop('removed');
+  }
+
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
+    if (!this.pausedState) {
+      this.heldChanges.clear();
+      return true;
+    }
+    for (const key of changed.keys()) this.heldChanges.set(key, true);
+    return false;
+  }
+
+  protected override update(changed: PropertyValues<this>): void {
+    const start = this.activeClock.now();
+    try {
+      super.update(changed);
+    } catch (error) {
+      this.recordFault('update', error);
+    }
+    const ms = Math.max(0, this.activeClock.now() - start);
+    this.stats.renders += 1;
+    this.stats.totalMs += ms;
+    this.stats.lastMs = ms;
+    this.stats.maxMs = Math.max(this.stats.maxMs, ms);
+    if (ms > this.budget) this.stats.overBudget += 1;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -1501,7 +2115,36 @@ export class WarBackToTop extends WarElement {
       this.elevation = Math.round(clamp(this.elevation, 0, 5, 0));
     if (changed.has('tooltipDelayMs'))
       this.tooltipDelayMs = clamp(this.tooltipDelayMs, 0, 5000, 500);
-    if (changed.has('badge')) this.badge = clamp(this.badge, 0, 9999, 0);
+    if (changed.has('maxPoints')) {
+      const limit = Number(this.maxPoints);
+      this.maxPoints = Number.isFinite(limit) && limit > 0 ? Math.trunc(limit) : 0;
+    }
+    if (changed.has('sampling')) {
+      const resolved = enumOr(this.sampling, BACK_TO_TOP_SAMPLING_METHODS, 'cap');
+      if (resolved !== this.sampling)
+        this.warn(`invalid sampling "${String(this.sampling)}" fell back to "cap".`);
+      this.sampling = resolved;
+    }
+    if (changed.has('resizeMode')) {
+      const resolved = enumOr(this.resizeMode, BACK_TO_TOP_RESIZE_MODES, 'none');
+      if (resolved !== this.resizeMode)
+        this.warn(`invalid resizeMode "${String(this.resizeMode)}" fell back to "none".`);
+      this.resizeMode = resolved;
+    }
+    if (changed.has('minSize')) {
+      const min = Number(this.minSize);
+      this.minSize = Number.isFinite(min) && min > 0 ? min : 0;
+    }
+    if (changed.has('lazyParts')) {
+      if (!this.lazyParts) this.partsReady = true;
+      else if (this.isConnected && !this.stopVisible) this.partsReady = false;
+    }
+    if (changed.has('badge')) {
+      const raw = this.badge;
+      this.invalidValue = isInvalidBackToTopValue(raw);
+      const max = this.maxPoints > 0 ? Number.MAX_SAFE_INTEGER : 9999;
+      this.badge = clamp(raw, 0, max, 0);
+    }
     if (changed.has('announceLevel'))
       this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'polite');
     if (changed.has('motion')) this.motion = enumOr(this.motion, MOTIONS, 'auto');
@@ -1515,6 +2158,16 @@ export class WarBackToTop extends WarElement {
     if (!this.unbind || changed.has('container') || changed.has('showOnJump')) {
       this.bind();
     }
+    if (
+      changed.has('lazyParts') ||
+      changed.has('resizeMode') ||
+      changed.has('minSize')
+    ) {
+      this.bindObservers();
+    }
+    if (this.animated) this.removeAttribute('data-animate');
+    else this.setAttribute('data-animate', 'off');
+    this.toggleAttribute('data-compact', this.compact);
     if (changed.has('avoid'))
       this.avoider.watch(this.ownerDocument, this.avoid ?? '', this);
     if (changed.has('tooltip') && !this.tooltip?.trim()) this.closeTooltip();
@@ -1705,10 +2358,13 @@ export class WarBackToTop extends WarElement {
   }
 
   private get reducedMotion(): boolean {
-    return this.motion === 'reduce' || (this.motion === 'auto' && (
-      this.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ===
-      true
-    ));
+    return (
+      !this.animated ||
+      this.motion === 'reduce' ||
+      (this.motion === 'auto' &&
+        this.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ===
+          true)
+    );
   }
 
   /** `null` is the window, `undefined` a container that cannot be found. */
@@ -1773,8 +2429,10 @@ export class WarBackToTop extends WarElement {
       observer?.disconnect();
       if (this.frame !== undefined) view.cancelAnimationFrame?.(this.frame);
       this.frame = undefined;
-      clearTimeout(this.delayTimer);
-      this.delayTimer = undefined;
+      if (this.delayTimer !== undefined) {
+        this.activeClock.clearTimeout(this.delayTimer);
+        this.delayTimer = undefined;
+      }
       this.avoider.stop();
       this.disposables.delete(this.unbind as () => void);
       this.unbind = undefined;
@@ -1796,7 +2454,7 @@ export class WarBackToTop extends WarElement {
   };
 
   private schedule(): void {
-    if (this.frame !== undefined) return;
+    if (this.pausedState || this.frame !== undefined) return;
     const view = this.view;
     if (!view) return;
     const run = (): void => {
@@ -1880,7 +2538,7 @@ export class WarBackToTop extends WarElement {
   }
 
   private evaluate(skipDelay = false): void {
-    if (!this.isConnected) return;
+    if (!this.isConnected || this.pausedState) return;
     this.syncLayout();
     const m = this.metrics();
     const range = m ? Math.max(0, m.scrollHeight - m.client) : 0;
@@ -1936,15 +2594,17 @@ export class WarBackToTop extends WarElement {
     const lift = avoided < 0 ? avoided : Math.max(footerLift, avoided);
     if (lift !== this.lift) this.lift = lift;
 
-    clearTimeout(this.delayTimer);
-    this.delayTimer = undefined;
+    if (this.delayTimer !== undefined) {
+      this.activeClock.clearTimeout(this.delayTimer);
+      this.delayTimer = undefined;
+    }
     if (want === this.shownState) {
       this.lastReason = reason;
       return;
     }
     const delay = clamp(this.delayMs, 0, 10_000, 0);
     if (want && delay > 0 && reason !== 'manual' && !skipDelay) {
-      this.delayTimer = setTimeout(() => {
+      this.delayTimer = this.activeClock.setTimeout(() => {
         this.delayTimer = undefined;
         this.evaluate(true);
       }, delay);
@@ -2331,8 +2991,8 @@ export class WarBackToTop extends WarElement {
 
   private openTooltip = (): void => {
     if ((!this.tooltip?.trim() && !this.hasSlottedTooltip()) || this.disabled || this.loading) return;
-    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
-    this.tooltipTimer = setTimeout(() => {
+    if (this.tooltipTimer !== undefined) this.activeClock.clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = this.activeClock.setTimeout(() => {
       this.tooltipTimer = undefined;
       this.tooltipOpen = true;
     }, this.tooltipDelayMs);
@@ -2344,7 +3004,7 @@ export class WarBackToTop extends WarElement {
   }
 
   private closeTooltip = (): void => {
-    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    if (this.tooltipTimer !== undefined) this.activeClock.clearTimeout(this.tooltipTimer);
     this.tooltipTimer = undefined;
     this.tooltipOpen = false;
   };
@@ -2354,7 +3014,7 @@ export class WarBackToTop extends WarElement {
   };
 
   private readonly keepTooltipOpen = (): void => {
-    if (this.tooltipTimer !== undefined) clearTimeout(this.tooltipTimer);
+    if (this.tooltipTimer !== undefined) this.activeClock.clearTimeout(this.tooltipTimer);
     this.tooltipTimer = undefined;
     this.tooltipOpen = true;
   };
@@ -2395,9 +3055,23 @@ export class WarBackToTop extends WarElement {
       this.formatMessage(
         this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
       );
-    const badgeDescription = this.badge > 0
-      ? this.formatMessage('backToTopNewItems', { count: this.formatNumber(this.badge) })
-      : '';
+    const badgeSummary = this.badge > 0 ? this.badgeSummary : undefined;
+    const badgeDisplay =
+      this.badge > 0
+        ? badgeSummary?.summarised
+          ? badgeSummary.text
+          : this.badge > 99
+            ? `${this.formatNumber(99)}+`
+            : this.formatNumber(this.badge)
+        : '';
+    const badgeDescription =
+      this.badge > 0
+        ? badgeSummary?.summarised
+          ? `${this.formatMessage('backToTopNewItems', { count: badgeSummary.text })} (${badgeSummary.hidden} summarised)`
+          : this.formatMessage('backToTopNewItems', {
+              count: this.formatNumber(this.badge),
+            })
+        : '';
     const name = badgeDescription ? `${baseName}, ${badgeDescription}` : baseName;
     const labelledBy = this.getAttribute('aria-labelledby')?.trim();
     const describedBy = [
@@ -2408,19 +3082,32 @@ export class WarBackToTop extends WarElement {
     const sectionCount = this.sections ? this.queryAll(this.sections).length : 0;
     const sectionPosition = this.sectionIndex >= 0 ? this.sectionIndex + 1 : undefined;
     const description = this.textAlternative?.trim() || this.describe();
-    const text = this.showLabel || this.expandOnHover;
+    const text = (this.showLabel || this.expandOnHover) && !this.compact;
     const percent = Math.round(this.ratio * 100);
-    const iconless = this.icon === 'none' && this.showLabel;
+    const iconless = this.icon === 'none' && this.showLabel && !this.compact;
     const arrow =
       this.icon === 'chevron' ? 'M6 15l6-6 6 6' : 'M12 19V5M5 12l7-7 7 7';
+    const heavyReady = !this.lazyParts || this.partsReady;
+    const health = this.health;
+    const stateMessage =
+      health === 'error'
+        ? `Error: ${this.errorInfo?.message ?? 'Unexpected error'}`
+        : health === 'invalid'
+          ? this.invalidMessage.trim() || 'Invalid value; check scroll settings.'
+          : health === 'partial'
+            ? 'Showing partial scroll data.'
+            : health === 'empty' && this.emptyMessage.trim()
+              ? this.emptyMessage.trim()
+              : '';
     return html`<button
         part="base"
+        data-testid=${ifDefined(this.testId('base'))}
         type="button"
         dir=${this.direction}
         aria-label=${ifDefined(labelledBy ? undefined : name)}
         aria-labelledby=${ifDefined(labelledBy)}
         aria-describedby=${describedBy}
-
+        aria-invalid=${this.invalid || this.invalidValue ? 'true' : nothing}
         aria-busy=${this.loading ? 'true' : 'false'}
         aria-controls=${ifDefined(this.tooltip?.trim() ? this.instanceTooltipId : undefined)}
         aria-expanded=${this.tooltip?.trim() ? String(this.tooltipOpen) : nothing}
@@ -2432,11 +3119,11 @@ export class WarBackToTop extends WarElement {
         @click=${this.handleClick}
         @keydown=${this.handleEscape}
       >
-        <span part="content"><slot name="content"></slot></span>
-        ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
+        <span part="content" data-testid=${ifDefined(this.testId('content'))}><slot name="content"></slot></span>
+        ${this.loading ? html`<span part="spinner" data-testid=${ifDefined(this.testId('spinner'))} aria-hidden="true"></span>` : nothing}
         ${
-          this.progress
-            ? html`<svg part="ring" viewBox="0 0 36 36" aria-hidden="true">
+          this.progress && heavyReady
+            ? html`<svg part="ring" data-testid=${ifDefined(this.testId('ring'))} viewBox="0 0 36 36" aria-hidden="true">
                 <circle class="track" cx="18" cy="18" r="17" />
                 <circle
                   class="bar"
@@ -2451,10 +3138,10 @@ export class WarBackToTop extends WarElement {
         }
         ${
           this.showPercent
-            ? html`<span part="percent" aria-hidden="true">${percent}%</span>`
+            ? html`<span part="percent" data-testid=${ifDefined(this.testId('percent'))} aria-hidden="true">${percent}%</span>`
             : iconless
               ? nothing
-              : html`<span part="icon" aria-hidden="true"
+              : html`<span part="icon" data-testid=${ifDefined(this.testId('icon'))} aria-hidden="true"
                   ><slot
                     ><svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d=${arrow} /></svg></slot
@@ -2462,15 +3149,16 @@ export class WarBackToTop extends WarElement {
         }
         ${
           text
-            ? html`<span part="label" aria-hidden="true" dir=${this.bidi === 'auto' ? 'auto' : this.direction}><slot name="label" @slotchange=${() => this.requestUpdate()}>${this.formatLabel(name)}</slot></span>`
+            ? html`<span part="label" data-testid=${ifDefined(this.testId('label'))} aria-hidden="true" dir=${this.bidi === 'auto' ? 'auto' : this.direction}><slot name="label" @slotchange=${() => this.requestUpdate()}>${this.formatLabel(name)}</slot></span>`
             : nothing
         }
         ${this.badge > 0
-          ? html`<span part="badge" aria-hidden="true" dir="ltr">${this.badge > 99 ? `${this.formatNumber(99)}+` : this.formatNumber(this.badge)}</span>`
+          ? html`<span part="badge" data-testid=${ifDefined(this.testId('badge'))} aria-hidden="true" dir="ltr">${badgeDisplay}</span>`
           : nothing}
       </button>
-      ${this.tooltip ? html`<span
+      ${this.tooltip && heavyReady ? html`<span
         part="tooltip"
+        data-testid=${ifDefined(this.testId('tooltip'))}
         id=${this.instanceTooltipId}
         role="tooltip"
         @pointerenter=${this.keepTooltipOpen}
@@ -2479,25 +3167,34 @@ export class WarBackToTop extends WarElement {
       ><slot name="tooltip">${this.tooltip}</slot></span>` : nothing}
       <span part="description" id="${this.instanceTooltipId}-description" class="sr">${description}</span>
       ${this.confirming
-        ? html`<div part="confirmation" role="alertdialog" aria-modal="false" aria-labelledby="${this.instanceTooltipId}-confirm">
+        ? html`<div part="confirmation" data-testid=${ifDefined(this.testId('confirmation'))} role="alertdialog" aria-modal="false" aria-labelledby="${this.instanceTooltipId}-confirm">
             <p id="${this.instanceTooltipId}-confirm">${this.confirmMessage || this.formatMessage('backToTopConfirm')}</p>
             <div>
-              <button part="confirm" type="button" @click=${this.handleConfirm}>${this.formatMessage('backToTopContinue')}</button>
-              <button part="cancel" type="button" @click=${this.handleCancel}>${this.formatMessage('backToTopCancel')}</button>
+              <button part="confirm" data-testid=${ifDefined(this.testId('confirm'))} type="button" @click=${this.handleConfirm}>${this.formatMessage('backToTopContinue')}</button>
+              <button part="cancel" data-testid=${ifDefined(this.testId('cancel'))} type="button" @click=${this.handleCancel}>${this.formatMessage('backToTopCancel')}</button>
             </div>
           </div>`
         : nothing}
-      ${this.sections
-        ? html`<div part="section-controls" role="group" aria-label=${this.formatMessage('backToTopSectionNavigation')} ?hidden=${!this.shown}>
-            <button part="previous-section" type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.previousSection()}>${this.formatMessage('backToTopPreviousSection')}</button>
-            <button part="next-section" type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.nextSection()}>${this.formatMessage('backToTopNextSection')}</button>
+      ${this.sections && heavyReady
+        ? html`<div part="section-controls" data-testid=${ifDefined(this.testId('sectionControls'))} role="group" aria-label=${this.formatMessage('backToTopSectionNavigation')} ?hidden=${!this.shown}>
+            <button part="previous-section" data-testid=${ifDefined(this.testId('previousSection'))} type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.previousSection()}>${this.formatMessage('backToTopPreviousSection')}</button>
+            <button part="next-section" data-testid=${ifDefined(this.testId('nextSection'))} type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.nextSection()}>${this.formatMessage('backToTopNextSection')}</button>
           </div>`
         : nothing}
-      <span part="empty"><slot name="empty"></slot></span>
-      <span part="status" class="sr" role="status" aria-live=${this.announceLevel}
+      ${this.hasLoadingFeature
+        ? html`<span part="feature-placeholder" data-testid=${ifDefined(this.testId('featurePlaceholder'))} role="status" aria-live="polite">Loading feature…</span>`
+        : nothing}
+      ${stateMessage
+        ? html`<span part="state-message" data-testid=${ifDefined(this.testId('stateMessage'))} role=${health === 'error' ? 'alert' : 'status'}>${stateMessage}</span>`
+        : nothing}
+      ${health === 'error'
+        ? html`<button part="retry" data-testid=${ifDefined(this.testId('retry'))} type="button" @click=${() => this.retry()}>Retry</button>`
+        : nothing}
+      <span part="empty" data-testid=${ifDefined(this.testId('empty'))}><slot name="empty">${this.emptyMessage || nothing}</slot></span>
+      <span part="status" data-testid=${ifDefined(this.testId('status'))} class="sr" role="status" aria-live=${this.announceLevel}
         >${this.loading
           ? this.formatMessage('backToTopLoading')
-          : this.announcement || (this.showPercent && !this.announceMilestones ? '' : this.changeSummary)}</span
+          : stateMessage || this.announcement || (this.showPercent && !this.announceMilestones ? '' : this.changeSummary)}</span
       >`;
   }
 }
