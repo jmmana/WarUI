@@ -81,6 +81,8 @@ export const TOOLTIP_PARTS = [
   'print-hints',
   'field-help',
   'debug',
+  'text-alternative',
+  'announcer',
 ] as const;
 
 export type WarTooltipTheme = (typeof TOOLTIP_THEMES)[number];

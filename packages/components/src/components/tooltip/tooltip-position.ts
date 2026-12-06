@@ -504,7 +504,9 @@ export class TooltipPosition {
       !duration ||
       !panel.animate ||
       (host.animation !== 'fade' && host.animation !== 'scale') ||
-      view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      host.motion === 'reduce' ||
+      (host.motion !== 'full' &&
+        view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
     ) {
       done?.();
       return;

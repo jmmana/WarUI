@@ -104,6 +104,12 @@ type NativeElement = HTMLElement & {
   interaction?: boolean;
   progressive?: boolean;
   debug?: boolean;
+  accessibleLabel?: string;
+  announce?: boolean;
+  announceLevel?: 'brief' | 'detailed';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'comfortable' | 'compact';
   openDelay?: number;
   closeDelay?: number;
   placement?: string;
@@ -274,6 +280,16 @@ export const WarTooltip = defineComponent({
     interaction: { type: Boolean, default: undefined },
     progressive: { type: Boolean, default: undefined },
     debug: { type: Boolean, default: undefined },
+    accessibleLabel: String,
+    announce: { type: Boolean, default: undefined },
+    announceLevel: { type: null as unknown as PropType<'brief' | 'detailed'> },
+    textAlternative: {
+      type: null as unknown as PropType<'hidden' | 'visible' | 'assistive'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: {
+      type: null as unknown as PropType<'comfortable' | 'compact'>,
+    },
     openDelay: Number,
     closeDelay: Number,
     placement: String,
@@ -435,6 +451,16 @@ export const WarTooltip = defineComponent({
         if (props.progressive !== undefined)
           node.progressive = props.progressive;
         if (props.debug !== undefined) node.debug = props.debug;
+        if (props.accessibleLabel !== undefined)
+          node.accessibleLabel = props.accessibleLabel;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
         if (props.openDelay !== undefined) node.openDelay = props.openDelay;
         if (props.closeDelay !== undefined) node.closeDelay = props.closeDelay;
         if (props.placement !== undefined) node.placement = props.placement;
