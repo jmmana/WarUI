@@ -1,6 +1,7 @@
 import { parseCsv, type CsvDelimiter } from './csv-import.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import { parseJsonImport } from './json-import.js';
+import { parseXlsxImport } from './xlsx-import.js';
 
 /**
  * GRID-A20-F24: import parser registry. Parsers stream header and row records
@@ -143,8 +144,38 @@ const jsonParser: ImportParser = {
   parse: (input, options) => importTableEvents(parseJsonImport(input, options)),
 };
 
-/** Built-in parsers, registered in order. An XLSX entry is a one-line addition. */
-const builtInParsers: readonly ImportParser[] = [csvParser, jsonParser];
+const xlsxParser: ImportParser = {
+  id: 'xlsx',
+  label: 'Excel workbook',
+  extensions: ['xlsx', 'xlsm'],
+  mimeTypes: [
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel.sheet.macroEnabled.12',
+  ],
+  // A ZIP archive that names workbook parts near its start.
+  sniff: (sample) =>
+    sample.startsWith('PK\u0003\u0004') &&
+    (sample.includes('xl/') || sample.includes('[Content_Types].xml')),
+  parse: (input, options) =>
+    importTableEvents(
+      parseXlsxImport(input, {
+        ...(typeof options.sheet === 'string' || typeof options.sheet === 'number'
+          ? { sheet: options.sheet }
+          : {}),
+        ...(typeof options.headerRow === 'number' && { headerRow: options.headerRow }),
+        ...(options.hasHeader !== undefined && { hasHeader: options.hasHeader }),
+        ...(typeof options.range === 'string' && { range: options.range }),
+        ...((options.readFormulas === 'cachedValue' ||
+          options.readFormulas === 'formulaText') && {
+          readFormulas: options.readFormulas,
+        }),
+        ...(options.fillMerged === true && { fillMerged: true }),
+      }),
+    ),
+};
+
+/** Built-in parsers, registered in order. */
+const builtInParsers: readonly ImportParser[] = [csvParser, jsonParser, xlsxParser];
 
 export function resetImportParsers(): void {
   registry.clear();
