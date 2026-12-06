@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import type {
   WarCheckboxChangeDetail,
+  WarCheckboxMetricsDetail,
   WarCheckboxValidateOn,
   WarCheckboxValidator,
 } from '@warlockcode/warui';
@@ -51,6 +52,8 @@ type NativeElement = HTMLElement & {
   indeterminateIcon?: string;
   variant?: 'outlined' | 'filled';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  testMode?: boolean;
+  performanceMetrics?: boolean;
   focusRing?: boolean;
   announceChanges?: boolean;
   animated?: boolean;
@@ -98,6 +101,7 @@ type NativeElement = HTMLElement & {
       #control
       (war-input)="handleonInput($event)"
       (war-change)="handleonChange($event)"
+      (war-checkbox-metrics)="handleonCheckboxMetrics($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='label']"></ng-content>
@@ -140,6 +144,8 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly indeterminateIcon = input<string>();
   readonly variant = input<'outlined' | 'filled'>();
   readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly testMode = input<boolean>();
+  readonly performanceMetrics = input<boolean>();
   readonly focusRing = input<boolean>();
   readonly announceChanges = input<boolean>();
   readonly animated = input<boolean>();
@@ -171,6 +177,7 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly indeterminate = input<boolean>();
   readonly input = output<CustomEvent<WarCheckboxChangeDetail>>();
   readonly change = output<CustomEvent<WarCheckboxChangeDetail>>();
+  readonly checkboxMetrics = output<CustomEvent<WarCheckboxMetricsDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -247,6 +254,11 @@ export class WarCheckbox implements ControlValueAccessor {
       if (variant !== undefined) control.variant = variant;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const performanceMetrics = this.performanceMetrics();
+      if (performanceMetrics !== undefined)
+        control.performanceMetrics = performanceMetrics;
       const focusRing = this.focusRing();
       if (focusRing !== undefined) control.focusRing = focusRing;
       const announceChanges = this.announceChanges();
@@ -345,5 +357,11 @@ export class WarCheckbox implements ControlValueAccessor {
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
     this.change.emit(customEvent);
+  }
+
+  protected handleonCheckboxMetrics(event: Event): void {
+    const customEvent = event as CustomEvent<WarCheckboxMetricsDetail>;
+
+    this.checkboxMetrics.emit(customEvent);
   }
 }

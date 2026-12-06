@@ -50,6 +50,8 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public string? IndeterminateIcon { get; set; }
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? Theme { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public bool? PerformanceMetrics { get; set; }
     [Parameter] public bool? FocusRing { get; set; }
     [Parameter] public bool? AnnounceChanges { get; set; }
     [Parameter] public bool? Animated { get; set; }
@@ -81,6 +83,7 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCheckboxMetrics { get; set; }
     [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
@@ -116,6 +119,8 @@ public partial class WarCheckbox : IAsyncDisposable
         ["indeterminate-icon"] = IndeterminateIcon,
         ["variant"] = Variant,
         ["theme"] = Theme,
+        ["test-mode"] = TestMode,
+        ["performance-metrics"] = PerformanceMetrics,
         ["focus-ring"] = FocusRing,
         ["announce-changes"] = AnnounceChanges,
         ["animated"] = Animated,
@@ -157,6 +162,7 @@ public partial class WarCheckbox : IAsyncDisposable
             {
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-change"] = nameof(ReceiveOnChange),
+                ["war-checkbox-metrics"] = nameof(ReceiveOnCheckboxMetrics),
             });
         }
 
@@ -196,6 +202,8 @@ public partial class WarCheckbox : IAsyncDisposable
             ["indeterminateIcon"] = IndeterminateIcon,
             ["variant"] = Variant,
             ["theme"] = Theme,
+            ["testMode"] = TestMode,
+            ["performanceMetrics"] = PerformanceMetrics,
             ["focusRing"] = FocusRing,
             ["announceChanges"] = AnnounceChanges,
             ["animated"] = Animated,
@@ -238,6 +246,12 @@ public partial class WarCheckbox : IAsyncDisposable
     public async Task ReceiveOnChange(JsonElement detail)
     {
         await OnChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCheckboxMetrics(JsonElement detail)
+    {
+        await OnCheckboxMetrics.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
