@@ -41,6 +41,58 @@ type NativeElement = HTMLElement & {
   ariaPosinset?: number | null;
   ariaSetsize?: number | null;
   locale?: string;
+  numberFormat?:
+    | Intl.NumberFormatOptions
+    | 'standard'
+    | 'compact'
+    | 'scientific'
+    | 'engineering'
+    | null;
+  dateFormat?:
+    | 'short'
+    | 'medium'
+    | 'long'
+    | 'full'
+    | 'relative'
+    | Intl.DateTimeFormatOptions
+    | null;
+  calendar?: string;
+  bidi?: 'auto' | 'isolate' | 'plaintext' | 'off';
+  isolate?: boolean;
+  numberingSystem?: string;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | null;
+  pluralRules?:
+    | Intl.PluralRulesOptions
+    | ((count: number, locale: string) => string)
+    | null;
+  messages?: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+  > | null;
+  unitSystem?: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
+  collator?: boolean | 'asc' | 'desc' | Intl.CollatorOptions | null;
+  abbreviate?: boolean | number | null;
+  pseudoLocale?: boolean | 'expand' | 'rtl' | 'accent' | 'bidi' | null;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number | string | null;
+  maxLabelLength?: number | null;
   announceChange?: boolean;
   announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
   textAlternative?: 'sr-only' | 'visible' | 'hidden';
@@ -330,6 +382,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-slider
       #control
+      (war-slider-locale-change)="handleonSliderLocaleChange($event)"
       (war-slider-zone-change)="handleonSliderZoneChange($event)"
       (war-slider-clamp)="handleonSliderClamp($event)"
       (war-slider-invalid)="handleonSliderInvalid($event)"
@@ -417,6 +470,65 @@ export class WarSlider {
   readonly ariaPosinset = input<number | null>();
   readonly ariaSetsize = input<number | null>();
   readonly locale = input<string>();
+  readonly numberFormat = input<
+    | Intl.NumberFormatOptions
+    | 'standard'
+    | 'compact'
+    | 'scientific'
+    | 'engineering'
+    | null
+  >();
+  readonly dateFormat = input<
+    | 'short'
+    | 'medium'
+    | 'long'
+    | 'full'
+    | 'relative'
+    | Intl.DateTimeFormatOptions
+    | null
+  >();
+  readonly calendar = input<string>();
+  readonly bidi = input<'auto' | 'isolate' | 'plaintext' | 'off'>();
+  readonly isolate = input<boolean>();
+  readonly numberingSystem = input<string>();
+  readonly messageFormat = input<
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | null
+  >();
+  readonly pluralRules = input<
+    Intl.PluralRulesOptions | ((count: number, locale: string) => string) | null
+  >();
+  readonly messages = input<Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+  > | null>();
+  readonly unitSystem = input<'auto' | 'metric' | 'imperial' | 'us' | 'uk'>();
+  readonly collator = input<
+    boolean | 'asc' | 'desc' | Intl.CollatorOptions | null
+  >();
+  readonly abbreviate = input<boolean | number | null>();
+  readonly pseudoLocale = input<
+    boolean | 'expand' | 'rtl' | 'accent' | 'bidi' | null
+  >();
+  readonly writingMode = input<
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr'
+  >();
+  readonly lineHeight = input<number | string | null>();
+  readonly maxLabelLength = input<number | null>();
   readonly announceChange = input<boolean>();
   readonly announceLevel = input<'off' | 'minimal' | 'normal' | 'verbose'>();
   readonly textAlternative = input<'sr-only' | 'visible' | 'hidden'>();
@@ -727,6 +839,7 @@ export class WarSlider {
   readonly fontScale = input<number | null>();
   readonly emptyText = input<string>();
   readonly nonce = input<string>();
+  readonly sliderLocaleChange = output<CustomEvent>();
   readonly sliderZoneChange = output<CustomEvent>();
   readonly sliderClamp = output<CustomEvent>();
   readonly sliderInvalid = output<CustomEvent>();
@@ -837,6 +950,39 @@ export class WarSlider {
       if (ariaSetsize !== undefined) control.ariaSetsize = ariaSetsize;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const pluralRules = this.pluralRules();
+      if (pluralRules !== undefined) control.pluralRules = pluralRules;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const maxLabelLength = this.maxLabelLength();
+      if (maxLabelLength !== undefined) control.maxLabelLength = maxLabelLength;
       const announceChange = this.announceChange();
       if (announceChange !== undefined) control.announceChange = announceChange;
       const announceLevel = this.announceLevel();
@@ -1123,6 +1269,12 @@ export class WarSlider {
       const nonce = this.nonce();
       if (nonce !== undefined) control.nonce = nonce;
     });
+  }
+
+  protected handleonSliderLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderLocaleChange.emit(customEvent);
   }
 
   protected handleonSliderZoneChange(event: Event): void {

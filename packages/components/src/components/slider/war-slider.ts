@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import {
+  detectDirection,
   formatMessage,
   Messages,
   resolveDirection,
@@ -11,6 +12,25 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import {
+  abbreviateSliderLabel,
+  compareSliderLabels,
+  convertSliderUnit,
+  formatSliderMessage,
+  getSliderWeekStart,
+  pseudoLocalizeText,
+  resolveUnitSystem,
+  SLIDER_LOCALE_LOADERS,
+  truncateBidiMiddle,
+  validateSliderMessage,
+  type WarSliderBidiMode,
+  type WarSliderDateFormat,
+  type WarSliderLocaleInfo,
+  type WarSliderMessage,
+  type WarSliderNumberFormat,
+  type WarSliderUnitConversion,
+  type WarSliderWritingMode,
+} from './slider-i18n.js';
 import {
   applyMagnetSnap,
   applyValueTemplate,
@@ -387,6 +407,14 @@ export interface WarSliderKeymapActionDetail {
   action: string;
 }
 
+/** Detail of `war-slider-locale-change` when resolved locale or direction changes at runtime. */
+export interface WarSliderLocaleChangeDetail {
+  locale: string;
+  previousLocale: string;
+  direction: 'ltr' | 'rtl';
+  previousDirection: 'ltr' | 'rtl';
+}
+
 /** Scoped registry of linked slider groups per root node (prevents cross-shadow/test leaks). */
 const LINKED_SLIDER_GROUPS = new WeakMap<Node, Map<string, Set<WarSlider>>>();
 
@@ -479,6 +507,7 @@ function formatTimeString(seconds: number): string {
  * @fires war-slider-announce - Fired when a polite screen-reader announcement is flushed.
  * @fires war-slider-change-summary - Fired when `describeChanges()` produces a change summary.
  * @fires war-slider-keymap-action - Fired when a mapped key executes a slider action.
+ * @fires war-slider-locale-change - Fired when the resolved locale or writing direction changes at runtime.
  * @slot thumb - Optional custom content rendered inside the slider thumb.
  * @slot label - Optional custom label markup replacing the default `label` text while preserving the accessible name.
  * @slot header - Optional custom header markup replacing the default header row.
@@ -653,6 +682,147 @@ export class WarSlider extends WarElement {
     ariaPosinset: { type: Number, attribute: 'aria-posinset' },
     ariaSetsize: { type: Number, attribute: 'aria-setsize' },
     locale: {},
+    numberFormat: {
+      attribute: 'number-format',
+      converter: {
+        fromAttribute: (val: string | null) => {
+          if (val === null) return null;
+          const trimmed = val.trim();
+          if (!trimmed) return null;
+          if (trimmed.startsWith('{')) {
+            try {
+              return JSON.parse(trimmed) as Intl.NumberFormatOptions;
+            } catch {
+              return null;
+            }
+          }
+          return trimmed as WarSliderNumberFormat;
+        },
+        toAttribute: (val: unknown) =>
+          typeof val === 'string' ? val : null,
+      },
+    },
+    dateFormat: {
+      attribute: 'date-format',
+      converter: {
+        fromAttribute: (val: string | null) => {
+          if (val === null) return null;
+          const trimmed = val.trim();
+          if (!trimmed) return null;
+          if (trimmed.startsWith('{')) {
+            try {
+              return JSON.parse(trimmed) as Intl.DateTimeFormatOptions;
+            } catch {
+              return null;
+            }
+          }
+          return trimmed as WarSliderDateFormat;
+        },
+        toAttribute: (val: unknown) =>
+          typeof val === 'string' ? val : null,
+      },
+    },
+    calendar: {},
+    bidi: { reflect: true },
+    isolate: {
+      converter: defaultTrueConverter,
+      reflect: true,
+    },
+    numberingSystem: { attribute: 'numbering-system' },
+    messageFormat: {
+      attribute: 'message-format',
+      converter: {
+        fromAttribute: (val: string | null) => {
+          if (val === null) return null;
+          const trimmed = val.trim();
+          if (!trimmed) return null;
+          if (trimmed.startsWith('{') && trimmed.includes('"type"')) {
+            try {
+              return JSON.parse(trimmed) as WarSliderMessage;
+            } catch {
+              return trimmed;
+            }
+          }
+          return trimmed;
+        },
+      },
+    },
+    pluralRules: {
+      attribute: 'plural-rules',
+      converter: {
+        fromAttribute: (val: string | null) => {
+          if (val === null) return null;
+          const trimmed = val.trim();
+          if (!trimmed) return null;
+          if (trimmed.startsWith('{')) {
+            try {
+              return JSON.parse(trimmed) as Intl.PluralRulesOptions;
+            } catch {
+              return null;
+            }
+          }
+          if (trimmed === 'ordinal' || trimmed === 'cardinal') {
+            return { type: trimmed } as Intl.PluralRulesOptions;
+          }
+          return null;
+        },
+      },
+    },
+    messages: { attribute: false },
+    unitSystem: { attribute: 'unit-system', reflect: true },
+    collator: {
+      converter: {
+        fromAttribute: (val: string | null) => {
+          if (val === null) return null;
+          const trimmed = val.trim().toLowerCase();
+          if (trimmed === 'false') return false;
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'asc' || trimmed === 'desc') return trimmed;
+          if (trimmed.startsWith('{')) {
+            try {
+              return JSON.parse(trimmed) as Intl.CollatorOptions;
+            } catch {
+              return true;
+            }
+          }
+          return true;
+        },
+      },
+    },
+    abbreviate: {
+      converter: {
+        fromAttribute: (val: string | null) => {
+          if (val === null) return false;
+          const trimmed = val.trim().toLowerCase();
+          if (trimmed === 'false') return false;
+          if (trimmed === '' || trimmed === 'true') return true;
+          const num = Number(trimmed);
+          return Number.isFinite(num) && num > 0 ? num : true;
+        },
+      },
+    },
+    pseudoLocale: {
+      attribute: 'pseudo-locale',
+      converter: {
+        fromAttribute: (val: string | null) => {
+          if (val === null) return false;
+          const trimmed = val.trim().toLowerCase();
+          if (trimmed === 'false') return false;
+          if (
+            trimmed === 'expand' ||
+            trimmed === 'rtl' ||
+            trimmed === 'accent' ||
+            trimmed === 'bidi'
+          ) {
+            return trimmed;
+          }
+          return true;
+        },
+      },
+    },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    lineHeight: { attribute: 'line-height' },
+    maxLabelLength: { type: Number, attribute: 'max-label-length' },
     announceChange: { type: Boolean, attribute: 'announce-change' },
     announceLevel: { attribute: 'announce-level', reflect: true },
     textAlternative: { attribute: 'text-alternative', reflect: true },
@@ -989,6 +1159,99 @@ export class WarSlider extends WarElement {
         padding-inline: var(--war-slider-padding-inline, 0);
         inline-size: 100%;
         block-size: 100%;
+        line-height: var(--war-slider-line-height, 1.4);
+      }
+      .bidi-isolate {
+        unicode-bidi: isolate;
+      }
+      .base[data-bidi='plaintext'] .bidi-isolate {
+        unicode-bidi: plaintext;
+      }
+      .base[data-bidi='off'] .bidi-isolate {
+        unicode-bidi: normal;
+      }
+      .base[data-has-line-height] .label,
+      .base[data-has-line-height] .value,
+      .base[data-has-line-height] .readout,
+      .base[data-has-line-height] .tick-label,
+      .base[data-has-line-height] .min-label,
+      .base[data-has-line-height] .max-label,
+      .base[data-has-line-height] .zone-label,
+      .base[data-has-line-height] .marker-label,
+      .base[data-has-line-height] .stop,
+      .base[data-has-line-height] .preset-btn {
+        line-height: var(--war-slider-line-height, 1.6);
+        overflow: visible;
+        padding-block: 2px;
+      }
+      .base[data-writing-mode='vertical-rl'] .label,
+      .base[data-writing-mode='vertical-rl'] .value,
+      .base[data-writing-mode='vertical-rl'] .readout,
+      .base[data-writing-mode='vertical-rl'] .tick-label,
+      .base[data-writing-mode='vertical-rl'] .min-label,
+      .base[data-writing-mode='vertical-rl'] .max-label,
+      .base[data-writing-mode='vertical-rl'] .zone-label,
+      .base[data-writing-mode='vertical-rl'] .marker-label,
+      .base[data-writing-mode='vertical-rl'] .stop,
+      .base[data-writing-mode='vertical-rl'] .preset-btn {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        overflow: visible;
+        max-inline-size: none;
+        padding-block: 4px;
+      }
+      .base[data-writing-mode='vertical-lr'] .label,
+      .base[data-writing-mode='vertical-lr'] .value,
+      .base[data-writing-mode='vertical-lr'] .readout,
+      .base[data-writing-mode='vertical-lr'] .tick-label,
+      .base[data-writing-mode='vertical-lr'] .min-label,
+      .base[data-writing-mode='vertical-lr'] .max-label,
+      .base[data-writing-mode='vertical-lr'] .zone-label,
+      .base[data-writing-mode='vertical-lr'] .marker-label,
+      .base[data-writing-mode='vertical-lr'] .stop,
+      .base[data-writing-mode='vertical-lr'] .preset-btn {
+        writing-mode: vertical-lr;
+        text-orientation: mixed;
+        overflow: visible;
+        max-inline-size: none;
+        padding-block: 4px;
+      }
+      .base[data-writing-mode='sideways-rl'] .label,
+      .base[data-writing-mode='sideways-rl'] .value,
+      .base[data-writing-mode='sideways-rl'] .readout,
+      .base[data-writing-mode='sideways-rl'] .tick-label,
+      .base[data-writing-mode='sideways-rl'] .min-label,
+      .base[data-writing-mode='sideways-rl'] .max-label,
+      .base[data-writing-mode='sideways-rl'] .zone-label,
+      .base[data-writing-mode='sideways-rl'] .marker-label,
+      .base[data-writing-mode='sideways-rl'] .stop,
+      .base[data-writing-mode='sideways-rl'] .preset-btn {
+        writing-mode: sideways-rl;
+        overflow: visible;
+        max-inline-size: none;
+        padding-block: 4px;
+      }
+      .base[data-writing-mode='sideways-lr'] .label,
+      .base[data-writing-mode='sideways-lr'] .value,
+      .base[data-writing-mode='sideways-lr'] .readout,
+      .base[data-writing-mode='sideways-lr'] .tick-label,
+      .base[data-writing-mode='sideways-lr'] .min-label,
+      .base[data-writing-mode='sideways-lr'] .max-label,
+      .base[data-writing-mode='sideways-lr'] .zone-label,
+      .base[data-writing-mode='sideways-lr'] .marker-label,
+      .base[data-writing-mode='sideways-lr'] .stop,
+      .base[data-writing-mode='sideways-lr'] .preset-btn {
+        writing-mode: sideways-lr;
+        overflow: visible;
+        max-inline-size: none;
+        padding-block: 4px;
+      }
+      .base:not([data-writing-mode='horizontal-tb']) .ticks,
+      .base:not([data-writing-mode='horizontal-tb']) .zone-labels,
+      .base:not([data-writing-mode='horizontal-tb']) .end-labels,
+      .base:not([data-writing-mode='horizontal-tb']) .stops {
+        min-block-size: max-content;
+        overflow: visible;
       }
       .header {
         display: flex;
@@ -1705,6 +1968,40 @@ export class WarSlider extends WarElement {
           var(--war-color-primary)
         );
       }
+      .base[data-dir='rtl']:not([data-orientation='vertical']) .fill[data-gradient='temperature'] {
+        background: linear-gradient(
+          to left,
+          var(--war-color-info),
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-dir='rtl']:not([data-orientation='vertical']) .fill[data-gradient='semantic'] {
+        background: linear-gradient(
+          to left,
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-dir='rtl']:not([data-orientation='vertical']) .fill[data-gradient='spectrum'] {
+        background: linear-gradient(
+          to left,
+          var(--war-color-primary),
+          var(--war-color-info),
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-dir='rtl']:not([data-orientation='vertical']) .fill[data-gradient='accent'] {
+        background: linear-gradient(
+          to left,
+          var(--war-color-surface-subtle, var(--war-color-border)),
+          var(--war-color-primary)
+        );
+      }
       @media print {
         .fill {
           border: 1px solid currentColor;
@@ -2122,6 +2419,40 @@ export class WarSlider extends WarElement {
       }
       .base[data-print] .fill {
         border: 1px solid currentColor;
+      }
+      .base[data-dir='rtl']:not([data-orientation='vertical']) .fill[data-gradient='temperature'] {
+        background: linear-gradient(
+          to left,
+          var(--war-color-info),
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-dir='rtl']:not([data-orientation='vertical']) .fill[data-gradient='semantic'] {
+        background: linear-gradient(
+          to left,
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-dir='rtl']:not([data-orientation='vertical']) .fill[data-gradient='spectrum'] {
+        background: linear-gradient(
+          to left,
+          var(--war-color-primary),
+          var(--war-color-info),
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-dir='rtl']:not([data-orientation='vertical']) .fill[data-gradient='accent'] {
+        background: linear-gradient(
+          to left,
+          var(--war-color-surface-subtle, var(--war-color-border)),
+          var(--war-color-primary)
+        );
       }
       @media print {
         .print-summary {
@@ -2934,6 +3265,58 @@ export class WarSlider extends WarElement {
   declare ariaPosinset: number | null;
   declare ariaSetsize: number | null;
   declare locale: string;
+  declare numberFormat:
+    | Intl.NumberFormatOptions
+    | 'standard'
+    | 'compact'
+    | 'scientific'
+    | 'engineering'
+    | null;
+  declare dateFormat:
+    | 'short'
+    | 'medium'
+    | 'long'
+    | 'full'
+    | 'relative'
+    | Intl.DateTimeFormatOptions
+    | null;
+  declare calendar: string;
+  declare bidi: 'auto' | 'isolate' | 'plaintext' | 'off';
+  declare isolate: boolean;
+  declare numberingSystem: string;
+  declare messageFormat:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | null;
+  declare pluralRules:
+    | Intl.PluralRulesOptions
+    | ((count: number, locale: string) => string)
+    | null;
+  declare messages: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+  > | null;
+  declare unitSystem: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
+  declare collator: boolean | 'asc' | 'desc' | Intl.CollatorOptions | null;
+  declare abbreviate: boolean | number | null;
+  declare pseudoLocale: boolean | 'expand' | 'rtl' | 'accent' | 'bidi' | null;
+  declare writingMode:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  declare lineHeight: number | string | null;
+  declare maxLabelLength: number | null;
   declare announceChange: boolean;
   declare announceLevel: 'off' | 'minimal' | 'normal' | 'verbose';
   declare textAlternative: 'sr-only' | 'visible' | 'hidden';
@@ -3371,6 +3754,8 @@ export class WarSlider extends WarElement {
   private themeApplied = false;
   private hostAppliedVars = new Set<string>();
   private brandContrastCache: readonly WarSliderContrastCheck[] | null = null;
+  private lastResolvedLocale: string | undefined;
+  private lastResolvedDirection: 'ltr' | 'rtl' | undefined;
   private pendingShadowStyles: {
     trackTouchAction: string;
     compareRatio: string;
@@ -3484,6 +3869,22 @@ export class WarSlider extends WarElement {
     this.ariaPosinset = null;
     this.ariaSetsize = null;
     this.locale = '';
+    this.numberFormat = null;
+    this.dateFormat = null;
+    this.calendar = '';
+    this.bidi = 'auto';
+    this.isolate = true;
+    this.numberingSystem = '';
+    this.messageFormat = null;
+    this.pluralRules = null;
+    this.messages = null;
+    this.unitSystem = 'auto';
+    this.collator = null;
+    this.abbreviate = false;
+    this.pseudoLocale = false;
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = null;
+    this.maxLabelLength = null;
     this.announceChange = false;
     this.announceLevel = 'normal';
     this.textAlternative = 'sr-only';
@@ -3523,7 +3924,7 @@ export class WarSlider extends WarElement {
     this.tooltip = null;
     this.tooltipFormat = null;
     this.unit = '';
-    this.currency = 'USD';
+    this.currency = '';
     this.notation = 'standard';
     this.scale = 'linear';
     this.scaleExponent = 2;
@@ -3758,6 +4159,17 @@ export class WarSlider extends WarElement {
   get resolvedDirection(): 'ltr' | 'rtl' {
     const own = this.getAttribute('dir')?.trim().toLowerCase();
     if (own === 'ltr' || own === 'rtl') return own;
+    if (this.pseudoLocale === true || this.pseudoLocale === 'rtl' || this.pseudoLocale === 'bidi') {
+      return 'rtl';
+    }
+    if (own === 'auto') {
+      const fromLocale = resolveDirection(this.resolvedLocale, 'auto');
+      if (this.locale?.trim() || closestAttribute(this, 'lang')) {
+        return fromLocale;
+      }
+      const detected = detectDirection(this.label || this.slottedLabelText || '');
+      return detected ?? fromLocale;
+    }
     const inherited = closestAttribute(
       this,
       'dir',
@@ -3766,6 +4178,29 @@ export class WarSlider extends WarElement {
     );
     if (inherited === 'ltr' || inherited === 'rtl') return inherited;
     return resolveDirection(this.resolvedLocale, 'auto');
+  }
+
+  private get effectiveWritingMode(): WarSliderWritingMode {
+    if (
+      this.writingMode === 'vertical-rl' ||
+      this.writingMode === 'vertical-lr' ||
+      this.writingMode === 'sideways-rl' ||
+      this.writingMode === 'sideways-lr'
+    ) {
+      return this.writingMode;
+    }
+    return 'horizontal-tb';
+  }
+
+  private get effectiveBidi(): WarSliderBidiMode {
+    if (
+      this.bidi === 'isolate' ||
+      this.bidi === 'plaintext' ||
+      this.bidi === 'off'
+    ) {
+      return this.bidi;
+    }
+    return 'auto';
   }
 
   private get effectiveAxis(): 'none' | 'number' | 'date' | 'time' | 'datetime' {
@@ -3862,7 +4297,26 @@ export class WarSlider extends WarElement {
   }
 
   private get normalizedStops(): NormalizedSliderStop[] {
-    return normalizeStops(this.stops, this.labelField, this.valueField);
+    const base = normalizeStops(this.stops, this.labelField, this.valueField);
+    if (!this.collator || base.length <= 1) return base;
+    const opts = typeof this.collator === 'object' ? this.collator : undefined;
+    const desc = this.collator === 'desc';
+    const sorted = [...base].sort((a, b) => {
+      const cmp = compareSliderLabels(a.label, b.label, this.resolvedLocale, opts);
+      return desc ? -cmp : cmp;
+    });
+    return sorted.map((stop, index) => ({ ...stop, index }));
+  }
+
+  private get effectivePresets(): WarSliderPreset[] {
+    const list = this.presets ? [...this.presets] : [];
+    if (!this.collator || list.length <= 1) return list;
+    const opts = typeof this.collator === 'object' ? this.collator : undefined;
+    const desc = this.collator === 'desc';
+    return list.sort((a, b) => {
+      const cmp = compareSliderLabels(a.label, b.label, this.resolvedLocale, opts);
+      return desc ? -cmp : cmp;
+    });
   }
 
   private get effectiveVolumeCurve(): WarSliderVolumeCurve {
@@ -4355,11 +4809,180 @@ export class WarSlider extends WarElement {
     return rtl !== this.reverse;
   }
 
+  /** Registers custom messages globally for a locale on WarSlider. */
+  static setMessages(
+    locale: string,
+    messages: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    return catalog.register(locale, messages);
+  }
+
+  /** Sets per-instance messages or registers messages for a specific locale, validating templates. */
+  setMessages(
+    messages: Readonly<Record<string, unknown>> | null,
+    locale?: string,
+  ): Record<string, string[]> {
+    if (locale && locale.trim()) {
+      const rejected = messages ? catalog.register(locale, messages) : {};
+      this.requestUpdate();
+      return rejected;
+    }
+    if (!messages) {
+      this.messages = null;
+      this.requestUpdate();
+      return {};
+    }
+    const accepted: Record<
+      string,
+      | string
+      | {
+          type: 'plural' | 'select';
+          argument: string;
+          variants: Record<string, unknown>;
+        }
+    > = { ...(this.messages ?? {}) };
+    const rejected: Record<string, string[]> = {};
+    for (const [key, entry] of Object.entries(messages)) {
+      const issues = validateSliderMessage(entry);
+      if (issues.length > 0) {
+        rejected[key] = issues;
+      } else {
+        accepted[key] = entry as (typeof accepted)[string];
+      }
+    }
+    this.messages = accepted;
+    this.requestUpdate();
+    return rejected;
+  }
+
+  /** Returns the resolved locale, direction, calendar, numbering system, unit system, and week start. */
+  getLocaleInfo(): WarSliderLocaleInfo {
+    const locale = this.resolvedLocale;
+    let resolvedCal = this.calendar.trim();
+    let resolvedNs = this.numberingSystem.trim();
+    if (!resolvedCal) {
+      try {
+        resolvedCal =
+          new Intl.DateTimeFormat(locale).resolvedOptions().calendar || 'gregory';
+      } catch {
+        resolvedCal = 'gregory';
+      }
+    }
+    if (!resolvedNs) {
+      try {
+        resolvedNs =
+          new Intl.NumberFormat(locale).resolvedOptions().numberingSystem || 'latn';
+      } catch {
+        resolvedNs = 'latn';
+      }
+    }
+    return {
+      locale,
+      direction: this.resolvedDirection,
+      calendar: resolvedCal,
+      numberingSystem: resolvedNs,
+      unitSystem: resolveUnitSystem(this.unitSystem, locale),
+      weekStart: getSliderWeekStart(locale),
+    };
+  }
+
+  /** Returns the active unit conversion details when `unitSystem` converts `unit`. */
+  getUnitConversionHint(): WarSliderUnitConversion {
+    return convertSliderUnit(
+      this.internalRaw,
+      this.unit,
+      this.unitSystem,
+    );
+  }
+
+  private hasTranslatedMessage(key: string): boolean {
+    const locale = this.resolvedLocale;
+    if (this.messages && Object.hasOwn(this.messages, key)) return true;
+    const global = WarUIConfig.get().i18n?.[key];
+    if (typeof global === 'string' && global.length > 0) return true;
+    if (new Intl.Locale(locale).language === 'en') return false;
+    return catalog.has(key, locale);
+  }
+
+  private isPseudoActive(): boolean {
+    return Boolean(this.pseudoLocale);
+  }
+
+  private formatVisualText(
+    text: string,
+    options: { translated?: boolean; abbreviate?: boolean } = {},
+  ): string {
+    if (!text) return text;
+    let out = text;
+    if (options.abbreviate && this.abbreviate) {
+      const maxAbbr =
+        typeof this.abbreviate === 'number' && this.abbreviate > 0
+          ? this.abbreviate
+          : 12;
+      out = abbreviateSliderLabel(out, this.resolvedLocale, maxAbbr);
+    }
+    if (
+      this.maxLabelLength !== null &&
+      Number.isFinite(this.maxLabelLength) &&
+      this.maxLabelLength > 0
+    ) {
+      out = truncateBidiMiddle(out, this.maxLabelLength, this.resolvedLocale);
+    }
+    if (this.isPseudoActive()) {
+      const mode = this.pseudoLocale;
+      out = pseudoLocalizeText(out, {
+        expand: mode !== 'accent',
+        accent: mode !== 'rtl',
+        markUntranslated: true,
+        translated: Boolean(options.translated),
+      });
+    }
+    return out;
+  }
+
+  private visualMessage(
+    key: string,
+    values: Readonly<Record<string, string | number>> = {},
+  ): string {
+    const raw = this.message(key, values);
+    if (!this.isPseudoActive()) return raw;
+    return this.formatVisualText(raw, {
+      translated: this.hasTranslatedMessage(key),
+    });
+  }
+
+  private renderBidi(rawText: string, displayText = rawText) {
+    if (!this.isolate || this.effectiveBidi === 'off') {
+      return displayText;
+    }
+    const dir =
+      this.effectiveBidi === 'plaintext'
+        ? 'auto'
+        : (detectDirection(rawText) ?? 'auto');
+    return html`<bdi class="bidi-isolate" dir=${dir}>${displayText}</bdi>`;
+  }
+
   private message(
     key: string,
     values: Readonly<Record<string, string | number>> = {},
   ): string {
     const locale = this.resolvedLocale;
+    const ownMsg =
+      this.messages && Object.hasOwn(this.messages, key)
+        ? this.messages[key]
+        : undefined;
+    if (ownMsg !== undefined) {
+      const issues = validateSliderMessage(ownMsg);
+      if (issues.length === 0) {
+        return formatSliderMessage(
+          ownMsg,
+          locale,
+          values,
+          this.pluralRules,
+          this.numberingSystem,
+        );
+      }
+    }
     const global = WarUIConfig.get().i18n?.[key];
     if (typeof global === 'string' && global) {
       return formatMessage(global, locale, values);
@@ -4371,7 +4994,23 @@ export class WarSlider extends WarElement {
     const locale = this.resolvedLocale;
     if (locale === this.loadedLocale) return;
     this.loadedLocale = locale;
-    void catalog.load(locale).then(
+    const lang = (() => {
+      try {
+        return new Intl.Locale(locale).language;
+      } catch {
+        return 'en';
+      }
+    })();
+    const extraLoader = SLIDER_LOCALE_LOADERS[lang];
+    const extraPromise =
+      extraLoader && !catalog.has('sliderField', locale)
+        ? extraLoader().then((pack) => {
+            if (!catalog.has('sliderField', locale)) {
+              catalog.register(lang, pack);
+            }
+          })
+        : Promise.resolve();
+    void Promise.all([catalog.load(locale), extraPromise]).then(
       () => {
         if (this.isConnected && this.loadedLocale === locale) {
           this.requestUpdate();
@@ -4528,10 +5167,17 @@ export class WarSlider extends WarElement {
       displayAs: this.effectiveDisplayAs,
       relativeBase: base,
       precision: this.effectivePrecision,
+      precisionExplicit: this.precision !== null,
       locale: this.resolvedLocale,
       timeZone: this.timeZone,
       format: this.format,
+      numberFormat: this.numberFormat,
+      dateFormat: this.dateFormat,
+      calendar: this.calendar,
+      numberingSystem: this.numberingSystem,
       unit: this.unit,
+      unitSystem: this.unitSystem,
+      abbreviate: this.abbreviate,
       currency: this.currency,
       notation: this.effectiveNotation,
       axis: this.effectiveAxis,
@@ -4580,10 +5226,21 @@ export class WarSlider extends WarElement {
       ),
     );
     const zone = this.activeZone;
+    const pctFormatted = (() => {
+      try {
+        return new Intl.NumberFormat(this.resolvedLocale, {
+          style: 'percent',
+          maximumFractionDigits: 0,
+          ...(this.numberingSystem ? { numberingSystem: this.numberingSystem } : {}),
+        }).format(pct / 100);
+      } catch {
+        return `${pct}%`;
+      }
+    })();
     return {
       value: this.formatRawValue(this.internalRaw, spoken),
       raw: this.internalRaw,
-      percent: `${pct}%`,
+      percent: pctFormatted,
       min: this.formatRawValue(min, false),
       max: this.formatRawValue(max, false),
       zone: zone?.label ?? '',
@@ -4593,7 +5250,19 @@ export class WarSlider extends WarElement {
   /** Locale-formatted display string for the current value. */
   getFormattedValue(spoken = false): string {
     let formatted = this.formatRawValue(this.internalRaw, spoken);
-    if (this.readoutTemplate) {
+    if (this.messageFormat) {
+      const msgVars = this.formatTemplateVars(spoken);
+      const formattedMsg = formatSliderMessage(
+        this.messageFormat,
+        this.resolvedLocale,
+        { ...msgVars, count: this.internalRaw },
+        this.pluralRules,
+        this.numberingSystem,
+      );
+      if (formattedMsg) {
+        formatted = formattedMsg;
+      }
+    } else if (this.readoutTemplate) {
       formatted = applyValueTemplate(
         this.readoutTemplate,
         this.formatTemplateVars(spoken),
@@ -4875,6 +5544,8 @@ export class WarSlider extends WarElement {
     this.syncFormValue();
     this.syncValidity();
     this.syncHostAttrs();
+    this.lastResolvedLocale = this.resolvedLocale;
+    this.lastResolvedDirection = this.resolvedDirection;
   }
 
   override disconnectedCallback(): void {
@@ -4990,6 +5661,42 @@ export class WarSlider extends WarElement {
       this.missingLabelWarned = true;
     } else if (hasExplicitName) {
       this.missingLabelWarned = false;
+    }
+
+    const currentLocale = this.resolvedLocale;
+    const currentDir = this.resolvedDirection;
+    if (
+      this.isConnected &&
+      this.lastResolvedLocale !== undefined &&
+      this.lastResolvedDirection !== undefined &&
+      (currentLocale !== this.lastResolvedLocale ||
+        currentDir !== this.lastResolvedDirection)
+    ) {
+      const prevLocale = this.lastResolvedLocale;
+      const prevDir = this.lastResolvedDirection;
+      this.lastResolvedLocale = currentLocale;
+      this.lastResolvedDirection = currentDir;
+      this.dispatchEvent(
+        new CustomEvent<WarSliderLocaleChangeDetail>('war-slider-locale-change', {
+          detail: {
+            locale: currentLocale,
+            previousLocale: prevLocale,
+            direction: currentDir,
+            previousDirection: prevDir,
+          },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+      if (currentLocale !== prevLocale) {
+        this.enqueueAnnouncement(
+          'status',
+          this.message('sliderLocaleChanged', { locale: currentLocale }),
+        );
+      }
+    } else {
+      this.lastResolvedLocale = currentLocale;
+      this.lastResolvedDirection = currentDir;
     }
   }
 
@@ -5136,6 +5843,25 @@ export class WarSlider extends WarElement {
       changed.has('value')
     ) {
       this.syncValidity();
+    }
+
+    if (changed.has('messageFormat') && this.messageFormat) {
+      const issues = validateSliderMessage(this.messageFormat);
+      if (issues.length > 0) {
+        devWarn(
+          'war-slider',
+          `Invalid messageFormat template: ${issues.join('; ')}`,
+          isDevMode() || WarSlider.development,
+        );
+      }
+    }
+
+    if (changed.has('collator') && this.normalizedStops.length > 0 && this.hasExplicitValue) {
+      const currentVal = this.value;
+      const reParsed = this.parseExternalInput(currentVal);
+      if (reParsed !== null) {
+        this.internalRaw = reParsed.raw;
+      }
     }
 
     this.syncCatalog();
@@ -5744,6 +6470,14 @@ export class WarSlider extends WarElement {
       } catch {
         // Ignore unknown or invalid palettes.
       }
+    }
+
+    if (
+      this.lineHeight !== null &&
+      this.lineHeight !== undefined &&
+      String(this.lineHeight).trim() !== ''
+    ) {
+      nextVars['--war-slider-line-height'] = String(this.lineHeight).trim();
     }
 
     if (this.tokens && typeof this.tokens === 'object') {
@@ -6355,7 +7089,7 @@ export class WarSlider extends WarElement {
   /** Applies a preset by index, label, or `WarSliderPreset` object. */
   applyPreset(target: number | string | WarSliderPreset): boolean {
     if (this.isInteractionLocked) return false;
-    const list = this.presets ?? [];
+    const list = this.effectivePresets;
     let preset: WarSliderPreset | undefined;
     let index = -1;
 
@@ -10249,12 +10983,25 @@ export class WarSlider extends WarElement {
 
     const showHint =
       this.showStepHint || this.activeStepMode !== 'normal';
+    const formatStepNum = (n: number): string => {
+      try {
+        return new Intl.NumberFormat(this.resolvedLocale, {
+          ...(this.numberingSystem ? { numberingSystem: this.numberingSystem } : {}),
+        }).format(n);
+      } catch {
+        return String(n);
+      }
+    };
     const hintText =
       this.activeStepMode === 'fine'
-        ? this.message('sliderFineStep', { step: this.effectiveFineStep })
+        ? this.visualMessage('sliderFineStep', {
+            step: formatStepNum(this.effectiveFineStep),
+          })
         : this.activeStepMode === 'coarse'
-          ? this.message('sliderCoarseStep', { step: this.effectiveCoarseStep })
-          : `${this.effectiveStep}`;
+          ? this.visualMessage('sliderCoarseStep', {
+              step: formatStepNum(this.effectiveCoarseStep),
+            })
+          : formatStepNum(this.effectiveStep);
 
     // Fill calculation: start, origin (between two values), or none.
     const fillMode = this.effectiveFill;
@@ -10334,8 +11081,7 @@ export class WarSlider extends WarElement {
           ? this.headerId
           : nothing);
     const resolvedTheme = this.resolvedTheme;
-    const hasEmptyVisible =
-      this.isEmptyState && (this.slottedEmpty || Boolean(this.emptyText));
+    const hasEmptyVisible = this.isEmptyState;
     const paletteAttr =
       typeof this.palette === 'string'
         ? this.palette
@@ -10399,8 +11145,8 @@ export class WarSlider extends WarElement {
     const resolvedMaxLabel = this.maxLabel
       ? applyValueTemplate(this.maxLabel, { value: maxFormatted, raw: max })
       : maxFormatted;
-    const startEndText = reversed ? resolvedMaxLabel : resolvedMinLabel;
-    const endEndText = reversed ? resolvedMinLabel : resolvedMaxLabel;
+    const startEndText = this.reverse ? resolvedMaxLabel : resolvedMinLabel;
+    const endEndText = this.reverse ? resolvedMinLabel : resolvedMaxLabel;
 
     // Explicit timezone badge for date/time axes (SLID-A03-F09).
     const showTimeZone =
@@ -10424,7 +11170,10 @@ export class WarSlider extends WarElement {
             part="readout"
             id=${this.readoutId}
             data-position=${readoutPos}
-            >${formatted}</output
+            >${this.renderBidi(
+              formatted,
+              this.formatVisualText(formatted, { translated: true }),
+            )}</output
           >`
         : nothing;
 
@@ -10539,7 +11288,10 @@ export class WarSlider extends WarElement {
                 <span class="tick-line"></span>
                 ${tick.major && tick.showLabel
                   ? html`<span class="tick-label" part="tick-label"
-                      >${tick.label}</span
+                      >${this.renderBidi(
+                        tick.label,
+                        this.formatVisualText(tick.label, { translated: true }),
+                      )}</span
                     >`
                   : nothing}
               </span>`;
@@ -10576,8 +11328,12 @@ export class WarSlider extends WarElement {
               return html`<span
                 class="zone-label"
                 part="zone-label"
+                title=${z.label}
                 ?data-active=${active}
-                >${z.label}</span
+                >${this.renderBidi(
+                  z.label,
+                  this.formatVisualText(z.label, { abbreviate: true }),
+                )}</span
               >`;
             })}
           </div>`
@@ -10586,8 +11342,22 @@ export class WarSlider extends WarElement {
     const endLabelsNode =
       showEndLabels && orientation === 'horizontal'
         ? html`<div class="end-labels" part="end-labels" aria-hidden="true">
-            <span class="min-label" part="min-label">${startEndText}</span>
-            <span class="max-label" part="max-label">${endEndText}</span>
+            <span class="min-label" part="min-label" title=${startEndText}
+              >${this.renderBidi(
+                startEndText,
+                this.formatVisualText(startEndText, {
+                  translated: !this.minLabel,
+                }),
+              )}</span
+            >
+            <span class="max-label" part="max-label" title=${endEndText}
+              >${this.renderBidi(
+                endEndText,
+                this.formatVisualText(endEndText, {
+                  translated: !this.maxLabel,
+                }),
+              )}</span
+            >
           </div>`
         : nothing;
 
@@ -10611,7 +11381,10 @@ export class WarSlider extends WarElement {
               : nothing}${formatMediaTime(scrubRaw)}${activeChapter?.label
               ? html` · ${activeChapter.label}`
               : nothing}`
-        : tooltipText;
+        : this.renderBidi(
+            tooltipText,
+            this.formatVisualText(tooltipText, { translated: true }),
+          );
 
     const showPendingMarker =
       this.isPendingState &&
@@ -10937,7 +11710,7 @@ export class WarSlider extends WarElement {
                   return html`<span
                     class="mark"
                     part="mark"
-                    title=${mark.label || String(mark.rawValue)}
+                    title=${mark.label || this.formatRawValue(mark.rawValue, false)}
                   ></span>`;
                 })}
               </div>`
@@ -10970,8 +11743,16 @@ export class WarSlider extends WarElement {
                   >
                     <span class="marker-pin"></span>
                     ${marker.label
-                      ? html`<span class="marker-label" part="marker-label"
-                          >${marker.label}</span
+                      ? html`<span
+                          class="marker-label"
+                          part="marker-label"
+                          title=${marker.label}
+                          >${this.renderBidi(
+                            marker.label,
+                            this.formatVisualText(marker.label, {
+                              abbreviate: true,
+                            }),
+                          )}</span
                         >`
                       : nothing}
                   </span>`;
@@ -11112,11 +11893,18 @@ export class WarSlider extends WarElement {
         ? html`<div class="header" part="header" id=${this.headerId}>
             <slot name="header" @slotchange=${(e: Event) => this.onSlotChange(e)}>
               ${hasLabelSlotOrText
-                ? html`<span class="label" part="label" id=${this.labelId}
+                ? html`<span
+                    class="label"
+                    part="label"
+                    id=${this.labelId}
+                    title=${this.label || nothing}
                     ><slot
                       name="label"
                       @slotchange=${(e: Event) => this.onSlotChange(e)}
-                      >${this.label}</slot
+                      >${this.renderBidi(
+                        this.label,
+                        this.formatVisualText(this.label),
+                      )}</slot
                     ></span
                   >`
                 : html`<span></span>`}
@@ -11137,7 +11925,12 @@ export class WarSlider extends WarElement {
                     >`
                   : nothing}
                 ${this.showValue
-                  ? html`<span class="value" part="value">${formatted}</span>`
+                  ? html`<span class="value" part="value"
+                      >${this.renderBidi(
+                        formatted,
+                        this.formatVisualText(formatted, { translated: true }),
+                      )}</span
+                    >`
                   : nothing}
               </span>
             </slot>
@@ -11244,6 +12037,14 @@ export class WarSlider extends WarElement {
         part="base"
         dir=${direction}
         data-dir=${direction}
+        data-bidi=${this.effectiveBidi}
+        data-writing-mode=${this.effectiveWritingMode}
+        ?data-has-line-height=${this.lineHeight !== null &&
+        this.lineHeight !== undefined &&
+        String(this.lineHeight).trim() !== ''}
+        data-pseudo-locale=${this.isPseudoActive()
+          ? String(this.pseudoLocale)
+          : nothing}
         data-orientation=${orientation}
         data-scale=${scale}
         data-size=${size}
@@ -11327,7 +12128,10 @@ export class WarSlider extends WarElement {
                       part="stop"
                       title=${stop.label}
                       ?data-active=${active}
-                      >${stop.label}</span
+                      >${this.renderBidi(
+                        stop.label,
+                        this.formatVisualText(stop.label, { abbreviate: true }),
+                      )}</span
                     >`;
                   })}
                 </div>`
@@ -11547,32 +12351,39 @@ export class WarSlider extends WarElement {
           : nothing}
 
         ${this.presets && this.presets.length > 0
-          ? html`<div
-              class="presets"
-              part="presets"
-              role="group"
-              aria-label=${this.message('sliderPresets')}
-            >
-              ${this.presets.map((preset, index) => {
-                const parsed = this.parseExternalInput(preset.value);
-                const active =
-                  parsed !== null && Math.abs(parsed.raw - this.internalRaw) < 1e-6;
-                return html`<button
-                  type="button"
-                  class="preset-btn"
-                  part="preset"
-                  title=${preset.description || nothing}
-                  aria-pressed=${active ? 'true' : 'false'}
-                  aria-posinset=${index + 1}
-                  aria-setsize=${this.presets!.length}
-                  ?data-active=${active}
-                  ?disabled=${this.isInteractionLocked || Boolean(preset.disabled)}
-                  @click=${() => this.applyPreset(index)}
-                >
-                  ${preset.label}
-                </button>`;
-              })}
-            </div>`
+          ? (() => {
+              const sortedPresets = this.effectivePresets;
+              return html`<div
+                class="presets"
+                part="presets"
+                role="group"
+                aria-label=${this.message('sliderPresets')}
+              >
+                ${sortedPresets.map((preset, index) => {
+                  const parsed = this.parseExternalInput(preset.value);
+                  const active =
+                    parsed !== null && Math.abs(parsed.raw - this.internalRaw) < 1e-6;
+                  return html`<button
+                    type="button"
+                    class="preset-btn"
+                    part="preset"
+                    title=${preset.description || preset.label}
+                    aria-label=${preset.label}
+                    aria-pressed=${active ? 'true' : 'false'}
+                    aria-posinset=${index + 1}
+                    aria-setsize=${sortedPresets.length}
+                    ?data-active=${active}
+                    ?disabled=${this.isInteractionLocked || Boolean(preset.disabled)}
+                    @click=${() => this.applyPreset(index)}
+                  >
+                    ${this.renderBidi(
+                      preset.label,
+                      this.formatVisualText(preset.label, { abbreviate: true }),
+                    )}
+                  </button>`;
+                })}
+              </div>`;
+            })()
           : nothing}
 
         ${shownErrors.length > 0
@@ -11928,7 +12739,15 @@ export class WarSlider extends WarElement {
           ?hidden=${!hasEmptyVisible}
         >
           <slot name="empty" @slotchange=${(e: Event) => this.onSlotChange(e)}>
-            ${this.emptyText ? html`<span>${this.emptyText}</span>` : nothing}
+            ${this.emptyText
+              ? html`<span>${this.renderBidi(
+                  this.emptyText,
+                  this.formatVisualText(this.emptyText),
+                )}</span>`
+              : html`<span>${this.renderBidi(
+                  this.message('sliderEmpty'),
+                  this.visualMessage('sliderEmpty'),
+                )}</span>`}
           </slot>
         </div>
 

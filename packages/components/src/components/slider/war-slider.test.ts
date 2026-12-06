@@ -14,6 +14,7 @@ import {
   type WarSliderHoldDetail,
   type WarSliderHydrateDetail,
   type WarSliderKeymapActionDetail,
+  type WarSliderLocaleChangeDetail,
   type WarSliderMuteDetail,
   type WarSliderSeekDetail,
   type WarSliderSpeedDetail,
@@ -29,6 +30,18 @@ import {
   sliderRatioToVolume,
   volumeToSliderRatio,
 } from './slider-model.js';
+import {
+  abbreviateSliderLabel,
+  compareSliderLabels,
+  convertSliderUnit,
+  formatSliderMessage,
+  getSliderPluralCategory,
+  getSliderWeekStart,
+  groupSliderLabelsByLocale,
+  pseudoLocalizeText,
+  truncateBidiMiddle,
+  validateSliderMessage,
+} from './slider-i18n.js';
 import { WarSliderTesting } from './slider-testing.js';
 import {
   SLIDER_PARTS,
@@ -4322,6 +4335,587 @@ describe('WarSlider (SLIDER-A08)', () => {
         el.value = 70;
         await el.updateComplete;
         expect(fallbackStyle.getAttribute('nonce')).toBe('csp-nonce-42');
+      });
+    });
+});
+
+describe('WarSlider (SLIDER-A09)', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    WarUIConfig.reset();
+    setDevMode(false);
+    WarUITestMode.instantTransitions = false;
+  });
+
+  describe('SLID-A09-F01 — Right-to-left mirroring', () => {
+      it('mirrors layout, icons, end labels, progress fill, and keyboard arrows in RTL and inherits or overrides direction', async () => {
+        const container = document.createElement('div');
+        container.setAttribute('dir', 'rtl');
+        document.body.append(container);
+
+        const el = document.createElement('war-slider') as WarSlider;
+        el.label = 'مستوى الصوت';
+        el.min = 0;
+        el.max = 100;
+        el.value = 30;
+        el.endLabels = true;
+        el.startIcon = 'volume-low';
+        el.endIcon = 'volume-high';
+        container.append(el);
+        await el.updateComplete;
+
+        expect(el.resolvedDirection).toBe('rtl');
+        const base = el.shadowRoot?.querySelector<HTMLElement>('.base');
+        expect(base?.getAttribute('dir')).toBe('rtl');
+        expect(base?.getAttribute('data-dir')).toBe('rtl');
+
+        // Fill anchors to right and thumb positions from the right (70% from left).
+        const fill = el.shadowRoot?.querySelector<HTMLElement>('.fill');
+        const thumb = thumbOf(el);
+        expect(fill?.style.right).toBe('0%');
+        expect(fill?.style.width).toBe('30%');
+        expect(thumb.style.left).toBe('70%');
+
+        // End labels keep min on inline-start (right in RTL) and max on inline-end (left in RTL).
+        expect(
+          el.shadowRoot?.querySelector('.min-label')?.textContent?.trim(),
+        ).toBe('0');
+        expect(
+          el.shadowRoot?.querySelector('.max-label')?.textContent?.trim(),
+        ).toBe('100');
+
+        // Start icon mirrors in RTL.
+        expect(
+          el.shadowRoot
+            ?.querySelector('[part="start-icon"]')
+            ?.hasAttribute('data-mirror'),
+        ).toBe(true);
+
+        // ArrowLeft increases and ArrowRight decreases in RTL.
+        press(el, 'ArrowLeft');
+        expect(el.getRawValue()).toBe(31);
+        press(el, 'ArrowRight');
+        expect(el.getRawValue()).toBe(30);
+
+        // Explicit dir="auto" with Latin label overrides inherited RTL ancestor.
+        el.setAttribute('dir', 'auto');
+        el.label = 'Volume';
+        await el.updateComplete;
+        expect(el.resolvedDirection).toBe('ltr');
+        expect(thumb.style.left).toBe('30%');
+
+        // Explicit dir="ltr" overrides everything.
+        el.setAttribute('dir', 'ltr');
+        await el.updateComplete;
+        expect(el.resolvedDirection).toBe('ltr');
+      });
+    });
+
+    describe('SLID-A09-F02 — Translatable strings', () => {
+      it('translates built-in labels, empty state, plurals, placeholders, and falls back for missing keys', async () => {
+        const el = await mount({
+          label: 'Empty test',
+          value: '',
+          'announce-change': true,
+        });
+
+        expect(
+          el.shadowRoot?.querySelector('[part="empty"]')?.textContent?.trim(),
+        ).toBe('No value selected');
+
+        // Per-instance messages override with placeholders and plural support.
+        const rejected = el.setMessages({
+          sliderEmpty: 'Aucune valeur choisie',
+          sliderReset: 'Remis à {value}',
+          sliderItemsCount: {
+            type: 'plural',
+            argument: 'count',
+            variants: {
+              '=0': 'Aucun élément',
+              one: '# élément',
+              other: '# éléments',
+            },
+          },
+          badTemplate: '{unclosed',
+        });
+        expect(Object.keys(rejected)).toEqual(['badTemplate']);
+        await el.updateComplete;
+
+        expect(
+          el.shadowRoot?.querySelector('[part="empty"]')?.textContent?.trim(),
+        ).toBe('Aucune valeur choisie');
+
+        // Missing keys fall back to Spanish/English catalog when locale changes.
+        el.messages = null;
+        el.locale = 'es';
+        await el.updateComplete;
+        await new Promise((r) => setTimeout(r, 20));
+        await el.updateComplete;
+        expect(
+          el.shadowRoot?.querySelector('[part="empty"]')?.textContent?.trim(),
+        ).toBe('Sin valor seleccionado');
+
+        // Global static registration works for additional locales.
+        WarSlider.setMessages('it', { sliderEmpty: 'Nessun valore' });
+        el.locale = 'it';
+        await el.updateComplete;
+        expect(
+          el.shadowRoot?.querySelector('[part="empty"]')?.textContent?.trim(),
+        ).toBe('Nessun valore');
+      });
+    });
+
+    describe('SLID-A09-F03 — Locale number formatting', () => {
+      it('formats values, compact notation, ticks, and spoken output by locale and falls back on unknown locales', async () => {
+        const el = await mount({
+          label: 'Revenue',
+          min: '-1000',
+          max: '1000000',
+          step: '0.5',
+          value: '12500.5',
+          locale: 'de-DE',
+          'show-value': true,
+          'end-labels': true,
+        });
+
+        expect(el.getFormattedValue()).toBe('12.500,5');
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toBe('12.500,5');
+
+        // Compact number formatting via numberFormat property.
+        el.numberFormat = { notation: 'compact', maximumFractionDigits: 1 };
+        el.value = 250000;
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toMatch(/250/);
+
+        // Negative values and large values format cleanly.
+        el.numberFormat = null;
+        el.value = -500;
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toContain('500');
+
+        // Unknown/invalid locale falls back safely to en.
+        el.locale = 'not-a-valid-locale-tag!!!';
+        await el.updateComplete;
+        expect(el.resolvedLocale).toBe('en');
+        expect(el.getFormattedValue()).toContain('-500');
+      });
+    });
+
+    describe('SLID-A09-F04 — Dates, times and calendars', () => {
+      it('formats dates with configurable calendar, dateFormat, and timeZone including non-Gregorian and relative forms', async () => {
+        const minMs = Date.UTC(2024, 0, 1);
+        const maxMs = Date.UTC(2024, 11, 31);
+        const valMs = Date.UTC(2024, 5, 15, 0, 0, 0);
+
+        const el = await mount({
+          label: 'Schedule date',
+          type: 'date',
+          axis: 'date',
+          min: String(minMs),
+          max: String(maxMs),
+          value: String(valMs),
+          locale: 'ar-SA',
+          calendar: 'islamic-umalqura',
+          'time-zone': 'Asia/Riyadh',
+          'show-value': true,
+        });
+
+        const hijri = el.getFormattedValue();
+        expect(hijri.length).toBeGreaterThan(0);
+        expect(
+          el.shadowRoot?.querySelector('.timezone')?.textContent?.trim(),
+        ).toBe('Asia/Riyadh');
+
+        // Relative date formatting relative to relativeBase.
+        el.locale = 'en-US';
+        el.calendar = 'gregory';
+        el.relativeBase = Date.UTC(2024, 5, 13, 0, 0, 0);
+        el.dateFormat = 'relative';
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toMatch(/2 days|in 2/i);
+
+        // Invalid date/calendar does not throw.
+        el.calendar = 'unknown-calendar';
+        el.dateFormat = 'medium';
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toContain('2024');
+
+        // Week start follows region (Egypt = Saturday (6), US = Sunday (7), Germany = Monday (1)).
+        expect(getSliderWeekStart('ar-EG')).toBe(6);
+        expect([6, 7]).toContain(getSliderWeekStart('ar-SA'));
+        expect(getSliderWeekStart('en-US')).toBe(7);
+        expect(getSliderWeekStart('de-DE')).toBe(1);
+      });
+    });
+
+    describe('SLID-A09-F05 — Bidirectional text', () => {
+      it('isolates mixed-direction labels without altering text and truncates in the middle safely', async () => {
+        const mixedLabel = 'سماعة Pro Max (2025) - إصدار خاص';
+        const el = await mount({
+          label: mixedLabel,
+          dir: 'rtl',
+          value: '50',
+          'show-value': true,
+          'max-label-length': '16',
+        });
+
+        const labelEl = el.shadowRoot?.querySelector<HTMLElement>('.label');
+        const bdi = labelEl?.querySelector('bdi');
+        expect(bdi).not.toBeNull();
+        expect(bdi?.getAttribute('dir')).toBe('rtl');
+        expect(bdi?.textContent).toContain('…');
+
+        // Underlying label and accessible name are never altered.
+        expect(el.label).toBe(mixedLabel);
+        expect(el.getAccessibleName()).toBe(mixedLabel);
+
+        // Latin-first mixed string gets dir="ltr" isolation even inside RTL slider.
+        el.label = 'Pro Max سماعة (2025)';
+        el.maxLabelLength = null;
+        await el.updateComplete;
+        const latinBdi = labelEl?.querySelector('bdi');
+        expect(latinBdi?.getAttribute('dir')).toBe('ltr');
+        expect(labelEl?.textContent?.trim()).toBe('Pro Max سماعة (2025)');
+
+        // Pure middle truncation helper preserves graphemes and edges.
+        const truncated = truncateBidiMiddle('Alpha (123) Omega', 11, 'en');
+        expect(truncated.startsWith('Alpha')).toBe(true);
+        expect(truncated.endsWith('Omega')).toBe(true);
+        expect(truncated).toContain('…');
+      });
+    });
+
+    describe('SLID-A09-F06 — Numbering systems and digits', () => {
+      it('renders native digits via numberingSystem while keeping model/events plain numbers and normalising mixed input', async () => {
+        const el = await mount({
+          label: 'Quantity',
+          min: '0',
+          max: '100',
+          value: '42',
+          locale: 'ar-EG',
+          'numbering-system': 'arab',
+          'show-value': true,
+        });
+
+        // Visual and spoken display use Arabic-Indic digits.
+        expect(el.getFormattedValue()).toBe('٤٢');
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toBe('٤٢');
+
+        // Underlying data, aria-valuenow, and events stay plain ASCII numbers.
+        expect(el.getRawValue()).toBe(42);
+        expect(thumbOf(el).getAttribute('aria-valuenow')).toBe('42');
+
+        const events: number[] = [];
+        el.addEventListener('war-slider-change', (e) => {
+          events.push((e as CustomEvent<WarSliderEventDetail>).detail.rawValue);
+        });
+
+        // Mixed/native digits normalize in setValue and linked inputs.
+        const linkedInput = document.createElement('input');
+        linkedInput.id = 'arab-input';
+        document.body.append(linkedInput);
+        el.syncWith = '#arab-input';
+        await el.updateComplete;
+
+        linkedInput.value = '7٥';
+        linkedInput.dispatchEvent(new Event('change', { bubbles: true }));
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(75);
+        expect(events).toEqual([75]);
+
+        // Devanagari digits also work and normalize.
+        el.locale = 'hi-IN';
+        el.numberingSystem = 'deva';
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toBe('७५');
+        expect(el.setValue('२५')).toBe(true);
+        expect(el.getRawValue()).toBe(25);
+
+        // Unsupported numbering system falls back gracefully.
+        el.numberingSystem = 'invalid-system';
+        await el.updateComplete;
+        expect(el.getFormattedValue().length).toBeGreaterThan(0);
+      });
+    });
+
+    describe('SLID-A09-F07 — Plural-aware messages', () => {
+      it('formats plural categories for Polish/English, validates templates, handles 0/negatives, and updates spoken text', async () => {
+        const el = await mount({
+          label: 'Files',
+          min: '-2',
+          max: '10',
+          value: '5',
+          locale: 'pl',
+        });
+
+        const plMessage =
+          '{count, plural, =0 {Brak plików} one {# plik} few {# pliki} many {# plików} other {# pliku}}';
+        el.messageFormat = plMessage;
+        await el.updateComplete;
+
+        expect(el.getFormattedValue()).toBe('5 plików');
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toBe('5 plików');
+
+        el.value = 1;
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toBe('1 plik');
+
+        el.value = 2;
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toBe('2 pliki');
+
+        el.value = 0;
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toBe('Brak plików');
+
+        el.value = -1;
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toBe('-1 plik');
+
+        // Custom pluralRules selector supported.
+        el.locale = 'en';
+        el.pluralRules = { type: 'ordinal' };
+        el.messageFormat = {
+          type: 'plural',
+          argument: 'count',
+          variants: {
+            one: '#st',
+            two: '#nd',
+            few: '#rd',
+            other: '#th',
+          },
+        };
+        el.value = 2;
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toBe('2nd');
+
+        // Validation catches missing "other" and unbalanced braces.
+        expect(validateSliderMessage('{count, plural, one {# item}}').length).toBeGreaterThan(0);
+        expect(validateSliderMessage('{unclosed').length).toBeGreaterThan(0);
+        expect(getSliderPluralCategory(5, 'pl')).toBe('many');
+        expect(
+          formatSliderMessage(
+            { type: 'plural', argument: 'count', variants: { one: '# item', other: '# items' } },
+            'en',
+            { count: 3 },
+          ),
+        ).toBe('3 items');
+      });
+    });
+
+    describe('SLID-A09-F08 — Locale switching at run time', () => {
+      it('updates direction, text, and formatting at runtime while keeping state, focus, and open popups and announcing once', async () => {
+        vi.useFakeTimers();
+        try {
+          const el = await mount({
+            label: 'Budget',
+            min: '0',
+            max: '100',
+            value: '45',
+            currency: 'USD',
+            locale: 'en-US',
+            floating: true,
+            'popover-open': true,
+          });
+
+          const changes: WarSliderLocaleChangeDetail[] = [];
+          const announcements: WarSliderAnnounceDetail[] = [];
+          el.addEventListener('war-slider-locale-change', (e) => {
+            changes.push(
+              (e as CustomEvent<WarSliderLocaleChangeDetail>).detail,
+            );
+          });
+          el.addEventListener('war-slider-announce', (e) => {
+            announcements.push(
+              (e as CustomEvent<WarSliderAnnounceDetail>).detail,
+            );
+          });
+
+          el.focus();
+          const activeBefore = el.shadowRoot?.activeElement;
+          expect(activeBefore).toBe(thumbOf(el));
+
+          // Rapid runtime switches coalesce into a single update & announcement.
+          el.locale = 'de-DE';
+          el.locale = 'ar-SA';
+          await el.updateComplete;
+
+          expect(el.getRawValue()).toBe(45);
+          expect(el.popoverOpen).toBe(true);
+          expect(el.resolvedDirection).toBe('rtl');
+          expect(el.shadowRoot?.activeElement).toBe(thumbOf(el));
+          expect(changes).toEqual([
+            {
+              locale: 'ar-SA',
+              previousLocale: 'en-US',
+              direction: 'rtl',
+              previousDirection: 'ltr',
+            },
+          ]);
+
+          vi.advanceTimersByTime(150);
+          expect(announcements.length).toBe(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
+    describe('SLID-A09-F09 — Currency and unit localisation', () => {
+      it('localises currency placement, handles zero-decimal & unknown currencies, converts unitSystem, and formats marks/tooltips', async () => {
+        const el = await mount({
+          label: 'Price',
+          min: '0',
+          max: '1000',
+          step: '0.5',
+          value: '120',
+          currency: 'JPY',
+          locale: 'ja-JP',
+          tooltip: 'always',
+        });
+        el.marks = [0, 500, 1000];
+        await el.updateComplete;
+
+        // Zero-decimal currency (JPY) has no decimal digits by default.
+        const jpyText = el.getFormattedValue();
+        expect(jpyText).not.toContain('.');
+        expect(
+          el.shadowRoot?.querySelector('.bubble')?.textContent?.trim(),
+        ).toBe(jpyText);
+        const marks = el.shadowRoot?.querySelectorAll('[part="mark"]');
+        expect(marks?.[1]?.getAttribute('title')).toContain('500');
+
+        // Spoken currency uses full name.
+        expect(el.getFormattedValue(true)).toMatch(/yen|円/i);
+
+        // Unknown currency code falls back without throwing.
+        el.currency = 'ZZZ';
+        await el.updateComplete;
+        expect(el.getFormattedValue()).toContain('ZZZ');
+
+        // Unit system conversion converts display while preserving underlying raw value.
+        const dist = await mount({
+          label: 'Distance',
+          min: '0',
+          max: '100',
+          value: '10',
+          unit: 'kilometer',
+          'unit-system': 'imperial',
+          locale: 'en-US',
+        });
+        expect(dist.getRawValue()).toBe(10);
+        expect(dist.getFormattedValue()).toContain('6.2');
+        expect(dist.getFormattedValue()).toContain('mi');
+        expect(dist.getFormattedValue(true)).toMatch(/miles/i);
+        expect(dist.getUnitConversionHint().converted).toBe(true);
+        expect(convertSliderUnit(100, 'celsius', 'imperial').value).toBe(212);
+      });
+    });
+
+    describe('SLID-A09-F10 — Locale-aware sorting and labels', () => {
+      it('sorts stops and presets by locale collation, reflects order in aria-posinset, and abbreviates long labels', async () => {
+        const el = await mount({
+          label: 'City',
+          locale: 'sv-SE',
+          collator: true,
+          abbreviate: '8',
+        });
+        el.stops = ['Zebra', 'Ångström', 'Äpple', 'Öl', 'Apple'];
+        await el.updateComplete;
+
+        const stopEls = Array.from(
+          el.shadowRoot?.querySelectorAll('.stop') ?? [],
+        );
+        // In Swedish collation: Apple, Zebra, Ångström, Äpple, Öl.
+        expect(stopEls.map((s) => s.getAttribute('title'))).toEqual([
+          'Apple',
+          'Zebra',
+          'Ångström',
+          'Äpple',
+          'Öl',
+        ]);
+        // Abbreviated visually while preserving full title.
+        expect(stopEls[2]?.textContent?.length).toBeLessThanOrEqual(8);
+
+        // Selecting a stop reflects sorted aria-posinset / aria-setsize.
+        el.setValue('Ångström');
+        await el.updateComplete;
+        expect(thumbOf(el).getAttribute('aria-posinset')).toBe('3');
+        expect(thumbOf(el).getAttribute('aria-setsize')).toBe('5');
+
+        expect(
+          compareSliderLabels('Äpple', 'Zebra', 'sv-SE'),
+        ).toBeGreaterThan(0);
+        expect(
+          compareSliderLabels('Äpple', 'Zebra', 'de-DE'),
+        ).toBeLessThan(0);
+        expect(
+          abbreviateSliderLabel('San Francisco Bay Area', 'en', 14),
+        ).toBe('S. F. B. Area');
+        expect(
+          groupSliderLabelsByLocale(['Öl', 'Apple', 'Äpple'], (x) => x, 'sv-SE')
+            .length,
+        ).toBe(3);
+      });
+    });
+
+    describe('SLID-A09-F11 — Pseudo-locale and layout testing', () => {
+      it('expands text visibly, marks untranslated strings, mirrors when requested, and keeps a11y announcements clean', async () => {
+        const el = await mount({
+          label: 'Volume level',
+          value: '50',
+          'show-value': true,
+          'end-labels': true,
+          'pseudo-locale': 'rtl',
+        });
+
+        expect(el.resolvedDirection).toBe('rtl');
+        const visualLabel =
+          el.shadowRoot?.querySelector('.label')?.textContent ?? '';
+        expect(visualLabel.length).toBeGreaterThan('Volume level'.length);
+        expect(visualLabel).toContain('[!!');
+        expect(visualLabel).toContain('!!]');
+
+        // Screen-reader attributes and describe() never contain pseudo-locale markers.
+        expect(thumbOf(el).getAttribute('aria-label')).toBe('Volume level');
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toBe('50');
+        expect(el.describe()).not.toContain('[!!');
+
+        // Placeholders remain intact in pseudoLocalizeText helper.
+        const pseudo = pseudoLocalizeText('Reset to {value}', {
+          translated: false,
+        });
+        expect(pseudo).toContain('{value}');
+        expect(pseudo).toContain('[!!');
+      });
+    });
+
+    describe('SLID-A09-F12 — Vertical and complex scripts', () => {
+      it('supports vertical writing modes and custom lineHeight without clipping tall or joined scripts', async () => {
+        const el = await mount({
+          label: '音量設定 / مستوًى',
+          value: '40',
+          'show-value': true,
+          'end-labels': true,
+          'writing-mode': 'vertical-rl',
+          'line-height': '1.8',
+        });
+
+        const base = el.shadowRoot?.querySelector<HTMLElement>('.base');
+        expect(base?.getAttribute('data-writing-mode')).toBe('vertical-rl');
+        expect(base?.hasAttribute('data-has-line-height')).toBe(true);
+        expect(el.style.getPropertyValue('--war-slider-line-height')).toBe('1.8');
+
+        // Switching writing modes updates reflected attributes cleanly.
+        el.writingMode = 'sideways-lr';
+        await el.updateComplete;
+        expect(base?.getAttribute('data-writing-mode')).toBe('sideways-lr');
+
+        el.writingMode = 'horizontal-tb';
+        el.lineHeight = null;
+        await el.updateComplete;
+        expect(base?.getAttribute('data-writing-mode')).toBe('horizontal-tb');
+        expect(base?.hasAttribute('data-has-line-height')).toBe(false);
       });
     });
 });

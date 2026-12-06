@@ -48,6 +48,22 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public JsonElement? AriaPosinset { get; set; }
     [Parameter] public JsonElement? AriaSetsize { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? MessageFormat { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public JsonElement? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public JsonElement? MaxLabelLength { get; set; }
     [Parameter] public bool? AnnounceChange { get; set; }
     [Parameter] public string? AnnounceLevel { get; set; }
     [Parameter] public string? TextAlternative { get; set; }
@@ -185,6 +201,7 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public string? Nonce { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderZoneChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderClamp { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInvalid { get; set; }
@@ -251,6 +268,11 @@ public partial class WarSlider : IAsyncDisposable
         ["name"] = Name,
         ["label"] = Label,
         ["locale"] = Locale,
+        ["calendar"] = Calendar,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["numbering-system"] = NumberingSystem,
+        ["unit-system"] = UnitSystem,
         ["announce-change"] = AnnounceChange,
         ["announce-level"] = AnnounceLevel,
         ["text-alternative"] = TextAlternative,
@@ -362,6 +384,7 @@ public partial class WarSlider : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-slider-locale-change"] = nameof(ReceiveOnSliderLocaleChange),
                 ["war-slider-zone-change"] = nameof(ReceiveOnSliderZoneChange),
                 ["war-slider-clamp"] = nameof(ReceiveOnSliderClamp),
                 ["war-slider-invalid"] = nameof(ReceiveOnSliderInvalid),
@@ -439,6 +462,22 @@ public partial class WarSlider : IAsyncDisposable
             ["ariaPosinset"] = AriaPosinset,
             ["ariaSetsize"] = AriaSetsize,
             ["locale"] = Locale,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["numberingSystem"] = NumberingSystem,
+            ["messageFormat"] = MessageFormat,
+            ["pluralRules"] = PluralRules,
+            ["messages"] = Messages,
+            ["unitSystem"] = UnitSystem,
+            ["collator"] = Collator,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["maxLabelLength"] = MaxLabelLength,
             ["announceChange"] = AnnounceChange,
             ["announceLevel"] = AnnounceLevel,
             ["textAlternative"] = TextAlternative,
@@ -577,6 +616,12 @@ public partial class WarSlider : IAsyncDisposable
             ["emptyText"] = EmptyText,
             ["nonce"] = Nonce,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderLocaleChange(JsonElement detail)
+    {
+        await OnSliderLocaleChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

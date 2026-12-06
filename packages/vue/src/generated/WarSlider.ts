@@ -39,6 +39,58 @@ type NativeElement = HTMLElement & {
   ariaPosinset?: number | null;
   ariaSetsize?: number | null;
   locale?: string;
+  numberFormat?:
+    | Intl.NumberFormatOptions
+    | 'standard'
+    | 'compact'
+    | 'scientific'
+    | 'engineering'
+    | null;
+  dateFormat?:
+    | 'short'
+    | 'medium'
+    | 'long'
+    | 'full'
+    | 'relative'
+    | Intl.DateTimeFormatOptions
+    | null;
+  calendar?: string;
+  bidi?: 'auto' | 'isolate' | 'plaintext' | 'off';
+  isolate?: boolean;
+  numberingSystem?: string;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | null;
+  pluralRules?:
+    | Intl.PluralRulesOptions
+    | ((count: number, locale: string) => string)
+    | null;
+  messages?: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+  > | null;
+  unitSystem?: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
+  collator?: boolean | 'asc' | 'desc' | Intl.CollatorOptions | null;
+  abbreviate?: boolean | number | null;
+  pseudoLocale?: boolean | 'expand' | 'rtl' | 'accent' | 'bidi' | null;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number | string | null;
+  maxLabelLength?: number | null;
   announceChange?: boolean;
   announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
   textAlternative?: 'sr-only' | 'visible' | 'hidden';
@@ -375,6 +427,91 @@ export const WarSlider = defineComponent({
     ariaPosinset: { type: null as unknown as PropType<number | null> },
     ariaSetsize: { type: null as unknown as PropType<number | null> },
     locale: String,
+    numberFormat: {
+      type: null as unknown as PropType<
+        | Intl.NumberFormatOptions
+        | 'standard'
+        | 'compact'
+        | 'scientific'
+        | 'engineering'
+        | null
+      >,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<
+        | 'short'
+        | 'medium'
+        | 'long'
+        | 'full'
+        | 'relative'
+        | Intl.DateTimeFormatOptions
+        | null
+      >,
+    },
+    calendar: String,
+    bidi: {
+      type: null as unknown as PropType<
+        'auto' | 'isolate' | 'plaintext' | 'off'
+      >,
+    },
+    isolate: { type: Boolean, default: undefined },
+    numberingSystem: String,
+    messageFormat: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: Record<string, unknown>;
+          }
+        | null
+      >,
+    },
+    pluralRules: {
+      type: null as unknown as PropType<
+        | Intl.PluralRulesOptions
+        | ((count: number, locale: string) => string)
+        | null
+      >,
+    },
+    messages: {
+      type: null as unknown as PropType<Record<
+        string,
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: Record<string, unknown>;
+          }
+      > | null>,
+    },
+    unitSystem: {
+      type: null as unknown as PropType<
+        'auto' | 'metric' | 'imperial' | 'us' | 'uk'
+      >,
+    },
+    collator: {
+      type: null as unknown as PropType<
+        boolean | 'asc' | 'desc' | Intl.CollatorOptions | null
+      >,
+    },
+    abbreviate: { type: null as unknown as PropType<boolean | number | null> },
+    pseudoLocale: {
+      type: null as unknown as PropType<
+        boolean | 'expand' | 'rtl' | 'accent' | 'bidi' | null
+      >,
+    },
+    writingMode: {
+      type: null as unknown as PropType<
+        | 'horizontal-tb'
+        | 'vertical-rl'
+        | 'vertical-lr'
+        | 'sideways-rl'
+        | 'sideways-lr'
+      >,
+    },
+    lineHeight: { type: null as unknown as PropType<number | string | null> },
+    maxLabelLength: { type: null as unknown as PropType<number | null> },
     announceChange: { type: Boolean, default: undefined },
     announceLevel: {
       type: null as unknown as PropType<
@@ -803,6 +940,8 @@ export const WarSlider = defineComponent({
     nonce: String,
   },
   emits: {
+    'slider-locale-change': (event: CustomEvent) =>
+      event instanceof CustomEvent,
     'slider-zone-change': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-clamp': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-invalid': (event: CustomEvent) => event instanceof CustomEvent,
@@ -908,6 +1047,29 @@ export const WarSlider = defineComponent({
         if (props.ariaSetsize !== undefined)
           node.ariaSetsize = props.ariaSetsize;
         if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.messageFormat !== undefined)
+          node.messageFormat = props.messageFormat;
+        if (props.pluralRules !== undefined)
+          node.pluralRules = props.pluralRules;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.maxLabelLength !== undefined)
+          node.maxLabelLength = props.maxLabelLength;
         if (props.announceChange !== undefined)
           node.announceChange = props.announceChange;
         if (props.announceLevel !== undefined)
@@ -1101,6 +1263,9 @@ export const WarSlider = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-slider-locale-change': (event: CustomEvent) => {
+            emit('slider-locale-change', event);
+          },
           'on:war-slider-zone-change': (event: CustomEvent) => {
             emit('slider-zone-change', event);
           },

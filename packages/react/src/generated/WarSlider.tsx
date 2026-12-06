@@ -40,6 +40,58 @@ type NativeElement = HTMLElement & {
   ariaPosinset?: number | null;
   ariaSetsize?: number | null;
   locale?: string;
+  numberFormat?:
+    | Intl.NumberFormatOptions
+    | 'standard'
+    | 'compact'
+    | 'scientific'
+    | 'engineering'
+    | null;
+  dateFormat?:
+    | 'short'
+    | 'medium'
+    | 'long'
+    | 'full'
+    | 'relative'
+    | Intl.DateTimeFormatOptions
+    | null;
+  calendar?: string;
+  bidi?: 'auto' | 'isolate' | 'plaintext' | 'off';
+  isolate?: boolean;
+  numberingSystem?: string;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | null;
+  pluralRules?:
+    | Intl.PluralRulesOptions
+    | ((count: number, locale: string) => string)
+    | null;
+  messages?: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+  > | null;
+  unitSystem?: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
+  collator?: boolean | 'asc' | 'desc' | Intl.CollatorOptions | null;
+  abbreviate?: boolean | number | null;
+  pseudoLocale?: boolean | 'expand' | 'rtl' | 'accent' | 'bidi' | null;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number | string | null;
+  maxLabelLength?: number | null;
   announceChange?: boolean;
   announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
   textAlternative?: 'sr-only' | 'visible' | 'hidden';
@@ -354,6 +406,22 @@ export interface WarSliderProps extends Omit<
   | 'ariaPosinset'
   | 'ariaSetsize'
   | 'locale'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'calendar'
+  | 'bidi'
+  | 'isolate'
+  | 'numberingSystem'
+  | 'messageFormat'
+  | 'pluralRules'
+  | 'messages'
+  | 'unitSystem'
+  | 'collator'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'maxLabelLength'
   | 'announceChange'
   | 'announceLevel'
   | 'textAlternative'
@@ -491,6 +559,7 @@ export interface WarSliderProps extends Omit<
   | 'fontScale'
   | 'emptyText'
   | 'nonce'
+  | 'onSliderLocaleChange'
   | 'onSliderZoneChange'
   | 'onSliderClamp'
   | 'onSliderInvalid'
@@ -563,6 +632,58 @@ export interface WarSliderProps extends Omit<
   ariaPosinset?: number | null;
   ariaSetsize?: number | null;
   locale?: string;
+  numberFormat?:
+    | Intl.NumberFormatOptions
+    | 'standard'
+    | 'compact'
+    | 'scientific'
+    | 'engineering'
+    | null;
+  dateFormat?:
+    | 'short'
+    | 'medium'
+    | 'long'
+    | 'full'
+    | 'relative'
+    | Intl.DateTimeFormatOptions
+    | null;
+  calendar?: string;
+  bidi?: 'auto' | 'isolate' | 'plaintext' | 'off';
+  isolate?: boolean;
+  numberingSystem?: string;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | null;
+  pluralRules?:
+    | Intl.PluralRulesOptions
+    | ((count: number, locale: string) => string)
+    | null;
+  messages?: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+  > | null;
+  unitSystem?: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
+  collator?: boolean | 'asc' | 'desc' | Intl.CollatorOptions | null;
+  abbreviate?: boolean | number | null;
+  pseudoLocale?: boolean | 'expand' | 'rtl' | 'accent' | 'bidi' | null;
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number | string | null;
+  maxLabelLength?: number | null;
   announceChange?: boolean;
   announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
   textAlternative?: 'sr-only' | 'visible' | 'hidden';
@@ -842,6 +963,7 @@ export interface WarSliderProps extends Omit<
   fontScale?: number | null;
   emptyText?: string;
   nonce?: string;
+  onSliderLocaleChange?: (event: CustomEvent) => void;
   onSliderZoneChange?: (event: CustomEvent) => void;
   onSliderClamp?: (event: CustomEvent) => void;
   onSliderInvalid?: (event: CustomEvent) => void;
@@ -918,6 +1040,22 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       ariaPosinset,
       ariaSetsize,
       locale,
+      numberFormat,
+      dateFormat,
+      calendar,
+      bidi,
+      isolate,
+      numberingSystem,
+      messageFormat,
+      pluralRules,
+      messages,
+      unitSystem,
+      collator,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      maxLabelLength,
       announceChange,
       announceLevel,
       textAlternative,
@@ -1055,6 +1193,7 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       fontScale,
       emptyText,
       nonce,
+      onSliderLocaleChange,
       onSliderZoneChange,
       onSliderClamp,
       onSliderInvalid,
@@ -1136,6 +1275,22 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (ariaPosinset !== undefined) node.ariaPosinset = ariaPosinset;
       if (ariaSetsize !== undefined) node.ariaSetsize = ariaSetsize;
       if (locale !== undefined) node.locale = locale;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
+      if (pluralRules !== undefined) node.pluralRules = pluralRules;
+      if (messages !== undefined) node.messages = messages;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (collator !== undefined) node.collator = collator;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (maxLabelLength !== undefined) node.maxLabelLength = maxLabelLength;
       if (announceChange !== undefined) node.announceChange = announceChange;
       if (announceLevel !== undefined) node.announceLevel = announceLevel;
       if (textAlternative !== undefined) node.textAlternative = textAlternative;
@@ -1280,6 +1435,13 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (fontScale !== undefined) node.fontScale = fontScale;
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (nonce !== undefined) node.nonce = nonce;
+      const handleonSliderLocaleChange = (event: Event) => {
+        onSliderLocaleChange?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-locale-change',
+        handleonSliderLocaleChange,
+      );
       const handleonSliderZoneChange = (event: Event) => {
         onSliderZoneChange?.(event as CustomEvent);
       };
@@ -1498,6 +1660,10 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       };
       node.addEventListener('war-slider-hold-cancel', handleonSliderHoldCancel);
       return () => {
+        node.removeEventListener(
+          'war-slider-locale-change',
+          handleonSliderLocaleChange,
+        );
         node.removeEventListener(
           'war-slider-zone-change',
           handleonSliderZoneChange,

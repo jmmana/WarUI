@@ -103,6 +103,17 @@ export const en = {
   sliderTooltipDismissed: 'Tooltip dismissed',
   sliderEmpty: 'No value selected',
   sliderSelected: 'Selected',
+  sliderLocaleChanged: 'Language changed to {locale}',
+  sliderItemsCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      '=0': 'No items',
+      one: '# item',
+      other: '# items',
+    },
+  },
+  sliderUnitConverted: '{converted} ({original})',
 } as const;
 
 export const es = {
@@ -211,4 +222,15 @@ export const es = {
   sliderTooltipDismissed: 'Información emergente oculta',
   sliderEmpty: 'Sin valor seleccionado',
   sliderSelected: 'Seleccionado',
+  sliderLocaleChanged: 'Idioma cambiado a {locale}',
+  sliderItemsCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      '=0': 'Sin elementos',
+      one: '# elemento',
+      other: '# elementos',
+    },
+  },
+  sliderUnitConverted: '{converted} ({original})',
 } as const;
