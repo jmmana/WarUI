@@ -7,7 +7,8 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
   return value;
 });
 
-function crc32(bytes: Uint8Array): number {
+/** CRC-32 (IEEE) of the bytes, as stored in ZIP headers. */
+export function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes)
     crc = (crcTable[(crc ^ byte) & 255] ?? 0) ^ (crc >>> 8);

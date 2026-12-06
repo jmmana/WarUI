@@ -1,4 +1,16 @@
 import {
+  runPrint,
+  type GridPrintOptions,
+  type GridPrintResult,
+} from './print-layout.js';
+import {
+  createImportCommit,
+  type ImportBatchChange,
+  type ImportCommitOptions,
+  type ImportCommitSummary,
+  type ImportUndoState,
+} from './import-commit.js';
+import {
   createFeatureHost,
   type FeatureApi,
   type GridFeature,
@@ -26,6 +38,13 @@ import {
   type GridEnvironment,
 } from './grid-environment.js';
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
+import {
+  getExportAdapter,
+  getExportAdapters,
+  isBuiltinExportAdapter,
+  runAdapterExport,
+  type ExportAdapter,
+} from './export-adapters.js';
 import { createJsonExport, type JsonExportOptions } from './json-export.js';
 import {
   runExport,
@@ -360,6 +379,8 @@ export interface GridOptions<TRow extends object> {
   readonly selection?: { readonly mode?: GridSelectionMode };
   /** Providing this enables the `history` capability (undo and redo). */
   readonly history?: HistoryOptions;
+  /** Receives the batch change request when `commitImport` runs on a server-side data source. */
+  readonly onBatchChange?: (request: ImportBatchChange<TRow>) => void;
   /** Providing this enables the `validation` capability. */
   readonly validation?: ValidationEngineOptions<TRow>;
   /** What happens when a plugin hook throws. Defaults to `quarantine`. */
@@ -453,6 +474,19 @@ export interface GridApi<TRow extends object> {
   getSelection(): GridSelectionState;
   /** Number of selected rows, without enumerating them. */
   getSelectedCount(): number;
+  /** Diff summary of an import for the given mode, without changing anything. */
+  previewImport(
+    rows: readonly TRow[],
+    options: ImportCommitOptions,
+  ): ImportCommitSummary;
+  /** Applies an import as one batch and one history entry. Remote sources get `onBatchChange`. */
+  commitImport(
+    rows: readonly TRow[],
+    options: ImportCommitOptions,
+  ): ImportCommitSummary;
+  /** Reverts the last import (rows, order, selection). Returns false when unavailable. */
+  undoImport(): boolean;
+  getImportUndoState(): ImportUndoState;
   validate(): Promise<ValidationSummary>;
   validateCell(
     rowId: string,
@@ -485,9 +519,15 @@ export interface GridApi<TRow extends object> {
    * `ExportCancelledError` or an `AbortError`.
    */
   runExport(
-    options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
+    options:
+      | GridExportOptions
+      | JsonExportOptions
+      | XlsxExportOptions
+      | ExportStartOptions,
   ): Promise<ExportResult>;
   getRowCount(): number;
+  /** GRID-A20-F14: prints every scoped row in a separate non-virtualized table. Settles after `afterPrint`. */
+  print(options?: GridPrintOptions): Promise<GridPrintResult>;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
   getState(): GridState<TRow>;
@@ -1249,6 +1289,35 @@ function createGridCore<TRow extends object>(
     );
   }
 
+  function runAdapterForGrid(
+    adapter: ExportAdapter,
+    current: ExportStartOptions,
+    warn: (code: string, columnId?: string) => void,
+  ) {
+    const rows = getExportRows(current.scope);
+    if (current.scope === 'selected' && rows.length === 0) {
+      events.emit('export:warning', { code: 'empty-selection' });
+      warn('empty-selection');
+    }
+    return runAdapterExport(
+      adapter,
+      {
+        grid: api,
+        rows,
+        gridLocale,
+        getRowId: (row, position) => getRowId?.(row, position),
+        onError: (columnId, error) =>
+          events.emit('exportError', { columnId, error }),
+        onDuplicate: (columnIds) => {
+          events.emit('export:duplicate-columns', { columnIds });
+          warn('duplicate-columns');
+        },
+      },
+      current,
+      warn,
+    );
+  }
+
   function buildExport(
     options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
     report: (code: string, columnId?: string) => void = () => undefined,
@@ -1747,6 +1816,37 @@ function createGridCore<TRow extends object>(
       commandLog.enabled ? { type: 'selection', rowIds: next } : undefined,
     );
   }
+  const importer = createImportCommit<TRow>({
+    rows: () =>
+      [...(identities.get(active().rows)?.values() ?? [])].map((node) => ({
+        id: node.id,
+        row: node.data,
+      })),
+    selection: () => active().selection.rowIds,
+    setRows: (next) => {
+      api.setRows(next);
+      if (dataSource instanceof ClientDataSource) dataSource.replaceRows(next);
+    },
+    setSelection: (ids) => {
+      const existing = identities.get(active().rows);
+      applySelection(
+        ids.filter((id) => existing?.has(id)),
+        false,
+      );
+    },
+    batch: (work) => api.batch(work),
+    record: (payload) =>
+      history && !replaying ? history.record('import:commit', payload) : false,
+    isRemote: () =>
+      remote !== undefined ||
+      (dataSource !== undefined && !(dataSource instanceof ClientDataSource)),
+    onBatchChange: options.onBatchChange,
+    emit: (event) => events.emit('importCommitted', event),
+  });
+  history?.register('import:commit', {
+    undo: () => replayResult(() => importer.undo()),
+    redo: () => replayResult(() => importer.redo()),
+  });
   const api: GridApi<TRow> = {
     version: VERSION,
     getInstanceId: () => instance.id,
@@ -1856,6 +1956,16 @@ function createGridCore<TRow extends object>(
       active();
       return selectionEngine.getCount(allRowIds().length);
     },
+    previewImport: (rows, importOptions) => (
+      active(),
+      importer.preview(rows, importOptions)
+    ),
+    commitImport: (rows, importOptions) => (
+      active(),
+      importer.commit(rows, importOptions)
+    ),
+    undoImport: () => (active(), importer.undo()),
+    getImportUndoState: () => (active(), importer.undoState()),
     validate() {
       active();
       if (!validation)
@@ -2024,6 +2134,17 @@ function createGridCore<TRow extends object>(
       return result;
     },
     getVisibleRows: () => getRowModel().visible,
+    print: (printOptions) =>
+      runPrint(
+        {
+          grid: api,
+          getRows: getExportRows,
+          ...(gridLocale !== undefined && { gridLocale }),
+          emitBefore: (e) => events.emit('beforePrint', e),
+          emitAfter: (e) => events.emit('afterPrint', e),
+        },
+        printOptions,
+      ),
     getExportRowCount: (scope) => getExportRows(scope).length,
     exportData: ((
       options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
@@ -2033,8 +2154,7 @@ function createGridCore<TRow extends object>(
         if (options.download !== false) downloadXlsx(built.file);
         return built.file;
       }
-      if (options.download !== false)
-        downloadCsv(built.file, built.format);
+      if (options.download !== false) downloadCsv(built.file, built.format);
       return built.file;
     }) as GridApi<TRow>['exportData'],
     runExport: (options) => {
@@ -2044,10 +2164,17 @@ function createGridCore<TRow extends object>(
         {
           format: options.format,
           options: { ...options } as ExportStartOptions,
-          totalRows: (current) =>
-            getExportRows(current.scope)
-              .length,
+          totalRows: (current) => getExportRows(current.scope).length,
           produce: (current, warn) => {
+            const adapter = getExportAdapter(current.format);
+            if (!adapter)
+              throw new RangeError(
+                `Unknown export format "${current.format}". Registered formats: ${getExportAdapters()
+                  .map(({ id }) => id)
+                  .join(', ')}.`,
+              );
+            if (!isBuiltinExportAdapter(adapter))
+              return runAdapterForGrid(adapter, current, warn);
             const built = buildExport(
               { ...current, download: false } as never,
               warn,

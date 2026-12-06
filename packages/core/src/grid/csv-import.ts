@@ -1,3 +1,5 @@
+import type { ImportTable } from './import-table.js';
+
 export type CsvDelimiter = ',' | ';' | '\t' | '|';
 
 const delimiters: readonly CsvDelimiter[] = [',', ';', '\t', '|'];
@@ -208,27 +210,66 @@ export function mapCsvColumns(
   return mapping.map((id) => id ?? null);
 }
 
-export function importCsv(
+export interface ImportMappingOptions {
+  readonly autoMap?: boolean;
+  readonly mapping?: Readonly<Record<number, string | null>>;
+}
+
+/**
+ * Maps a parser-neutral table onto grid columns. Shared by CSV, JSON and every
+ * registered parser. Cells keep their native type; missing cells become ''.
+ */
+export function importTable(
   columns: readonly CsvImportColumn[],
-  options: CsvImportOptions,
+  table: ImportTable,
+  options: ImportMappingOptions = {},
+  label = 'CSV',
 ) {
-  const parsed = parseCsv(options.file, options);
-  const mapping = mapCsvColumns(parsed.headers, columns, options);
+  const known = new Set(columns.map((column) => column.id));
+  const explicit = options.mapping ?? {};
+  const taken = new Set(
+    Object.values(explicit).filter(
+      (id): id is string => typeof id === 'string',
+    ),
+  );
+  const hinted: Record<number, string | null> = {};
+  (table.columnIds ?? []).forEach((id, index) => {
+    if (id && known.has(id) && !taken.has(id)) {
+      taken.add(id);
+      hinted[index] = id;
+    }
+  });
+  const mapping = mapCsvColumns(table.headers, columns, {
+    autoMap: options.autoMap,
+    mapping: { ...hinted, ...explicit },
+  });
   for (const column of columns) {
     if (column.importRequired && !mapping.includes(column.id)) {
-      throw new RangeError(`CSV import requires a mapping for ${column.id}.`);
+      throw new RangeError(
+        `${label} import requires a mapping for ${column.id}.`,
+      );
     }
   }
   const fields = new Map(
     columns.map((column) => [column.id, column.field ?? column.id]),
   );
-  const rows = parsed.rows.map((row) =>
+  const importedRows = table.rows.map((row) =>
     Object.fromEntries(
       mapping.flatMap((id, index) => {
         const field = id === null ? undefined : fields.get(id);
-        return field === undefined ? [] : [[field, row[index] ?? '']];
+        return field === undefined
+          ? []
+          : [[field, row[index] === undefined ? '' : row[index]]];
       }),
     ),
   );
-  return { ...parsed, mapping, importedRows: rows };
+  return { mapping, importedRows };
+}
+
+export function importCsv(
+  columns: readonly CsvImportColumn[],
+  options: CsvImportOptions,
+) {
+  const parsed = parseCsv(options.file, options);
+  return { ...parsed, ...importTable(columns, parsed, options) };
 }
