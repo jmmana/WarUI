@@ -60,7 +60,7 @@ test.each<WarButtonSize>(['sm', 'md', 'lg'])(
 
 test('invalid size falls back to md and invalid tone or appearance are dropped', async () => {
   const button = addButton();
-  button.setAttribute('size', 'xl');
+  button.setAttribute('size', 'xxl');
   button.setAttribute('tone', 'PRIMARY');
   button.setAttribute('appearance', 'glass');
   await button.updateComplete;
