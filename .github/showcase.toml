@@ -9,3 +9,13 @@ analytics = ""
 pypi = ["warui"]
 npm = ["@warlockcode/warui-core"]
 nuget = ["WarUI.Blazor"]
+
+[[buttons]]
+label = "Live examples"
+icon = "play"
+url = "https://ui.warlockcode.com/components/"
+
+[[buttons]]
+label = "Website"
+icon = "globe"
+url = "https://warui.warlockcode.com"

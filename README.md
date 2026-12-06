@@ -4,24 +4,26 @@
 
 # Every UI component you need. Free. Forever.
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-7C3AED)](LICENSE)
-![Stage](https://img.shields.io/badge/Stage-Building%20in%20public-F59E0B)
-[![CI](https://github.com/jmmana/warui/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/warui/actions/workflows/ci.yml)
-[![GitHub stars](https://img.shields.io/github/stars/jmmana/warui?style=flat)](https://github.com/jmmana/warui/stargazers)
-[![Issues](https://img.shields.io/github/issues/jmmana/warui)](https://github.com/jmmana/warui/issues)
+**137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
 
-[![npm version](https://img.shields.io/npm/v/@warlockcode/warui?style=for-the-badge&logo=npm&logoColor=white&label=npm&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
-[![NuGet version](https://img.shields.io/nuget/v/WarUI.Blazor?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
-[![PyPI version](https://img.shields.io/pypi/v/warui?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warui/)
+<!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="https://ui.warlockcode.com/components/"><img alt="Live examples" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/button-live-examples.svg" height="36"></a>
+<a href="https://warui.warlockcode.com"><img alt="Website" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/button-website.svg" height="36"></a>
 
-<!-- Download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="#downloads"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm, NuGet" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/total-light.svg"></picture></a>
+<a href="#downloads"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm and NuGet" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/total-light.svg"></picture></a>
 
 <a href="https://pepy.tech/projects/warui"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/pypi-dark.svg"><img alt="PyPI downloads" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/pypi-light.svg"></picture></a>
 <a href="https://npm-stat.com/charts.html?package=@warlockcode/warui-core&amp;from=2026-12-03"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/npm-dark.svg"><img alt="npm downloads" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/npm-light.svg"></picture></a>
 <a href="https://www.nuget.org/packages/WarUI.Blazor"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/nuget-dark.svg"><img alt="NuGet downloads" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/nuget-light.svg"></picture></a>
 
-**137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-7C3AED)](LICENSE)
+![Stage](https://img.shields.io/badge/Stage-Building%20in%20public-F59E0B)
+[![CI](https://github.com/jmmana/warui/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/warui/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/jmmana/warui?style=flat)](https://github.com/jmmana/warui/stargazers)
+[![Issues](https://img.shields.io/github/issues/jmmana/warui)](https://github.com/jmmana/warui/issues)
+[![npm version](https://img.shields.io/npm/v/@warlockcode/warui?style=flat&logo=npm&logoColor=white&label=npm&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
+[![NuGet version](https://img.shields.io/nuget/v/WarUI.Blazor?style=flat&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
+[![PyPI version](https://img.shields.io/pypi/v/warui?style=flat&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warui/)
 
 [Website](https://warui.warlockcode.com) · [Live examples](https://ui.warlockcode.com/components/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
 
