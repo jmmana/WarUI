@@ -14,10 +14,12 @@
 [![NuGet version](https://img.shields.io/nuget/v/WarUI.Blazor?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
 [![PyPI version](https://img.shields.io/pypi/v/warui?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warui/)
 
-[![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/warui?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
-[![NuGet total downloads](https://img.shields.io/nuget/dt/WarUI.Blazor?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
-[![PyPI total downloads](https://img.shields.io/pepy/dt/warui?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warui)
-[![Total downloads across npm, NuGet and PyPI](https://img.shields.io/endpoint?url=https%3A%2F%2Fui.warlockcode.com%2Fassets%2Ftotal-downloads.json&style=for-the-badge)](https://warui.warlockcode.com)
+<!-- Download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="#downloads"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm, NuGet" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/total-light.svg"></picture></a>
+
+<a href="https://pepy.tech/projects/warui"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/pypi-dark.svg"><img alt="PyPI downloads" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/pypi-light.svg"></picture></a>
+<a href="https://npm-stat.com/charts.html?package=@warlockcode/warui-core&amp;from=2026-12-03"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/npm-dark.svg"><img alt="npm downloads" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/npm-light.svg"></picture></a>
+<a href="https://www.nuget.org/packages/WarUI.Blazor"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/nuget-dark.svg"><img alt="NuGet downloads" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/nuget-light.svg"></picture></a>
 
 **137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
 
@@ -322,3 +324,25 @@ pnpm run progress   # refresh the progress table before committing a feature
 ## License
 
 [Apache License 2.0](LICENSE). WarUI is built to stay free and open source.
+
+## Downloads
+
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/chart-dark.svg"><img alt="Downloads per day" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/chart-light.svg"></picture>
+
+</div>
+
+## Built by
+
+<div align="center">
+
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/author-dark.svg"><img alt="Built by Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/author-light.svg"></picture></a>
+
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/linkedin.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hi%20Juan%2C%20I%20found%20WarUI%20on%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/whatsapp.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/telegram.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/email.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/website.svg" height="36"></a>
+
+</div>

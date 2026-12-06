@@ -1,0 +1,11 @@
+# Read by the showcase action: https://github.com/jmmana/.github/blob/main/STANDARD.md
+languages = ["en"]
+analytics = ""
+
+# npm counts only @warlockcode/warui-core. Every WarUI install downloads it exactly once:
+# warui-react, -vue and -angular pull @warlockcode/warui, which pulls core and themes, so
+# summing all six packages would count one install up to four times.
+[packages]
+pypi = ["warui"]
+npm = ["@warlockcode/warui-core"]
+nuget = ["WarUI.Blazor"]
