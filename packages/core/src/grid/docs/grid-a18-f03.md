@@ -2,31 +2,39 @@
 
 `createPivotColumns(api, { pivot: { columns, valueFields, columnKeyComparator,
 columnHeaderLabel, blankLabel }, columns, onPivotResultColumnsChange })`
-derives result columns from the distinct values of the column-zone fields. It
-only reads the grid. Column fields need `enablePivot` and value fields need
-`enableValue` in `columns`; otherwise `GridConfigError` is thrown.
+derives result columns from the distinct values of the column zone fields. It
+only reads the grid. Users never predefine these columns.
 
-- The number of result columns is the number of distinct key combinations times
-  the number of value fields. With no column fields there is one key (empty) per
-  value field.
-- `getPivotResultColumns()` lists columns left to right. Each has `id`,
-  `keyPath`, `valueField`, `aggregate`, `valueLabel`, `header` and `ariaLabel`
-  (such as `2023, Q2, Revenue (Sum)`).
-- Ids are `pivot:<key>|<key>:<valueField>` with every part passed through
-  `encodeURIComponent` and dots escaped, so dots, slashes, pipes and emoji give
-  valid ids. The same keys always give the same id.
-- `columnKeyComparator(a, b, level)` orders keys per level, outermost first.
-  The default puts `(blank)` last, compares numbers numerically and others by
-  code unit. `setColumnKeyComparator(fn | undefined)` changes it.
-- Null, undefined and empty keys use `blankLabel` (default `(blank)`).
-- `columnHeaderLabel({ keyPath, valueField, aggregate, valueLabel })` supplies
-  the header text. The accessible name stays the key path plus value label.
-- `getPivotHeaderGroups()` returns nested `groups` (outermost first) and the
-  `leaf` row with `label`, `colSpan` (`aria-colspan`) and `colIndex`
-  (`aria-colindex`, 1-based).
-- `setPivotColumns(ids)` changes the zone. `getColumnValue(rows, columnId)`
-  aggregates the given rows for one result column.
-- `onPivotResultColumnsChange({ previous, columns, added, removed })` fires
-  when the ordered id list changes: after `setRows`, `setPivotColumns`, a
-  comparator change or `refresh()`. A key whose rows are all removed disappears
-  on the next recompute.
+Fields in `pivot.columns` need `enablePivot` and value fields need
+`enableValue` in `columns`; otherwise `GridConfigError` is thrown. The number
+of result columns is the number of distinct key combinations multiplied by the
+number of value fields.
+
+## Column ids
+
+A result column id is `pivot:<key>|<key>:<valueField>`. Each part is
+escaped with `encodeURIComponent` and dots become `%2E`, so keys with dots,
+slashes, pipes, colons or emoji give valid ids. The same keys always give the
+same id, whatever the row order. Null, undefined and empty keys use
+`blankLabel` (default `(blank)`).
+
+## Ordering and headers
+
+The default comparator sorts numerically when both keys are numbers, puts the
+blank key last and otherwise compares by code unit. `columnKeyComparator(a, b,
+level)` replaces it, and `setColumnKeyComparator(undefined)` restores it.
+
+`getPivotHeaderGroups()` returns one list of cells per column field, outermost
+first, plus the leaf row. Each cell has `label`, `colSpan` (for `aria-colspan`)
+and `colIndex` (for `aria-colindex`). `columnHeaderLabel` customises the leaf
+header text. Every result column also has an `ariaLabel` such as
+`2023, Q2, Revenue (Sum)`.
+
+## Changes
+
+`getPivotResultColumns()` lists the columns. `setPivotColumns(ids)` changes the
+zone. The set is recomputed when rows change, so a row with a new key adds a
+column and removing the last row of a key removes it.
+`onPivotResultColumnsChange({ previous, columns, added, removed })` fires only
+when the set of ids changes. `getColumnValue(rows, columnId)` aggregates the
+given rows for one result column.
