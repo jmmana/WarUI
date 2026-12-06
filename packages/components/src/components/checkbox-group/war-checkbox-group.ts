@@ -124,6 +124,15 @@ export class WarCheckboxGroup extends WarElement {
     counts: { type: Boolean, reflect: true },
     reorderable: { type: Boolean, reflect: true },
     roving: { type: Boolean, reflect: true },
+    announce: { type: Boolean, reflect: true },
+    announceLevel: { type: String, attribute: 'announce-level' },
+    textAlternative: { type: String, attribute: 'text-alternative', reflect: true },
+    keyboardAlternatives: { type: Boolean, attribute: 'keyboard-alternatives', reflect: true },
+    tooltip: { type: String },
+    showOnFocus: { type: Boolean, attribute: 'show-on-focus', reflect: true },
+    motion: { type: String, reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    changeSummary: { type: Boolean, attribute: 'change-summary', reflect: true },
     controlled: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
     min: { type: Number, attribute: 'min' },
@@ -175,6 +184,19 @@ export class WarCheckboxGroup extends WarElement {
     [part='validation-warning'] { color: var(--war-color-warning, currentColor); }
     [part='validation-success'] { color: var(--war-color-success, currentColor); }
     [part='more'] { justify-self: start; }
+    [part='option']:focus-within { outline: var(--war-focus-ring-width, 2px) solid var(--war-focus-ring-color, currentColor); outline-offset: var(--war-focus-ring-offset, 2px); }
+    [part='tooltip'] { display: none; position: absolute; z-index: 2; padding: 0.375rem 0.5rem; background: var(--war-color-surface, Canvas); border: 1px solid currentColor; }
+    [part='option']:hover [part='tooltip'], :host([show-on-focus]) [part='option']:focus-within [part='tooltip'] { display: block; }
+    [part='visually-hidden'] { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    :host([touch-targets]) [part='option'] { min-block-size: max(2.75rem, 44px); padding-block: 0.375rem; }
+    :host([motion='reduce']) *, :host([motion='reduce']) *::before, :host([motion='reduce']) *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    @media (forced-colors: active) {
+      input[type='checkbox'] { forced-color-adjust: none; border-color: CanvasText; color: CanvasText; }
+      input[type='checkbox']:checked { background: Highlight; border-color: Highlight; }
+      input[type='checkbox']:checked::after { border-color: HighlightText; }
+      [part='option']:focus-within { outline-color: Highlight; }
+      [part='validation-error'] { color: Mark; }
+    }
     @media (prefers-reduced-motion: reduce) { input[type='checkbox']::after, [part='option'][data-variant='switch'] input[type='checkbox']::before { transition: none; } }
     [part='tags'] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
     [part='tag'] { border: 1px solid currentColor; border-radius: 999px; padding-inline: 0.4em; font-size: 0.75em; }
@@ -215,6 +237,15 @@ export class WarCheckboxGroup extends WarElement {
   declare counts: boolean;
   declare reorderable: boolean;
   declare roving: boolean;
+  declare announce: boolean;
+  declare announceLevel: 'polite' | 'assertive' | 'off';
+  declare textAlternative: 'off' | 'visible' | 'sr-only';
+  declare keyboardAlternatives: boolean;
+  declare tooltip: string;
+  declare showOnFocus: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare changeSummary: boolean;
   declare controlled: boolean;
   declare required: boolean;
   declare min: number;
@@ -237,6 +268,9 @@ export class WarCheckboxGroup extends WarElement {
   private validationRun = 0;
   private typeahead = '';
   private typeaheadTimer?: ReturnType<typeof setTimeout>;
+  private announcementTimer?: ReturnType<typeof setTimeout>;
+  private pendingAnnouncement = '';
+  private missingNameReported = false;
   private limitError?: string;
   private renderedOptionIndex = 0;
   private normalizeCache?: { options: readonly unknown[]; fields: WarCheckboxGroupFields; normalized: WarCheckboxGroupOption[] };
@@ -273,6 +307,15 @@ export class WarCheckboxGroup extends WarElement {
     this.counts = false;
     this.reorderable = false;
     this.roving = false;
+    this.announce = false;
+    this.announceLevel = 'polite';
+    this.textAlternative = 'off';
+    this.keyboardAlternatives = false;
+    this.tooltip = '';
+    this.showOnFocus = true;
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.changeSummary = false;
     this.controlled = false;
     this.required = false;
     this.min = 0;
@@ -296,6 +339,10 @@ export class WarCheckboxGroup extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.syncForm();
+    if (!this.missingNameReported && !this.label && !this.getAttribute('aria-label') && !this.getAttribute('aria-labelledby')) {
+      this.missingNameReported = true;
+      this.emit('checkbox-group-accessibility-warning', { issue: 'missing-accessible-name' });
+    }
     if (changed.has('query') && !this.keepHidden) {
       const visible = this.flatten(this.visibleOptions(this.mappedOptions()));
       const next = this.selectedValues.filter((value) => visible.some((option) => Object.is(option.value, value)));
@@ -418,6 +465,7 @@ export class WarCheckboxGroup extends WarElement {
     this.internals?.form?.removeEventListener('submit', this.handleSubmit as EventListener);
     if (typeof document !== 'undefined') document.removeEventListener('war-checkbox-group-change', this.handleLinkedChange as EventListener);
     if (this.typeaheadTimer) clearTimeout(this.typeaheadTimer);
+    if (this.announcementTimer) clearTimeout(this.announcementTimer);
     super.disconnectedCallback();
   }
 
@@ -633,6 +681,7 @@ export class WarCheckboxGroup extends WarElement {
       this.persistValue();
     }
     if (!this.controlled && this.value === undefined) this.emit('checkbox-group-change', detail);
+    this.queueAnnouncement(this.describeChanges(previousValue, next));
     if (this.validateOn === 'change') void this.validate();
     this.emit('checkbox-group-interaction', { type: 'selection', source, selectedCount: next.length });
     this.requestUpdate();
@@ -641,6 +690,29 @@ export class WarCheckboxGroup extends WarElement {
   private persistValue(): void {
     if (!this.persistKey || typeof localStorage === 'undefined') return;
     try { localStorage.setItem(this.persistKey, JSON.stringify(this.internalValue)); } catch { /* Storage is optional. */ }
+  }
+
+  get keymap(): Readonly<Record<string, string>> {
+    return Object.freeze({ Space: 'Toggle focused option', ArrowDown: 'Move to the next option when roving is enabled', ArrowUp: 'Move to the previous option when roving is enabled', Home: 'Move to the first option', End: 'Move to the last option', 'Alt+ArrowUp': 'Move option earlier when reordering is enabled', 'Alt+ArrowDown': 'Move option later when reordering is enabled' });
+  }
+
+  describe(): string {
+    const options = this.flatten(this.mappedOptions());
+    if (!options.length) return this.localize.message('checkboxGroupEmpty');
+    return options.map((option) => `${option.label || displayValue(option.value)}${this.selectedValues.some((value) => Object.is(value, option.value)) ? `, ${this.localize.message('checkboxGroupSelected')}` : ''}`).join('. ');
+  }
+
+  describeChanges(previous: readonly unknown[] = [], current: readonly unknown[] = this.selectedValues): string {
+    const added = current.filter((value) => !previous.some((item) => Object.is(item, value))).length;
+    const removed = previous.filter((value) => !current.some((item) => Object.is(item, value))).length;
+    return this.localize.message('checkboxGroupChangeSummary', { added, removed, count: current.length });
+  }
+
+  private queueAnnouncement(message: string): void {
+    if (!this.announce || this.announceLevel === 'off') return;
+    this.pendingAnnouncement = message;
+    if (this.announcementTimer) clearTimeout(this.announcementTimer);
+    this.announcementTimer = setTimeout(() => { this.announcementTimer = undefined; this.requestUpdate(); }, 80);
   }
 
   private toggle(value: unknown, checked: boolean, range = false): void {
@@ -670,6 +742,11 @@ export class WarCheckboxGroup extends WarElement {
 
   private handleRangeKeydown(event: KeyboardEvent, option: WarCheckboxGroupOption, index: number): void {
     const inputs = [...this.renderRoot.querySelectorAll<HTMLInputElement>('[data-value-index] input[type="checkbox"]')];
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      inputs[event.key === 'Home' ? 0 : inputs.length - 1]?.focus();
+      return;
+    }
     if (this.roving && ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(event.key)) {
       event.preventDefault();
       const direction = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1;
@@ -731,6 +808,8 @@ export class WarCheckboxGroup extends WarElement {
     const id = `${this.id || 'checkbox-group'}-option-${index}`;
     const descriptionId = `${id}-description`;
     const image = safeImageSource(option.image);
+    const tooltip = typeof option.tooltip === 'string' ? option.tooltip : this.tooltip;
+    const optionCount = this.flatten(this.visibleOptions(this.mappedOptions())).length;
     const custom = this.renderOption?.(option);
     const customTemplate = custom && typeof custom === 'object' && 'strings' in custom
       ? custom as TemplateResult
@@ -738,7 +817,9 @@ export class WarCheckboxGroup extends WarElement {
     const optionIndex = this.optionItems.findIndex((item) => Object.is((item as WarCheckboxGroupOption)?.value, option.value));
     return html`<label part="option" data-value-index=${index} data-variant=${this.variant} data-label-position=${this.labelPosition} ?draggable=${this.reorderable} @dragstart=${(event: DragEvent) => { event.dataTransfer?.setData('text/plain', String(optionIndex)); }} @dragover=${(event: DragEvent) => { if (this.reorderable) event.preventDefault(); }} @drop=${(event: DragEvent) => { if (!this.reorderable) return; event.preventDefault(); this.reorderOption(Number(event.dataTransfer?.getData('text/plain')), optionIndex); }}>
       <input type="checkbox" .checked=${checked} .disabled=${disabled} .value=${displayValue(option.value)}
-        aria-describedby=${option.description ? descriptionId : nothing}
+        aria-describedby=${[option.description ? descriptionId : '', tooltip ? `${id}-tooltip` : ''].filter(Boolean).join(' ') || nothing}
+        aria-posinset=${index + 1}
+        aria-setsize=${optionCount}
         tabindex=${this.roving ? (index === 0 ? '0' : '-1') : nothing}
         @focus=${(event: FocusEvent) => { this.rangeAnchor ??= option.value; this.handleInteraction(event); }}
         @focusout=${this.handleTouched}
@@ -750,6 +831,7 @@ export class WarCheckboxGroup extends WarElement {
         ${image ? html`<img part="visual" src=${image} alt="" loading="lazy">` : nothing}
         ${option.icon ? html`<span part="visual" aria-hidden="true">${option.icon}</span>` : nothing}
         <span part="label">${option.label || displayValue(option.value)}${this.counts && typeof option.count === 'number' ? html` <span part="count" aria-label=${`${option.count} results`}>${option.count}</span>` : nothing}${!linkedMatch ? html`<span part="linked-status" role="status">Unavailable based on linked selection</span>` : nothing}</span>
+        ${tooltip ? html`<span id=${`${id}-tooltip`} part="tooltip" role="tooltip">${tooltip}</span>` : nothing}
         ${option.description ? html`<span id=${descriptionId} part="description">${option.description}</span>` : nothing}
         ${option.tags?.length ? html`<span part="tags">${option.tags.map((tag) => html`<span part="tag">${tag}</span>`)}</span>` : nothing}
         ${option.metadata ? html`<span part="metadata">${Object.entries(option.metadata).map(([key, value]) => html`<span data-metadata-key=${key}>${key}: ${String(value)}</span>`)}</span>` : nothing}
@@ -780,15 +862,15 @@ export class WarCheckboxGroup extends WarElement {
     const limit = this.effectiveMaxVisible;
     const remainingCount = limit && !this.expanded ? Math.max(0, flatOptions.length - limit) : 0;
     const renderedOptions = remainingCount ? flatOptions.slice(0, limit) : options;
-    const describedBy = [this.caption ? `${this.id || 'checkbox-group'}-caption` : '', this.error ? `${this.id || 'checkbox-group'}-error` : '', this.warning ? `${this.id || 'checkbox-group'}-warning` : '', this.success ? `${this.id || 'checkbox-group'}-success` : ''].filter(Boolean).join(' ') || nothing;
+    const describedBy = [this.getAttribute('aria-describedby') ?? '', this.caption ? `${this.id || 'checkbox-group'}-caption` : '', this.error ? `${this.id || 'checkbox-group'}-error` : '', this.warning ? `${this.id || 'checkbox-group'}-warning` : '', this.success ? `${this.id || 'checkbox-group'}-success` : '', this.textAlternative ? `${this.id || 'checkbox-group'}-text-alternative` : ''].filter(Boolean).join(' ') || nothing;
     const columnsStyle = this.effectiveColumns ? `grid-template-columns:repeat(${this.effectiveColumns},minmax(0,1fr));` : '';
     const heightStyle = this.effectiveMaxHeight ? `max-block-size:${this.effectiveMaxHeight}px;overflow:auto;` : '';
     this.renderedOptionIndex = 0;
-    return html`<fieldset part="fieldset" ?disabled=${this.disabled} aria-label=${this.label || nothing} aria-describedby=${describedBy} aria-invalid=${this.error ? 'true' : nothing} lang=${this.localize.locale}>
+    return html`<fieldset part="fieldset" ?disabled=${this.disabled} aria-label=${this.getAttribute('aria-label') || this.label || nothing} aria-labelledby=${this.getAttribute('aria-labelledby') || nothing} aria-describedby=${describedBy} aria-invalid=${this.error || this.limitError ? 'true' : nothing} lang=${this.localize.locale}>
       ${(this.legend || this.label) ? html`<legend part="legend">${this.legend || this.label}</legend>` : nothing}
       ${this.caption ? html`<p id=${`${this.id || 'checkbox-group'}-caption`} part="caption">${this.caption}</p>` : nothing}
       <div part="group" role="group" aria-label=${this.label || nothing} aria-disabled=${this.disabled ? 'true' : 'false'} dir=${this.localize.direction}>
-      ${this.showSelectAll && hasOptions ? html`<label part="select-all"><input type="checkbox" .checked=${this.selectionState === 'all'} .indeterminate=${this.selectionState === 'partial'} .disabled=${this.disabled || !this.flatten(options).some((option) => !this.isDisabled(option))} @change=${(event: Event) => (event.currentTarget as HTMLInputElement).checked ? this.selectAll() : this.clear()}>${this.localize.message('checkboxGroupSelectAll')}</label>` : nothing}
+      ${(this.showSelectAll || this.keyboardAlternatives) && hasOptions ? html`<label part="select-all"><input type="checkbox" .checked=${this.selectionState === 'all'} .indeterminate=${this.selectionState === 'partial'} .disabled=${this.disabled || !this.flatten(options).some((option) => !this.isDisabled(option))} @change=${(event: Event) => (event.currentTarget as HTMLInputElement).checked ? this.selectAll() : this.clear()}>${this.localize.message('checkboxGroupSelectAll')}</label>` : nothing}
       ${this.filterable ? html`<label part="search-label">${this.localize.message('checkboxGroupSearch')}<input type="search" .value=${this.query} @input=${(event: Event) => { this.query = (event.currentTarget as HTMLInputElement).value; }}></label>` : nothing}
       ${this.loading ? html`<div part="loading" role="status">${this.localize.message('checkboxGroupLoading')}</div>` : nothing}
       ${this.limitError || !this.valid ? html`<div part="error" role="alert">${this.limitError ?? this.limitMessage()}</div>` : nothing}
@@ -801,7 +883,10 @@ export class WarCheckboxGroup extends WarElement {
       </div>
       ${remainingCount ? html`<button part="more" type="button" aria-expanded="false" @click=${() => { this.expanded = true; this.requestUpdate(); }}>${this.localize.message('checkboxGroupShowMore', { count: remainingCount })}</button>` : this.expanded && limit ? html`<button part="more" type="button" aria-expanded="true" @click=${() => { this.expanded = false; this.requestUpdate(); }}>${this.localize.message('checkboxGroupShowLess')}</button>` : nothing}
       ${this.hiddenSelectedCount ? html`<button part="clear-hidden" type="button" @click=${() => this.clearHiddenSelection()}>${this.localize.message('checkboxGroupClearHidden', { count: this.hiddenSelectedCount })}</button>` : nothing}
-      ${this.showSummary ? html`<div part="summary" aria-live="polite">${this.localize.message('checkboxGroupSummary', { count: this.selectedCount, total: this.flatten(allOptions).length })}<span part="selected-chips">${this.selectedValues.map((value) => { const option = this.flatten(allOptions).find((item) => Object.is(item.value, value)); return html`<span part="selected-chip">${option?.label ?? displayValue(value)}</span>`; })}</span></div>` : nothing}
+      ${this.showSummary ? html`<div part="summary" aria-live=${this.announce ? 'off' : 'polite'}>${this.localize.message('checkboxGroupSummary', { count: this.selectedCount, total: this.flatten(allOptions).length })}<span part="selected-chips">${this.selectedValues.map((value) => { const option = this.flatten(allOptions).find((item) => Object.is(item.value, value)); return html`<span part="selected-chip">${option?.label ?? displayValue(value)}</span>`; })}</span></div>` : nothing}
+      ${this.textAlternative !== 'off' ? html`<p id=${`${this.id || 'checkbox-group'}-text-alternative`} part="${this.textAlternative === 'sr-only' ? 'visually-hidden' : 'text-alternative'}">${this.describe()}</p>` : nothing}
+      ${this.changeSummary ? html`<output part="change-summary">${this.describeChanges()}</output>` : nothing}
+      ${this.announce ? html`<div part="announcement" aria-live=${this.announceLevel} aria-atomic="true">${this.pendingAnnouncement}</div>` : nothing}
       </div>
     </fieldset>`;
   }

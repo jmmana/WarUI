@@ -45,6 +45,15 @@ type NativeElement = HTMLElement & {
   counts?: boolean;
   reorderable?: boolean;
   roving?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive' | 'off';
+  textAlternative?: 'off' | 'visible' | 'sr-only';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: boolean;
   controlled?: boolean;
   required?: boolean;
   min?: number;
@@ -89,6 +98,15 @@ export interface WarCheckboxGroupProps extends Omit<
   | 'counts'
   | 'reorderable'
   | 'roving'
+  | 'announce'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'keyboardAlternatives'
+  | 'tooltip'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
+  | 'changeSummary'
   | 'controlled'
   | 'required'
   | 'min'
@@ -133,6 +151,15 @@ export interface WarCheckboxGroupProps extends Omit<
   counts?: boolean;
   reorderable?: boolean;
   roving?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive' | 'off';
+  textAlternative?: 'off' | 'visible' | 'sr-only';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: boolean;
   controlled?: boolean;
   required?: boolean;
   min?: number;
@@ -185,6 +212,15 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       counts,
       reorderable,
       roving,
+      announce,
+      announceLevel,
+      textAlternative,
+      keyboardAlternatives,
+      tooltip,
+      showOnFocus,
+      motion,
+      touchTargets,
+      changeSummary,
       controlled,
       required,
       min,
@@ -238,6 +274,16 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       if (counts !== undefined) node.counts = counts;
       if (reorderable !== undefined) node.reorderable = reorderable;
       if (roving !== undefined) node.roving = roving;
+      if (announce !== undefined) node.announce = announce;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (keyboardAlternatives !== undefined)
+        node.keyboardAlternatives = keyboardAlternatives;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (changeSummary !== undefined) node.changeSummary = changeSummary;
       if (controlled !== undefined) node.controlled = controlled;
       if (required !== undefined) node.required = required;
       if (min !== undefined) node.min = min;
