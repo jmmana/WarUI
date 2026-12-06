@@ -22,6 +22,14 @@ type NativeElement = HTMLElement & {
   query?: string;
   loading?: boolean;
   disabled?: boolean;
+  controlled?: boolean;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  showSelectAll?: boolean;
+  rangeSelect?: boolean;
+  keepHidden?: boolean;
+  showSummary?: boolean;
   renderOption?: (option: unknown) => string | undefined;
 };
 
@@ -41,6 +49,14 @@ export const WarCheckboxGroup = defineComponent({
     query: String,
     loading: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    min: Number,
+    max: Number,
+    showSelectAll: { type: Boolean, default: undefined },
+    rangeSelect: { type: Boolean, default: undefined },
+    keepHidden: { type: Boolean, default: undefined },
+    showSummary: { type: Boolean, default: undefined },
     renderOption: {
       type: null as unknown as PropType<
         (option: unknown) => string | undefined
@@ -74,6 +90,17 @@ export const WarCheckboxGroup = defineComponent({
         if (props.query !== undefined) node.query = props.query;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.min !== undefined) node.min = props.min;
+        if (props.max !== undefined) node.max = props.max;
+        if (props.showSelectAll !== undefined)
+          node.showSelectAll = props.showSelectAll;
+        if (props.rangeSelect !== undefined)
+          node.rangeSelect = props.rangeSelect;
+        if (props.keepHidden !== undefined) node.keepHidden = props.keepHidden;
+        if (props.showSummary !== undefined)
+          node.showSummary = props.showSummary;
         if (props.renderOption !== undefined)
           node.renderOption = props.renderOption;
       },

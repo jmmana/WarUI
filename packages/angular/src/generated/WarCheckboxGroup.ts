@@ -24,6 +24,14 @@ type NativeElement = HTMLElement & {
   query?: string;
   loading?: boolean;
   disabled?: boolean;
+  controlled?: boolean;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  showSelectAll?: boolean;
+  rangeSelect?: boolean;
+  keepHidden?: boolean;
+  showSummary?: boolean;
   renderOption?: (option: unknown) => string | undefined;
 };
 
@@ -54,6 +62,14 @@ export class WarCheckboxGroup {
   readonly query = input<string>();
   readonly loading = input<boolean>();
   readonly disabled = input<boolean>();
+  readonly controlled = input<boolean>();
+  readonly required = input<boolean>();
+  readonly min = input<number>();
+  readonly max = input<number>();
+  readonly showSelectAll = input<boolean>();
+  readonly rangeSelect = input<boolean>();
+  readonly keepHidden = input<boolean>();
+  readonly showSummary = input<boolean>();
   readonly renderOption = input<(option: unknown) => string | undefined>();
   readonly checkboxGroupInput =
     output<CustomEvent<WarCheckboxGroupSelectionDetail>>();
@@ -87,6 +103,22 @@ export class WarCheckboxGroup {
       if (loading !== undefined) control.loading = loading;
       const disabled = this.disabled();
       if (disabled !== undefined) control.disabled = disabled;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const min = this.min();
+      if (min !== undefined) control.min = min;
+      const max = this.max();
+      if (max !== undefined) control.max = max;
+      const showSelectAll = this.showSelectAll();
+      if (showSelectAll !== undefined) control.showSelectAll = showSelectAll;
+      const rangeSelect = this.rangeSelect();
+      if (rangeSelect !== undefined) control.rangeSelect = rangeSelect;
+      const keepHidden = this.keepHidden();
+      if (keepHidden !== undefined) control.keepHidden = keepHidden;
+      const showSummary = this.showSummary();
+      if (showSummary !== undefined) control.showSummary = showSummary;
       const renderOption = this.renderOption();
       if (renderOption !== undefined) control.renderOption = renderOption;
     });
