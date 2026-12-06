@@ -77,6 +77,81 @@ type NativeElement = HTMLElement & {
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
+  mixedValues?: unknown[] | undefined;
+  page?: number;
+  totalPages?: number;
+  siblingCount?: number;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  splitMenu?:
+    | boolean
+    | readonly {
+        value: unknown;
+        label: string;
+        disabled?: boolean;
+        shortcut?: string;
+        data?: unknown;
+      }[];
+  splitRemember?: boolean;
+  roving?: boolean;
+  rovingWrap?: boolean;
+  shortcuts?: boolean | Readonly<Record<string, string>>;
+  options?:
+    | readonly {
+        value: unknown;
+        label?: string;
+        disabled?: boolean;
+        softDisabled?: boolean;
+        pressed?: boolean;
+        mixed?: boolean;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: number;
+        section?: boolean;
+        ariaCurrent?: string;
+        data?: unknown;
+        [key: string]: unknown;
+      }[]
+    | undefined;
+  optionFields?:
+    | {
+        value?: string;
+        label?: string;
+        disabled?: string;
+        softDisabled?: string;
+        pressed?: string;
+        mixed?: string;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: string;
+        section?: string;
+        ariaCurrent?: string;
+        data?: string;
+      }
+    | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | 'none';
+  toolbar?: boolean;
+  toolbarPriority?: number;
+  toolbarRules?:
+    | readonly {
+        id?: string;
+        priority: number;
+        minWidth?: number;
+        maxWidth?: number;
+        collapse?: 'overflow' | 'compact' | 'hide';
+      }[]
+    | undefined;
+  interaction?: boolean;
 };
 
 export interface WarButtonGroupProps extends Omit<
@@ -128,6 +203,26 @@ export interface WarButtonGroupProps extends Omit<
   | 'actionHandler'
   | 'menuLabel'
   | 'overflowLabel'
+  | 'pattern'
+  | 'mixedValues'
+  | 'page'
+  | 'totalPages'
+  | 'siblingCount'
+  | 'rangeStart'
+  | 'rangeEnd'
+  | 'splitMenu'
+  | 'splitRemember'
+  | 'roving'
+  | 'rovingWrap'
+  | 'shortcuts'
+  | 'options'
+  | 'optionFields'
+  | 'persistKey'
+  | 'persistStorage'
+  | 'toolbar'
+  | 'toolbarPriority'
+  | 'toolbarRules'
+  | 'interaction'
   | 'onSelect'
   | 'onBlocked'
   | 'onToggle'
@@ -144,6 +239,14 @@ export interface WarButtonGroupProps extends Omit<
   | 'onMenuToggle'
   | 'onOverflowChange'
   | 'onResponsiveChange'
+  | 'onButtonGroupPageChange'
+  | 'onButtonGroupRangeChange'
+  | 'onButtonGroupSplitSelect'
+  | 'onButtonGroupRovingChange'
+  | 'onButtonGroupShortcut'
+  | 'onButtonGroupPersist'
+  | 'onButtonGroupToolbarCollapse'
+  | 'onButtonGroupInteraction'
 > {
   orientation?: 'horizontal' | 'vertical';
   attached?: boolean;
@@ -213,6 +316,81 @@ export interface WarButtonGroupProps extends Omit<
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
+  mixedValues?: unknown[] | undefined;
+  page?: number;
+  totalPages?: number;
+  siblingCount?: number;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  splitMenu?:
+    | boolean
+    | readonly {
+        value: unknown;
+        label: string;
+        disabled?: boolean;
+        shortcut?: string;
+        data?: unknown;
+      }[];
+  splitRemember?: boolean;
+  roving?: boolean;
+  rovingWrap?: boolean;
+  shortcuts?: boolean | Readonly<Record<string, string>>;
+  options?:
+    | readonly {
+        value: unknown;
+        label?: string;
+        disabled?: boolean;
+        softDisabled?: boolean;
+        pressed?: boolean;
+        mixed?: boolean;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: number;
+        section?: boolean;
+        ariaCurrent?: string;
+        data?: unknown;
+        [key: string]: unknown;
+      }[]
+    | undefined;
+  optionFields?:
+    | {
+        value?: string;
+        label?: string;
+        disabled?: string;
+        softDisabled?: string;
+        pressed?: string;
+        mixed?: string;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: string;
+        section?: string;
+        ariaCurrent?: string;
+        data?: string;
+      }
+    | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | 'none';
+  toolbar?: boolean;
+  toolbarPriority?: number;
+  toolbarRules?:
+    | readonly {
+        id?: string;
+        priority: number;
+        minWidth?: number;
+        maxWidth?: number;
+        collapse?: 'overflow' | 'compact' | 'hide';
+      }[]
+    | undefined;
+  interaction?: boolean;
   onSelect?: (
     event: CustomEvent<{
       value: unknown;
@@ -314,6 +492,59 @@ export interface WarButtonGroupProps extends Omit<
   onResponsiveChange?: (
     event: CustomEvent<{ mode: string; active: boolean }>,
   ) => void;
+  onButtonGroupPageChange?: (
+    event: CustomEvent<{
+      page: number;
+      previousPage: number;
+      totalPages: number;
+    }>,
+  ) => void;
+  onButtonGroupRangeChange?: (
+    event: CustomEvent<{
+      preset: string | null;
+      start: string | null;
+      end: string | null;
+      valid: boolean;
+      data: unknown;
+    }>,
+  ) => void;
+  onButtonGroupSplitSelect?: (
+    event: CustomEvent<{ value: unknown; label: string; remembered: boolean }>,
+  ) => void;
+  onButtonGroupRovingChange?: (
+    event: CustomEvent<{ index: number; value: unknown; total: number }>,
+  ) => void;
+  onButtonGroupShortcut?: (
+    event: CustomEvent<{
+      key: string;
+      combo: string;
+      value: unknown;
+      index: number;
+      kind: string;
+    }>,
+  ) => void;
+  onButtonGroupPersist?: (
+    event: CustomEvent<{ action: string; key: string; ok: boolean }>,
+  ) => void;
+  onButtonGroupToolbarCollapse?: (
+    event: CustomEvent<{
+      state: string;
+      collapsedGroups: string[];
+      availableWidth: number;
+    }>,
+  ) => void;
+  onButtonGroupInteraction?: (
+    event: CustomEvent<{
+      kind: string;
+      value: string | number | boolean | null;
+      values: (string | number | boolean)[];
+      index: number;
+      pattern: string;
+      mode: string;
+      source: string;
+      timestamp: number;
+    }>,
+  ) => void;
 }
 
 export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
@@ -366,6 +597,26 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       actionHandler,
       menuLabel,
       overflowLabel,
+      pattern,
+      mixedValues,
+      page,
+      totalPages,
+      siblingCount,
+      rangeStart,
+      rangeEnd,
+      splitMenu,
+      splitRemember,
+      roving,
+      rovingWrap,
+      shortcuts,
+      options,
+      optionFields,
+      persistKey,
+      persistStorage,
+      toolbar,
+      toolbarPriority,
+      toolbarRules,
+      interaction,
       onSelect,
       onBlocked,
       onToggle,
@@ -382,6 +633,14 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       onMenuToggle,
       onOverflowChange,
       onResponsiveChange,
+      onButtonGroupPageChange,
+      onButtonGroupRangeChange,
+      onButtonGroupSplitSelect,
+      onButtonGroupRovingChange,
+      onButtonGroupShortcut,
+      onButtonGroupPersist,
+      onButtonGroupToolbarCollapse,
+      onButtonGroupInteraction,
       ...attributes
     },
     ref,
@@ -439,6 +698,26 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       if (actionHandler !== undefined) node.actionHandler = actionHandler;
       if (menuLabel !== undefined) node.menuLabel = menuLabel;
       if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (mixedValues !== undefined) node.mixedValues = mixedValues;
+      if (page !== undefined) node.page = page;
+      if (totalPages !== undefined) node.totalPages = totalPages;
+      if (siblingCount !== undefined) node.siblingCount = siblingCount;
+      if (rangeStart !== undefined) node.rangeStart = rangeStart;
+      if (rangeEnd !== undefined) node.rangeEnd = rangeEnd;
+      if (splitMenu !== undefined) node.splitMenu = splitMenu;
+      if (splitRemember !== undefined) node.splitRemember = splitRemember;
+      if (roving !== undefined) node.roving = roving;
+      if (rovingWrap !== undefined) node.rovingWrap = rovingWrap;
+      if (shortcuts !== undefined) node.shortcuts = shortcuts;
+      if (options !== undefined) node.options = options;
+      if (optionFields !== undefined) node.optionFields = optionFields;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistStorage !== undefined) node.persistStorage = persistStorage;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (toolbarPriority !== undefined) node.toolbarPriority = toolbarPriority;
+      if (toolbarRules !== undefined) node.toolbarRules = toolbarRules;
+      if (interaction !== undefined) node.interaction = interaction;
       const handleonSelect = (event: Event) => {
         onSelect?.(
           event as CustomEvent<{
@@ -594,6 +873,115 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
         );
       };
       node.addEventListener('war-responsive-change', handleonResponsiveChange);
+      const handleonButtonGroupPageChange = (event: Event) => {
+        onButtonGroupPageChange?.(
+          event as CustomEvent<{
+            page: number;
+            previousPage: number;
+            totalPages: number;
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-page-change',
+        handleonButtonGroupPageChange,
+      );
+      const handleonButtonGroupRangeChange = (event: Event) => {
+        onButtonGroupRangeChange?.(
+          event as CustomEvent<{
+            preset: string | null;
+            start: string | null;
+            end: string | null;
+            valid: boolean;
+            data: unknown;
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-range-change',
+        handleonButtonGroupRangeChange,
+      );
+      const handleonButtonGroupSplitSelect = (event: Event) => {
+        onButtonGroupSplitSelect?.(
+          event as CustomEvent<{
+            value: unknown;
+            label: string;
+            remembered: boolean;
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-split-select',
+        handleonButtonGroupSplitSelect,
+      );
+      const handleonButtonGroupRovingChange = (event: Event) => {
+        onButtonGroupRovingChange?.(
+          event as CustomEvent<{
+            index: number;
+            value: unknown;
+            total: number;
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-roving-change',
+        handleonButtonGroupRovingChange,
+      );
+      const handleonButtonGroupShortcut = (event: Event) => {
+        onButtonGroupShortcut?.(
+          event as CustomEvent<{
+            key: string;
+            combo: string;
+            value: unknown;
+            index: number;
+            kind: string;
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-shortcut',
+        handleonButtonGroupShortcut,
+      );
+      const handleonButtonGroupPersist = (event: Event) => {
+        onButtonGroupPersist?.(
+          event as CustomEvent<{ action: string; key: string; ok: boolean }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-persist',
+        handleonButtonGroupPersist,
+      );
+      const handleonButtonGroupToolbarCollapse = (event: Event) => {
+        onButtonGroupToolbarCollapse?.(
+          event as CustomEvent<{
+            state: string;
+            collapsedGroups: string[];
+            availableWidth: number;
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-toolbar-collapse',
+        handleonButtonGroupToolbarCollapse,
+      );
+      const handleonButtonGroupInteraction = (event: Event) => {
+        onButtonGroupInteraction?.(
+          event as CustomEvent<{
+            kind: string;
+            value: string | number | boolean | null;
+            values: (string | number | boolean)[];
+            index: number;
+            pattern: string;
+            mode: string;
+            source: string;
+            timestamp: number;
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-button-group-interaction',
+        handleonButtonGroupInteraction,
+      );
       return () => {
         node.removeEventListener('war-select', handleonSelect);
         node.removeEventListener('war-blocked', handleonBlocked);
@@ -613,6 +1001,38 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
         node.removeEventListener(
           'war-responsive-change',
           handleonResponsiveChange,
+        );
+        node.removeEventListener(
+          'war-button-group-page-change',
+          handleonButtonGroupPageChange,
+        );
+        node.removeEventListener(
+          'war-button-group-range-change',
+          handleonButtonGroupRangeChange,
+        );
+        node.removeEventListener(
+          'war-button-group-split-select',
+          handleonButtonGroupSplitSelect,
+        );
+        node.removeEventListener(
+          'war-button-group-roving-change',
+          handleonButtonGroupRovingChange,
+        );
+        node.removeEventListener(
+          'war-button-group-shortcut',
+          handleonButtonGroupShortcut,
+        );
+        node.removeEventListener(
+          'war-button-group-persist',
+          handleonButtonGroupPersist,
+        );
+        node.removeEventListener(
+          'war-button-group-toolbar-collapse',
+          handleonButtonGroupToolbarCollapse,
+        );
+        node.removeEventListener(
+          'war-button-group-interaction',
+          handleonButtonGroupInteraction,
         );
       };
     });
