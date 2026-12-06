@@ -105,6 +105,12 @@ type NativeElement = HTMLElement & {
   interaction?: boolean;
   progressive?: boolean;
   debug?: boolean;
+  accessibleLabel?: string;
+  announce?: boolean;
+  announceLevel?: 'brief' | 'detailed';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'comfortable' | 'compact';
   openDelay?: number;
   closeDelay?: number;
   placement?: string;
@@ -197,6 +203,12 @@ export interface WarTooltipProps extends Omit<
   | 'interaction'
   | 'progressive'
   | 'debug'
+  | 'accessibleLabel'
+  | 'announce'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'motion'
+  | 'touchTargets'
   | 'openDelay'
   | 'closeDelay'
   | 'placement'
@@ -307,6 +319,12 @@ export interface WarTooltipProps extends Omit<
   interaction?: boolean;
   progressive?: boolean;
   debug?: boolean;
+  accessibleLabel?: string;
+  announce?: boolean;
+  announceLevel?: 'brief' | 'detailed';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'comfortable' | 'compact';
   openDelay?: number;
   closeDelay?: number;
   placement?: string;
@@ -449,6 +467,12 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       interaction,
       progressive,
       debug,
+      accessibleLabel,
+      announce,
+      announceLevel,
+      textAlternative,
+      motion,
+      touchTargets,
       openDelay,
       closeDelay,
       placement,
@@ -560,6 +584,12 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (interaction !== undefined) node.interaction = interaction;
       if (progressive !== undefined) node.progressive = progressive;
       if (debug !== undefined) node.debug = debug;
+      if (accessibleLabel !== undefined) node.accessibleLabel = accessibleLabel;
+      if (announce !== undefined) node.announce = announce;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (openDelay !== undefined) node.openDelay = openDelay;
       if (closeDelay !== undefined) node.closeDelay = closeDelay;
       if (placement !== undefined) node.placement = placement;

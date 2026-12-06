@@ -102,6 +102,12 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public bool? Interaction { get; set; }
     [Parameter] public bool? Progressive { get; set; }
     [Parameter] public bool? Debug { get; set; }
+    [Parameter] public string? AccessibleLabel { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? TouchTargets { get; set; }
     [Parameter] public double? OpenDelay { get; set; }
     [Parameter] public double? CloseDelay { get; set; }
     [Parameter] public string? Placement { get; set; }
@@ -187,6 +193,12 @@ public partial class WarTooltip : IAsyncDisposable
         ["interaction"] = Interaction,
         ["progressive"] = Progressive,
         ["debug"] = Debug,
+        ["accessible-label"] = AccessibleLabel,
+        ["announce"] = Announce,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
         ["open-delay"] = OpenDelay,
         ["close-delay"] = CloseDelay,
         ["placement"] = Placement,
@@ -298,6 +310,12 @@ public partial class WarTooltip : IAsyncDisposable
             ["interaction"] = Interaction,
             ["progressive"] = Progressive,
             ["debug"] = Debug,
+            ["accessibleLabel"] = AccessibleLabel,
+            ["announce"] = Announce,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
             ["openDelay"] = OpenDelay,
             ["closeDelay"] = CloseDelay,
             ["placement"] = Placement,

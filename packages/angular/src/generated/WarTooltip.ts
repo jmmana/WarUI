@@ -106,6 +106,12 @@ type NativeElement = HTMLElement & {
   interaction?: boolean;
   progressive?: boolean;
   debug?: boolean;
+  accessibleLabel?: string;
+  announce?: boolean;
+  announceLevel?: 'brief' | 'detailed';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'comfortable' | 'compact';
   openDelay?: number;
   closeDelay?: number;
   placement?: string;
@@ -246,6 +252,12 @@ export class WarTooltip {
   readonly interaction = input<boolean>();
   readonly progressive = input<boolean>();
   readonly debug = input<boolean>();
+  readonly accessibleLabel = input<string>();
+  readonly announce = input<boolean>();
+  readonly announceLevel = input<'brief' | 'detailed'>();
+  readonly textAlternative = input<'hidden' | 'visible' | 'assistive'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<'comfortable' | 'compact'>();
   readonly openDelay = input<number>();
   readonly closeDelay = input<number>();
   readonly placement = input<string>();
@@ -463,6 +475,20 @@ export class WarTooltip {
       if (progressive !== undefined) control.progressive = progressive;
       const debug = this.debug();
       if (debug !== undefined) control.debug = debug;
+      const accessibleLabel = this.accessibleLabel();
+      if (accessibleLabel !== undefined)
+        control.accessibleLabel = accessibleLabel;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
       const openDelay = this.openDelay();
       if (openDelay !== undefined) control.openDelay = openDelay;
       const closeDelay = this.closeDelay();

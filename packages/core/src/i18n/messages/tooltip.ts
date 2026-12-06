@@ -10,6 +10,19 @@ export const en = {
   tooltipTypeSuccess: 'Success',
   tooltipTypeWarning: 'Warning',
   tooltipTypeError: 'Error',
+  tooltipKeyFocus:
+    'Move focus to the trigger to show the tooltip. Focus is never trapped.',
+  tooltipKeyToggle: 'Show or hide the tooltip on a click trigger.',
+  tooltipKeyEscape: 'Dismiss the tooltip.',
+  tooltipAltHover: 'Focus the trigger instead of hovering it.',
+  tooltipAltLongPress: 'Focus the trigger instead of pressing and holding it.',
+  tooltipAltTap: 'Press Enter or Space on the trigger instead of tapping it.',
+  tooltipClosed: 'Tooltip closed.',
+  tooltipPosition: '{position} of {size}.',
+  tooltipNoChanges: 'No changes since the last update.',
+  tooltipChangedContent: 'Content changed from "{previous}" to "{current}".',
+  tooltipChangedTitle: 'Title changed to "{current}".',
+  tooltipChangedType: 'Type changed to {current}.',
 };
 
 export const es = {
@@ -24,4 +37,17 @@ export const es = {
   tooltipTypeSuccess: 'Éxito',
   tooltipTypeWarning: 'Advertencia',
   tooltipTypeError: 'Error',
+  tooltipKeyFocus:
+    'Mueve el foco al disparador para mostrar la ayuda. El foco nunca queda atrapado.',
+  tooltipKeyToggle: 'Muestra u oculta la ayuda en un disparador de clic.',
+  tooltipKeyEscape: 'Cierra la ayuda.',
+  tooltipAltHover: 'Enfoca el disparador en lugar de pasar el puntero.',
+  tooltipAltLongPress: 'Enfoca el disparador en lugar de mantenerlo pulsado.',
+  tooltipAltTap: 'Pulsa Intro o Espacio en el disparador en lugar de tocarlo.',
+  tooltipClosed: 'Ayuda cerrada.',
+  tooltipPosition: '{position} de {size}.',
+  tooltipNoChanges: 'Sin cambios desde la última actualización.',
+  tooltipChangedContent: 'El contenido cambió de "{previous}" a "{current}".',
+  tooltipChangedTitle: 'El título cambió a "{current}".',
+  tooltipChangedType: 'El tipo cambió a {current}.',
 };
