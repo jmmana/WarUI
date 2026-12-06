@@ -349,19 +349,22 @@ export function mountGridDemo<TRow extends object = Person>(
       return pre;
     },
     log(label = 'Event log', title = 'Event log') {
+      // role=log sits on a wrapper: an <ol role=log> would orphan its <li> items (axe "listitem").
+      const region = doc.createElement('div');
+      region.className = 'wgd-log';
+      region.setAttribute('role', 'log');
+      region.setAttribute('aria-label', label);
+      region.tabIndex = 0;
       const list = doc.createElement('ol');
-      list.className = 'wgd-log';
-      list.setAttribute('role', 'log');
-      list.setAttribute('aria-label', label);
-      list.tabIndex = 0;
-      box(title).append(list);
+      region.append(list);
+      box(title).append(region);
       return {
         element: list,
         add(message: string) {
           const item = doc.createElement('li');
           item.textContent = message;
           list.append(item);
-          list.scrollTop = list.scrollHeight;
+          region.scrollTop = region.scrollHeight;
         },
         clear() {
           list.replaceChildren();

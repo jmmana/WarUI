@@ -66,6 +66,7 @@ export default {
 | `cellClass` | none | Highlight cells (changed, invalid, flashed) |
 | `isRowSelected`, `onRowActivate` | grid selection | Features that own selection (selection engine, checkbox column) |
 | `onEdit`, `onEditRejected` | none | React to committed or refused edits |
+| `onActiveCellChange` | none | Show the active cell (`rowIndex` -1 is the header) |
 | `hideStatus` | `false` | Hide "Data Length / Last Cell Edited" |
 
 The returned object also has `setGrid(next)` (swap the instance, for example after
@@ -90,6 +91,13 @@ The returned object also has `setGrid(next)` (swap the instance, for example aft
   header resizes; the editor is labelled "Column, row id"; the grid is
   `aria-live="off"` inside the docs stage.
 - Shows "This grid instance was disposed." over the body after `dispose()`.
+
+### Naming pitfalls
+
+- Panel boxes are `role="group"` named by their title, and `demo.code(title)` names its `<pre>` with the
+  same title. Pick box titles that differ from control labels, or `getByLabel` matches two elements.
+- "Last Cell Edited" is an `<output>` (role status): always name a status in specs.
+- Custom buttons inside a box can reuse the toolbar look with `className = 'wgd-btn'`.
 
 ### Rules
 
