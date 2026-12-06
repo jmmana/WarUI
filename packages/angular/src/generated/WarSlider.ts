@@ -141,6 +141,55 @@ type NativeElement = HTMLElement & {
   popoverOpen?: boolean;
   popoverLabel?: string;
   popoverPlacement?: 'bottom' | 'top' | 'start' | 'end';
+  submitAs?: 'string' | 'number' | 'percentage' | 'json';
+  required?: boolean;
+  invalid?: boolean;
+  error?: string;
+  validateOn?: 'blur' | 'change' | 'input' | 'submit' | 'always';
+  validators?:
+    | readonly ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)[]
+    | null;
+  presets?:
+    | readonly {
+        label: string;
+        value: number | string | Date;
+        description?: string;
+        disabled?: boolean;
+      }[]
+    | null;
+  debounce?: number;
+  commitOn?: 'change' | 'release' | 'immediate';
+  warn?:
+    | boolean
+    | number
+    | { min?: number; max?: number }
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+      ) => boolean | string | null | undefined)
+    | null;
+  warnMessage?: string;
+  warnSuggestion?: string;
+  warnConfirmable?: boolean;
+  link?: string;
+  total?: number | null;
+  linkLocked?: boolean;
+  busy?: boolean;
+  onSubmit?:
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)
+    | null;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session' | 'none';
+  persistTtl?: number | null;
+  persistVersion?: number;
 };
 
 @Component({
@@ -153,11 +202,23 @@ type NativeElement = HTMLElement & {
       #control
       (war-slider-zone-change)="handleonSliderZoneChange($event)"
       (war-slider-clamp)="handleonSliderClamp($event)"
+      (war-slider-invalid)="handleonSliderInvalid($event)"
+      (war-slider-preset-select)="handleonSliderPresetSelect($event)"
+      (war-slider-warning-confirm)="handleonSliderWarningConfirm($event)"
+      (war-slider-link-update)="handleonSliderLinkUpdate($event)"
+      (war-slider-submit)="handleonSliderSubmit($event)"
+      (war-slider-submit-success)="handleonSliderSubmitSuccess($event)"
+      (war-slider-submit-error)="handleonSliderSubmitError($event)"
+      (war-slider-submit-cancel)="handleonSliderSubmitCancel($event)"
+      (war-slider-restore)="handleonSliderRestore($event)"
+      (war-slider-interaction)="handleonSliderInteraction($event)"
       (war-slider-sync-error)="handleonSliderSyncError($event)"
       (war-slider-retry)="handleonSliderRetry($event)"
       (war-slider-popover-open)="handleonSliderPopoverOpen($event)"
       (war-slider-popover-close)="handleonSliderPopoverClose($event)"
       (war-slider-popover-apply)="handleonSliderPopoverApply($event)"
+      (war-slider-focus)="handleonSliderFocus($event)"
+      (war-slider-blur)="handleonSliderBlur($event)"
       (war-slider-input-start)="handleonSliderInputStart($event)"
       (war-slider-input)="handleonSliderInput($event)"
       (war-slider-input-end)="handleonSliderInputEnd($event)"
@@ -319,13 +380,80 @@ export class WarSlider {
   readonly popoverOpen = input<boolean>();
   readonly popoverLabel = input<string>();
   readonly popoverPlacement = input<'bottom' | 'top' | 'start' | 'end'>();
+  readonly submitAs = input<'string' | 'number' | 'percentage' | 'json'>();
+  readonly required = input<boolean>();
+  readonly invalid = input<boolean>();
+  readonly error = input<string>();
+  readonly validateOn = input<
+    'blur' | 'change' | 'input' | 'submit' | 'always'
+  >();
+  readonly validators = input<
+    | readonly ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)[]
+    | null
+  >();
+  readonly presets = input<
+    | readonly {
+        label: string;
+        value: number | string | Date;
+        description?: string;
+        disabled?: boolean;
+      }[]
+    | null
+  >();
+  readonly debounce = input<number>();
+  readonly commitOn = input<'change' | 'release' | 'immediate'>();
+  readonly warn = input<
+    | boolean
+    | number
+    | { min?: number; max?: number }
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+      ) => boolean | string | null | undefined)
+    | null
+  >();
+  readonly warnMessage = input<string>();
+  readonly warnSuggestion = input<string>();
+  readonly warnConfirmable = input<boolean>();
+  readonly link = input<string>();
+  readonly total = input<number | null>();
+  readonly linkLocked = input<boolean>();
+  readonly busy = input<boolean>();
+  readonly onSubmit = input<
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)
+    | null
+  >();
+  readonly persistKey = input<string>();
+  readonly persistStorage = input<'local' | 'session' | 'none'>();
+  readonly persistTtl = input<number | null>();
+  readonly persistVersion = input<number>();
   readonly sliderZoneChange = output<CustomEvent>();
   readonly sliderClamp = output<CustomEvent>();
+  readonly sliderInvalid = output<CustomEvent>();
+  readonly sliderPresetSelect = output<CustomEvent>();
+  readonly sliderWarningConfirm = output<CustomEvent>();
+  readonly sliderLinkUpdate = output<CustomEvent>();
+  readonly sliderSubmit = output<CustomEvent>();
+  readonly sliderSubmitSuccess = output<CustomEvent>();
+  readonly sliderSubmitError = output<CustomEvent>();
+  readonly sliderSubmitCancel = output<CustomEvent>();
+  readonly sliderRestore = output<CustomEvent>();
+  readonly sliderInteraction = output<CustomEvent>();
   readonly sliderSyncError = output<CustomEvent>();
   readonly sliderRetry = output<CustomEvent>();
   readonly sliderPopoverOpen = output<CustomEvent>();
   readonly sliderPopoverClose = output<CustomEvent>();
   readonly sliderPopoverApply = output<CustomEvent>();
+  readonly sliderFocus = output<CustomEvent>();
+  readonly sliderBlur = output<CustomEvent>();
   readonly sliderInputStart = output<CustomEvent<unknown>>();
   readonly sliderInput = output<CustomEvent<unknown>>();
   readonly sliderInputEnd = output<CustomEvent<unknown>>();
@@ -555,6 +683,51 @@ export class WarSlider {
       const popoverPlacement = this.popoverPlacement();
       if (popoverPlacement !== undefined)
         control.popoverPlacement = popoverPlacement;
+      const submitAs = this.submitAs();
+      if (submitAs !== undefined) control.submitAs = submitAs;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const presets = this.presets();
+      if (presets !== undefined) control.presets = presets;
+      const debounce = this.debounce();
+      if (debounce !== undefined) control.debounce = debounce;
+      const commitOn = this.commitOn();
+      if (commitOn !== undefined) control.commitOn = commitOn;
+      const warn = this.warn();
+      if (warn !== undefined) control.warn = warn;
+      const warnMessage = this.warnMessage();
+      if (warnMessage !== undefined) control.warnMessage = warnMessage;
+      const warnSuggestion = this.warnSuggestion();
+      if (warnSuggestion !== undefined) control.warnSuggestion = warnSuggestion;
+      const warnConfirmable = this.warnConfirmable();
+      if (warnConfirmable !== undefined)
+        control.warnConfirmable = warnConfirmable;
+      const link = this.link();
+      if (link !== undefined) control.link = link;
+      const total = this.total();
+      if (total !== undefined) control.total = total;
+      const linkLocked = this.linkLocked();
+      if (linkLocked !== undefined) control.linkLocked = linkLocked;
+      const busy = this.busy();
+      if (busy !== undefined) control.busy = busy;
+      const onSubmit = this.onSubmit();
+      if (onSubmit !== undefined) control.onSubmit = onSubmit;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistStorage = this.persistStorage();
+      if (persistStorage !== undefined) control.persistStorage = persistStorage;
+      const persistTtl = this.persistTtl();
+      if (persistTtl !== undefined) control.persistTtl = persistTtl;
+      const persistVersion = this.persistVersion();
+      if (persistVersion !== undefined) control.persistVersion = persistVersion;
     });
   }
 
@@ -568,6 +741,66 @@ export class WarSlider {
     const customEvent = event as CustomEvent;
 
     this.sliderClamp.emit(customEvent);
+  }
+
+  protected handleonSliderInvalid(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderInvalid.emit(customEvent);
+  }
+
+  protected handleonSliderPresetSelect(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderPresetSelect.emit(customEvent);
+  }
+
+  protected handleonSliderWarningConfirm(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderWarningConfirm.emit(customEvent);
+  }
+
+  protected handleonSliderLinkUpdate(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderLinkUpdate.emit(customEvent);
+  }
+
+  protected handleonSliderSubmit(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderSubmit.emit(customEvent);
+  }
+
+  protected handleonSliderSubmitSuccess(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderSubmitSuccess.emit(customEvent);
+  }
+
+  protected handleonSliderSubmitError(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderSubmitError.emit(customEvent);
+  }
+
+  protected handleonSliderSubmitCancel(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderSubmitCancel.emit(customEvent);
+  }
+
+  protected handleonSliderRestore(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderRestore.emit(customEvent);
+  }
+
+  protected handleonSliderInteraction(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderInteraction.emit(customEvent);
   }
 
   protected handleonSliderSyncError(event: Event): void {
@@ -598,6 +831,18 @@ export class WarSlider {
     const customEvent = event as CustomEvent;
 
     this.sliderPopoverApply.emit(customEvent);
+  }
+
+  protected handleonSliderFocus(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderFocus.emit(customEvent);
+  }
+
+  protected handleonSliderBlur(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderBlur.emit(customEvent);
   }
 
   protected handleonSliderInputStart(event: Event): void {

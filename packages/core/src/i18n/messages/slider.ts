@@ -30,6 +30,19 @@ export const en = {
   sliderPopoverApply: 'Apply',
   sliderPopoverClose: 'Close',
   sliderPopoverOpen: 'Adjust {label}',
+  sliderRequired: 'A value is required.',
+  sliderValidating: 'Validating…',
+  sliderPresets: 'Quick presets',
+  sliderWarningDefault: 'This value is outside the recommended range.',
+  sliderWarningConfirm: 'Confirm',
+  sliderWarningConfirmed: 'Warning confirmed',
+  sliderLinkAdjusted: 'Linked sliders adjusted to keep total of {total}.',
+  sliderLinkLocked:
+    'Cannot adjust further because linked sliders are constrained.',
+  sliderSubmitSuccess: 'Saved.',
+  sliderSubmitError: 'Could not save value.',
+  sliderRestored: 'Restored saved value {value}.',
+  sliderDebouncing: 'Updating…',
 } as const;
 
 export const es = {
@@ -64,4 +77,18 @@ export const es = {
   sliderPopoverApply: 'Aplicar',
   sliderPopoverClose: 'Cerrar',
   sliderPopoverOpen: 'Ajustar {label}',
+  sliderRequired: 'Se requiere un valor.',
+  sliderValidating: 'Validando…',
+  sliderPresets: 'Valores rápidos',
+  sliderWarningDefault: 'Este valor está fuera del rango recomendado.',
+  sliderWarningConfirm: 'Confirmar',
+  sliderWarningConfirmed: 'Advertencia confirmada',
+  sliderLinkAdjusted:
+    'Controles vinculados ajustados para mantener el total de {total}.',
+  sliderLinkLocked:
+    'No se puede ajustar más porque los controles vinculados están restringidos.',
+  sliderSubmitSuccess: 'Guardado.',
+  sliderSubmitError: 'No se pudo guardar el valor.',
+  sliderRestored: 'Valor guardado restaurado: {value}.',
+  sliderDebouncing: 'Actualizando…',
 } as const;

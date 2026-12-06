@@ -1799,4 +1799,630 @@ describe('WarSlider (SLIDER-A02)', () => {
       });
     });
   });
+
+  describe('Area 05 — Forms, validation and integration', () => {
+    describe('SLID-A05-F01 — Native form participation', () => {
+      it('submits under name, supports submitAs modes, form reset, disabled exclusion, and autofill restore', async () => {
+        const form = document.createElement('form');
+        form.id = 'level-form';
+        const el = document.createElement('war-slider') as WarSlider;
+        el.setAttribute('name', 'level');
+        el.setAttribute('label', 'Audio level');
+        el.setAttribute('min', '0');
+        el.setAttribute('max', '200');
+        el.setAttribute('default-value', '50');
+        form.append(el);
+        document.body.append(form);
+        await el.updateComplete;
+
+        expect(el.form).toBe(form);
+        expect(el.getFormValue()).toBe('50');
+
+        el.setValue(100);
+        await el.updateComplete;
+        expect(el.getFormValue()).toBe('100');
+
+        el.submitAs = 'percentage';
+        await el.updateComplete;
+        expect(el.getFormValue()).toBe('50');
+
+        el.submitAs = 'json';
+        await el.updateComplete;
+        const parsed = JSON.parse(el.getFormValue() ?? '{}') as {
+          name: string;
+          value: number;
+          rawValue: number;
+          percentage: number;
+        };
+        expect(parsed).toEqual({
+          name: 'level',
+          value: 100,
+          rawValue: 100,
+          percentage: 50,
+        });
+
+        el.submitAs = 'number';
+        await el.updateComplete;
+        expect(el.getFormValue()).toBe('100');
+
+        // Disabled excludes value from form submission.
+        el.formDisabledCallback(true);
+        await el.updateComplete;
+        expect(el.disabled).toBe(true);
+        expect(el.getFormValue()).toBeNull();
+        el.formDisabledCallback(false);
+        await el.updateComplete;
+        expect(el.getFormValue()).toBe('100');
+
+        // Autofill / state restore updates value.
+        el.formStateRestoreCallback('150');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(150);
+
+        // Form reset restores default value.
+        el.formResetCallback();
+        await el.updateComplete;
+        expect(el.getValue()).toBe(50);
+
+        // External form attribute association works outside form tree.
+        const outside = document.createElement('war-slider') as WarSlider;
+        outside.setAttribute('form', 'level-form');
+        outside.setAttribute('name', 'aux');
+        document.body.append(outside);
+        await outside.updateComplete;
+        expect(outside.form).toBe(form);
+      });
+    });
+
+    describe('SLID-A05-F02 — Required and error states', () => {
+      it('enforces required with configurable timing, links errors via aria-describedby, and translates messages', async () => {
+        const el = await mount({
+          label: 'Required level',
+          required: true,
+          'validate-on': 'blur',
+        });
+        const thumb = el.shadowRoot?.querySelector<HTMLElement>('.thumb');
+        expect(thumb?.getAttribute('aria-required')).toBe('true');
+        // Not yet blurred: error hidden on initial render.
+        expect(
+          el.shadowRoot?.querySelector('[part="validation-error"]'),
+        ).toBeNull();
+
+        // Blur triggers validation and links error message.
+        thumb?.dispatchEvent(new FocusEvent('blur'));
+        await el.updateComplete;
+        const err = el.shadowRoot?.querySelector<HTMLElement>(
+          '[part="validation-error"]',
+        );
+        expect(err?.getAttribute('role')).toBe('alert');
+        expect(err?.textContent).toContain('required');
+        expect(thumb?.getAttribute('aria-invalid')).toBe('true');
+        expect(thumb?.getAttribute('aria-describedby')).toContain(err?.id);
+        expect(el.checkValidity()).toBe(false);
+
+        // Spanish locale translates default required message.
+        el.locale = 'es';
+        await vi.waitFor(() => {
+          expect(
+            el.shadowRoot?.querySelector('[part="validation-error"]')?.textContent,
+          ).toContain('requiere');
+        });
+
+        // Setting a value clears required error.
+        el.setValue(40);
+        await el.updateComplete;
+        expect(el.checkValidity()).toBe(true);
+        expect(thumb?.getAttribute('aria-invalid')).toBeNull();
+
+        // Explicit host error message renders immediately.
+        el.error = 'Server rejected this level.';
+        await el.updateComplete;
+        expect(thumb?.getAttribute('aria-invalid')).toBe('true');
+        expect(
+          el.shadowRoot?.querySelector('[part="validation-error"]')?.textContent,
+        ).toContain('Server rejected this level.');
+      });
+    });
+
+    describe('SLID-A05-F03 — Custom validation rules', () => {
+      it('runs sync and async validators, combines errors with required, and cancels stale async runs', async () => {
+        vi.useFakeTimers();
+        try {
+          const el = await mount({ label: 'Budget', min: '0', max: '100', value: '80' });
+          let resolveFirst: ((val: string | true) => void) | undefined;
+          let callCount = 0;
+
+          el.validators = [
+            (_v, raw) => (raw > 75 ? 'Exceeds soft budget.' : true),
+            (_v, raw) =>
+              new Promise<string | true>((resolve) => {
+                callCount += 1;
+                if (callCount === 1) {
+                  resolveFirst = resolve;
+                } else {
+                  setTimeout(() => resolve(raw <= 50 ? true : 'Server cap is 50.'), 20);
+                }
+              }),
+            (_v, raw) =>
+              raw >= 40
+                ? { valid: false, message: 'High usage warning', severity: 'warning' }
+                : true,
+          ];
+
+          const firstRun = el.validate();
+          // Trigger a second validation before the first resolves.
+          el.setValue(45);
+          const secondRun = el.validate();
+
+          // Resolve stale first run with an error — must be ignored.
+          resolveFirst?.('Stale error');
+          await vi.advanceTimersByTimeAsync(25);
+          await Promise.all([firstRun, secondRun]);
+          await el.updateComplete;
+
+          expect(el.validationErrors).toEqual([]);
+          expect(el.validationWarnings).toEqual(['High usage warning']);
+
+          // Now exceed both sync and async rules.
+          el.setValue(90);
+          const thirdRun = el.validate();
+          await vi.advanceTimersByTimeAsync(25);
+          const isValid = await thirdRun;
+          await el.updateComplete;
+
+          expect(isValid).toBe(false);
+          expect(el.validationErrors).toContain('Exceeds soft budget.');
+          expect(el.validationErrors).toContain('Server cap is 50.');
+          expect(
+            el.shadowRoot?.querySelector('[part="validation-error"]')?.textContent,
+          ).toContain('Server cap is 50.');
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
+    describe('SLID-A05-F04 — Presets and quick values', () => {
+      it('renders preset buttons, sets value in one click, shows active state, and clears on custom/reset', async () => {
+        const el = await mount({
+          label: 'Quality',
+          min: '0',
+          max: '100',
+          'default-value': '50',
+        });
+        el.presets = [
+          { label: 'Low', value: 20 },
+          { label: 'Medium', value: 50 },
+          { label: 'High', value: 90 },
+        ];
+        await el.updateComplete;
+
+        const buttons = Array.from(
+          el.shadowRoot?.querySelectorAll<HTMLButtonElement>('[part="preset"]') ??
+            [],
+        );
+        expect(buttons).toHaveLength(3);
+        expect(buttons[1]?.getAttribute('aria-pressed')).toBe('true');
+        expect(buttons[1]?.hasAttribute('data-active')).toBe(true);
+
+        const selected: unknown[] = [];
+        el.addEventListener('war-slider-preset-select', (e) => {
+          selected.push((e as CustomEvent).detail);
+        });
+
+        buttons[2]?.click();
+        await el.updateComplete;
+        expect(el.getValue()).toBe(90);
+        expect(buttons[2]?.getAttribute('aria-pressed')).toBe('true');
+        expect(buttons[1]?.getAttribute('aria-pressed')).toBe('false');
+        expect(selected).toHaveLength(1);
+
+        // Custom value clears active preset.
+        el.setValue(65);
+        await el.updateComplete;
+        expect(
+          buttons.every((b) => b.getAttribute('aria-pressed') === 'false'),
+        ).toBe(true);
+
+        // Reset restores default preset.
+        el.reset();
+        await el.updateComplete;
+        expect(buttons[1]?.getAttribute('aria-pressed')).toBe('true');
+      });
+    });
+
+    describe('SLID-A05-F05 — Debounce and commit on release', () => {
+      it('debounces war-slider-change with busy state, supports cancelDebounce, and defers keyboard commit on release', async () => {
+        vi.useFakeTimers();
+        try {
+          const el = await mount({
+            label: 'Dimmer',
+            min: '0',
+            max: '100',
+            value: '20',
+            debounce: '150',
+          });
+          const changes: number[] = [];
+          el.addEventListener('war-slider-change', (e) => {
+            changes.push((e as CustomEvent<WarSliderEventDetail>).detail.rawValue);
+          });
+
+          press(el, 'ArrowRight');
+          press(el, 'ArrowRight');
+          press(el, 'ArrowRight');
+          await el.updateComplete;
+
+          expect(el.getValue()).toBe(23);
+          expect(changes).toEqual([]);
+          expect(el.isBusy).toBe(true);
+          expect(el.hasAttribute('data-busy')).toBe(true);
+
+          await vi.advanceTimersByTimeAsync(150);
+          await el.updateComplete;
+          expect(changes).toEqual([23]);
+          expect(el.isBusy).toBe(false);
+
+          // Cancel pending debounce.
+          press(el, 'ArrowRight');
+          await el.updateComplete;
+          expect(el.isBusy).toBe(true);
+          el.cancelDebounce();
+          await vi.advanceTimersByTimeAsync(200);
+          expect(changes).toEqual([23]);
+          expect(el.isBusy).toBe(false);
+
+          // Commit on release defers keyboard change until keyup.
+          el.debounce = 0;
+          el.commitOn = 'release';
+          await el.updateComplete;
+          press(el, 'ArrowRight');
+          await el.updateComplete;
+          expect(changes).toEqual([23]);
+          const thumb = el.shadowRoot?.querySelector<HTMLElement>('.thumb');
+          thumb?.dispatchEvent(
+            new KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true }),
+          );
+          await el.updateComplete;
+          expect(changes).toEqual([23, 25]);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
+    describe('SLID-A05-F06 — Dirty, touched and pristine flags', () => {
+      it('tracks dirty, touched, pristine, and untouched flags and resets them cleanly', async () => {
+        const el = await mount({
+          label: 'Gain',
+          'default-value': '30',
+        });
+        expect(el.dirty).toBe(false);
+        expect(el.touched).toBe(false);
+        expect(el.pristine).toBe(true);
+        expect(el.untouched).toBe(true);
+        expect(el.hasAttribute('data-pristine')).toBe(true);
+
+        const thumb = el.shadowRoot?.querySelector<HTMLElement>('.thumb');
+        thumb?.dispatchEvent(new FocusEvent('blur'));
+        await el.updateComplete;
+        expect(el.touched).toBe(true);
+        expect(el.untouched).toBe(false);
+        expect(el.hasAttribute('data-touched')).toBe(true);
+        expect(el.dirty).toBe(false);
+
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.dirty).toBe(true);
+        expect(el.pristine).toBe(false);
+        expect(el.hasAttribute('data-dirty')).toBe(true);
+
+        el.reset();
+        await el.updateComplete;
+        expect(el.dirty).toBe(false);
+        expect(el.touched).toBe(false);
+        expect(el.pristine).toBe(true);
+        expect(el.hasAttribute('data-dirty')).toBe(false);
+        expect(el.hasAttribute('data-touched')).toBe(false);
+      });
+    });
+
+    describe('SLID-A05-F07 — Warnings and soft limits', () => {
+      it('shows non-blocking warning distinct from errors, supports confirmation, and stays valid', async () => {
+        const el = await mount({
+          label: 'Volume',
+          min: '0',
+          max: '100',
+          value: '50',
+          warn: '80',
+          'warn-message': 'Loud audio may harm hearing.',
+          'warn-suggestion': 'Keep below 80%.',
+          'warn-confirmable': true,
+        });
+        expect(el.shadowRoot?.querySelector('[part="warning"]')).toBeNull();
+        expect(el.checkValidity()).toBe(true);
+
+        el.setValue(85);
+        await el.updateComplete;
+        const warning = el.shadowRoot?.querySelector<HTMLElement>('[part="warning"]');
+        expect(warning?.getAttribute('role')).toBe('status');
+        expect(warning?.textContent).toContain('Loud audio may harm hearing.');
+        expect(warning?.textContent).toContain('Keep below 80%.');
+        // Warnings NEVER block validity or set aria-invalid.
+        expect(el.checkValidity()).toBe(true);
+        expect(
+          el.shadowRoot?.querySelector('.thumb')?.getAttribute('aria-invalid'),
+        ).toBeNull();
+        expect(el.hasAttribute('data-warning')).toBe(true);
+
+        let confirmed = 0;
+        el.addEventListener('war-slider-warning-confirm', () => {
+          confirmed += 1;
+        });
+        el.shadowRoot
+          ?.querySelector<HTMLButtonElement>('[part="warning-confirm"]')
+          ?.click();
+        await el.updateComplete;
+        expect(confirmed).toBe(1);
+        expect(el.shadowRoot?.querySelector('[part="warning"]')).toBeNull();
+      });
+    });
+
+    describe('SLID-A05-F08 — Linked sliders and constraints', () => {
+      it('rebalances linked sliders to preserve total and respects locked peers', async () => {
+        const a = await mount({
+          label: 'Share A',
+          min: '0',
+          max: '100',
+          value: '50',
+          link: 'budget-split',
+          total: '100',
+        });
+        const b = await mount({
+          label: 'Share B',
+          min: '0',
+          max: '100',
+          value: '30',
+          link: 'budget-split',
+          total: '100',
+        });
+        const c = await mount({
+          label: 'Share C',
+          min: '0',
+          max: '100',
+          value: '20',
+          link: 'budget-split',
+          total: '100',
+        });
+
+        let updates = 0;
+        a.addEventListener('war-slider-link-update', () => {
+          updates += 1;
+        });
+
+        a.setValue(70);
+        await Promise.all([a.updateComplete, b.updateComplete, c.updateComplete]);
+        expect(updates).toBe(1);
+        expect(
+          Number(a.getValue()) + Number(b.getValue()) + Number(c.getValue()),
+        ).toBe(100);
+        expect(Number(b.getValue())).toBeLessThan(30);
+        expect(Number(c.getValue())).toBeLessThan(20);
+
+        // Lock C so only B absorbs changes, and clamp A when B hits 0.
+        c.linkLocked = true;
+        await c.updateComplete;
+        const lockedC = Number(c.getValue());
+        a.setValue(100);
+        await Promise.all([a.updateComplete, b.updateComplete, c.updateComplete]);
+        expect(Number(c.getValue())).toBe(lockedC);
+        expect(Number(a.getValue())).toBe(100 - lockedC);
+        expect(Number(b.getValue())).toBe(0);
+      });
+    });
+
+    describe('SLID-A05-F09 — Submission and busy state', () => {
+      it('locks control during async submit, prevents double submit, and supports failure retry', async () => {
+        vi.useFakeTimers();
+        try {
+          const el = await mount({
+            label: 'Server setting',
+            min: '0',
+            max: '100',
+            value: '40',
+          });
+          let attempt = 0;
+          el.onSubmit = async () => {
+            attempt += 1;
+            await new Promise((r) => setTimeout(r, 50));
+            if (attempt === 1) throw new Error('Network timeout');
+          };
+
+          const first = el.submit();
+          // Double submit while in-flight is ignored.
+          const dup = await el.submit();
+          expect(dup).toBe(false);
+          await el.updateComplete;
+          expect(el.isBusy).toBe(true);
+          expect(
+            el.shadowRoot?.querySelector('.thumb')?.getAttribute('aria-busy'),
+          ).toBe('true');
+
+          await vi.advanceTimersByTimeAsync(55);
+          expect(await first).toBe(false);
+          await el.updateComplete;
+          expect(el.isBusy).toBe(false);
+          expect(
+            el.shadowRoot?.querySelector('[part="error"]')?.textContent,
+          ).toContain('Network timeout');
+
+          // Retry succeeds on second attempt.
+          let retried = 0;
+          el.addEventListener('war-slider-retry', () => {
+            retried += 1;
+          });
+          el.shadowRoot
+            ?.querySelector<HTMLButtonElement>('[part="retry-button"]')
+            ?.click();
+          await vi.advanceTimersByTimeAsync(55);
+          await el.updateComplete;
+          expect(retried).toBe(1);
+          expect(attempt).toBe(2);
+          expect(
+            el.shadowRoot?.querySelector('[part="submit-status"]')?.textContent,
+          ).toContain('Saved');
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
+    describe('SLID-A05-F10 — Saved values and persistence', () => {
+      it('persists and restores values clamped to bounds, respects expiry TTL, and clears on reset', async () => {
+        vi.useFakeTimers();
+        const key = 'war-slider-test-persist';
+        globalThis.localStorage?.removeItem(key);
+        try {
+          const first = await mount({
+            label: 'Volume',
+            min: '0',
+            max: '100',
+            value: '25',
+            'persist-key': key,
+            'persist-ttl': '1000',
+          });
+          press(first, 'ArrowRight');
+          first.setValue(85);
+          await first.updateComplete;
+
+          // Mount a second slider with tighter bounds — restores and clamps to max 60.
+          const second = document.createElement('war-slider') as WarSlider;
+          second.setAttribute('min', '0');
+          second.setAttribute('max', '60');
+          second.setAttribute('persist-key', key);
+          let restored = 0;
+          second.addEventListener('war-slider-restore', () => {
+            restored += 1;
+          });
+          document.body.append(second);
+          await second.updateComplete;
+          expect(second.getValue()).toBe(60);
+          expect(restored).toBe(1);
+
+          // Expiry removes stale entry.
+          await vi.advanceTimersByTimeAsync(1500);
+          const third = await mount({
+            min: '0',
+            max: '100',
+            'default-value': '15',
+            'persist-key': key,
+          });
+          expect(third.getValue()).toBe(15);
+
+          // Reset clears storage key.
+          third.setValue(50);
+          await third.updateComplete;
+          expect(globalThis.localStorage?.getItem(key)).not.toBeNull();
+          third.reset();
+          expect(globalThis.localStorage?.getItem(key)).toBeNull();
+        } finally {
+          globalThis.localStorage?.removeItem(key);
+          vi.useRealTimers();
+        }
+      });
+    });
+
+    describe('SLID-A05-F11 — Events and imperative API', () => {
+      it('emits events in documented order and keeps imperative methods safe before mount', async () => {
+        // Imperative methods are safe before mount.
+        const detached = document.createElement('war-slider') as WarSlider;
+        expect(() => {
+          detached.focus();
+          detached.blur();
+          detached.setValue(42);
+          detached.stepUp();
+          detached.stepDown();
+          detached.reset();
+          detached.checkValidity();
+          detached.cancelDebounce();
+          detached.cancelSubmit();
+          detached.getStats();
+          detached.resetStats();
+        }).not.toThrow();
+
+        const el = await mount({
+          label: 'Order test',
+          min: '0',
+          max: '100',
+          value: '50',
+        });
+        const order: string[] = [];
+        for (const name of [
+          'war-slider-focus',
+          'war-slider-input-start',
+          'war-slider-input',
+          'war-slider-input-end',
+          'war-slider-change',
+          'war-slider-blur',
+        ]) {
+          el.addEventListener(name, () => order.push(name));
+        }
+
+        const thumb = el.shadowRoot?.querySelector<HTMLElement>('.thumb');
+        thumb?.dispatchEvent(new FocusEvent('focus'));
+        press(el, 'ArrowRight');
+        thumb?.dispatchEvent(new FocusEvent('blur'));
+        await el.updateComplete;
+
+        expect(order).toEqual([
+          'war-slider-focus',
+          'war-slider-input-start',
+          'war-slider-input',
+          'war-slider-input-end',
+          'war-slider-change',
+          'war-slider-blur',
+        ]);
+      });
+    });
+
+    describe('SLID-A05-F12 — Analytics-free usage hooks', () => {
+      it('emits plain local interaction events, tracks local stats, ignores disabled state, and resets stats', async () => {
+        const el = await mount({
+          label: 'Usage hook',
+          min: '0',
+          max: '100',
+          value: '50',
+        });
+        const events: unknown[] = [];
+        el.addEventListener('war-slider-interaction', (e) => {
+          events.push((e as CustomEvent).detail);
+        });
+
+        press(el, 'ArrowRight');
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+
+        const stats = el.getStats();
+        expect(stats.interactions).toBe(2);
+        expect(stats.keyPresses).toBe(2);
+        expect(stats.changes).toBe(2);
+        expect(stats.minValue).toBe(51);
+        expect(stats.maxValue).toBe(52);
+        expect(stats.lastValue).toBe(52);
+        expect(events).toHaveLength(2);
+        // Payload is plain JSON-serializable.
+        expect(() => JSON.stringify(events[0])).not.toThrow();
+
+        // Disabled slider records nothing.
+        el.disabled = true;
+        await el.updateComplete;
+        press(el, 'ArrowRight');
+        expect(el.getStats().interactions).toBe(2);
+
+        // Reset stats clears counters.
+        el.resetStats();
+        expect(el.getStats().interactions).toBe(0);
+        expect(el.getStats().lastValue).toBeNull();
+      });
+    });
+  });
 });

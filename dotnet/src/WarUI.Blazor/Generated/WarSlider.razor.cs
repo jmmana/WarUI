@@ -122,13 +122,47 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public bool? PopoverOpen { get; set; }
     [Parameter] public string? PopoverLabel { get; set; }
     [Parameter] public string? PopoverPlacement { get; set; }
+    [Parameter] public string? SubmitAs { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public string? CommitOn { get; set; }
+    [Parameter] public JsonElement? Warn { get; set; }
+    [Parameter] public string? WarnMessage { get; set; }
+    [Parameter] public string? WarnSuggestion { get; set; }
+    [Parameter] public bool? WarnConfirmable { get; set; }
+    [Parameter] public string? Link { get; set; }
+    [Parameter] public JsonElement? Total { get; set; }
+    [Parameter] public bool? LinkLocked { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public JsonElement? OnSubmit { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public JsonElement? PersistTtl { get; set; }
+    [Parameter] public double? PersistVersion { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderZoneChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderClamp { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderInvalid { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderPresetSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderWarningConfirm { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderLinkUpdate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderSubmit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderSubmitSuccess { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderSubmitError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderSubmitCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderRestore { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderInteraction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSyncError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderRetry { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderPopoverOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderPopoverClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderPopoverApply { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderFocus { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderBlur { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputEnd { get; set; }
@@ -215,6 +249,22 @@ public partial class WarSlider : IAsyncDisposable
         ["popover-open"] = PopoverOpen,
         ["popover-label"] = PopoverLabel,
         ["popover-placement"] = PopoverPlacement,
+        ["submit-as"] = SubmitAs,
+        ["required"] = Required,
+        ["invalid"] = Invalid,
+        ["error"] = Error,
+        ["validate-on"] = ValidateOn,
+        ["debounce"] = Debounce,
+        ["commit-on"] = CommitOn,
+        ["warn-message"] = WarnMessage,
+        ["warn-suggestion"] = WarnSuggestion,
+        ["warn-confirmable"] = WarnConfirmable,
+        ["link"] = Link,
+        ["link-locked"] = LinkLocked,
+        ["busy"] = Busy,
+        ["persist-key"] = PersistKey,
+        ["persist-storage"] = PersistStorage,
+        ["persist-version"] = PersistVersion,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -227,11 +277,23 @@ public partial class WarSlider : IAsyncDisposable
             {
                 ["war-slider-zone-change"] = nameof(ReceiveOnSliderZoneChange),
                 ["war-slider-clamp"] = nameof(ReceiveOnSliderClamp),
+                ["war-slider-invalid"] = nameof(ReceiveOnSliderInvalid),
+                ["war-slider-preset-select"] = nameof(ReceiveOnSliderPresetSelect),
+                ["war-slider-warning-confirm"] = nameof(ReceiveOnSliderWarningConfirm),
+                ["war-slider-link-update"] = nameof(ReceiveOnSliderLinkUpdate),
+                ["war-slider-submit"] = nameof(ReceiveOnSliderSubmit),
+                ["war-slider-submit-success"] = nameof(ReceiveOnSliderSubmitSuccess),
+                ["war-slider-submit-error"] = nameof(ReceiveOnSliderSubmitError),
+                ["war-slider-submit-cancel"] = nameof(ReceiveOnSliderSubmitCancel),
+                ["war-slider-restore"] = nameof(ReceiveOnSliderRestore),
+                ["war-slider-interaction"] = nameof(ReceiveOnSliderInteraction),
                 ["war-slider-sync-error"] = nameof(ReceiveOnSliderSyncError),
                 ["war-slider-retry"] = nameof(ReceiveOnSliderRetry),
                 ["war-slider-popover-open"] = nameof(ReceiveOnSliderPopoverOpen),
                 ["war-slider-popover-close"] = nameof(ReceiveOnSliderPopoverClose),
                 ["war-slider-popover-apply"] = nameof(ReceiveOnSliderPopoverApply),
+                ["war-slider-focus"] = nameof(ReceiveOnSliderFocus),
+                ["war-slider-blur"] = nameof(ReceiveOnSliderBlur),
                 ["war-slider-input-start"] = nameof(ReceiveOnSliderInputStart),
                 ["war-slider-input"] = nameof(ReceiveOnSliderInput),
                 ["war-slider-input-end"] = nameof(ReceiveOnSliderInputEnd),
@@ -349,6 +411,28 @@ public partial class WarSlider : IAsyncDisposable
             ["popoverOpen"] = PopoverOpen,
             ["popoverLabel"] = PopoverLabel,
             ["popoverPlacement"] = PopoverPlacement,
+            ["submitAs"] = SubmitAs,
+            ["required"] = Required,
+            ["invalid"] = Invalid,
+            ["error"] = Error,
+            ["validateOn"] = ValidateOn,
+            ["validators"] = Validators,
+            ["presets"] = Presets,
+            ["debounce"] = Debounce,
+            ["commitOn"] = CommitOn,
+            ["warn"] = Warn,
+            ["warnMessage"] = WarnMessage,
+            ["warnSuggestion"] = WarnSuggestion,
+            ["warnConfirmable"] = WarnConfirmable,
+            ["link"] = Link,
+            ["total"] = Total,
+            ["linkLocked"] = LinkLocked,
+            ["busy"] = Busy,
+            ["onSubmit"] = OnSubmit,
+            ["persistKey"] = PersistKey,
+            ["persistStorage"] = PersistStorage,
+            ["persistTtl"] = PersistTtl,
+            ["persistVersion"] = PersistVersion,
         });
     }
 
@@ -362,6 +446,66 @@ public partial class WarSlider : IAsyncDisposable
     public async Task ReceiveOnSliderClamp(JsonElement detail)
     {
         await OnSliderClamp.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderInvalid(JsonElement detail)
+    {
+        await OnSliderInvalid.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderPresetSelect(JsonElement detail)
+    {
+        await OnSliderPresetSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderWarningConfirm(JsonElement detail)
+    {
+        await OnSliderWarningConfirm.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderLinkUpdate(JsonElement detail)
+    {
+        await OnSliderLinkUpdate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderSubmit(JsonElement detail)
+    {
+        await OnSliderSubmit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderSubmitSuccess(JsonElement detail)
+    {
+        await OnSliderSubmitSuccess.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderSubmitError(JsonElement detail)
+    {
+        await OnSliderSubmitError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderSubmitCancel(JsonElement detail)
+    {
+        await OnSliderSubmitCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderRestore(JsonElement detail)
+    {
+        await OnSliderRestore.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderInteraction(JsonElement detail)
+    {
+        await OnSliderInteraction.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -392,6 +536,18 @@ public partial class WarSlider : IAsyncDisposable
     public async Task ReceiveOnSliderPopoverApply(JsonElement detail)
     {
         await OnSliderPopoverApply.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderFocus(JsonElement detail)
+    {
+        await OnSliderFocus.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderBlur(JsonElement detail)
+    {
+        await OnSliderBlur.InvokeAsync(detail);
     }
 
     [JSInvokable]
