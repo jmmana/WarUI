@@ -201,6 +201,9 @@ export class WarCheckbox extends WarElement {
       overflow-wrap: anywhere;
       cursor: pointer;
     }
+    bdi[part='label-text'] {
+      unicode-bidi: isolate;
+    }
     :host(:not([label-wrap])) [part='label'] {
       white-space: nowrap;
       overflow-wrap: normal;
@@ -498,6 +501,7 @@ export class WarCheckbox extends WarElement {
   private pointerOrigin: { x: number; y: number } | null = null;
   private pointerMoved = false;
   private announcement = '';
+  private groupAnnouncement = '';
   private autoFocusAttempted = false;
   private groupConstraintError = false;
   private pendingGroupSnapshot: Array<{
@@ -766,6 +770,7 @@ export class WarCheckbox extends WarElement {
   }
 
   private onControlKeyDown(event: KeyboardEvent): void {
+    if (event.isComposing || event.key === 'Process') return;
     if (event.key === 'Enter') {
       event.preventDefault();
       this.activateWithCause('keyboard');
@@ -773,7 +778,7 @@ export class WarCheckbox extends WarElement {
     }
     const members = this.getGroupMembers().filter((member) => !member.isDisabled());
     if (members.length < 2) return;
-    const direction = getComputedStyle(this).direction;
+    const direction = this.effectiveDirection();
     const nextKey = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const previousKey = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
     if (![nextKey, previousKey, 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
@@ -781,6 +786,14 @@ export class WarCheckbox extends WarElement {
     const current = members.indexOf(this);
     const forward = event.key === nextKey || event.key === 'ArrowDown';
     members[(current + (forward ? 1 : -1) + members.length) % members.length]?.focus();
+  }
+
+  private effectiveDirection(): 'ltr' | 'rtl' {
+    const explicit = this.getAttribute('dir');
+    if (explicit === 'rtl') return 'rtl';
+    if (explicit === 'ltr') return 'ltr';
+    const computed = getComputedStyle(this).direction;
+    return computed === 'rtl' ? 'rtl' : this.localize.direction;
   }
   focus(options?: FocusOptions): void {
     this.renderRoot
@@ -794,6 +807,10 @@ export class WarCheckbox extends WarElement {
 
   get selectedCount(): number {
     return this.getGroupMembers().filter((member) => member.checked).length;
+  }
+
+  getFormattedSelectionCount(count = this.selectedCount): string {
+    return new Intl.NumberFormat(this.localize.locale).format(count);
   }
 
   getDesignTokens(): Record<string, string> {
@@ -914,7 +931,7 @@ export class WarCheckbox extends WarElement {
     const minimum = this.groupLimit('minSelected');
     if (!minimum) return;
     if (this.selectedCount < minimum) {
-      const message = this.localize.message('checkboxGroupMin');
+      const message = this.localize.message('checkboxGroupMin', { count: minimum });
       this.error = message;
       this.invalid = true;
       this.groupConstraintError = true;
@@ -933,12 +950,16 @@ export class WarCheckbox extends WarElement {
 
   private emitGroupChange(): void {
     const members = this.getGroupMembers();
+    const selectedCount = members.filter((member) => member.checked).length;
+    this.groupAnnouncement = this.localize.message('checkboxGroupSelected', {
+      count: selectedCount,
+    });
     this.emit('checkbox-group-change', {
       name: this.name,
       checkedValues: members
         .filter((member) => member.checked)
         .map((member) => member.value),
-      selectedCount: members.filter((member) => member.checked).length,
+      selectedCount,
       selectionSummary: this.selectionSummary,
     } satisfies WarCheckboxGroupChangeDetail);
   }
@@ -1063,13 +1084,14 @@ export class WarCheckbox extends WarElement {
     if (checked === this.checked && indeterminate === this.indeterminate)
       return;
     if (checked && !this.checked && this.exceedsGroupMaximum()) {
-      const message = this.localize.message('checkboxGroupMax');
+      const maximum = this.groupLimit('maxSelected');
+      const message = this.localize.message('checkboxGroupMax', { count: maximum });
       this.error = message;
       this.invalid = true;
       this.groupConstraintError = true;
       this.emit('checkbox-error', {
         code: 'max-selection',
-        limit: this.groupLimit('maxSelected'),
+        limit: maximum,
         message,
       });
       return;
@@ -1274,6 +1296,8 @@ export class WarCheckbox extends WarElement {
         aria-readonly=${String(this.readOnly)}
         aria-busy=${this.loading ? 'true' : nothing}
         aria-disabled=${String(this.isDisabled())}
+        lang=${this.localize.locale}
+        dir=${this.effectiveDirection()}
         data-war-checkbox-state=${state}
         data-war-checkbox-disabled=${String(this.isDisabled())}
         data-war-checkbox-invalid=${String(this.invalid || Boolean(this.error || this.errorMessage || this.serverError))}
@@ -1285,6 +1309,9 @@ export class WarCheckbox extends WarElement {
         <span part="indicator" aria-hidden="true">${indicatorContent}</span>
       </button>
       <div part="content">
+        ${this.name
+          ? html`<span part="group-announcement" class="visually-hidden" aria-live="polite" aria-atomic="true">${this.groupAnnouncement}</span>`
+          : nothing}
         ${this.announceChanges
           ? html`<span part="announcement" class="visually-hidden" aria-live="polite" aria-atomic="true">${this.announcement}</span>`
           : nothing}
@@ -1294,9 +1321,9 @@ export class WarCheckbox extends WarElement {
           class=${this.hideLabel ? 'visually-hidden' : ''}
           @click=${(event: MouseEvent) => this.onLabelClick(event)}
         >
-          <slot name="label"
+          <bdi part="label-text" dir="auto"><slot name="label"
             >${this.label || this.localize.message('checkboxLabel')}</slot
-          >
+          ></bdi>
           ${this.required ? html`<span part="required" aria-hidden="true">*</span>` : ''}
         </span>
         ${this.description ? html`<span id=${this.descriptionId} part="description">${this.description}</span>` : ''}
