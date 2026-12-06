@@ -307,6 +307,24 @@ export const en = {
   textAreaExternalUpdateDeferred: 'External update pending until editing finishes',
   textAreaExternalUpdateApplied: 'External update applied',
   textAreaPortalLabel: 'Text editor popup',
+  textAreaDataSummarized:
+    'Showing {shown} of {total} characters ({hidden} hidden via {method})',
+  textAreaDataEmptySummary: 'No text data',
+  textAreaUpdatesPaused: 'Incremental updates paused',
+  textAreaLazyLoading: 'Loading {feature}…',
+  textAreaLazyFallback: '{feature} could not be loaded; using basic mode',
+  textAreaLazyRetry: 'Retry loading',
+  textAreaBoundaryErrorTitle: 'Something went wrong in {source}',
+  textAreaBoundaryRetry: 'Retry',
+  textAreaBoundaryRecovered: 'Recovered from error',
+  textAreaLoadingState: 'Loading content… Please wait.',
+  textAreaEmptyGuidance: 'Enter text to get started.',
+  textAreaPartialState: 'Partial content shown; more data is pending.',
+  textAreaInvalidDataGuidance:
+    'Invalid input detected; enter valid text or adjust limits.',
+  textAreaDiagnosticsLabel: 'Local diagnostics',
+  textAreaDiagnosticsClear: 'Clear log',
+  textAreaDiagnosticsReplay: 'Replay seed',
 } as const;
 
 export const es = {
@@ -621,4 +639,23 @@ export const es = {
     'Actualización externa pendiente hasta finalizar la edición',
   textAreaExternalUpdateApplied: 'Actualización externa aplicada',
   textAreaPortalLabel: 'Panel emergente del editor de texto',
+  textAreaDataSummarized:
+    'Mostrando {shown} de {total} caracteres ({hidden} ocultos mediante {method})',
+  textAreaDataEmptySummary: 'Sin datos de texto',
+  textAreaUpdatesPaused: 'Actualizaciones incrementales en pausa',
+  textAreaLazyLoading: 'Cargando {feature}…',
+  textAreaLazyFallback:
+    'No se pudo cargar {feature}; usando el modo básico',
+  textAreaLazyRetry: 'Reintentar carga',
+  textAreaBoundaryErrorTitle: 'Ocurrió un problema en {source}',
+  textAreaBoundaryRetry: 'Reintentar',
+  textAreaBoundaryRecovered: 'Recuperado del error',
+  textAreaLoadingState: 'Cargando contenido… Espera un momento.',
+  textAreaEmptyGuidance: 'Escribe texto para comenzar.',
+  textAreaPartialState: 'Se muestra contenido parcial; faltan datos por llegar.',
+  textAreaInvalidDataGuidance:
+    'Se detectó una entrada no válida; ingresa texto válido o ajusta los límites.',
+  textAreaDiagnosticsLabel: 'Diagnóstico local',
+  textAreaDiagnosticsClear: 'Limpiar registro',
+  textAreaDiagnosticsReplay: 'Repetir semilla',
 } as const;

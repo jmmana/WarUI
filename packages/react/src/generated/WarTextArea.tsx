@@ -610,6 +610,28 @@ type NativeElement = HTMLElement & {
   deferExternalUpdates?: boolean;
   container?: string | HTMLElement | undefined;
   tagPrefix?: string;
+  renderBudget?: number;
+  maxPoints?: number | undefined;
+  sampling?: 'none' | 'head-tail' | 'stride' | 'summary';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  loading?: boolean;
+  partial?: boolean;
+  partialMessage?: string;
+  invalid?: boolean;
+  invalidMessage?: string;
+  resizeMode?: 'auto' | 'observer' | 'compact' | 'none';
+  minSize?: string;
+  testHooks?: boolean;
+  clock?: () => number;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
+  featureLoader?: (feature: string) => Promise<unknown>;
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -807,6 +829,28 @@ export interface WarTextAreaProps extends Omit<
   | 'deferExternalUpdates'
   | 'container'
   | 'tagPrefix'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'windowing'
+  | 'animated'
+  | 'paused'
+  | 'lazyParts'
+  | 'sharedObservers'
+  | 'lazy'
+  | 'emptyMessage'
+  | 'loading'
+  | 'partial'
+  | 'partialMessage'
+  | 'invalid'
+  | 'invalidMessage'
+  | 'resizeMode'
+  | 'minSize'
+  | 'testHooks'
+  | 'clock'
+  | 'fixedLocale'
+  | 'diagnosticsPanel'
+  | 'featureLoader'
   | 'onChange'
   | 'onTextAreaClear'
   | 'onTextAreaCopy'
@@ -865,6 +909,12 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaAnnounce'
   | 'onTextAreaChangeSummary'
   | 'onTextAreaLocalechange'
+  | 'onTextAreaPerf'
+  | 'onTextAreaIncrementalUpdate'
+  | 'onTextAreaFeatureLoad'
+  | 'onTextAreaError'
+  | 'onTextAreaRetry'
+  | 'onTextAreaContainerResize'
 > {
   value?: string;
   defaultValue?: string;
@@ -1466,6 +1516,28 @@ export interface WarTextAreaProps extends Omit<
   deferExternalUpdates?: boolean;
   container?: string | HTMLElement | undefined;
   tagPrefix?: string;
+  renderBudget?: number;
+  maxPoints?: number | undefined;
+  sampling?: 'none' | 'head-tail' | 'stride' | 'summary';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  loading?: boolean;
+  partial?: boolean;
+  partialMessage?: string;
+  invalid?: boolean;
+  invalidMessage?: string;
+  resizeMode?: 'auto' | 'observer' | 'compact' | 'none';
+  minSize?: string;
+  testHooks?: boolean;
+  clock?: () => number;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
+  featureLoader?: (feature: string) => Promise<unknown>;
   onChange?: (
     event: CustomEvent<{
       value: string;
@@ -1531,6 +1603,12 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaAnnounce?: (event: CustomEvent<unknown>) => void;
   onTextAreaChangeSummary?: (event: CustomEvent<unknown>) => void;
   onTextAreaLocalechange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaPerf?: (event: CustomEvent<unknown>) => void;
+  onTextAreaIncrementalUpdate?: (event: CustomEvent<unknown>) => void;
+  onTextAreaFeatureLoad?: (event: CustomEvent<unknown>) => void;
+  onTextAreaError?: (event: CustomEvent<unknown>) => void;
+  onTextAreaRetry?: (event: CustomEvent<unknown>) => void;
+  onTextAreaContainerResize?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
@@ -1729,6 +1807,28 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       deferExternalUpdates,
       container,
       tagPrefix,
+      renderBudget,
+      maxPoints,
+      sampling,
+      windowing,
+      animated,
+      paused,
+      lazyParts,
+      sharedObservers,
+      lazy,
+      emptyMessage,
+      loading,
+      partial,
+      partialMessage,
+      invalid,
+      invalidMessage,
+      resizeMode,
+      minSize,
+      testHooks,
+      clock,
+      fixedLocale,
+      diagnosticsPanel,
+      featureLoader,
       onChange,
       onTextAreaClear,
       onTextAreaCopy,
@@ -1787,6 +1887,12 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaAnnounce,
       onTextAreaChangeSummary,
       onTextAreaLocalechange,
+      onTextAreaPerf,
+      onTextAreaIncrementalUpdate,
+      onTextAreaFeatureLoad,
+      onTextAreaError,
+      onTextAreaRetry,
+      onTextAreaContainerResize,
       ...attributes
     },
     ref,
@@ -1999,6 +2105,29 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         node.deferExternalUpdates = deferExternalUpdates;
       if (container !== undefined) node.container = container;
       if (tagPrefix !== undefined) node.tagPrefix = tagPrefix;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (windowing !== undefined) node.windowing = windowing;
+      if (animated !== undefined) node.animated = animated;
+      if (paused !== undefined) node.paused = paused;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (sharedObservers !== undefined) node.sharedObservers = sharedObservers;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (emptyMessage !== undefined) node.emptyMessage = emptyMessage;
+      if (loading !== undefined) node.loading = loading;
+      if (partial !== undefined) node.partial = partial;
+      if (partialMessage !== undefined) node.partialMessage = partialMessage;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (invalidMessage !== undefined) node.invalidMessage = invalidMessage;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (clock !== undefined) node.clock = clock;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (diagnosticsPanel !== undefined)
+        node.diagnosticsPanel = diagnosticsPanel;
+      if (featureLoader !== undefined) node.featureLoader = featureLoader;
       const handleonChange = (event: Event) => {
         onChange?.(
           event as CustomEvent<{
@@ -2344,6 +2473,39 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         'war-text-area-localechange',
         handleonTextAreaLocalechange,
       );
+      const handleonTextAreaPerf = (event: Event) => {
+        onTextAreaPerf?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-perf', handleonTextAreaPerf);
+      const handleonTextAreaIncrementalUpdate = (event: Event) => {
+        onTextAreaIncrementalUpdate?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-incremental-update',
+        handleonTextAreaIncrementalUpdate,
+      );
+      const handleonTextAreaFeatureLoad = (event: Event) => {
+        onTextAreaFeatureLoad?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-feature-load',
+        handleonTextAreaFeatureLoad,
+      );
+      const handleonTextAreaError = (event: Event) => {
+        onTextAreaError?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-error', handleonTextAreaError);
+      const handleonTextAreaRetry = (event: Event) => {
+        onTextAreaRetry?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-retry', handleonTextAreaRetry);
+      const handleonTextAreaContainerResize = (event: Event) => {
+        onTextAreaContainerResize?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-container-resize',
+        handleonTextAreaContainerResize,
+      );
       return () => {
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-text-area-clear', handleonTextAreaClear);
@@ -2540,6 +2702,21 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         node.removeEventListener(
           'war-text-area-localechange',
           handleonTextAreaLocalechange,
+        );
+        node.removeEventListener('war-text-area-perf', handleonTextAreaPerf);
+        node.removeEventListener(
+          'war-text-area-incremental-update',
+          handleonTextAreaIncrementalUpdate,
+        );
+        node.removeEventListener(
+          'war-text-area-feature-load',
+          handleonTextAreaFeatureLoad,
+        );
+        node.removeEventListener('war-text-area-error', handleonTextAreaError);
+        node.removeEventListener('war-text-area-retry', handleonTextAreaRetry);
+        node.removeEventListener(
+          'war-text-area-container-resize',
+          handleonTextAreaContainerResize,
         );
       };
     });

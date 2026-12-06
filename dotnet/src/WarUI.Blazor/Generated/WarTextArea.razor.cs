@@ -211,6 +211,28 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public bool? DeferExternalUpdates { get; set; }
     [Parameter] public JsonElement? Container { get; set; }
     [Parameter] public string? TagPrefix { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public JsonElement? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? SharedObservers { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? Partial { get; set; }
+    [Parameter] public string? PartialMessage { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? InvalidMessage { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public string? MinSize { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
+    [Parameter] public JsonElement? FeatureLoader { get; set; }
     [Parameter] public EventCallback<WarTextAreaChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
@@ -269,6 +291,12 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaChangeSummary { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaLocalechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaPerf { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaIncrementalUpdate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaFeatureLoad { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaRetry { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaContainerResize { get; set; }
     [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
@@ -411,6 +439,25 @@ public partial class WarTextArea : IAsyncDisposable
         ["writing-mode"] = WritingMode,
         ["defer-external-updates"] = DeferExternalUpdates,
         ["tag-prefix"] = TagPrefix,
+        ["render-budget"] = RenderBudget,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["animate"] = Animated,
+        ["paused"] = Paused,
+        ["lazy-parts"] = LazyParts,
+        ["shared-observers"] = SharedObservers,
+        ["lazy"] = Lazy,
+        ["empty-message"] = EmptyMessage,
+        ["loading"] = Loading,
+        ["partial"] = Partial,
+        ["partial-message"] = PartialMessage,
+        ["invalid"] = Invalid,
+        ["invalid-message"] = InvalidMessage,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["diagnostics-panel"] = DiagnosticsPanel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -479,6 +526,12 @@ public partial class WarTextArea : IAsyncDisposable
                 ["war-text-area-announce"] = nameof(ReceiveOnTextAreaAnnounce),
                 ["war-text-area-change-summary"] = nameof(ReceiveOnTextAreaChangeSummary),
                 ["war-text-area-localechange"] = nameof(ReceiveOnTextAreaLocalechange),
+                ["war-text-area-perf"] = nameof(ReceiveOnTextAreaPerf),
+                ["war-text-area-incremental-update"] = nameof(ReceiveOnTextAreaIncrementalUpdate),
+                ["war-text-area-feature-load"] = nameof(ReceiveOnTextAreaFeatureLoad),
+                ["war-text-area-error"] = nameof(ReceiveOnTextAreaError),
+                ["war-text-area-retry"] = nameof(ReceiveOnTextAreaRetry),
+                ["war-text-area-container-resize"] = nameof(ReceiveOnTextAreaContainerResize),
             });
         }
 
@@ -678,6 +731,28 @@ public partial class WarTextArea : IAsyncDisposable
             ["deferExternalUpdates"] = DeferExternalUpdates,
             ["container"] = Container,
             ["tagPrefix"] = TagPrefix,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["animated"] = Animated,
+            ["paused"] = Paused,
+            ["lazyParts"] = LazyParts,
+            ["sharedObservers"] = SharedObservers,
+            ["lazy"] = Lazy,
+            ["emptyMessage"] = EmptyMessage,
+            ["loading"] = Loading,
+            ["partial"] = Partial,
+            ["partialMessage"] = PartialMessage,
+            ["invalid"] = Invalid,
+            ["invalidMessage"] = InvalidMessage,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["testHooks"] = TestHooks,
+            ["clock"] = Clock,
+            ["fixedLocale"] = FixedLocale,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
+            ["featureLoader"] = FeatureLoader,
         });
     }
 
@@ -1031,6 +1106,42 @@ public partial class WarTextArea : IAsyncDisposable
     public async Task ReceiveOnTextAreaLocalechange(JsonElement detail)
     {
         await OnTextAreaLocalechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaPerf(JsonElement detail)
+    {
+        await OnTextAreaPerf.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaIncrementalUpdate(JsonElement detail)
+    {
+        await OnTextAreaIncrementalUpdate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaFeatureLoad(JsonElement detail)
+    {
+        await OnTextAreaFeatureLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaError(JsonElement detail)
+    {
+        await OnTextAreaError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaRetry(JsonElement detail)
+    {
+        await OnTextAreaRetry.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaContainerResize(JsonElement detail)
+    {
+        await OnTextAreaContainerResize.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
