@@ -20,6 +20,16 @@ export const gridEnglishCatalog = {
   'pager.status': 'Page {page} of {pages}',
   'overlay.noRows': 'No rows to show',
   'overlay.loading': 'Loading',
+  'exportMenu.button': 'Export',
+  'exportMenu.exportAs': 'Export as {format}',
+  'exportMenu.scope': 'Rows to export',
+  'exportMenu.scope.visible': 'Visible rows',
+  'exportMenu.scope.filtered': 'Filtered rows',
+  'exportMenu.scope.all': 'All rows',
+  'exportMenu.scope.selected': 'Selected rows',
+  'exportMenu.selectedDisabled': 'Select at least one row to export the selection.',
+  'exportMenu.import': 'Import\u2026',
+  'exportMenu.print': 'Print',
 } as const satisfies GridMessageCatalog;
 
 export interface LocaleChanged {
