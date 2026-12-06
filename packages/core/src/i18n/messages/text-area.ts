@@ -289,6 +289,10 @@ export const en = {
   textAreaErrorPrefix: 'Error:',
   textAreaWarningPrefix: 'Warning:',
   textAreaSuccessPrefix: 'Success:',
+  textAreaLimitWithin: 'Within limit ({count}/{max})',
+  textAreaLimitNearShort: 'Near limit',
+  textAreaLimitOverShort: 'Over limit',
+  textAreaThemeLabel: 'Theme: {theme}',
 } as const;
 
 export const es = {
@@ -584,4 +588,8 @@ export const es = {
   textAreaErrorPrefix: 'Error:',
   textAreaWarningPrefix: 'Advertencia:',
   textAreaSuccessPrefix: 'Correcto:',
+  textAreaLimitWithin: 'Dentro del límite ({count}/{max})',
+  textAreaLimitNearShort: 'Cerca del límite',
+  textAreaLimitOverShort: 'Límite excedido',
+  textAreaThemeLabel: 'Tema: {theme}',
 } as const;

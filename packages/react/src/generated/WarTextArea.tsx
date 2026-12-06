@@ -225,7 +225,7 @@ type NativeElement = HTMLElement & {
   dictation?: boolean;
   readAloud?: boolean;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'comfortable' | 'compact';
+  density?: 'compact' | 'comfortable' | 'spacious';
   variant?: 'outlined' | 'filled' | 'underline' | 'borderless';
   toolbar?:
     | readonly {
@@ -565,6 +565,30 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  tokens?: Record<string, string> | undefined;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  palette?:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colors: readonly string[];
+        colorBlindSafe?: boolean;
+      }
+    | undefined;
+  colorScale?:
+    'auto' | 'accessible' | 'sequential' | 'diverging' | 'categorical';
+  fontScale?: number;
+  nonce?: string;
+  strictCsp?: boolean;
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -733,6 +757,14 @@ export interface WarTextAreaProps extends Omit<
   | 'motion'
   | 'touchTargets'
   | 'changeSummary'
+  | 'theme'
+  | 'tokens'
+  | 'brand'
+  | 'palette'
+  | 'colorScale'
+  | 'fontScale'
+  | 'nonce'
+  | 'strictCsp'
   | 'onTextAreaClear'
   | 'onTextAreaCopy'
   | 'onTextAreaFullscreen'
@@ -1005,7 +1037,7 @@ export interface WarTextAreaProps extends Omit<
   dictation?: boolean;
   readAloud?: boolean;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'comfortable' | 'compact';
+  density?: 'compact' | 'comfortable' | 'spacious';
   variant?: 'outlined' | 'filled' | 'underline' | 'borderless';
   toolbar?:
     | readonly {
@@ -1345,6 +1377,30 @@ export interface WarTextAreaProps extends Omit<
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  tokens?: Record<string, string> | undefined;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  palette?:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colors: readonly string[];
+        colorBlindSafe?: boolean;
+      }
+    | undefined;
+  colorScale?:
+    'auto' | 'accessible' | 'sequential' | 'diverging' | 'categorical';
+  fontScale?: number;
+  nonce?: string;
+  strictCsp?: boolean;
   onTextAreaClear?: (event: CustomEvent<unknown>) => void;
   onTextAreaCopy?: (event: CustomEvent<unknown>) => void;
   onTextAreaFullscreen?: (event: CustomEvent<unknown>) => void;
@@ -1570,6 +1626,14 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       motion,
       touchTargets,
       changeSummary,
+      theme,
+      tokens,
+      brand,
+      palette,
+      colorScale,
+      fontScale,
+      nonce,
+      strictCsp,
       onTextAreaClear,
       onTextAreaCopy,
       onTextAreaFullscreen,
@@ -1808,6 +1872,14 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (motion !== undefined) node.motion = motion;
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (changeSummary !== undefined) node.changeSummary = changeSummary;
+      if (theme !== undefined) node.theme = theme;
+      if (tokens !== undefined) node.tokens = tokens;
+      if (brand !== undefined) node.brand = brand;
+      if (palette !== undefined) node.palette = palette;
+      if (colorScale !== undefined) node.colorScale = colorScale;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (strictCsp !== undefined) node.strictCsp = strictCsp;
       const handleonTextAreaClear = (event: Event) => {
         onTextAreaClear?.(event as CustomEvent<unknown>);
       };

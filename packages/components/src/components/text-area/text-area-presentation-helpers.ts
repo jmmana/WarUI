@@ -1,7 +1,7 @@
 import { clampSelectionIndex } from './text-area-helpers.js';
 
 export type WarTextAreaSize = 'sm' | 'md' | 'lg';
-export type WarTextAreaDensity = 'comfortable' | 'compact';
+export type WarTextAreaDensity = 'compact' | 'comfortable' | 'spacious';
 export type WarTextAreaVariant =
   | 'outlined'
   | 'filled'
@@ -130,7 +130,7 @@ const MAX_SYNTAX_MATCHES = 500;
 const MAX_SYNTAX_TEXT_LENGTH = 50_000;
 
 const SIZE_VALUES = new Set<string>(['sm', 'md', 'lg']);
-const DENSITY_VALUES = new Set<string>(['comfortable', 'compact']);
+const DENSITY_VALUES = new Set<string>(['compact', 'comfortable', 'spacious']);
 const VARIANT_VALUES = new Set<string>([
   'outlined',
   'filled',

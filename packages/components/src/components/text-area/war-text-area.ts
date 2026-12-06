@@ -1,4 +1,5 @@
-import { css, html, nothing, type PropertyValues } from 'lit';
+import { css, html, nothing, unsafeCSS, type PropertyValues } from 'lit';
+import { palettes } from '@warlockcode/warui-themes';
 import {
   formatMessage,
   Messages,
@@ -184,6 +185,29 @@ import {
   type WarTextAreaKeyBinding,
   type WarTextAreaLineItem,
 } from './text-area-a11y-helpers.js';
+import {
+  buildThemeTokenCss,
+  createTextAreaTheme,
+  createTextAreaThemeProvider,
+  exportTextAreaTokens,
+  getTextAreaFontScaleTokens,
+  getTextAreaPaletteColors,
+  getTextAreaPaletteTokens,
+  normalizeColorScale,
+  normalizeTheme,
+  normalizeTokenMap,
+  resolveScopedDensity,
+  resolveScopedTheme,
+  textAreaParts,
+  textAreaStates,
+  textAreaTokens,
+  type WarTextAreaBrandInput,
+  type WarTextAreaBrandTheme,
+  type WarTextAreaColorPalette,
+  type WarTextAreaExportTokensOptions,
+  type WarTextAreaResolvedTheme,
+  type WarTextAreaStateName,
+} from './text-area-theming-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -736,6 +760,10 @@ export interface WarTextAreaStrings {
   textAreaErrorPrefix?: string;
   textAreaWarningPrefix?: string;
   textAreaSuccessPrefix?: string;
+  textAreaLimitWithin?: string;
+  textAreaLimitNearShort?: string;
+  textAreaLimitOverShort?: string;
+  textAreaThemeLabel?: string;
 }
 
 interface ValidationSnapshot {
@@ -922,6 +950,17 @@ const booleanDefaultTrue = {
  * @attr {boolean} forced-colors - Previews high-contrast forced-colours styling.
  * @attr {'auto' | 'reduce' | 'full'} motion - Motion preference (`auto`, `reduce`, or `full`).
  * @attr {boolean} touch-targets - Enlarges interactive targets to at least 44px for touch and magnification.
+ * @attr {'light' | 'dark' | 'auto' | 'high-contrast'} theme - Explicit visual theme (`light`, `dark`, `auto`, or `high-contrast`).
+ * @attr {string} tokens - JSON object or CSS custom-property dictionary overriding `--war-text-area-*` tokens.
+ * @attr {string} brand - Brand hex color or JSON brand theme configuration (`{ color, radius, font, scheme }`).
+ * @attr {string} palette - Built-in (`blues`, `orange-blue`, `okabe-ito`, `brand`) or custom palette.
+ * @attr {'auto' | 'accessible' | 'sequential' | 'diverging' | 'categorical'} color-scale - Palette scale mode for limit and text indicators.
+ * @attr {number} font-scale - Multiplier (`0.5` to `3`) scaling typography tokens in `rem`.
+ * @attr {string} nonce - CSP nonce used when falling back to `<style>` elements and strict CSP mode.
+ * @attr {boolean} strict-csp - Avoids inline `style` attributes on internal markup for strict Content Security Policies.
+ * @slot label - Optional custom label markup replacing the `label` string.
+ * @slot tooltip - Optional custom tooltip markup replacing the `tooltip` string.
+ * @slot empty - Optional custom empty-state markup displayed when the field is empty.
  * @slot prefix - Leading icon, text, or control placed before the textarea.
  * @slot suffix - Trailing icon, text, or action button placed after the textarea.
  * @slot header - Optional custom content rendered in the header toolbar area.
@@ -1093,6 +1132,12 @@ const booleanDefaultTrue = {
  * @csspart tooltip - Accessible tooltip shown on focus, hover, or key toggle.
  * @csspart text-alternative - Readable text alternative summary block.
  * @csspart line-items - Semantic line-item list exposing `aria-posinset` and `aria-setsize`.
+ * @csspart line - Individual line element (gutter line or semantic line item).
+ * @csspart prefix - Prefix adornment wrapper.
+ * @csspart suffix - Suffix adornment wrapper.
+ * @csspart resize-grip - Visual resize grip indicator inside the resize handle.
+ * @csspart empty-state - Custom empty-state slot wrapper when empty.
+ * @csspart limit-meter - Palette-driven limit status meter with non-color cue.
  */
 export class WarTextArea extends WarElement {
   static formAssociated = true;
@@ -1552,7 +1597,65 @@ export class WarTextArea extends WarElement {
     forcedColors: { type: Boolean, attribute: 'forced-colors', reflect: true },
     motion: { type: String, reflect: true },
     touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    theme: { type: String, reflect: true },
+    tokens: {
+      converter: {
+        fromAttribute(value: string | null): Record<string, string> | undefined {
+          if (!value) return undefined;
+          const parsed = normalizeTokenMap(value);
+          return Object.keys(parsed).length > 0 ? parsed : undefined;
+        },
+      },
+    },
+    brand: {
+      converter: {
+        fromAttribute(value: string | null): string | WarTextAreaBrandInput | undefined {
+          if (!value) return undefined;
+          const trimmed = value.trim();
+          if (trimmed.startsWith('{')) {
+            try {
+              const parsed = JSON.parse(trimmed) as WarTextAreaBrandInput;
+              if (parsed && typeof parsed === 'object') return parsed;
+            } catch {
+              return trimmed;
+            }
+          }
+          return trimmed;
+        },
+      },
+    },
+    palette: {
+      converter: {
+        fromAttribute(value: string | null): string | WarTextAreaColorPalette | undefined {
+          if (!value) return undefined;
+          const trimmed = value.trim();
+          if (trimmed.startsWith('{')) {
+            try {
+              const parsed = JSON.parse(trimmed) as WarTextAreaColorPalette;
+              if (parsed && typeof parsed === 'object') return parsed;
+            } catch {
+              return trimmed;
+            }
+          }
+          return trimmed;
+        },
+      },
+    },
+    colorScale: { type: String, attribute: 'color-scale', reflect: true },
+    fontScale: { type: Number, attribute: 'font-scale' },
+    nonce: { type: String },
+    strictCsp: { type: Boolean, attribute: 'strict-csp', reflect: true },
     focused: { state: true },
+    hovered: { state: true },
+    hasSelection: { state: true },
+    hasLabelSlot: { state: true },
+    hasTooltipSlot: { state: true },
+    hasEmptySlot: { state: true },
+    systemDarkScheme: { state: true },
+    scopedThemeState: { state: true },
+    scopedDensityState: { state: true },
+    autoGrowHeightPx: { state: true },
+    autoGrowOverflowY: { state: true },
     focusVisible: { state: true },
     tooltipOpen: { state: true },
     changeSummary: { state: true },
@@ -1617,10 +1720,23 @@ export class WarTextArea extends WarElement {
   static override styles = [
     WarElement.styles,
     css`
+      ${unsafeCSS(buildThemeTokenCss())}
+
       :host {
         display: block;
         inline-size: 100%;
         max-inline-size: 100%;
+        color: var(
+          --war-text-area-color,
+          var(
+            --war-textarea-color,
+            var(--war-color-on-surface, var(--_ta-theme-on-surface))
+          )
+        );
+        font-family: var(
+          --war-text-area-font-family,
+          var(--war-font-family, var(--_ta-scale-font-family, system-ui, sans-serif))
+        );
       }
 
       :host([hidden]),
@@ -1649,55 +1765,67 @@ export class WarTextArea extends WarElement {
       .base {
         display: flex;
         flex-direction: column;
-        gap: var(--_field-gap, var(--war-space-xs, 0.25rem));
+        gap: var(
+          --war-text-area-gap,
+          var(--_field-gap, var(--war-space-xs, 0.25rem))
+        );
         inline-size: 100%;
         max-inline-size: 100%;
+        --_size-pad-y: var(--war-space-sm, 0.5rem);
+        --_size-pad-x: var(--war-space-md, 0.75rem);
+        --_density-factor: 1;
         --_pad-y: var(
-          --war-textarea-padding-y,
-          var(--war-text-area-padding-y, var(--war-space-sm, 0.5rem))
+          --war-text-area-padding-y,
+          var(
+            --war-textarea-padding-y,
+            calc(var(--_size-pad-y) * var(--_density-factor))
+          )
         );
         --_pad-x: var(
-          --war-textarea-padding-x,
-          var(--war-text-area-padding-x, var(--war-space-sm, 0.75rem))
+          --war-text-area-padding-x,
+          var(
+            --war-textarea-padding-x,
+            calc(var(--_size-pad-x) * var(--_density-factor))
+          )
         );
-        --_control-min: var(--war-textarea-control-min-size, 24px);
+        --_control-min: var(
+          --war-text-area-control-min-size,
+          var(--war-textarea-control-min-size, 24px)
+        );
         --_floating-offset: 0px;
       }
 
       .base.size-sm {
-        --_pad-y: var(
-          --war-textarea-padding-y-sm,
-          var(--war-space-xs, 0.25rem)
-        );
-        --_pad-x: var(
-          --war-textarea-padding-x-sm,
-          var(--war-space-xs, 0.5rem)
-        );
-        --_field-gap: var(--war-space-2xs, 0.125rem);
+        --_size-pad-y: var(--war-textarea-padding-y-sm, var(--war-space-xs, 0.25rem));
+        --_size-pad-x: var(--war-textarea-padding-x-sm, var(--war-space-sm, 0.5rem));
       }
 
       .base.size-lg {
-        --_pad-y: var(
-          --war-textarea-padding-y-lg,
-          var(--war-space-md, 0.75rem)
-        );
-        --_pad-x: var(
-          --war-textarea-padding-x-lg,
-          var(--war-space-md, 1rem)
-        );
-        --_field-gap: var(--war-space-sm, 0.5rem);
+        --_size-pad-y: var(--war-textarea-padding-y-lg, var(--war-space-md, 0.75rem));
+        --_size-pad-x: var(--war-textarea-padding-x-lg, var(--war-space-lg, 1rem));
       }
 
       .base.density-compact {
-        --_pad-y: var(
-          --war-textarea-padding-y-compact,
-          var(--war-space-2xs, 0.25rem)
-        );
-        --_pad-x: var(
-          --war-textarea-padding-x-compact,
-          var(--war-space-xs, 0.5rem)
-        );
+        --_density-factor: 0.65;
         --_field-gap: var(--war-space-2xs, 0.125rem);
+        --_control-min: var(
+          --war-text-area-control-min-size,
+          var(--war-textarea-control-min-size, 24px)
+        );
+      }
+
+      .base.density-comfortable {
+        --_density-factor: 1;
+        --_field-gap: var(--war-space-xs, 0.25rem);
+      }
+
+      .base.density-spacious {
+        --_density-factor: 1.5;
+        --_field-gap: var(--war-space-sm, 0.5rem);
+        --_control-min: var(
+          --war-text-area-control-min-size,
+          var(--war-textarea-control-min-size, 32px)
+        );
       }
 
       .base.is-fullscreen {
@@ -1739,11 +1867,24 @@ export class WarTextArea extends WarElement {
       .label {
         display: inline-block;
         color: var(
-          --war-textarea-label-color,
-          var(--war-text-area-label-color, var(--war-color-on-surface))
+          --war-text-area-label-color,
+          var(
+            --war-textarea-label-color,
+            var(--war-color-on-surface, var(--_ta-theme-on-surface))
+          )
         );
-        font-size: var(--war-font-size-sm, 0.875rem);
-        font-weight: var(--war-font-weight-medium, 500);
+        font-family: var(
+          --war-text-area-label-font-family,
+          var(--war-font-family, var(--_ta-scale-font-family, system-ui, sans-serif))
+        );
+        font-size: var(
+          --war-text-area-label-font-size,
+          var(--war-font-size-sm, var(--_ta-scale-font-size-sm, 0.875rem))
+        );
+        font-weight: var(
+          --war-text-area-label-font-weight,
+          var(--war-font-weight-semibold, 600)
+        );
         line-height: var(--war-line-height-tight, 1.25);
         text-align: start;
         transition:
@@ -1758,19 +1899,32 @@ export class WarTextArea extends WarElement {
         flex-direction: column;
         inline-size: 100%;
         max-inline-size: 100%;
-        border: var(--war-textarea-border-width, var(--war-border-width, 1px))
+        border: var(
+            --war-text-area-border-width,
+            var(--war-textarea-border-width, var(--war-border-width, 1px))
+          )
           solid
           var(
-            --war-textarea-border-color,
-            var(--war-text-area-border-color, var(--war-color-border))
+            --war-text-area-border-color,
+            var(
+              --war-textarea-border-color,
+              var(--war-color-border, var(--_ta-theme-border))
+            )
           );
         border-radius: var(
-          --war-textarea-radius,
-          var(--war-text-area-radius, var(--war-radius-md, 0.375rem))
+          --war-text-area-radius,
+          var(--war-textarea-radius, var(--war-radius-md, 0.5rem))
         );
         background: var(
-          --war-textarea-bg,
-          var(--war-text-area-bg, var(--war-color-surface))
+          --war-text-area-bg,
+          var(
+            --war-textarea-bg,
+            var(--war-color-surface, var(--_ta-theme-surface))
+          )
+        );
+        box-shadow: var(
+          --war-text-area-shadow,
+          var(--war-elevation-none, none)
         );
         transition:
           border-color var(--war-duration-fast, 150ms) ease,
@@ -1781,22 +1935,34 @@ export class WarTextArea extends WarElement {
       .container.variant-filled {
         border-color: transparent;
         border-block-end-color: var(
-          --war-textarea-border-color,
-          var(--war-text-area-border-color, var(--war-color-border))
+          --war-text-area-border-color,
+          var(
+            --war-textarea-border-color,
+            var(--war-color-border, var(--_ta-theme-border))
+          )
         );
         background: var(
-          --war-textarea-filled-bg,
-          var(--war-color-surface-subtle, var(--war-color-surface))
+          --war-text-area-filled-bg,
+          var(
+            --war-textarea-filled-bg,
+            var(--war-color-surface-subtle, var(--_ta-theme-surface-subtle))
+          )
         );
       }
 
       .container.variant-underline {
         border-width: 0;
-        border-block-end-width: var(--war-textarea-underline-width, 1px);
+        border-block-end-width: var(
+          --war-text-area-border-width,
+          var(--war-textarea-underline-width, 1px)
+        );
         border-block-end-style: solid;
         border-block-end-color: var(
-          --war-textarea-border-color,
-          var(--war-text-area-border-color, var(--war-color-border))
+          --war-text-area-border-color,
+          var(
+            --war-textarea-border-color,
+            var(--war-color-border, var(--_ta-theme-border))
+          )
         );
         border-radius: 0;
         background: transparent;
@@ -1807,41 +1973,63 @@ export class WarTextArea extends WarElement {
         background: transparent;
       }
 
+      :host([data-state~='hovered']) .container:not(.disabled):not(.focused):not(.state-error),
+      :host(:state(hovered)) .container:not(.disabled):not(.focused):not(.state-error),
       .container:hover:not(.disabled):not(.focused):not(.state-error) {
         border-color: var(
-          --war-textarea-hover-border-color,
+          --war-text-area-hover-border-color,
           var(
-            --war-text-area-hover-border-color,
-            var(--war-color-on-surface-muted, GrayText)
+            --war-textarea-hover-border-color,
+            var(
+              --war-color-on-surface-muted,
+              var(--_ta-theme-on-surface-muted)
+            )
           )
         );
       }
 
       .container.variant-underline:hover:not(.disabled):not(.focused):not(.state-error) {
         border-block-end-color: var(
-          --war-textarea-hover-border-color,
-          var(--war-color-on-surface-muted, GrayText)
+          --war-text-area-hover-border-color,
+          var(
+            --war-textarea-hover-border-color,
+            var(
+              --war-color-on-surface-muted,
+              var(--_ta-theme-on-surface-muted)
+            )
+          )
         );
       }
 
       .container.focused,
-      .container.focus-visible {
+      .container.focus-visible,
+      .base:has(.textarea:focus-visible) .container {
         border-color: var(
-          --war-textarea-focus-border-color,
+          --war-text-area-focus-border-color,
           var(
-            --war-text-area-focus-border-color,
-            var(--war-color-primary, Highlight)
+            --war-textarea-focus-border-color,
+            var(--war-color-primary, var(--_ta-theme-primary))
           )
         );
-        outline: var(--war-textarea-focus-ring-width, 2px) solid
+        outline: var(
+            --war-text-area-focus-ring-width,
+            var(--war-textarea-focus-ring-width, var(--war-focus-width, 2px))
+          )
+          solid
           var(
-            --war-textarea-focus-ring-color,
+            --war-text-area-focus-ring-color,
             var(
-              --war-text-area-focus-ring-color,
-              var(--war-color-focus-ring, var(--war-color-primary, Highlight))
+              --war-textarea-focus-ring-color,
+              var(
+                --war-color-focus-ring,
+                var(--_ta-theme-focus-ring)
+              )
             )
           );
-        outline-offset: var(--war-textarea-focus-ring-offset, 1px);
+        outline-offset: var(
+          --war-text-area-focus-ring-offset,
+          var(--war-textarea-focus-ring-offset, 1px)
+        );
       }
 
       .container.variant-underline.focused {
@@ -1850,11 +2038,20 @@ export class WarTextArea extends WarElement {
 
       .container.state-error {
         border-color: var(
-          --war-textarea-error-border-color,
-          var(--war-color-danger)
+          --war-text-area-error-border-color,
+          var(
+            --war-textarea-error-border-color,
+            var(--war-color-danger, var(--_ta-theme-danger))
+          )
         );
         box-shadow: inset 0 0 0 1px
-          var(--war-textarea-error-border-color, var(--war-color-danger));
+          var(
+            --war-text-area-error-border-color,
+            var(
+              --war-textarea-error-border-color,
+              var(--war-color-danger, var(--_ta-theme-danger))
+            )
+          );
       }
 
       .container.variant-underline.state-error {
@@ -1863,41 +2060,77 @@ export class WarTextArea extends WarElement {
       }
 
       .container.state-warning {
-        border-color: var(--war-color-warning);
+        border-color: var(
+          --war-text-area-warning-border-color,
+          var(--war-color-warning, var(--_ta-theme-warning))
+        );
       }
 
       .container.state-success {
-        border-color: var(--war-color-success);
+        border-color: var(
+          --war-text-area-success-border-color,
+          var(--war-color-success, var(--_ta-theme-success))
+        );
       }
 
       .container.disabled {
         background: var(
-          --war-textarea-disabled-bg,
+          --war-text-area-disabled-bg,
           var(
-            --war-text-area-disabled-bg,
-            var(--war-color-surface-disabled, var(--war-color-surface-subtle))
+            --war-textarea-disabled-bg,
+            var(--war-color-disabled, var(--_ta-theme-disabled))
           )
         );
         border-color: var(
-          --war-textarea-disabled-border-color,
+          --war-text-area-disabled-border-color,
           var(
-            --war-text-area-disabled-border-color,
-            var(--war-color-border-subtle, var(--war-color-border))
+            --war-textarea-disabled-border-color,
+            var(--war-color-border-subtle, var(--_ta-theme-border-subtle))
           )
         );
-        opacity: var(--war-opacity-disabled, 0.6);
+        opacity: var(--war-opacity-disabled, 0.72);
         cursor: not-allowed;
       }
 
       .container.readonly {
         background: var(
-          --war-textarea-readonly-bg,
+          --war-text-area-readonly-bg,
           var(
-            --war-text-area-readonly-bg,
-            var(--war-color-surface-subtle, var(--war-color-surface))
+            --war-textarea-readonly-bg,
+            var(--war-color-surface-subtle, var(--_ta-theme-surface-subtle))
           )
         );
         border-style: dashed;
+      }
+
+      :host([theme='high-contrast']) .base,
+      :host([scoped-theme='high-contrast']:not([theme='light']):not([theme='dark'])) .base {
+        --war-text-area-border-width: 2px;
+        --war-text-area-focus-ring-width: 3px;
+        --war-text-area-focus-ring-offset: 2px;
+      }
+
+      :host([theme='high-contrast']) .container.disabled,
+      :host([scoped-theme='high-contrast']:not([theme='light']):not([theme='dark'])) .container.disabled {
+        opacity: 1;
+        border-style: dashed;
+        border-color: var(--war-color-border, var(--_ta-theme-border));
+      }
+
+      :host([theme='high-contrast']) .container.readonly,
+      :host([scoped-theme='high-contrast']:not([theme='light']):not([theme='dark'])) .container.readonly {
+        border-style: double;
+        border-width: 3px;
+      }
+
+      :host([theme='high-contrast']) .container.state-warning,
+      :host([scoped-theme='high-contrast']:not([theme='light']):not([theme='dark'])) .container.state-warning {
+        border-style: dashed;
+      }
+
+      :host([data-state~='loading']) .container,
+      :host(:state(loading)) .container {
+        border-style: dotted;
       }
 
       .container.placement-inside .label {
@@ -1906,7 +2139,20 @@ export class WarTextArea extends WarElement {
       }
 
       .container.placement-floating {
-        --_floating-offset: var(--war-textarea-floating-offset, 1.25rem);
+        --_floating-offset: var(
+          --war-text-area-floating-offset,
+          var(
+            --war-textarea-floating-offset,
+            calc(
+              var(
+                  --war-text-area-label-font-size,
+                  var(--war-font-size-sm, 0.875rem)
+                ) *
+                1.45 +
+                0.25rem
+            )
+          )
+        );
       }
 
       .container.placement-floating .label {
@@ -2038,19 +2284,25 @@ export class WarTextArea extends WarElement {
 
       .gutter {
         flex: 0 0 auto;
-        min-inline-size: 2.25rem;
+        min-inline-size: max(2.25rem, 3ch);
         padding-block: calc(var(--_pad-y) + var(--_floating-offset, 0px))
           var(--_pad-y);
         padding-inline: var(--war-space-xs, 0.375rem);
         border-inline-end: var(--war-border-width, 1px) solid
-          var(--war-color-border-subtle, var(--war-color-border));
+          var(--war-color-border-subtle, var(--_ta-theme-border-subtle));
         background: var(
-          --war-textarea-gutter-bg,
-          var(--war-color-surface-subtle, var(--war-color-surface))
+          --war-text-area-gutter-bg,
+          var(
+            --war-textarea-gutter-bg,
+            var(--war-color-surface-subtle, var(--_ta-theme-surface-subtle))
+          )
         );
         color: var(
-          --war-textarea-gutter-color,
-          var(--war-color-on-surface-muted, GrayText)
+          --war-text-area-gutter-color,
+          var(
+            --war-textarea-gutter-color,
+            var(--war-color-on-surface-muted, var(--_ta-theme-on-surface-muted))
+          )
         );
         font-family: var(--_font-family);
         font-size: var(--_font-size);
@@ -2066,7 +2318,7 @@ export class WarTextArea extends WarElement {
         align-items: flex-start;
         justify-content: flex-end;
         gap: var(--war-space-2xs, 0.125rem);
-        font-variant-numeric: tabular-nums;
+        font-variant-numeric: var(--war-text-area-numeric, tabular-nums);
       }
 
       .gutter-marker {
@@ -2527,11 +2779,19 @@ export class WarTextArea extends WarElement {
         border-radius: inherit;
         background: transparent;
         color: var(
-          --war-textarea-color,
-          var(--war-text-area-color, var(--war-color-on-surface))
+          --war-text-area-color,
+          var(
+            --war-textarea-color,
+            var(--war-color-on-surface, var(--_ta-theme-on-surface))
+          )
         );
         font-family: var(--_font-family);
         font-size: var(--_font-size);
+        font-weight: var(
+          --war-text-area-font-weight,
+          var(--war-font-weight-normal, 400)
+        );
+        font-variant-numeric: var(--war-text-area-value-numeric, normal);
         line-height: var(--_line-height);
         letter-spacing: inherit;
         tab-size: inherit;
@@ -2542,6 +2802,35 @@ export class WarTextArea extends WarElement {
         text-align: start;
         outline: none;
         transition: height var(--war-duration-fast, 120ms) ease;
+      }
+
+      .textarea::selection {
+        background: var(
+          --war-text-area-selection-bg,
+          var(--war-color-primary-container, var(--_ta-theme-primary-container))
+        );
+        color: var(
+          --war-text-area-selection-color,
+          var(
+            --war-color-on-primary-container,
+            var(--_ta-theme-on-primary-container)
+          )
+        );
+      }
+
+      .empty-slot-overlay {
+        position: absolute;
+        inset-block-start: calc(var(--_pad-y) + var(--_floating-offset, 0px));
+        inset-inline: var(--_pad-x);
+        z-index: 2;
+        pointer-events: none;
+        color: var(
+          --war-text-area-placeholder-color,
+          var(--war-color-on-surface-muted, var(--_ta-theme-on-surface-muted))
+        );
+        font-family: var(--_font-family);
+        font-size: var(--_font-size);
+        line-height: var(--_line-height);
       }
 
       .textarea.has-syntax-highlight {
@@ -2611,12 +2900,18 @@ export class WarTextArea extends WarElement {
       }
 
       .textarea::placeholder {
-        color: var(--war-text-area-placeholder-color, var(--war-color-on-surface-muted, GrayText));
+        color: var(
+          --war-text-area-placeholder-color,
+          var(--war-color-on-surface-muted, var(--_ta-theme-on-surface-muted))
+        );
       }
 
       .textarea:disabled {
         cursor: not-allowed;
-        color: var(--war-color-on-surface-disabled, GrayText);
+        color: var(
+          --war-text-area-disabled-color,
+          var(--war-color-on-disabled, var(--_ta-theme-on-disabled))
+        );
       }
 
       .textarea:read-only:not(:disabled) {
@@ -2749,8 +3044,68 @@ export class WarTextArea extends WarElement {
         margin-inline-start: auto;
         font-size: var(--war-font-size-xs, 0.75rem);
         line-height: var(--war-line-height-normal, 1.4);
-        color: var(--war-color-on-surface-muted, GrayText);
-        font-variant-numeric: tabular-nums;
+        color: var(
+          --war-text-area-counter-color,
+          var(--war-color-on-surface-muted, var(--_ta-theme-on-surface-muted))
+        );
+        font-variant-numeric: var(--war-text-area-numeric, tabular-nums);
+      }
+
+      .limit-meter {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.125rem);
+        padding-block: 0.05rem;
+        padding-inline: var(--war-space-xs, 0.35rem);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        border: 1px solid
+          var(--war-text-area-limit-ok-color, var(--war-palette-1, var(--war-color-primary, var(--_ta-theme-primary))));
+        color: var(--war-color-on-surface, var(--_ta-theme-on-surface));
+        font-size: var(--war-font-size-xs, 0.75rem);
+        font-variant-numeric: var(--war-text-area-numeric, tabular-nums);
+      }
+
+      .limit-meter.limit-near {
+        border-color: var(
+          --war-text-area-limit-near-color,
+          var(--war-palette-3, var(--war-color-warning, var(--_ta-theme-warning)))
+        );
+        border-style: dashed;
+      }
+
+      .limit-meter.limit-over {
+        border-color: var(
+          --war-text-area-limit-over-color,
+          var(--war-palette-5, var(--war-color-danger, var(--_ta-theme-danger)))
+        );
+        border-width: 2px;
+      }
+
+      .limit-swatch {
+        display: inline-block;
+        inline-size: 0.55rem;
+        block-size: 0.55rem;
+        border-radius: var(--war-radius-full, 9999px);
+        background: var(
+          --war-text-area-limit-ok-color,
+          var(--war-palette-1, var(--war-color-primary, var(--_ta-theme-primary)))
+        );
+      }
+
+      .limit-meter.limit-near .limit-swatch {
+        border-radius: 0;
+        background: var(
+          --war-text-area-limit-near-color,
+          var(--war-palette-3, var(--war-color-warning, var(--_ta-theme-warning)))
+        );
+      }
+
+      .limit-meter.limit-over .limit-swatch {
+        border-radius: 2px;
+        background: var(
+          --war-text-area-limit-over-color,
+          var(--war-palette-5, var(--war-color-danger, var(--_ta-theme-danger)))
+        );
       }
 
       .counter.warning {
@@ -2806,15 +3161,24 @@ export class WarTextArea extends WarElement {
         max-inline-size: min(24rem, 100%);
         padding-block: var(--war-space-xs, 0.25rem);
         padding-inline: var(--war-space-sm, 0.5rem);
-        border: 1px solid var(--war-color-border, CanvasText);
+        border: 1px solid var(--war-color-border, var(--_ta-theme-border));
         border-radius: var(--war-radius-sm, 0.25rem);
-        background: var(--war-color-surface-elevated, var(--war-color-surface, Canvas));
-        color: var(--war-color-on-surface, CanvasText);
+        background: var(
+          --war-text-area-tooltip-bg,
+          var(--war-color-surface-elevated, var(--_ta-theme-surface-elevated))
+        );
+        color: var(
+          --war-text-area-tooltip-color,
+          var(--war-color-on-surface, var(--_ta-theme-on-surface))
+        );
         font-size: var(--war-font-size-xs, 0.75rem);
         line-height: var(--war-line-height-normal, 1.4);
         overflow-wrap: anywhere;
         white-space: normal;
-        box-shadow: var(--war-shadow-sm, none);
+        box-shadow: var(
+          --war-text-area-popover-shadow,
+          var(--war-shadow-sm, var(--_ta-scale-elevation-sm, none))
+        );
         z-index: var(--war-z-tooltip, 20);
       }
 
@@ -3910,7 +4274,7 @@ export class WarTextArea extends WarElement {
   declare dictation: boolean;
   declare readAloud: boolean;
   declare size: 'sm' | 'md' | 'lg';
-  declare density: 'comfortable' | 'compact';
+  declare density: 'compact' | 'comfortable' | 'spacious';
   declare variant: 'outlined' | 'filled' | 'underline' | 'borderless';
   declare toolbar:
     | readonly {
@@ -4320,9 +4684,46 @@ export class WarTextArea extends WarElement {
   declare motion: 'auto' | 'reduce' | 'full';
   declare touchTargets: boolean;
   declare changeSummary: string;
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare tokens: Record<string, string> | undefined;
+  declare brand:
+    | string
+    | { color: string; radius?: string; font?: string; scheme?: 'light' | 'dark' }
+    | undefined;
+  declare palette:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colors: readonly string[];
+        colorBlindSafe?: boolean;
+      }
+    | undefined;
+  declare colorScale:
+    | 'auto'
+    | 'accessible'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical';
+  declare fontScale: number;
+  declare nonce: string;
+  declare strictCsp: boolean;
   private declare focusVisible: boolean;
   private declare tooltipOpen: boolean;
   private declare systemReducedMotion: boolean;
+  private declare hovered: boolean;
+  private declare hasSelection: boolean;
+  private declare hasLabelSlot: boolean;
+  private declare hasTooltipSlot: boolean;
+  private declare hasEmptySlot: boolean;
+  private declare systemDarkScheme: boolean;
+  private declare scopedThemeState: WarTextAreaResolvedTheme | undefined;
+  private declare scopedDensityState:
+    | 'compact'
+    | 'comfortable'
+    | 'spacious'
+    | undefined;
+  private declare autoGrowHeightPx: number | undefined;
+  private declare autoGrowOverflowY: 'auto' | 'hidden' | undefined;
 
   private readonly textareaId = `war-text-area-${++nextId}`;
   private readonly reasonId = `${this.textareaId}-reason`;
@@ -4438,6 +4839,12 @@ export class WarTextArea extends WarElement {
   private lastAnnouncedLineCount: number | undefined;
   private lastFocusedPopupId: 'emoji' | 'snippets' | 'find' | 'versions' | 'recent' | 'annotation' | null = null;
   private motionMediaQuery: MediaQueryList | undefined;
+  private colorSchemeMediaQuery: MediaQueryList | undefined;
+  private themeMutationObserver: MutationObserver | undefined;
+  private dynamicStyleSheet: CSSStyleSheet | undefined;
+  private dynamicStyleElement: HTMLStyleElement | undefined;
+  private densityExplicitlySet = false;
+  private lastCspStyleText = '';
   private activePointerDrag:
     | {
         pointerId: number;
@@ -4670,14 +5077,143 @@ export class WarTextArea extends WarElement {
     this.motion = 'auto';
     this.touchTargets = false;
     this.changeSummary = '';
+    this.theme = 'auto';
+    this.tokens = undefined;
+    this.brand = undefined;
+    this.palette = undefined;
+    this.colorScale = 'auto';
+    this.fontScale = 1;
+    this.nonce = '';
+    this.strictCsp = false;
     this.focusVisible = false;
     this.tooltipOpen = false;
     this.systemReducedMotion = false;
+    this.hovered = false;
+    this.hasSelection = false;
+    this.hasLabelSlot = false;
+    this.hasTooltipSlot = false;
+    this.hasEmptySlot = false;
+    this.systemDarkScheme = false;
+    this.scopedThemeState = undefined;
+    this.scopedDensityState = undefined;
+    this.autoGrowHeightPx = undefined;
+    this.autoGrowOverflowY = undefined;
     this.internals =
       typeof this.attachInternals === 'function'
         ? this.attachInternals()
         : undefined;
     this.live = new LiveRegionController(this, { debounce: 0 });
+  }
+
+  static readonly tokens = textAreaTokens;
+  static readonly parts = textAreaParts;
+  static readonly states = textAreaStates;
+  static readonly palettes = palettes;
+  static readonly ThemeProvider = createTextAreaThemeProvider;
+
+  /** Generates a complete brand theme with contrast verification for `war-text-area`. */
+  static createTheme(
+    input: string | WarTextAreaBrandInput,
+  ): WarTextAreaBrandTheme {
+    return createTextAreaTheme(input);
+  }
+
+  /** Exports all `--war-text-area-*` and theme tokens as plain CSS custom properties. */
+  static exportTokens(
+    options: WarTextAreaExportTokensOptions = {},
+  ): string {
+    return exportTextAreaTokens(options);
+  }
+
+  /** Exports all tokens including this instance's resolved theme, brand, palette, and overrides. */
+  exportTokens(
+    options: WarTextAreaExportTokensOptions = {},
+  ): string {
+    const resolvedTheme = options.theme ?? this.resolvedTheme;
+    return exportTextAreaTokens({
+      ...options,
+      theme: resolvedTheme,
+      overrides: {
+        ...this.getTokens(),
+        ...(options.overrides ?? {}),
+      },
+    });
+  }
+
+  /** Theme currently inherited from the nearest `data-theme` region or `data-theme-owner`. */
+  get scopedTheme(): WarTextAreaResolvedTheme | undefined {
+    return this.scopedThemeState;
+  }
+
+  /** Active resolved theme (`light`, `dark`, or `high-contrast`). */
+  get resolvedTheme(): WarTextAreaResolvedTheme {
+    const explicit = normalizeTheme(this.theme);
+    if (explicit !== 'auto') return explicit;
+    if (this.scopedThemeState) return this.scopedThemeState;
+    return this.systemDarkScheme ? 'dark' : 'light';
+  }
+
+  /** Active resolved density (`compact`, `comfortable`, or `spacious`), including page inheritance. */
+  get resolvedDensity(): 'compact' | 'comfortable' | 'spacious' {
+    if (this.densityExplicitlySet) return normalizeDensity(this.density);
+    if (this.scopedDensityState) return this.scopedDensityState;
+    return normalizeDensity(this.density);
+  }
+
+  /** Active reflected state tokens (`hovered`, `selected`, `focused`, `disabled`, `loading`, `empty`, etc.). */
+  get activeStates(): readonly WarTextAreaStateName[] {
+    return this.computeActiveStates();
+  }
+
+  /** Returns the generated brand theme for the current `brand` setting, or `null` if unset. */
+  getBrandTheme(): WarTextAreaBrandTheme | null {
+    if (!this.brand) return null;
+    if (typeof this.brand === 'string') {
+      const trimmed = this.brand.trim();
+      if (!trimmed) return null;
+      return createTextAreaTheme({
+        color: trimmed,
+        scheme: this.resolvedTheme === 'dark' ? 'dark' : 'light',
+      });
+    }
+    return createTextAreaTheme({
+      ...this.brand,
+      scheme:
+        this.brand.scheme ??
+        (this.resolvedTheme === 'dark' ? 'dark' : 'light'),
+    });
+  }
+
+  /** Returns interpolated/cycled colors for the active `palette` and `colorScale`. */
+  getPaletteColors(count = 5): string[] {
+    return getTextAreaPaletteColors(
+      this.palette,
+      normalizeColorScale(this.colorScale),
+      count,
+    );
+  }
+
+  /** Returns `--war-palette-*` and limit tokens for the active `palette` and `colorScale`. */
+  getPaletteTokens(count = 5): Record<string, string> {
+    return getTextAreaPaletteTokens(
+      this.palette,
+      normalizeColorScale(this.colorScale),
+      count,
+    );
+  }
+
+  /** Returns the combined active custom-property overrides from `brand`, `palette`, `fontScale`, and `tokens`. */
+  getTokens(): Record<string, string> {
+    const brandTheme = this.getBrandTheme();
+    const paletteMap = this.getPaletteTokens(5);
+    const fontMap = getTextAreaFontScaleTokens(this.fontScale);
+    const customMap = normalizeTokenMap(this.tokens);
+    return {
+      ...(brandTheme?.tokens ?? {}),
+      ...paletteMap,
+      ...fontMap,
+      ...customMap,
+    };
   }
 
   /** Whether the current value differs from `defaultValue`. */
@@ -4775,15 +5311,35 @@ export class WarTextArea extends WarElement {
     return this.speakingState;
   }
 
-  /** Computed accessible name from `aria-labelledby`, `label`, `aria-label`, or `title`. */
+  private getSlottedText(name: string): string {
+    const parts: string[] = [];
+    for (const child of Array.from(this.children)) {
+      if (child.getAttribute('slot') === name) {
+        const txt = child.textContent?.trim();
+        if (txt) parts.push(txt);
+      }
+    }
+    return parts.join(' ').trim();
+  }
+
+  private hasTooltipContent(): boolean {
+    return (
+      Boolean(this.tooltip.trim()) ||
+      this.hasTooltipSlot ||
+      this.slotHasLightChild('tooltip')
+    );
+  }
+
+  /** Computed accessible name from `aria-labelledby`, `label` (prop or slot), `aria-label`, or `title`. */
   get accessibleName(): string {
     const labelledbyText = resolveElementTextByIds(
       this.getRootNode(),
       this.ariaLabelledby,
       this.ownerDocument,
     );
+    const labelText = this.label.trim() || this.getSlottedText('label');
     return resolveComputedAccessibleName({
-      label: this.label,
+      label: labelText,
       ariaLabel: this.ariaLabel,
       ariaLabelledbyText: labelledbyText,
       title: this.getAttribute('title'),
@@ -4990,9 +5546,9 @@ export class WarTextArea extends WarElement {
     }, ANNOUNCE_GROUP_MS);
   }
 
-  /** Opens the tooltip if `tooltip` text is configured. */
+  /** Opens the tooltip if `tooltip` text or `slot="tooltip"` is configured. */
   showTooltip(): void {
-    if (!this.tooltip.trim() || this.isEffectivelyDisabled) return;
+    if (!this.hasTooltipContent() || this.isEffectivelyDisabled) return;
     this.clearTooltipTimers();
     this.tooltipDismissed = false;
     this.tooltipOpen = true;
@@ -5215,7 +5771,7 @@ export class WarTextArea extends WarElement {
   }
 
   private scheduleTooltipShow(): void {
-    if (!this.tooltip.trim() || this.tooltipDismissed) return;
+    if (!this.hasTooltipContent() || this.tooltipDismissed) return;
     this.clearTooltipTimers();
     const delay =
       typeof this.tooltipDelay === 'number' && Number.isFinite(this.tooltipDelay)
@@ -5249,12 +5805,21 @@ export class WarTextArea extends WarElement {
   }
 
   private handleHostPointerEnter = (): void => {
-    if (this.pointerDisabled || !this.showOnHover || !this.tooltip.trim()) return;
+    if (this.pointerDisabled) return;
+    if (!this.isEffectivelyDisabled) {
+      this.hovered = true;
+      this.syncHostFlags();
+    }
+    if (!this.showOnHover || !this.hasTooltipContent()) return;
     this.tooltipDismissed = false;
     this.scheduleTooltipShow();
   };
 
   private handleHostPointerLeave = (): void => {
+    if (this.hovered) {
+      this.hovered = false;
+      this.syncHostFlags();
+    }
     if (this.pointerDisabled) return;
     this.tooltipDismissed = false;
     this.scheduleTooltipHide();
@@ -5281,6 +5846,117 @@ export class WarTextArea extends WarElement {
   private handleMotionMediaChange = (event: MediaQueryListEvent): void => {
     this.systemReducedMotion = event.matches;
   };
+
+  private handleColorSchemeMediaChange = (
+    event: MediaQueryListEvent,
+  ): void => {
+    this.systemDarkScheme = event.matches;
+    this.syncDynamicStyles();
+  };
+
+  private syncScopedInheritance(): void {
+    const nextTheme = resolveScopedTheme(this);
+    const nextDensity = resolveScopedDensity(this);
+    if (nextTheme !== this.scopedThemeState) {
+      this.scopedThemeState = nextTheme;
+    }
+    if (nextTheme && normalizeTheme(this.theme) === 'auto') {
+      this.setAttribute('scoped-theme', nextTheme);
+    } else {
+      this.removeAttribute('scoped-theme');
+    }
+    if (nextDensity !== this.scopedDensityState) {
+      this.scopedDensityState = nextDensity;
+    }
+  }
+
+  private getEffectiveNonce(): string {
+    return (this.nonce || this.getAttribute('nonce') || '').trim();
+  }
+
+  private isStrictCspActive(): boolean {
+    return this.strictCsp || Boolean(this.getEffectiveNonce());
+  }
+
+  private syncDynamicStyles(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const tokenOverrides = this.getTokens();
+    const tokenLines = Object.entries(tokenOverrides)
+      .map(([name, val]) => `  ${name}: ${val};`)
+      .join('\n');
+
+    const rules: string[] = [];
+    if (tokenLines) {
+      rules.push(`:host {\n${tokenLines}\n}`);
+    }
+    if (this.isStrictCspActive() && this.lastCspStyleText) {
+      rules.push(this.lastCspStyleText);
+    }
+    const cssText = rules.join('\n');
+    const nonce = this.getEffectiveNonce();
+    const doc = this.ownerDocument;
+    const Sheet = doc?.defaultView?.CSSStyleSheet ?? globalThis.CSSStyleSheet;
+
+    const canAdopt =
+      !nonce &&
+      typeof Sheet === 'function' &&
+      'adoptedStyleSheets' in root;
+
+    if (canAdopt) {
+      try {
+        if (!this.dynamicStyleSheet) {
+          this.dynamicStyleSheet = new Sheet();
+        }
+        this.dynamicStyleSheet.replaceSync(cssText);
+        if (!root.adoptedStyleSheets.includes(this.dynamicStyleSheet)) {
+          root.adoptedStyleSheets = [
+            ...root.adoptedStyleSheets,
+            this.dynamicStyleSheet,
+          ];
+        }
+        if (this.dynamicStyleElement) {
+          this.dynamicStyleElement.remove();
+          this.dynamicStyleElement = undefined;
+        }
+        return;
+      } catch {
+        // Fall through to <style> element fallback when adoptedStyleSheets rejects.
+      }
+    }
+
+    if (this.dynamicStyleSheet && 'adoptedStyleSheets' in root) {
+      root.adoptedStyleSheets = root.adoptedStyleSheets.filter(
+        (s) => s !== this.dynamicStyleSheet,
+      );
+      this.dynamicStyleSheet = undefined;
+    }
+
+    if (!cssText) {
+      if (this.dynamicStyleElement) {
+        this.dynamicStyleElement.remove();
+        this.dynamicStyleElement = undefined;
+      }
+      return;
+    }
+
+    if (!this.dynamicStyleElement && doc) {
+      this.dynamicStyleElement = doc.createElement('style');
+      this.dynamicStyleElement.setAttribute('data-war-text-area-dynamic', '');
+      root.append(this.dynamicStyleElement);
+    }
+    if (this.dynamicStyleElement) {
+      if (nonce) {
+        this.dynamicStyleElement.nonce = nonce;
+        this.dynamicStyleElement.setAttribute('nonce', nonce);
+      } else {
+        this.dynamicStyleElement.removeAttribute('nonce');
+      }
+      if (this.dynamicStyleElement.textContent !== cssText) {
+        this.dynamicStyleElement.textContent = cssText;
+      }
+    }
+  }
 
   private handleHostKeyDownCapture = (): void => {
     this.lastInputMethodKeyboard = true;
@@ -5311,6 +5987,17 @@ export class WarTextArea extends WarElement {
     if (name === 'attachable') this.attachableExplicitlySet = newValue !== null;
     if (name === 'font-family') this.fontFamilyExplicitlySet = newValue !== null;
     if (name === 'max-length') this.maxLengthExplicitlySet = newValue !== null;
+    if (name === 'density' && (!this.isConnected || this.hasUpdated)) {
+      this.densityExplicitlySet = newValue !== null;
+    }
+    if (name === 'data-theme-owner' && this.isConnected) {
+      this.syncScopedInheritance();
+      this.attachThemeMutationObserver();
+    }
+    if ((name === 'theme' || name === 'nonce') && this.isConnected) {
+      this.syncScopedInheritance();
+      this.syncDynamicStyles();
+    }
     if (name === 'form' && this.isConnected) {
       this.syncFormFallbackBinding();
     }
@@ -5318,6 +6005,9 @@ export class WarTextArea extends WarElement {
   }
 
   override connectedCallback(): void {
+    if (this.hasAttribute('density')) {
+      this.densityExplicitlySet = true;
+    }
     super.connectedCallback();
     if (!this.initializedDefault) {
       this.initializedDefault = true;
@@ -5368,7 +6058,16 @@ export class WarTextArea extends WarElement {
         'change',
         this.handleMotionMediaChange,
       );
+      this.colorSchemeMediaQuery = win.matchMedia('(prefers-color-scheme: dark)');
+      this.systemDarkScheme = this.colorSchemeMediaQuery.matches;
+      this.colorSchemeMediaQuery.addEventListener?.(
+        'change',
+        this.handleColorSchemeMediaChange,
+      );
     }
+    this.syncScopedInheritance();
+    this.attachThemeMutationObserver();
+    this.syncDynamicStyles();
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => {
@@ -5429,6 +6128,13 @@ export class WarTextArea extends WarElement {
       this.handleMotionMediaChange,
     );
     this.motionMediaQuery = undefined;
+    this.colorSchemeMediaQuery?.removeEventListener?.(
+      'change',
+      this.handleColorSchemeMediaChange,
+    );
+    this.colorSchemeMediaQuery = undefined;
+    this.themeMutationObserver?.disconnect();
+    this.themeMutationObserver = undefined;
     this.revokeCreatedObjectUrls();
     this.unbindExternalForm();
     this.gutterMirror?.remove();
@@ -5479,12 +6185,25 @@ export class WarTextArea extends WarElement {
     if (changed.has('motion')) {
       this.motion = normalizeMotionMode(this.motion);
     }
+    if (changed.has('theme')) {
+      this.theme = normalizeTheme(this.theme);
+      this.syncScopedInheritance();
+    }
+    if (changed.has('colorScale')) {
+      this.colorScale = normalizeColorScale(this.colorScale);
+    }
+    if (changed.has('density') && this.hasUpdated) {
+      this.densityExplicitlySet = true;
+    }
+    if (changed.has('value') && this.value.length === 0) {
+      this.hasSelection = false;
+    }
     if (changed.has('pointerDisabled') && this.pointerDisabled) {
       this.activePointerDrag = undefined;
       this.tooltipHovered = false;
       if (!this.focused) this.tooltipOpen = false;
     }
-    if (changed.has('tooltip') && !this.tooltip.trim()) {
+    if (changed.has('tooltip') && !this.hasTooltipContent()) {
       this.tooltipOpen = false;
     }
     const activeShadowEl = this.getShadowActiveElement();
@@ -5705,6 +6424,8 @@ export class WarTextArea extends WarElement {
       if (box.autoGrow) {
         this.syncAutoGrow();
       } else if ((changed.has('autoGrow') || changed.has('pattern')) && textarea) {
+        this.autoGrowHeightPx = undefined;
+        this.autoGrowOverflowY = undefined;
         textarea.style.height = '';
         textarea.style.overflowY = '';
       }
@@ -5744,6 +6465,8 @@ export class WarTextArea extends WarElement {
 
     const hasMissingLabel =
       !this.label.trim() &&
+      !this.hasLabelSlot &&
+      !this.slotHasLightChild('label') &&
       !(this.ariaLabel?.trim() ?? '') &&
       !(this.ariaLabelledby?.trim() ?? '') &&
       !(this.getAttribute('title')?.trim() ?? '');
@@ -5798,10 +6521,52 @@ export class WarTextArea extends WarElement {
     this.lastFocusedPopupId = null;
 
     const validation = this.computeValidationState();
-    this.syncHostFlags();
+    this.syncHostFlags(validation);
     this.syncFormValidity(validation);
     this.emitValidationIfChanged(validation);
     this.announceValidationChanges(validation);
+    this.syncDynamicStyles();
+  }
+
+  private attachThemeMutationObserver(): void {
+    this.themeMutationObserver?.disconnect();
+    this.themeMutationObserver = undefined;
+    if (typeof MutationObserver === 'undefined' || !this.isConnected) return;
+    const observer = new MutationObserver(() => {
+      this.syncScopedInheritance();
+      this.syncDynamicStyles();
+    });
+    const opts: MutationObserverInit = {
+      attributes: true,
+      attributeFilter: [
+        'data-theme',
+        'data-war-theme',
+        'data-density',
+        'data-war-density',
+        'data-theme-owner',
+      ],
+    };
+    const ownerId = this.getAttribute('data-theme-owner')?.trim();
+    if (ownerId) {
+      const owner = this.ownerDocument?.getElementById(ownerId);
+      if (owner) observer.observe(owner, opts);
+    }
+    observer.observe(this, opts);
+    const root = this.getRootNode();
+    let cursor: Node | null =
+      this.parentNode ?? (root instanceof ShadowRoot ? root.host : null);
+    while (cursor) {
+      if (cursor instanceof Element) {
+        observer.observe(cursor, opts);
+      }
+      if (cursor.parentNode) {
+        cursor = cursor.parentNode;
+      } else {
+        const nextRoot = cursor.getRootNode();
+        cursor = nextRoot instanceof ShadowRoot ? nextRoot.host : null;
+      }
+    }
+    this.themeMutationObserver = observer;
   }
 
   /** Native form reset callback. */
@@ -7662,6 +8427,11 @@ export class WarTextArea extends WarElement {
   }
 
   private reportSelection(start: number, end: number): void {
+    const nextHasSelection = start !== end && this.value.length > 0;
+    if (nextHasSelection !== this.hasSelection) {
+      this.hasSelection = nextHasSelection;
+      this.syncHostFlags();
+    }
     if (
       this.lastReportedSelection?.start === start &&
       this.lastReportedSelection?.end === end
@@ -7756,19 +8526,52 @@ export class WarTextArea extends WarElement {
     return this.buildFormSubmissionValue();
   }
 
-  private syncHostFlags(): void {
+  private computeActiveStates(
+    snapshot?: ValidationSnapshot,
+  ): WarTextAreaStateName[] {
+    const validation = snapshot ?? this.computeValidationState();
+    const active: WarTextAreaStateName[] = [];
+    if (this.hovered && !this.isEffectivelyDisabled) active.push('hovered');
+    if (this.hasSelection && this.value.length > 0) active.push('selected');
+    if (this.focused) active.push('focused');
+    if (this.focusVisible && this.focused) active.push('focus-visible');
+    if (this.isEffectivelyDisabled) active.push('disabled');
+    if (this.readOnly) active.push('readonly');
+    if (
+      this.validating ||
+      this.transformLoading ||
+      this.effectiveSaveState() === 'saving'
+    ) {
+      active.push('loading');
+    }
+    if (this.value.length === 0) active.push('empty');
+    if (validation.visibleErrors.length > 0) active.push('invalid');
+    if (validation.warnings.length > 0) active.push('warning');
+    if (validation.visibleErrors.length === 0 && this.success.trim()) {
+      active.push('success');
+    }
+    if (this.dirty) active.push('dirty');
+    if (this.pristine) active.push('pristine');
+    if (this.touched) active.push('touched');
+    if (this.fullscreenOpen) active.push('fullscreen');
+    if (this.dragActive) active.push('drag-over');
+    return active;
+  }
+
+  private syncHostFlags(snapshot?: ValidationSnapshot): void {
+    const active = this.computeActiveStates(snapshot);
+    const activeSet = new Set<string>(active);
     this.toggleAttribute('data-dirty', this.dirty);
     this.toggleAttribute('data-pristine', this.pristine);
     this.toggleAttribute('data-touched', this.touched);
+    this.setAttribute('data-state', active.join(' '));
     const states = this.internals?.states;
     if (!states) return;
     try {
-      if (this.dirty) states.add('dirty');
-      else states.delete('dirty');
-      if (this.pristine) states.add('pristine');
-      else states.delete('pristine');
-      if (this.touched) states.add('touched');
-      else states.delete('touched');
+      for (const entry of textAreaStates) {
+        if (activeSet.has(entry.name)) states.add(entry.name);
+        else states.delete(entry.name);
+      }
     } catch {
       // Some environments do not support CustomStateSet mutations.
     }
@@ -8392,19 +9195,32 @@ export class WarTextArea extends WarElement {
 
     const scrollX = view?.scrollX ?? 0;
     const scrollY = view?.scrollY ?? 0;
+    const strictCsp = this.isStrictCspActive();
 
-    textarea.style.height = 'auto';
+    if (!strictCsp) {
+      textarea.style.height = 'auto';
+    }
     const contentHeight = Math.max(textarea.scrollHeight, minHeightPx);
     const nextHeight =
       maxHeightPx !== undefined
         ? Math.min(contentHeight, maxHeightPx)
         : contentHeight;
-
-    textarea.style.height = `${nextHeight}px`;
-    textarea.style.overflowY =
+    const nextOverflowY: 'auto' | 'hidden' =
       maxHeightPx !== undefined && contentHeight > maxHeightPx
         ? 'auto'
         : 'hidden';
+
+    this.autoGrowHeightPx = nextHeight;
+    this.autoGrowOverflowY = nextOverflowY;
+
+    if (strictCsp) {
+      textarea.style.removeProperty('height');
+      textarea.style.removeProperty('overflow-y');
+      this.syncDynamicStyles();
+    } else {
+      textarea.style.height = `${nextHeight}px`;
+      textarea.style.overflowY = nextOverflowY;
+    }
 
     if (view && (view.scrollX !== scrollX || view.scrollY !== scrollY)) {
       view.scrollTo(scrollX, scrollY);
@@ -9293,7 +10109,7 @@ export class WarTextArea extends WarElement {
 
     // 0. Tooltip keyboard toggle & dismiss (F1 / Alt+H / Escape)
     if (
-      this.tooltip.trim() &&
+      this.hasTooltipContent() &&
       !event.repeat &&
       (event.key === 'F1' || (event.altKey && event.key.toLowerCase() === 'h'))
     ) {
@@ -9818,10 +10634,11 @@ export class WarTextArea extends WarElement {
 
   private handleFocus = (): void => {
     this.focused = true;
+    this.syncHostFlags();
     if (this.lastInputMethodKeyboard) {
       this.focusVisible = true;
     }
-    if (this.showOnFocus && this.tooltip.trim() && !this.tooltipDismissed) {
+    if (this.showOnFocus && this.hasTooltipContent() && !this.tooltipDismissed) {
       this.showTooltip();
     }
     if (this.selectOnFocus && this.value.length > 0) {
@@ -10123,6 +10940,27 @@ export class WarTextArea extends WarElement {
       .filter(Boolean)
       .join('. ');
 
+    const showPaletteMeter =
+      snapshot.activeLimit !== undefined &&
+      (Boolean(this.palette) || normalizeColorScale(this.colorScale) !== 'auto');
+    const meterTone =
+      snapshot.overSoftLimit || snapshot.atHardLimit
+        ? 'over'
+        : snapshot.nearLimit
+          ? 'near'
+          : 'ok';
+    const meterSymbol =
+      meterTone === 'over' ? '■' : meterTone === 'near' ? '▲' : '●';
+    const meterText =
+      meterTone === 'over'
+        ? this.t('textAreaLimitOverShort')
+        : meterTone === 'near'
+          ? this.t('textAreaLimitNearShort')
+          : this.t('textAreaLimitWithin', {
+              count: snapshot.charCount,
+              max: snapshot.activeLimit ?? 0,
+            });
+
     return html`<div
       part="counter"
       id=${this.counterId}
@@ -10130,7 +10968,17 @@ export class WarTextArea extends WarElement {
       title=${ruleNote || nothing}
       aria-label=${accessibleSummary}
     >
-      ${parts.join(' · ')}
+      ${showPaletteMeter
+        ? html`<span
+            part="limit-meter"
+            class=${`limit-meter limit-${meterTone}`}
+            data-limit-state=${meterTone}
+            ><span class="limit-swatch" aria-hidden="true"></span
+            ><span aria-hidden="true">${meterSymbol}</span
+            ><span>${meterText}</span></span
+          >`
+        : nothing}
+      <span>${parts.join(' · ')}</span>
     </div>`;
   }
 
@@ -10142,7 +10990,15 @@ export class WarTextArea extends WarElement {
   }
 
   private handleSlotChange = (
-    slotName: 'prefix' | 'suffix' | 'actions' | 'header' | 'footer',
+    slotName:
+      | 'prefix'
+      | 'suffix'
+      | 'actions'
+      | 'header'
+      | 'footer'
+      | 'label'
+      | 'tooltip'
+      | 'empty',
     event: Event,
   ): void => {
     const slot = event.target as HTMLSlotElement;
@@ -10158,7 +11014,10 @@ export class WarTextArea extends WarElement {
     else if (slotName === 'suffix') this.hasSuffixSlot = hasContent;
     else if (slotName === 'actions') this.hasActionsSlot = hasContent;
     else if (slotName === 'header') this.hasHeaderSlot = hasContent;
-    else this.hasFooterSlot = hasContent;
+    else if (slotName === 'footer') this.hasFooterSlot = hasContent;
+    else if (slotName === 'label') this.hasLabelSlot = hasContent;
+    else if (slotName === 'tooltip') this.hasTooltipSlot = hasContent;
+    else this.hasEmptySlot = hasContent;
   };
 
   private handleFullscreenDialogKeyDown = (event: KeyboardEvent): void => {
@@ -11156,7 +12015,7 @@ export class WarTextArea extends WarElement {
                 >${line.marker.symbol ?? '●'}</span
               >`
             : nothing}
-          <span>${line.lineNumber}</span>
+          <span part="line">${line.lineNumber}</span>
         </div>`,
       )}
     </div>`;
@@ -11480,13 +12339,14 @@ export class WarTextArea extends WarElement {
   private renderRemoteCursorsLayer(
     backdropStyles: string,
     wrapMode: string,
+    strictCsp = false,
   ) {
     if (!this.cursors || this.cursors.length === 0) return nothing;
     const segments = buildRemoteCursorSegments(this.value, this.cursors);
     return html`<div
       part="remote-cursors"
       class=${`backdrop is-cursors ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-      style=${backdropStyles}
+      style=${strictCsp ? nothing : backdropStyles}
       aria-hidden="true"
     >
       ${segments.map((seg) => {
@@ -13097,7 +13957,7 @@ export class WarTextArea extends WarElement {
     const resizeMode = normalizeResize(this.resize);
     const wrapMode = box.wrap;
     const sizeMode = normalizeSize(this.size);
-    const densityMode = normalizeDensity(this.density);
+    const densityMode = this.resolvedDensity;
     const variantMode = normalizeVariant(this.variant);
     const scrollbarMode = normalizeScrollbar(this.scrollbar);
     const placement = resolveLabelPlacement(
@@ -13209,7 +14069,7 @@ export class WarTextArea extends WarElement {
       `--_line-height-factor:${lineHeightFactor}`,
     ];
 
-    const textareaStyles = [
+    const textareaRules = [
       ...sharedTypographyVars,
       `resize:${resizeMode}`,
       this.minHeight ? `min-block-size:${this.minHeight}` : '',
@@ -13218,32 +14078,61 @@ export class WarTextArea extends WarElement {
       this.maxWidth ? `max-inline-size:${this.maxWidth}` : '',
       this.manualHeight !== undefined ? `block-size:${this.manualHeight}px` : '',
       this.manualWidth !== undefined ? `inline-size:${this.manualWidth}px` : '',
-    ]
-      .filter(Boolean)
-      .join(';');
+    ].filter(Boolean);
 
+    const textareaStyles = textareaRules.join(';');
     const backdropStyles = sharedTypographyVars.join(';');
-
     const containerStyles =
       this.manualWidth !== undefined
         ? `inline-size:${this.manualWidth}px`
         : '';
 
-    const labelTemplate = this.label
+    const strictCsp = this.isStrictCspActive();
+    if (strictCsp) {
+      const cspTextareaRules = [
+        ...textareaRules,
+        this.autoGrowHeightPx !== undefined
+          ? `height:${this.autoGrowHeightPx}px`
+          : '',
+        this.autoGrowOverflowY ? `overflow-y:${this.autoGrowOverflowY}` : '',
+      ].filter(Boolean);
+      const blocks = [
+        `.textarea { ${cspTextareaRules.join('; ')}; }`,
+        `.backdrop { ${sharedTypographyVars.join('; ')}; }`,
+      ];
+      if (containerStyles) blocks.push(`.container { ${containerStyles}; }`);
+      this.lastCspStyleText = blocks.join('\n');
+    } else {
+      this.lastCspStyleText = '';
+    }
+
+    const hasSlottedLabel =
+      this.hasLabelSlot || this.slotHasLightChild('label');
+    const hasLabelContent = Boolean(this.label.trim()) || hasSlottedLabel;
+    const labelTemplate = hasLabelContent
       ? html`<label
           part="label"
           class=${`label ${this.hideLabel ? 'sr-only' : ''}`}
           for=${this.textareaId}
-          >${this.label}</label
+          ><slot
+            name="label"
+            @slotchange=${(e: Event) => this.handleSlotChange('label', e)}
+            >${this.label}</slot
+          ></label
         >`
-      : nothing;
+      : html`<span hidden
+          ><slot
+            name="label"
+            @slotchange=${(e: Event) => this.handleSlotChange('label', e)}
+          ></slot
+        ></span>`;
 
     const extLabelledbyText = resolveElementTextByIds(
       this.getRootNode(),
       this.ariaLabelledby,
       this.ownerDocument,
     );
-    const needsAriaLabel = !this.label && !this.ariaLabelledby;
+    const needsAriaLabel = !hasLabelContent && !this.ariaLabelledby;
     const titleFallback = this.getAttribute('title')?.trim() ?? '';
     const computedAriaLabel = needsAriaLabel
       ? this.ariaLabel || titleFallback || this.t('textAreaField')
@@ -13268,7 +14157,9 @@ export class WarTextArea extends WarElement {
       this.maxLineLength !== undefined ||
       this.required;
     const textAltMode = normalizeTextAlternativeMode(this.textAlternative);
-    const hasTooltip = Boolean(this.tooltip.trim());
+    const hasTooltip = this.hasTooltipContent();
+    const hasEmptyContent =
+      this.hasEmptySlot || this.slotHasLightChild('empty');
     const includeSummaryDesc =
       hasLimitsSummary || Boolean(this.ariaDescribedby);
     const motionMode = normalizeMotionMode(this.motion);
@@ -13413,6 +14304,7 @@ export class WarTextArea extends WarElement {
             >`
           : nothing}
         ${placement === 'above' ? labelTemplate : nothing}
+        ${placement !== 'above' && !hasLabelContent ? labelTemplate : nothing}
         <div
           part="container"
           class=${[
@@ -13429,7 +14321,7 @@ export class WarTextArea extends WarElement {
           ]
             .filter(Boolean)
             .join(' ')}
-          style=${containerStyles}
+          style=${strictCsp ? nothing : containerStyles || nothing}
           @pointerenter=${this.handleHostPointerEnter}
           @pointerleave=${this.handleHostPointerLeave}
           @dragenter=${this.handleDragEnter}
@@ -13467,6 +14359,7 @@ export class WarTextArea extends WarElement {
             ?hidden=${showCommentPreviewPanel || isInlineDisplay}
           >
             <div
+              part="prefix"
               class="adornment adornment-prefix"
               ?hidden=${!(this.hasPrefixSlot || this.slotHasLightChild('prefix'))}
             >
@@ -13494,7 +14387,7 @@ export class WarTextArea extends WarElement {
                 ? html`<div
                     part="backdrop"
                     class=${`backdrop ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-                    style=${backdropStyles}
+                    style=${strictCsp ? nothing : backdropStyles}
                     aria-hidden="true"
                   >
                     ${highlightSegments.map((seg) =>
@@ -13507,7 +14400,7 @@ export class WarTextArea extends WarElement {
                   ? html`<div
                       part="backdrop"
                       class=${`backdrop is-syntax ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-                      style=${backdropStyles}
+                      style=${strictCsp ? nothing : backdropStyles}
                       aria-hidden="true"
                     >
                       ${syntaxSegments.map((seg) =>
@@ -13524,7 +14417,7 @@ export class WarTextArea extends WarElement {
                     ? html`<div
                         part="backdrop"
                         class=${`backdrop ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-                        style=${backdropStyles}
+                        style=${strictCsp ? nothing : backdropStyles}
                         aria-hidden="true"
                       >
                         ${annotationSegments.map((seg) =>
@@ -13534,7 +14427,17 @@ export class WarTextArea extends WarElement {
                         )}${this.value.endsWith('\n') ? '\u200b' : ''}
                       </div>`
                     : nothing}
-              ${this.renderRemoteCursorsLayer(backdropStyles, wrapMode)}
+              ${this.renderRemoteCursorsLayer(backdropStyles, wrapMode, strictCsp)}
+              <div
+                part="empty-state"
+                class="empty-slot-overlay"
+                ?hidden=${this.value.length > 0 || !hasEmptyContent}
+              >
+                <slot
+                  name="empty"
+                  @slotchange=${(e: Event) => this.handleSlotChange('empty', e)}
+                ></slot>
+              </div>
               <textarea
                 part="textarea"
                 id=${this.textareaId}
@@ -13551,7 +14454,7 @@ export class WarTextArea extends WarElement {
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                style=${textareaStyles}
+                style=${strictCsp ? nothing : textareaStyles}
                 name=${this.name || nothing}
                 dir=${activeLangItem?.dir || nothing}
                 rows=${visibleRows}
@@ -13600,6 +14503,7 @@ export class WarTextArea extends WarElement {
               ></textarea>
             </div>
             <div
+              part="suffix"
               class="adornment adornment-suffix"
               ?hidden=${!(this.hasSuffixSlot || this.slotHasLightChild('suffix'))}
             >
@@ -13636,7 +14540,7 @@ export class WarTextArea extends WarElement {
                 @pointercancel=${this.handleResizePointerUp}
                 @keydown=${this.handleResizeKeyDown}
               >
-                <span class="resize-grip" aria-hidden="true"></span>
+                <span part="resize-grip" class="resize-grip" aria-hidden="true"></span>
               </button>`
             : nothing}
         </div>
@@ -13730,9 +14634,18 @@ export class WarTextArea extends WarElement {
               @pointerenter=${this.handleTooltipPointerEnter}
               @pointerleave=${this.handleTooltipPointerLeave}
             >
-              ${this.tooltip}
+              <slot
+                name="tooltip"
+                @slotchange=${(e: Event) => this.handleSlotChange('tooltip', e)}
+                >${this.tooltip}</slot
+              >
             </div>`
-          : nothing}
+          : html`<div hidden>
+              <slot
+                name="tooltip"
+                @slotchange=${(e: Event) => this.handleSlotChange('tooltip', e)}
+              ></slot>
+            </div>`}
         ${textAltMode !== 'hidden'
           ? html`<div
               part="text-alternative"
@@ -13755,6 +14668,7 @@ export class WarTextArea extends WarElement {
             >
               ${windowedLineItems.map(
                 (item) => html`<div
+                  part="line"
                   role="listitem"
                   aria-posinset=${item.position}
                   aria-setsize=${item.setSize}

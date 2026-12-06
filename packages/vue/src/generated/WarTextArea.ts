@@ -224,7 +224,7 @@ type NativeElement = HTMLElement & {
   dictation?: boolean;
   readAloud?: boolean;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'comfortable' | 'compact';
+  density?: 'compact' | 'comfortable' | 'spacious';
   variant?: 'outlined' | 'filled' | 'underline' | 'borderless';
   toolbar?:
     | readonly {
@@ -564,6 +564,30 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  tokens?: Record<string, string> | undefined;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  palette?:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colors: readonly string[];
+        colorBlindSafe?: boolean;
+      }
+    | undefined;
+  colorScale?:
+    'auto' | 'accessible' | 'sequential' | 'diverging' | 'categorical';
+  fontScale?: number;
+  nonce?: string;
+  strictCsp?: boolean;
 };
 
 export const WarTextArea = defineComponent({
@@ -830,7 +854,9 @@ export const WarTextArea = defineComponent({
     dictation: { type: Boolean, default: undefined },
     readAloud: { type: Boolean, default: undefined },
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
-    density: { type: null as unknown as PropType<'comfortable' | 'compact'> },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
     variant: {
       type: null as unknown as PropType<
         'outlined' | 'filled' | 'underline' | 'borderless'
@@ -1267,6 +1293,45 @@ export const WarTextArea = defineComponent({
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     touchTargets: { type: Boolean, default: undefined },
     changeSummary: String,
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    tokens: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    brand: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            color: string;
+            radius?: string;
+            font?: string;
+            scheme?: 'light' | 'dark';
+          }
+        | undefined
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            kind: 'sequential' | 'diverging' | 'categorical';
+            colors: readonly string[];
+            colorBlindSafe?: boolean;
+          }
+        | undefined
+      >,
+    },
+    colorScale: {
+      type: null as unknown as PropType<
+        'auto' | 'accessible' | 'sequential' | 'diverging' | 'categorical'
+      >,
+    },
+    fontScale: Number,
+    nonce: String,
+    strictCsp: { type: Boolean, default: undefined },
   },
   emits: {
     'text-area-clear': (event: CustomEvent<unknown>) =>
@@ -1623,6 +1688,14 @@ export const WarTextArea = defineComponent({
           node.touchTargets = props.touchTargets;
         if (props.changeSummary !== undefined)
           node.changeSummary = props.changeSummary;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.strictCsp !== undefined) node.strictCsp = props.strictCsp;
       },
       { flush: 'post' },
     );
@@ -1816,6 +1889,27 @@ export const WarTextArea = defineComponent({
         },
         [
           ...(slots.default?.() ?? []),
+          slots['label']
+            ? h(
+                'span',
+                { slot: 'label', style: 'display: contents' },
+                slots['label']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
+              )
+            : null,
           slots['prefix']
             ? h(
                 'span',
