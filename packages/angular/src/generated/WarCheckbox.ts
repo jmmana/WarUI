@@ -50,6 +50,7 @@ type NativeElement = HTMLElement & {
   checkedIcon?: string;
   indeterminateIcon?: string;
   variant?: 'outlined' | 'filled';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   focusRing?: boolean;
   announceChanges?: boolean;
   animated?: boolean;
@@ -138,6 +139,7 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly checkedIcon = input<string>();
   readonly indeterminateIcon = input<string>();
   readonly variant = input<'outlined' | 'filled'>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
   readonly focusRing = input<boolean>();
   readonly announceChanges = input<boolean>();
   readonly animated = input<boolean>();
@@ -243,6 +245,8 @@ export class WarCheckbox implements ControlValueAccessor {
         control.indeterminateIcon = indeterminateIcon;
       const variant = this.variant();
       if (variant !== undefined) control.variant = variant;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
       const focusRing = this.focusRing();
       if (focusRing !== undefined) control.focusRing = focusRing;
       const announceChanges = this.announceChanges();

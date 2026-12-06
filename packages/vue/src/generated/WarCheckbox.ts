@@ -45,6 +45,7 @@ type NativeElement = HTMLElement & {
   checkedIcon?: string;
   indeterminateIcon?: string;
   variant?: 'outlined' | 'filled';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   focusRing?: boolean;
   announceChanges?: boolean;
   animated?: boolean;
@@ -124,6 +125,11 @@ export const WarCheckbox = defineComponent({
     checkedIcon: String,
     indeterminateIcon: String,
     variant: { type: null as unknown as PropType<'outlined' | 'filled'> },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
     focusRing: { type: Boolean, default: undefined },
     announceChanges: { type: Boolean, default: undefined },
     animated: { type: Boolean, default: undefined },
@@ -211,6 +217,7 @@ export const WarCheckbox = defineComponent({
         if (props.indeterminateIcon !== undefined)
           node.indeterminateIcon = props.indeterminateIcon;
         if (props.variant !== undefined) node.variant = props.variant;
+        if (props.theme !== undefined) node.theme = props.theme;
         if (props.focusRing !== undefined) node.focusRing = props.focusRing;
         if (props.announceChanges !== undefined)
           node.announceChanges = props.announceChanges;
