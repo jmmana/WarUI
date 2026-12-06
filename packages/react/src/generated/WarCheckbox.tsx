@@ -47,6 +47,7 @@ type NativeElement = HTMLElement & {
   indeterminateIcon?: string;
   variant?: 'outlined' | 'filled';
   focusRing?: boolean;
+  announceChanges?: boolean;
   animated?: boolean;
   animationDuration?: number;
   invalid?: boolean;
@@ -111,6 +112,7 @@ export interface WarCheckboxProps extends Omit<
   | 'indeterminateIcon'
   | 'variant'
   | 'focusRing'
+  | 'announceChanges'
   | 'animated'
   | 'animationDuration'
   | 'invalid'
@@ -174,6 +176,7 @@ export interface WarCheckboxProps extends Omit<
   indeterminateIcon?: string;
   variant?: 'outlined' | 'filled';
   focusRing?: boolean;
+  announceChanges?: boolean;
   animated?: boolean;
   animationDuration?: number;
   invalid?: boolean;
@@ -241,6 +244,7 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       indeterminateIcon,
       variant,
       focusRing,
+      announceChanges,
       animated,
       animationDuration,
       invalid,
@@ -315,6 +319,7 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
         node.indeterminateIcon = indeterminateIcon;
       if (variant !== undefined) node.variant = variant;
       if (focusRing !== undefined) node.focusRing = focusRing;
+      if (announceChanges !== undefined) node.announceChanges = announceChanges;
       if (animated !== undefined) node.animated = animated;
       if (animationDuration !== undefined)
         node.animationDuration = animationDuration;
