@@ -8,23 +8,17 @@ test('ArrowDown advances only the grid whose container received it', async ({
   browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F28/');
-  const status = page.getByRole('status');
-  await expect(status).toContainText(
-    'This grid focus: Row 1; sibling focus: Row 1',
-  );
+  const status = page.getByRole('status', { name: 'Input routing status' });
+  await expect(status).toContainText('This grid focus: 0; sibling focus: 0');
   await page.getByRole('button', { name: 'Dispatch ArrowDown' }).click();
-  await expect(status).toContainText(
-    'This grid focus: Row 2; sibling focus: Row 1',
-  );
+  await expect(status).toContainText('This grid focus: 1; sibling focus: 0');
   await page.getByLabel('Dispatch on').selectOption('sibling');
   await page.getByRole('button', { name: 'Dispatch ArrowDown' }).click();
-  await expect(status).toContainText(
-    'This grid focus: Row 1; sibling focus: Row 2',
-  );
+  await expect(status).toContainText('This grid focus: 0; sibling focus: 1');
   await page.getByLabel('Mounted').uncheck();
   await page.getByLabel('Dispatch on').selectOption('this');
   await page.getByRole('button', { name: 'Dispatch ArrowDown' }).click();
-  await expect(status).toContainText('This grid focus: Row 1;');
+  await expect(status).toContainText('This grid focus: 0;');
   // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
   if (browserName === 'firefox') return;
   expect(
