@@ -1,6 +1,12 @@
 import type { GridLifecyclePhase } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action, productGrid } from '../../lib/grid-demo.js';
+import {
+  createPeopleGrid,
+  mountGridDemo,
+  mountGridView,
+  type GridView,
+  type Person,
+} from './_demo/index.js';
 
 const source = `await api.attach({
   render: () => renderRows(api.getVisibleRows()),
@@ -44,51 +50,55 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const api = productGrid(4);
-    const timeline = doc.createElement('ol');
-    timeline.setAttribute('role', 'log');
-    timeline.setAttribute('aria-label', 'Lifecycle timeline');
-    const first = doc.createElement('section');
-    first.setAttribute('aria-label', 'First container');
-    const second = doc.createElement('section');
-    second.setAttribute('aria-label', 'Second container');
-    const result = doc.createElement('output');
-    result.setAttribute('aria-label', 'Lifecycle result');
+    const api = createPeopleGrid(60);
+    const demo = mountGridDemo(target, { grid: api });
+    // The grids live in the two containers below; the demo's own view stays hidden.
+    demo.view.element.hidden = true;
+    const timeline = demo.log('Lifecycle timeline', 'Lifecycle');
+    const result = demo.output('Lifecycle result', '', 'Lifecycle');
+    const first = demo.box('First container');
+    const second = demo.box('Second container');
     let restore = false;
     let measuredHeight = 0;
     const note = (phase: GridLifecyclePhase) => {
-      const item = doc.createElement('li');
-      item.textContent = `${phase} · ${performance.now().toFixed(1)} ms`;
-      timeline.append(item);
+      timeline.add(`${phase} · ${performance.now().toFixed(1)} ms`);
       result.value =
         phase === 'ready' ? `ready after measuring ${measuredHeight}px` : phase;
     };
+    const row = demo.button('Select first row', () => {
+      api.setSelection(['0']);
+    });
+    row.disabled = true;
+    api.subscribe(
+      (state) => state.selection.rowIds.includes('0'),
+      (selected) => row.setAttribute('aria-pressed', String(selected)),
+      { fireImmediately: true },
+    );
+    row.addEventListener('focus', () => {
+      restore = true;
+    });
     const attach = (container: HTMLElement) => {
-      const row = action(doc, 'Select first row', () => {
-        api.setSelection(['0']);
-        row.setAttribute('aria-pressed', 'true');
-      });
+      let view: GridView<Person> | undefined;
       row.disabled = true;
-      row.setAttribute(
-        'aria-pressed',
-        String(api.getState().selection.rowIds.includes('0')),
-      );
-      row.addEventListener('focus', () => {
-        restore = true;
-      });
       const ready = api.attach({
         render: () => {
-          container.append(row);
+          view = mountGridView<Person>(container, api, {
+            label: 'People',
+            height: 260,
+          });
         },
         measure: () => {
-          measuredHeight = row.getBoundingClientRect().height;
+          measuredHeight = Math.round(
+            view?.element.getBoundingClientRect().height ?? 0,
+          );
         },
         detach: () => {
-          row.remove();
+          view?.destroy();
+          view = undefined;
         },
         restoreFocus: () => {
-          if (doc.activeElement === row) target.focus();
+          if (container.contains(target.ownerDocument.activeElement))
+            target.focus();
         },
       });
       void ready
@@ -102,12 +112,12 @@ export default {
         });
     };
     target.tabIndex = -1;
-    const a = action(doc, 'Attach to container', () => attach(first));
-    const b = action(doc, 'Detach', () => api.detach());
-    const c = action(doc, 'Re-attach to another container', () =>
+    const a = demo.button('Attach to container', () => attach(first));
+    const b = demo.button('Detach', () => api.detach());
+    const c = demo.button('Re-attach to another container', () =>
       attach(second),
     );
-    const d = action(doc, 'Dispose', () => {
+    const d = demo.button('Dispose', () => {
       api.dispose();
       void api.whenReady().catch((error: unknown) => {
         result.value = error instanceof Error ? error.name : 'Grid disposed';
@@ -130,6 +140,5 @@ export default {
       api.on(`lifecycle:${phase}`, () => update(phase));
     }
     update('created');
-    target.append(a, b, c, d, first, second, result, timeline);
   },
 } satisfies Example;

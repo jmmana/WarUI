@@ -141,10 +141,12 @@ test('reattaches a ready grid with its selection and rejects readiness after dis
   await page
     .getByRole('button', { name: 'Re-attach to another container' })
     .click();
-  const row = page
-    .getByRole('region', { name: 'Second container' })
-    .getByRole('button', { name: 'Select first row' });
-  await expect(row).toHaveAttribute('aria-pressed', 'true');
+  const second = page.getByRole('group', { name: 'Second container' });
+  await expect(second.getByRole('grid', { name: 'People' })).toBeVisible();
+  await expect(second.locator('[role=row][aria-selected=true]')).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Select first row' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Dispose', exact: true }).click();
   await expect(result).toHaveText('GridDisposedError');
 });
