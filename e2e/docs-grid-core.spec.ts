@@ -88,7 +88,7 @@ test('recomputes only the row model stages affected by an input', async ({
     .getByRole('button', { name: 'Change unrelated column width' })
     .click();
   await expect(status).toHaveText('No stage recomputed');
-  await page.getByLabel('Filter products').fill('product 50');
+  await page.getByLabel('Filter names').fill('ada');
   await expect(status).toHaveText(
     'Recomputed: filter, sort, group, flatten, paginate, visible',
   );
