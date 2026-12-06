@@ -200,6 +200,32 @@ type NativeElement = HTMLElement & {
       }
     | undefined;
   nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'window' | 'sample' | 'cap' | 'compact';
+  windowing?: boolean;
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  partial?: boolean;
+  partialContent?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  focusReturn?: HTMLElement | null;
+  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
 };
 
 export const WarButtonGroup = defineComponent({
@@ -491,6 +517,45 @@ export const WarButtonGroup = defineComponent({
       >,
     },
     nonce: String,
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: {
+      type: null as unknown as PropType<
+        'window' | 'sample' | 'cap' | 'compact'
+      >,
+    },
+    windowing: { type: Boolean, default: undefined },
+    windowOffset: Number,
+    animated: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    sharedObservers: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    emptyMessage: String,
+    partial: { type: Boolean, default: undefined },
+    partialContent: String,
+    invalid: { type: Boolean, default: undefined },
+    invalidContent: String,
+    resizeMode: {
+      type: null as unknown as PropType<'none' | 'observe' | 'adapt'>,
+    },
+    minSize: Number,
+    fixedLocale: { type: null as unknown as PropType<string | undefined> },
+    clock: {
+      type: null as unknown as PropType<
+        | {
+            now(): number;
+            setTimeout(callback: () => void, delay: number): unknown;
+            clearTimeout(handle: unknown): void;
+          }
+        | undefined
+      >,
+    },
+    focusReturn: { type: null as unknown as PropType<HTMLElement | null> },
+    buttonFormatter: {
+      type: null as unknown as PropType<
+        ((button: HTMLElement, text: string) => string) | undefined
+      >,
+    },
   },
   emits: {
     select: (
@@ -669,6 +734,17 @@ export const WarButtonGroup = defineComponent({
       event instanceof CustomEvent,
     localechange: (event: CustomEvent<{ locale: string; direction: string }>) =>
       event instanceof CustomEvent,
+    'button-group-error': (
+      event: CustomEvent<{
+        source: string;
+        message: string;
+        error: unknown;
+        recoverable: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-diagnostics': (
+      event: CustomEvent<{ localOnly: true; enabled: boolean }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -809,6 +885,35 @@ export const WarButtonGroup = defineComponent({
         if (props.tokens !== undefined) node.tokens = props.tokens;
         if (props.brand !== undefined) node.brand = props.brand;
         if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.windowOffset !== undefined)
+          node.windowOffset = props.windowOffset;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.sharedObservers !== undefined)
+          node.sharedObservers = props.sharedObservers;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.emptyMessage !== undefined)
+          node.emptyMessage = props.emptyMessage;
+        if (props.partial !== undefined) node.partial = props.partial;
+        if (props.partialContent !== undefined)
+          node.partialContent = props.partialContent;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.invalidContent !== undefined)
+          node.invalidContent = props.invalidContent;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.focusReturn !== undefined)
+          node.focusReturn = props.focusReturn;
+        if (props.buttonFormatter !== undefined)
+          node.buttonFormatter = props.buttonFormatter;
       },
       { flush: 'post' },
     );
@@ -1060,6 +1165,21 @@ export const WarButtonGroup = defineComponent({
             event: CustomEvent<{ locale: string; direction: string }>,
           ) => {
             emit('localechange', event);
+          },
+          'on:war-button-group-error': (
+            event: CustomEvent<{
+              source: string;
+              message: string;
+              error: unknown;
+              recoverable: boolean;
+            }>,
+          ) => {
+            emit('button-group-error', event);
+          },
+          'on:war-button-group-diagnostics': (
+            event: CustomEvent<{ localOnly: true; enabled: boolean }>,
+          ) => {
+            emit('button-group-diagnostics', event);
           },
         },
         [

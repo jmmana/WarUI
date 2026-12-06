@@ -140,6 +140,28 @@ import {
   type ButtonGroupPointerAlternative,
   type ButtonGroupTextFormat,
 } from './button-group-a11y.js';
+import {
+  BUTTON_GROUP_EVENT_LOG_LIMIT,
+  BUTTON_GROUP_RESIZE_MODES,
+  BUTTON_GROUP_SAMPLING_METHODS,
+  ButtonGroupRingLog,
+  DEFAULT_BUTTON_GROUP_RENDER_BUDGET_MS,
+  WAR_BUTTON_GROUP_REFERENCE_STATES,
+  observeButtonGroupSize,
+  observeButtonGroupVisibility,
+  sharedButtonGroupObserverStats,
+  systemButtonGroupClock,
+  warButtonGroupTestHooks,
+  windowButtonGroupItems,
+  type WarButtonGroupClock,
+  type WarButtonGroupDiagnostics,
+  type WarButtonGroupErrorState,
+  type WarButtonGroupFeature,
+  type WarButtonGroupHealth,
+  type WarButtonGroupLogEntry,
+  type WarButtonGroupPerf,
+  type WarButtonGroupSnapshot,
+} from './button-group-reliability.js';
 
 const ORIENTATIONS = ['horizontal', 'vertical'] as const;
 const SIZES = ['sm', 'md', 'lg'] as const;
@@ -398,6 +420,8 @@ const bool = {
  * @fires {CustomEvent<{key:string;action:string;button?:HTMLElement}>} war-button-group-key - A documented keyboard shortcut was handled.
  * @fires {CustomEvent<{summary:string}>} war-button-group-change-summary - `describeChanges()` produced a change summary.
  * @fires {CustomEvent<{locale:string;direction:string}>} war-localechange - The effective locale or direction changed after rendering.
+ * @fires {CustomEvent<{source:string;message:string;error:unknown;recoverable:boolean}>} war-button-group-error - Captured by the local error boundary.
+ * @fires {CustomEvent<{localOnly:true;enabled:boolean}>} war-button-group-diagnostics - Local diagnostics report when diagnostics are enabled.
  * @csspart group - The element with `role="group"`.
  * @csspart header - Header wrapper containing the label or `header` slot.
  * @csspart label - Visible label.
@@ -420,7 +444,11 @@ const bool = {
  * @csspart live-region - Single polite live region for announcements.
  * @csspart text-alternative - Readable text alternative summary of the group.
  * @csspart menu-item - Item button inside the overflow menu.
- * @csspart empty - Empty state container when no visible buttons exist.
+ * @csspart summary - Summary text when large button sets are windowed or sampled.
+ * @csspart error - Error boundary alert banner.
+ * @csspart retry - Retry button rendered by the error boundary.
+ * @csspart state-message - Accessible guidance for empty, partial or invalid states.
+ * @csspart feature-placeholder - Polite loading placeholder for lazy features.
  * @cssprop --war-button-group-background - Container background of the group.
  * @cssprop --war-button-group-surface - Surface background for sticky/floating groups, panels and prompts.
  * @cssprop --war-button-group-foreground - Text colour for labels, captions and surfaces.
@@ -455,6 +483,15 @@ export class WarButtonGroup extends WarElement {
     return true;
   }
   static development = false;
+  static diagnosticsEnabled = false;
+  static readonly referenceStates = WAR_BUTTON_GROUP_REFERENCE_STATES;
+  static observerStats = sharedButtonGroupObserverStats;
+  static get testHooks(): boolean {
+    return warButtonGroupTestHooks.enabled;
+  }
+  static set testHooks(value: boolean) {
+    warButtonGroupTestHooks.enabled = Boolean(value);
+  }
   static override properties = {
     orientation: { reflect: true },
     attached: { converter: bool, reflect: true },
@@ -607,6 +644,30 @@ export class WarButtonGroup extends WarElement {
     tokens: { attribute: false },
     brand: { attribute: false },
     nonce: {},
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    sampling: { reflect: true },
+    windowing: { type: Boolean, reflect: true },
+    windowOffset: { type: Number, attribute: 'window-offset' },
+    animated: { converter: bool, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    sharedObservers: { converter: bool, attribute: 'shared-observers' },
+    lazy: { converter: bool },
+    emptyMessage: { attribute: 'empty-content' },
+    partial: { type: Boolean, reflect: true },
+    partialContent: { attribute: 'partial-content' },
+    invalid: { type: Boolean, reflect: true },
+    invalidContent: { attribute: 'invalid-content' },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size' },
+    fixedLocale: { attribute: 'fixed-locale' },
+    clock: { attribute: false },
+    focusReturn: { attribute: false },
+    buttonFormatter: { attribute: false },
+    compact: { state: true },
+    partsReady: { state: true },
+    errorInfo: { state: true },
+    loadingFeature: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -1366,6 +1427,35 @@ export class WarButtonGroup extends WarElement {
         color: var(--war-color-on-disabled);
         cursor: default;
       }
+      :host([data-no-animate]) [part='indicator'] {
+        transition: none;
+      }
+      ::slotted([data-war-group-windowed]) {
+        display: none !important;
+      }
+      :host([data-compact]) [part='caption'] {
+        display: none;
+      }
+      [part='summary'],
+      [part='state-message'],
+      [part='feature-placeholder'] {
+        display: block;
+        margin-block-start: var(--war-space-xs);
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-on-surface);
+      }
+      [part='error'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-sm);
+        margin-block-start: var(--war-space-xs);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-danger);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        font-size: var(--war-font-size-sm);
+      }
     `,
   ];
 
@@ -1491,6 +1581,33 @@ export class WarButtonGroup extends WarElement {
   // prettier-ignore
   declare brand: { color: string; radius?: string; font?: string; scheme?: 'light' | 'dark'; borderWidth?: string } | undefined;
   declare nonce: string;
+  declare renderBudget: number;
+  declare maxPoints: number;
+  declare sampling: 'window' | 'sample' | 'cap' | 'compact';
+  declare windowing: boolean;
+  declare windowOffset: number;
+  declare animated: boolean;
+  declare lazyParts: boolean;
+  declare sharedObservers: boolean;
+  declare lazy: boolean;
+  declare emptyMessage: string;
+  declare partial: boolean;
+  declare partialContent: string;
+  declare invalid: boolean;
+  declare invalidContent: string;
+  declare resizeMode: 'none' | 'observe' | 'adapt';
+  declare minSize: number;
+  declare fixedLocale: string | undefined;
+  // prettier-ignore
+  declare clock: { now(): number; setTimeout(callback: () => void, delay: number): unknown; clearTimeout(handle: unknown): void } | undefined;
+  declare focusReturn: HTMLElement | null;
+  declare buttonFormatter:
+    | ((button: HTMLElement, text: string) => string)
+    | undefined;
+  declare private compact: boolean;
+  declare private partsReady: boolean;
+  declare private errorInfo: WarButtonGroupErrorState | undefined;
+  declare private loadingFeature: string | null;
 
   private static readonly instances = new Set<WarButtonGroup>();
   private readonly localize = new LocalizeController(this, buttonGroupMessages);
@@ -1512,24 +1629,24 @@ export class WarButtonGroup extends WarElement {
   private cspShadowDisposer: (() => void) | undefined;
   private cspLightDisposer: (() => void) | undefined;
   private indicatorVars: { x: string; y: string; w: string; h: string } | null = null;
-  private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
+  private feedbackTimer: unknown;
   private readonly applied: AppliedAttributes = new WeakMap();
   private known = new Set<HTMLElement>();
   private initial: unknown[] = [];
   private closeDisposer: (() => void) | undefined;
   private focusOnOpen: 'first' | 'last' | false = false;
-  private tipTimer: ReturnType<typeof setTimeout> | undefined;
+  private tipTimer: unknown;
   private tipButton: HTMLElement | undefined;
   private readonly pending = new Map<
     HTMLElement,
-    { controller: AbortController; timer: ReturnType<typeof setTimeout> | undefined }
+    { controller: AbortController; timer: unknown }
   >();
   private confirmed: HTMLElement | undefined;
   private confirmDisposer: (() => void) | undefined;
   private focusConfirm = false;
-  private undoTimer: ReturnType<typeof setTimeout> | undefined;
+  private undoTimer: unknown;
   private repeating:
-    | { button: HTMLElement; count: number; timer: ReturnType<typeof setTimeout> | undefined; stop: () => void }
+    | { button: HTMLElement; count: number; timer: unknown; stop: () => void }
     | undefined;
   private ticking = false;
   private suppress: HTMLElement | undefined;
@@ -1549,6 +1666,36 @@ export class WarButtonGroup extends WarElement {
   private baselineSnapshot: ButtonGroupA11ySnapshot | undefined;
   private lastTrackedButtons: HTMLElement[] = [];
   private lastFocusedButton: HTMLElement | undefined;
+  private renderStart = 0;
+  private renderCount = 0;
+  private lastRenderMs = 0;
+  private maxRenderMs = 0;
+  private totalRenderMs = 0;
+  private overBudgetCount = 0;
+  private layoutReadCount = 0;
+  private isPaused = false;
+  private pendingWhilePaused = false;
+  private readonly pausedKeys = new Set<PropertyKey>();
+  private lastObservedSize: { width: number; height: number } | undefined;
+  private resizeUnsub: (() => void) | undefined;
+  private visibilityUnsub: (() => void) | undefined;
+  private readonly eventsRing = new ButtonGroupRingLog<WarButtonGroupLogEntry>(
+    BUTTON_GROUP_EVENT_LOG_LIMIT,
+  );
+  private readonly warningsRing = new ButtonGroupRingLog<string>(
+    BUTTON_GROUP_EVENT_LOG_LIMIT,
+  );
+  private readonly features = new Map<
+    string,
+    {
+      loader: () => Promise<unknown>;
+      state: 'idle' | 'loading' | 'ready' | 'failed';
+      loads: number;
+      pending?: Promise<boolean>;
+      result?: unknown;
+    }
+  >();
+  private readonly lastGoodLabels = new WeakMap<HTMLElement, string>();
 
   constructor() {
     super();
@@ -1625,6 +1772,35 @@ export class WarButtonGroup extends WarElement {
     this.isolate = true;
     this.pseudoLocale = false;
     this.writingMode = 'horizontal-tb';
+    this.renderBudget = DEFAULT_BUTTON_GROUP_RENDER_BUDGET_MS;
+    this.maxPoints = 0;
+    this.sampling = 'window';
+    this.windowing = false;
+    this.windowOffset = 0;
+    this.animated = true;
+    this.lazyParts = false;
+    this.sharedObservers = true;
+    this.lazy = true;
+    this.emptyMessage = '';
+    this.partial = false;
+    this.partialContent = '';
+    this.invalid = false;
+    this.invalidContent = '';
+    this.resizeMode = 'observe';
+    this.minSize = 0;
+    this.focusReturn = null;
+    this.compact = false;
+    this.partsReady = true;
+    this.loadingFeature = null;
+  }
+
+  /** @private */
+  get emptyContent(): string {
+    return this.emptyMessage;
+  }
+
+  set emptyContent(value: string) {
+    this.emptyMessage = value;
   }
 
   /**
@@ -1649,9 +1825,9 @@ export class WarButtonGroup extends WarElement {
     return validBcp47(this.locale);
   }
 
-  /** The active BCP 47 locale (`locale`, else host/document `lang`). */
+  /** The active BCP 47 locale (`fixedLocale`, else `locale`, else host/document `lang`). */
   get effectiveLocale(): string {
-    return this.ownLocale ?? this.localize.locale;
+    return this.fixedLocale?.trim() || this.ownLocale || this.localize.locale || 'en';
   }
 
   /** Active writing direction (`dir` attribute, `dir="auto"`, `locale`, or inherited). */
@@ -1855,21 +2031,16 @@ export class WarButtonGroup extends WarElement {
     super.connectedCallback();
     WarButtonGroup.instances.add(this);
     this.disposables.add(() => WarButtonGroup.instances.delete(this));
+    this.partsReady = !this.lazyParts;
     this.addEventListener('keydown', this.onPanelKey);
     this.disposables.add(() => this.removeEventListener('keydown', this.onPanelKey));
     this.addEventListener('keydown', this.onGroupKeyDown);
     this.disposables.add(() => this.removeEventListener('keydown', this.onGroupKeyDown));
     this.addEventListener('click', this.onClick);
     this.disposables.add(() => this.removeEventListener('click', this.onClick));
-    this.disposables.add(() => clearTimeout(this.feedbackTimer));
-    if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver((entries) => {
-        const width = entries.at(-1)?.contentRect.width;
-        this.measure(width ?? this.getBoundingClientRect().width);
-      });
-      observer.observe(this);
-      this.disposables.add(() => observer.disconnect());
-    }
+    this.disposables.add(() => this.activeClock.clearTimeout(this.feedbackTimer));
+    this.syncObservers();
+    this.disposables.add(() => this.releaseObservers());
     this.disposables.add(() => this.closeDisposer?.());
     this.addEventListener('click', this.onCapture, true);
     this.disposables.add(() => this.removeEventListener('click', this.onCapture, true));
@@ -1982,15 +2153,16 @@ export class WarButtonGroup extends WarElement {
 
   /** Stops timers and pending work; late results of an unmounted group are ignored. */
   private stopAll(): void {
-    clearTimeout(this.tipTimer);
-    clearTimeout(this.undoTimer);
+    this.activeClock.clearTimeout(this.feedbackTimer);
+    this.activeClock.clearTimeout(this.tipTimer);
+    this.activeClock.clearTimeout(this.undoTimer);
     clearTimeout(this.typeaheadTimer);
     clearTimeout(this.announcementTimer);
     this.confirmDisposer?.();
     this.confirmDisposer = undefined;
     this.repeating?.stop();
     for (const [button, work] of this.pending) {
-      clearTimeout(work.timer);
+      this.activeClock.clearTimeout(work.timer);
       work.controller.abort();
       button.removeAttribute('loading');
     }
@@ -1998,14 +2170,59 @@ export class WarButtonGroup extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.restoreFocusIfInside();
     super.disconnectedCallback();
     for (const button of this.known) this.release(button);
     this.known.clear();
+    this.lastObservedSize = undefined;
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    if (warButtonGroupTestHooks.enabled) {
+      this.eventsRing.push({
+        type: `war-${name}`,
+        detail,
+        at: this.activeClock.now(),
+      });
+    }
+    return super.emit(name, detail, options);
+  }
+
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
+    if (this.isPaused) {
+      this.pendingWhilePaused = true;
+      for (const key of changed.keys()) this.pausedKeys.add(key);
+      return false;
+    }
+    return true;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.renderStart = this.activeClock.now();
+    if (this.pausedKeys.size > 0) {
+      const map = changed as Map<PropertyKey, unknown>;
+      for (const key of this.pausedKeys) {
+        if (!map.has(key)) map.set(key, undefined);
+      }
+      this.pausedKeys.clear();
+    }
     if (changed.has('orientation')) {
+      const raw = this.orientation;
       this.orientation = enumOr(this.orientation, ORIENTATIONS, 'horizontal');
+      if (raw && raw !== this.orientation) {
+        this.recordWarning(`invalid orientation "${String(raw)}" fell back to "horizontal"`);
+      }
+    }
+    if (changed.has('mode')) {
+      const raw = this.mode;
+      this.mode = enumOr(this.mode, MODES, 'action');
+      if (raw && raw !== this.mode) {
+        this.recordWarning(`invalid mode "${String(raw)}" fell back to "action"`);
+      }
     }
     if (changed.has('pattern')) {
       this.pattern = enumOr(this.pattern, PATTERNS, 'none');
@@ -2030,15 +2247,13 @@ export class WarButtonGroup extends WarElement {
       const p = Number(this.toolbarPriority);
       this.toolbarPriority = Number.isFinite(p) ? p : 0;
     }
-    if (changed.has('mode')) {
-      this.mode = enumOr(this.mode, MODES, 'action');
-      if (
-        changed.get('mode') !== undefined ||
+    if (
+      changed.has('mode') &&
+      (changed.get('mode') !== undefined ||
         this.hasAttribute('mode') ||
-        this.mode !== 'action'
-      ) {
-        this.modeExplicit = true;
-      }
+        this.mode !== 'action')
+    ) {
+      this.modeExplicit = true;
     }
     if (changed.has('pattern') && !this.modeExplicit && !this.hasAttribute('mode')) {
       this.mode =
@@ -2050,6 +2265,32 @@ export class WarButtonGroup extends WarElement {
     }
     if (changed.has('indicator')) {
       this.indicator = enumOr(this.indicator, INDICATORS, 'fill');
+    }
+    if (changed.has('sampling')) {
+      const raw = this.sampling;
+      this.sampling = enumOr(this.sampling, BUTTON_GROUP_SAMPLING_METHODS, 'window');
+      if (raw && raw !== this.sampling) {
+        this.recordWarning(`invalid sampling "${String(raw)}" fell back to "window"`);
+      }
+    }
+    if (changed.has('resizeMode')) {
+      const raw = this.resizeMode;
+      this.resizeMode = enumOr(this.resizeMode, BUTTON_GROUP_RESIZE_MODES, 'observe');
+      if (raw && raw !== this.resizeMode) {
+        this.recordWarning(`invalid resize-mode "${String(raw)}" fell back to "observe"`);
+      }
+    }
+    if (changed.has('maxPoints')) {
+      const n = Math.trunc(Number(this.maxPoints));
+      this.maxPoints = Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    if (changed.has('windowOffset')) {
+      const n = Math.trunc(Number(this.windowOffset));
+      this.windowOffset = Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    if (changed.has('minSize')) {
+      const n = Number(this.minSize);
+      this.minSize = Number.isFinite(n) && n > 0 ? n : 0;
     }
     if (
       changed.has('options') ||
@@ -2095,6 +2336,8 @@ export class WarButtonGroup extends WarElement {
     }
     if (changed.has('responsive')) {
       this.responsive = enumOr(this.responsive, RESPONSIVE, 'none');
+      if (this.responsive === 'none') this.narrow = false;
+      this.lastObservedSize = undefined;
     }
     if (changed.has('overflow')) {
       this.overflow = enumOr(this.overflow, OVERFLOWS, 'none');
@@ -2218,7 +2461,10 @@ export class WarButtonGroup extends WarElement {
 
   private visibleButtons(): HTMLElement[] {
     return this.buttons().filter(
-      (button) => !button.hidden && !this.overflowed.has(button),
+      (button) =>
+        !button.hidden &&
+        !this.overflowed.has(button) &&
+        !button.hasAttribute('data-war-group-windowed'),
     );
   }
 
@@ -2525,6 +2771,7 @@ export class WarButtonGroup extends WarElement {
       'data-war-group-overflowed',
       'data-war-group-palette-index',
       'data-war-group-bidi',
+      'data-war-group-windowed',
     ]) {
       button.removeAttribute(name);
     }
@@ -2543,6 +2790,8 @@ export class WarButtonGroup extends WarElement {
     const buttons = this.buttons();
     for (const old of this.known) if (!buttons.includes(old)) this.release(old);
     this.known = new Set(buttons);
+    const windowed = this.windowedButtons(buttons);
+    const visibleSet = windowed.summarised ? new Set(windowed.visible) : undefined;
     const stretch = this.block || this.equalWidth;
     const compact = this.toolbar && this.toolbarState === 'compact';
     const shortcutPairs: { shortcut: string; value: unknown }[] = [];
@@ -2580,7 +2829,13 @@ export class WarButtonGroup extends WarElement {
       );
       this.mark(button, 'data-war-group-overflowed', this.overflowed.has(button));
       this.mark(button, 'data-war-group-bidi', this.bidi !== 'none', this.bidi);
+      this.mark(
+        button,
+        'data-war-group-windowed',
+        visibleSet !== undefined && !visibleSet.has(button),
+      );
       this.syncContent(button);
+      this.applyButtonFormatter(button);
     }
     if (this.isShortcutsEnabled && shortcutPairs.length > 1) {
       for (const conflict of detectShortcutConflicts(shortcutPairs)) {
@@ -2625,6 +2880,7 @@ export class WarButtonGroup extends WarElement {
     const buttons = this.buttons().filter((button) => !button.hidden);
     const wanted = new Set<Element>();
     if (this.overflow === 'menu' && !this.narrow) {
+      this.layoutReadCount += 1;
       const group = this.shadowRoot?.querySelector<HTMLElement>('[part="group"]');
       const more = this.shadowRoot?.querySelector<HTMLElement>('.trigger[data-kind="overflow"]');
       for (const button of buttons) button.removeAttribute('data-war-group-overflowed');
@@ -2659,17 +2915,26 @@ export class WarButtonGroup extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (!this.accessibleName && !this.hasHeaderContent) {
+      this.recordWarning('needs an accessible name: set label or aria-label.');
       devWarn(
         'war-button-group',
         'needs an accessible name: set label or aria-label.',
         WarButtonGroup.development || isDevMode(),
       );
     }
+    this.toggleAttribute('data-no-animate', !this.animated);
+    this.toggleAttribute('data-compact', this.compact);
+    this.setAttribute('data-health', this.health);
+    if (changed.has('resizeMode') || changed.has('lazyParts')) {
+      this.syncObservers();
+    }
     this.sync();
     if (!this.baselineSnapshot) {
       this.baselineSnapshot = this.captureA11ySnapshot();
     }
-    this.placeIndicator();
+    if (this.mode === 'single' && this.indicator === 'slider') {
+      this.placeIndicator();
+    }
     this.syncCustomStyles();
     this.syncStates();
     this.syncForm();
@@ -2684,6 +2949,7 @@ export class WarButtonGroup extends WarElement {
         ?.querySelector<HTMLElement>('.confirm-action[data-cancel]')
         ?.focus();
     }
+    this.recordRender();
   }
 
   /** Loads the catalog for the active locale and fires `war-localechange` once per effective change. */
@@ -3110,6 +3376,7 @@ export class WarButtonGroup extends WarElement {
       this.indicatorVars = null;
       return;
     }
+    this.layoutReadCount += 1;
     const box = group.getBoundingClientRect();
     const rect = target.getBoundingClientRect();
     const coords = {
@@ -3128,11 +3395,14 @@ export class WarButtonGroup extends WarElement {
   }
 
   private say(text: string): void {
-    clearTimeout(this.feedbackTimer);
+    this.activeClock.clearTimeout(this.feedbackTimer);
     this.feedback = text;
     if (text) {
       this.announce(text, { level: 'minimal' });
-      this.feedbackTimer = setTimeout(() => (this.feedback = ''), 4000);
+      this.feedbackTimer = this.activeClock.setTimeout(
+        () => (this.feedback = ''),
+        4000,
+      );
     }
   }
 
@@ -3763,7 +4033,7 @@ export class WarButtonGroup extends WarElement {
 
   // Tooltips
   private scheduleTip(button: HTMLElement, delay: number): void {
-    clearTimeout(this.tipTimer);
+    this.activeClock.clearTimeout(this.tipTimer);
     const text = button.getAttribute('tooltip')?.trim().slice(0, 500) ?? '';
     if (!text && !this.hasTooltipContent) {
       this.hideTip();
@@ -3771,6 +4041,7 @@ export class WarButtonGroup extends WarElement {
     }
     this.tipButton = button;
     const show = (): void => {
+      this.layoutReadCount += 1;
       const wrap = this.shadowRoot?.querySelector('.wrap')?.getBoundingClientRect();
       const box = button.getBoundingClientRect();
       this.tip = {
@@ -3780,11 +4051,11 @@ export class WarButtonGroup extends WarElement {
       };
     };
     if (delay <= 0) show();
-    else this.tipTimer = setTimeout(show, delay);
+    else this.tipTimer = this.activeClock.setTimeout(show, delay);
   }
 
   private hideTip(): void {
-    clearTimeout(this.tipTimer);
+    this.activeClock.clearTimeout(this.tipTimer);
     this.tipButton = undefined;
     if (this.tip) this.tip = null;
   }
@@ -3967,7 +4238,7 @@ export class WarButtonGroup extends WarElement {
     if (this.pending.has(button)) return;
     button.removeAttribute('data-war-group-error');
     const controller = new AbortController();
-    const work: { controller: AbortController; timer: ReturnType<typeof setTimeout> | undefined } = {
+    const work: { controller: AbortController; timer: unknown } = {
       controller,
       timer: undefined,
     };
@@ -3975,7 +4246,7 @@ export class WarButtonGroup extends WarElement {
     const done = (status: ActionStatus, error?: unknown): void => {
       if (this.pending.get(button) !== work) return;
       this.pending.delete(button);
-      clearTimeout(work.timer);
+      this.activeClock.clearTimeout(work.timer);
       if (status === 'timeout') controller.abort();
       button.removeAttribute('loading');
       const failed = status === 'error' || status === 'timeout';
@@ -4004,7 +4275,10 @@ export class WarButtonGroup extends WarElement {
     button.setAttribute('loading', '');
     this.say(this.t('actionBusy', { label: this.text(button) }));
     if (this.actionTimeout > 0) {
-      work.timer = setTimeout(() => done('timeout', new Error('timeout')), this.actionTimeout);
+      work.timer = this.activeClock.setTimeout(
+        () => done('timeout', new Error('timeout')),
+        this.actionTimeout,
+      );
     }
     Promise.resolve(result).then(
       () => done('success'),
@@ -4025,12 +4299,15 @@ export class WarButtonGroup extends WarElement {
   }
 
   private startUndo(): void {
-    clearTimeout(this.undoTimer);
-    this.undoTimer = setTimeout(() => this.expireUndo('timeout'), this.undoDuration);
+    this.activeClock.clearTimeout(this.undoTimer);
+    this.undoTimer = this.activeClock.setTimeout(
+      () => this.expireUndo('timeout'),
+      this.undoDuration,
+    );
   }
 
   private expireUndo(reason: 'timeout' | 'replaced' | 'dismissed'): void {
-    clearTimeout(this.undoTimer);
+    this.activeClock.clearTimeout(this.undoTimer);
     const offer = this.undoing;
     if (!offer) return;
     this.undoing = null;
@@ -4040,7 +4317,7 @@ export class WarButtonGroup extends WarElement {
   private readonly onUndo = (): void => {
     const offer = this.undoing;
     if (!offer) return;
-    clearTimeout(this.undoTimer);
+    this.activeClock.clearTimeout(this.undoTimer);
     this.undoing = null;
     this.emit('undo', this.detailOf(offer.button));
     this.focusButton(offer.button);
@@ -4069,7 +4346,7 @@ export class WarButtonGroup extends WarElement {
       return;
     }
     const view = this.ownerDocument.defaultView;
-    const reduced = this.prefersReducedMotion(view);
+    const reduced = !this.animated || this.prefersReducedMotion(view);
     const timing = repeatTiming(this.repeatDelay, this.repeatInterval, reduced);
     const doc = this.ownerDocument;
     const state: NonNullable<typeof this.repeating> = {
@@ -4077,12 +4354,12 @@ export class WarButtonGroup extends WarElement {
       count: 0,
       timer: undefined,
       stop: () => {
-        clearTimeout(state.timer);
+        this.activeClock.clearTimeout(state.timer);
         doc.removeEventListener('pointerup', state.stop, true);
         doc.removeEventListener('pointercancel', state.stop, true);
         if (this.repeating === state) this.repeating = undefined;
         // The click that ends a hold arrives right after; clear the guard after it.
-        setTimeout(() => {
+        this.activeClock.setTimeout(() => {
           if (this.suppress === button) this.suppress = undefined;
         }, 0);
       },
@@ -4101,12 +4378,12 @@ export class WarButtonGroup extends WarElement {
       } finally {
         this.ticking = false;
       }
-      state.timer = setTimeout(tick, timing.interval);
+      state.timer = this.activeClock.setTimeout(tick, timing.interval);
     };
     this.repeating = state;
     doc.addEventListener('pointerup', state.stop, true);
     doc.addEventListener('pointercancel', state.stop, true);
-    state.timer = setTimeout(tick, timing.delay);
+    state.timer = this.activeClock.setTimeout(tick, timing.delay);
   }
 
   private hasUserButtons(): boolean {
@@ -4716,7 +4993,381 @@ export class WarButtonGroup extends WarElement {
     </button>`;
   }
 
+  // ---- Reliability, performance, testing & diagnostics (A09) ----
+
+  private get activeClock(): WarButtonGroupClock {
+    return this.clock ?? systemButtonGroupClock;
+  }
+
+  private get effectiveBudget(): number {
+    const n = Number(this.renderBudget);
+    return Number.isFinite(n) && n > 0
+      ? n
+      : DEFAULT_BUTTON_GROUP_RENDER_BUDGET_MS;
+  }
+
+  /** True when animation is disabled via `animated="false"` or `prefers-reduced-motion: reduce`. */
+  get isMotionReduced(): boolean {
+    if (!this.animated) return true;
+    return (
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false
+    );
+  }
+
+  /** Render timing metrics against `renderBudget`. */
+  get perf(): WarButtonGroupPerf {
+    return {
+      renders: this.renderCount,
+      lastMs: this.lastRenderMs,
+      maxMs: this.maxRenderMs,
+      averageMs: this.renderCount > 0 ? this.totalRenderMs / this.renderCount : 0,
+      budgetMs: this.effectiveBudget,
+      overBudget: this.overBudgetCount,
+      layoutReads: this.layoutReadCount,
+    };
+  }
+
+  /** Current error captured by the local error boundary, if any. */
+  get errorState(): WarButtonGroupErrorState | undefined {
+    return this.errorInfo ? { ...this.errorInfo } : undefined;
+  }
+
+  /** Recent events recorded when `WarButtonGroup.testHooks` is enabled. */
+  get eventLog(): readonly WarButtonGroupLogEntry[] {
+    return warButtonGroupTestHooks.enabled ? this.eventsRing.entries : [];
+  }
+
+  /** Whether incremental updates are currently paused. */
+  get paused(): boolean {
+    return this.isPaused;
+  }
+
+  /** Registered lazy features and their loading states. */
+  get featureList(): WarButtonGroupFeature[] {
+    return [...this.features.entries()].map(([name, info]) => ({
+      name,
+      state: info.state,
+      loads: info.loads,
+    }));
+  }
+
+  /** Current health / data state of the group. */
+  get health(): WarButtonGroupHealth {
+    if (this.errorInfo) return 'error';
+    if (this.invalid) return 'invalid';
+    if (this.loading) return 'loading';
+    if (this.buttons().length === 0) return 'empty';
+    if (this.partial) return 'partial';
+    return 'ready';
+  }
+
+  /** Whether the button list is currently summarised by `maxPoints`. */
+  get summarised(): boolean {
+    const buttons = this.buttons();
+    return this.maxPoints > 0 && buttons.length > this.maxPoints;
+  }
+
+  private windowedButtons(buttons: readonly HTMLElement[]) {
+    return windowButtonGroupItems(buttons, {
+      maxPoints: this.maxPoints,
+      offset: this.windowOffset,
+      method: this.windowing ? 'window' : this.sampling,
+      locale: this.effectiveLocale,
+    });
+  }
+
+  private recordRender(): void {
+    const elapsed = Math.max(0, this.activeClock.now() - this.renderStart);
+    this.renderCount += 1;
+    this.lastRenderMs = elapsed;
+    if (elapsed > this.maxRenderMs) this.maxRenderMs = elapsed;
+    this.totalRenderMs += elapsed;
+    if (elapsed > this.effectiveBudget) {
+      this.overBudgetCount += 1;
+      this.recordWarning(
+        `render took ${elapsed.toFixed(2)} ms (budget ${this.effectiveBudget} ms)`,
+      );
+    }
+  }
+
+  private recordWarning(message: string): void {
+    if (!WarButtonGroup.diagnosticsEnabled) return;
+    this.warningsRing.push(message);
+  }
+
+  private releaseObservers(): void {
+    this.resizeUnsub?.();
+    this.resizeUnsub = undefined;
+    this.visibilityUnsub?.();
+    this.visibilityUnsub = undefined;
+  }
+
+  private syncObservers(): void {
+    this.releaseObservers();
+    if (!this.isConnected) return;
+    if (this.resizeMode !== 'none') {
+      this.resizeUnsub = observeButtonGroupSize(this, ({ width, height }) => {
+        if (width === 0 && height === 0) return;
+        if (
+          this.lastObservedSize &&
+          this.lastObservedSize.width === width &&
+          this.lastObservedSize.height === height
+        ) {
+          return;
+        }
+        this.lastObservedSize = { width, height };
+        if (this.resizeMode === 'adapt' && this.minSize > 0) {
+          const nextCompact = width < this.minSize;
+          if (nextCompact !== this.compact) this.compact = nextCompact;
+        } else if (this.compact) {
+          this.compact = false;
+        }
+        this.measure(width);
+      });
+    }
+    if (this.lazyParts && !this.partsReady) {
+      this.visibilityUnsub = observeButtonGroupVisibility(this, (visible) => {
+        if (!visible) return;
+        this.partsReady = true;
+        this.visibilityUnsub?.();
+        this.visibilityUnsub = undefined;
+      });
+    } else if (!this.lazyParts) {
+      this.partsReady = true;
+    }
+  }
+
+  private restoreFocusIfInside(): void {
+    const active = this.ownerDocument.activeElement;
+    if (
+      active &&
+      (active === this || this.contains(active) || this.shadowRoot?.contains(active)) &&
+      this.focusReturn?.isConnected
+    ) {
+      this.focusReturn.focus();
+    }
+  }
+
+  private applyButtonFormatter(button: HTMLElement): void {
+    const formatter = this.buttonFormatter;
+    if (typeof formatter !== 'function') return;
+    const raw = this.text(button);
+    try {
+      const formatted = String(formatter(button, raw));
+      this.lastGoodLabels.set(button, formatted);
+      if (button.getAttribute('label') !== formatted) {
+        button.setAttribute('label', formatted);
+      }
+    } catch (error) {
+      const lastGood = this.lastGoodLabels.get(button);
+      if (lastGood !== undefined && button.getAttribute('label') !== lastGood) {
+        button.setAttribute('label', lastGood);
+      }
+      this.captureError('formatter', error, true);
+    }
+  }
+
+  /** Captures a fault into the local error boundary and emits `war-button-group-error`. */
+  reportError(source: string, error: unknown, recoverable = true): void {
+    this.captureError(source, error, recoverable);
+  }
+
+  private captureError(
+    source: string,
+    error: unknown,
+    recoverable: boolean,
+  ): void {
+    const message =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : 'Unknown error';
+    const count = (this.errorInfo?.count ?? 0) + 1;
+    this.errorInfo = { source, message, count };
+    this.recordWarning(`error (${source}): ${message}`);
+    this.emit('button-group-error', {
+      source,
+      message,
+      error,
+      recoverable,
+    });
+  }
+
+  /** Clears the current error boundary state and schedules a recovery render. */
+  retry(): boolean {
+    if (!this.errorInfo) return false;
+    this.errorInfo = undefined;
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Pauses rendering; intermediate property updates coalesce until `resume()`. */
+  pause(): void {
+    this.isPaused = true;
+  }
+
+  /** Resumes rendering and flushes any coalesced updates in a single frame. */
+  resume(): void {
+    if (!this.isPaused) return;
+    this.isPaused = false;
+    if (this.pendingWhilePaused) {
+      this.pendingWhilePaused = false;
+      this.requestUpdate();
+    }
+  }
+
+  /** Applies whitelisted property updates incrementally without recreating DOM elements. */
+  async updateData(patch: Record<string, unknown>): Promise<boolean> {
+    const allowed = new Set([
+      'label',
+      'mode',
+      'value',
+      'values',
+      'orientation',
+      'disabled',
+      'readOnly',
+      'loading',
+      'partial',
+      'invalid',
+      'maxPoints',
+      'sampling',
+      'windowing',
+      'windowOffset',
+      'animated',
+      'emptyContent',
+      'partialContent',
+      'invalidContent',
+      'fixedLocale',
+      'renderBudget',
+      'minSize',
+      'resizeMode',
+    ]);
+    for (const [key, value] of Object.entries(patch)) {
+      if (allowed.has(key)) {
+        (this as unknown as Record<string, unknown>)[key] = value;
+      }
+    }
+    return this.updateComplete;
+  }
+
+  /** Releases all timers, observers, buffers and removes the element cleanly. Idempotent. */
+  destroy(): void {
+    this.restoreFocusIfInside();
+    this.stopAll();
+    this.releaseObservers();
+    this.eventsRing.clear();
+    this.warningsRing.clear();
+    this.remove();
+  }
+
+  /** Registers a lazily loaded optional feature (such as export or editor). */
+  registerFeature(name: string, loader: () => Promise<unknown>): void {
+    this.features.set(name, { loader, state: 'idle', loads: 0 });
+  }
+
+  /** Loads a registered feature once on demand, showing a polite placeholder while loading. */
+  async loadFeature(name: string): Promise<boolean> {
+    const entry = this.features.get(name);
+    if (!entry) return false;
+    if (entry.state === 'ready') return true;
+    if (entry.pending) return entry.pending;
+    entry.state = 'loading';
+    entry.loads += 1;
+    this.loadingFeature = name;
+    const promise = Promise.resolve()
+      .then(() => entry.loader())
+      .then(
+        (result) => {
+          entry.result = result;
+          entry.state = 'ready';
+          entry.pending = undefined;
+          if (this.loadingFeature === name) this.loadingFeature = null;
+          this.requestUpdate();
+          return true;
+        },
+        (error: unknown) => {
+          entry.state = 'failed';
+          entry.pending = undefined;
+          if (this.loadingFeature === name) this.loadingFeature = null;
+          this.captureError(`feature:${name}`, error, true);
+          return false;
+        },
+      );
+    entry.pending = promise;
+    return promise;
+  }
+
+  /** Returns the loaded module/value of a lazily loaded feature, if ready. */
+  getFeatureResult(name: string): unknown {
+    return this.features.get(name)?.result;
+  }
+
+  /** Complete plain-object state snapshot for unit and end-to-end tests. */
+  getState(): WarButtonGroupSnapshot {
+    return {
+      health: this.health,
+      label: this.label,
+      mode: this.mode,
+      orientation: this.orientation,
+      buttonCount: this.buttons().length,
+      visibleCount: this.visibleButtons().length,
+      selectedValues: this.selectedValues,
+      disabled: this.disabled,
+      readOnly: this.readOnly,
+      loading: this.loading,
+      invalid: this.invalid,
+      partial: this.partial,
+      paused: this.isPaused,
+      summarised: this.summarised,
+      compact: this.compact,
+      partsReady: this.partsReady,
+      connected: this.isConnected,
+      openMenu: this.openMenu,
+      tooltipOpen: this.tip !== null,
+      locale: this.effectiveLocale,
+      direction: this.direction,
+      error: this.errorState,
+      features: this.featureList,
+      perf: this.perf,
+    };
+  }
+
+  /** Returns local-only diagnostics; off by default in production and never transmitted. */
+  diagnostics(options: { emit?: boolean } = {}): WarButtonGroupDiagnostics {
+    const enabled = WarButtonGroup.diagnosticsEnabled;
+    const report: WarButtonGroupDiagnostics = {
+      perf: this.perf,
+      events: this.eventLog,
+      warnings: enabled ? this.warningsRing.entries : [],
+      state: this.getState(),
+      localOnly: true,
+      enabled,
+    };
+    if (enabled && options.emit) {
+      this.emit('button-group-diagnostics', report);
+    }
+    return report;
+  }
+
+  private stateGuidance(): string {
+    if (this.health === 'invalid') {
+      return this.invalidContent.trim() || 'Invalid button group state';
+    }
+    if (this.health === 'empty') {
+      return this.emptyContent.trim();
+    }
+    if (this.health === 'partial') {
+      return this.partialContent.trim() || 'Partial data loaded';
+    }
+    return '';
+  }
+
   override render() {
+    const allButtons = this.buttons();
+    const windowResult = this.windowedButtons(allButtons);
     const visible = this.visibleButtons().length;
     const isEmpty = this.buttons().filter((button) => !button.hidden).length === 0;
     const trailing = this.trailing;
@@ -4747,6 +5398,7 @@ export class WarButtonGroup extends WarElement {
     const selecting = this.mode !== 'action';
     const rawReason = this.disabled ? (this.disabledReason?.trim() ?? '') : '';
     const reason = rawReason && this.pseudoLocale ? toPseudoLocale(rawReason) : rawReason;
+    const guidance = this.stateGuidance();
     const describedby = [
       hasCaption ? 'caption' : '',
       reason ? 'reason' : '',
@@ -4768,6 +5420,7 @@ export class WarButtonGroup extends WarElement {
       dir=${direction}
       lang=${locale}
       data-writing-mode=${this.writingMode}
+      data-testid=${ifDefined(warButtonGroupTestHooks.testId('base'))}
       @focusout=${this.onFocusOut}
     >
       <div part="header" ?hidden=${!hasLabel}>
@@ -4777,6 +5430,7 @@ export class WarButtonGroup extends WarElement {
               id="label"
               dir=${ifDefined(this.bidi === 'none' ? undefined : 'auto')}
               data-bidi=${this.bidi}
+              data-testid=${ifDefined(warButtonGroupTestHooks.testId('label'))}
               aria-hidden=${ifDefined(this.pseudoLocale ? 'true' : undefined)}
               ?data-hidden=${this.hideLabel}
               >${hasHeader
@@ -4789,6 +5443,7 @@ export class WarButtonGroup extends WarElement {
         part="group"
         role=${this.toolbar || this.isRoving ? 'toolbar' : groupRole}
         dir=${direction}
+        data-testid=${ifDefined(warButtonGroupTestHooks.testId('group'))}
         aria-orientation=${ifDefined(
           this.toolbar || this.isRoving ? this.orientation : undefined,
         )}
@@ -4797,7 +5452,7 @@ export class WarButtonGroup extends WarElement {
         aria-describedby=${ifDefined(describedby || undefined)}
         aria-description=${ifDefined(this.describe() || undefined)}
         aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
-        aria-invalid=${ifDefined(this.rangeInvalid ? 'true' : undefined)}
+        aria-invalid=${ifDefined(this.rangeInvalid || this.invalid ? 'true' : undefined)}
         aria-busy=${ifDefined(isLoading ? 'true' : undefined)}
         data-readonly=${ifDefined(this.readOnly ? '' : undefined)}
         data-label-overflow=${this.labelOverflow}
@@ -4814,7 +5469,7 @@ export class WarButtonGroup extends WarElement {
         ?data-truncate=${this.block || this.equalWidth || this.labelOverflow === 'ellipsis'}
         style=${groupStyle}
       >
-        ${this.mode === 'single' && this.indicator === 'slider'
+        ${this.partsReady && this.mode === 'single' && this.indicator === 'slider'
           ? html`<span part="indicator" aria-hidden="true" data-empty></span>`
           : nothing}
         <slot @slotchange=${this.onContent}></slot>
@@ -4844,6 +5499,7 @@ export class WarButtonGroup extends WarElement {
               type="button"
               data-kind="clear"
               data-position=${place('clear')}
+              data-testid=${ifDefined(warButtonGroupTestHooks.testId('clear'))}
               ?data-separator=${separateTrigger}
               aria-label=${this.tRaw('clearSelection')}
               ?disabled=${this.disabled || this.readOnly}
@@ -4862,7 +5518,57 @@ export class WarButtonGroup extends WarElement {
         data-bidi=${this.bidi}
         ?hidden=${!isEmpty || this.hasMenuContent}
       ><slot name="empty" @slotchange=${this.onContent}>${this.t('buttonGroupEmpty')}</slot></div>
-      <span part="caption" id="caption" data-bidi=${this.bidi} ?hidden=${!hasCaption}
+      ${windowResult.summarised
+        ? html`<span
+            part="summary"
+            role="status"
+            data-summarised
+            data-testid=${ifDefined(warButtonGroupTestHooks.testId('summary'))}
+            >${windowResult.summaryText}</span
+          >`
+        : nothing}
+      ${guidance
+        ? html`<span
+            part="state-message"
+            role="status"
+            aria-live="polite"
+            data-testid=${ifDefined(warButtonGroupTestHooks.testId('stateMessage'))}
+            >${guidance}</span
+          >`
+        : nothing}
+      ${this.loadingFeature
+        ? html`<span
+            part="feature-placeholder"
+            role="status"
+            aria-live="polite"
+            data-testid=${ifDefined(warButtonGroupTestHooks.testId('featurePlaceholder'))}
+            >Loading ${this.loadingFeature}…</span
+          >`
+        : nothing}
+      ${this.errorInfo
+        ? html`<div
+            part="error"
+            role="alert"
+            data-testid=${ifDefined(warButtonGroupTestHooks.testId('error'))}
+          >
+            <span>${this.errorInfo.message}</span>
+            <button
+              class="confirm-action"
+              part="retry"
+              type="button"
+              data-testid=${ifDefined(warButtonGroupTestHooks.testId('retry'))}
+              @click=${() => this.retry()}
+            >
+              Retry
+            </button>
+          </div>`
+        : nothing}
+      <span
+        part="caption"
+        id="caption"
+        data-bidi=${this.bidi}
+        data-testid=${ifDefined(warButtonGroupTestHooks.testId('caption'))}
+        ?hidden=${!hasCaption}
         ><slot name="caption" @slotchange=${this.onContent}></slot
       ></span>
       <span part="reason" id="reason" data-bidi=${this.bidi} ?hidden=${!reason}>${reason}</span>
@@ -4872,14 +5578,17 @@ export class WarButtonGroup extends WarElement {
       <span id="locale-status" class="sr-only" role="status" aria-live="off"
         ></span
       >
-      <span
-        part="tooltip"
-        id="tooltip"
-        role="tooltip"
-        ?hidden=${!this.tip}
-        @pointerleave=${this.onTipLeave}
-        ><slot name="tooltip" @slotchange=${this.onContent}>${this.tip?.text ?? ''}</slot></span
-      >
+      ${this.partsReady
+        ? html`<span
+            part="tooltip"
+            id="tooltip"
+            role="tooltip"
+            data-testid=${ifDefined(warButtonGroupTestHooks.testId('tooltip'))}
+            ?hidden=${!this.tip}
+            @pointerleave=${this.onTipLeave}
+            ><slot name="tooltip" @slotchange=${this.onContent}>${this.tip?.text ?? ''}</slot></span
+          >`
+        : nothing}
       ${this.confirming
         ? html`<div
             part="confirm"
@@ -4914,8 +5623,8 @@ export class WarButtonGroup extends WarElement {
         role="status"
         aria-live="off"
         ?data-empty=${!this.undoing}
-        @mouseenter=${() => clearTimeout(this.undoTimer)}
-        @focusin=${() => clearTimeout(this.undoTimer)}
+        @mouseenter=${() => this.activeClock.clearTimeout(this.undoTimer)}
+        @focusin=${() => this.activeClock.clearTimeout(this.undoTimer)}
         @mouseleave=${() => this.undoing && this.startUndo()}
         @focusout=${() => this.undoing && this.startUndo()}
         @keydown=${this.onUndoKey}
@@ -4932,10 +5641,15 @@ export class WarButtonGroup extends WarElement {
               </button>`
           : nothing}
       </div>
-      <span part="feedback" role="status" aria-live="off" ?data-empty=${!this.feedback}
+      <span
+        part="feedback"
+        role="status"
+        aria-live="off"
+        data-testid=${ifDefined(warButtonGroupTestHooks.testId('feedback'))}
+        ?data-empty=${!this.feedback}
         >${this.feedback}</span
       >
-      <span id="host-description" style=${SR_ONLY} ?hidden=${!externalDesc}>${externalDesc}</span>
+      <span id="host-description" class="sr-only" ?hidden=${!externalDesc}>${externalDesc}</span>
       ${showTextAlt
         ? html`<div
             part="text-alternative"
@@ -4948,64 +5662,66 @@ export class WarButtonGroup extends WarElement {
       <span part="live-region" role="status" aria-live="polite" aria-atomic="true"
         >${this.liveMessage}</span
       >
-      <div
-        part="panel"
-        id="panel-overflow"
-        data-kind="overflow"
-        role="menu"
-        aria-label=${this.overflowLabel?.trim() || this.tRaw('moreActions')}
-        ?hidden=${this.openMenu !== 'overflow'}
-      >
-        ${this.buttons()
-          .filter((button) => this.overflowed.has(button))
-          .map(
-            (button, index, list) => html`<button
-              class="item"
-              part="menu-item button"
-              role="menuitem"
-              type="button"
-              tabindex="-1"
-              aria-posinset=${String(index + 1)}
-              aria-setsize=${String(list.length)}
-              dir=${ifDefined(this.bidi === 'none' ? undefined : 'auto')}
-              data-bidi=${this.bidi}
-              aria-disabled=${String(
-                button.hasAttribute('disabled') ||
-                  button.hasAttribute('soft-disabled') ||
-                  button.hasAttribute('loading'),
-              )}
-              @click=${() => this.activate(button)}
+      ${this.partsReady
+        ? html`<div
+              part="panel"
+              id="panel-overflow"
+              data-kind="overflow"
+              role="menu"
+              aria-label=${this.overflowLabel?.trim() || this.tRaw('moreActions')}
+              ?hidden=${this.openMenu !== 'overflow'}
             >
-              ${this.pseudoLocale ? toPseudoLocale(this.text(button)) : this.text(button)}
-            </button>`,
-          )}
-      </div>
-      <div
-        part="panel"
-        id="panel-menu"
-        data-kind="menu"
-        role=${ifDefined(this.splitItems.length > 0 ? 'menu' : undefined)}
-        aria-label=${ifDefined(
-          this.splitItems.length > 0
-            ? this.menuLabel?.trim() || this.localize.message('moreActions')
-            : undefined,
-        )}
-        ?hidden=${this.openMenu !== 'menu'}
-      >
-        ${this.splitItems.map(
-          (item) => html`<button
-            class="item"
-            role="menuitem"
-            type="button"
-            tabindex="-1"
-            aria-disabled=${String(Boolean(item.disabled))}
-            @click=${() => this.chooseSplitItem(item)}
-          >
-            ${item.label}
-          </button>`,
-        )}
-        <slot name="menu" @slotchange=${this.onMenuSlot}></slot>
-      </div>
+              ${this.buttons()
+                .filter((button) => this.overflowed.has(button))
+                .map(
+                  (button, index, list) => html`<button
+                    class="item"
+                    part="menu-item button"
+                    role="menuitem"
+                    type="button"
+                    tabindex="-1"
+                    aria-posinset=${String(index + 1)}
+                    aria-setsize=${String(list.length)}
+                    dir=${ifDefined(this.bidi === 'none' ? undefined : 'auto')}
+                    data-bidi=${this.bidi}
+                    aria-disabled=${String(
+                      button.hasAttribute('disabled') ||
+                        button.hasAttribute('soft-disabled') ||
+                        button.hasAttribute('loading'),
+                    )}
+                    @click=${() => this.activate(button)}
+                  >
+                    ${this.pseudoLocale ? toPseudoLocale(this.text(button)) : this.text(button)}
+                  </button>`,
+                )}
+            </div>
+            <div
+              part="panel"
+              id="panel-menu"
+              data-kind="menu"
+              role=${ifDefined(this.splitItems.length > 0 ? 'menu' : undefined)}
+              aria-label=${ifDefined(
+                this.splitItems.length > 0
+                  ? this.menuLabel?.trim() || this.tRaw('moreActions')
+                  : undefined,
+              )}
+              ?hidden=${this.openMenu !== 'menu'}
+            >
+              ${this.splitItems.map(
+                (item) => html`<button
+                  class="item"
+                  role="menuitem"
+                  type="button"
+                  tabindex="-1"
+                  aria-disabled=${String(Boolean(item.disabled))}
+                  @click=${() => this.chooseSplitItem(item)}
+                >
+                  ${item.label}
+                </button>`,
+              )}
+              <slot name="menu" @slotchange=${this.onMenuSlot}></slot>
+            </div>`
+        : nothing}
     </div>`;
   }
 
