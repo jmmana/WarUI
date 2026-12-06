@@ -1,12 +1,17 @@
 import { css, html, nothing, unsafeCSS, type PropertyValues } from 'lit';
 import { palettes } from '@warlockcode/warui-themes';
 import {
-  formatMessage,
+  detectDirection,
   Messages,
+  normalizeDigits,
+  resolveDirection,
   resolveLocale,
+  validateMessage,
+  type Message,
+  type MessageValues,
 } from '@warlockcode/warui-core';
 import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
-import { watchLocale } from '../../base/locale-watch.js';
+import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
@@ -208,6 +213,25 @@ import {
   type WarTextAreaResolvedTheme,
   type WarTextAreaStateName,
 } from './text-area-theming-helpers.js';
+import {
+  abbreviateTextAreaLabel,
+  formatTextAreaDate,
+  formatTextAreaMessage,
+  formatTextAreaNumber,
+  formatTextAreaQuantity,
+  getLocaleWeekStart,
+  hasTallScript,
+  normalizeBidi,
+  normalizeUnitSystem,
+  normalizeWritingMode,
+  parseLocalizedNumber,
+  sortTextAreaLabels,
+  toPseudoLocaleText,
+  truncateBidiMiddle,
+  validBcp47Locale,
+  type WarTextAreaBidi,
+  type WarTextAreaLocaleChangeDetail,
+} from './text-area-i18n-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -517,6 +541,8 @@ export interface WarTextAreaChangeSummaryDetail {
   changed: boolean;
 }
 
+export type { WarTextAreaLocaleChangeDetail };
+
 export interface WarTextAreaInvalidDetail {
   valid: false;
   errors: readonly string[];
@@ -764,6 +790,10 @@ export interface WarTextAreaStrings {
   textAreaLimitNearShort?: string;
   textAreaLimitOverShort?: string;
   textAreaThemeLabel?: string;
+  textAreaEmpty?: string;
+  textAreaItemsCount?: string;
+  textAreaDateLabel?: string;
+  textAreaLocaleChanged?: string;
 }
 
 interface ValidationSnapshot {
@@ -798,6 +828,24 @@ const booleanDefaultTrue = {
   },
   toAttribute(value: boolean): string | null {
     return value ? null : 'false';
+  },
+};
+
+const localizedNumberConverter = {
+  fromAttribute(value: string | null): number | undefined {
+    return parseLocalizedNumber(value);
+  },
+  toAttribute(value: number | undefined): string | null {
+    return value === undefined ? null : String(value);
+  },
+};
+
+const localizedRowsConverter = {
+  fromAttribute(value: string | null): number {
+    return parseLocalizedNumber(value) ?? DEFAULT_ROWS;
+  },
+  toAttribute(value: number): string {
+    return String(value);
   },
 };
 
@@ -958,6 +1006,24 @@ const booleanDefaultTrue = {
  * @attr {number} font-scale - Multiplier (`0.5` to `3`) scaling typography tokens in `rem`.
  * @attr {string} nonce - CSP nonce used when falling back to `<style>` elements and strict CSP mode.
  * @attr {boolean} strict-csp - Avoids inline `style` attributes on internal markup for strict Content Security Policies.
+ * @attr {string} date - Optional ISO date string or timestamp formatted using `locale`, `dateFormat`, `calendar`, and `time-zone`.
+ * @attr {string} calendar - Calendar system for formatted dates (e.g. `gregory`, `islamic-umalqura`, `japanese`, `hebrew`).
+ * @attr {string} time-zone - IANA time zone for formatted dates (e.g. `UTC`, `Asia/Riyadh`).
+ * @attr {'isolate' | 'plaintext' | 'none'} bidi - Bidirectional isolation mode (`isolate`, `plaintext`, or `none`).
+ * @attr {boolean} isolate - Isolates mixed-direction labels and values (defaults to `true`).
+ * @attr {string} numbering-system - Numbering system for displayed digits (e.g. `arab`, `deva`, `latn`).
+ * @attr {string} currency - ISO 4217 currency code for localized currency display.
+ * @attr {string} unit - Measurement unit identifier for localized unit display (e.g. `kilometer`, `kilogram`, `celsius`).
+ * @attr {'metric' | 'imperial'} unit-system - Preferred measurement unit system (`metric` or `imperial`).
+ * @attr {number} abbreviate - Maximum grapheme length for abbreviated labels while preserving full titles.
+ * @attr {boolean} pseudo-locale - Enables expanded pseudo-locale rendering for overflow and untranslated-text QA.
+ * @attr {'horizontal-tb' | 'vertical-rl' | 'vertical-lr'} writing-mode - Writing mode for labels and tall/vertical scripts.
+ * @prop {Intl.NumberFormatOptions} numberFormat - Options passed to `Intl.NumberFormat` for localized counts.
+ * @prop {Intl.DateTimeFormatOptions} dateFormat - Options passed to `Intl.DateTimeFormat` for dates and timestamps.
+ * @prop {Record<string, unknown>} messages - Per-instance message catalog overrides (plain, plural, or select templates).
+ * @prop {unknown} messageFormat - Plural or select message template formatting the primary count readout.
+ * @prop {Intl.PluralRulesOptions} pluralRules - Options passed to `Intl.PluralRules` for plural category selection.
+ * @prop {Intl.CollatorOptions} collator - Options passed to `Intl.Collator` for `sortLabels()`.
  * @slot label - Optional custom label markup replacing the `label` string.
  * @slot tooltip - Optional custom tooltip markup replacing the `tooltip` string.
  * @slot empty - Optional custom empty-state markup displayed when the field is empty.
@@ -1022,6 +1088,7 @@ const booleanDefaultTrue = {
  * @fires war-text-area-keydown - Fired on keydown with matched keymap action metadata.
  * @fires war-text-area-announce - Fired when grouped announcements flush to the live region.
  * @fires war-text-area-change-summary - Fired when `describeChanges()` produces a change summary.
+ * @fires war-text-area-localechange - Fired when the active resolved locale or direction changes at run time. Detail: `{ locale, previous, direction }`.
  * @csspart base - Outer field wrapper.
  * @csspart label - Linked `<label>` element.
  * @csspart container - Box wrapping the textarea and resize handle.
@@ -1138,6 +1205,7 @@ const booleanDefaultTrue = {
  * @csspart resize-grip - Visual resize grip indicator inside the resize handle.
  * @csspart empty-state - Custom empty-state slot wrapper when empty.
  * @csspart limit-meter - Palette-driven limit status meter with non-color cue.
+ * @csspart date - Formatted date/calendar metadata display when `date` is provided.
  */
 export class WarTextArea extends WarElement {
   static formAssociated = true;
@@ -1151,16 +1219,16 @@ export class WarTextArea extends WarElement {
     floatingLabel: { type: Boolean, attribute: 'floating-label', reflect: true },
     labelPlacement: { type: String, attribute: 'label-placement', reflect: true },
     placeholder: { type: String },
-    rows: { type: Number },
-    minRows: { type: Number, attribute: 'min-rows' },
-    maxRows: { type: Number, attribute: 'max-rows' },
+    rows: { converter: localizedRowsConverter },
+    minRows: { converter: localizedNumberConverter, attribute: 'min-rows' },
+    maxRows: { converter: localizedNumberConverter, attribute: 'max-rows' },
     autoGrow: { type: Boolean, attribute: 'auto-grow', reflect: true },
     resize: { type: String, reflect: true },
     minHeight: { type: String, attribute: 'min-height' },
     maxHeight: { type: String, attribute: 'max-height' },
     minWidth: { type: String, attribute: 'min-width' },
     maxWidth: { type: String, attribute: 'max-width' },
-    cols: { type: Number },
+    cols: { converter: localizedNumberConverter },
     wrap: { type: String, reflect: true },
     disabled: { type: Boolean, reflect: true },
     readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
@@ -1174,18 +1242,18 @@ export class WarTextArea extends WarElement {
     selectOnFocus: { type: Boolean, attribute: 'select-on-focus' },
     selectionStart: { type: Number, attribute: 'selection-start' },
     selectionEnd: { type: Number, attribute: 'selection-end' },
-    maxLength: { type: Number, attribute: 'max-length' },
+    maxLength: { converter: localizedNumberConverter, attribute: 'max-length' },
     showCount: { type: Boolean, attribute: 'show-count', reflect: true },
     countMode: { type: String, attribute: 'count-mode', reflect: true },
-    warnThreshold: { type: Number, attribute: 'warn-threshold' },
+    warnThreshold: { converter: localizedNumberConverter, attribute: 'warn-threshold' },
     showWords: { type: Boolean, attribute: 'show-words', reflect: true },
     showLines: { type: Boolean, attribute: 'show-lines', reflect: true },
     required: { type: Boolean, reflect: true },
-    minLength: { type: Number, attribute: 'min-length' },
-    softLimit: { type: Number, attribute: 'soft-limit' },
-    hardLimit: { type: Number, attribute: 'hard-limit' },
-    maxLines: { type: Number, attribute: 'max-lines' },
-    maxLineLength: { type: Number, attribute: 'max-line-length' },
+    minLength: { converter: localizedNumberConverter, attribute: 'min-length' },
+    softLimit: { converter: localizedNumberConverter, attribute: 'soft-limit' },
+    hardLimit: { converter: localizedNumberConverter, attribute: 'hard-limit' },
+    maxLines: { converter: localizedNumberConverter, attribute: 'max-lines' },
+    maxLineLength: { converter: localizedNumberConverter, attribute: 'max-line-length' },
     lineLimitMode: { type: String, attribute: 'line-limit-mode', reflect: true },
     pattern: { type: String },
     patternMessage: { type: String, attribute: 'pattern-message' },
@@ -1645,6 +1713,24 @@ export class WarTextArea extends WarElement {
     fontScale: { type: Number, attribute: 'font-scale' },
     nonce: { type: String },
     strictCsp: { type: Boolean, attribute: 'strict-csp', reflect: true },
+    numberFormat: { attribute: false },
+    date: { type: String },
+    dateFormat: { attribute: false },
+    calendar: { type: String, reflect: true },
+    timeZone: { type: String, attribute: 'time-zone', reflect: true },
+    bidi: { type: String, reflect: true },
+    isolate: { converter: booleanDefaultTrue },
+    numberingSystem: { type: String, attribute: 'numbering-system', reflect: true },
+    messages: { attribute: false },
+    messageFormat: { attribute: false },
+    pluralRules: { attribute: false },
+    currency: { type: String, reflect: true },
+    unit: { type: String, reflect: true },
+    unitSystem: { type: String, attribute: 'unit-system', reflect: true },
+    collator: { attribute: false },
+    abbreviate: { converter: localizedNumberConverter, reflect: true },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { type: String, attribute: 'writing-mode', reflect: true },
     focused: { state: true },
     hovered: { state: true },
     hasSelection: { state: true },
@@ -2170,8 +2256,66 @@ export class WarTextArea extends WarElement {
         color: var(--war-color-on-surface-muted, GrayText);
       }
 
-      :host(:dir(rtl)) .container.placement-floating .label {
+      :host(:dir(rtl)) .container.placement-floating .label,
+      [part='base'][dir='rtl'] .container.placement-floating .label {
         transform-origin: top right;
+      }
+
+      [part='base'][dir='rtl'] ::slotted([data-war-mirror]),
+      [part='base'][dir='rtl'] [data-war-mirror] {
+        transform: scaleX(-1);
+      }
+
+      [data-bidi='isolate'] {
+        unicode-bidi: isolate;
+      }
+
+      [data-bidi='plaintext'] {
+        unicode-bidi: plaintext;
+      }
+
+      [data-bidi='none'] {
+        unicode-bidi: normal;
+      }
+
+      .base.writing-vertical-rl,
+      .base.writing-vertical-lr {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+
+      .base.writing-vertical-rl > .label {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        overflow: visible;
+        line-height: max(1.65, var(--_line-height, 1.5));
+      }
+
+      .base.writing-vertical-lr > .label {
+        writing-mode: vertical-lr;
+        text-orientation: mixed;
+        overflow: visible;
+        line-height: max(1.65, var(--_line-height, 1.5));
+      }
+
+      .base.writing-vertical-rl > .container,
+      .base.writing-vertical-lr > .container {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+      }
+
+      .container.writing-vertical-rl .label,
+      .container.writing-vertical-lr .label {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+        line-height: max(1.65, var(--_line-height, 1.5));
+      }
+
+      .meta-date {
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-on-surface-muted, var(--_ta-theme-muted));
+        white-space: nowrap;
       }
 
       .container.placement-floating.floated .label,
@@ -2953,7 +3097,8 @@ export class WarTextArea extends WarElement {
         cursor: nwse-resize;
       }
 
-      :host(:dir(rtl)) .resize-handle.dir-both {
+      :host(:dir(rtl)) .resize-handle.dir-both,
+      [part='base'][dir='rtl'] .resize-handle.dir-both {
         cursor: nesw-resize;
       }
 
@@ -4707,6 +4852,24 @@ export class WarTextArea extends WarElement {
   declare fontScale: number;
   declare nonce: string;
   declare strictCsp: boolean;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare date: string;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare calendar: string;
+  declare timeZone: string;
+  declare bidi: 'isolate' | 'plaintext' | 'none';
+  declare isolate: boolean;
+  declare numberingSystem: string;
+  declare messages: Readonly<Record<string, Message>> | undefined;
+  declare messageFormat: Message | undefined;
+  declare pluralRules: Intl.PluralRulesOptions | undefined;
+  declare currency: string;
+  declare unit: string;
+  declare unitSystem: 'metric' | 'imperial' | undefined;
+  declare collator: Intl.CollatorOptions | undefined;
+  declare abbreviate: number | undefined;
+  declare pseudoLocale: boolean;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   private declare focusVisible: boolean;
   private declare tooltipOpen: boolean;
   private declare systemReducedMotion: boolean;
@@ -4818,6 +4981,9 @@ export class WarTextArea extends WarElement {
   private lastLimitState: 'ok' | 'near' | 'at' | 'over' = 'ok';
   private lastAnnouncedError = '';
   private lastAnnouncedWarning = '';
+  private static readonly instances = new Set<WarTextArea>();
+  private lastNotifiedLocale: string | undefined;
+  private lastLoadedLocale: string | undefined;
   private lastValidateKey = '';
   private autosaveTimer: ReturnType<typeof setTimeout> | undefined;
   private saveTimeInterval: ReturnType<typeof setInterval> | undefined;
@@ -5085,6 +5251,24 @@ export class WarTextArea extends WarElement {
     this.fontScale = 1;
     this.nonce = '';
     this.strictCsp = false;
+    this.numberFormat = undefined;
+    this.date = '';
+    this.dateFormat = undefined;
+    this.calendar = '';
+    this.timeZone = '';
+    this.bidi = 'isolate';
+    this.isolate = true;
+    this.numberingSystem = '';
+    this.messages = undefined;
+    this.messageFormat = undefined;
+    this.pluralRules = undefined;
+    this.currency = '';
+    this.unit = '';
+    this.unitSystem = undefined;
+    this.collator = undefined;
+    this.abbreviate = undefined;
+    this.pseudoLocale = false;
+    this.writingMode = 'horizontal-tb';
     this.focusVisible = false;
     this.tooltipOpen = false;
     this.systemReducedMotion = false;
@@ -5110,6 +5294,163 @@ export class WarTextArea extends WarElement {
   static readonly states = textAreaStates;
   static readonly palettes = palettes;
   static readonly ThemeProvider = createTextAreaThemeProvider;
+
+  /**
+   * Registers or overrides built-in message templates for a locale across all
+   * `war-text-area` instances. Invalid templates are skipped and reported by key.
+   */
+  static setMessages(
+    locale: string,
+    entries: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    const rejected = catalog.register(locale, entries);
+    for (const instance of WarTextArea.instances) {
+      instance.requestUpdate();
+    }
+    return rejected;
+  }
+
+  /** Merges message overrides onto this `war-text-area` instance only. */
+  setMessages(entries: Readonly<Record<string, Message>>): void {
+    this.messages = { ...this.messages, ...entries };
+  }
+
+  /** Active canonical BCP 47 locale resolved from `locale`, ancestor `lang`, or document `lang`. */
+  get effectiveLocale(): string {
+    return this.activeLocale();
+  }
+
+  /** Active writing direction (`ltr` or `rtl`) resolved from `dir`, `auto`, ancestor `dir`, or `locale`. */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const explicit = this.getAttribute('dir')?.trim().toLowerCase();
+    if (explicit === 'ltr' || explicit === 'rtl') return explicit;
+    if (explicit === 'auto') {
+      const detected = detectDirection(
+        this.value || this.label || this.placeholder || '',
+      );
+      if (detected) return detected;
+    }
+    const inherited = closestAttribute(
+      this,
+      'dir',
+      (v) => {
+        const norm = v.trim().toLowerCase();
+        return norm === 'ltr' || norm === 'rtl';
+      },
+      false,
+    )?.toLowerCase();
+    if (inherited === 'ltr' || inherited === 'rtl') return inherited;
+    const ownLocale =
+      validBcp47Locale(this.locale) ??
+      validBcp47Locale(this.getAttribute('lang'));
+    if (ownLocale) return resolveDirection(ownLocale);
+    return this.direction;
+  }
+
+  /** Formatted date string derived from `date`, `dateFormat`, `calendar`, `timeZone`, and `locale`. */
+  get formattedDate(): string | undefined {
+    return formatTextAreaDate(this.date, {
+      locale: this.activeLocale(),
+      dateFormat: this.dateFormat,
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+    });
+  }
+
+  /** First day of the week (`1` = Monday .. `7` = Sunday) for the active locale region. */
+  get weekStart(): number {
+    return getLocaleWeekStart(this.activeLocale());
+  }
+
+  /** Formats a number using the active locale, `numberingSystem`, and `numberFormat`. */
+  formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
+    return formatTextAreaNumber(value, {
+      locale: this.activeLocale(),
+      numberingSystem: this.numberingSystem,
+      numberFormat: options ?? this.numberFormat,
+    });
+  }
+
+  /** Formats an amount with configured `currency`, `unit`, `unitSystem`, and `numberingSystem`. */
+  formatQuantity(
+    amount: number,
+    options?: {
+      unitDisplay?: 'short' | 'narrow' | 'long';
+      currencyDisplay?: 'symbol' | 'narrowSymbol' | 'code' | 'name';
+    },
+  ): string {
+    return formatTextAreaQuantity(amount, {
+      locale: this.activeLocale(),
+      currency: this.currency,
+      unit: this.unit,
+      unitSystem: normalizeUnitSystem(this.unitSystem),
+      numberingSystem: this.numberingSystem,
+      numberFormat: this.numberFormat,
+      unitDisplay: options?.unitDisplay,
+      currencyDisplay: options?.currencyDisplay,
+    });
+  }
+
+  /** Formats a date or timestamp using the active locale, `calendar`, `timeZone`, and `dateFormat`. */
+  formatDateValue(
+    value: Date | number | string,
+    options?: Intl.DateTimeFormatOptions,
+  ): string | undefined {
+    return formatTextAreaDate(value, {
+      locale: this.activeLocale(),
+      dateFormat: options ?? this.dateFormat,
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+    });
+  }
+
+  /** Formats a plain, plural, or select message template using the active locale and `pluralRules`. */
+  formatMessageTemplate(
+    template: Message,
+    values: MessageValues = {},
+  ): string {
+    return formatTextAreaMessage(template, this.activeLocale(), values, {
+      numberingSystem: this.numberingSystem,
+      numberFormat: this.numberFormat,
+      pluralRules: this.pluralRules,
+    });
+  }
+
+  /** Returns the LDML plural category (`zero`, `one`, `two`, `few`, `many`, `other`) for `count`. */
+  pluralCategory(count: number): Intl.LDMLPluralRule {
+    try {
+      return new Intl.PluralRules(this.activeLocale(), this.pluralRules).select(
+        count,
+      );
+    } catch {
+      return new Intl.PluralRules(this.activeLocale()).select(count);
+    }
+  }
+
+  /** Sorts labels by the active locale's collation rules and `collator` options without mutating input. */
+  sortLabels(labels: readonly (string | null | undefined)[]): string[] {
+    return sortTextAreaLabels(labels, this.activeLocale(), this.collator);
+  }
+
+  /** Shortens a label grapheme-safely using end or bidi-safe middle truncation. */
+  abbreviateLabel(
+    label: string,
+    maxLength = this.abbreviate ?? 0,
+    middle = false,
+  ): string {
+    if (!maxLength || maxLength <= 0) return label;
+    const locale = this.activeLocale();
+    return middle
+      ? truncateBidiMiddle(label, maxLength, locale)
+      : abbreviateTextAreaLabel(label, maxLength, locale);
+  }
+
+  /** Normalizes native or mixed decimal digits (Arabic-Indic, Devanagari, etc.) to ASCII digits. */
+  normalizeInputDigits(text = this.value): string {
+    return normalizeDigits(text);
+  }
 
   /** Generates a complete brand theme with contrast verification for `war-text-area`. */
   static createTheme(
@@ -5497,7 +5838,7 @@ export class WarTextArea extends WarElement {
     const item = this.getLineItems()[lineNumber - 1];
     if (item && this.announceLevel !== 'off') {
       this.announce(
-        `${item.name} of ${item.setSize}: ${item.value || 'empty'}`,
+        `${item.name} of ${item.setSize}: ${item.value || this.t('textAreaEmpty')}`,
       );
     }
     return true;
@@ -5688,11 +6029,67 @@ export class WarTextArea extends WarElement {
 
   private activeLocale(): string {
     return resolveLocale(
-      this.locale ||
-        this.closest('[lang]')?.getAttribute('lang') ||
-        this.ownerDocument.documentElement.lang ||
-        'en',
+      validBcp47Locale(this.locale) ??
+        validBcp47Locale(closestAttribute(this, 'lang', () => true, true)),
+      validBcp47Locale(this.ownerDocument.documentElement.lang),
     );
+  }
+
+  private preloadCatalogFor(locale: string): void {
+    if (locale === this.lastLoadedLocale) return;
+    this.lastLoadedLocale = locale;
+    if (catalog.has('textAreaField', locale)) return;
+    void catalog.load(locale).then(() => {
+      if (
+        this.isConnected &&
+        this.activeLocale() === locale &&
+        catalog.has('textAreaField', locale)
+      ) {
+        this.requestUpdate();
+      }
+    });
+  }
+
+  private syncLocaleChange(): void {
+    const nextLocale = this.activeLocale();
+    this.preloadCatalogFor(nextLocale);
+    if (this.lastNotifiedLocale === undefined) {
+      this.lastNotifiedLocale = nextLocale;
+      return;
+    }
+    if (nextLocale === this.lastNotifiedLocale) return;
+    const previous = this.lastNotifiedLocale;
+    this.lastNotifiedLocale = nextLocale;
+    this.emit<WarTextAreaLocaleChangeDetail>('text-area-localechange', {
+      locale: nextLocale,
+      previous,
+      direction: this.resolvedDirection,
+    });
+    if (this.announceLevel === 'verbose') {
+      this.announce(this.t('textAreaLocaleChanged', { locale: nextLocale }));
+    }
+  }
+
+  private resolveMessageTemplate(
+    key: keyof WarTextAreaStrings,
+    locale: string,
+  ): { template?: Message; untranslated: boolean } {
+    const msgOverride = this.messages?.[key];
+    if (msgOverride !== undefined && validateMessage(msgOverride).length === 0) {
+      return { template: msgOverride, untranslated: false };
+    }
+    const i18nOverride = this.i18n?.[key];
+    if (i18nOverride !== undefined && validateMessage(i18nOverride).length === 0) {
+      return { template: i18nOverride, untranslated: false };
+    }
+    const hasLocaleEntry = catalog.has(key, locale);
+    if (!hasLocaleEntry) {
+      void catalog.load(locale).then(() => {
+        if (this.isConnected && catalog.has(key, locale)) this.requestUpdate();
+      });
+    }
+    const isNonEnglish = !locale.toLowerCase().startsWith('en');
+    return { untranslated: isNonEnglish && !hasLocaleEntry };
   }
 
   private t(
@@ -5700,14 +6097,47 @@ export class WarTextArea extends WarElement {
     values: Readonly<Record<string, string | number>> = {},
   ): string {
     const locale = this.activeLocale();
-    const override = this.i18n?.[key];
-    if (override) return formatMessage(override, locale, values);
-    if (!catalog.has(key, locale)) {
-      void catalog.load(locale).then(() => {
-        if (this.isConnected && catalog.has(key, locale)) this.requestUpdate();
+    const { template } = this.resolveMessageTemplate(key, locale);
+    if (template !== undefined) {
+      return formatTextAreaMessage(template, locale, values, {
+        numberingSystem: this.numberingSystem,
+        numberFormat: this.numberFormat,
+        pluralRules: this.pluralRules,
       });
     }
-    return catalog.format(key, locale, values);
+    let result = catalog.format(key, locale, values);
+    const numericEntries = Object.entries(values)
+      .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
+      .sort((a, b) => String(b[1]).length - String(a[1]).length);
+    for (const [, numVal] of numericEntries) {
+      const formatted = this.formatNumber(numVal);
+      const raw = String(numVal);
+      if (formatted && formatted !== raw) {
+        const escaped = raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        result = result.replace(
+          new RegExp(`(?<!\\d)${escaped}(?!\\d)`, 'g'),
+          formatted,
+        );
+      }
+    }
+    return result;
+  }
+
+  private tVisual(
+    key: keyof WarTextAreaStrings,
+    values: Readonly<Record<string, string | number>> = {},
+  ): string {
+    const base = this.t(key, values);
+    if (!this.pseudoLocale) return base;
+    const { untranslated } = this.resolveMessageTemplate(
+      key,
+      this.activeLocale(),
+    );
+    return toPseudoLocaleText(base, untranslated);
+  }
+
+  private pseudoDisplay(text: string): string {
+    return this.pseudoLocale && text ? toPseudoLocaleText(text, false) : text;
   }
 
   private getShadowActiveElement(): Element | null {
@@ -6009,6 +6439,9 @@ export class WarTextArea extends WarElement {
       this.densityExplicitlySet = true;
     }
     super.connectedCallback();
+    WarTextArea.instances.add(this);
+    this.lastNotifiedLocale = this.activeLocale();
+    this.preloadCatalogFor(this.lastNotifiedLocale);
     if (!this.initializedDefault) {
       this.initializedDefault = true;
       const initialDefault = safeString(this.defaultValue) ?? '';
@@ -6038,7 +6471,12 @@ export class WarTextArea extends WarElement {
     this.syncFormValue();
     this.syncHostFlags();
     this.syncFormFallbackBinding();
-    this.disposables.add(watchLocale(this, () => this.requestUpdate()));
+    this.disposables.add(
+      watchLocale(this, () => {
+        this.syncLocaleChange();
+        this.requestUpdate();
+      }),
+    );
 
     this.ownerDocument.addEventListener(
       'war-text-area-tooltip-open',
@@ -6094,6 +6532,7 @@ export class WarTextArea extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    WarTextArea.instances.delete(this);
     this.cancelAsyncValidation();
     if (this.autosaveTimer !== undefined) {
       clearTimeout(this.autosaveTimer);
@@ -6169,6 +6608,32 @@ export class WarTextArea extends WarElement {
   }
 
   override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('bidi')) {
+      this.bidi = normalizeBidi(this.bidi);
+    }
+    if (changed.has('unitSystem') && this.unitSystem !== undefined) {
+      this.unitSystem = normalizeUnitSystem(this.unitSystem);
+    }
+    if (changed.has('writingMode')) {
+      this.writingMode = normalizeWritingMode(this.writingMode);
+    }
+    if (changed.has('messageFormat') && this.messageFormat != null) {
+      if (validateMessage(this.messageFormat).length > 0) {
+        this.messageFormat = undefined;
+      }
+    }
+    if (changed.has('abbreviate') && typeof this.abbreviate === 'string') {
+      this.abbreviate = parseLocalizedNumber(this.abbreviate);
+    }
+    if (changed.has('maxLength') && typeof this.maxLength === 'string') {
+      this.maxLength = parseLocalizedNumber(this.maxLength);
+    }
+    if (changed.has('minLength') && typeof this.minLength === 'string') {
+      this.minLength = parseLocalizedNumber(this.minLength);
+    }
+    if (changed.has('locale')) {
+      this.preloadCatalogFor(this.activeLocale());
+    }
     if (changed.has('announceLevel')) {
       this.announceLevel = normalizeAnnounceLevel(this.announceLevel);
       if (this.announceLevel === 'off') {
@@ -6224,11 +6689,7 @@ export class WarTextArea extends WarElement {
       : null;
 
     const textarea = this.textareaElement;
-    if (
-      textarea &&
-      this.shadowRoot?.activeElement === textarea &&
-      !this.savedSelection
-    ) {
+    if (textarea && activeShadowEl === textarea && !this.savedSelection) {
       this.savedSelection = {
         start: textarea.selectionStart,
         end: textarea.selectionEnd,
@@ -6493,9 +6954,7 @@ export class WarTextArea extends WarElement {
       this.lastAnnouncedLineCount !== undefined &&
       nextLineCount !== this.lastAnnouncedLineCount
     ) {
-      this.announce(
-        nextLineCount === 1 ? '1 line' : `${nextLineCount} lines`,
-      );
+      this.announce(this.t('textAreaLinesCount', { count: nextLineCount }));
     }
     this.lastAnnouncedLineCount = nextLineCount;
 
@@ -6526,6 +6985,7 @@ export class WarTextArea extends WarElement {
     this.emitValidationIfChanged(validation);
     this.announceValidationChanges(validation);
     this.syncDynamicStyles();
+    this.syncLocaleChange();
   }
 
   private attachThemeMutationObserver(): void {
@@ -10745,7 +11205,7 @@ export class WarTextArea extends WarElement {
     const drag = this.activePointerDrag;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const mode = normalizeResize(this.resize);
-    const rtlFactor = this.direction === 'rtl' ? -1 : 1;
+    const rtlFactor = this.resolvedDirection === 'rtl' ? -1 : 1;
     const dx = (event.clientX - drag.startX) * rtlFactor;
     const dy = event.clientY - drag.startY;
 
@@ -10793,7 +11253,7 @@ export class WarTextArea extends WarElement {
     const rect = textarea?.getBoundingClientRect();
     const currentWidth = this.manualWidth ?? (rect?.width || 240);
     const currentHeight = this.manualHeight ?? (rect?.height || 80);
-    const rtlFactor = this.direction === 'rtl' ? -1 : 1;
+    const rtlFactor = this.resolvedDirection === 'rtl' ? -1 : 1;
 
     if (
       (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
@@ -10885,48 +11345,87 @@ export class WarTextArea extends WarElement {
 
   private renderCounter(snapshot: ValidationSnapshot, showCountOverride?: boolean) {
     const showCount = showCountOverride ?? this.showCount;
-    const hasCounter = showCount || this.showWords || this.showLines;
+    const hasCounter =
+      showCount ||
+      this.showWords ||
+      this.showLines ||
+      Boolean(this.messageFormat);
     if (!hasCounter) return nothing;
 
     const parts: string[] = [];
+    const a11yParts: string[] = [];
     const minLen = normalizeNonNegativeLimit(this.minLength);
 
-    if (showCount) {
+    if (this.messageFormat) {
+      const formatted = this.formatMessageTemplate(this.messageFormat, {
+        count: snapshot.charCount,
+      });
+      if (formatted) {
+        parts.push(this.pseudoDisplay(formatted));
+        a11yParts.push(formatted);
+      }
+    } else if (showCount && (this.currency.trim() || this.unit.trim())) {
+      const hasLimit = snapshot.activeLimit !== undefined;
+      const visualText = hasLimit
+        ? `${this.formatQuantity(snapshot.charCount)} / ${this.formatQuantity(snapshot.activeLimit!)}`
+        : this.formatQuantity(snapshot.charCount);
+      const spokenText = hasLimit
+        ? `${this.formatQuantity(snapshot.charCount, { unitDisplay: 'long', currencyDisplay: 'name' })} / ${this.formatQuantity(snapshot.activeLimit!, { unitDisplay: 'long', currencyDisplay: 'name' })}`
+        : this.formatQuantity(snapshot.charCount, {
+            unitDisplay: 'long',
+            currencyDisplay: 'name',
+          });
+      parts.push(this.pseudoDisplay(visualText));
+      a11yParts.push(spokenText);
+    } else if (showCount) {
       if (snapshot.activeLimit !== undefined) {
-        parts.push(
-          this.t('textAreaCountLimit', {
-            count: snapshot.charCount,
-            max: snapshot.activeLimit,
-          }),
-        );
+        const vals = { count: snapshot.charCount, max: snapshot.activeLimit };
+        parts.push(this.tVisual('textAreaCountLimit', vals));
+        a11yParts.push(this.t('textAreaCountLimit', vals));
       } else if (minLen !== undefined && minLen > 0) {
-        parts.push(
-          this.t('textAreaCountMinimum', {
-            count: snapshot.charCount,
-            min: minLen,
-          }),
-        );
+        const vals = { count: snapshot.charCount, min: minLen };
+        parts.push(this.tVisual('textAreaCountMinimum', vals));
+        a11yParts.push(this.t('textAreaCountMinimum', vals));
       } else {
-        parts.push(this.t('textAreaCount', { count: snapshot.charCount }));
+        const vals = { count: snapshot.charCount };
+        parts.push(this.tVisual('textAreaCount', vals));
+        a11yParts.push(this.t('textAreaCount', vals));
       }
     }
 
     if (this.showWords) {
-      parts.push(this.t('textAreaWordsCount', { count: snapshot.wordCount }));
+      parts.push(
+        this.tVisual('textAreaWordsCount', { count: snapshot.wordCount }),
+      );
+      a11yParts.push(
+        this.t('textAreaWordsCount', { count: snapshot.wordCount }),
+      );
       const reading = estimateReadingTime(snapshot.wordCount);
       if (reading.bucket === 'zero') {
-        parts.push(this.t('textAreaReadingTimeZero'));
+        parts.push(this.tVisual('textAreaReadingTimeZero'));
+        a11yParts.push(this.t('textAreaReadingTimeZero'));
       } else if (reading.bucket === 'under-one') {
-        parts.push(this.t('textAreaReadingTimeUnderMinute'));
+        parts.push(this.tVisual('textAreaReadingTimeUnderMinute'));
+        a11yParts.push(this.t('textAreaReadingTimeUnderMinute'));
       } else {
         parts.push(
+          this.tVisual('textAreaReadingTimeMinutes', {
+            minutes: reading.minutes,
+          }),
+        );
+        a11yParts.push(
           this.t('textAreaReadingTimeMinutes', { minutes: reading.minutes }),
         );
       }
     }
 
     if (this.showLines) {
-      parts.push(this.t('textAreaLinesCount', { count: snapshot.lineCount }));
+      parts.push(
+        this.tVisual('textAreaLinesCount', { count: snapshot.lineCount }),
+      );
+      a11yParts.push(
+        this.t('textAreaLinesCount', { count: snapshot.lineCount }),
+      );
     }
 
     const counterTone =
@@ -10935,8 +11434,8 @@ export class WarTextArea extends WarElement {
         : snapshot.nearLimit
           ? 'warning'
           : '';
-    const ruleNote = this.showCount ? this.countRuleLabel() : '';
-    const accessibleSummary = [parts.join(' · '), ruleNote]
+    const ruleNote = showCount ? this.countRuleLabel() : '';
+    const accessibleSummary = [a11yParts.join(' · '), ruleNote]
       .filter(Boolean)
       .join('. ');
 
@@ -10953,10 +11452,10 @@ export class WarTextArea extends WarElement {
       meterTone === 'over' ? '■' : meterTone === 'near' ? '▲' : '●';
     const meterText =
       meterTone === 'over'
-        ? this.t('textAreaLimitOverShort')
+        ? this.tVisual('textAreaLimitOverShort')
         : meterTone === 'near'
-          ? this.t('textAreaLimitNearShort')
-          : this.t('textAreaLimitWithin', {
+          ? this.tVisual('textAreaLimitNearShort')
+          : this.tVisual('textAreaLimitWithin', {
               count: snapshot.charCount,
               max: snapshot.activeLimit ?? 0,
             });
@@ -11366,8 +11865,17 @@ export class WarTextArea extends WarElement {
     if (state === 'saved') {
       void this.saveTimeTick;
       const ts = this.effectiveSavedAt() ?? Date.now();
-      return formatSavedTimestamp(ts, Date.now(), this.activeLocale(), (k, v) =>
-        this.t(k, v),
+      return formatSavedTimestamp(
+        ts,
+        Date.now(),
+        this.activeLocale(),
+        (k, v) => this.t(k, v),
+        {
+          dateFormat: this.dateFormat,
+          calendar: this.calendar || undefined,
+          timeZone: this.timeZone || undefined,
+          numberingSystem: this.numberingSystem || undefined,
+        },
       );
     }
     return '';
@@ -11633,6 +12141,52 @@ export class WarTextArea extends WarElement {
     }
   }
 
+  private handleToolbarKeyDown = (event: KeyboardEvent): void => {
+    if (
+      event.key !== 'ArrowRight' &&
+      event.key !== 'ArrowLeft' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    ) {
+      return;
+    }
+    const bar = event.currentTarget as HTMLElement | null;
+    if (!bar) return;
+    const controls = Array.from(
+      bar.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), select:not([disabled])',
+      ),
+    );
+    if (controls.length === 0) return;
+    const active = this.getShadowActiveElement() as HTMLElement | null;
+    const idx = active ? controls.indexOf(active) : -1;
+    const isRtl = this.resolvedDirection === 'rtl';
+    let nextIdx = -1;
+    if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = controls.length - 1;
+    else if (event.key === 'ArrowRight') {
+      const step = isRtl ? -1 : 1;
+      nextIdx =
+        idx === -1
+          ? isRtl
+            ? controls.length - 1
+            : 0
+          : (idx + step + controls.length) % controls.length;
+    } else if (event.key === 'ArrowLeft') {
+      const step = isRtl ? 1 : -1;
+      nextIdx =
+        idx === -1
+          ? isRtl
+            ? 0
+            : controls.length - 1
+          : (idx + step + controls.length) % controls.length;
+    }
+    if (nextIdx >= 0) {
+      event.preventDefault();
+      controls[nextIdx]?.focus();
+    }
+  };
+
   private renderToolbar(position: 'header' | 'footer') {
     const canDictate =
       this.dictation && Boolean(this.getSpeechRecognitionCtor());
@@ -11700,6 +12254,7 @@ export class WarTextArea extends WarElement {
       aria-label=${position === 'header'
         ? this.t('textAreaToolbarHeaderLabel')
         : this.t('textAreaToolbarFooterLabel')}
+      @keydown=${this.handleToolbarKeyDown}
     >
       ${includeBuiltins
         ? html`
@@ -12015,7 +12570,7 @@ export class WarTextArea extends WarElement {
                 >${line.marker.symbol ?? '●'}</span
               >`
             : nothing}
-          <span part="line">${line.lineNumber}</span>
+          <span part="line">${this.formatNumber(line.lineNumber)}</span>
         </div>`,
       )}
     </div>`;
@@ -12587,11 +13142,15 @@ export class WarTextArea extends WarElement {
         ? html`<p class="option-meta">${this.t('textAreaVersionsEmpty')}</p>`
         : html`<div part="versions-list" class="versions-list" role="list">
             ${this.versions.map((ver) => {
-              const timeStr = new Intl.DateTimeFormat(this.activeLocale(), {
-                hour: 'numeric',
-                minute: '2-digit',
-                second: '2-digit',
-              }).format(new Date(ver.timestamp));
+              const timeStr =
+                this.formatDateValue(
+                  ver.timestamp,
+                  this.dateFormat ?? {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  },
+                ) ?? String(ver.timestamp);
               return html`<div class="version-row" role="listitem">
                 <span>${ver.label || timeStr}</span>
                 <span class="draft-bar-actions">
@@ -13806,10 +14365,16 @@ export class WarTextArea extends WarElement {
           const idx = items.findIndex((it) => it.code === active);
           if (idx === -1) return;
           let nextIdx = -1;
-          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % items.length;
-          else if (e.key === 'ArrowLeft')
-            nextIdx = (idx - 1 + items.length) % items.length;
-          else if (e.key === 'Home') nextIdx = 0;
+          const isRtl = this.resolvedDirection === 'rtl';
+          if (e.key === 'ArrowRight') {
+            nextIdx = isRtl
+              ? (idx - 1 + items.length) % items.length
+              : (idx + 1) % items.length;
+          } else if (e.key === 'ArrowLeft') {
+            nextIdx = isRtl
+              ? (idx + 1) % items.length
+              : (idx - 1 + items.length) % items.length;
+          } else if (e.key === 'Home') nextIdx = 0;
           else if (e.key === 'End') nextIdx = items.length - 1;
           if (nextIdx >= 0) {
             e.preventDefault();
@@ -14029,7 +14594,12 @@ export class WarTextArea extends WarElement {
     const hasWarning = validation.warnings.length > 0;
     const successText = !hasVisibleError ? this.success.trim() : '';
     const hintText = this.hint.trim();
-    const hasCounter = box.showCount || this.showWords || this.showLines;
+    const hasCounter =
+      box.showCount ||
+      this.showWords ||
+      this.showLines ||
+      Boolean(this.messageFormat);
+    const formattedDateStr = this.formattedDate;
     const hasSaveIndicator = this.effectiveSaveState() !== 'idle';
     const hasFooterMessages =
       hasVisibleError ||
@@ -14048,16 +14618,30 @@ export class WarTextArea extends WarElement {
           ? 'state-success'
           : '';
 
+    const activeWritingMode = normalizeWritingMode(this.writingMode);
+    const effectiveBidi: WarTextAreaBidi = this.isolate
+      ? normalizeBidi(this.bidi)
+      : 'none';
+    const resolvedDir = this.resolvedDirection;
+    const activeLocaleStr = this.activeLocale();
+    const explicitHostDir = this.getAttribute('dir')?.trim().toLowerCase();
+
     const fontFamilyCss = resolveFontFamily(box.fontFamily);
     const fontSizeCss = resolveFontSize(this.fontSize || sizeMode);
-    const lineHeightCss = resolveLineHeight(this.lineHeight);
+    const scriptNeedsTallLineHeight =
+      !this.lineHeight.trim() &&
+      (activeWritingMode !== 'horizontal-tb' ||
+        hasTallScript(`${this.label}${this.value}`));
+    const lineHeightCss = scriptNeedsTallLineHeight
+      ? '1.75'
+      : resolveLineHeight(this.lineHeight);
     const numericLineHeight = Number.parseFloat(this.lineHeight);
     const lineHeightFactor =
       Number.isFinite(numericLineHeight) && numericLineHeight > 0
         ? numericLineHeight
         : this.lineHeight === 'tight'
           ? 1.25
-          : this.lineHeight === 'relaxed'
+          : this.lineHeight === 'relaxed' || scriptNeedsTallLineHeight
             ? 1.75
             : 1.5;
 
@@ -14109,15 +14693,24 @@ export class WarTextArea extends WarElement {
     const hasSlottedLabel =
       this.hasLabelSlot || this.slotHasLightChild('label');
     const hasLabelContent = Boolean(this.label.trim()) || hasSlottedLabel;
+    const abbreviatedLabel =
+      this.abbreviate && this.abbreviate > 0
+        ? this.abbreviateLabel(this.label, this.abbreviate, false)
+        : this.label;
+    const isLabelAbbreviated = abbreviatedLabel !== this.label;
+    const displayLabelText = this.pseudoDisplay(abbreviatedLabel);
     const labelTemplate = hasLabelContent
       ? html`<label
           part="label"
           class=${`label ${this.hideLabel ? 'sr-only' : ''}`}
           for=${this.textareaId}
+          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
+          data-bidi=${effectiveBidi}
+          title=${isLabelAbbreviated ? this.label : nothing}
           ><slot
             name="label"
             @slotchange=${(e: Event) => this.handleSlotChange('label', e)}
-            >${this.label}</slot
+            >${displayLabelText}</slot
           ></label
         >`
       : html`<span hidden
@@ -14264,10 +14857,14 @@ export class WarTextArea extends WarElement {
     return html`
       <div
         part="base"
+        dir=${resolvedDir}
+        lang=${activeLocaleStr}
+        data-writing-mode=${activeWritingMode}
         class=${[
           'base',
           `size-${sizeMode}`,
           `density-${densityMode}`,
+          `writing-${activeWritingMode}`,
           cols !== undefined ? 'fixed-width' : '',
           this.fullscreenOpen ? 'is-fullscreen' : '',
           reducedMotionActive ? 'motion-reduced' : '',
@@ -14311,6 +14908,7 @@ export class WarTextArea extends WarElement {
             'container',
             `variant-${variantMode}`,
             `placement-${placement}`,
+            `writing-${activeWritingMode}`,
             isFloated ? 'floated' : '',
             this.focused ? 'focused' : '',
             this.focusVisible && this.focused ? 'focus-visible' : '',
@@ -14456,12 +15054,12 @@ export class WarTextArea extends WarElement {
                   .join(' ')}
                 style=${strictCsp ? nothing : textareaStyles}
                 name=${this.name || nothing}
-                dir=${activeLangItem?.dir || nothing}
+                dir=${activeLangItem?.dir || (explicitHostDir === 'auto' ? 'auto' : resolvedDir)}
                 rows=${visibleRows}
                 cols=${cols ?? nothing}
                 wrap=${wrapMode}
                 enterkeyhint=${enterKeyHint}
-                placeholder=${this.placeholder || nothing}
+                placeholder=${this.pseudoDisplay(this.placeholder) || nothing}
                 spellcheck=${effectiveSpellcheck ? 'true' : 'false'}
                 .spellcheck=${effectiveSpellcheck}
                 autocorrect=${effectiveAutocorrect ? 'on' : 'off'}
@@ -14544,7 +15142,7 @@ export class WarTextArea extends WarElement {
               </button>`
             : nothing}
         </div>
-        ${hasFooterMessages || hasCounter || hasSaveIndicator
+        ${hasFooterMessages || hasCounter || hasSaveIndicator || Boolean(formattedDateStr)
           ? html`<div part="footer" class="footer">
               ${hasFooterMessages
                 ? html`<div part="messages" class="messages">
@@ -14558,7 +15156,7 @@ export class WarTextArea extends WarElement {
                             class="busy-spinner"
                             aria-hidden="true"
                           ></span>
-                          <span>${this.t('textAreaValidating')}</span>
+                          <span>${this.tVisual('textAreaValidating')}</span>
                         </p>`
                       : nothing}
                     ${hasVisibleError
@@ -14566,9 +15164,11 @@ export class WarTextArea extends WarElement {
                           part="error"
                           id=${this.errorId}
                           class="message message-error"
+                          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
+                          data-bidi=${effectiveBidi}
                         >
                           ${this.renderStatusIcon('error')}
-                          <span>${validation.visibleErrors[0]}</span>
+                          <span>${this.pseudoDisplay(validation.visibleErrors[0] ?? '')}</span>
                         </p>`
                       : nothing}
                     ${hasWarning
@@ -14576,9 +15176,11 @@ export class WarTextArea extends WarElement {
                           part="warning"
                           id=${this.warningId}
                           class="message message-warning"
+                          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
+                          data-bidi=${effectiveBidi}
                         >
                           ${this.renderStatusIcon('warning')}
-                          <span>${validation.warnings[0]}</span>
+                          <span>${this.pseudoDisplay(validation.warnings[0] ?? '')}</span>
                         </p>`
                       : nothing}
                     ${successText
@@ -14586,9 +15188,11 @@ export class WarTextArea extends WarElement {
                           part="success"
                           id=${this.successId}
                           class="message message-success"
+                          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
+                          data-bidi=${effectiveBidi}
                         >
                           ${this.renderStatusIcon('success')}
-                          <span>${successText}</span>
+                          <span>${this.pseudoDisplay(successText)}</span>
                         </p>`
                       : nothing}
                     ${hintText
@@ -14596,8 +15200,10 @@ export class WarTextArea extends WarElement {
                           part="hint"
                           id=${this.hintId}
                           class="message message-hint"
+                          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
+                          data-bidi=${effectiveBidi}
                         >
-                          ${hintText}
+                          ${this.pseudoDisplay(hintText)}
                         </p>`
                       : nothing}
                     ${tabHintText
@@ -14606,7 +15212,7 @@ export class WarTextArea extends WarElement {
                           id=${this.tabHintId}
                           class="message message-hint"
                         >
-                          ${tabHintText}
+                          ${this.pseudoDisplay(tabHintText)}
                         </p>`
                       : nothing}
                     ${chatHintText
@@ -14615,10 +15221,20 @@ export class WarTextArea extends WarElement {
                           id=${this.chatHintId}
                           class="message message-hint"
                         >
-                          ${chatHintText}
+                          ${this.pseudoDisplay(chatHintText)}
                         </p>`
                       : nothing}
                   </div>`
+                : nothing}
+              ${formattedDateStr
+                ? html`<span
+                    part="date"
+                    class="meta-date"
+                    dir=${effectiveBidi === 'none' ? nothing : 'auto'}
+                    data-bidi=${effectiveBidi}
+                    aria-label=${`${this.t('textAreaDateLabel')}: ${formattedDateStr}`}
+                    >${this.pseudoDisplay(formattedDateStr)}</span
+                  >`
                 : nothing}
               ${this.renderSaveIndicator()}
               ${this.renderCounter(validation, box.showCount)}

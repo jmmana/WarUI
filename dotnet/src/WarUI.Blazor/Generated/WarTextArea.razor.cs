@@ -189,6 +189,24 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public double? FontScale { get; set; }
     [Parameter] public string? Nonce { get; set; }
     [Parameter] public bool? StrictCsp { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public string? Date { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? MessageFormat { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaFullscreen { get; set; }
@@ -245,6 +263,7 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaKeydown { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaChangeSummary { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaLocalechange { get; set; }
     [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
@@ -374,6 +393,17 @@ public partial class WarTextArea : IAsyncDisposable
         ["font-scale"] = FontScale,
         ["nonce"] = Nonce,
         ["strict-csp"] = StrictCsp,
+        ["date"] = Date,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["numbering-system"] = NumberingSystem,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -440,6 +470,7 @@ public partial class WarTextArea : IAsyncDisposable
                 ["war-text-area-keydown"] = nameof(ReceiveOnTextAreaKeydown),
                 ["war-text-area-announce"] = nameof(ReceiveOnTextAreaAnnounce),
                 ["war-text-area-change-summary"] = nameof(ReceiveOnTextAreaChangeSummary),
+                ["war-text-area-localechange"] = nameof(ReceiveOnTextAreaLocalechange),
             });
         }
 
@@ -618,6 +649,24 @@ public partial class WarTextArea : IAsyncDisposable
             ["fontScale"] = FontScale,
             ["nonce"] = Nonce,
             ["strictCsp"] = StrictCsp,
+            ["numberFormat"] = NumberFormat,
+            ["date"] = Date,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["numberingSystem"] = NumberingSystem,
+            ["messages"] = Messages,
+            ["messageFormat"] = MessageFormat,
+            ["pluralRules"] = PluralRules,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["collator"] = Collator,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
         });
     }
 
@@ -955,6 +1004,12 @@ public partial class WarTextArea : IAsyncDisposable
     public async Task ReceiveOnTextAreaChangeSummary(JsonElement detail)
     {
         await OnTextAreaChangeSummary.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaLocalechange(JsonElement detail)
+    {
+        await OnTextAreaLocalechange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

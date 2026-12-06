@@ -588,6 +588,24 @@ type NativeElement = HTMLElement & {
   fontScale?: number;
   nonce?: string;
   strictCsp?: boolean;
+  numberFormat?: Intl.NumberFormatOptions;
+  date?: string;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  numberingSystem?: string;
+  messages?: Record<string, unknown>;
+  messageFormat?: unknown;
+  pluralRules?: Intl.PluralRulesOptions;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  collator?: Intl.CollatorOptions;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
 };
 
 export const WarTextArea = defineComponent({
@@ -1332,6 +1350,36 @@ export const WarTextArea = defineComponent({
     fontScale: Number,
     nonce: String,
     strictCsp: { type: Boolean, default: undefined },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions>,
+    },
+    date: String,
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions>,
+    },
+    calendar: String,
+    timeZone: String,
+    bidi: {
+      type: null as unknown as PropType<'isolate' | 'plaintext' | 'none'>,
+    },
+    isolate: { type: Boolean, default: undefined },
+    numberingSystem: String,
+    messages: { type: null as unknown as PropType<Record<string, unknown>> },
+    messageFormat: { type: null as unknown as PropType<unknown> },
+    pluralRules: { type: null as unknown as PropType<Intl.PluralRulesOptions> },
+    currency: String,
+    unit: String,
+    unitSystem: {
+      type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
+    },
+    collator: { type: null as unknown as PropType<Intl.CollatorOptions> },
+    abbreviate: { type: null as unknown as PropType<number | undefined> },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
   },
   emits: {
     'text-area-clear': (event: CustomEvent<unknown>) =>
@@ -1445,6 +1493,8 @@ export const WarTextArea = defineComponent({
     'text-area-announce': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-change-summary': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-localechange': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -1696,6 +1746,30 @@ export const WarTextArea = defineComponent({
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.nonce !== undefined) node.nonce = props.nonce;
         if (props.strictCsp !== undefined) node.strictCsp = props.strictCsp;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.date !== undefined) node.date = props.date;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.messageFormat !== undefined)
+          node.messageFormat = props.messageFormat;
+        if (props.pluralRules !== undefined)
+          node.pluralRules = props.pluralRules;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
       },
       { flush: 'post' },
     );
@@ -1885,6 +1959,9 @@ export const WarTextArea = defineComponent({
           },
           'on:war-text-area-change-summary': (event: CustomEvent<unknown>) => {
             emit('text-area-change-summary', event);
+          },
+          'on:war-text-area-localechange': (event: CustomEvent<unknown>) => {
+            emit('text-area-localechange', event);
           },
         },
         [
