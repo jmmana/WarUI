@@ -88,7 +88,7 @@ test('recomputes only the row model stages affected by an input', async ({
     .getByRole('button', { name: 'Change unrelated column width' })
     .click();
   await expect(status).toHaveText('No stage recomputed');
-  await page.getByLabel('Filter products').fill('product 50');
+  await page.getByLabel('Filter names').fill('ada');
   await expect(status).toHaveText(
     'Recomputed: filter, sort, group, flatten, paginate, visible',
   );
@@ -98,20 +98,18 @@ test('preserves selected row IDs through refresh and rejects a duplicate', async
   page,
 }) => {
   await page.goto('/components/grid/GRID-A01-F06/');
-  const selected = page.getByRole('button', { name: 'SKU-02 (selected)' });
-  await selected.focus();
+  const grid = page.getByRole('grid', { name: 'People' });
+  const ids = page.getByRole('status', { name: 'Selected row IDs' });
+  await expect(ids).toHaveText('Selected IDs: 1, 3');
+  await expect(grid.locator('[role=row][aria-selected=true]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Shuffle source order' }).click();
-  await expect(selected).toBeFocused();
-  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect(ids).toHaveText('Selected IDs: 1, 3');
+  await expect(grid.locator('[role=row][aria-selected=true]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Inject duplicate ID' }).click();
   await expect(
     page.getByRole('status', { name: 'Identity result' }),
   ).toContainText('DuplicateRowIdError');
-  await expect(
-    page
-      .getByRole('list', { name: 'Products by source position' })
-      .getByRole('listitem'),
-  ).toHaveCount(30);
+  await expect(grid).toHaveAttribute('aria-rowcount', '31');
 });
 
 test('logs typed events with once and abort semantics', async ({ page }) => {
@@ -143,10 +141,12 @@ test('reattaches a ready grid with its selection and rejects readiness after dis
   await page
     .getByRole('button', { name: 'Re-attach to another container' })
     .click();
-  const row = page
-    .getByRole('region', { name: 'Second container' })
-    .getByRole('button', { name: 'Select first row' });
-  await expect(row).toHaveAttribute('aria-pressed', 'true');
+  const second = page.getByRole('group', { name: 'Second container' });
+  await expect(second.getByRole('grid', { name: 'People' })).toBeVisible();
+  await expect(second.locator('[role=row][aria-selected=true]')).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Select first row' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Dispose', exact: true }).click();
   await expect(result).toHaveText('GridDisposedError');
 });
@@ -199,17 +199,17 @@ test('keeps the same rows across renderers and a renderer swap', async ({
   await page.goto('/components/grid/GRID-A01-F11/');
   const table = page.getByRole('grid', { name: 'Table renderer' });
   await expect(table.getByRole('row')).toHaveCount(21);
-  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await page.getByRole('button', { name: 'Sort by id' }).click();
   const first = table.getByRole('gridcell').first();
-  await expect(first).toHaveText('20');
+  await expect(first).toHaveText('19');
   await first.focus();
   await first.press('ArrowRight');
   await expect(table.getByRole('gridcell').nth(1)).toBeFocused();
   await page.getByRole('button', { name: 'Swap DOM renderer' }).click();
   const list = page.getByRole('grid', { name: 'List renderer' });
-  await expect(list.getByRole('gridcell').first()).toHaveText('20');
+  await expect(list.getByRole('gridcell').first()).toHaveText('19');
   await expect(page.locator('pre[aria-label="Text renderer"]')).toContainText(
-    '20 | Product 20',
+    '19 | ',
   );
 });
 
@@ -225,7 +225,7 @@ test('commits a compound microtask update once and verifies replay', async ({
   await page.getByRole('button', { name: 'Replay last sequence' }).click();
   await expect(
     page.getByRole('status', { name: 'Replay hash result' }),
-  ).toHaveText('Matching state hash: deb632dc');
+  ).toHaveText('Matching state hash: eb00e619');
   await page.getByLabel('Batch mode').selectOption('sync');
   await page
     .getByRole('button', { name: 'Apply filter, sort and page' })
@@ -237,8 +237,8 @@ test('exports and replays local commands in their recorded batches', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A01-F13/');
-  await page.getByRole('button', { name: 'Sort by price' }).click();
-  await page.getByRole('button', { name: 'Toggle pen filter' }).click();
+  await page.getByRole('button', { name: 'Sort by age' }).click();
+  await page.getByRole('button', { name: 'Toggle ar filter' }).click();
   await page.getByRole('button', { name: 'Export log JSON' }).click();
   await expect(page.locator('pre[aria-label="Exported JSON"]')).toContainText(
     '"schemaVersion": 1',
@@ -325,16 +325,16 @@ test('keeps the grid and the query descriptor JSON in sync', async ({
   const status = page.getByRole('status', { name: 'Query result' });
   const editor = page.getByLabel('Query descriptor (JSON)');
   await expect(status).toHaveText('10 rows');
-  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await page.getByRole('button', { name: 'Sort by age' }).click();
   await expect(
-    page.getByRole('columnheader', { name: /price/i }),
+    page.getByRole('columnheader', { name: /age/i }),
   ).toHaveAttribute('aria-sort', 'ascending');
   await expect(editor).toHaveValue(/"direction": "asc"/);
   await editor.fill(
     JSON.stringify({
       version: 1,
       sort: [],
-      filter: { columnId: 'name', text: 'pen' },
+      filter: { columnId: 'name', text: 'rosales' },
     }),
   );
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -350,7 +350,7 @@ test('keeps the grid and the query descriptor JSON in sync', async ({
   await page.getByLabel('Evaluation').selectOption('server');
   await expect(
     page.getByRole('region', { name: 'Server request' }),
-  ).toContainText('"text": "pen"');
+  ).toContainText('"text": "rosales"');
   await page.getByRole('button', { name: 'Copy as URL' }).click();
   await expect(page.getByRole('status', { name: 'Query URL' })).toContainText(
     '?q=',

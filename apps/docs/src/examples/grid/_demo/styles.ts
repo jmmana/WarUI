@@ -120,7 +120,8 @@ export const demoCss = /* css */ `
 .wgd-box output, .wgd-box .wgd-value { display: block; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .wgd-box pre { margin: 0; max-block-size: 220px; overflow: auto; font: 12px/1.5 var(--war-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace); background: var(--wgd-zebra); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .wgd-box ul, .wgd-box ol { margin: 0; padding-inline-start: 18px; display: grid; gap: 2px; }
-.wgd-log { max-block-size: 180px; overflow: auto; list-style: none; padding: 0 !important; font: 12px/1.5 var(--war-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace); }
+.wgd-log { max-block-size: 180px; overflow: auto; font: 12px/1.5 var(--war-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace); }
+.wgd .wgd-log ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .wgd-log li { padding: 2px 6px; border-radius: 4px; }
 .wgd-log li:nth-child(even) { background: var(--wgd-zebra); }
 .wgd .wgd-box label { display: inline-flex; gap: 6px; align-items: center; }

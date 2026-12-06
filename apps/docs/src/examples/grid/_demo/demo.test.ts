@@ -139,4 +139,37 @@ describe('WarGrid demo helper', () => {
       'This grid instance was disposed.',
     );
   });
+  it('keeps focus on the header after a keyboard sort and reports the active cell', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const seen: string[] = [];
+    mountGridDemo(target, {
+      onActiveCellChange: (cell) =>
+        seen.push(`${cell?.rowIndex}:${cell?.columnId}`),
+    });
+    const header = () =>
+      [...target.querySelectorAll<HTMLElement>('[role=columnheader]')].find(
+        (cell) => cell.textContent?.startsWith('Name'),
+      );
+    header()?.focus();
+    header()?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await flush();
+    expect(header()?.getAttribute('aria-sort')).toBe('ascending');
+    expect(target.contains(document.activeElement)).toBe(true);
+    expect(seen).toContain('-1:name');
+  });
+
+  it('puts list items of the event log inside a plain list', () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const demo = mountGridDemo(target);
+    const log = demo.log('Grid event log');
+    log.add('sortChanged');
+    const region = target.querySelector('[role=log]');
+    expect(region?.getAttribute('aria-label')).toBe('Grid event log');
+    expect(region?.querySelector('ol > li')?.textContent).toBe('sortChanged');
+    expect(log.size).toBe(1);
+  });
 });

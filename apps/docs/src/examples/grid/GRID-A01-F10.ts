@@ -1,6 +1,6 @@
 import type { CapabilityProvider } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action, productGrid } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `console.log(api.version, api.getCapabilities());
 const release = api.provideCapability({ capability: 'history', undo: undoLastCommand });
@@ -45,13 +45,15 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const grid = productGrid(5);
+    const grid = createPeopleGrid(500);
+    const demo = mountGridDemo(target, { grid });
     const report = doc.createElement('dl');
     report.setAttribute('aria-label', 'Grid API details');
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Undo result');
+    demo.box('Capabilities').append(report);
+    const status = demo.output('Undo result', '', 'Undo');
     const error = doc.createElement('p');
     error.setAttribute('role', 'alert');
+    demo.box('Undo').append(error);
     let undone = 0;
 
     const refresh = () => {
@@ -67,48 +69,36 @@ export default {
         report.append(term, definition);
       }
     };
-    const options = (['history', 'validation', 'selection'] as const).map(
-      (capability) => {
-        const input = doc.createElement('input');
-        input.type = 'checkbox';
-        const label = doc.createElement('label');
-        label.append(input, ' ' + capability);
-        let release: (() => void) | undefined;
-        input.addEventListener('change', () => {
-          release?.();
-          if (input.checked) {
-            const provider: CapabilityProvider =
-              capability === 'history'
-                ? {
-                    capability,
-                    undo: () => {
-                      status.value = `Undo calls: ${++undone}`;
-                    },
-                  }
-                : { capability };
-            release = grid.provideCapability(provider);
-          }
-          error.textContent = '';
-          refresh();
-        });
-        return label;
-      },
-    );
-    target.append(
-      ...options,
-      action(doc, 'Call undo', () => {
-        error.textContent = '';
-        try {
-          grid.undo();
-        } catch (problem) {
-          error.textContent =
-            problem instanceof Error ? problem.message : 'Undo failed.';
+    for (const capability of ['history', 'validation', 'selection'] as const) {
+      let release: (() => void) | undefined;
+      demo.toggle(capability, false, (checked) => {
+        release?.();
+        release = undefined;
+        if (checked) {
+          const provider: CapabilityProvider =
+            capability === 'history'
+              ? {
+                  capability,
+                  undo: () => {
+                    status.value = `Undo calls: ${++undone}`;
+                  },
+                }
+              : { capability };
+          release = grid.provideCapability(provider);
         }
-      }),
-      report,
-      status,
-      error,
-    );
+        error.textContent = '';
+        refresh();
+      });
+    }
+    demo.button('Call undo', () => {
+      error.textContent = '';
+      try {
+        grid.undo();
+      } catch (problem) {
+        error.textContent =
+          problem instanceof Error ? problem.message : 'Undo failed.';
+      }
+    });
     refresh();
   },
 } satisfies Example;

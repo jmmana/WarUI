@@ -1,21 +1,22 @@
 import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import {
+  createPeople,
+  mountGridDemo,
+  peopleColumns,
+  type Person,
+} from './_demo/index.js';
 
-const source = `const api = createGrid({ rows, columns, getRowId: row => row.sku });
-api.setSelection(['SKU-02']);
+const source = `const api = createGrid({ rows, columns, getRowId: row => String(row.id) });
+api.setSelection(['1']);
 api.setRows(rows.map(row => ({ ...row })));
-console.log(api.getRowById('SKU-02')?.data);`;
-const original = Array.from({ length: 30 }, (_, i) => ({
-  sku: `SKU-${String(i + 1).padStart(2, '0')}`,
-  label: `Product ${i + 1}`,
-}));
+console.log(api.getRowById('1')?.data);`;
 
 export default {
   featureId: 'GRID-A01-F06',
   title: 'Stable row identity',
   description:
-    'Refresh and reorder product objects while keeping stable selected row IDs.',
+    'Refresh and reorder person objects while keeping stable selected row IDs.',
   expectedBehavior:
     'Stable IDs preserve selection and focus through refresh. Index fallback tracks positions. A duplicate leaves the prior rows intact.',
   controls: [],
@@ -49,68 +50,46 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const stable = doc.createElement('input');
-    stable.type = 'checkbox';
-    stable.checked = true;
-    const toggle = doc.createElement('label');
-    toggle.append(stable, ' Use stable SKU');
-    const progress = doc.createElement('output');
-    progress.setAttribute('aria-label', 'Identity result');
-    const list = doc.createElement('ol');
-    list.setAttribute('aria-label', 'Products by source position');
-    let input = original;
+    const stable = { checked: true };
+    let input: Person[] = createPeople(30);
+    let warn = (_message: string): void => undefined;
     const create = () => {
-      const api = createGrid({
+      const api = createGrid<Person>({
         batching: 'sync',
         rows: input,
-        columns: [{ id: 'sku', field: 'sku' }],
+        columns: peopleColumns,
         ...(stable.checked && {
-          getRowId: (row: (typeof original)[number]) => row.sku,
+          getRowId: (row: Person) => String(row.id),
         }),
         development: true,
         onWarning: (warning) => {
-          progress.value = warning;
+          warn(warning);
         },
       });
-      api.setSelection(stable.checked ? ['SKU-02', 'SKU-04'] : ['1', '3']);
+      api.setSelection(['1', '3']);
       return api;
     };
     let api = create();
-    const renderRows = (restore = false) => {
-      const state = api.getState();
-      let returnFocus: HTMLButtonElement | undefined;
-      list.replaceChildren(
-        ...state.rows.map((row, index) => {
-          const id = stable.checked ? row.sku : String(index);
-          const item = doc.createElement('li');
-          const selected = state.selection.rowIds.includes(id);
-          const button = action(
-            doc,
-            row.sku + (selected ? ' (selected)' : ''),
-            () => {
-              const ids = api.getState().selection.rowIds;
-              api.setSelection(
-                selected ? ids.filter((key) => key !== id) : [...ids, id],
-              );
-              renderRows(true);
-            },
-          );
-          button.setAttribute('aria-pressed', String(selected));
-          button.addEventListener('focus', () => api.focusCell(id, 'sku'));
-          if (id === state.focusedCell?.rowId) returnFocus = button;
-          item.append(button);
-          return item;
-        }),
-      );
-      if (restore) returnFocus?.focus();
+    const demo = mountGridDemo(target, { grid: api, height: 360 });
+    const progress = demo.output('Identity result', '', 'Identity');
+    warn = (message) => {
+      progress.value = message;
     };
-    const replace = (candidate: typeof original) => {
+    const selected = demo.output('Selected row IDs', '', 'Identity');
+    const watch = () =>
+      api.subscribe(
+        (state) => state.selection.rowIds,
+        (ids) => {
+          selected.value = `Selected IDs: ${ids.join(', ') || 'none'}`;
+        },
+        { fireImmediately: true },
+      );
+    let stop = watch();
+    const replace = (candidate: Person[]) => {
       try {
         api.setRows(candidate);
         input = candidate;
         progress.value = `Updated ${api.getRowCount()} rows`;
-        renderRows(true);
       } catch (error) {
         progress.value =
           error instanceof Error
@@ -118,26 +97,23 @@ export default {
             : String(error);
       }
     };
-    stable.addEventListener('change', () => {
+    demo.toggle('Use stable id', true, (checked) => {
+      stop();
       api.dispose();
-      progress.value = stable.checked ? 'Stable SKU identity enabled' : '';
+      stable.checked = checked;
+      progress.value = checked ? 'Stable id identity enabled' : '';
       api = create();
-      renderRows();
+      demo.setGrid(api);
+      stop = watch();
     });
-    target.append(
-      toggle,
-      action(doc, 'Refresh data', () =>
-        replace(input.map((row) => ({ ...row }))),
-      ),
-      action(doc, 'Shuffle source order', () =>
-        replace([...input.slice(1), ...input.slice(0, 1)]),
-      ),
-      action(doc, 'Inject duplicate ID', () =>
-        replace([...input, { ...input[0]! }]),
-      ),
-      progress,
-      list,
+    demo.button('Refresh data', () =>
+      replace(input.map((row) => ({ ...row }))),
     );
-    renderRows();
+    demo.button('Shuffle source order', () =>
+      replace([...input.slice(1), ...input.slice(0, 1)]),
+    );
+    demo.button('Inject duplicate ID', () =>
+      replace([...input, { ...input[0]! }]),
+    );
   },
 } satisfies Example;

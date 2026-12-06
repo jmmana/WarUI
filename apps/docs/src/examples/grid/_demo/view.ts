@@ -44,6 +44,17 @@ export interface GridViewOptions<TRow extends object> {
     event: MouseEvent | KeyboardEvent,
   ) => void;
   readonly onEdit?: (edit: DemoEdit<TRow>) => void;
+  /** Called when the active cell moves. rowIndex -1 is the header row; rowId is undefined there. */
+  readonly onActiveCellChange?: (
+    cell:
+      | {
+          readonly rowIndex: number;
+          readonly colIndex: number;
+          readonly rowId: string | undefined;
+          readonly columnId: string;
+        }
+      | undefined,
+  ) => void;
   /** Called when an edit is refused, for example a non-number in a number column. */
   readonly onEditRejected?: (info: {
     readonly rowId: string;
@@ -527,6 +538,8 @@ export function mountGridView<TRow extends object>(
 
   const render = () => {
     if (destroyed) return;
+    // The header is rebuilt on every redraw: remember focus so a header sort keeps the keyboard in the grid.
+    const hadFocus = gridEl.contains(doc.activeElement) && !editor;
     read();
     gridEl.setAttribute('aria-rowcount', String(rows.length + 1));
     gridEl.setAttribute('aria-colcount', String(columns.length));
@@ -534,6 +547,28 @@ export function mountGridView<TRow extends object>(
     measure();
     renderRows(true);
     showOverlay();
+    if (hadFocus && !gridEl.contains(doc.activeElement)) focusActive();
+    notifyActive();
+  };
+
+  let lastActive = '';
+  const notifyActive = () => {
+    if (!options.onActiveCellChange) return;
+    const column = columns[active.col];
+    const rowId = active.row >= 0 ? ids[active.row] : undefined;
+    const key = `${active.row}:${active.col}:${rowId ?? ''}:${column?.id ?? ''}`;
+    if (key === lastActive) return;
+    lastActive = key;
+    options.onActiveCellChange(
+      column
+        ? {
+            rowIndex: active.row,
+            colIndex: active.col,
+            rowId,
+            columnId: column.id,
+          }
+        : undefined,
+    );
   };
 
   const schedule = () => {
@@ -587,6 +622,7 @@ export function mountGridView<TRow extends object>(
     renderHeadTabStops();
     renderRows(true);
     if (focus) focusActive();
+    notifyActive();
   };
 
   const renderHeadTabStops = () => {
@@ -804,6 +840,7 @@ export function mountGridView<TRow extends object>(
         cell.tabIndex = on ? 0 : -1;
         cell.classList.toggle('active', on);
       }
+      notifyActive();
     }
   });
   gridEl.addEventListener('keydown', (event) => {
