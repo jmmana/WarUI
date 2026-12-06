@@ -5,4 +5,6 @@ export {
   type WarCheckboxContextMenuDetail,
   type WarCheckboxGroupChangeDetail,
   type WarCheckboxSelectionSummary,
+  type WarCheckboxValidateOn,
+  type WarCheckboxValidator,
 } from './war-checkbox.js';
