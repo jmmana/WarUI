@@ -11,6 +11,8 @@ export type {
   WarStackAxis,
   WarStackBreakpoint,
   WarStackBreakpoints,
+  WarStackDensity,
+  WarStackDividerStyle,
   WarStackEqualize,
   WarStackGapPreset,
   WarStackOverflow,

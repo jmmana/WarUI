@@ -365,7 +365,9 @@ it('STAC-A04-F08: gap presets are distinct and the same in column and row', asyn
 });
 
 it('STAC-A04-F08: spacing uses theme tokens only so light and dark themes apply', () => {
-  expect(sheet()).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  expect(sheet().replace(/--war-color-[\w-]+:[^;]+;/g, '')).not.toMatch(
+    /#[0-9a-f]{3,8}\b/i,
+  );
 });
 
 // F09 ---------------------------------------------------------------

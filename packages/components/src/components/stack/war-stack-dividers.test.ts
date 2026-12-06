@@ -312,7 +312,9 @@ it('STAC-A03-F07: uses --war-stac-divider-color and falls back to the theme bord
   expect(css).toMatch(
     /background-color:var\(--war-stac-divider-color,var\(--war-stack-divider-color,var\(--war-color-border-subtle/,
   );
-  expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  expect(css.replace(/--war-color-[\w-]+:[^;]+;/g, '')).not.toMatch(
+    /#[0-9a-f]{3,8}\b/i,
+  );
 });
 it('STAC-A03-F07: the colour token applies to both orientations through the same rule', async () => {
   const el = await mount({ divider: true }, 3);

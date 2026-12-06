@@ -1,9 +1,18 @@
-import { css, html, type PropertyDeclaration, type PropertyValues } from 'lit';
+import {
+  css,
+  html,
+  unsafeCSS,
+  type PropertyDeclaration,
+  type PropertyValues,
+} from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { themes } from '@warlockcode/warui-themes';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
 import {
+  DENSITY_GAP,
+  DENSITY_PADDING,
   EQUALIZE_MODES,
   OVERFLOWS,
   alignCss,
@@ -14,23 +23,67 @@ import {
   normalizeJustify,
   normalizeAxis,
   normalizeBoolean,
+  normalizeDensity,
+  normalizeDividerStyle,
   normalizeGap,
   normalizeLength,
+  normalizePadding,
   normalizeRatio,
+  normalizeRounded,
+  normalizeTheme,
+  paddingCss,
   parseResponsive,
   pickResponsive,
+  radiusCss,
   resolveBreakpoints,
   type WarStackAlign,
   type WarStackAlignContent,
   type WarStackAxis,
   type WarStackBreakpoints,
+  type WarStackDensity,
   type WarStackEqualize,
   type WarStackJustify,
   type WarStackOverflow,
+  type WarStackTheme,
 } from './stack-geometry.js';
 import { stackDividerFlags } from '../divider/divider-contexts.js';
 
 const DEFAULT_GAP = 'md';
+const DEFAULT_DENSITY: WarStackDensity = 'comfortable';
+
+type ResolvedTheme = Exclude<WarStackTheme, 'auto'>;
+type ThemeColors = Record<string, string>;
+const themeColors = (name: ResolvedTheme): ThemeColors => themes[name];
+/** The few colours the stack itself paints with. */
+const OWN_KEYS = [
+  'surface',
+  'on-surface',
+  'border',
+  'border-subtle',
+  'focus-ring',
+] as const;
+const colorDecls = (
+  prefix: string,
+  name: ResolvedTheme,
+  keys: readonly string[],
+): string =>
+  keys.map((key) => `${prefix}${key}: ${themeColors(name)[key]};`).join('\n');
+const themeRules = (): string =>
+  (['light', 'dark', 'high-contrast'] as const)
+    .map((name) => {
+      const scheme = name === 'light' ? 'light' : 'dark';
+      const hc = name === 'high-contrast' ? '--stac-hc-width: 2px;' : '';
+      const full = colorDecls(
+        '--war-color-',
+        name,
+        Object.keys(themeColors(name)),
+      );
+      const own = colorDecls('--war-color-', name, OWN_KEYS);
+      return `
+      :host([theme='${name}']:not([unstyled])) { color-scheme: ${scheme}; ${full} ${hc} }
+      :host([data-war-scope='${name}']:not([theme='light']):not([theme='dark']):not([theme='high-contrast']):not([unstyled])) { color-scheme: ${scheme}; ${own} ${hc} }`;
+    })
+    .join('\n');
 
 /** Divider inset modes. */
 export const DIVIDER_INSETS = ['none', 'inset', 'middle'] as const;
@@ -136,11 +189,33 @@ const flag = {
  * @cssprop --war-stac-divider-width - Divider thickness (default `1px`).
  * @cssprop --war-stac-divider-inset - Indent used by `divider-inset` (default `--war-space-lg`).
  * @csspart divider - Each decorative divider line.
+ * @attr {string} divider-style - `solid | dashed | dotted` (default `solid`).
+ * @attr {string} theme - `auto | light | dark | high-contrast` (default `auto`). `auto` follows the nearest `[data-theme]` or `.dark` ancestor, then `prefers-color-scheme`.
+ * @attr {string} density - `compact | comfortable | spacious`. Unset follows the nearest `[data-war-density]` or `war-config-provider[density]` ancestor, then `comfortable`.
+ * @attr {string} padding - `none | xs | sm | md | lg | xl` or a CSS length; overrides `--war-stac-padding`.
+ * @attr {string} padding-inline - Inline-axis padding, same values as `padding`.
+ * @attr {string} padding-block - Block-axis padding, same values as `padding`.
+ * @attr {boolean} surface - Paints a surface backdrop (default false).
+ * @attr {boolean} bordered - Draws a border around the stack (default false).
+ * @attr {string} rounded - `none | sm | md | lg | xl | full`; overrides `--war-stac-radius`.
+ * @attr {boolean} unstyled - Drops surface, border, divider colour and theme styling; layout stays (default false).
  * @fires {CustomEvent<{ count: number; previousCount: number }>} war-items-change - The number of visible items changed after children were added, removed or reordered.
  * A direct child with `data-war-sticky="start"` or `"end"` stays pinned to the
  * start or end of a scrolling stack (`max-height` with `overflow="auto"`).
  * @slot - The stacked items.
- * @csspart base - The flex container.
+ * @slot header - Optional header above the items; collapses when empty.
+ * @slot footer - Optional footer below the items; collapses when empty.
+ * @csspart container - The framed box around header, items and footer (surface, border, radius, padding).
+ * @csspart base - The flex container of the items.
+ * @cssprop --war-stac-gap - Gap between items; used when `gap` is not set (default follows the density).
+ * @cssprop --war-stac-padding - Padding of the box (default `0`, or the density padding with `surface` or `bordered`).
+ * @cssprop --war-stac-padding-inline - Inline padding; falls back to `--war-stac-padding`.
+ * @cssprop --war-stac-padding-block - Block padding; falls back to `--war-stac-padding`.
+ * @cssprop --war-stac-surface-bg - Surface background (default a subtle tint of `--war-color-surface`).
+ * @cssprop --war-stac-border-color - Border colour (default `--war-color-border`).
+ * @cssprop --war-stac-border-width - Border width (default `--war-border-width`).
+ * @cssprop --war-stac-radius - Border radius; used when `rounded` is not set.
+ * @cssprop --war-stac-focus-color - Focus ring colour of elements inside the stack's shadow tree.
  * @cssprop --war-stack-divider-color - Colour of the dividers (default `currentColor`).
  */
 export class WarStack extends WarElement {
@@ -174,6 +249,16 @@ export class WarStack extends WarElement {
     alignContent: { attribute: 'align-content', reflect: true },
     responsiveAlign: { attribute: 'responsive-align' },
     divider: { converter: flag, reflect: true },
+    dividerStyle: { attribute: 'divider-style', reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    padding: { reflect: true },
+    paddingInline: { attribute: 'padding-inline', reflect: true },
+    paddingBlock: { attribute: 'padding-block', reflect: true },
+    surface: { converter: flag, reflect: true },
+    bordered: { converter: flag, reflect: true },
+    rounded: { reflect: true },
+    unstyled: { converter: flag, reflect: true },
     dividerInset: { attribute: 'divider-inset', reflect: true },
     hideDividerOnWrap: {
       converter: flag,
@@ -318,11 +403,131 @@ export class WarStack extends WarElement {
         --_ins-s: var(--war-stac-divider-inset, var(--war-space-lg, 1rem));
         --_ins-e: var(--war-stac-divider-inset, var(--war-space-lg, 1rem));
       }
+      .base[data-dstyle='dashed'] .rule,
+      .base[data-dstyle='dotted'] .rule {
+        background-color: transparent;
+        --_c: var(
+          --war-stac-divider-color,
+          var(
+            --war-stack-divider-color,
+            var(--war-color-border-subtle, currentColor)
+          )
+        );
+        --_seg: 6px 10px;
+      }
+      .base[data-dstyle='dotted'] .rule {
+        --_seg: 2px 4px;
+      }
+      .base[data-dstyle='dashed'] .rule.h,
+      .base[data-dstyle='dotted'] .rule.h {
+        background-image: repeating-linear-gradient(
+          to right,
+          var(--_c) 0 var(--_dash, 6px),
+          transparent var(--_dash, 6px) var(--_period, 10px)
+        );
+      }
+      .base[data-dstyle='dashed'] .rule.v,
+      .base[data-dstyle='dotted'] .rule.v {
+        background-image: repeating-linear-gradient(
+          to bottom,
+          var(--_c) 0 var(--_dash, 6px),
+          transparent var(--_dash, 6px) var(--_period, 10px)
+        );
+      }
+      .base[data-dstyle='dotted'] .rule {
+        --_dash: 2px;
+        --_period: 4px;
+      }
+      .container {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        min-block-size: 0;
+        box-sizing: border-box;
+        row-gap: var(--stac-section-gap, 0);
+        padding-block: var(--stac-pad-block, var(--war-stac-padding, 0));
+        padding-inline: var(--stac-pad-inline, var(--war-stac-padding, 0));
+        border-radius: var(--stac-radius, var(--war-stac-radius, 0));
+      }
+      .container.surface {
+        background: var(--war-stac-surface-bg, var(--stac-surface));
+      }
+      .container.bordered {
+        border: var(--war-stac-border-width, var(--war-border-width, 1px)) solid
+          var(--war-stac-border-color, var(--stac-border));
+      }
+      .container.unstyled {
+        background: none;
+        border-color: transparent;
+      }
+      .header,
+      .footer {
+        min-inline-size: 0;
+      }
+      .header[hidden],
+      .footer[hidden] {
+        display: none;
+      }
+      *:focus-visible {
+        outline-color: var(--war-stac-focus-color, var(--stac-focus));
+      }
+      :host([unstyled]) .rule {
+        background-color: transparent;
+        background-image: none;
+      }
+      @media print {
+        :host {
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        :host(:not([unstyled])) {
+          color: CanvasText;
+        }
+        .container.surface:not(.unstyled) {
+          background: none;
+        }
+        .container.bordered:not(.unstyled) {
+          border-color: CanvasText;
+        }
+        .container,
+        .base {
+          overflow: visible;
+        }
+        ::slotted(*) {
+          break-inside: avoid;
+        }
+      }
       @media (forced-colors: active) {
+        .container.bordered:not(.unstyled) {
+          border-color: CanvasText;
+        }
         .rule {
           background-color: CanvasText;
         }
       }
+    `,
+    css`
+      :host {
+        --stac-surface: var(--war-color-surface, Canvas);
+        --stac-border: var(--war-color-border, currentColor);
+        --stac-focus: var(--war-color-focus-ring, Highlight);
+      }
+      @media (prefers-color-scheme: dark) {
+        :host([data-war-theme='auto']:not([unstyled])) {
+          ${unsafeCSS(colorDecls('--war-color-', 'dark', OWN_KEYS))}
+        }
+      }
+      @supports (color: color-mix(in srgb, currentColor 6%, transparent)) {
+        :host {
+          --stac-surface: color-mix(
+            in srgb,
+            var(--war-color-on-surface, CanvasText) 6%,
+            var(--war-color-surface, Canvas)
+          );
+        }
+      }
+      ${unsafeCSS(themeRules())}
     `,
   ];
 
@@ -379,6 +584,16 @@ export class WarStack extends WarElement {
     | string
     | null;
   declare divider: boolean;
+  declare dividerStyle: string;
+  declare theme: string;
+  declare density: string | null;
+  declare padding: string | number | null;
+  declare paddingInline: string | number | null;
+  declare paddingBlock: string | number | null;
+  declare surface: boolean;
+  declare bordered: boolean;
+  declare rounded: string | null;
+  declare unstyled: boolean;
   declare dividerInset: string;
   declare hideDividerOnWrap: boolean;
   declare variant: string;
@@ -394,7 +609,7 @@ export class WarStack extends WarElement {
   constructor() {
     super();
     this.axis = 'column';
-    this.gap = DEFAULT_GAP;
+    this.gap = null;
     this.rowGap = null;
     this.columnGap = null;
     this.wrap = false;
@@ -422,6 +637,16 @@ export class WarStack extends WarElement {
     this.alignContent = 'stretch';
     this.responsiveAlign = null;
     this.divider = false;
+    this.dividerStyle = 'solid';
+    this.theme = 'auto';
+    this.density = null;
+    this.padding = null;
+    this.paddingInline = null;
+    this.paddingBlock = null;
+    this.surface = false;
+    this.bordered = false;
+    this.rounded = null;
+    this.unstyled = false;
     this.dividerInset = 'none';
     this.hideDividerOnWrap = false;
     this.variant = 'plain';
@@ -531,6 +756,7 @@ export class WarStack extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.syncThemeAttributes();
     const view = this.ownerDocument.defaultView;
     this.observeContainer();
     if (!view) return;
@@ -552,6 +778,25 @@ export class WarStack extends WarElement {
       attributeFilter: ['hidden', 'style', 'data-war-keep'],
     });
     this.disposables.add(() => observer.disconnect());
+    // Theme and density follow the ancestors: watch the attributes that carry them.
+    const ancestors = new MutationObserver(() => {
+      this.syncThemeAttributes();
+      this.requestUpdate();
+    });
+    for (const element of this.ancestorElements())
+      ancestors.observe(element, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'class', 'density', 'data-war-density'],
+      });
+    this.disposables.add(() => ancestors.disconnect());
+    const scheme = view.matchMedia?.('(prefers-color-scheme: dark)');
+    if (scheme?.addEventListener) {
+      const onScheme = (): void => this.requestUpdate();
+      scheme.addEventListener('change', onScheme);
+      this.disposables.add(() =>
+        scheme.removeEventListener('change', onScheme),
+      );
+    }
     this.disposables.add(() => {
       try {
         this.layoutObserver?.disconnect();
@@ -685,6 +930,125 @@ export class WarStack extends WarElement {
     }
   }
 
+  /** Ancestors in the flattened tree, nearest first; crosses shadow roots. */
+  private ancestorElements(): Element[] {
+    const found: Element[] = [];
+    let current: Node | null = this.parentNode;
+    while (current) {
+      const next: Node | null =
+        current.nodeType === 11 ? (current as ShadowRoot).host : current;
+      if (next?.nodeType === 1) found.push(next as Element);
+      current = next?.parentNode ?? null;
+    }
+    return found;
+  }
+
+  /** Theme of the nearest `[data-theme]` or `.dark` ancestor; `undefined` when there is none or it says `auto`. */
+  private scopedTheme(): ResolvedTheme | undefined {
+    for (const element of this.ancestorElements()) {
+      const attr = element.getAttribute('data-theme')?.trim().toLowerCase();
+      if (attr === 'auto') return undefined;
+      if (attr === 'light' || attr === 'dark' || attr === 'high-contrast')
+        return attr;
+      if (element.classList.contains('high-contrast')) return 'high-contrast';
+      if (element.classList.contains('dark')) return 'dark';
+      if (element.classList.contains('light')) return 'light';
+    }
+    return undefined;
+  }
+
+  /** Theme in effect: own explicit theme, else the nearest ancestor theme, else `prefers-color-scheme`. */
+  getTheme(): ResolvedTheme {
+    const own = normalizeTheme(this.theme) ?? 'auto';
+    if (own !== 'auto') return own;
+    const scoped = this.scopedTheme();
+    if (scoped) return scoped;
+    const view = this.ownerDocument.defaultView;
+    return view?.matchMedia?.('(prefers-color-scheme: dark)')?.matches
+      ? 'dark'
+      : 'light';
+  }
+
+  /** Density in effect: own `density`, else the nearest provider or `data-war-density` ancestor, else `comfortable`. */
+  getDensity(): WarStackDensity {
+    const own = normalizeDensity(this.density);
+    if (own) return own;
+    for (const element of this.ancestorElements()) {
+      const fromAttr =
+        element.getAttribute('data-war-density') ??
+        (element.localName.endsWith('config-provider')
+          ? ((element as { density?: unknown }).density ??
+            element.getAttribute('density'))
+          : null);
+      const found = normalizeDensity(fromAttr);
+      if (found) return found;
+    }
+    return DEFAULT_DENSITY;
+  }
+
+  private syncThemeAttributes(): void {
+    const own = normalizeTheme(this.theme) ?? 'auto';
+    const scoped = own === 'auto' ? this.scopedTheme() : undefined;
+    const effective = own !== 'auto' ? own : (scoped ?? 'auto');
+    if (this.getAttribute('data-war-theme') !== effective)
+      this.setAttribute('data-war-theme', effective);
+    if (scoped) {
+      if (this.getAttribute('data-war-scope') !== scoped)
+        this.setAttribute('data-war-scope', scoped);
+    } else this.removeAttribute('data-war-scope');
+  }
+
+  /** True when `gap` (or a responsive gap) is valid, so it beats the density default and `--war-stac-gap`. */
+  private hasOwnGap(): boolean {
+    return (
+      normalizeGap(this.preset<string | number | null>('gap', this.gap)) !==
+        undefined ||
+      pickResponsive(
+        parseResponsive(this.responsiveGap),
+        this.effectiveWidth(),
+        normalizeGap,
+        this.getBreakpoints(),
+      ) !== undefined
+    );
+  }
+
+  /** CSS value of a gap: an explicit one as is, otherwise `--war-stac-gap` over the density default. */
+  private gapValue(gap: string, explicit: boolean): string {
+    return explicit
+      ? gapCss(gap)
+      : `var(--war-stac-gap, ${gapCss(DENSITY_GAP[this.getDensity()])})`;
+  }
+
+  /** True while the stack paints a box (surface or border) and is not unstyled. */
+  private get boxed(): boolean {
+    return (this.surface === true || this.bordered === true) && !this.unstyled;
+  }
+
+  /** CSS for one padding axis: the explicit prop, else the token chain over the density default. */
+  private paddingValue(axis: 'inline' | 'block'): string {
+    const own = normalizePadding(
+      axis === 'inline' ? this.paddingInline : this.paddingBlock,
+    );
+    if (own !== undefined) return paddingCss(own);
+    const all = normalizePadding(this.padding);
+    if (all !== undefined) return paddingCss(all);
+    const base = this.boxed
+      ? paddingCss(DENSITY_PADDING[this.getDensity()])
+      : '0';
+    return `var(--war-stac-padding-${axis}, var(--war-stac-padding, ${base}))`;
+  }
+
+  private radiusValue(): string {
+    const rounded = normalizeRounded(this.rounded);
+    return rounded ? radiusCss(rounded) : 'var(--war-stac-radius, 0)';
+  }
+
+  private hasSlotted(name: string): boolean {
+    return Array.from(this.children).some(
+      (child) => child.getAttribute('slot') === name,
+    );
+  }
+
   /** Resolved axis after the responsive map and the fallback to `column`. Maps to the issue's `getDirection()`. */
   getAxis(): WarStackAxis {
     const width = this.effectiveWidth();
@@ -711,6 +1075,7 @@ export class WarStack extends WarElement {
         this.getBreakpoints(),
       ) ??
       normalizeGap(this.preset<string | number | null>('gap', this.gap)) ??
+      DENSITY_GAP[this.getDensity()] ??
       DEFAULT_GAP
     );
   }
@@ -831,6 +1196,7 @@ export class WarStack extends WarElement {
     const previousCount = this.itemCount;
     const count = this.getItemCount();
     this.itemCount = count;
+    this.requestUpdate();
     // Order, visibility or size may have changed without a count change.
     if (this.hasDivider()) this.requestUpdate();
     if (notify && count !== previousCount)
@@ -849,6 +1215,10 @@ export class WarStack extends WarElement {
       this.dividerInset = enumOr(this.dividerInset, DIVIDER_INSETS, 'none');
     if (changed.has('variant'))
       this.variant = enumOr(this.variant, STACK_VARIANTS, 'plain');
+    if (changed.has('theme')) this.theme = normalizeTheme(this.theme) ?? 'auto';
+    if (changed.has('dividerStyle'))
+      this.dividerStyle = normalizeDividerStyle(this.dividerStyle) ?? 'solid';
+    this.syncThemeAttributes();
   }
 
   protected override render() {
@@ -872,6 +1242,7 @@ export class WarStack extends WarElement {
       .filter(Boolean)
       .join(' ');
     const ratio = normalizeRatio(this.aspectRatio);
+    const ownGap = this.hasOwnGap();
     const styles: Record<string, string> = {
       'flex-direction': axis,
       'flex-wrap': wrapping
@@ -882,8 +1253,14 @@ export class WarStack extends WarElement {
       'align-items': alignCss(this.getAlign()),
       'justify-content': alignCss(this.getJustify()),
       'align-content': alignCss(this.getAlignContent()),
-      'row-gap': gapCss(gaps.row),
-      'column-gap': gapCss(gaps.column),
+      'row-gap': this.gapValue(
+        gaps.row,
+        ownGap || normalizeGap(this.rowGap) !== undefined,
+      ),
+      'column-gap': this.gapValue(
+        gaps.column,
+        ownGap || normalizeGap(this.columnGap) !== undefined,
+      ),
       overflow: enumOr(overflow, OVERFLOWS, 'visible'),
       'min-inline-size': normalizeLength(this.minWidth) ?? '',
       'max-inline-size': normalizeLength(this.maxWidth) ?? '',
@@ -892,27 +1269,56 @@ export class WarStack extends WarElement {
       'aspect-ratio': ratio ?? '',
     };
     const orientation = horizontal ? 'v' : 'h';
+    const containerClasses = [
+      'container',
+      this.surface === true ? 'surface' : '',
+      this.bordered === true ? 'bordered' : '',
+      this.unstyled === true ? 'unstyled' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const containerStyles: Record<string, string> = {
+      '--stac-pad-inline': this.paddingValue('inline'),
+      '--stac-pad-block': this.paddingValue('block'),
+      '--stac-radius': this.radiusValue(),
+      '--stac-section-gap': styles['row-gap'] ?? '0',
+      '--stac-divider-style':
+        normalizeDividerStyle(this.dividerStyle) ?? 'solid',
+    };
     return html`<div
-      part="base"
-      class=${classes}
-      data-inset=${this.getDividerInset()}
-      style=${styleMap(styles)}
+      part="container"
+      class=${containerClasses}
+      style=${styleMap(containerStyles)}
     >
-      <slot @slotchange=${() => this.refreshItems()}></slot>
-      ${this.renderedDividers().map(
-        ({ box, hidden }) =>
-          html`<div
-            part="divider"
-            class="rule ${orientation}"
-            aria-hidden="true"
-            ?hidden=${hidden}
-            style=${
-              box
-                ? `--_pos:${box.pos}px;--_start:${box.start}px;--_len:${box.len}px`
-                : ''
-            }
-          ></div>`,
-      )}
+      <div part="header" class="header" ?hidden=${!this.hasSlotted('header')}>
+        <slot name="header" @slotchange=${() => this.refreshItems()}></slot>
+      </div>
+      <div
+        part="base"
+        class=${classes}
+        data-inset=${this.getDividerInset()}
+        data-dstyle=${normalizeDividerStyle(this.dividerStyle) ?? 'solid'}
+        style=${styleMap(styles)}
+      >
+        <slot @slotchange=${() => this.refreshItems()}></slot>
+        ${this.renderedDividers().map(
+          ({ box, hidden }) =>
+            html`<div
+              part="divider"
+              class="rule ${orientation}"
+              aria-hidden="true"
+              ?hidden=${hidden}
+              style=${
+                box
+                  ? `--_pos:${box.pos}px;--_start:${box.start}px;--_len:${box.len}px`
+                  : ''
+              }
+            ></div>`,
+        )}
+      </div>
+      <div part="footer" class="footer" ?hidden=${!this.hasSlotted('footer')}>
+        <slot name="footer" @slotchange=${() => this.refreshItems()}></slot>
+      </div>
     </div>`;
   }
 }
