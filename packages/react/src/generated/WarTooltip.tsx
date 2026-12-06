@@ -69,7 +69,22 @@ type NativeElement = HTMLElement & {
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
   size?: 'small' | 'medium' | 'large';
-  density?: 'normal' | 'compact';
+  density?: 'normal' | 'compact' | 'comfortable' | 'spacious';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  unstyled?: boolean;
+  palette?: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
+  colorScale?: readonly string[] | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  fontScale?: number | undefined;
+  tokens?: Record<string, string> | null;
   variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
   textAlign?: 'start' | 'center' | 'end';
   opacity?: number | null;
@@ -156,6 +171,13 @@ export interface WarTooltipProps extends Omit<
   | 'cache'
   | 'size'
   | 'density'
+  | 'theme'
+  | 'unstyled'
+  | 'palette'
+  | 'colorScale'
+  | 'brand'
+  | 'fontScale'
+  | 'tokens'
   | 'variant'
   | 'textAlign'
   | 'opacity'
@@ -249,7 +271,22 @@ export interface WarTooltipProps extends Omit<
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
   size?: 'small' | 'medium' | 'large';
-  density?: 'normal' | 'compact';
+  density?: 'normal' | 'compact' | 'comfortable' | 'spacious';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  unstyled?: boolean;
+  palette?: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
+  colorScale?: readonly string[] | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  fontScale?: number | undefined;
+  tokens?: Record<string, string> | null;
   variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
   textAlign?: 'start' | 'center' | 'end';
   opacity?: number | null;
@@ -386,6 +423,13 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       cache,
       size,
       density,
+      theme,
+      unstyled,
+      palette,
+      colorScale,
+      brand,
+      fontScale,
+      tokens,
       variant,
       textAlign,
       opacity,
@@ -488,6 +532,13 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (cache !== undefined) node.cache = cache;
       if (size !== undefined) node.size = size;
       if (density !== undefined) node.density = density;
+      if (theme !== undefined) node.theme = theme;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (palette !== undefined) node.palette = palette;
+      if (colorScale !== undefined) node.colorScale = colorScale;
+      if (brand !== undefined) node.brand = brand;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (tokens !== undefined) node.tokens = tokens;
       if (variant !== undefined) node.variant = variant;
       if (textAlign !== undefined) node.textAlign = textAlign;
       if (opacity !== undefined) node.opacity = opacity;

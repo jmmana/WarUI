@@ -76,6 +76,13 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public bool? Cache { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? ColorScale { get; set; }
+    [Parameter] public JsonElement? Brand { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? TextAlign { get; set; }
     [Parameter] public JsonElement? Opacity { get; set; }
@@ -113,6 +120,8 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public RenderFragment? ActionsContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
     [Parameter] public RenderFragment? PrintContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -164,6 +173,9 @@ public partial class WarTooltip : IAsyncDisposable
         ["cache"] = Cache,
         ["size"] = Size,
         ["density"] = Density,
+        ["theme"] = Theme,
+        ["unstyled"] = Unstyled,
+        ["palette"] = Palette,
         ["variant"] = Variant,
         ["text-align"] = TextAlign,
         ["print"] = Print,
@@ -260,6 +272,13 @@ public partial class WarTooltip : IAsyncDisposable
             ["cache"] = Cache,
             ["size"] = Size,
             ["density"] = Density,
+            ["theme"] = Theme,
+            ["unstyled"] = Unstyled,
+            ["palette"] = Palette,
+            ["colorScale"] = ColorScale,
+            ["brand"] = Brand,
+            ["fontScale"] = FontScale,
+            ["tokens"] = Tokens,
             ["variant"] = Variant,
             ["textAlign"] = TextAlign,
             ["opacity"] = Opacity,

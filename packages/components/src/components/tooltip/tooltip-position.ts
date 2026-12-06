@@ -25,6 +25,8 @@ import {
   tooltipAppearanceTokens,
 } from './tooltip-appearance.js';
 import { tooltipSurfaceStyles } from './tooltip-surface.js';
+import { tooltipThemeStyles } from './tooltip-theme.js';
+import { TOOLTIP_TOKEN_NAMES } from './tooltip-tokens.js';
 import type { WarTooltip } from './war-tooltip.js';
 
 type Anchor = HTMLElement | VirtualElement;
@@ -42,6 +44,7 @@ interface Bindings {
 const physicalPlatform = { ...platform, isRTL: () => false };
 const tokens = [
   ...tooltipAppearanceTokens,
+  ...TOOLTIP_TOKEN_NAMES,
   '--war-tooltip-background',
   '--war-tooltip-color',
   '--war-tooltip-max-width',
@@ -137,11 +140,16 @@ export class TooltipPosition {
     const style = this.host.ownerDocument.defaultView?.getComputedStyle(
       this.host,
     );
-    for (const token of tokens)
-      portal.host.style.setProperty(
-        token,
-        style?.getPropertyValue(token).trim() ?? '',
-      );
+    for (const token of tokens) {
+      const value = style?.getPropertyValue(token).trim() ?? '';
+      if (portal.host.style.getPropertyValue(token) !== value)
+        portal.host.style.setProperty(token, value);
+    }
+    // Only write on change: the document-wide theme watcher observes
+    // `data-war-theme`, and a same-value write would re-trigger this sync forever.
+    const scheme = natural.getAttribute('data-scheme') ?? 'light';
+    if (portal.host.getAttribute('data-war-theme') !== scheme)
+      portal.host.setAttribute('data-war-theme', scheme);
     for (const name of [
       'data-type',
       'data-size',
@@ -149,10 +157,13 @@ export class TooltipPosition {
       'data-variant',
       'data-skeleton-enabled',
       'data-skeleton-active',
+      'data-scheme',
+      'data-unstyled',
     ]) {
       const value = natural.getAttribute(name);
       if (value === null) portal.panel.removeAttribute(name);
-      else portal.panel.setAttribute(name, value);
+      else if (portal.panel.getAttribute(name) !== value)
+        portal.panel.setAttribute(name, value);
     }
     for (const name of [
       '--_tip-align',
@@ -167,20 +178,15 @@ export class TooltipPosition {
     portal.appearance.replaceChildren(
       ...Array.from(
         natural.querySelectorAll<HTMLElement>(
-          '[data-header]:not([hidden]), [part=skeleton]:not([hidden]), [data-state]:not([hidden]), [data-error]:not([hidden])',
+          '[data-header]:not([hidden]), [data-custom-header]:not([hidden]), [data-empty]:not([hidden]), [part=skeleton]:not([hidden]), [data-state]:not([hidden]), [data-error]:not([hidden])',
         ),
       ).map((original) => {
         const clone = original.cloneNode(true) as HTMLElement;
-        const originalSlot =
-          original.querySelector<HTMLSlotElement>('slot[name=icon]');
-        const clonedSlot =
-          clone.querySelector<HTMLSlotElement>('slot[name=icon]');
-        if (originalSlot && clonedSlot) {
-          const assigned = originalSlot.assignedNodes({ flatten: true });
-          clonedSlot.replaceWith(
-            ...assigned.map((node) => node.cloneNode(true)),
-          );
-        }
+        const originals = original.querySelectorAll<HTMLSlotElement>('slot');
+        clone.querySelectorAll<HTMLSlotElement>('slot').forEach((slot, i) => {
+          const assigned = originals[i]?.assignedNodes({ flatten: true }) ?? [];
+          slot.replaceWith(...assigned.map((node) => node.cloneNode(true)));
+        });
         return clone;
       }),
     );
@@ -223,7 +229,11 @@ export class TooltipPosition {
       const root = holder.attachShadow({ mode: 'open' }),
         style = doc.createElement('style');
       style.textContent =
-        tooltipSurfaceStyles.cssText + tooltipAppearanceStyles.cssText;
+        tooltipSurfaceStyles.cssText +
+        tooltipAppearanceStyles.cssText +
+        tooltipThemeStyles.cssText;
+      const nonce = host.nonce || host.getAttribute('nonce');
+      if (nonce) style.setAttribute('nonce', nonce);
       const panel = doc.createElement('div'),
         appearance = doc.createElement('div'),
         body = doc.createElement('span'),
