@@ -34,7 +34,8 @@ export function fromNestedControl(event: Event, host: Element): boolean {
   for (const node of event.composedPath()) {
     if (node === host) return false;
     if (!(node instanceof Element)) continue;
-    if (NESTED_TAGS.has(node.tagName)) return true;
+    if (NESTED_TAGS.has(node.tagName) || node.hasAttribute('data-war-control'))
+      return true;
     const role = node.getAttribute('role');
     if (role && NESTED_ROLES.has(role)) return true;
   }

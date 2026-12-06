@@ -112,6 +112,62 @@ type NativeElement = HTMLElement & {
     label: string;
     disabled?: boolean;
   }>;
+  primaryAction?:
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined;
+  secondaryActions?: Array<{
+    id: string;
+    label: string;
+    icon?: string;
+    iconOnly?: boolean;
+    tooltip?: string;
+    actionType?: 'button' | 'link' | 'toggle' | 'switch';
+    href?: string;
+    target?: '_self' | '_blank';
+    destructive?: boolean;
+    confirm?: boolean;
+    confirmMessage?: string;
+    pressed?: boolean;
+    shortcut?: string;
+    items?: Array<{ id: string; label: string; disabled?: boolean }>;
+    successMessage?: string;
+    errorMessage?: string;
+  }>;
+  maxVisibleActions?: number;
+  confirmDestructive?: boolean;
+  confirmTimeout?: number;
+  actionLoading?: string[];
+  actionDisabled?: string[];
+  actionShortcut?: Record<string, string>;
+  shortcutHints?: boolean;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  fullWidthAction?: boolean;
+  actionResult?:
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -278,6 +334,74 @@ export const WarCard = defineComponent({
         }>
       >,
     },
+    primaryAction: {
+      type: null as unknown as PropType<
+        | {
+            id: string;
+            label: string;
+            icon?: string;
+            iconOnly?: boolean;
+            tooltip?: string;
+            actionType?: 'button' | 'link' | 'toggle' | 'switch';
+            href?: string;
+            target?: '_self' | '_blank';
+            destructive?: boolean;
+            confirm?: boolean;
+            confirmMessage?: string;
+            pressed?: boolean;
+            shortcut?: string;
+            items?: Array<{ id: string; label: string; disabled?: boolean }>;
+            successMessage?: string;
+            errorMessage?: string;
+          }
+        | undefined
+      >,
+    },
+    secondaryActions: {
+      type: null as unknown as PropType<
+        Array<{
+          id: string;
+          label: string;
+          icon?: string;
+          iconOnly?: boolean;
+          tooltip?: string;
+          actionType?: 'button' | 'link' | 'toggle' | 'switch';
+          href?: string;
+          target?: '_self' | '_blank';
+          destructive?: boolean;
+          confirm?: boolean;
+          confirmMessage?: string;
+          pressed?: boolean;
+          shortcut?: string;
+          items?: Array<{ id: string; label: string; disabled?: boolean }>;
+          successMessage?: string;
+          errorMessage?: string;
+        }>
+      >,
+    },
+    maxVisibleActions: Number,
+    confirmDestructive: { type: Boolean, default: undefined },
+    confirmTimeout: Number,
+    actionLoading: { type: null as unknown as PropType<string[]> },
+    actionDisabled: { type: null as unknown as PropType<string[]> },
+    actionShortcut: {
+      type: null as unknown as PropType<Record<string, string>>,
+    },
+    shortcutHints: { type: Boolean, default: undefined },
+    busy: { type: Boolean, default: undefined },
+    actionsDisabled: { type: Boolean, default: undefined },
+    fullWidthAction: { type: Boolean, default: undefined },
+    actionResult: {
+      type: null as unknown as PropType<
+        | {
+            status: 'success' | 'error';
+            message: string;
+            duration?: number;
+            locked?: boolean;
+          }
+        | undefined
+      >,
+    },
     readOnly: { type: Boolean, default: undefined },
     surface: { type: null as unknown as PropType<'solid' | 'glass'> },
     blurRadius: String,
@@ -321,6 +445,25 @@ export const WarCard = defineComponent({
       event instanceof CustomEvent,
     'context-action': (event: CustomEvent<{ id: string }>) =>
       event instanceof CustomEvent,
+    action: (
+      event: CustomEvent<{
+        id: string;
+        parent: string;
+        source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+        until: (task: Promise<unknown>) => void;
+      }>,
+    ) => event instanceof CustomEvent,
+    'action-toggle': (event: CustomEvent<{ id: string; pressed: boolean }>) =>
+      event instanceof CustomEvent,
+    'action-confirm-change': (
+      event: CustomEvent<{ id: string; open: boolean }>,
+    ) => event instanceof CustomEvent,
+    'action-menu-change': (
+      event: CustomEvent<{ open: boolean; owner: string }>,
+    ) => event instanceof CustomEvent,
+    'action-result-change': (
+      event: CustomEvent<{ status: 'success' | 'error' | 'none' }>,
+    ) => event instanceof CustomEvent,
     'media-load': (event: CustomEvent<{ src: string }>) =>
       event instanceof CustomEvent,
     'media-error': (event: CustomEvent<{ src: string }>) =>
@@ -465,6 +608,31 @@ export const WarCard = defineComponent({
         if (props.focusRing !== undefined) node.focusRing = props.focusRing;
         if (props.contextActions !== undefined)
           node.contextActions = props.contextActions;
+        if (props.primaryAction !== undefined)
+          node.primaryAction = props.primaryAction;
+        if (props.secondaryActions !== undefined)
+          node.secondaryActions = props.secondaryActions;
+        if (props.maxVisibleActions !== undefined)
+          node.maxVisibleActions = props.maxVisibleActions;
+        if (props.confirmDestructive !== undefined)
+          node.confirmDestructive = props.confirmDestructive;
+        if (props.confirmTimeout !== undefined)
+          node.confirmTimeout = props.confirmTimeout;
+        if (props.actionLoading !== undefined)
+          node.actionLoading = props.actionLoading;
+        if (props.actionDisabled !== undefined)
+          node.actionDisabled = props.actionDisabled;
+        if (props.actionShortcut !== undefined)
+          node.actionShortcut = props.actionShortcut;
+        if (props.shortcutHints !== undefined)
+          node.shortcutHints = props.shortcutHints;
+        if (props.busy !== undefined) node.busy = props.busy;
+        if (props.actionsDisabled !== undefined)
+          node.actionsDisabled = props.actionsDisabled;
+        if (props.fullWidthAction !== undefined)
+          node.fullWidthAction = props.fullWidthAction;
+        if (props.actionResult !== undefined)
+          node.actionResult = props.actionResult;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.surface !== undefined) node.surface = props.surface;
         if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
@@ -537,6 +705,36 @@ export const WarCard = defineComponent({
           },
           'on:war-context-action': (event: CustomEvent<{ id: string }>) => {
             emit('context-action', event);
+          },
+          'on:war-action': (
+            event: CustomEvent<{
+              id: string;
+              parent: string;
+              source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+              until: (task: Promise<unknown>) => void;
+            }>,
+          ) => {
+            emit('action', event);
+          },
+          'on:war-action-toggle': (
+            event: CustomEvent<{ id: string; pressed: boolean }>,
+          ) => {
+            emit('action-toggle', event);
+          },
+          'on:war-action-confirm-change': (
+            event: CustomEvent<{ id: string; open: boolean }>,
+          ) => {
+            emit('action-confirm-change', event);
+          },
+          'on:war-action-menu-change': (
+            event: CustomEvent<{ open: boolean; owner: string }>,
+          ) => {
+            emit('action-menu-change', event);
+          },
+          'on:war-action-result-change': (
+            event: CustomEvent<{ status: 'success' | 'error' | 'none' }>,
+          ) => {
+            emit('action-result-change', event);
           },
           'on:war-media-load': (event: CustomEvent<{ src: string }>) => {
             emit('media-load', event);
