@@ -1,22 +1,21 @@
 import {
-  createGrid,
   exportDiagnosticsJson,
   type InvariantViolation,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import {
+  createPeople,
+  createPeopleGrid,
+  mountGridDemo,
+  peopleColumns,
+  type Person,
+} from './_demo/index.js';
 
 const source = `const api = createGrid({ rows, columns, devMode: true });
 api.on('diagnostics:invariantViolation', (v) => console.warn(v.code, v.columnId, v.pluginId));
 api.getStageTimings();   // [{ stage: 'rowModel', count, totalMs, lastMs, maxMs }]
 api.getDiagnostics();    // timings, frame timings, violations, wargrid:* marks
 api.setDevMode(false);   // zero overhead, marks cleared`;
-
-interface Row {
-  id: number;
-  name: string;
-  qty: number;
-}
 
 export default {
   featureId: 'GRID-A01-F26',
@@ -64,38 +63,42 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
-    const rows: Row[] = Array.from({ length: 200_000 }, (_, i) => ({
-      id: i,
-      name: `Item ${(i * 7919) % 200_000}`,
-      qty: i % 97,
-    }));
-    const api = createGrid<Row>({
-      batching: 'sync',
-      rows,
-      getRowId: (row) => String(row.id),
+    const api = createPeopleGrid(0, {
+      rows: createPeople(200_000),
       devMode: values.dev === true,
-      columns: [
-        { id: 'name', field: 'name', sortable: true },
-        values.mutating === true
+      columns: peopleColumns.map((column) =>
+        column.id === 'age' && values.mutating === true
           ? {
-              id: 'qty',
+              id: 'age',
+              header: 'Age',
+              width: 92,
               sortable: true,
-              valueGetter: (row: Row) => {
-                row.qty += 0;
-                (row as Row & { touched?: number }).touched = Date.now();
-                return row.qty;
+              valueGetter: (row: Person) => {
+                row.age += 0;
+                (row as Person & { touched?: number }).touched = Date.now();
+                return row.age;
               },
             }
-          : { id: 'qty', field: 'qty', sortable: true },
-      ],
+          : column,
+      ),
     });
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const timings = doc.createElement('pre');
-    timings.setAttribute('aria-label', 'Stage timings');
-    const exported = doc.createElement('pre');
-    exported.setAttribute('aria-label', 'Exported diagnostics');
+    // Listen before the demo draws its first rows: the mutating getter runs then.
+    const violations = new Set<string>();
+    let status: HTMLOutputElement | undefined;
+    api.on('diagnostics:invariantViolation', (v: InvariantViolation) => {
+      violations.add(
+        `Invariant violation ${v.code}${v.columnId ? ` in column ${v.columnId}` : ''}`,
+      );
+      if (status) status.value = [...violations].join('; ');
+    });
+    const demo = mountGridDemo(target, { grid: api });
+    status = demo.output(
+      'Diagnostics status',
+      [...violations].join('; '),
+      'Diagnostics',
+    );
+    const timings = demo.code('Stage timings');
+    const exported = demo.code('Exported diagnostics');
     const show = () => {
       const t = api.getStageTimings();
       timings.textContent = t.length
@@ -104,24 +107,16 @@ export default {
           ? 'No timings yet'
           : 'Dev mode is off';
     };
-    api.on('diagnostics:invariantViolation', (v: InvariantViolation) => {
-      status.textContent = `Invariant violation ${v.code}${
-        v.columnId ? ` in column ${v.columnId}` : ''
-      }`;
-    });
+    // Header clicks run the same row model, so they feed the timings too.
+    api.subscribe((state) => state.version, show);
     show();
-    target.append(
-      action(doc, 'Apply heavy filter', () => {
-        api.setSort([{ columnId: 'qty', direction: 'desc' }]);
-        api.getVisibleRows();
-        show();
-      }),
-      action(doc, 'Export diagnostics JSON', () => {
-        exported.textContent = exportDiagnosticsJson(api.getDiagnostics());
-      }),
-      status,
-      timings,
-      exported,
-    );
+    demo.button('Apply heavy filter', () => {
+      api.setSort([{ columnId: 'age', direction: 'desc' }]);
+      api.getVisibleRows();
+      show();
+    });
+    demo.button('Export diagnostics JSON', () => {
+      exported.textContent = exportDiagnosticsJson(api.getDiagnostics());
+    });
   },
 } satisfies Example;

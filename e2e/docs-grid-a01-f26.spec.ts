@@ -16,14 +16,14 @@ test('dev mode shows timings, flags a mutating getter and makes no network reque
   await page.getByLabel('Inject a mutating valueGetter').check();
   await page.getByRole('button', { name: 'Apply heavy filter' }).click();
   await expect(page.getByText('rowModel:')).toBeVisible();
-  await expect(page.getByRole('status')).toContainText(
-    'Invariant violation getter-mutated-row in column qty',
-  );
+  await expect(
+    page.getByRole('status', { name: 'Diagnostics status' }),
+  ).toContainText('Invariant violation getter-mutated-row in column age');
   requests.splice(0);
   await page.getByRole('button', { name: 'Export diagnostics JSON' }).click();
-  await expect(page.getByLabel('Exported diagnostics')).toContainText(
-    '"stageTimings"',
-  );
+  await expect(
+    page.locator('pre[aria-label="Exported diagnostics"]'),
+  ).toContainText('"stageTimings"');
   expect(requests).toEqual([]);
   // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
   if (browserName === 'firefox') return;
