@@ -1,4 +1,12 @@
-import { formatNumber, normalizeDigits } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core';
+import {
+  getSharedDateTimeFormatter,
+  getSharedNumberFormatter,
+  type WarSliderDataSummary,
+  type WarSliderLazyFeature,
+  type WarSliderLazyFeatureStatus,
+  type WarSliderPerfMetrics,
+} from './slider-reliability.js';
 import {
   convertSliderUnit,
   type WarSliderDateFormat,
@@ -481,22 +489,30 @@ export function snapAndClamp(
   step: number,
   precision: number,
 ): SnapResult {
+  if (!Number.isFinite(raw)) {
+    const safeMin = Number.isFinite(min) ? min : 0;
+    return { value: safeMin, clamped: true, bound: 'min' };
+  }
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Number.isFinite(max) && max >= safeMin ? max : safeMin;
+  const safeStep = Number.isFinite(step) && step > 0 ? step : 1;
   let bound: 'min' | 'max' | null = null;
   let clamped = raw;
-  if (clamped < min) {
-    clamped = min;
+  if (clamped < safeMin) {
+    clamped = safeMin;
     bound = 'min';
-  } else if (clamped > max) {
-    clamped = max;
+  } else if (clamped > safeMax) {
+    clamped = safeMax;
     bound = 'max';
   }
 
-  const steps = Math.round((clamped - min) / step);
-  let snapped = min + steps * step;
-  if (snapped < min) snapped = min;
-  if (snapped > max) snapped = max;
+  const steps = Math.round((clamped - safeMin) / safeStep);
+  let snapped = safeMin + steps * safeStep;
+  if (snapped < safeMin) snapped = safeMin;
+  if (snapped > safeMax) snapped = safeMax;
 
-  const rounded = Number(snapped.toFixed(precision));
+  const safePrecision = Math.min(10, Math.max(0, Math.floor(precision)));
+  const rounded = Number(snapped.toFixed(safePrecision));
   const value = Object.is(rounded, -0) ? 0 : rounded;
 
   return {
@@ -635,6 +651,7 @@ export interface FormatValueOptions {
   stops: readonly NormalizedSliderStop[];
   spoken?: boolean;
   durationUnit?: (unit: 'hour' | 'minute' | 'second', count: number) => string;
+  nowMs?: number;
 }
 
 function appendUnitSymbol(formattedNumber: string, unit: string): string {
@@ -655,11 +672,11 @@ function formatNumSafe(
     ? { ...options, numberingSystem }
     : options;
   try {
-    return formatNumber(value, locale, withNs);
+    return getSharedNumberFormatter(locale, withNs).format(value);
   } catch {
     if (numberingSystem) {
       try {
-        return formatNumber(value, locale, options);
+        return getSharedNumberFormatter(locale, options).format(value);
       } catch {
         // Fall through to plain fallback.
       }
@@ -747,6 +764,7 @@ export function formatSliderValue(options: FormatValueOptions): string {
     stops,
     spoken = false,
     durationUnit,
+    nowMs,
   } = options;
 
   const numFormatObj: Intl.NumberFormatOptions =
@@ -813,7 +831,7 @@ export function formatSliderValue(options: FormatValueOptions): string {
     if (dateFormat === 'relative') {
       const baseMs = Number.isFinite(relativeBase) && relativeBase !== 0
         ? relativeBase
-        : Date.now();
+        : (typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now());
       return formatRelativeDateMs(rawValue, baseMs, locale, spoken, ns);
     }
 
@@ -825,13 +843,13 @@ export function formatSliderValue(options: FormatValueOptions): string {
 
     const formatWithDateFallback = (opts: Intl.DateTimeFormatOptions): string => {
       try {
-        return new Intl.DateTimeFormat(locale, {
+        return getSharedDateTimeFormatter(locale, {
           ...baseDateOpts,
           ...opts,
         }).format(date);
       } catch {
         try {
-          return new Intl.DateTimeFormat(locale, {
+          return getSharedDateTimeFormatter(locale, {
             timeZone: tz,
             ...opts,
           }).format(date);
@@ -886,7 +904,7 @@ export function formatSliderValue(options: FormatValueOptions): string {
           ? 'medium'
           : 'short';
     try {
-      const timeStr = new Intl.DateTimeFormat(locale, {
+      const timeStr = getSharedDateTimeFormatter(locale, {
         ...(dateFormat && typeof dateFormat === 'object'
           ? dateFormat
           : { timeStyle }),
@@ -897,7 +915,7 @@ export function formatSliderValue(options: FormatValueOptions): string {
       return spoken && axis === 'time' ? `${timeStr} (${tz})` : timeStr;
     } catch {
       try {
-        const timeStr = new Intl.DateTimeFormat(locale, {
+        const timeStr = getSharedDateTimeFormatter(locale, {
           timeStyle: totalSec % 60 !== 0 ? 'medium' : 'short',
           timeZone: tz,
         }).format(date);
@@ -2916,6 +2934,17 @@ export interface WarSliderDebugState {
   muted: boolean;
   scheduleActive: boolean;
   stats: WarSliderStats;
+  loading?: boolean;
+  errorState?: boolean;
+  empty?: boolean;
+  paused?: boolean;
+  animate?: boolean;
+  locale?: string;
+  clockTime?: number;
+  eventLogCount?: number;
+  perf?: WarSliderPerfMetrics;
+  dataSummary?: WarSliderDataSummary;
+  lazyFeatures?: Readonly<Record<WarSliderLazyFeature, WarSliderLazyFeatureStatus>>;
 }
 
 export interface BuildKeymapOptions {
@@ -3151,7 +3180,11 @@ export type WarSliderEventName =
   | 'war-slider-announce'
   | 'war-slider-change-summary'
   | 'war-slider-keymap-action'
-  | 'war-slider-locale-change';
+  | 'war-slider-locale-change'
+  | 'war-slider-error'
+  | 'war-slider-feature-load'
+  | 'war-slider-feature-error'
+  | 'war-slider-pause-change';
 
 /**
  * Bidirectional adapter converting between an external domain/API data shape

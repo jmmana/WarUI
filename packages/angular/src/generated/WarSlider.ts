@@ -371,6 +371,7 @@ type NativeElement = HTMLElement & {
     | null;
   fontScale?: number | null;
   emptyText?: string;
+  emptyMessage?: string;
   nonce?: string;
   adapter?: {
     name?: string;
@@ -386,6 +387,40 @@ type NativeElement = HTMLElement & {
   model?: unknown;
   container?: HTMLElement | string | null;
   tagPrefix?: string;
+  perf?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'auto' | 'uniform' | 'aggregate' | 'min-max' | 'none';
+  windowing?: boolean;
+  animateChanges?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  lazyLoader?:
+    | ((
+        feature: 'zoom' | 'export' | 'editor' | 'diagnostics',
+      ) => Promise<unknown>)
+    | null;
+  errorState?: boolean;
+  resizeMode?: 'auto' | 'compact' | 'minimal' | 'full';
+  minSize?: number;
+  testHooks?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout?(callback: () => void, ms: number): unknown;
+    clearTimeout?(id: unknown): void;
+    setInterval?(callback: () => void, ms: number): unknown;
+    clearInterval?(id: unknown): void;
+  } | null;
+  fixedLocale?: string;
+  referenceStates?: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly attrs: Readonly<Record<string, string | boolean | number>>;
+    readonly theme?: 'light' | 'dark' | 'high-contrast';
+  }[];
+  diagnosticsPanel?: boolean;
 };
 
 @Component({
@@ -406,6 +441,7 @@ type NativeElement = HTMLElement & {
       (war-slider-submit)="handleonSliderSubmit($event)"
       (war-slider-submit-success)="handleonSliderSubmitSuccess($event)"
       (war-slider-submit-error)="handleonSliderSubmitError($event)"
+      (war-slider-error)="handleonSliderError($event)"
       (war-slider-submit-cancel)="handleonSliderSubmitCancel($event)"
       (war-slider-restore)="handleonSliderRestore($event)"
       (war-slider-interaction)="handleonSliderInteraction($event)"
@@ -429,6 +465,9 @@ type NativeElement = HTMLElement & {
       (war-slider-schedule-cancel)="handleonSliderScheduleCancel($event)"
       (war-slider-speed-change)="handleonSliderSpeedChange($event)"
       (war-slider-hydrate)="handleonSliderHydrate($event)"
+      (war-slider-pause-change)="handleonSliderPauseChange($event)"
+      (war-slider-feature-load)="handleonSliderFeatureLoad($event)"
+      (war-slider-feature-error)="handleonSliderFeatureError($event)"
       (war-slider-announce)="handleonSliderAnnounce($event)"
       (war-slider-change-summary)="handleonSliderChangeSummary($event)"
       (war-slider-input-start)="handleonSliderInputStart($event)"
@@ -852,6 +891,7 @@ export class WarSlider {
   >();
   readonly fontScale = input<number | null>();
   readonly emptyText = input<string>();
+  readonly emptyMessage = input<string>();
   readonly nonce = input<string>();
   readonly adapter = input<{
     name?: string;
@@ -867,6 +907,45 @@ export class WarSlider {
   readonly model = input<unknown>();
   readonly container = input<HTMLElement | string | null>();
   readonly tagPrefix = input<string>();
+  readonly perf = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<
+    'auto' | 'uniform' | 'aggregate' | 'min-max' | 'none'
+  >();
+  readonly windowing = input<boolean>();
+  readonly animateChanges = input<boolean>();
+  readonly paused = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly sharedObservers = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly lazyLoader = input<
+    | ((
+        feature: 'zoom' | 'export' | 'editor' | 'diagnostics',
+      ) => Promise<unknown>)
+    | null
+  >();
+  readonly errorState = input<boolean>();
+  readonly resizeMode = input<'auto' | 'compact' | 'minimal' | 'full'>();
+  readonly minSize = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly clock = input<{
+    now(): number;
+    setTimeout?(callback: () => void, ms: number): unknown;
+    clearTimeout?(id: unknown): void;
+    setInterval?(callback: () => void, ms: number): unknown;
+    clearInterval?(id: unknown): void;
+  } | null>();
+  readonly fixedLocale = input<string>();
+  readonly referenceStates = input<
+    readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly attrs: Readonly<Record<string, string | boolean | number>>;
+      readonly theme?: 'light' | 'dark' | 'high-contrast';
+    }[]
+  >();
+  readonly diagnosticsPanel = input<boolean>();
   readonly sliderLocaleChange = output<CustomEvent>();
   readonly sliderZoneChange = output<CustomEvent>();
   readonly sliderClamp = output<CustomEvent>();
@@ -877,6 +956,7 @@ export class WarSlider {
   readonly sliderSubmit = output<CustomEvent>();
   readonly sliderSubmitSuccess = output<CustomEvent>();
   readonly sliderSubmitError = output<CustomEvent>();
+  readonly sliderError = output<CustomEvent>();
   readonly sliderSubmitCancel = output<CustomEvent>();
   readonly sliderRestore = output<CustomEvent>();
   readonly sliderInteraction = output<CustomEvent>();
@@ -900,6 +980,9 @@ export class WarSlider {
   readonly sliderScheduleCancel = output<CustomEvent>();
   readonly sliderSpeedChange = output<CustomEvent>();
   readonly sliderHydrate = output<CustomEvent>();
+  readonly sliderPauseChange = output<CustomEvent>();
+  readonly sliderFeatureLoad = output<CustomEvent>();
+  readonly sliderFeatureError = output<CustomEvent>();
   readonly sliderAnnounce = output<CustomEvent>();
   readonly sliderChangeSummary = output<CustomEvent>();
   readonly sliderInputStart = output<CustomEvent<unknown>>();
@@ -1294,6 +1377,8 @@ export class WarSlider {
       if (fontScale !== undefined) control.fontScale = fontScale;
       const emptyText = this.emptyText();
       if (emptyText !== undefined) control.emptyText = emptyText;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
       const nonce = this.nonce();
       if (nonce !== undefined) control.nonce = nonce;
       const adapter = this.adapter();
@@ -1304,6 +1389,47 @@ export class WarSlider {
       if (container !== undefined) control.container = container;
       const tagPrefix = this.tagPrefix();
       if (tagPrefix !== undefined) control.tagPrefix = tagPrefix;
+      const perf = this.perf();
+      if (perf !== undefined) control.perf = perf;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const animateChanges = this.animateChanges();
+      if (animateChanges !== undefined) control.animateChanges = animateChanges;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const sharedObservers = this.sharedObservers();
+      if (sharedObservers !== undefined)
+        control.sharedObservers = sharedObservers;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const lazyLoader = this.lazyLoader();
+      if (lazyLoader !== undefined) control.lazyLoader = lazyLoader;
+      const errorState = this.errorState();
+      if (errorState !== undefined) control.errorState = errorState;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const referenceStates = this.referenceStates();
+      if (referenceStates !== undefined)
+        control.referenceStates = referenceStates;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
     });
   }
 
@@ -1365,6 +1491,12 @@ export class WarSlider {
     const customEvent = event as CustomEvent;
 
     this.sliderSubmitError.emit(customEvent);
+  }
+
+  protected handleonSliderError(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderError.emit(customEvent);
   }
 
   protected handleonSliderSubmitCancel(event: Event): void {
@@ -1503,6 +1635,24 @@ export class WarSlider {
     const customEvent = event as CustomEvent;
 
     this.sliderHydrate.emit(customEvent);
+  }
+
+  protected handleonSliderPauseChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderPauseChange.emit(customEvent);
+  }
+
+  protected handleonSliderFeatureLoad(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderFeatureLoad.emit(customEvent);
+  }
+
+  protected handleonSliderFeatureError(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderFeatureError.emit(customEvent);
   }
 
   protected handleonSliderAnnounce(event: Event): void {

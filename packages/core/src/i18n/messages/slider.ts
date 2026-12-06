@@ -117,6 +117,20 @@ export const en = {
   sliderPortalTitle: 'Slider dialog',
   sliderAdapterError: 'Could not convert model value.',
   sliderHydrated: 'Synchronized with server view.',
+  sliderDataSummarized:
+    'Showing {shown} of {total} points ({hidden} summarized via {method})',
+  sliderLazyLoading: 'Loading {feature}…',
+  sliderLazyFallback: 'Could not load {feature}; using basic mode.',
+  sliderErrorBoundary: 'Display error contained. Last valid value preserved.',
+  sliderEmptyAction: 'Select a value or provide data to continue.',
+  sliderPartialData: '{invalid} of {total} data points were invalid and skipped.',
+  sliderInvalidRangeHint: 'Enter a valid value between {min} and {max}.',
+  sliderDiagnosticsTitle: 'Local diagnostics',
+  sliderDiagnosticsReplay: 'Replay seed',
+  sliderDiagnosticsClear: 'Clear log',
+  sliderDiagnosticsOff: 'Diagnostics panel is disabled in production.',
+  sliderPausedUpdates: 'Updates paused',
+  sliderResumeUpdates: 'Resume updates',
 } as const;
 
 export const es = {
@@ -239,4 +253,21 @@ export const es = {
   sliderPortalTitle: 'Diálogo del control deslizante',
   sliderAdapterError: 'No se pudo convertir el valor del modelo.',
   sliderHydrated: 'Sincronizado con la vista del servidor.',
+  sliderDataSummarized:
+    'Mostrando {shown} de {total} puntos ({hidden} resumidos mediante {method})',
+  sliderLazyLoading: 'Cargando {feature}…',
+  sliderLazyFallback: 'No se pudo cargar {feature}; usando modo básico.',
+  sliderErrorBoundary:
+    'Error de visualización contenido. Se conservó el último valor válido.',
+  sliderEmptyAction: 'Selecciona un valor o proporciona datos para continuar.',
+  sliderPartialData:
+    '{invalid} de {total} puntos de datos no eran válidos y se omitieron.',
+  sliderInvalidRangeHint: 'Introduce un valor válido entre {min} y {max}.',
+  sliderDiagnosticsTitle: 'Diagnóstico local',
+  sliderDiagnosticsReplay: 'Reproducir semilla',
+  sliderDiagnosticsClear: 'Limpiar registro',
+  sliderDiagnosticsOff:
+    'El panel de diagnóstico está deshabilitado en producción.',
+  sliderPausedUpdates: 'Actualizaciones en pausa',
+  sliderResumeUpdates: 'Reanudar actualizaciones',
 } as const;

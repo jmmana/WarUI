@@ -11,13 +11,16 @@ import {
   type WarSliderClampDetail,
   type WarSliderDeviceConfirmDetail,
   type WarSliderDeviceErrorDetail,
+  type WarSliderErrorDetail,
   type WarSliderEventDetail,
   type WarSliderEventMap,
+  type WarSliderFeatureDetail,
   type WarSliderHoldDetail,
   type WarSliderHydrateDetail,
   type WarSliderKeymapActionDetail,
   type WarSliderLocaleChangeDetail,
   type WarSliderMuteDetail,
+  type WarSliderPauseDetail,
   type WarSliderSeekDetail,
   type WarSliderSpeedDetail,
   type WarSliderStreamDetail,
@@ -59,6 +62,16 @@ import {
   truncateBidiMiddle,
   validateSliderMessage,
 } from './slider-i18n.js';
+import {
+  DEFAULT_SLIDER_RENDER_BUDGET_MS,
+  SLIDER_ENGINE_DIFFERENCES,
+  SLIDER_REFERENCE_STATES,
+  clearSharedFormatterCache,
+  createWarSliderFakeClock,
+  replaySliderSeed,
+  resetSliderSharedObserversForTest,
+  sampleSliderSeries,
+} from './slider-reliability.js';
 import {
   WarSliderTesting,
   createWarSliderTestUtils,
@@ -5414,6 +5427,570 @@ describe('WarSlider (SLIDER-A09)', () => {
         } finally {
           vi.useRealTimers();
         }
+      });
+    });
+
+    describe('Area 11: Performance, testing and reliability', () => {
+      it('SLID-A11-F01 batches updates, minimizes layout reads during drag, tracks renderBudget, and never delays announcements', async () => {
+        const el = await mount({
+          label: 'Frame budget',
+          min: '0',
+          max: '100',
+          value: '20',
+          perf: true,
+          'render-budget': String(DEFAULT_SLIDER_RENDER_BUDGET_MS),
+          'announce-change': true,
+        });
+        expect(el.getPerfMetrics().budgetMs).toBe(DEFAULT_SLIDER_RENDER_BUDGET_MS);
+
+        // Multiple synchronous updates coalesce into a single batched Lit cycle.
+        const beforeRenders = el.getPerfMetrics().renderCount;
+        el.value = 30;
+        el.value = 40;
+        el.value = 50;
+        await el.updateComplete;
+        const metricsAfterBatch = el.getPerfMetrics();
+        expect(metricsAfterBatch.renderCount - beforeRenders).toBe(1);
+        expect(metricsAfterBatch.batchedCount).toBeGreaterThanOrEqual(2);
+        expect(metricsAfterBatch.withinBudget).toBe(
+          metricsAfterBatch.lastRenderMs <= metricsAfterBatch.budgetMs,
+        );
+
+        // Dragging caches track bounds on pointerdown and performs zero layout reads on pointermove.
+        const track = el.shadowRoot!.querySelector<HTMLElement>('.track')!;
+        const rectSpy = vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+          left: 0,
+          top: 0,
+          right: 200,
+          bottom: 20,
+          width: 200,
+          height: 20,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        });
+        track.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            pointerId: 1,
+            button: 0,
+            clientX: 40,
+            clientY: 10,
+            bubbles: true,
+          }),
+        );
+        const readsAtStart = rectSpy.mock.calls.length;
+        for (let x = 60; x <= 160; x += 10) {
+          track.dispatchEvent(
+            new PointerEvent('pointermove', {
+              pointerId: 1,
+              clientX: x,
+              clientY: 10,
+              bubbles: true,
+            }),
+          );
+        }
+        expect(rectSpy.mock.calls.length).toBe(readsAtStart);
+        track.dispatchEvent(
+          new PointerEvent('pointerup', {
+            pointerId: 1,
+            button: 0,
+            clientX: 160,
+            clientY: 10,
+            bubbles: true,
+          }),
+        );
+        rectSpy.mockRestore();
+
+        // Announcements fire promptly without being blocked by render batching.
+        vi.useFakeTimers();
+        try {
+          const announced: WarSliderAnnounceDetail[] = [];
+          el.addEventListener('war-slider-announce', (e) => {
+            announced.push(e.detail);
+          });
+          press(el, 'ArrowRight');
+          vi.advanceTimersByTime(120);
+          expect(announced.length).toBeGreaterThanOrEqual(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('SLID-A11-F02 aggregates, samples, and windows large datasets with accessible text summaries', async () => {
+        const bigSeries = Array.from({ length: 10_000 }, (_, i) => (i % 100) + 1);
+        const agg = sampleSliderSeries(bigSeries, 50, 'aggregate');
+        expect(agg.values.length).toBe(50);
+        expect(agg.summary.hiddenPoints).toBe(9_950);
+        expect(agg.summary.accuracyNote).toContain('Bucket means');
+
+        const minMax = sampleSliderSeries(bigSeries, 50, 'min-max');
+        expect(minMax.values.length).toBeLessThanOrEqual(50);
+        expect(minMax.summary.accuracyNote).toContain('min/max');
+
+        const el = await mount({
+          label: 'Million point series',
+          min: '0',
+          max: '100',
+          value: '50',
+          'max-points': '40',
+          sampling: 'uniform',
+        });
+        el.histogram = bigSeries;
+        await el.updateComplete;
+
+        const bars = el.shadowRoot?.querySelectorAll('.histogram-bar');
+        expect(bars?.length).toBe(40);
+        const summary = el.getDataSummary();
+        expect(summary.totalPoints).toBe(10_000);
+        expect(summary.renderedPoints).toBe(40);
+        expect(summary.hiddenPoints).toBe(9_960);
+
+        const summaryNode = el.shadowRoot?.querySelector('[part="data-summary"]');
+        expect(summaryNode?.textContent).toContain('40');
+        expect(summaryNode?.textContent).toContain('10000');
+        expect(thumbOf(el).getAttribute('aria-describedby')).toContain(summaryNode?.id);
+
+        // Windowing mode focuses around the active value.
+        el.windowing = true;
+        await el.updateComplete;
+        expect(el.getDataSummary().windowed).toBe(true);
+        expect(el.getDataSummary().windowStart).toBeGreaterThan(0);
+
+        // Empty data and extreme values never throw.
+        el.histogram = [];
+        await el.updateComplete;
+        expect(el.shadowRoot?.querySelectorAll('.histogram-bar').length).toBe(0);
+      });
+
+      it('SLID-A11-F03 applies incremental updates reusing DOM elements, toggles animate, and pauses work', async () => {
+        const el = await mount({
+          label: 'Live feed',
+          min: '0',
+          max: '100',
+          value: '25',
+        });
+        const initialThumb = thumbOf(el);
+        const base = el.shadowRoot!.querySelector('.base')!;
+        expect(base.getAttribute('data-animate')).toBe('true');
+
+        expect(el.applyIncrementalUpdate({ value: 55 })).toBe(true);
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(55);
+        expect(thumbOf(el)).toBe(initialThumb);
+
+        // Identical noop update is skipped cleanly.
+        expect(el.applyIncrementalUpdate({ value: 55 })).toBe(false);
+
+        // Turning animation off and reduced motion both disable animations.
+        el.animateChanges = false;
+        await el.updateComplete;
+        expect(base.getAttribute('data-animate')).toBe('false');
+
+        // Pausing stops updates and queues latest patch until resumed.
+        const pauseEvents: WarSliderPauseDetail[] = [];
+        el.addEventListener('war-slider-pause-change', (e) => {
+          pauseEvents.push(e.detail);
+        });
+        expect(el.pause()).toBe(true);
+        expect(el.applyIncrementalUpdate({ value: 80 })).toBe(false);
+        expect(el.getRawValue()).toBe(55);
+        expect(el.resume()).toBe(false);
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(80);
+        expect(pauseEvents.map((p) => p.paused)).toEqual([true, false]);
+      });
+
+      it('SLID-A11-F04 cleans up all resources on disconnect/destroy, survives 1000+ cycles, and restores focus', async () => {
+        const prevBtn = document.createElement('button');
+        prevBtn.textContent = 'Previous control';
+        document.body.appendChild(prevBtn);
+        prevBtn.focus();
+
+        const el = await mount({
+          label: 'Memory test',
+          min: '0',
+          max: '100',
+          value: '40',
+          debounce: '150',
+        });
+        const thumb = thumbOf(el);
+        el.dispatchEvent(
+          new FocusEvent('focusin', { relatedTarget: prevBtn, bubbles: true }),
+        );
+        thumb.focus();
+        await el.updateComplete;
+
+        el.remove();
+        expect(document.activeElement).toBe(prevBtn);
+        expect(el.getResourceCounts()).toMatchObject({
+          listeners: 0,
+          timers: 0,
+          observers: 0,
+        });
+
+        // Re-attaching works cleanly.
+        document.body.appendChild(el);
+        await el.updateComplete;
+        expect(el.getResourceCounts().listeners).toBeGreaterThan(0);
+
+        // 1,000+ rapid mount/unmount cycles leave zero leaked observers/timers/listeners.
+        for (let i = 0; i < 1_000; i += 1) {
+          const temp = document.createElement('war-slider') as WarSlider;
+          temp.label = 'Cycle';
+          temp.value = i % 100;
+          document.body.appendChild(temp);
+          temp.remove();
+        }
+        el.destroy();
+        expect(el.getResourceCounts()).toEqual({
+          listeners: 0,
+          timers: 0,
+          observers: 0,
+          caches: 0,
+        });
+        prevBtn.remove();
+      });
+
+      it('SLID-A11-F05 shares observers and formatters across 200+ instances and defers lazyParts while keeping a11y', async () => {
+        resetSliderSharedObserversForTest();
+        clearSharedFormatterCache();
+
+        const OriginalIO = globalThis.IntersectionObserver;
+        const OriginalRO = globalThis.ResizeObserver;
+        const ioCallbacks: IntersectionObserverCallback[] = [];
+        let ioCreated = 0;
+        let roCreated = 0;
+
+        class MockIO {
+          observe = vi.fn();
+          unobserve = vi.fn();
+          disconnect = vi.fn();
+          constructor(cb: IntersectionObserverCallback) {
+            ioCreated += 1;
+            ioCallbacks.push(cb);
+          }
+        }
+        class MockRO {
+          observe = vi.fn();
+          unobserve = vi.fn();
+          disconnect = vi.fn();
+          constructor() {
+            roCreated += 1;
+          }
+        }
+        globalThis.IntersectionObserver =
+          MockIO as unknown as typeof IntersectionObserver;
+        globalThis.ResizeObserver = MockRO;
+
+        try {
+          const container = document.createElement('div');
+          document.body.appendChild(container);
+          const instances: WarSlider[] = [];
+          for (let i = 0; i < 200; i += 1) {
+            const s = document.createElement('war-slider') as WarSlider;
+            s.label = `Metric ${i}`;
+            s.value = i % 100;
+            s.lazyParts = true;
+            s.histogram = [10, 20, 30];
+            s.ticks = 25;
+            container.appendChild(s);
+            instances.push(s);
+          }
+          await Promise.all(instances.map((s) => s.updateComplete));
+
+          expect(roCreated).toBe(1);
+          expect(ioCreated).toBe(1);
+          const sharedStats = WarSlider.getSharedObserverStats();
+          expect(sharedStats.resizeObserversCreated).toBe(1);
+          expect(sharedStats.intersectionObserversCreated).toBe(1);
+          expect(sharedStats.sharedFormatterCacheSize).toBeGreaterThan(0);
+
+          // Offscreen lazyParts still render accessible role="slider" thumb and aria-valuenow,
+          // while deferring heavy histogram/ticks DOM until visible.
+          const first = instances[0]!;
+          expect(thumbOf(first).getAttribute('role')).toBe('slider');
+          expect(thumbOf(first).getAttribute('aria-valuenow')).toBe('0');
+          expect(first.shadowRoot?.querySelector('.histogram')).toBeNull();
+
+          // Simulate intersection becoming visible.
+          ioCallbacks[0]?.(
+            [{ target: first, isIntersecting: true } as unknown as IntersectionObserverEntry],
+            {} as IntersectionObserver,
+          );
+          await first.updateComplete;
+          expect(first.shadowRoot?.querySelector('.histogram')).not.toBeNull();
+
+          container.remove();
+          expect(WarSlider.getSharedObserverStats().resizeObservedElements).toBe(0);
+        } finally {
+          globalThis.IntersectionObserver = OriginalIO;
+          globalThis.ResizeObserver = OriginalRO;
+          resetSliderSharedObserversForTest();
+        }
+      });
+
+      it('SLID-A11-F06 lazy-loads optional features on demand with polite placeholder and fallback on failure', async () => {
+        vi.useFakeTimers();
+        try {
+          let resolveZoom!: (val: unknown) => void;
+          const el = await mount({
+            label: 'Lazy features',
+            value: '50',
+            lazy: true,
+          });
+          el.lazyLoader = (feature) => {
+            if (feature === 'zoom') {
+              return new Promise((res) => {
+                resolveZoom = res;
+              });
+            }
+            return Promise.reject(new Error('Offline'));
+          };
+
+          const events: WarSliderFeatureDetail[] = [];
+          el.addEventListener('war-slider-feature-load', (e) => {
+            events.push(e.detail);
+          });
+          el.addEventListener('war-slider-feature-error', (e) => {
+            events.push(e.detail);
+          });
+
+          const loadPromise = el.loadFeature('zoom');
+          await el.updateComplete;
+          const placeholder = el.shadowRoot?.querySelector('[part="lazy-placeholder"]');
+          expect(placeholder?.getAttribute('role')).toBe('status');
+          expect(placeholder?.textContent).toContain('zoom');
+
+          resolveZoom({ loaded: true });
+          expect(await loadPromise).toBe('loaded');
+          await el.updateComplete;
+          expect(el.shadowRoot?.querySelector('[part="lazy-placeholder"]')).toBeNull();
+          expect(events.some((e) => e.feature === 'zoom' && e.status === 'loaded')).toBe(true);
+
+          // Repeated load uses cached status.
+          expect(await el.loadFeature('zoom')).toBe('loaded');
+
+          // Failing load falls back cleanly without breaking the slider.
+          expect(await el.loadFeature('export')).toBe('fallback');
+          expect(events.some((e) => e.feature === 'export' && e.status === 'fallback')).toBe(true);
+          expect(el.setValue(70)).toBe(true);
+          expect(el.getRawValue()).toBe(70);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('SLID-A11-F07 contains errors in formatters, adapters, and renderers, preserves last good view, emits error, and retries', async () => {
+        const el = await mount({
+          label: 'Error boundary',
+          min: '0',
+          max: '100',
+          value: '45',
+        });
+        const errors: WarSliderErrorDetail[] = [];
+        el.addEventListener('war-slider-error', (e) => {
+          errors.push(e.detail);
+        });
+
+        let shouldThrow = true;
+        el.tooltipFormat = (val) => {
+          if (shouldThrow) throw new Error('Tooltip formatter boom');
+          return `${String(val)} dB`;
+        };
+        await el.updateComplete;
+
+        expect(el.errorState).toBe(true);
+        expect(el.getRawValue()).toBe(45);
+        expect(errors.length).toBeGreaterThanOrEqual(1);
+        expect(errors[0]?.source).toBe('formatter');
+        const errPanel = el.shadowRoot?.querySelector('[part="error"]');
+        expect(errPanel?.getAttribute('role')).toBe('alert');
+        expect(errPanel?.textContent).toContain('Tooltip formatter boom');
+
+        // Retry recovers once the fault clears.
+        shouldThrow = false;
+        el.shadowRoot?.querySelector<HTMLButtonElement>('[part="retry-button"]')?.click();
+        await el.updateComplete;
+        expect(el.errorState).toBe(false);
+        expect(el.shadowRoot?.querySelector('[part="error"]')).toBeNull();
+
+        // Adapter error also preserves last good value and reports to host.
+        el.adapter = {
+          fromModel() {
+            throw new Error('Bad adapter payload');
+          },
+          toModel(v) {
+            return v;
+          },
+        };
+        el.fromModel({ broken: true });
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(45);
+        expect(errors.some((e) => e.source === 'adapter')).toBe(true);
+      });
+
+      it('SLID-A11-F08 renders empty, loading, partial, and invalid states with custom content and never throws on bad input', async () => {
+        const el = await mount({
+          label: 'States test',
+          min: '0',
+          max: '100',
+          value: '',
+        });
+        el.emptyContent = 'No signal available';
+        await el.updateComplete;
+        const emptyEl = el.shadowRoot?.querySelector('[part="empty"]');
+        expect(emptyEl?.hasAttribute('hidden')).toBe(false);
+        expect(emptyEl?.textContent?.trim()).toBe('No signal available');
+        expect(
+          el.shadowRoot?.querySelector('[part="empty-hint"]')?.textContent?.trim(),
+        ).toBeTruthy();
+
+        // Loading state.
+        el.loading = true;
+        el.loadingLabel = 'Fetching calibration';
+        await el.updateComplete;
+        expect(
+          el.shadowRoot?.querySelector('[part="loading-status"]')?.textContent,
+        ).toContain('Fetching calibration');
+        el.loading = false;
+
+        // Partial data (NaN / null entries in histogram) is handled safely.
+        el.histogram = [10, Number.NaN, 30, Number.POSITIVE_INFINITY, 20] as number[];
+        await el.updateComplete;
+        expect(
+          el.shadowRoot?.querySelector('[part="partial-status"]')?.textContent,
+        ).toContain('2 of 5');
+
+        // Bad scalar inputs never throw and invalid state surfaces next-step hint.
+        el.value = 'not-a-number';
+        await el.updateComplete;
+        expect(thumbOf(el).getAttribute('aria-invalid')).toBe('true');
+        expect(
+          el.shadowRoot?.querySelector('[part="validation-error"]')?.textContent,
+        ).toContain('0');
+      });
+
+      it('SLID-A11-F09 adapts detail for resizeMode/minSize and skips hidden/zero-size container work', async () => {
+        const el = await mount({
+          label: 'Responsive container',
+          min: '0',
+          max: '100',
+          value: '50',
+          ticks: '10',
+          'minor-ticks': '1',
+          'end-labels': true,
+          'resize-mode': 'auto',
+          'min-size': '180',
+        });
+        expect(el.shadowRoot?.querySelector('.end-labels')).not.toBeNull();
+
+        el.resizeMode = 'minimal';
+        await el.updateComplete;
+        const base = el.shadowRoot!.querySelector('.base')!;
+        expect(base.getAttribute('data-size-tier')).toBe('minimal');
+        expect(el.shadowRoot?.querySelector('.end-labels')).toBeNull();
+        expect(el.shadowRoot?.querySelector('.ticks')).toBeNull();
+        // Thumb & reading order remain intact.
+        expect(thumbOf(el).getAttribute('role')).toBe('slider');
+
+        el.resizeMode = 'compact';
+        await el.updateComplete;
+        expect(base.getAttribute('data-size-tier')).toBe('compact');
+        const minorTicks = el.shadowRoot?.querySelectorAll('.tick[data-minor]');
+        expect(minorTicks?.length ?? 0).toBe(0);
+      });
+
+      it('SLID-A11-F10 exposes stable data-testid selectors, complete getState(), and eventLog that can be stripped', async () => {
+        const el = await mount({
+          label: 'Test hooks',
+          min: '0',
+          max: '100',
+          value: '25',
+          'data-testid': 'gain',
+        });
+        expect(
+          el.shadowRoot?.querySelector('[data-testid="gain-thumb"]'),
+        ).toBe(thumbOf(el));
+        expect(
+          el.shadowRoot?.querySelector('[data-testid="gain-track"]'),
+        ).not.toBeNull();
+
+        el.setValue(60);
+        await el.updateComplete;
+        expect(el.eventLog.some((entry) => entry.name === 'war-slider-change')).toBe(
+          true,
+        );
+        const snap = el.getState();
+        expect(snap.rawValue).toBe(60);
+        expect(snap.eventLogCount).toBeGreaterThanOrEqual(1);
+        expect(snap.perf).toBeDefined();
+        expect(snap.dataSummary).toBeDefined();
+
+        // Disabling testHooks strips data-testid and eventLog for production builds.
+        el.testHooks = false;
+        await el.updateComplete;
+        expect(el.shadowRoot?.querySelector('[data-testid]')).toBeNull();
+        expect(el.eventLog).toEqual([]);
+      });
+
+      it('SLID-A11-F11 supports fake clock and fixedLocale for deterministic output across environments', async () => {
+        const fakeClock = createWarSliderFakeClock(1_700_000_000_000);
+        const el = await mount({
+          label: 'Deterministic',
+          min: '0',
+          max: '10000',
+          value: '1234',
+          debounce: '200',
+          'fixed-locale': 'en-US',
+        });
+        el.clock = fakeClock;
+        await el.updateComplete;
+
+        expect(el.resolvedLocale).toBe('en-US');
+        expect(el.getFormattedValue(false)).toBe('1,234');
+        expect(el.getState().clockTime).toBe(1_700_000_000_000);
+
+        const changes: number[] = [];
+        el.addEventListener('war-slider-change', (e) => {
+          changes.push(e.detail.rawValue);
+        });
+        press(el, 'ArrowRight');
+        expect(changes).toEqual([]);
+        fakeClock.advanceBy(199);
+        expect(changes).toEqual([]);
+        fakeClock.advanceBy(1);
+        expect(changes).toEqual([1235]);
+        expect(el.eventLog.at(-1)?.timestamp).toBe(1_700_000_000_200);
+        expect(SLIDER_ENGINE_DIFFERENCES.length).toBeGreaterThanOrEqual(3);
+      });
+
+      it('SLID-A11-F12 provides referenceStates, local-only diagnostics() off in production, seed replay, and keyboard-operable panel', async () => {
+        expect(SLIDER_REFERENCE_STATES.length).toBeGreaterThanOrEqual(12);
+        const el = await mount({
+          label: 'Diagnostics target',
+          min: '0',
+          max: '100',
+          value: '50',
+        });
+        expect(el.referenceStates.length).toBe(SLIDER_REFERENCE_STATES.length);
+        // Off by default in production when diagnosticsPanel and debug are false.
+        expect(el.shadowRoot?.querySelector('[part="diagnostics"]')).toBeNull();
+        const prodReport = el.diagnostics();
+        expect(prodReport.localOnly).toBe(true);
+        expect(prodReport.productionOff).toBe(true);
+
+        // Seed replay is deterministic.
+        const replayA = replaySliderSeed('failing-seed-42', 0, 100, 1);
+        const replayB = el.replaySeed('failing-seed-42');
+        expect(replayA).toEqual(replayB);
+
+        // Enabling diagnosticsPanel renders keyboard-operable local diagnostics.
+        el.diagnosticsPanel = true;
+        await el.updateComplete;
+        const panel = el.shadowRoot?.querySelector<HTMLElement>('[part="diagnostics"]');
+        expect(panel).not.toBeNull();
+        expect(panel?.getAttribute('tabindex')).toBe('0');
+        expect(panel?.getAttribute('role')).toBe('region');
       });
     });
 });
