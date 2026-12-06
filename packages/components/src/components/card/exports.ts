@@ -21,3 +21,9 @@ export {
   SSR_LAYOUT_SHIFT_BUDGET,
   type CardServerOptions,
 } from './card-integration.js';
+export type {
+  CardMetrics,
+  CardPerf,
+  CardResourceReport,
+  CardTestPart,
+} from './card-reliability.js';

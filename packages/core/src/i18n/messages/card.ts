@@ -60,6 +60,9 @@ export const en = {
   cardSelectedState: '{title} selected',
   cardUnselectedState: '{title} not selected',
   cardReorderInstructions: 'Press Alt with an arrow key to move this card',
+  cardContentError: 'This content could not be shown.',
+  cardContentRetry: 'Try again',
+  cardContentReady: '{title}: content loaded',
 };
 
 export const es = {
@@ -124,4 +127,7 @@ export const es = {
   cardSelectedState: '{title} seleccionada',
   cardUnselectedState: '{title} no seleccionada',
   cardReorderInstructions: 'Pulsa Alt con una flecha para mover esta tarjeta',
+  cardContentError: 'No se pudo mostrar este contenido.',
+  cardContentRetry: 'Reintentar',
+  cardContentReady: '{title}: contenido cargado',
 };

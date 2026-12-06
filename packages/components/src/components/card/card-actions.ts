@@ -80,7 +80,7 @@ export interface CardActionsDeps {
   name: () => string;
   /** The card itself is loading or pending. */
   blocked: () => boolean;
-  uid: string;
+  uid: () => string;
 }
 
 interface Shortcut {
@@ -700,7 +700,7 @@ export class CardActions {
     const iconOnly = !!action.iconOnly && !!action.icon;
     const label = action.label || action.tooltip || action.id;
     const shortcut = this.shortcutOf(action);
-    const tipId = `${this.deps.uid}-tip-${action.id}`;
+    const tipId = `${this.deps.uid()}-tip-${action.id}`;
     const tooltip = action.tooltip?.trim() ?? '';
     const parts = [
       'action',
@@ -817,7 +817,7 @@ export class CardActions {
         aria-disabled=${ifDefined(state === 'busy' ? 'true' : undefined)}
         aria-haspopup="menu"
         aria-expanded=${open ? 'true' : 'false'}
-        aria-controls=${ifDefined(open ? `${this.deps.uid}-menu` : undefined)}
+        aria-controls=${ifDefined(open ? `${this.deps.uid()}-menu` : undefined)}
         aria-label=${this.deps.message('cardMoreOptions', { label: action.label })}
         @click=${(event: MouseEvent) => {
           if (!state) toggle(event.currentTarget as HTMLElement);
@@ -844,7 +844,7 @@ export class CardActions {
       aria-disabled=${ifDefined(!off && (this.host.busy || this.deps.blocked()) ? 'true' : undefined)}
       aria-haspopup="menu"
       aria-expanded=${open ? 'true' : 'false'}
-      aria-controls=${ifDefined(open ? `${this.deps.uid}-menu` : undefined)}
+      aria-controls=${ifDefined(open ? `${this.deps.uid()}-menu` : undefined)}
       aria-label=${this.deps.message('cardMoreActions', { count })}
       @click=${(event: MouseEvent) => {
         if (this.host.busy || this.deps.blocked()) return;
@@ -868,7 +868,7 @@ export class CardActions {
     const message =
       current.action.confirmMessage ??
       this.deps.message('cardConfirmMessage', { label: current.action.label });
-    const id = `${this.deps.uid}-confirm`;
+    const id = `${this.deps.uid()}-confirm`;
     return html`<div
       part="confirm"
       class="confirm"
@@ -904,7 +904,7 @@ export class CardActions {
     const owner = this.list().find((action) => action.id === popup.owner);
     return html`<div
       part="action-menu"
-      id=${`${this.deps.uid}-menu`}
+      id=${`${this.deps.uid()}-menu`}
       role="menu"
       data-war-control
       aria-label=${

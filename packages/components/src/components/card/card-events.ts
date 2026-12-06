@@ -35,6 +35,24 @@ export interface WarCardEventMap {
   'war-media-load': CustomEvent<{ src: string }>;
   'war-media-error': CustomEvent<{ src: string }>;
   'war-autoplay-blocked': CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>;
+  'war-size-change': CustomEvent<{ width: number; height: number }>;
+  'war-content-state-change': CustomEvent<{ state: 'ready' | 'deferred' }>;
+  'war-content-error': CustomEvent<{
+    source: 'render' | 'content' | 'media' | 'animation';
+    message: string;
+    count: number;
+    recoverable: boolean;
+  }>;
+  'war-metrics-report': CustomEvent<{
+    type: 'expand' | 'collapse';
+    renderMs: number;
+    animationMs: number;
+    queuedMs: number;
+    totalMs: number;
+    contentHeight: number;
+    animated: boolean;
+    reducedMotion: boolean;
+  }>;
 }
 
 export interface WarCardGroupEventMap {
