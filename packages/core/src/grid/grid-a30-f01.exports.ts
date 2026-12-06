@@ -1,0 +1,17 @@
+export {
+  apiRefs,
+  createDocsExample,
+  describeExampleConfig,
+  expectedBehavior,
+  exampleConfigDefaults,
+  exampleConfigSchema,
+  normalizeExampleConfig,
+  renderSource,
+  type DocsExample,
+  type DocsExampleOptions,
+  type ExampleApiRef,
+  type ExampleConfig,
+  type ExampleDensity,
+  type ExampleFramework,
+  type ExampleTheme,
+} from './example-shell.js';
