@@ -1,4 +1,10 @@
-import { formatNumber } from '@warlockcode/warui-core';
+import { formatNumber, normalizeDigits } from '@warlockcode/warui-core';
+import {
+  convertSliderUnit,
+  type WarSliderDateFormat,
+  type WarSliderNumberFormat,
+  type WarSliderUnitSystem,
+} from './slider-i18n.js';
 
 export type WarSliderValueType = 'number' | 'date' | 'time' | 'duration';
 export type WarSliderDisplayAs = 'value' | 'percentage' | 'relative';
@@ -273,7 +279,10 @@ export function parseTypedValue(
   if (type === 'number') {
     if (typeof input === 'number') return Number.isFinite(input) ? input : null;
     if (typeof input === 'string') {
-      const trimmed = input.trim();
+      const trimmed = normalizeDigits(input)
+        .replace(/\u2212/g, '-')
+        .replace(/\u066B/g, '.')
+        .trim();
       if (!trimmed) return null;
       const parsed = Number(trimmed);
       return Number.isFinite(parsed) ? parsed : null;
@@ -288,7 +297,7 @@ export function parseTypedValue(
     }
     if (typeof input === 'number') return Number.isFinite(input) ? input : null;
     if (typeof input === 'string') {
-      const trimmed = input.trim();
+      const trimmed = normalizeDigits(input).trim();
       if (!trimmed) return null;
       if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
         const parsed = Number(trimmed);
@@ -310,7 +319,7 @@ export function parseTypedValue(
       );
     }
     if (typeof input === 'string') {
-      const trimmed = input.trim();
+      const trimmed = normalizeDigits(input).trim();
       if (!trimmed) return null;
       const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
       if (match) {
@@ -328,7 +337,7 @@ export function parseTypedValue(
   // duration (seconds)
   if (typeof input === 'number') return Number.isFinite(input) ? input : null;
   if (typeof input === 'string') {
-    const trimmed = input.trim();
+    const trimmed = normalizeDigits(input).trim();
     if (!trimmed) return null;
     const hms = /^(\d+):(\d{2}):(\d{2})$/.exec(trimmed);
     if (hms) {
@@ -346,7 +355,11 @@ export function parseTypedValue(
 
 /** Forgiving locale-aware number parser for linked inputs. */
 export function parseLocaleNumber(raw: string, locale: string): number | null {
-  const trimmed = raw.trim();
+  const trimmed = normalizeDigits(raw)
+    .replace(/\u066B/g, '.')
+    .replace(/\u066C/g, ',')
+    .replace(/\u066A/g, '%')
+    .trim();
   if (!trimmed) return null;
 
   let group = ',';
@@ -605,10 +618,17 @@ export interface FormatValueOptions {
   displayAs: WarSliderDisplayAs;
   relativeBase: number;
   precision: number;
+  precisionExplicit?: boolean;
   locale: string;
   timeZone: string;
   format: string | ((value: number | Date, locale: string) => string) | null;
+  numberFormat?: WarSliderNumberFormat;
+  dateFormat?: WarSliderDateFormat;
+  calendar?: string;
+  numberingSystem?: string;
   unit?: string;
+  unitSystem?: WarSliderUnitSystem;
+  abbreviate?: boolean | number | null;
   currency?: string;
   notation?: WarSliderNotation;
   axis?: WarSliderAxis;
@@ -625,6 +645,81 @@ function appendUnitSymbol(formattedNumber: string, unit: string): string {
   return `${formattedNumber} ${unit}`;
 }
 
+function formatNumSafe(
+  value: number,
+  locale: string,
+  options: Intl.NumberFormatOptions,
+  numberingSystem?: string,
+): string {
+  const withNs: Intl.NumberFormatOptions = numberingSystem
+    ? { ...options, numberingSystem }
+    : options;
+  try {
+    return formatNumber(value, locale, withNs);
+  } catch {
+    if (numberingSystem) {
+      try {
+        return formatNumber(value, locale, options);
+      } catch {
+        // Fall through to plain fallback.
+      }
+    }
+    const maxFrac =
+      typeof options.maximumFractionDigits === 'number'
+        ? options.maximumFractionDigits
+        : 0;
+    return value.toFixed(Math.min(20, Math.max(0, maxFrac)));
+  }
+}
+
+function formatRelativeDateMs(
+  targetMs: number,
+  baseMs: number,
+  locale: string,
+  spoken: boolean,
+  numberingSystem?: string,
+): string {
+  const diffSec = Math.round((targetMs - baseMs) / 1000);
+  const abs = Math.abs(diffSec);
+  let unit: Intl.RelativeTimeFormatUnit = 'second';
+  let value = diffSec;
+  if (abs >= 31536000) {
+    unit = 'year';
+    value = Math.round(diffSec / 31536000);
+  } else if (abs >= 2592000) {
+    unit = 'month';
+    value = Math.round(diffSec / 2592000);
+  } else if (abs >= 604800) {
+    unit = 'week';
+    value = Math.round(diffSec / 604800);
+  } else if (abs >= 86400) {
+    unit = 'day';
+    value = Math.round(diffSec / 86400);
+  } else if (abs >= 3600) {
+    unit = 'hour';
+    value = Math.round(diffSec / 3600);
+  } else if (abs >= 60) {
+    unit = 'minute';
+    value = Math.round(diffSec / 60);
+  }
+  const loc = numberingSystem ? `${locale}-u-nu-${numberingSystem}` : locale;
+  try {
+    return new Intl.RelativeTimeFormat(loc, {
+      numeric: 'auto',
+      style: spoken ? 'long' : 'short',
+    }).format(value, unit);
+  } catch {
+    try {
+      return new Intl.RelativeTimeFormat(locale, {
+        numeric: 'auto',
+        style: spoken ? 'long' : 'short',
+      }).format(value, unit);
+    } catch {
+      return `${value} ${unit}`;
+    }
+  }
+}
+
 /** Formats the slider's current value for visual display or screen-reader announcement. */
 export function formatSliderValue(options: FormatValueOptions): string {
   const {
@@ -635,17 +730,32 @@ export function formatSliderValue(options: FormatValueOptions): string {
     displayAs,
     relativeBase,
     precision,
+    precisionExplicit = false,
     locale,
     timeZone,
     format,
+    numberFormat = null,
+    dateFormat = null,
+    calendar = '',
+    numberingSystem = '',
     unit = '',
-    currency = 'USD',
+    unitSystem = 'auto',
+    abbreviate = false,
+    currency = '',
     notation = 'standard',
     axis = 'none',
     stops,
     spoken = false,
     durationUnit,
   } = options;
+
+  const numFormatObj: Intl.NumberFormatOptions =
+    numberFormat && typeof numberFormat === 'object' ? numberFormat : {};
+  const numFormatPreset =
+    typeof numberFormat === 'string' ? numberFormat.trim() : '';
+  const ns = numberingSystem.trim();
+  const cal = calendar.trim();
+  const isAbbr = Boolean(abbreviate) && !spoken;
 
   if (stops.length > 0) {
     const idx = Math.min(stops.length - 1, Math.max(0, Math.round(rawValue)));
@@ -655,30 +765,33 @@ export function formatSliderValue(options: FormatValueOptions): string {
   if (displayAs === 'percentage') {
     const span = max - min;
     const ratio = span <= 0 ? 0 : (rawValue - min) / span;
-    try {
-      return new Intl.NumberFormat(locale, {
+    return formatNumSafe(
+      ratio,
+      locale,
+      {
         style: 'percent',
         maximumFractionDigits: Math.min(precision, 2),
-      }).format(ratio);
-    } catch {
-      return `${Math.round(ratio * 100)}%`;
-    }
+        ...numFormatObj,
+      },
+      ns,
+    );
   }
 
   if (displayAs === 'relative') {
     const delta = Number((rawValue - relativeBase).toFixed(precision));
     const normalized = Object.is(delta, -0) ? 0 : delta;
-    try {
-      const formattedDelta = new Intl.NumberFormat(locale, {
+    const formattedDelta = formatNumSafe(
+      normalized,
+      locale,
+      {
         signDisplay: normalized === 0 ? 'auto' : 'always',
         minimumFractionDigits: precision,
         maximumFractionDigits: precision,
-      }).format(normalized);
-      return unit ? appendUnitSymbol(formattedDelta, unit) : formattedDelta;
-    } catch {
-      const fallback = normalized > 0 ? `+${normalized}` : String(normalized);
-      return unit ? appendUnitSymbol(fallback, unit) : fallback;
-    }
+        ...numFormatObj,
+      },
+      ns,
+    );
+    return unit ? appendUnitSymbol(formattedDelta, unit) : formattedDelta;
   }
 
   if (typeof format === 'function') {
@@ -692,46 +805,108 @@ export function formatSliderValue(options: FormatValueOptions): string {
   }
 
   if (type === 'date') {
+    if (!Number.isFinite(rawValue)) return '';
     const date = new Date(rawValue);
+    if (Number.isNaN(date.getTime())) return '';
     const tz = timeZone || 'UTC';
-    try {
-      if (axis === 'datetime') {
-        return new Intl.DateTimeFormat(locale, {
-          dateStyle: spoken ? 'full' : 'medium',
-          timeStyle: spoken ? 'long' : 'short',
-          timeZone: tz,
-        }).format(date);
-      }
-      if (spoken && axis === 'date') {
-        const dateStr = new Intl.DateTimeFormat(locale, {
-          dateStyle: 'full',
-          timeZone: tz,
-        }).format(date);
-        return `${dateStr} (${tz})`;
-      }
-      return new Intl.DateTimeFormat(locale, {
-        dateStyle: spoken ? 'long' : 'medium',
-        timeZone: tz,
-      }).format(date);
-    } catch {
-      return date.toISOString().slice(0, 10);
+
+    if (dateFormat === 'relative') {
+      const baseMs = Number.isFinite(relativeBase) && relativeBase !== 0
+        ? relativeBase
+        : Date.now();
+      return formatRelativeDateMs(rawValue, baseMs, locale, spoken, ns);
     }
+
+    const baseDateOpts: Intl.DateTimeFormatOptions = {
+      timeZone: tz,
+      ...(cal ? { calendar: cal } : {}),
+      ...(ns ? { numberingSystem: ns } : {}),
+    };
+
+    const formatWithDateFallback = (opts: Intl.DateTimeFormatOptions): string => {
+      try {
+        return new Intl.DateTimeFormat(locale, {
+          ...baseDateOpts,
+          ...opts,
+        }).format(date);
+      } catch {
+        try {
+          return new Intl.DateTimeFormat(locale, {
+            timeZone: tz,
+            ...opts,
+          }).format(date);
+        } catch {
+          return date.toISOString().slice(0, 10);
+        }
+      }
+    };
+
+    if (dateFormat && typeof dateFormat === 'object') {
+      return formatWithDateFallback(dateFormat);
+    }
+    if (
+      dateFormat === 'short' ||
+      dateFormat === 'medium' ||
+      dateFormat === 'long' ||
+      dateFormat === 'full'
+    ) {
+      const style = spoken && dateFormat === 'short' ? 'long' : dateFormat;
+      if (axis === 'datetime') {
+        return formatWithDateFallback({
+          dateStyle: style,
+          timeStyle: style === 'full' || style === 'long' ? 'long' : 'short',
+        });
+      }
+      return formatWithDateFallback({ dateStyle: style });
+    }
+
+    if (axis === 'datetime') {
+      return formatWithDateFallback({
+        dateStyle: spoken ? 'full' : isAbbr ? 'short' : 'medium',
+        timeStyle: spoken ? 'long' : 'short',
+      });
+    }
+    if (spoken && axis === 'date') {
+      const dateStr = formatWithDateFallback({ dateStyle: 'full' });
+      return `${dateStr} (${tz})`;
+    }
+    return formatWithDateFallback({
+      dateStyle: spoken ? 'long' : isAbbr ? 'short' : 'medium',
+    });
   }
 
   if (type === 'time') {
     const totalSec = Math.max(0, Math.round(rawValue));
     const date = new Date(Date.UTC(2000, 0, 1, 0, 0, totalSec));
     const tz = timeZone || 'UTC';
+    const timeStyle =
+      dateFormat === 'short' || dateFormat === 'medium' || dateFormat === 'long' || dateFormat === 'full'
+        ? dateFormat
+        : totalSec % 60 !== 0
+          ? 'medium'
+          : 'short';
     try {
       const timeStr = new Intl.DateTimeFormat(locale, {
-        timeStyle: totalSec % 60 !== 0 ? 'medium' : 'short',
+        ...(dateFormat && typeof dateFormat === 'object'
+          ? dateFormat
+          : { timeStyle }),
         timeZone: tz,
+        ...(cal ? { calendar: cal } : {}),
+        ...(ns ? { numberingSystem: ns } : {}),
       }).format(date);
       return spoken && axis === 'time' ? `${timeStr} (${tz})` : timeStr;
     } catch {
-      const h = Math.floor(totalSec / 3600) % 24;
-      const m = Math.floor((totalSec % 3600) / 60);
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      try {
+        const timeStr = new Intl.DateTimeFormat(locale, {
+          timeStyle: totalSec % 60 !== 0 ? 'medium' : 'short',
+          timeZone: tz,
+        }).format(date);
+        return spoken && axis === 'time' ? `${timeStr} (${tz})` : timeStr;
+      } catch {
+        const h = Math.floor(totalSec / 3600) % 24;
+        const m = Math.floor((totalSec % 3600) / 60);
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
     }
   }
 
@@ -740,12 +915,14 @@ export function formatSliderValue(options: FormatValueOptions): string {
     const h = Math.floor(totalSec / 3600);
     const m = Math.floor((totalSec % 3600) / 60);
     const s = totalSec % 60;
+    const pad2 = (n: number) =>
+      formatNumSafe(n, locale, { minimumIntegerDigits: 2, useGrouping: false }, ns);
 
     if (format === 'clock' && !spoken) {
       if (h > 0) {
-        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
       }
-      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${pad2(m)}:${pad2(s)}`;
     }
 
     if (spoken && durationUnit) {
@@ -756,32 +933,64 @@ export function formatSliderValue(options: FormatValueOptions): string {
       return parts.join(', ');
     }
 
+    const fmtInt = (n: number) =>
+      formatNumSafe(n, locale, { maximumFractionDigits: 0, useGrouping: false }, ns);
     const parts: string[] = [];
-    if (h > 0) parts.push(`${h}h`);
-    if (m > 0) parts.push(`${m}m`);
-    if (s > 0 || parts.length === 0) parts.push(`${s}s`);
+    if (h > 0) parts.push(`${fmtInt(h)}h`);
+    if (m > 0) parts.push(`${fmtInt(m)}m`);
+    if (s > 0 || parts.length === 0) parts.push(`${fmtInt(s)}s`);
     return parts.join(' ');
   }
 
   // Numeric formatting: currency, percent, compact, unit, or decimal.
   const formatStr = typeof format === 'string' ? format.trim() : '';
   const effectiveNotation: WarSliderNotation =
-    formatStr === 'compact' ? 'compact' : notation;
+    formatStr === 'compact'
+      ? 'compact'
+      : numFormatPreset === 'compact' ||
+          numFormatPreset === 'scientific' ||
+          numFormatPreset === 'engineering' ||
+          numFormatPreset === 'standard'
+        ? numFormatPreset
+        : numFormatObj.notation ?? notation;
 
-  if (formatStr === 'currency' || formatStr.startsWith('currency:')) {
+  const trimmedCurrency = currency.trim().toUpperCase();
+  if (
+    formatStr === 'currency' ||
+    formatStr.startsWith('currency:') ||
+    (trimmedCurrency && formatStr !== 'percent')
+  ) {
     const currCode = formatStr.includes(':')
-      ? formatStr.split(':')[1]?.trim().toUpperCase() || currency || 'USD'
-      : currency || 'USD';
+      ? formatStr.split(':')[1]?.trim().toUpperCase() || trimmedCurrency || 'USD'
+      : trimmedCurrency || 'USD';
+    let minFrac = effectiveNotation === 'compact' ? 0 : precision;
+    let maxFrac =
+      effectiveNotation === 'compact' ? Math.max(precision, 1) : precision;
+    if (!precisionExplicit && effectiveNotation === 'standard') {
+      try {
+        const currDefaults = new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency: currCode,
+        }).resolvedOptions();
+        if (currDefaults.maximumFractionDigits === 0) {
+          minFrac = 0;
+          maxFrac = 0;
+        }
+      } catch {
+        // Keep precision fallback.
+      }
+    }
+    const currOpts: Intl.NumberFormatOptions = {
+      style: 'currency',
+      currency: currCode,
+      currencyDisplay: spoken ? 'name' : isAbbr ? 'narrowSymbol' : 'symbol',
+      notation: effectiveNotation,
+      minimumFractionDigits: minFrac,
+      maximumFractionDigits: maxFrac,
+      ...numFormatObj,
+    };
     try {
-      return new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency: currCode,
-        currencyDisplay: spoken ? 'name' : 'symbol',
-        notation: effectiveNotation,
-        minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
-        maximumFractionDigits:
-          effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
-      }).format(rawValue);
+      return formatNumSafe(rawValue, locale, currOpts, ns);
     } catch {
       return `${currCode} ${rawValue.toFixed(precision)}`;
     }
@@ -789,68 +998,91 @@ export function formatSliderValue(options: FormatValueOptions): string {
 
   if (formatStr === 'percent') {
     const ratio = max > 1 || min < 0 ? rawValue / 100 : rawValue;
-    try {
-      return new Intl.NumberFormat(locale, {
+    return formatNumSafe(
+      ratio,
+      locale,
+      {
         style: 'percent',
         notation: effectiveNotation,
         minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
         maximumFractionDigits:
           effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
-      }).format(ratio);
-    } catch {
-      return `${(ratio * 100).toFixed(precision)}%`;
-    }
+        ...numFormatObj,
+      },
+      ns,
+    );
   }
 
   const trimmedUnit = unit.trim();
   if (trimmedUnit) {
+    const converted = convertSliderUnit(rawValue, trimmedUnit, unitSystem);
+    const displayVal = converted.value;
+    const displayUnit = converted.unit;
+    const unitPrecision = converted.converted ? Math.max(precision, 1) : precision;
+    const unitOpts: Intl.NumberFormatOptions = {
+      style: 'unit',
+      unit: displayUnit,
+      unitDisplay: spoken ? 'long' : isAbbr ? 'narrow' : 'short',
+      notation: effectiveNotation,
+      minimumFractionDigits: effectiveNotation === 'compact' ? 0 : unitPrecision,
+      maximumFractionDigits:
+        effectiveNotation === 'compact' ? Math.max(unitPrecision, 1) : unitPrecision,
+      ...numFormatObj,
+      ...(ns ? { numberingSystem: ns } : {}),
+    };
     try {
-      return new Intl.NumberFormat(locale, {
-        style: 'unit',
-        unit: trimmedUnit,
-        unitDisplay: spoken ? 'long' : 'short',
-        notation: effectiveNotation,
-        minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
-        maximumFractionDigits:
-          effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
-      }).format(rawValue);
+      return new Intl.NumberFormat(locale, unitOpts).format(displayVal);
     } catch {
-      // Custom unit symbol not in Intl unit list (e.g. "dB", "Hz", "px").
-      try {
-        const numText = new Intl.NumberFormat(locale, {
-          notation: effectiveNotation,
-          minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
-          maximumFractionDigits:
-            effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
-        }).format(rawValue);
-        return appendUnitSymbol(numText, trimmedUnit);
-      } catch {
-        return appendUnitSymbol(rawValue.toFixed(precision), trimmedUnit);
+      if (ns) {
+        try {
+          const withoutNs = { ...unitOpts };
+          delete withoutNs.numberingSystem;
+          return new Intl.NumberFormat(locale, withoutNs).format(displayVal);
+        } catch {
+          // Fall through to custom unit symbol.
+        }
       }
+      // Custom unit symbol not in Intl unit list (e.g. "dB", "Hz", "px").
+      const numText = formatNumSafe(
+        displayVal,
+        locale,
+        {
+          notation: effectiveNotation,
+          minimumFractionDigits: effectiveNotation === 'compact' ? 0 : unitPrecision,
+          maximumFractionDigits:
+            effectiveNotation === 'compact' ? Math.max(unitPrecision, 1) : unitPrecision,
+          ...numFormatObj,
+        },
+        ns,
+      );
+      return appendUnitSymbol(numText, displayUnit);
     }
   }
 
-  if (effectiveNotation !== 'standard') {
-    try {
-      return new Intl.NumberFormat(locale, {
+  if (effectiveNotation !== 'standard' || Object.keys(numFormatObj).length > 0) {
+    return formatNumSafe(
+      rawValue,
+      locale,
+      {
         notation: effectiveNotation,
         minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
         maximumFractionDigits:
           effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
-      }).format(rawValue);
-    } catch {
-      return rawValue.toFixed(precision);
-    }
+        ...numFormatObj,
+      },
+      ns,
+    );
   }
 
-  try {
-    return formatNumber(rawValue, locale, {
+  return formatNumSafe(
+    rawValue,
+    locale,
+    {
       minimumFractionDigits: precision,
       maximumFractionDigits: precision,
-    });
-  } catch {
-    return rawValue.toFixed(precision);
-  }
+    },
+    ns,
+  );
 }
 
 /** Normalizes mark entries into sorted numeric positions within `[min, max]`. */
