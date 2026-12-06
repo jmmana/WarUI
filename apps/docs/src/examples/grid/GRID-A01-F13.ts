@@ -1,19 +1,16 @@
-import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
 import { stateHash } from '../../lib/grid-hash.js';
+import {
+  createPeopleGrid,
+  mountGridDemo,
+  peopleColumns,
+} from './_demo/index.js';
 
 const source = `const api = createGrid({ rows, columns, commandLog: true });
-api.setSelection(['two']);
+api.setSelection(['1']);
 api.flush();
 const saved = JSON.stringify(api.getCommandLog());
 freshGrid.replay(JSON.parse(saved));`;
-const rows = [
-  { id: 'one', name: 'Pencil', price: 2 },
-  { id: 'two', name: 'Notebook', price: 5 },
-  { id: 'three', name: 'Pen', price: 3 },
-];
-
 export default {
   featureId: 'GRID-A01-F13',
   title: 'Local command log and replay',
@@ -55,34 +52,28 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
+    const columns = [peopleColumns[2], peopleColumns[1]];
     const newGrid = (commandLog = false) =>
-      createGrid({
-        rows,
-        columns: [
-          { id: 'price', field: 'price' },
-          { id: 'name', field: 'name' },
-        ],
-        getRowId: (row) => row.id,
-        batching: 'sync',
-        commandLog,
-      });
+      createPeopleGrid(30, { columns, commandLog });
     const api = newGrid(true);
-    const limit = doc.createElement('input');
-    limit.type = 'number';
-    limit.min = '1';
-    limit.value = '10';
+    const demo = mountGridDemo(target, { grid: api });
     api.setCommandLogLimit(10);
-    const label = doc.createElement('label');
-    label.append('Maximum log batches ', limit);
+    const limit = demo.input(
+      'Maximum log batches',
+      { type: 'number', min: '1', value: '10' },
+      () => undefined,
+    );
     const log = doc.createElement('ol');
     log.setAttribute('role', 'log');
     log.setAttribute('aria-label', 'Recorded batches');
-    const json = doc.createElement('pre');
+    log.className = 'wgd-log';
+    log.tabIndex = 0;
+    demo.box('Recorded batches').append(log);
+    const json = demo.code('Exported JSON');
     json.setAttribute('aria-label', 'Exported JSON');
-    json.tabIndex = 0;
     const state = doc.createElement('p');
-    const replayState = doc.createElement('output');
-    replayState.setAttribute('aria-label', 'Replay result');
+    demo.box('Visible rows').append(state);
+    const replayState = demo.output('Replay result', '', 'Replay');
     const refresh = () => {
       log.replaceChildren(
         ...api.getCommandLog().map((batch) => {
@@ -91,10 +82,11 @@ export default {
           return row;
         }),
       );
-      state.textContent = `Visible rows: ${api
-        .getVisibleRows()
+      const rows = api.getVisibleRows();
+      state.textContent = `Visible rows: ${rows.length} (first: ${rows
+        .slice(0, 3)
         .map((row) => row.name)
-        .join(', ')}`;
+        .join(', ')})`;
     };
     limit.addEventListener('change', () => {
       if (!limit.validity.valid || !Number.isSafeInteger(limit.valueAsNumber))
@@ -104,41 +96,29 @@ export default {
     });
     api.on('batch:committed', refresh);
     let ascending = true;
-    target.append(
-      label,
-      action(doc, 'Sort by price', () => {
-        api.setSort([
-          { columnId: 'price', direction: ascending ? 'asc' : 'desc' },
-        ]);
-        ascending = !ascending;
-      }),
-      action(doc, 'Toggle pen filter', () =>
-        api.setPipeline(
-          api.getState().query.pipeline.filterText
-            ? {}
-            : { filterText: { columnId: 'name', text: 'pen' } },
-        ),
+    demo.button('Sort by age', () => {
+      api.setSort([{ columnId: 'age', direction: ascending ? 'asc' : 'desc' }]);
+      ascending = !ascending;
+    });
+    demo.button('Toggle ar filter', () =>
+      api.setPipeline(
+        api.getState().query.pipeline.filterText
+          ? {}
+          : { filterText: { columnId: 'name', text: 'ar' } },
       ),
-      action(doc, 'Select Notebook', () => api.setSelection(['two'])),
-      action(doc, 'Export log JSON', () => {
-        json.textContent = JSON.stringify(api.getCommandLog(), null, 2);
-      }),
-      action(doc, 'Replay into a new instance', () => {
-        const next = newGrid();
-        next.replay(api.getCommandLog());
-        const hash = stateHash(next.getState());
-        const matches = hash === stateHash(api.getState());
-        replayState.value = `${matches ? 'Matching state hash' : 'State differs'}: ${hash}. Replayed rows: ${next
-          .getVisibleRows()
-          .map((row) => row.name)
-          .join(', ')}`;
-        next.dispose();
-      }),
-      state,
-      log,
-      json,
-      replayState,
     );
+    demo.button('Select first row', () => api.setSelection(['1']));
+    demo.button('Export log JSON', () => {
+      json.textContent = JSON.stringify(api.getCommandLog(), null, 2);
+    });
+    demo.button('Replay into a new instance', () => {
+      const next = newGrid();
+      next.replay(api.getCommandLog());
+      const hash = stateHash(next.getState());
+      const matches = hash === stateHash(api.getState());
+      replayState.value = `${matches ? 'Matching state hash' : 'State differs'}: ${hash}. Replayed rows: ${next.getRowCount()}`;
+      next.dispose();
+    });
     refresh();
   },
 } satisfies Example;
