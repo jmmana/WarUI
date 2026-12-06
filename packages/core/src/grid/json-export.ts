@@ -116,6 +116,7 @@ export function createJsonExport<TRow extends object>(
   options: JsonExportOptions,
   onError: (columnId: string, error: unknown) => void,
   onNonFinite: (columnId: string) => void,
+  scopedRows?: readonly TRow[],
 ): CsvExport {
   const dialect = options.json ?? {};
   const columns = grid
@@ -133,7 +134,10 @@ export function createJsonExport<TRow extends object>(
     return key;
   });
   const types = columns.map(() => new Set<string>());
-  const rows = grid.getVisibleRows().map((row) => {
+  const source = scopedRows ?? grid.getVisibleRows();
+  const rows = source.map((row, rowIndex) => {
+    options.signal?.throwIfAborted();
+    options.progress?.(rowIndex + 1, source.length);
     const entries = columns.map((column, index): [string, JsonValue] => {
       let data: JsonValue = null;
       try {

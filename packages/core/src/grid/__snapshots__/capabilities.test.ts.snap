@@ -95,6 +95,7 @@ import { type DiagnosticsReport, type StageTiming } from './dev-diagnostics.js';
 import { type GridEnvironment } from './grid-environment.js';
 import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
+import { type ExportResult } from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
 import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
@@ -133,6 +134,21 @@ export interface ColumnDef<TRow extends object> {
     readonly exportFormatter?: (value: unknown) => string;
     readonly hidden?: boolean;
     readonly exportOrder?: number;
+    /** Excel number format code for exported numbers and dates, such as \`$#,##0.00\`. */
+    readonly exportNumberFormat?: string;
+    /** Exported column width in characters; overrides auto width. */
+    readonly exportWidth?: number;
+    /** Custom aggregate for export subtotals and totals; evaluated, never exported as a function. */
+    readonly exportAggregate?: (values: readonly unknown[]) => unknown;
+    /** Formula for XLSX subtotal and total cells; return undefined to fall back to the static value. */
+    readonly exportFormula?: (context: {
+        readonly range: string;
+        readonly column: string;
+        readonly firstRow: number;
+        readonly lastRow: number;
+        readonly kind: 'subtotal' | 'total';
+        readonly nested: boolean;
+    }) => string | undefined;
     readonly utility?: 'selection' | 'drag-handle' | 'actions';
     readonly width?: number;
     readonly groupable?: boolean;
@@ -186,6 +202,8 @@ export interface GridOptions<TRow extends object> {
     readonly defaultColDef?: {
         readonly sortable?: boolean;
     };
+    /** Default BCP 47 locale for exports; \`exportOptions.locale\` overrides it. */
+    readonly locale?: string;
     /** Header-click cycle. Defaults to \`['asc', 'desc', null]\`. */
     readonly sortingOrder?: readonly SortCycleStep[];
     /** Maximum number of sort keys. Defaults to 3. */
@@ -336,6 +354,12 @@ export interface GridApi<TRow extends object> {
     exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
     getExportRowCount(scope?: GridExportScope): number;
     exportData(options: XlsxExportOptions): XlsxExport;
+    /**
+     * Exports with lifecycle events and an output target: resolves with the
+     * file as a Blob, text or chunks, or downloads it. Rejects with
+     * \`ExportCancelledError\` or an \`AbortError\`.
+     */
+    runExport(options: GridExportOptions | JsonExportOptions | XlsxExportOptions): Promise<ExportResult>;
     getRowCount(): number;
     getColumns(): readonly ColumnDef<TRow>[];
     getCellValue(row: TRow, columnId: string): unknown;
@@ -475,7 +499,10 @@ export declare function createGrid<TRow extends object, const F extends readonly
 }): GridApi<TRow> & FeatureApi<F>;
 export declare function createGrid<TRow extends object>(options: GridOptions<TRow>): GridApi<TRow>;",
   "csv-export.d.ts": "import { type GridFormulaOptions } from './spreadsheet-formulas.js';
-import type { ColumnDef, GridApi } from './create-grid.js';
+import type { ColumnDef } from './create-grid.js';
+import { type ExportHeaderGroup, type ExportHeaderGroupMode } from './export-headers.js';
+import { type ExportRowGrid, type ExportRowOptions } from './export-rows.js';
+import { type ExportLocaleFormatter, type ExportLocaleOptions, type ExportLocaleWarning } from './export-locale.js';
 export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
 export type GridExportValueMode = 'raw' | 'formatted';
 export interface GridExportValueContext<TRow extends object> {
@@ -492,7 +519,27 @@ export interface CsvDialect {
     readonly includeBom?: boolean;
     readonly decimalSeparator?: '.' | ',';
 }
-export interface GridExportOptions extends GridFormulaOptions {
+export type GridExportOutput = 'download' | 'blob' | 'string' | 'callback';
+export interface GridExportOptions extends GridFormulaOptions, ExportLocaleOptions, ExportRowOptions {
+    /** Where \`runExport\` delivers the file. Default \`download\`. */
+    readonly output?: GridExportOutput;
+    /** Receives the file in chunks when \`output\` is \`callback\`. */
+    readonly onChunk?: (chunk: string | Uint8Array, info: {
+        readonly index: number;
+        readonly last: boolean;
+    }) => void | Promise<void>;
+    /** Overrides the MIME type of the produced file. */
+    readonly mimeType?: string;
+    /** Aborts the export; the promise rejects with an \`AbortError\`. */
+    readonly signal?: AbortSignal;
+    /** Called after each processed row. */
+    readonly progress?: (processed: number, total: number) => void;
+    /** Multi-level header groups, built from column ids. */
+    readonly headerGroups?: readonly ExportHeaderGroup[];
+    readonly headerGroupMode?: ExportHeaderGroupMode;
+    readonly flattenSeparator?: string;
+    /** What to write for aggregates that have no formula mapping. Default \`value\`. */
+    readonly formulaFallback?: 'value' | 'blank';
     readonly csv?: CsvDialect;
     readonly download?: boolean;
     readonly valueMode?: GridExportValueMode;
@@ -507,8 +554,9 @@ export interface CsvExport {
     readonly fileName: string;
     readonly text: string;
 }
-export declare function resolveExportValue<TRow extends object>(context: GridExportValueContext<TRow>, mode: GridExportValueMode): unknown;
-export declare function createCsvExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, rows: readonly TRow[], options: GridExportOptions, onError?: (columnId: string, error: unknown) => void, onDuplicate?: (ids: readonly string[]) => void): CsvExport;
+export declare function resolveExportValue<TRow extends object>(context: GridExportValueContext<TRow>, mode: GridExportValueMode, locale?: ExportLocaleFormatter): unknown;
+export declare function resolveColumns<TRow extends object>(columns: readonly ColumnDef<TRow>[], options: Pick<GridExportOptions, 'columns' | 'includeHiddenColumns'>, onDuplicate?: (ids: readonly string[]) => void): readonly ColumnDef<TRow>[];
+export declare function createCsvExport<TRow extends object>(grid: ExportRowGrid<TRow>, rows: readonly TRow[], options: GridExportOptions, onError?: (columnId: string, error: unknown) => void, onDuplicate?: (ids: readonly string[]) => void, onLocaleWarning?: (code: ExportLocaleWarning) => void, gridLocale?: string): CsvExport;
 export declare function downloadCsv(file: CsvExport, format?: 'csv' | 'json'): void;",
   "data-source.d.ts": "import type { GridSort } from './state.js';
 /** The query descriptor the core sends to a data source. It carries no transport detail. */
@@ -662,6 +710,7 @@ import type { HistoryChange } from './history-engine.js';
 import type { GridValidationError } from './validation-engine.js';
 import type { GridPluginError } from './plugin-guard.js';
 import type { ViewportState } from './viewport.js';
+import type { GridExportCompleteEvent, GridExportProgressEvent, GridExportStartEvent } from './export-output.js';
 type LifecycleEvents = {
     [Phase in Exclude<GridLifecyclePhase, 'created'> as \`lifecycle:\${Phase}\`]: {
         readonly phase: Phase;
@@ -683,10 +732,19 @@ export interface GridEventMap extends LifecycleEvents {
         readonly code: XlsxWarning;
         readonly columnId?: string;
     };
+    /** A per-column failure (\`columnId\`) or a failed, aborted or cancelled export (\`reason\`). */
     exportError: {
         readonly columnId: string;
         readonly error: unknown;
+    } | {
+        readonly columnId?: undefined;
+        readonly error: unknown;
+        readonly reason: 'aborted' | 'cancelled' | 'failed';
+        readonly format: string;
     };
+    exportStart: GridExportStartEvent;
+    exportProgress: GridExportProgressEvent;
+    exportComplete: GridExportCompleteEvent;
     'export:duplicate-columns': {
         readonly columnIds: readonly string[];
     };
@@ -767,6 +825,205 @@ export interface ListenerOptions {
 }
 export type GridListener<K extends keyof GridEventMap> = (event: GridEventMap[K]) => void;
 export {};",
+  "export-headers.d.ts": "/** GRID-A20-F10: multi-level header construction shared by every export format. */
+export type ExportHeaderGroupMode = 'merge' | 'repeat' | 'flatten' | 'omit';
+export interface ExportHeaderGroup {
+    readonly label: string;
+    /** Column ids and nested groups, in display order. */
+    readonly children: readonly (string | ExportHeaderGroup)[];
+}
+export interface ExportHeaderMerge {
+    readonly firstRow: number;
+    readonly lastRow: number;
+    readonly firstColumn: number;
+    readonly lastColumn: number;
+}
+export interface ExportHeaderMatrix {
+    /** One array of labels per header row; \`''\` marks an empty or merged-away cell. */
+    readonly rows: readonly (readonly string[])[];
+    /** Zero-based merge ranges; empty unless the mode is \`merge\` and the target supports it. */
+    readonly merges: readonly ExportHeaderMerge[];
+    /** Mode actually applied after format fallbacks. */
+    readonly mode: ExportHeaderGroupMode;
+}
+export interface ExportHeaderColumn {
+    readonly id: string;
+    readonly label: string;
+}
+export interface ExportHeaderOptions {
+    readonly headerGroups?: readonly ExportHeaderGroup[];
+    readonly headerGroupMode?: ExportHeaderGroupMode;
+    /** Joins labels in \`flatten\` mode. Labels are not escaped. Default \` / \`. */
+    readonly flattenSeparator?: string;
+}
+/**
+ * Builds the header matrix. Only groups that still have at least one
+ * exported child take part, so excluded children never leave empty groups.
+ * \`supportsMerge\` is false for CSV, which falls back from \`merge\` to \`repeat\`.
+ */
+export declare function buildHeaderMatrix(columns: readonly ExportHeaderColumn[], options: ExportHeaderOptions, supportsMerge: boolean): ExportHeaderMatrix;",
+  "export-locale.d.ts": "/** GRID-A20-F17: locale-aware formatting for text export formats. */
+export type ExportLocaleWarning = 'unsupported-locale' | 'unsupported-time-zone';
+export interface ExportLocaleOptions {
+    /** BCP 47 tag. Falls back to the grid \`locale\`, then \`en-US\`. */
+    readonly locale?: string;
+    /** IANA time zone applied before formatting dates. Default: the runtime zone. */
+    readonly timeZone?: string;
+    /** Intl options for dates. Default: numeric year, 2-digit month and day, plus time when present. */
+    readonly dateFormat?: Intl.DateTimeFormatOptions;
+    /** Intl options for numbers. */
+    readonly numberFormat?: Intl.NumberFormatOptions;
+}
+export interface ExportLocaleFormatter {
+    readonly locale: string;
+    readonly timeZone: string | undefined;
+    readonly direction: 'ltr' | 'rtl';
+    /** Value for the \`lang\` attribute of print and tagged PDF output. */
+    readonly lang: string;
+    formatNumber(value: number): string;
+    formatDate(value: Date): string;
+    /** Formats numbers and dates; returns undefined for other values. */
+    format(value: unknown): string | undefined;
+}
+/** Text direction of a locale: \`rtl\` for Arabic, Hebrew, Persian, Urdu and similar. */
+export declare function localeDirection(locale: string): 'ltr' | 'rtl';
+/**
+ * Locale precedence: \`exportOptions.locale\`, then the grid locale, then
+ * \`en-US\`. An unsupported tag falls back to \`en-US\` and warns.
+ */
+export declare function resolveExportLocale(requested: string | undefined, gridLocale: string | undefined, warn?: (code: ExportLocaleWarning) => void): string;
+export declare function createExportLocaleFormatter(options: ExportLocaleOptions, gridLocale: string | undefined, warn?: (code: ExportLocaleWarning) => void): ExportLocaleFormatter;
+export declare function hasLocaleOptions(options: ExportLocaleOptions): boolean;",
+  "export-output.d.ts": "/**
+ * GRID-A20-F15 and F16: output targets, lifecycle events and cancellation.
+ * The pipeline is format-agnostic: a \`produce\` callback builds the file, so
+ * CSV, JSON, XLSX and later PDF or print share one event flow.
+ */
+import type { GridExportOptions, GridExportScope } from './csv-export.js';
+import type { createGridEvents } from './events.js';
+export type ExportStartOptions = {
+    -readonly [K in keyof Omit<GridExportOptions, 'format'>]: Omit<GridExportOptions, 'format'>[K];
+} & {
+    format: string;
+    xlsx?: Record<string, unknown>;
+    json?: Record<string, unknown>;
+    [key: string]: unknown;
+};
+export interface ExportWarning {
+    readonly code: string;
+    readonly columnId?: string;
+}
+export interface ExportResult {
+    readonly blob?: Blob;
+    readonly text?: string;
+    readonly fileName: string;
+    readonly mimeType: string;
+    readonly rowCount: number;
+    readonly warnings: readonly ExportWarning[];
+}
+export interface GridExportStartEvent {
+    readonly format: string;
+    readonly scope: GridExportScope | undefined;
+    /** Mutable: changes made by listeners take effect before processing. */
+    readonly options: ExportStartOptions;
+    readonly defaultPrevented: boolean;
+    /** Cancels the export; the promise rejects with \`ExportCancelledError\`. */
+    preventDefault(): void;
+    /** Delays processing until the promise settles. A rejection fails the export. */
+    waitUntil(promise: Promise<unknown>): void;
+}
+export interface GridExportProgressEvent {
+    readonly format: string;
+    readonly processedRows: number;
+    readonly totalRows: number;
+    readonly percent: number;
+}
+export interface GridExportCompleteEvent {
+    readonly format: string;
+    readonly scope: GridExportScope | undefined;
+    readonly fileName: string;
+    readonly output: string;
+    readonly rowCount: number;
+    readonly durationMs: number;
+    readonly warnings: readonly ExportWarning[];
+}
+export declare class ExportCancelledError extends Error {
+    readonly name = "ExportCancelledError";
+    constructor(message?: string);
+}
+/** Default MIME types by format. \`mimeType\` in the options overrides them. */
+export declare const exportMimeTypes: Readonly<Record<string, string>>;
+export interface ExportProduced {
+    readonly text?: string;
+    readonly bytes?: Uint8Array<ArrayBuffer>;
+    readonly fileName: string;
+    readonly rowCount: number;
+}
+export interface ExportRequest {
+    readonly format: string;
+    readonly options: ExportStartOptions;
+    /** Total rows to process, evaluated after \`exportStart\` so option edits count. */
+    readonly totalRows: (options: ExportStartOptions) => number;
+    readonly produce: (options: ExportStartOptions, warn: (code: string, columnId?: string) => void) => ExportProduced;
+}
+export interface ExportRunHost {
+    readonly events: ReturnType<typeof createGridEvents>;
+    /** Override for tests and non-DOM hosts. */
+    readonly download?: (blob: Blob, fileName: string) => boolean;
+}
+/**
+ * Triggers a download without popups: a detached anchor click, with the
+ * object URL revoked on the next task. Returns false without a DOM.
+ */
+export declare function downloadBlob(blob: Blob, fileName: string): boolean;
+export declare function runExport(host: ExportRunHost, request: ExportRequest): Promise<ExportResult>;",
+  "export-rows.d.ts": "/**
+ * GRID-A20-F11: row type model (group, leaf, subtotal, total) for exports.
+ * Totals reuse \`aggregateGroup\`, the function behind \`getGroupAggregate\`, so
+ * exported numbers equal on-screen aggregates.
+ */
+import { type GridAggregator } from './aggregation.js';
+import type { ColumnDef, GridApi } from './create-grid.js';
+export type ExportRowKind = 'leaf' | 'group' | 'subtotal' | 'total';
+export interface ExportAggregateValue {
+    readonly value: unknown;
+    /** The built-in aggregate, or \`custom\` when \`exportAggregate\` computed it. */
+    readonly aggregate: GridAggregator | 'custom';
+}
+export interface ExportRecord<TRow extends object> {
+    readonly kind: ExportRowKind;
+    /** Outline depth: leaf rows sit at the number of group levels, headers and totals at their group's index. */
+    readonly level: number;
+    readonly row?: TRow;
+    /** Text for the first column of group, subtotal and total rows. */
+    readonly label?: string;
+    readonly aggregates?: ReadonlyMap<string, ExportAggregateValue>;
+    /**
+     * Record indexes (inclusive) covered by a subtotal or total, used to build
+     * range formulas. Absent when the covered rows are not exported.
+     */
+    readonly span?: {
+        readonly first: number;
+        readonly last: number;
+    };
+    /** True when the span contains nested subtotal rows. */
+    readonly nested?: boolean;
+}
+export interface ExportRowOptions {
+    readonly rowGroups?: 'include' | 'flatten';
+    readonly groupTotals?: boolean;
+    readonly grandTotal?: boolean;
+    readonly collapsedGroups?: 'expand' | 'respect';
+}
+export interface ExportRowModel<TRow extends object> {
+    readonly records: readonly ExportRecord<TRow>[];
+    /** Exported columns, preceded by the group key columns in \`flatten\` mode. */
+    readonly columns: readonly ColumnDef<TRow>[];
+}
+export type ExportRowGrid<TRow extends object> = Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'> & Partial<Pick<GridApi<TRow>, 'getGroupBy' | 'getGroupedRows' | 'isGroupExpanded'>>;
+export declare function usesRowModel(options: ExportRowOptions): boolean;
+export declare function aggregateColumn<TRow extends object>(grid: Pick<GridApi<TRow>, 'getCellValue'>, column: ColumnDef<TRow>, rows: readonly TRow[]): ExportAggregateValue | undefined;
+export declare function buildExportRows<TRow extends object>(grid: ExportRowGrid<TRow>, rows: readonly TRow[], exported: readonly ColumnDef<TRow>[], options: ExportRowOptions): ExportRowModel<TRow>;",
   "expression-engine.d.ts": "/**
  * Safe expression engine for computed columns (GRID-A29-F13).
  *
@@ -1182,7 +1439,7 @@ export interface JsonExportOptions extends Omit<GridExportOptions, 'format' | 'i
     readonly format: 'json';
     readonly json?: JsonDialect;
 }
-export declare function createJsonExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: JsonExportOptions, onError: (columnId: string, error: unknown) => void, onNonFinite: (columnId: string) => void): CsvExport;",
+export declare function createJsonExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: JsonExportOptions, onError: (columnId: string, error: unknown) => void, onNonFinite: (columnId: string) => void, scopedRows?: readonly TRow[]): CsvExport;",
   "lifecycle.d.ts": "export type GridLifecyclePhase = 'created' | 'attached' | 'ready' | 'detached' | 'disposing' | 'disposed';
 export interface GridAttachment {
     render(signal: AbortSignal): void | PromiseLike<void>;
@@ -1941,21 +2198,148 @@ export declare function logicalScrollStart(scrollLeft: number, scrollWidth: numb
 export declare function createViewportModel(options: ViewportModelOptions): ViewportModel;",
   "xlsx-export.d.ts": "import type { GridApi } from './create-grid.js';
 import { type GridExportOptions } from './csv-export.js';
+import { type ExportRowGrid } from './export-rows.js';
+import { type XlsxAutoWidth, type XlsxCellStyle, type XlsxHeaderPreset, type XlsxStyleWarning } from './xlsx-styles.js';
 export type XlsxCellType = 'string' | 'number' | 'boolean' | 'date';
-export type XlsxWarning = 'sheet-name' | 'early-date' | 'truncated-string' | 'invalid-type';
+export type XlsxWarning = 'sheet-name' | 'early-date' | 'truncated-string' | 'invalid-type' | XlsxStyleWarning | 'formula-fallback' | 'formula-type';
+export interface XlsxCellStyleContext {
+    readonly row: object;
+    readonly column: {
+        readonly id: string;
+        readonly header?: string;
+    };
+    readonly value: unknown;
+}
 export interface XlsxExportOptions extends Omit<GridExportOptions, 'format'> {
     readonly format: 'xlsx';
     readonly xlsx?: {
         readonly sheetName?: string;
         readonly dateSystem?: '1900' | '1904';
+        /** A style object or a preset name: \`bold\`, \`accent\` or \`subtle\`. */
+        readonly headerStyle?: XlsxCellStyle | XlsxHeaderPreset;
+        readonly autoWidth?: boolean | XlsxAutoWidth;
+        /** Splits the pane below the last header row. */
+        readonly freezeHeader?: boolean;
+        readonly wrapText?: boolean;
+        /** Writes outline levels for group rows. */
+        readonly outline?: boolean;
+        /** Writes live formulas, with cached values, in subtotal and total cells. */
+        readonly totalsAsFormulas?: boolean;
     };
+    /** Mirrors grid conditional formatting: returns a style per cell. */
+    readonly exportCellStyle?: (context: XlsxCellStyleContext) => XlsxCellStyle | undefined;
 }
 export interface XlsxExport {
     readonly fileName: string;
     readonly bytes: Uint8Array<ArrayBuffer>;
 }
-export declare function createXlsxExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: XlsxExportOptions, onError: (columnId: string, error: unknown) => void, onWarning: (code: XlsxWarning, columnId?: string) => void): XlsxExport;
-export declare function downloadXlsx(file: XlsxExport): void;",
+type XlsxGrid<TRow extends object> = ExportRowGrid<TRow> & Pick<GridApi<TRow>, 'getVisibleRows'>;
+export declare function createXlsxExport<TRow extends object>(grid: XlsxGrid<TRow>, options: XlsxExportOptions, onError: (columnId: string, error: unknown) => void, onWarning: (code: XlsxWarning, columnId?: string) => void, scopedRows?: readonly TRow[]): XlsxExport;
+export declare function downloadXlsx(file: XlsxExport): void;
+export {};",
+  "xlsx-styles.d.ts": "/** GRID-A20-F09: style table, number formats and widths for XLSX output. */
+export interface XlsxFont {
+    readonly bold?: boolean;
+    readonly italic?: boolean;
+    readonly underline?: boolean;
+    readonly size?: number;
+    readonly name?: string;
+    /** Hex colour such as \`#C00000\` or \`C00000\`. Named colours are rejected. */
+    readonly color?: string;
+}
+export interface XlsxFill {
+    readonly color: string;
+}
+export type XlsxBorderStyle = 'thin' | 'medium' | 'thick' | 'dashed' | 'dotted' | 'double' | 'hair';
+export interface XlsxBorderSide {
+    readonly style: XlsxBorderStyle;
+    readonly color?: string;
+}
+export interface XlsxBorder {
+    readonly left?: XlsxBorderSide;
+    readonly right?: XlsxBorderSide;
+    readonly top?: XlsxBorderSide;
+    readonly bottom?: XlsxBorderSide;
+}
+export interface XlsxAlignment {
+    readonly horizontal?: 'left' | 'center' | 'right' | 'fill' | 'justify';
+    readonly vertical?: 'top' | 'center' | 'bottom';
+    readonly wrapText?: boolean;
+}
+/** Style object schema for headers and cells. Every field is optional. */
+export interface XlsxCellStyle {
+    readonly font?: XlsxFont;
+    readonly fill?: XlsxFill;
+    readonly border?: XlsxBorder;
+    readonly alignment?: XlsxAlignment;
+    /** Custom number format code. Invalid codes fall back to General. */
+    readonly numberFormat?: string;
+}
+export type XlsxStyleWarning = 'invalid-number-format' | 'invalid-color';
+export declare const xlsxHeaderPresets: {
+    readonly bold: {
+        readonly font: {
+            readonly bold: true;
+        };
+    };
+    readonly accent: {
+        readonly font: {
+            readonly bold: true;
+            readonly color: "#FFFFFF";
+        };
+        readonly fill: {
+            readonly color: "#1F4E79";
+        };
+        readonly alignment: {
+            readonly vertical: "center";
+        };
+    };
+    readonly subtle: {
+        readonly font: {
+            readonly bold: true;
+        };
+        readonly fill: {
+            readonly color: "#E7E6E6";
+        };
+        readonly border: {
+            readonly bottom: {
+                readonly style: "thin";
+                readonly color: "#7F7F7F";
+            };
+        };
+    };
+};
+export type XlsxHeaderPreset = keyof typeof xlsxHeaderPresets;
+/**
+ * Accepts the documented subset: digit placeholders, separators, percent,
+ * scientific, text placeholders, quoted literals, escapes, colour and
+ * condition brackets, up to four \`;\` sections, and date and time tokens.
+ */
+export declare function isValidNumberFormat(code: string): boolean;
+/** Converts \`#RRGGBB\`, \`RRGGBB\` or \`AARRGGBB\` to the ARGB form XLSX stores. */
+export declare function toArgb(color: string): string | undefined;
+/**
+ * De-duplicating registry for fonts, fills, borders, number formats and cell
+ * formats. Equal styles map to one \`cellXfs\` entry.
+ */
+export declare function createStyleRegistry(warn?: (code: XlsxStyleWarning) => void): {
+    /** Style index for a style, creating table entries on first use. */
+    resolve(style: XlsxCellStyle | undefined): number;
+    /** Number of cell formats, for the de-duplication tests. */
+    readonly size: number;
+    toXml(sheetNamespace: string): string;
+};
+export interface XlsxAutoWidth {
+    /** Largest width in characters. Default 60. */
+    readonly max?: number;
+    /** Smallest width in characters. Default 6. */
+    readonly min?: number;
+}
+/**
+ * Auto-width: the longest line of any rendered value (multi-line text counts
+ * its longest line) plus two characters of padding, clamped to \`min\`..\`max\`.
+ */
+export declare function computeColumnWidth(values: readonly string[], options?: XlsxAutoWidth): number;",
   "zip-store.d.ts": "/** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
 export declare function zipStore(files: Readonly<Record<string, string>>): Uint8Array<ArrayBuffer>;",
 }

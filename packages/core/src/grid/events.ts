@@ -20,6 +20,11 @@ import type { HistoryChange } from './history-engine.js';
 import type { GridValidationError } from './validation-engine.js';
 import type { GridPluginError } from './plugin-guard.js';
 import type { ViewportState } from './viewport.js';
+import type {
+  GridExportCompleteEvent,
+  GridExportProgressEvent,
+  GridExportStartEvent,
+} from './export-output.js';
 
 type LifecycleEvents = {
   [Phase in Exclude<GridLifecyclePhase, 'created'> as `lifecycle:${Phase}`]: {
@@ -39,7 +44,18 @@ export interface GridEventMap extends LifecycleEvents {
     readonly code: XlsxWarning;
     readonly columnId?: string;
   };
-  exportError: { readonly columnId: string; readonly error: unknown };
+  /** A per-column failure (`columnId`) or a failed, aborted or cancelled export (`reason`). */
+  exportError:
+    | { readonly columnId: string; readonly error: unknown }
+    | {
+        readonly columnId?: undefined;
+        readonly error: unknown;
+        readonly reason: 'aborted' | 'cancelled' | 'failed';
+        readonly format: string;
+      };
+  exportStart: GridExportStartEvent;
+  exportProgress: GridExportProgressEvent;
+  exportComplete: GridExportCompleteEvent;
   'export:duplicate-columns': { readonly columnIds: readonly string[] };
   'batch:committed': BatchInfo;
   sortChanged: { readonly sort: readonly GridSort[] };
@@ -95,7 +111,7 @@ export type GridListener<K extends keyof GridEventMap> = (
 
 interface Entry {
   readonly listener: unknown;
-  readonly run: (event: GridEventMap[keyof GridEventMap]) => void;
+  readonly run: (event: GridEventMap[keyof GridEventMap]) => unknown;
   readonly priority: number;
   readonly remove: () => void;
 }
@@ -127,7 +143,9 @@ export function createGridEvents(report: (error: unknown) => void) {
       remove,
       run: (event) => {
         if (once) remove();
-        listener(event as GridEventMap[K]);
+        return (listener as (event: GridEventMap[K]) => unknown)(
+          event as GridEventMap[K],
+        );
       },
     };
     group.add(entry);
@@ -157,6 +175,29 @@ export function createGridEvents(report: (error: unknown) => void) {
           report(error);
         }
       }
+    },
+    /**
+     * Like `emit`, but returns listener errors and promises instead of
+     * reporting them, so the caller can await async listeners.
+     */
+    emitCollect<K extends keyof GridEventMap>(
+      name: K,
+      event: GridEventMap[K],
+    ): { errors: unknown[]; pending: Promise<unknown>[] } {
+      const errors: unknown[] = [];
+      const pending: Promise<unknown>[] = [];
+      const group = groups.get(name);
+      if (!group) return { errors, pending };
+      for (const entry of [...group].sort((a, b) => b.priority - a.priority)) {
+        if (!group.has(entry)) continue;
+        try {
+          const result = entry.run(event);
+          if (result instanceof Promise) pending.push(result);
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+      return { errors, pending };
     },
     clear(): void {
       for (const group of groups.values())
