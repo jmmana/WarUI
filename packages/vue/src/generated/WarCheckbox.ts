@@ -42,6 +42,16 @@ type NativeElement = HTMLElement & {
   activationThreshold?: number;
   autoFocus?: boolean;
   preventContextMenu?: boolean;
+  exclusive?: boolean;
+  parentId?: string;
+  childIds?: string;
+  minSelected?: number;
+  maxSelected?: number;
+  groupDisabled?: boolean;
+  groupDisabledOverride?: 'inherit' | 'enabled' | 'disabled';
+  groupVisible?: boolean;
+  mirrorId?: string;
+  optimistic?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -97,6 +107,18 @@ export const WarCheckbox = defineComponent({
     activationThreshold: Number,
     autoFocus: { type: Boolean, default: undefined },
     preventContextMenu: { type: Boolean, default: undefined },
+    exclusive: { type: Boolean, default: undefined },
+    parentId: String,
+    childIds: String,
+    minSelected: Number,
+    maxSelected: Number,
+    groupDisabled: { type: Boolean, default: undefined },
+    groupDisabledOverride: {
+      type: null as unknown as PropType<'inherit' | 'enabled' | 'disabled'>,
+    },
+    groupVisible: { type: Boolean, default: undefined },
+    mirrorId: String,
+    optimistic: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     persist: { type: Boolean, default: undefined },
@@ -162,6 +184,21 @@ export const WarCheckbox = defineComponent({
         if (props.autoFocus !== undefined) node.autoFocus = props.autoFocus;
         if (props.preventContextMenu !== undefined)
           node.preventContextMenu = props.preventContextMenu;
+        if (props.exclusive !== undefined) node.exclusive = props.exclusive;
+        if (props.parentId !== undefined) node.parentId = props.parentId;
+        if (props.childIds !== undefined) node.childIds = props.childIds;
+        if (props.minSelected !== undefined)
+          node.minSelected = props.minSelected;
+        if (props.maxSelected !== undefined)
+          node.maxSelected = props.maxSelected;
+        if (props.groupDisabled !== undefined)
+          node.groupDisabled = props.groupDisabled;
+        if (props.groupDisabledOverride !== undefined)
+          node.groupDisabledOverride = props.groupDisabledOverride;
+        if (props.groupVisible !== undefined)
+          node.groupVisible = props.groupVisible;
+        if (props.mirrorId !== undefined) node.mirrorId = props.mirrorId;
+        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.persist !== undefined) node.persist = props.persist;

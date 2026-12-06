@@ -18,6 +18,13 @@ export interface WarCheckboxContextMenuDetail {
   clientX: number;
   clientY: number;
 }
+export interface WarCheckboxGroupChangeDetail {
+  name: string;
+  checkedValues: string[];
+  selectedCount: number;
+  selectionSummary: 'none' | 'partial' | 'all';
+}
+export type WarCheckboxSelectionSummary = 'none' | 'partial' | 'all';
 
 const booleanValue = (value: unknown): boolean => {
   if (typeof value === 'boolean') return value;
@@ -96,6 +103,28 @@ export class WarCheckbox extends WarElement {
       attribute: 'prevent-context-menu',
       reflect: true,
     },
+    exclusive: { type: Boolean, reflect: true },
+    parentId: { type: String, attribute: 'parent-id' },
+    childIds: { type: String, attribute: 'child-ids' },
+    minSelected: { type: Number, attribute: 'min-selected' },
+    maxSelected: { type: Number, attribute: 'max-selected' },
+    groupDisabled: {
+      type: Boolean,
+      attribute: 'group-disabled',
+      reflect: true,
+    },
+    groupDisabledOverride: {
+      type: String,
+      attribute: 'group-disabled-override',
+      reflect: true,
+    },
+    groupVisible: {
+      type: Boolean,
+      attribute: 'group-visible',
+      reflect: true,
+    },
+    mirrorId: { type: String, attribute: 'mirror-id' },
+    optimistic: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
     persist: { type: Boolean, reflect: true },
@@ -385,6 +414,16 @@ export class WarCheckbox extends WarElement {
   declare activationThreshold: number;
   declare autoFocus: boolean;
   declare preventContextMenu: boolean;
+  declare exclusive: boolean;
+  declare parentId: string;
+  declare childIds: string;
+  declare minSelected: number;
+  declare maxSelected: number;
+  declare groupDisabled: boolean;
+  declare groupDisabledOverride: 'inherit' | 'enabled' | 'disabled';
+  declare groupVisible: boolean;
+  declare mirrorId: string;
+  declare optimistic: boolean;
   declare disabled: boolean;
   declare readOnly: boolean;
   declare persist: boolean;
@@ -401,6 +440,7 @@ export class WarCheckbox extends WarElement {
   private explicitChecked = false;
   private explicitIndeterminate = false;
   private static instanceCount = 0;
+  private static syncingRelationships = false;
   private readonly labelId = `war-checkbox-label-${++WarCheckbox.instanceCount}`;
   private readonly descriptionId = `war-checkbox-description-${++WarCheckbox.instanceCount}`;
   private readonly helperId = `war-checkbox-helper-${++WarCheckbox.instanceCount}`;
@@ -409,6 +449,12 @@ export class WarCheckbox extends WarElement {
   private pointerOrigin: { x: number; y: number } | null = null;
   private pointerMoved = false;
   private autoFocusAttempted = false;
+  private groupConstraintError = false;
+  private pendingGroupSnapshot: Array<{
+    member: WarCheckbox;
+    checked: boolean;
+    indeterminate: boolean;
+  }> | null = null;
 
   constructor() {
     super();
@@ -445,6 +491,16 @@ export class WarCheckbox extends WarElement {
     this.activationThreshold = 250;
     this.autoFocus = false;
     this.preventContextMenu = false;
+    this.exclusive = false;
+    this.parentId = '';
+    this.childIds = '';
+    this.minSelected = 0;
+    this.maxSelected = 0;
+    this.groupDisabled = false;
+    this.groupDisabledOverride = 'inherit';
+    this.groupVisible = true;
+    this.mirrorId = '';
+    this.optimistic = false;
     this.disabled = false;
     this.readOnly = false;
     this.persist = false;
@@ -536,8 +592,222 @@ export class WarCheckbox extends WarElement {
     this.activateWithCause('programmatic');
   }
 
+  get selectedCount(): number {
+    return this.getGroupMembers().filter((member) => member.checked).length;
+  }
+
+  get selectionSummary(): WarCheckboxSelectionSummary {
+    const members = this.getGroupMembers();
+    if (!members.length) return 'none';
+    const selected = members.filter((member) => member.checked).length;
+    const mixed = members.some((member) => member.indeterminate);
+    if (!selected && !mixed) return 'none';
+    if (selected === members.length && !mixed) return 'all';
+    return 'partial';
+  }
+
+  getGroupCount(): number {
+    return this.getGroupMembers().length;
+  }
+
+  getGroupSelectedValues(): string[] {
+    return this.getGroupMembers()
+      .filter((member) => member.checked)
+      .map((member) => member.value);
+  }
+
+  selectGroup(checked: boolean, visibleOnly = false): void {
+    const members = this.getGroupMembers().filter(
+      (member) => !visibleOnly || (member.groupVisible && !member.hidden),
+    );
+    if (this.optimistic && !this.pendingGroupSnapshot)
+      this.pendingGroupSnapshot = members.map((member) => ({
+        member,
+        checked: member.checked,
+        indeterminate: member.indeterminate,
+      }));
+    for (const member of members)
+      member.setState(checked, false, 'programmatic');
+  }
+
+  clearGroup(): void {
+    this.selectGroup(false);
+  }
+
+  resetGroup(): void {
+    for (const member of this.getGroupMembers()) member.reset();
+  }
+
+  confirmSelection(): void {
+    this.pendingGroupSnapshot = null;
+  }
+
+  rollback(): void {
+    const snapshot = this.pendingGroupSnapshot;
+    if (!snapshot) return;
+    this.pendingGroupSnapshot = null;
+    WarCheckbox.syncingRelationships = true;
+    try {
+      for (const entry of snapshot)
+        entry.member.applyRelatedState(entry.checked, entry.indeterminate);
+    } finally {
+      WarCheckbox.syncingRelationships = false;
+    }
+  }
+
+  private getGroupMembers(): WarCheckbox[] {
+    if (!this.name) return [this];
+    const root = this.getRootNode() as ParentNode;
+    if (!root.querySelectorAll) return [this];
+    return Array.from(root.querySelectorAll('war-checkbox')).filter(
+      (element): element is WarCheckbox =>
+        element instanceof WarCheckbox &&
+        element.name === this.name &&
+        element.internals?.form === this.internals?.form,
+    );
+  }
+
+  private getAllCheckboxes(): WarCheckbox[] {
+    const root = this.getRootNode() as ParentNode;
+    return root.querySelectorAll
+      ? Array.from(root.querySelectorAll('war-checkbox')).filter(
+          (element): element is WarCheckbox => element instanceof WarCheckbox,
+        )
+      : [this];
+  }
+
+  private findCheckbox(id: string): WarCheckbox | undefined {
+    return id
+      ? this.getAllCheckboxes().find((member) => member.id === id)
+      : undefined;
+  }
+
+  private groupLimit(key: 'minSelected' | 'maxSelected'): number {
+    return this.getGroupMembers().find((member) => member[key] > 0)?.[key] ?? 0;
+  }
+
+  private exceedsGroupMaximum(): boolean {
+    const maximum = this.groupLimit('maxSelected');
+    return maximum > 0 && this.selectedCount >= maximum;
+  }
+
+  private validateGroupMinimum(): void {
+    const minimum = this.groupLimit('minSelected');
+    if (!minimum) return;
+    if (this.selectedCount < minimum) {
+      const message = this.localize.message('checkboxGroupMin');
+      this.error = message;
+      this.invalid = true;
+      this.groupConstraintError = true;
+      this.emit('checkbox-error', {
+        code: 'min-selection',
+        limit: minimum,
+        selectedCount: this.selectedCount,
+        message,
+      });
+    } else if (this.groupConstraintError) {
+      this.error = '';
+      this.invalid = false;
+      this.groupConstraintError = false;
+    }
+  }
+
+  private emitGroupChange(): void {
+    const members = this.getGroupMembers();
+    this.emit('checkbox-group-change', {
+      name: this.name,
+      checkedValues: members
+        .filter((member) => member.checked)
+        .map((member) => member.value),
+      selectedCount: members.filter((member) => member.checked).length,
+      selectionSummary: this.selectionSummary,
+    } satisfies WarCheckboxGroupChangeDetail);
+  }
+
+  private captureGroupSnapshot(): void {
+    this.pendingGroupSnapshot = this.getGroupMembers().map((member) => ({
+      member,
+      checked: member.checked,
+      indeterminate: member.indeterminate,
+    }));
+  }
+
+  private applyRelatedState(checked: boolean, indeterminate: boolean): void {
+    if (this.checked === checked && this.indeterminate === indeterminate)
+      return;
+    const detail = this.detail(checked, indeterminate, 'programmatic');
+    this.checked = checked;
+    this.indeterminate = indeterminate;
+    this.emit('change', detail);
+    if (this.name || this.parentId || this.childIds) this.emitGroupChange();
+  }
+
+  private synchronizeRelationships(): void {
+    if (WarCheckbox.syncingRelationships) return;
+    WarCheckbox.syncingRelationships = true;
+    try {
+      if (
+        this.checked &&
+        this.getGroupMembers().some((member) => member.exclusive)
+      ) {
+        for (const member of this.getGroupMembers())
+          if (member !== this) member.setState(false, false, 'programmatic');
+      }
+      const seen = new Set<WarCheckbox>([this]);
+      const updateDescendants = (parent: WarCheckbox): void => {
+        for (const id of parent.childIds.split(/[ ,]+/).filter(Boolean)) {
+          const child = parent.findCheckbox(id);
+          if (!child || seen.has(child)) continue;
+          seen.add(child);
+          child.setState(parent.checked, false, 'programmatic');
+          updateDescendants(child);
+        }
+      };
+      if (this.childIds) updateDescendants(this);
+
+      for (const member of this.getAllCheckboxes())
+        if (
+          member !== this &&
+          ((this.id && member.mirrorId === this.id) ||
+            (this.mirrorId && member.id === this.mirrorId))
+        )
+          member.applyRelatedState(this.checked, this.indeterminate);
+
+      let parent = this.findCheckbox(this.parentId);
+      const ancestors = new Set<WarCheckbox>();
+      while (parent && !ancestors.has(parent)) {
+        ancestors.add(parent);
+        const children = parent.childIds
+          .split(/[ ,]+/)
+          .filter(Boolean)
+          .map((id) => parent!.findCheckbox(id))
+          .filter((member): member is WarCheckbox => Boolean(member));
+        if (!children.length) break;
+        const selected = children.filter(
+          (member) => member.checked || member.indeterminate,
+        ).length;
+        const all =
+          selected === children.length &&
+          children.every((member) => member.checked && !member.indeterminate);
+        parent.applyRelatedState(all, selected > 0 && !all);
+        parent = parent.findCheckbox(parent.parentId);
+      }
+    } finally {
+      WarCheckbox.syncingRelationships = false;
+    }
+  }
+
   private isDisabled(): boolean {
-    return this.disabled || this.formDisabled || this.loading;
+    const groupIsDisabled = this.getGroupMembers().some(
+      (member) => member.groupDisabled,
+    );
+    return (
+      this.disabled ||
+      this.formDisabled ||
+      this.loading ||
+      this.groupDisabledOverride === 'disabled' ||
+      (groupIsDisabled && this.groupDisabledOverride !== 'enabled')
+    );
   }
   private currentFormValue(): string | null {
     return !this.isDisabled() && this.checked ? this.value : null;
@@ -566,6 +836,20 @@ export class WarCheckbox extends WarElement {
       return;
     if (checked === this.checked && indeterminate === this.indeterminate)
       return;
+    if (checked && !this.checked && this.exceedsGroupMaximum()) {
+      const message = this.localize.message('checkboxGroupMax');
+      this.error = message;
+      this.invalid = true;
+      this.groupConstraintError = true;
+      this.emit('checkbox-error', {
+        code: 'max-selection',
+        limit: this.groupLimit('maxSelected'),
+        message,
+      });
+      return;
+    }
+    if (requestInput && this.optimistic && !this.pendingGroupSnapshot)
+      this.captureGroupSnapshot();
     const detail = this.detail(checked, indeterminate, cause);
     const user = cause === 'pointer' || cause === 'keyboard';
     const shouldEmitInput = user || requestInput;
@@ -576,6 +860,9 @@ export class WarCheckbox extends WarElement {
       this.indeterminate = indeterminate;
     }
     this.emit('change', detail);
+    if (!WarCheckbox.syncingRelationships) this.synchronizeRelationships();
+    this.validateGroupMinimum();
+    if (this.name || this.parentId || this.childIds) this.emitGroupChange();
   }
   private activateWithCause(
     cause: 'pointer' | 'keyboard' | 'programmatic',

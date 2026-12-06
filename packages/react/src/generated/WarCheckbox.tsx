@@ -43,6 +43,16 @@ type NativeElement = HTMLElement & {
   activationThreshold?: number;
   autoFocus?: boolean;
   preventContextMenu?: boolean;
+  exclusive?: boolean;
+  parentId?: string;
+  childIds?: string;
+  minSelected?: number;
+  maxSelected?: number;
+  groupDisabled?: boolean;
+  groupDisabledOverride?: 'inherit' | 'enabled' | 'disabled';
+  groupVisible?: boolean;
+  mirrorId?: string;
+  optimistic?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -88,6 +98,16 @@ export interface WarCheckboxProps extends Omit<
   | 'activationThreshold'
   | 'autoFocus'
   | 'preventContextMenu'
+  | 'exclusive'
+  | 'parentId'
+  | 'childIds'
+  | 'minSelected'
+  | 'maxSelected'
+  | 'groupDisabled'
+  | 'groupDisabledOverride'
+  | 'groupVisible'
+  | 'mirrorId'
+  | 'optimistic'
   | 'disabled'
   | 'readOnly'
   | 'persist'
@@ -132,6 +152,16 @@ export interface WarCheckboxProps extends Omit<
   activationThreshold?: number;
   autoFocus?: boolean;
   preventContextMenu?: boolean;
+  exclusive?: boolean;
+  parentId?: string;
+  childIds?: string;
+  minSelected?: number;
+  maxSelected?: number;
+  groupDisabled?: boolean;
+  groupDisabledOverride?: 'inherit' | 'enabled' | 'disabled';
+  groupVisible?: boolean;
+  mirrorId?: string;
+  optimistic?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -180,6 +210,16 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       activationThreshold,
       autoFocus,
       preventContextMenu,
+      exclusive,
+      parentId,
+      childIds,
+      minSelected,
+      maxSelected,
+      groupDisabled,
+      groupDisabledOverride,
+      groupVisible,
+      mirrorId,
+      optimistic,
       disabled,
       readOnly,
       persist,
@@ -238,6 +278,17 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       if (autoFocus !== undefined) node.autoFocus = autoFocus;
       if (preventContextMenu !== undefined)
         node.preventContextMenu = preventContextMenu;
+      if (exclusive !== undefined) node.exclusive = exclusive;
+      if (parentId !== undefined) node.parentId = parentId;
+      if (childIds !== undefined) node.childIds = childIds;
+      if (minSelected !== undefined) node.minSelected = minSelected;
+      if (maxSelected !== undefined) node.maxSelected = maxSelected;
+      if (groupDisabled !== undefined) node.groupDisabled = groupDisabled;
+      if (groupDisabledOverride !== undefined)
+        node.groupDisabledOverride = groupDisabledOverride;
+      if (groupVisible !== undefined) node.groupVisible = groupVisible;
+      if (mirrorId !== undefined) node.mirrorId = mirrorId;
+      if (optimistic !== undefined) node.optimistic = optimistic;
       if (disabled !== undefined) node.disabled = disabled;
       if (readOnly !== undefined) node.readOnly = readOnly;
       if (persist !== undefined) node.persist = persist;
