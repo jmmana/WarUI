@@ -153,6 +153,13 @@ type NativeElement = HTMLElement & {
       }[]
     | undefined;
   interaction?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'hidden' | 'sr-only' | 'visible';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedColors?: boolean;
+  pointerDisabled?: boolean;
 };
 
 @Component({
@@ -189,6 +196,11 @@ type NativeElement = HTMLElement & {
         handleonButtonGroupToolbarCollapse($event)
       "
       (war-button-group-interaction)="handleonButtonGroupInteraction($event)"
+      (war-button-group-announce)="handleonButtonGroupAnnounce($event)"
+      (war-button-group-key)="handleonButtonGroupKey($event)"
+      (war-button-group-change-summary)="
+        handleonButtonGroupChangeSummary($event)
+      "
     >
       <ng-content></ng-content>
       <ng-content select="[slot='caption']"></ng-content>
@@ -349,6 +361,13 @@ export class WarButtonGroup {
     | undefined
   >();
   readonly interaction = input<boolean>();
+  readonly announceLevel = input<'off' | 'minimal' | 'normal' | 'verbose'>();
+  readonly textAlternative = input<'hidden' | 'sr-only' | 'visible'>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly forcedColors = input<boolean>();
+  readonly pointerDisabled = input<boolean>();
   readonly select =
     output<
       CustomEvent<{
@@ -512,6 +531,14 @@ export class WarButtonGroup {
         timestamp: number;
       }>
     >();
+  readonly buttonGroupAnnounce =
+    output<CustomEvent<{ message: string; level: string }>>();
+  readonly buttonGroupKey =
+    output<
+      CustomEvent<{ key: string; action: string; button?: HTMLElement }>
+    >();
+  readonly buttonGroupChangeSummary =
+    output<CustomEvent<{ summary: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -654,6 +681,22 @@ export class WarButtonGroup {
       if (toolbarRules !== undefined) control.toolbarRules = toolbarRules;
       const interaction = this.interaction();
       if (interaction !== undefined) control.interaction = interaction;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const forcedColors = this.forcedColors();
+      if (forcedColors !== undefined) control.forcedColors = forcedColors;
+      const pointerDisabled = this.pointerDisabled();
+      if (pointerDisabled !== undefined)
+        control.pointerDisabled = pointerDisabled;
     });
   }
 
@@ -907,5 +950,30 @@ export class WarButtonGroup {
     }>;
 
     this.buttonGroupInteraction.emit(customEvent);
+  }
+
+  protected handleonButtonGroupAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      message: string;
+      level: string;
+    }>;
+
+    this.buttonGroupAnnounce.emit(customEvent);
+  }
+
+  protected handleonButtonGroupKey(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      action: string;
+      button?: HTMLElement;
+    }>;
+
+    this.buttonGroupKey.emit(customEvent);
+  }
+
+  protected handleonButtonGroupChangeSummary(event: Event): void {
+    const customEvent = event as CustomEvent<{ summary: string }>;
+
+    this.buttonGroupChangeSummary.emit(customEvent);
   }
 }
