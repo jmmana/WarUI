@@ -1,4 +1,9 @@
 import {
+  runPrint,
+  type GridPrintOptions,
+  type GridPrintResult,
+} from './print-layout.js';
+import {
   createFeatureHost,
   type FeatureApi,
   type GridFeature,
@@ -499,6 +504,8 @@ export interface GridApi<TRow extends object> {
       | ExportStartOptions,
   ): Promise<ExportResult>;
   getRowCount(): number;
+  /** GRID-A20-F14: prints every scoped row in a separate non-virtualized table. Settles after `afterPrint`. */
+  print(options?: GridPrintOptions): Promise<GridPrintResult>;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
   getState(): GridState<TRow>;
@@ -2064,6 +2071,17 @@ function createGridCore<TRow extends object>(
       return result;
     },
     getVisibleRows: () => getRowModel().visible,
+    print: (printOptions) =>
+      runPrint(
+        {
+          grid: api,
+          getRows: getExportRows,
+          ...(gridLocale !== undefined && { gridLocale }),
+          emitBefore: (e) => events.emit('beforePrint', e),
+          emitAfter: (e) => events.emit('afterPrint', e),
+        },
+        printOptions,
+      ),
     getExportRowCount: (scope) => getExportRows(scope).length,
     exportData: ((
       options: GridExportOptions | JsonExportOptions | XlsxExportOptions,

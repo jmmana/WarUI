@@ -1,3 +1,7 @@
+import type {
+  GridAfterPrintEvent,
+  GridBeforePrintEvent,
+} from './print-layout.js';
 import type { InvariantViolation } from './dev-diagnostics.js';
 import type { GridGroupExpansion } from './grouping.js';
 import type { XlsxWarning } from './xlsx-export.js';
@@ -57,6 +61,8 @@ export interface GridEventMap extends LifecycleEvents {
   exportProgress: GridExportProgressEvent;
   exportComplete: GridExportCompleteEvent;
   'export:duplicate-columns': { readonly columnIds: readonly string[] };
+  beforePrint: GridBeforePrintEvent;
+  afterPrint: GridAfterPrintEvent;
   'batch:committed': BatchInfo;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
