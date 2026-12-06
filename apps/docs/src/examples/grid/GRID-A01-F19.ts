@@ -1,11 +1,8 @@
-import { createGrid, definePlugin } from '@warlockcode/warui-core';
+import { definePlugin } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo, type Person } from './_demo/index.js';
 
-interface Item {
-  id: number;
-  name: string;
-}
+type Item = Person;
 
 const source = `const sorting = definePlugin({ id: 'sorting', version: '1.0.0' });
 const selection = definePlugin({ id: 'selection', version: '1.0.0' });
@@ -96,9 +93,11 @@ export default {
         dependsOn: ['filtering'],
       }),
     };
-    const footer = doc.createElement('output');
-    footer.setAttribute('role', 'status');
-    footer.setAttribute('aria-label', 'Plugin footer');
+    const grid = createPeopleGrid(500, {
+      plugins: [defs.sorting, defs.selection],
+    });
+    const demo = mountGridDemo(target, { grid });
+    const footer = demo.output('Plugin footer', '', 'Plugin footer');
     const rowCounter = definePlugin<Item>({
       id: 'row-counter',
       version: '1.0.0',
@@ -106,27 +105,14 @@ export default {
         ctx.subscribe(
           (state) => state.rows.length,
           (count) => {
-            footer.textContent = `Rows: ${count}`;
+            footer.value = `Rows: ${count}`;
           },
           { fireImmediately: true },
         );
         ctx.onCleanup(() => {
-          footer.textContent = '';
+          footer.value = '';
         });
       },
-    });
-    const grid = createGrid<Item>({
-      batching: 'sync',
-      rows: [
-        { id: 1, name: 'Pencil' },
-        { id: 2, name: 'Pen' },
-        { id: 3, name: 'Marker' },
-      ],
-      columns: [
-        { id: 'id', field: 'id' },
-        { id: 'name', field: 'name' },
-      ],
-      plugins: [defs.sorting, defs.selection],
     });
     const alert = doc.createElement('p');
     alert.setAttribute('role', 'alert');
@@ -137,6 +123,9 @@ export default {
     bar.setAttribute('aria-label', 'Estimated bundle size');
     bar.max = 30;
     const size = doc.createElement('output');
+    size.setAttribute('aria-label', 'Estimated bundle');
+    const registry = demo.box('Plugins');
+    registry.append(alert, order, bar, size);
     const refresh = () => {
       const infos = grid.getPlugins();
       order.replaceChildren(
@@ -148,43 +137,33 @@ export default {
       );
       const total = infos.reduce((sum, info) => sum + (sizes[info.id] ?? 2), 0);
       bar.value = total;
-      size.textContent = ` Estimated bundle: ${total} kB`;
+      size.value = ` Estimated bundle: ${total} kB`;
     };
     const show = (error: unknown) => {
       alert.textContent =
         error instanceof Error ? error.message : String(error);
       alert.hidden = false;
     };
-    const labels = names.map((name) => {
-      const box = doc.createElement('input');
-      box.type = 'checkbox';
-      box.checked = name === 'sorting' || name === 'selection';
-      box.addEventListener('change', () => {
-        alert.hidden = true;
-        const run = box.checked
-          ? grid.registerPlugin(defs[name])
-          : grid.unregisterPlugin(name);
-        void run.then(refresh, (error: unknown) => {
-          box.checked = !box.checked;
-          show(error);
-        });
-      });
-      const label = doc.createElement('label');
-      label.append(box, name);
-      return label;
+    for (const name of names) {
+      const box = demo.toggle(
+        name,
+        name === 'sorting' || name === 'selection',
+        (checked) => {
+          alert.hidden = true;
+          const run = checked
+            ? grid.registerPlugin(defs[name])
+            : grid.unregisterPlugin(name);
+          void run.then(refresh, (error: unknown) => {
+            box.checked = !checked;
+            show(error);
+          });
+        },
+      );
+    }
+    demo.button("Register custom 'row-counter' plugin", () => {
+      alert.hidden = true;
+      void grid.registerPlugin(rowCounter).then(refresh, show);
     });
-    target.append(
-      ...labels,
-      action(doc, "Register custom 'row-counter' plugin", () => {
-        alert.hidden = true;
-        void grid.registerPlugin(rowCounter).then(refresh, show);
-      }),
-      alert,
-      order,
-      bar,
-      size,
-      footer,
-    );
     refresh();
   },
 } satisfies Example;

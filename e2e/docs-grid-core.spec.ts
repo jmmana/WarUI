@@ -407,7 +407,7 @@ test('resolves plugin order and rejects missing or required dependencies', async
     .getByRole('button', { name: "Register custom 'row-counter' plugin" })
     .click();
   await expect(page.getByRole('status', { name: 'Plugin footer' })).toHaveText(
-    'Rows: 3',
+    'Rows: 500',
   );
   await expect(order.getByRole('listitem')).toHaveCount(4);
 });
