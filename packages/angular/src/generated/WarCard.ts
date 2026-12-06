@@ -77,6 +77,16 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  focusOnExpand?: boolean;
+  restoreFocus?: boolean;
+  announceChanges?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off';
+  liveRegion?: string;
+  announceDelay?: number;
+  forcedColors?: 'auto' | 'on' | 'off';
+  respectReducedMotion?: boolean;
+  minTouchTarget?: number;
+  reorderInstructions?: string;
   controlled?: boolean;
   visible?: boolean;
   liveUpdates?: boolean;
@@ -303,6 +313,16 @@ export class WarCard {
   readonly showDivider = input<boolean>();
   readonly collapsible = input<boolean>();
   readonly expanded = input<boolean>();
+  readonly focusOnExpand = input<boolean>();
+  readonly restoreFocus = input<boolean>();
+  readonly announceChanges = input<boolean>();
+  readonly politeness = input<'polite' | 'assertive' | 'off'>();
+  readonly liveRegion = input<string>();
+  readonly announceDelay = input<number>();
+  readonly forcedColors = input<'auto' | 'on' | 'off'>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly minTouchTarget = input<number>();
+  readonly reorderInstructions = input<string>();
   readonly controlled = input<boolean>();
   readonly visible = input<boolean>();
   readonly liveUpdates = input<boolean>();
@@ -587,6 +607,29 @@ export class WarCard {
       if (collapsible !== undefined) control.collapsible = collapsible;
       const expanded = this.expanded();
       if (expanded !== undefined) control.expanded = expanded;
+      const focusOnExpand = this.focusOnExpand();
+      if (focusOnExpand !== undefined) control.focusOnExpand = focusOnExpand;
+      const restoreFocus = this.restoreFocus();
+      if (restoreFocus !== undefined) control.restoreFocus = restoreFocus;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
+      const politeness = this.politeness();
+      if (politeness !== undefined) control.politeness = politeness;
+      const liveRegion = this.liveRegion();
+      if (liveRegion !== undefined) control.liveRegion = liveRegion;
+      const announceDelay = this.announceDelay();
+      if (announceDelay !== undefined) control.announceDelay = announceDelay;
+      const forcedColors = this.forcedColors();
+      if (forcedColors !== undefined) control.forcedColors = forcedColors;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const minTouchTarget = this.minTouchTarget();
+      if (minTouchTarget !== undefined) control.minTouchTarget = minTouchTarget;
+      const reorderInstructions = this.reorderInstructions();
+      if (reorderInstructions !== undefined)
+        control.reorderInstructions = reorderInstructions;
       const controlled = this.controlled();
       if (controlled !== undefined) control.controlled = controlled;
       const visible = this.visible();

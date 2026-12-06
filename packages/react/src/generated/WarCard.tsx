@@ -76,6 +76,16 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  focusOnExpand?: boolean;
+  restoreFocus?: boolean;
+  announceChanges?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off';
+  liveRegion?: string;
+  announceDelay?: number;
+  forcedColors?: 'auto' | 'on' | 'off';
+  respectReducedMotion?: boolean;
+  minTouchTarget?: number;
+  reorderInstructions?: string;
   controlled?: boolean;
   visible?: boolean;
   liveUpdates?: boolean;
@@ -244,6 +254,16 @@ export interface WarCardProps extends Omit<
   | 'showDivider'
   | 'collapsible'
   | 'expanded'
+  | 'focusOnExpand'
+  | 'restoreFocus'
+  | 'announceChanges'
+  | 'politeness'
+  | 'liveRegion'
+  | 'announceDelay'
+  | 'forcedColors'
+  | 'respectReducedMotion'
+  | 'minTouchTarget'
+  | 'reorderInstructions'
   | 'controlled'
   | 'visible'
   | 'liveUpdates'
@@ -386,6 +406,16 @@ export interface WarCardProps extends Omit<
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  focusOnExpand?: boolean;
+  restoreFocus?: boolean;
+  announceChanges?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off';
+  liveRegion?: string;
+  announceDelay?: number;
+  forcedColors?: 'auto' | 'on' | 'off';
+  respectReducedMotion?: boolean;
+  minTouchTarget?: number;
+  reorderInstructions?: string;
   controlled?: boolean;
   visible?: boolean;
   liveUpdates?: boolean;
@@ -601,6 +631,16 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     showDivider,
     collapsible,
     expanded,
+    focusOnExpand,
+    restoreFocus,
+    announceChanges,
+    politeness,
+    liveRegion,
+    announceDelay,
+    forcedColors,
+    respectReducedMotion,
+    minTouchTarget,
+    reorderInstructions,
     controlled,
     visible,
     liveUpdates,
@@ -748,6 +788,18 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (showDivider !== undefined) node.showDivider = showDivider;
     if (collapsible !== undefined) node.collapsible = collapsible;
     if (expanded !== undefined) node.expanded = expanded;
+    if (focusOnExpand !== undefined) node.focusOnExpand = focusOnExpand;
+    if (restoreFocus !== undefined) node.restoreFocus = restoreFocus;
+    if (announceChanges !== undefined) node.announceChanges = announceChanges;
+    if (politeness !== undefined) node.politeness = politeness;
+    if (liveRegion !== undefined) node.liveRegion = liveRegion;
+    if (announceDelay !== undefined) node.announceDelay = announceDelay;
+    if (forcedColors !== undefined) node.forcedColors = forcedColors;
+    if (respectReducedMotion !== undefined)
+      node.respectReducedMotion = respectReducedMotion;
+    if (minTouchTarget !== undefined) node.minTouchTarget = minTouchTarget;
+    if (reorderInstructions !== undefined)
+      node.reorderInstructions = reorderInstructions;
     if (controlled !== undefined) node.controlled = controlled;
     if (visible !== undefined) node.visible = visible;
     if (liveUpdates !== undefined) node.liveUpdates = liveUpdates;

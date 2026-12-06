@@ -161,7 +161,7 @@ test('CARD-A06-F01: single mode exposes a radiogroup of radios and an authored r
   });
   expect(group.getAttribute('role')).toBe('radiogroup');
   expect(group.getAttribute('aria-label')).toBe('Plans');
-  expect(cards[0]!.shadowRoot!.querySelector('[role="radio"]')).not.toBeNull();
+  expect(cards[0]!.getAttribute('role')).toBe('radio');
   group.selectionMode = 'multiple';
   await settle(group, ...cards);
   expect(group.getAttribute('role')).toBe('group');

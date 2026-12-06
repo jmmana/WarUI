@@ -75,6 +75,7 @@ function count(value: unknown, fallback: number, min = 0): number {
  * @attr {string} gap - Space between cards: `none`, `xs`, `sm`, `md` (default), `lg`, `xl` or a CSS length.
  * @attr {string} selection-mode - `none` (default), `single` or `multiple`; the group enforces it on its cards.
  * @attr {string} orientation - `vertical` (default), `horizontal` or `both`: layout direction and the arrow keys that move focus.
+ * @attr {boolean} respect-reduced-motion - Honours `prefers-reduced-motion` for sort and stagger animations (default true); `false` forces full motion.
  * @attr {boolean} exclusive-expand - Expanding a card collapses the others.
  * @attr {string} expanded-id - Ids of the expanded cards, separated by spaces (one id when exclusive).
  * @attr {boolean} controlled - The application owns `expanded-id`; user toggles only fire `war-group-expansion-change`.
@@ -120,6 +121,14 @@ export class WarCardGroup extends WarElement {
     gap: { reflect: true },
     selectionMode: { attribute: 'selection-mode', reflect: true },
     orientation: { reflect: true },
+    respectReducedMotion: {
+      attribute: 'respect-reduced-motion',
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? null : 'false'),
+      },
+    },
     exclusiveExpand: {
       type: Boolean,
       attribute: 'exclusive-expand',
@@ -217,6 +226,8 @@ export class WarCardGroup extends WarElement {
   declare gap: string;
   declare selectionMode: 'none' | 'single' | 'multiple';
   declare orientation: 'both' | 'horizontal' | 'vertical';
+  /** Honours `prefers-reduced-motion` for sort and stagger animations (default true); `false` forces full motion. */
+  declare respectReducedMotion: boolean;
   declare exclusiveExpand: boolean;
   declare expandedId: string;
   declare controlled: boolean;
@@ -292,6 +303,7 @@ export class WarCardGroup extends WarElement {
     this.gap = 'md';
     this.selectionMode = 'none';
     this.orientation = 'vertical';
+    this.respectReducedMotion = true;
     this.exclusiveExpand = false;
     this.expandedId = '';
     this.controlled = false;
@@ -928,12 +940,16 @@ export class WarCardGroup extends WarElement {
     this.lastSortOrder = order;
   }
 
+  private reduceMotion(): boolean {
+    return this.respectReducedMotion && prefersReducedMotion();
+  }
+
   private reorderCards(cards: GroupCard[], target: HTMLElement[]): void {
     const active = this.ownerDocument.activeElement;
     const focused = cards.find(
       (card) => card === active || card.contains(active),
     );
-    const flip = this.animateSort && !prefersReducedMotion();
+    const flip = this.animateSort && !this.reduceMotion();
     const before = flip
       ? new Map(cards.map((card) => [card, card.getBoundingClientRect()]))
       : undefined;
@@ -1011,7 +1027,7 @@ export class WarCardGroup extends WarElement {
         ? 'disabled'
         : cards.length === 0
           ? 'empty'
-          : prefersReducedMotion()
+          : this.reduceMotion()
             ? 'reduced-motion'
             : typeof cards[0]?.animate !== 'function'
               ? 'unsupported'

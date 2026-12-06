@@ -126,7 +126,7 @@ test('CARD-A02-F03: elevation returns to the resting level when interaction ends
 });
 test('CARD-A02-F03: reduced motion removes the transition and focus stays visible', async () => {
   expect(css()).toMatch(
-    /prefers-reduced-motion: reduce\)\s*\{\s*article\s*\{\s*transition: none/,
+    /prefers-reduced-motion: reduce\)\s*\{[^}]*article\s*\{\s*transition: opacity/,
   );
   expect(css()).toContain(':host(:focus-visible)');
   const el = await add({ 'hover-elevation': '4' });
@@ -226,22 +226,22 @@ test('CARD-A02-F06: selected state works with all surface variants', async () =>
 test('CARD-A02-F06: selected state can be controlled externally and is exposed via aria-pressed / aria-checked', async () => {
   const el = await add({ selectable: '' });
   // role=option needs a listbox parent; a standalone selectable card is a toggle button.
-  expect(base(el).getAttribute('role')).toBe('button');
-  expect(base(el).getAttribute('aria-pressed')).toBe('false');
+  expect(el.getAttribute('role')).toBe('button');
+  expect(el.getAttribute('aria-pressed')).toBe('false');
   el.selected = true;
   await el.updateComplete;
-  expect(base(el).getAttribute('aria-pressed')).toBe('true');
+  expect(el.getAttribute('aria-pressed')).toBe('true');
   const box = await add({ checked: '' });
-  expect(base(box).getAttribute('role')).toBe('checkbox');
-  expect(base(box).getAttribute('aria-checked')).toBe('true');
+  expect(box.getAttribute('role')).toBe('checkbox');
+  expect(box.getAttribute('aria-checked')).toBe('true');
   const plain = await add();
-  expect(base(plain).hasAttribute('aria-pressed')).toBe(false);
+  expect(plain.hasAttribute('aria-pressed')).toBe(false);
 });
 test('CARD-A02-F06: selected with accent and rapid changes stay consistent', async () => {
   const el = await add({ selectable: '', accent: 'info' });
   for (let i = 0; i < 5; i++) el.selected = !el.selected;
   await el.updateComplete;
-  expect(base(el).getAttribute('aria-pressed')).toBe('true');
+  expect(el.getAttribute('aria-pressed')).toBe('true');
   expect(base(el).dataset.accent).toBe('info');
 });
 

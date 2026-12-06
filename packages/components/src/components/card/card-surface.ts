@@ -216,11 +216,6 @@ export const surfaceStyles: CSSResult = css`
   :host([disabled]) article {
     opacity: 0.6;
   }
-  @media (prefers-reduced-motion: reduce) {
-    article {
-      transition: none;
-    }
-  }
   @media (forced-colors: active) {
     article {
       background-image: none;
