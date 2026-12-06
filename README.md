@@ -120,7 +120,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 
 | Component | Family | Epic | Features | Developed | Progress |
 | --- | --- | --- | ---: | ---: | --- |
-| WarGrid | Data & Grids | [#11](https://github.com/jmmana/warui/issues/11) | 1185 | 193 | ██░░░░░░░░ 16.3% |
+| WarGrid | Data & Grids | [#11](https://github.com/jmmana/warui/issues/11) | 1185 | 200 | ██░░░░░░░░ 16.9% |
 | WarTreeGrid | Data & Grids | [#56](https://github.com/jmmana/warui/issues/56) | 289 | 0 | ░░░░░░░░░░ 0.0% |
 | WarPivotGrid | Data & Grids | [#57](https://github.com/jmmana/warui/issues/57) | 294 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSpreadsheet | Data & Grids | [#318](https://github.com/jmmana/warui/issues/318) | 800 | 0 | ░░░░░░░░░░ 0.0% |
@@ -133,12 +133,12 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarButton | Buttons & Triggers | [#63](https://github.com/jmmana/warui/issues/63) | 290 | 10 | ░░░░░░░░░░ 3.4% |
 | WarIconButton | Buttons & Triggers | [#2619](https://github.com/jmmana/warui/issues/2619) | 108 | 12 | █░░░░░░░░░ 11.1% |
 | WarToggleButton | Buttons & Triggers | [#2025](https://github.com/jmmana/warui/issues/2025) | 108 | 12 | █░░░░░░░░░ 11.1% |
-| WarButtonGroup | Buttons & Triggers | [#2499](https://github.com/jmmana/warui/issues/2499) | 108 | 36 | ███░░░░░░░ 33.3% |
+| WarButtonGroup | Buttons & Triggers | [#2499](https://github.com/jmmana/warui/issues/2499) | 108 | 60 | ██████░░░░ 55.6% |
 | WarSplitButton | Buttons & Triggers | [#1818](https://github.com/jmmana/warui/issues/1818) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarDropdownButton | Buttons & Triggers | [#2579](https://github.com/jmmana/warui/issues/2579) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarFAB | Buttons & Triggers | [#2599](https://github.com/jmmana/warui/issues/2599) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSpeedDial | Buttons & Triggers | [#2005](https://github.com/jmmana/warui/issues/2005) | 108 | 0 | ░░░░░░░░░░ 0.0% |
-| WarCopyButton | Buttons & Triggers | [#2539](https://github.com/jmmana/warui/issues/2539) | 108 | 96 | █████████░ 88.9% |
+| WarCopyButton | Buttons & Triggers | [#2539](https://github.com/jmmana/warui/issues/2539) | 108 | 108 | ██████████ 100.0% |
 | WarTextBox | Form Inputs | [#64](https://github.com/jmmana/warui/issues/64) | 291 | 0 | ░░░░░░░░░░ 0.0% |
 | WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarPasswordInput | Form Inputs | [#2645](https://github.com/jmmana/warui/issues/2645) | 108 | 12 | █░░░░░░░░░ 11.1% |
@@ -155,7 +155,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarInputGroup | Form Inputs | [#2056](https://github.com/jmmana/warui/issues/2056) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 0 | ░░░░░░░░░░ 0.0% |
-| WarCheckbox | Selection & Pickers | [#13](https://github.com/jmmana/warui/issues/13) | 132 | 12 | █░░░░░░░░░ 9.1% |
+| WarCheckbox | Selection & Pickers | [#13](https://github.com/jmmana/warui/issues/13) | 132 | 36 | ███░░░░░░░ 27.3% |
 | WarTriStateCheckbox | Selection & Pickers | [#2035](https://github.com/jmmana/warui/issues/2035) | 108 | 24 | ██░░░░░░░░ 22.2% |
 | WarCheckboxGroup | Selection & Pickers | [#2509](https://github.com/jmmana/warui/issues/2509) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarRadioGroup | Selection & Pickers | [#66](https://github.com/jmmana/warui/issues/66) | 132 | 0 | ░░░░░░░░░░ 0.0% |
@@ -187,7 +187,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 0 | ░░░░░░░░░░ 0.0% |
 | WarAnchor | Navigation | [#2374](https://github.com/jmmana/warui/issues/2374) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCommandPalette | Navigation | [#251](https://github.com/jmmana/warui/issues/251) | 747 | 0 | ░░░░░░░░░░ 0.0% |
-| WarBackToTop | Navigation | [#2469](https://github.com/jmmana/warui/issues/2469) | 108 | 84 | ████████░░ 77.8% |
+| WarBackToTop | Navigation | [#2469](https://github.com/jmmana/warui/issues/2469) | 108 | 96 | █████████░ 88.9% |
 | WarCard | Layout & Surfaces | [#1720](https://github.com/jmmana/warui/issues/1720) | 132 | 24 | ██░░░░░░░░ 18.2% |
 | WarAccordion | Layout & Surfaces | [#1112](https://github.com/jmmana/warui/issues/1112) | 269 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCollapse | Layout & Surfaces | [#2529](https://github.com/jmmana/warui/issues/2529) | 108 | 108 | ██████████ 100.0% |
