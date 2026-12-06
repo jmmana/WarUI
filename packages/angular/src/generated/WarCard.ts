@@ -50,6 +50,23 @@ type NativeElement = HTMLElement & {
   checked?: boolean;
   checkable?: boolean;
   disabled?: boolean;
+  name?: string;
+  href?: string;
+  target?: '_self' | '_blank';
+  rovingTabindex?: boolean;
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  favouritable?: boolean;
+  favourited?: boolean;
+  pending?: boolean;
+  reorderable?: boolean;
+  longPressDelay?: number;
+  doubleActivateDelay?: number;
+  focusRing?: 'auto' | 'always';
+  contextActions?: Array<{
+    id: string;
+    label: string;
+    disabled?: boolean;
+  }>;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -65,7 +82,19 @@ type NativeElement = HTMLElement & {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 
   template: `
-    <war-card #control (war-expand-change)="handleonExpandChange($event)">
+    <war-card
+      #control
+      (war-expand-change)="handleonExpandChange($event)"
+      (war-activate)="handleonActivate($event)"
+      (war-double-activate)="handleonDoubleActivate($event)"
+      (war-select-change)="handleonSelectChange($event)"
+      (war-favourite-change)="handleonFavouriteChange($event)"
+      (war-drag-start)="handleonDragStart($event)"
+      (war-drop)="handleonDrop($event)"
+      (war-long-press)="handleonLongPress($event)"
+      (war-context-menu-change)="handleonContextMenuChange($event)"
+      (war-context-action)="handleonContextAction($event)"
+    >
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='media']"></ng-content>
       <ng-content></ng-content>
@@ -79,6 +108,7 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='overlay-bottom-end']"></ng-content>
       <ng-content select="[slot='skeleton']"></ng-content>
       <ng-content select="[slot='empty']"></ng-content>
+      <ng-content select="[slot='context-menu']"></ng-content>
     </war-card>
   `,
 })
@@ -127,6 +157,25 @@ export class WarCard {
   readonly checked = input<boolean>();
   readonly checkable = input<boolean>();
   readonly disabled = input<boolean>();
+  readonly name = input<string>();
+  readonly href = input<string>();
+  readonly target = input<'_self' | '_blank'>();
+  readonly rovingTabindex = input<boolean>();
+  readonly orientation = input<'both' | 'horizontal' | 'vertical'>();
+  readonly favouritable = input<boolean>();
+  readonly favourited = input<boolean>();
+  readonly pending = input<boolean>();
+  readonly reorderable = input<boolean>();
+  readonly longPressDelay = input<number>();
+  readonly doubleActivateDelay = input<number>();
+  readonly focusRing = input<'auto' | 'always'>();
+  readonly contextActions = input<
+    Array<{
+      id: string;
+      label: string;
+      disabled?: boolean;
+    }>
+  >();
   readonly readOnly = input<boolean>();
   readonly surface = input<'solid' | 'glass'>();
   readonly blurRadius = input<string>();
@@ -137,6 +186,21 @@ export class WarCard {
   >();
   readonly printVariant = input<'simplified' | 'preserve'>();
   readonly expandChange = output<CustomEvent<{ expanded: boolean }>>();
+  readonly activate =
+    output<CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>>();
+  readonly doubleActivate =
+    output<CustomEvent<{ source: 'pointer' | 'keyboard' }>>();
+  readonly selectChange =
+    output<CustomEvent<{ selected: boolean; name: string }>>();
+  readonly favouriteChange = output<CustomEvent<{ favourited: boolean }>>();
+  readonly dragStart = output<CustomEvent<{ index: number }>>();
+  readonly drop =
+    output<
+      CustomEvent<{ from: number; to: number; source: 'pointer' | 'keyboard' }>
+    >();
+  readonly longPress = output<CustomEvent<{ x: number; y: number }>>();
+  readonly contextMenuChange = output<CustomEvent<{ open: boolean }>>();
+  readonly contextAction = output<CustomEvent<{ id: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -227,6 +291,33 @@ export class WarCard {
       if (checkable !== undefined) control.checkable = checkable;
       const disabled = this.disabled();
       if (disabled !== undefined) control.disabled = disabled;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const href = this.href();
+      if (href !== undefined) control.href = href;
+      const target = this.target();
+      if (target !== undefined) control.target = target;
+      const rovingTabindex = this.rovingTabindex();
+      if (rovingTabindex !== undefined) control.rovingTabindex = rovingTabindex;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const favouritable = this.favouritable();
+      if (favouritable !== undefined) control.favouritable = favouritable;
+      const favourited = this.favourited();
+      if (favourited !== undefined) control.favourited = favourited;
+      const pending = this.pending();
+      if (pending !== undefined) control.pending = pending;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const longPressDelay = this.longPressDelay();
+      if (longPressDelay !== undefined) control.longPressDelay = longPressDelay;
+      const doubleActivateDelay = this.doubleActivateDelay();
+      if (doubleActivateDelay !== undefined)
+        control.doubleActivateDelay = doubleActivateDelay;
+      const focusRing = this.focusRing();
+      if (focusRing !== undefined) control.focusRing = focusRing;
+      const contextActions = this.contextActions();
+      if (contextActions !== undefined) control.contextActions = contextActions;
       const readOnly = this.readOnly();
       if (readOnly !== undefined) control.readOnly = readOnly;
       const surface = this.surface();
@@ -248,5 +339,71 @@ export class WarCard {
     const customEvent = event as CustomEvent<{ expanded: boolean }>;
 
     this.expandChange.emit(customEvent);
+  }
+
+  protected handleonActivate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: 'pointer' | 'keyboard';
+      href: string;
+    }>;
+
+    this.activate.emit(customEvent);
+  }
+
+  protected handleonDoubleActivate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: 'pointer' | 'keyboard';
+    }>;
+
+    this.doubleActivate.emit(customEvent);
+  }
+
+  protected handleonSelectChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      selected: boolean;
+      name: string;
+    }>;
+
+    this.selectChange.emit(customEvent);
+  }
+
+  protected handleonFavouriteChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ favourited: boolean }>;
+
+    this.favouriteChange.emit(customEvent);
+  }
+
+  protected handleonDragStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ index: number }>;
+
+    this.dragStart.emit(customEvent);
+  }
+
+  protected handleonDrop(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      from: number;
+      to: number;
+      source: 'pointer' | 'keyboard';
+    }>;
+
+    this.drop.emit(customEvent);
+  }
+
+  protected handleonLongPress(event: Event): void {
+    const customEvent = event as CustomEvent<{ x: number; y: number }>;
+
+    this.longPress.emit(customEvent);
+  }
+
+  protected handleonContextMenuChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean }>;
+
+    this.contextMenuChange.emit(customEvent);
+  }
+
+  protected handleonContextAction(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.contextAction.emit(customEvent);
   }
 }
