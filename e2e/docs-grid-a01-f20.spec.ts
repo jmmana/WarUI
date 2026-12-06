@@ -10,7 +10,7 @@ test('a faulty plugin is quarantined and can be re-enabled', async ({
   await page.goto('/components/grid/GRID-A01-F20/');
   const log = page.getByRole('log', { name: 'Error log' });
   await page.getByLabel('Enable faulty plugin').check();
-  await page.getByRole('button', { name: 'Sort' }).click();
+  await page.getByRole('button', { name: 'Sort', exact: true }).click();
   await expect(log).toContainText('faulty.setup: plugin failed');
   await expect(page.getByText('quarantined: faulty')).toBeVisible();
   await page.getByRole('button', { name: 'Re-enable plugin' }).click();
