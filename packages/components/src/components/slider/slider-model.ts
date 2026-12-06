@@ -4,7 +4,11 @@ export type WarSliderValueType = 'number' | 'date' | 'time' | 'duration';
 export type WarSliderDisplayAs = 'value' | 'percentage' | 'relative';
 export type WarSliderOrientation = 'horizontal' | 'vertical';
 export type WarSliderSize = 'sm' | 'md' | 'lg';
-export type WarSliderDensity = 'default' | 'compact' | 'comfortable';
+export type WarSliderDensity =
+  | 'default'
+  | 'compact'
+  | 'comfortable'
+  | 'spacious';
 export type WarSliderVariant = 'filled' | 'outlined' | 'minimal';
 export type WarSliderThumbShape = 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
 export type WarSliderLabelPosition = 'top' | 'bottom' | 'start' | 'end';
@@ -2437,6 +2441,11 @@ export interface WarSliderSsrOptions {
   unit?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  selected?: boolean;
+  loading?: boolean;
+  empty?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: WarSliderDensity;
   orientation?: WarSliderOrientation;
   reverse?: boolean;
 }
@@ -2515,6 +2524,25 @@ export function renderSliderSsrMarkup(
   if (options.unit) attrs.push(`unit="${escapeHtmlAttr(options.unit)}"`);
   if (options.disabled) attrs.push('disabled');
   if (options.readOnly) attrs.push('readonly');
+  if (options.selected) attrs.push('selected');
+  if (options.loading) attrs.push('loading');
+  if (options.theme && options.theme !== 'auto') {
+    attrs.push(`theme="${escapeHtmlAttr(options.theme)}"`);
+    attrs.push(`data-war-theme="${escapeHtmlAttr(options.theme)}"`);
+  }
+  if (options.density && options.density !== 'default') {
+    attrs.push(`density="${escapeHtmlAttr(options.density)}"`);
+    attrs.push(`data-density="${escapeHtmlAttr(options.density)}"`);
+  }
+  const ssrStates: string[] = [];
+  if (options.selected) ssrStates.push('selected');
+  if (options.disabled) ssrStates.push('disabled');
+  if (options.loading) ssrStates.push('loading');
+  if (options.empty) ssrStates.push('empty');
+  if (options.readOnly) ssrStates.push('readonly');
+  if (ssrStates.length > 0) {
+    attrs.push(`data-state="${escapeHtmlAttr(ssrStates.join(' '))}"`);
+  }
   if (orientation === 'vertical') attrs.push('orientation="vertical"');
   if (options.reverse) attrs.push('reverse');
 

@@ -141,7 +141,7 @@ type NativeElement = HTMLElement & {
   readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
   readoutTemplate?: string;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'default' | 'compact' | 'comfortable';
+  density?: 'default' | 'compact' | 'comfortable' | 'spacious';
   variant?: 'filled' | 'outlined' | 'minimal';
   thumbShape?: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
   thumbTemplate?:
@@ -296,6 +296,29 @@ type NativeElement = HTMLElement & {
     | null;
   ssr?: boolean;
   debug?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  selected?: boolean;
+  tokens?: Record<string, string> | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | null;
+  palette?:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | null;
+  fontScale?: number | null;
+  emptyText?: string;
+  nonce?: string;
 };
 
 export interface WarSliderProps extends Omit<
@@ -460,6 +483,14 @@ export interface WarSliderProps extends Omit<
   | 'speed'
   | 'ssr'
   | 'debug'
+  | 'theme'
+  | 'selected'
+  | 'tokens'
+  | 'brand'
+  | 'palette'
+  | 'fontScale'
+  | 'emptyText'
+  | 'nonce'
   | 'onSliderZoneChange'
   | 'onSliderClamp'
   | 'onSliderInvalid'
@@ -633,7 +664,7 @@ export interface WarSliderProps extends Omit<
   readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
   readoutTemplate?: string;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'default' | 'compact' | 'comfortable';
+  density?: 'default' | 'compact' | 'comfortable' | 'spacious';
   variant?: 'filled' | 'outlined' | 'minimal';
   thumbShape?: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
   thumbTemplate?:
@@ -788,6 +819,29 @@ export interface WarSliderProps extends Omit<
     | null;
   ssr?: boolean;
   debug?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  selected?: boolean;
+  tokens?: Record<string, string> | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | null;
+  palette?:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | null;
+  fontScale?: number | null;
+  emptyText?: string;
+  nonce?: string;
   onSliderZoneChange?: (event: CustomEvent) => void;
   onSliderClamp?: (event: CustomEvent) => void;
   onSliderInvalid?: (event: CustomEvent) => void;
@@ -993,6 +1047,14 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       speed,
       ssr,
       debug,
+      theme,
+      selected,
+      tokens,
+      brand,
+      palette,
+      fontScale,
+      emptyText,
+      nonce,
       onSliderZoneChange,
       onSliderClamp,
       onSliderInvalid,
@@ -1210,6 +1272,14 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (speed !== undefined) node.speed = speed;
       if (ssr !== undefined) node.ssr = ssr;
       if (debug !== undefined) node.debug = debug;
+      if (theme !== undefined) node.theme = theme;
+      if (selected !== undefined) node.selected = selected;
+      if (tokens !== undefined) node.tokens = tokens;
+      if (brand !== undefined) node.brand = brand;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (nonce !== undefined) node.nonce = nonce;
       const handleonSliderZoneChange = (event: Event) => {
         onSliderZoneChange?.(event as CustomEvent);
       };

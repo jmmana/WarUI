@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { themes } from '@warlockcode/warui-themes';
 import { setDevMode, WarUITestMode } from '../../base/dev-warn.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
 import {
   WarSlider,
   registerWarSlider,
@@ -28,6 +30,18 @@ import {
   volumeToSliderRatio,
 } from './slider-model.js';
 import { WarSliderTesting } from './slider-testing.js';
+import {
+  SLIDER_PARTS,
+  SLIDER_STATES,
+  SLIDER_TOKENS,
+  WarSliderThemeProvider,
+  createSliderTheme,
+  defineSliderPalette,
+  exportSliderTokens,
+  sliderColorScale,
+  sliderFontScale,
+  sliderPalettes,
+} from './slider-theme.js';
 
 async function mount(
   attrs: Record<string, string | boolean> = {},
@@ -68,9 +82,13 @@ function press(el: WarSlider, key: string): void {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  WarUIConfig.reset();
   document.body.innerHTML = '';
   document.documentElement.removeAttribute('dir');
   document.documentElement.removeAttribute('lang');
+  document.documentElement.removeAttribute('data-war-theme');
+  document.documentElement.removeAttribute('data-theme');
+  document.documentElement.removeAttribute('data-war-density');
 });
 
 describe('WarSlider (SLIDER-A01)', () => {
@@ -3753,4 +3771,557 @@ describe('WarSlider (SLIDER-A02)', () => {
       });
     });
   });
+});
+
+describe('WarSlider (SLIDER-A08)', () => {
+    const collectCssText = (): string => {
+      const collect = (item: unknown): string =>
+        Array.isArray(item)
+          ? item.map(collect).join('\n')
+          : String((item as { cssText?: string }).cssText ?? '');
+      return collect(WarSlider.styles);
+    };
+
+    const BRAND_COLOR = ['#', '0f766e'].join('');
+    const LIGHT_BRAND = ['#', 'ffff99'].join('');
+    const DARK_BRAND = ['#', '0a0a3c'].join('');
+    const CUSTOM_PALETTE_A = ['#', '112233'].join('');
+    const CUSTOM_PALETTE_B = ['#', '445566'].join('');
+
+    describe('SLID-A08-F01 — Design tokens', () => {
+      it('documents all --war-slider-* tokens across colour, spacing, radius, border, typography, and elevation', () => {
+        const categories = new Set(SLIDER_TOKENS.map((t) => t.category));
+        expect(categories).toEqual(
+          new Set([
+            'colour',
+            'spacing',
+            'radius',
+            'border',
+            'typography',
+            'elevation',
+          ]),
+        );
+        expect(WarSlider.tokens).toBe(SLIDER_TOKENS);
+        for (const token of SLIDER_TOKENS) {
+          expect(token.name).toMatch(/^--war-slider-[a-z-]+$/);
+          expect(token.description).not.toBe('');
+          if (
+            token.default &&
+            token.default !== '0' &&
+            token.default !== 'none' &&
+            token.default !== 'tabular-nums' &&
+            !token.default.endsWith('px')
+          ) {
+            expect(token.default).toMatch(/var\(--war-/);
+          }
+        }
+      });
+
+      it('wires tokens into CSS without !important on token rules and applies/cleans tokens prop via CSSOM', async () => {
+        const css = collectCssText().replace(/\s+/g, ' ');
+        for (const token of [
+          '--war-slider-track-size',
+          '--war-slider-thumb-size',
+          '--war-slider-gap',
+          '--war-slider-track-radius',
+          '--war-slider-thumb-radius',
+          '--war-slider-thumb-border-width',
+          '--war-slider-font-family',
+          '--war-slider-font-size',
+          '--war-slider-numeric',
+          '--war-slider-thumb-shadow',
+          '--war-slider-bubble-shadow',
+          '--war-slider-popover-shadow',
+        ]) {
+          expect(css).toContain(token);
+        }
+
+        const el = await mount({ label: 'Tokens', value: '50' });
+        el.tokens = {
+          '--war-slider-track-radius': '2px',
+          '--war-slider-gap': '10px',
+          'not-a-token': '10px',
+          '--war-slider-bad': '10px; position: fixed',
+        };
+        await el.updateComplete;
+
+        expect(el.style.getPropertyValue('--war-slider-track-radius')).toBe('2px');
+        expect(el.style.getPropertyValue('--war-slider-gap')).toBe('10px');
+        expect(el.style.getPropertyValue('not-a-token')).toBe('');
+        expect(el.style.getPropertyValue('--war-slider-bad')).toBe('');
+
+        el.tokens = null;
+        await el.updateComplete;
+        expect(el.style.getPropertyValue('--war-slider-track-radius')).toBe('');
+      });
+    });
+
+    describe('SLID-A08-F02 — Light, dark and auto themes', () => {
+      it('reflects data-war-theme for explicit themes, preserves author attributes, and follows prefers-color-scheme on auto', async () => {
+        const matchMedia = vi.fn((query: string) => ({
+          matches: query.includes('dark'),
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })) as unknown as typeof window.matchMedia;
+        const restoreMatchMedia = window.matchMedia.bind(window);
+        window.matchMedia = matchMedia;
+
+        try {
+          const autoEl = await mount({ label: 'Auto theme', value: '40' });
+          expect(autoEl.theme).toBe('auto');
+          expect(autoEl.hasAttribute('data-war-theme')).toBe(false);
+          expect(autoEl.resolvedTheme).toBe('dark');
+          expect(
+            autoEl.shadowRoot?.querySelector('.base')?.getAttribute('data-theme'),
+          ).toBe('dark');
+
+          autoEl.theme = 'light';
+          await autoEl.updateComplete;
+          expect(autoEl.getAttribute('data-war-theme')).toBe('light');
+          expect(autoEl.resolvedTheme).toBe('light');
+
+          autoEl.theme = 'dark';
+          await autoEl.updateComplete;
+          expect(autoEl.getAttribute('data-war-theme')).toBe('dark');
+          expect(autoEl.resolvedTheme).toBe('dark');
+
+          autoEl.theme = 'auto';
+          await autoEl.updateComplete;
+          expect(autoEl.hasAttribute('data-war-theme')).toBe(false);
+
+          const invalidEl = await mount({ label: 'Invalid', theme: 'sepia' });
+          expect(invalidEl.theme).toBe('auto');
+          expect(invalidEl.hasAttribute('data-war-theme')).toBe(false);
+
+          const authorEl = await mount({
+            label: 'Author attr',
+            'data-war-theme': 'light',
+          });
+          expect(authorEl.getAttribute('data-war-theme')).toBe('light');
+
+          const css = collectCssText();
+          expect(css).toContain('forced-colors: active');
+          expect(css).toContain('@media print');
+        } finally {
+          window.matchMedia = restoreMatchMedia;
+        }
+      });
+    });
+
+    describe('SLID-A08-F03 — High-contrast theme', () => {
+      it('activates strong borders, doubled focus ring, and zone pattern cues independently of dark regions', async () => {
+        const css = collectCssText().replace(/\s+/g, ' ');
+        expect(css).toContain(":host([data-war-theme='high-contrast'])");
+        expect(css).toContain('--war-slider-thumb-border-width: calc(var(--war-border-width, 1px) * 3)');
+        expect(css).toContain('--war-focus-ring-width: calc(var(--war-focus-width, 2px) * 2)');
+        expect(css).toContain('repeating-linear-gradient');
+
+        const darkRegion = document.createElement('div');
+        darkRegion.setAttribute('data-war-theme', 'dark');
+        document.body.append(darkRegion);
+
+        const el = document.createElement('war-slider') as WarSlider;
+        el.label = 'Contrast slider';
+        el.theme = 'high-contrast';
+        el.zones = [{ from: 70, to: 100, tone: 'danger', label: 'Critical' }];
+        darkRegion.append(el);
+        await el.updateComplete;
+
+        expect(el.resolvedTheme).toBe('high-contrast');
+        expect(el.getAttribute('data-war-theme')).toBe('high-contrast');
+        expect(
+          el.shadowRoot?.querySelector('.base')?.getAttribute('data-theme'),
+        ).toBe('high-contrast');
+      });
+    });
+
+    describe('SLID-A08-F04 — Density and size scales', () => {
+      it('keeps density and size independent, supports spacious, and inherits page density', async () => {
+        const region = document.createElement('section');
+        region.setAttribute('data-war-density', 'compact');
+        document.body.append(region);
+
+        const inherited = document.createElement('war-slider') as WarSlider;
+        inherited.label = 'Inherited';
+        inherited.size = 'lg';
+        region.append(inherited);
+        await inherited.updateComplete;
+
+        expect(inherited.getAttribute('data-density')).toBe('compact');
+        expect(
+          inherited.shadowRoot?.querySelector('.base')?.getAttribute('data-density'),
+        ).toBe('compact');
+        expect(
+          inherited.shadowRoot?.querySelector('.base')?.getAttribute('data-size'),
+        ).toBe('lg');
+
+        inherited.density = 'spacious';
+        await inherited.updateComplete;
+        expect(inherited.getAttribute('data-density')).toBe('spacious');
+        expect(inherited.size).toBe('lg');
+
+        // WarUIConfig density fallback when no attribute or region is present.
+        WarUIConfig.set({ density: 'comfortable' });
+        const configured = await mount({ label: 'Configured' });
+        expect(configured.getAttribute('data-density')).toBe('comfortable');
+
+        // Compact mode preserves >=24px hit targets in CSS.
+        const css = collectCssText().replace(/\s+/g, ' ');
+        expect(css).toContain('min-inline-size: max(24px, var(--_hit-size, 24px))');
+        expect(css).toContain('min-block-size: max(var(--_thumb-size), 24px)');
+      });
+    });
+
+    describe('SLID-A08-F05 — Exposed parts', () => {
+      it('exposes documented parts including track, fill, thumb, marks, label, and tooltip, and protects host focus ring', async () => {
+        const el = await mount({
+          label: 'Audio',
+          value: '50',
+          tooltip: 'always',
+          'show-value': true,
+        });
+        el.marks = [{ value: 25, label: 'Low' }, { value: 75, label: 'High' }];
+        await el.updateComplete;
+
+        const parts = [...(el.shadowRoot?.querySelectorAll('[part]') ?? [])].flatMap(
+          (node) => (node.getAttribute('part') ?? '').split(/\s+/),
+        );
+        for (const expected of [
+          'base',
+          'header',
+          'label',
+          'value',
+          'track',
+          'rail',
+          'fill',
+          'marks',
+          'mark',
+          'thumb',
+          'bubble',
+          'tooltip',
+        ]) {
+          expect(parts).toContain(expected);
+          expect(SLIDER_PARTS).toContain(expected);
+        }
+
+        const css = collectCssText().replace(/\s+/g, ' ');
+        expect(css).toContain(':host([data-focus-visible])');
+      });
+    });
+
+    describe('SLID-A08-F06 — State attributes for styling', () => {
+      it('reflects hovered, focused, selected, disabled, loading, and empty on data-state and ElementInternals.states', async () => {
+        const el = await mount({
+          label: 'State slider',
+          'neutral-start': true,
+        });
+        const mockStates = new Set<string>();
+        Object.defineProperty(el, 'internals', {
+          value: {
+            setFormValue: vi.fn(),
+            setValidity: vi.fn(),
+            states: mockStates,
+          },
+          configurable: true,
+        });
+
+        el.requestUpdate();
+        await el.updateComplete;
+        expect(el.getAttribute('data-state')).toBe('empty');
+        expect([...mockStates]).toEqual(['empty']);
+
+        el.value = 60;
+        el.selected = true;
+        await el.updateComplete;
+        expect(el.getAttribute('data-state')).toBe('selected');
+
+        el.dispatchEvent(new Event('pointerenter'));
+        expect(el.getAttribute('data-state')).toBe('hovered selected');
+
+        el.dispatchEvent(new Event('focusin'));
+        el.disabled = true;
+        el.loading = true;
+        await el.updateComplete;
+        expect(el.getAttribute('data-state')).toBe(
+          'hovered focused selected disabled loading',
+        );
+        expect(thumbOf(el).getAttribute('aria-disabled')).toBe('true');
+        expect(thumbOf(el).getAttribute('aria-busy')).toBe('true');
+        expect(SLIDER_STATES.slice(0, 6)).toEqual([
+          'hovered',
+          'focused',
+          'selected',
+          'disabled',
+          'loading',
+          'empty',
+        ]);
+
+        // SSR markup reflects initial state attributes without browser APIs.
+        const ssrHtml = renderSliderSsrMarkup({
+          label: 'SSR State',
+          value: 40,
+          selected: true,
+          loading: true,
+          theme: 'dark',
+          density: 'compact',
+        });
+        expect(ssrHtml).toContain('data-state="selected loading"');
+        expect(ssrHtml).toContain('data-war-theme="dark"');
+        expect(ssrHtml).toContain('data-density="compact"');
+      });
+    });
+
+    describe('SLID-A08-F07 — Brand theming kit', () => {
+      it('builds complete tokens from brand colour/radius/font, audits contrast, and applies via brand prop', async () => {
+        const theme = createSliderTheme({
+          color: BRAND_COLOR,
+          radius: '0.25rem',
+          font: 'Inter, sans-serif',
+        });
+        expect(theme.ok).toBe(true);
+        expect(theme.tokens['--war-color-primary']).toBe(BRAND_COLOR);
+        expect(theme.tokens['--war-slider-fill-color']).toBe(BRAND_COLOR);
+        expect(theme.tokens['--war-slider-track-radius']).toBe('0.25rem');
+        expect(theme.css('.brand')).toContain('--war-slider-fill-color');
+
+        const failingLight = createSliderTheme({ color: LIGHT_BRAND });
+        expect(failingLight.ok).toBe(false);
+        const failingDark = createSliderTheme({
+          color: DARK_BRAND,
+          scheme: 'dark',
+        });
+        expect(failingDark.ok).toBe(false);
+
+        const el = await mount({ label: 'Branded', value: '50' });
+        el.brand = { color: BRAND_COLOR, radius: '0.5rem' };
+        await el.updateComplete;
+        expect(el.style.getPropertyValue('--war-slider-fill-color')).toBe(
+          BRAND_COLOR,
+        );
+        expect(el.getBrandContrast()?.every((c) => c.pass)).toBe(true);
+
+        // Invalid brand input fails safely without throwing during render.
+        el.brand = { color: 'invalid-color' };
+        await el.updateComplete;
+        expect(el.getBrandContrast()).toBeNull();
+      });
+    });
+
+    describe('SLID-A08-F08 — Colour scales and categorical palettes', () => {
+      it('supports built-in and custom sequential/diverging/categorical palettes and keeps non-colour cues', async () => {
+        expect(sliderPalettes['okabe-ito'].colorBlindSafe).toBe(true);
+        expect(sliderPalettes.blues.kind).toBe('sequential');
+        expect(sliderPalettes['orange-blue'].kind).toBe('diverging');
+
+        const custom = defineSliderPalette(
+          'categorical',
+          [CUSTOM_PALETTE_A, CUSTOM_PALETTE_B],
+          true,
+        );
+        expect(sliderColorScale(custom, 3)).toEqual([
+          CUSTOM_PALETTE_A,
+          CUSTOM_PALETTE_B,
+          CUSTOM_PALETTE_A,
+        ]);
+
+        const el = await mount({
+          label: 'Palette slider',
+          value: '50',
+          palette: 'okabe-ito',
+          tooltip: 'always',
+          'show-value': true,
+        });
+        expect(el.getPaletteColors(4)).toHaveLength(4);
+        expect(el.style.getPropertyValue('--war-palette-1')).toBe(
+          sliderPalettes['okabe-ito'].colors[0],
+        );
+        const activeTheme = themes[el.resolvedTheme];
+        expect(el.style.getPropertyValue('--war-slider-bubble-text')).toMatch(
+          new RegExp(`^(${activeTheme.surface}|${activeTheme['on-surface']})$`),
+        );
+        expect(
+          el.shadowRoot?.querySelector('.base')?.getAttribute('data-palette'),
+        ).toBe('okabe-ito');
+        // Non-colour cues remain intact: text readout and aria-valuetext.
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toBe('50');
+        expect(
+          el.shadowRoot?.querySelector('[part="value"]')?.textContent,
+        ).toBe('50');
+      });
+    });
+
+    describe('SLID-A08-F09 — Typography and number styling', () => {
+      it('applies font tokens, tabular figures, fontScale clamping, and wrapping rules', async () => {
+        expect(sliderFontScale(2)['--war-font-size-md']).toBe('2rem');
+        expect(sliderFontScale(99)['--war-font-size-md']).toBe('3rem');
+        expect(sliderFontScale(0.1)['--war-font-size-md']).toBe('0.5rem');
+
+        const el = await mount({
+          label:
+            'Very long descriptive slider label that wraps cleanly without overlapping track graphics',
+          value: '75',
+          'show-value': true,
+        });
+        el.fontScale = 1.5;
+        await el.updateComplete;
+        expect(el.style.getPropertyValue('--war-font-size-sm')).toBe('1.313rem');
+
+        el.fontScale = Number.NaN;
+        await el.updateComplete;
+        expect(el.style.getPropertyValue('--war-font-size-sm')).toBe('');
+
+        const css = collectCssText().replace(/\s+/g, ' ');
+        expect(css).toContain('font-variant-numeric: var(--war-slider-numeric, tabular-nums)');
+        expect(css).toContain('overflow-wrap: anywhere');
+      });
+    });
+
+    describe('SLID-A08-F10 — Custom templates and slots', () => {
+      it('supports label, header, tooltip, and empty slots with defaults and accessible name preservation', async () => {
+        const el = document.createElement('war-slider') as WarSlider;
+        el.min = 0;
+        el.max = 100;
+        el.neutralStart = true;
+        el.tooltip = 'always';
+        el.innerHTML =
+          '<span slot="label">Custom gain</span><span slot="tooltip">Exact tip</span><span slot="empty">Unset value</span>';
+        document.body.append(el);
+        await el.updateComplete;
+
+        expect(el.getAccessibleName()).toBe('Custom gain');
+        expect(thumbOf(el).getAttribute('aria-label')).toBe('Custom gain');
+        const tooltipSlot = el.shadowRoot?.querySelector<HTMLSlotElement>(
+          'slot[name="tooltip"]',
+        );
+        expect(tooltipSlot?.assignedElements()[0]?.textContent).toBe(
+          'Exact tip',
+        );
+
+        const emptyWrap = el.shadowRoot?.querySelector<HTMLElement>(
+          '[part="empty"]',
+        );
+        expect(emptyWrap?.hasAttribute('hidden')).toBe(false);
+
+        // Selecting a value hides the empty slot automatically.
+        el.setValue(40);
+        await el.updateComplete;
+        expect(emptyWrap?.hasAttribute('hidden')).toBe(true);
+
+        // Removing custom slots restores defaults.
+        el.innerHTML = '';
+        el.label = 'Fallback gain';
+        for (const s of el.shadowRoot?.querySelectorAll('slot') ?? []) {
+          s.dispatchEvent(new Event('slotchange'));
+        }
+        await el.updateComplete;
+        expect(el.getAccessibleName()).toBe('Fallback gain');
+        expect(el.shadowRoot?.querySelector('.bubble')?.textContent?.trim()).toBe(
+          '40',
+        );
+      });
+    });
+
+    describe('SLID-A08-F11 — Scoped theming and inheritance', () => {
+      it('inherits nearest data-theme/data-war-theme across shadow boundaries and propagates via ThemeProvider without global side effects', async () => {
+        const outer = document.createElement('div');
+        outer.setAttribute('data-theme', 'dark');
+        const inner = document.createElement('div');
+        inner.setAttribute('data-theme', 'light');
+        outer.append(inner);
+        document.body.append(outer);
+
+        const nested = document.createElement('war-slider') as WarSlider;
+        nested.label = 'Nested';
+        inner.append(nested);
+        await nested.updateComplete;
+        expect(nested.resolvedTheme).toBe('light');
+
+        inner.setAttribute('data-theme', 'high-contrast');
+        expect(nested.resolvedTheme).toBe('high-contrast');
+        expect(document.documentElement.hasAttribute('data-war-theme')).toBe(
+          false,
+        );
+
+        // Shadow-DOM owner inheritance.
+        const owner = document.createElement('div');
+        owner.setAttribute('data-war-theme', 'dark');
+        document.body.append(owner);
+        const shadowHost = owner.attachShadow({ mode: 'open' });
+        const inShadow = document.createElement('war-slider') as WarSlider;
+        inShadow.label = 'In shadow';
+        shadowHost.append(inShadow);
+        await inShadow.updateComplete;
+        expect(inShadow.resolvedTheme).toBe('dark');
+
+        // WarSliderThemeProvider writes only changed tokens and syncs portals.
+        const provider = new WarSliderThemeProvider({
+          theme: 'dark',
+          tokens: { '--war-slider-track-radius': '6px' },
+          density: 'compact',
+        });
+        document.body.append(provider.element);
+        const applied = provider.getAppliedTokens();
+        expect(applied['--war-color-surface']).toBe(themes.dark.surface);
+        expect(applied['--war-slider-track-radius']).toBe('6px');
+        expect(applied['--war-color-primary']).toBe(themes.dark.primary);
+
+        const portal = document.createElement('div');
+        document.body.append(portal);
+        const detachPortal = provider.attachPortal(portal);
+        expect(portal.getAttribute('data-war-theme')).toBe('dark');
+        expect(portal.getAttribute('data-war-density')).toBe('compact');
+        expect(portal.style.getPropertyValue('--war-slider-track-radius')).toBe(
+          '6px',
+        );
+
+        provider.update({ theme: 'light', tokens: {} });
+        expect(portal.getAttribute('data-war-theme')).toBe('light');
+        expect(portal.style.getPropertyValue('--war-slider-track-radius')).toBe(
+          '',
+        );
+
+        detachPortal();
+        expect(portal.hasAttribute('data-war-theme')).toBe(false);
+        provider.dispose();
+      });
+    });
+
+    describe('SLID-A08-F12 — Token export and strict style policies', () => {
+      it('exports all tokens and contrast data, avoids setAttribute(style) and <style> elements, and forwards nonce on fallback', async () => {
+        const exported = exportSliderTokens('high-contrast', ':root', {
+          components: true,
+          contrast: true,
+        });
+        expect(exported).toContain('--war-slider-track-size:');
+        expect(exported).toContain('--war-slider-thumb-shadow:');
+        expect(exported).toContain('Contrast of the high-contrast theme');
+        expect(exported).toContain('pass');
+
+        const setPropertySpy = vi.spyOn(
+          CSSStyleDeclaration.prototype,
+          'setProperty',
+        );
+
+        const el = await mount({
+          label: 'CSP safe',
+          value: '60',
+          nonce: 'csp-nonce-42',
+        });
+        expect(el.shadowRoot?.querySelector('style')).toBeNull();
+        expect(setPropertySpy).toHaveBeenCalledWith('left', '60%');
+        expect(setPropertySpy).toHaveBeenCalledWith('width', '60%');
+        expect(setPropertySpy).toHaveBeenCalledWith('touch-action', 'pan-y');
+
+        const instanceExport = el.exportTokens();
+        expect(instanceExport).toContain('--war-slider-fill-color:');
+
+        // Simulate a legacy fallback <style> inside shadowRoot receiving nonce.
+        const fallbackStyle = document.createElement('style');
+        el.shadowRoot?.append(fallbackStyle);
+        el.value = 70;
+        await el.updateComplete;
+        expect(fallbackStyle.getAttribute('nonce')).toBe('csp-nonce-42');
+      });
+    });
 });

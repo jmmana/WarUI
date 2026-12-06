@@ -177,6 +177,14 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public JsonElement? Speed { get; set; }
     [Parameter] public bool? Ssr { get; set; }
     [Parameter] public bool? Debug { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public bool? Selected { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public JsonElement? Brand { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? Nonce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderZoneChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderClamp { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInvalid { get; set; }
@@ -218,6 +226,10 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSliderHoldComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderHoldCancel { get; set; }
     [Parameter] public RenderFragment? ThumbContent { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public RenderFragment? BeforeContent { get; set; }
     [Parameter] public RenderFragment? AfterContent { get; set; }
 
@@ -336,6 +348,10 @@ public partial class WarSlider : IAsyncDisposable
         ["neutral-start"] = NeutralStart,
         ["ssr"] = Ssr,
         ["debug"] = Debug,
+        ["theme"] = Theme,
+        ["selected"] = Selected,
+        ["empty-text"] = EmptyText,
+        ["nonce"] = Nonce,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -552,6 +568,14 @@ public partial class WarSlider : IAsyncDisposable
             ["speed"] = Speed,
             ["ssr"] = Ssr,
             ["debug"] = Debug,
+            ["theme"] = Theme,
+            ["selected"] = Selected,
+            ["tokens"] = Tokens,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["emptyText"] = EmptyText,
+            ["nonce"] = Nonce,
         });
     }
 

@@ -7,6 +7,22 @@
     {
         <span slot="thumb">@ThumbContent</span>
     }
+    @if (LabelContent is not null)
+    {
+        <span slot="label">@LabelContent</span>
+    }
+    @if (HeaderContent is not null)
+    {
+        <span slot="header">@HeaderContent</span>
+    }
+    @if (TooltipContent is not null)
+    {
+        <span slot="tooltip">@TooltipContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
     @if (BeforeContent is not null)
     {
         <span slot="before">@BeforeContent</span>

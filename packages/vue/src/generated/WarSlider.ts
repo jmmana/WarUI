@@ -140,7 +140,7 @@ type NativeElement = HTMLElement & {
   readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
   readoutTemplate?: string;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'default' | 'compact' | 'comfortable';
+  density?: 'default' | 'compact' | 'comfortable' | 'spacious';
   variant?: 'filled' | 'outlined' | 'minimal';
   thumbShape?: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
   thumbTemplate?:
@@ -295,6 +295,29 @@ type NativeElement = HTMLElement & {
     | null;
   ssr?: boolean;
   debug?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  selected?: boolean;
+  tokens?: Record<string, string> | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | null;
+  palette?:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | null;
+  fontScale?: number | null;
+  emptyText?: string;
+  nonce?: string;
 };
 
 export const WarSlider = defineComponent({
@@ -517,7 +540,9 @@ export const WarSlider = defineComponent({
     readoutTemplate: String,
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
     density: {
-      type: null as unknown as PropType<'default' | 'compact' | 'comfortable'>,
+      type: null as unknown as PropType<
+        'default' | 'compact' | 'comfortable' | 'spacious'
+      >,
     },
     variant: {
       type: null as unknown as PropType<'filled' | 'outlined' | 'minimal'>,
@@ -741,6 +766,41 @@ export const WarSlider = defineComponent({
     },
     ssr: { type: Boolean, default: undefined },
     debug: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    selected: { type: Boolean, default: undefined },
+    tokens: {
+      type: null as unknown as PropType<Record<string, string> | null>,
+    },
+    brand: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            color: string;
+            radius?: string;
+            font?: string;
+            scheme?: 'light' | 'dark';
+          }
+        | null
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            kind: 'sequential' | 'diverging' | 'categorical';
+            colorBlindSafe: boolean;
+            colors: readonly string[];
+          }
+        | null
+      >,
+    },
+    fontScale: { type: null as unknown as PropType<number | null> },
+    emptyText: String,
+    nonce: String,
   },
   emits: {
     'slider-zone-change': (event: CustomEvent) => event instanceof CustomEvent,
@@ -1023,6 +1083,14 @@ export const WarSlider = defineComponent({
         if (props.speed !== undefined) node.speed = props.speed;
         if (props.ssr !== undefined) node.ssr = props.ssr;
         if (props.debug !== undefined) node.debug = props.debug;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.selected !== undefined) node.selected = props.selected;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
       },
       { flush: 'post' },
     );
@@ -1161,6 +1229,34 @@ export const WarSlider = defineComponent({
                 'span',
                 { slot: 'thumb', style: 'display: contents' },
                 slots['thumb']?.(),
+              )
+            : null,
+          slots['label']
+            ? h(
+                'span',
+                { slot: 'label', style: 'display: contents' },
+                slots['label']?.(),
+              )
+            : null,
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
           slots['before']

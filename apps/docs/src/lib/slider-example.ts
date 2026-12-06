@@ -79,3 +79,41 @@ export function actionButton(
   btn.addEventListener('click', onClick);
   return btn;
 }
+
+/** A token-styled theme region container (`data-war-theme` / `data-theme`). */
+export function themeRegion(
+  doc: Document,
+  theme: string | undefined,
+  ...children: HTMLElement[]
+): HTMLElement {
+  const box = doc.createElement('div');
+  if (theme && theme !== 'auto') {
+    box.setAttribute('data-war-theme', theme);
+    box.setAttribute('data-theme', theme);
+  }
+  box.style.display = 'flex';
+  box.style.flexDirection = 'column';
+  box.style.gap = 'var(--war-space-sm)';
+  box.style.padding = 'var(--war-space-md)';
+  box.style.background = 'var(--war-color-surface)';
+  box.style.color = 'var(--war-color-on-surface)';
+  box.style.border =
+    'var(--war-border-width, 1px) solid var(--war-color-border-subtle, var(--war-color-border))';
+  box.style.borderRadius = 'var(--war-radius-md)';
+  box.style.maxInlineSize = '28rem';
+  box.style.inlineSize = '100%';
+  box.append(...children);
+  return box;
+}
+
+/** Wrapping preformatted block for token CSS / contrast audit output. */
+export function preformatted(doc: Document, text = ''): HTMLElement {
+  const pre = doc.createElement('pre');
+  pre.textContent = text;
+  pre.style.margin = '0';
+  pre.style.whiteSpace = 'pre-wrap';
+  pre.style.overflowWrap = 'anywhere';
+  pre.style.maxInlineSize = '36rem';
+  pre.style.fontSize = 'var(--war-font-size-xs)';
+  return pre;
+}
