@@ -201,6 +201,10 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public string? Nonce { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public JsonElement? Model { get; set; }
+    [Parameter] public JsonElement? Container { get; set; }
+    [Parameter] public string? TagPrefix { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderZoneChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderClamp { get; set; }
@@ -374,6 +378,7 @@ public partial class WarSlider : IAsyncDisposable
         ["selected"] = Selected,
         ["empty-text"] = EmptyText,
         ["nonce"] = Nonce,
+        ["tag-prefix"] = TagPrefix,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -615,6 +620,10 @@ public partial class WarSlider : IAsyncDisposable
             ["fontScale"] = FontScale,
             ["emptyText"] = EmptyText,
             ["nonce"] = Nonce,
+            ["adapter"] = Adapter,
+            ["model"] = Model,
+            ["container"] = Container,
+            ["tagPrefix"] = TagPrefix,
         });
     }
 

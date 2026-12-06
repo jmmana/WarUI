@@ -370,6 +370,20 @@ type NativeElement = HTMLElement & {
   fontScale?: number | null;
   emptyText?: string;
   nonce?: string;
+  adapter?: {
+    name?: string;
+    fromModel(model: unknown): number | string | Date | null | undefined;
+    toModel(value: number | string | Date, previousModel?: unknown): unknown;
+    extractStops?(
+      model: unknown,
+    ): readonly (string | number | Record<string, unknown>)[] | null;
+    extractBounds?(
+      model: unknown,
+    ): { min?: number; max?: number; step?: number } | null;
+  } | null;
+  model?: unknown;
+  container?: HTMLElement | string | null;
+  tagPrefix?: string;
 };
 
 export const WarSlider = defineComponent({
@@ -938,6 +952,27 @@ export const WarSlider = defineComponent({
     fontScale: { type: null as unknown as PropType<number | null> },
     emptyText: String,
     nonce: String,
+    adapter: {
+      type: null as unknown as PropType<{
+        name?: string;
+        fromModel(model: unknown): number | string | Date | null | undefined;
+        toModel(
+          value: number | string | Date,
+          previousModel?: unknown,
+        ): unknown;
+        extractStops?(
+          model: unknown,
+        ): readonly (string | number | Record<string, unknown>)[] | null;
+        extractBounds?(
+          model: unknown,
+        ): { min?: number; max?: number; step?: number } | null;
+      } | null>,
+    },
+    model: { type: null as unknown as PropType<unknown> },
+    container: {
+      type: null as unknown as PropType<HTMLElement | string | null>,
+    },
+    tagPrefix: String,
   },
   emits: {
     'slider-locale-change': (event: CustomEvent) =>
@@ -1253,6 +1288,10 @@ export const WarSlider = defineComponent({
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.model !== undefined) node.model = props.model;
+        if (props.container !== undefined) node.container = props.container;
+        if (props.tagPrefix !== undefined) node.tagPrefix = props.tagPrefix;
       },
       { flush: 'post' },
     );

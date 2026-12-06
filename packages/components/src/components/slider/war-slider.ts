@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyValues } from 'lit';
+import { css, html, nothing, render, type PropertyValues, type TemplateResult } from 'lit';
 import {
   detectDirection,
   formatMessage,
@@ -413,6 +413,56 @@ export interface WarSliderLocaleChangeDetail {
   previousLocale: string;
   direction: 'ltr' | 'rtl';
   previousDirection: 'ltr' | 'rtl';
+}
+
+/** Strongly typed event map for `<war-slider>` custom events. */
+export interface WarSliderEventMap {
+  'war-slider-input-start': CustomEvent<WarSliderEventDetail>;
+  'war-slider-input': CustomEvent<WarSliderEventDetail>;
+  'war-slider-input-end': CustomEvent<WarSliderEventDetail>;
+  'war-slider-change': CustomEvent<WarSliderEventDetail>;
+  'war-slider-clamp': CustomEvent<WarSliderClampDetail>;
+  'war-slider-sync-error': CustomEvent<WarSliderSyncErrorDetail>;
+  'war-slider-hold-complete': CustomEvent<WarSliderHoldDetail>;
+  'war-slider-hold-cancel': CustomEvent<WarSliderHoldDetail>;
+  'war-slider-zone-change': CustomEvent<WarSliderZoneChangeDetail>;
+  'war-slider-retry': CustomEvent<WarSliderRetryDetail>;
+  'war-slider-popover-open': CustomEvent<WarSliderPopoverDetail>;
+  'war-slider-popover-close': CustomEvent<WarSliderPopoverDetail>;
+  'war-slider-popover-apply': CustomEvent<WarSliderPopoverDetail>;
+  'war-slider-focus': CustomEvent<WarSliderFocusDetail>;
+  'war-slider-blur': CustomEvent<WarSliderFocusDetail>;
+  'war-slider-invalid': CustomEvent<WarSliderInvalidDetail>;
+  'war-slider-preset-select': CustomEvent<WarSliderPresetDetail>;
+  'war-slider-warning-confirm': CustomEvent<WarSliderWarningConfirmDetail>;
+  'war-slider-link-update': CustomEvent<WarSliderLinkUpdateDetail>;
+  'war-slider-submit': CustomEvent<WarSliderSubmitDetail>;
+  'war-slider-submit-success': CustomEvent<WarSliderSubmitDetail>;
+  'war-slider-submit-error': CustomEvent<WarSliderSubmitDetail>;
+  'war-slider-submit-cancel': CustomEvent<WarSliderSubmitDetail>;
+  'war-slider-restore': CustomEvent<WarSliderRestoreDetail>;
+  'war-slider-interaction': CustomEvent<WarSliderInteractionDetail>;
+  'war-slider-mute-change': CustomEvent<WarSliderMuteDetail>;
+  'war-slider-seek': CustomEvent<WarSliderSeekDetail>;
+  'war-slider-zoom-fit': CustomEvent<WarSliderZoomDetail>;
+  'war-slider-zoom-reset': CustomEvent<WarSliderZoomDetail>;
+  'war-slider-stream-update': CustomEvent<WarSliderStreamDetail>;
+  'war-slider-device-confirm': CustomEvent<WarSliderDeviceConfirmDetail>;
+  'war-slider-device-error': CustomEvent<WarSliderDeviceErrorDetail>;
+  'war-slider-schedule-start': CustomEvent<WarSliderScheduleDetail>;
+  'war-slider-schedule-end': CustomEvent<WarSliderScheduleDetail>;
+  'war-slider-schedule-cancel': CustomEvent<WarSliderScheduleDetail>;
+  'war-slider-speed-change': CustomEvent<WarSliderSpeedDetail>;
+  'war-slider-hydrate': CustomEvent<WarSliderHydrateDetail>;
+  'war-slider-announce': CustomEvent<WarSliderAnnounceDetail>;
+  'war-slider-change-summary': CustomEvent<WarSliderChangeSummaryDetail>;
+  'war-slider-keymap-action': CustomEvent<WarSliderKeymapActionDetail>;
+  'war-slider-locale-change': CustomEvent<WarSliderLocaleChangeDetail>;
+}
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface HTMLElementEventMap extends WarSliderEventMap {}
 }
 
 /** Scoped registry of linked slider groups per root node (prevents cross-shadow/test leaks). */
@@ -1029,6 +1079,10 @@ export class WarSlider extends WarElement {
     fontScale: { type: Number, attribute: 'font-scale' },
     emptyText: { attribute: 'empty-text' },
     nonce: { reflect: true },
+    adapter: { attribute: false },
+    model: { attribute: false },
+    container: { attribute: false },
+    tagPrefix: { attribute: 'tag-prefix' },
     dragging: { state: true },
     hovering: { state: true },
     pressed: { state: true },
@@ -2522,6 +2576,14 @@ export class WarSlider extends WarElement {
         top: 0;
         inset-inline-start: calc(100% + 6px);
       }
+      .popover-panel[data-portal] {
+        position: relative;
+        top: auto;
+        bottom: auto;
+        inset-inline-start: auto;
+        inset-inline-end: auto;
+        display: inline-block;
+      }
       .popover-actions {
         display: flex;
         justify-content: flex-end;
@@ -3597,6 +3659,20 @@ export class WarSlider extends WarElement {
   declare fontScale: number | null;
   declare emptyText: string;
   declare nonce: string;
+  declare adapter: {
+    name?: string;
+    fromModel(model: unknown): number | string | Date | null | undefined;
+    toModel(value: number | string | Date, previousModel?: unknown): unknown;
+    extractStops?(
+      model: unknown,
+    ): readonly (string | number | Record<string, unknown>)[] | null;
+    extractBounds?(
+      model: unknown,
+    ): { min?: number; max?: number; step?: number } | null;
+  } | null;
+  declare model: unknown;
+  declare container: HTMLElement | string | null;
+  declare tagPrefix: string;
   declare private dragging: boolean;
   declare private hovering: boolean;
   declare private pressed: boolean;
@@ -3711,6 +3787,11 @@ export class WarSlider extends WarElement {
   private readonly warningId = `war-slider-warning-${this.uid}`;
   private readonly linkStatusId = `war-slider-link-${this.uid}`;
   private popoverOutsideBound = false;
+  private portalHostEl: HTMLDivElement | null = null;
+  private portalShadowRoot: ShadowRoot | null = null;
+  private portalCleanupTheme: (() => void) | null = null;
+  private portalTargetContainer: HTMLElement | null = null;
+  private lastPortalPopoverTemplate: TemplateResult | typeof nothing = nothing;
   private isTouched = false;
   private customValidityMessage = '';
   private validationErrorList: string[] = [];
@@ -3799,7 +3880,13 @@ export class WarSlider extends WarElement {
   };
   private readonly onHostFocusOut = (e: FocusEvent): void => {
     const next = e.relatedTarget as Node | null;
-    if (next && (this.contains(next) || this.shadowRoot?.contains(next))) {
+    if (
+      next &&
+      (this.contains(next) ||
+        this.shadowRoot?.contains(next) ||
+        this.portalHostEl?.contains(next) ||
+        this.portalShadowRoot?.contains(next))
+    ) {
       return;
     }
     this.focused = false;
@@ -4040,6 +4127,10 @@ export class WarSlider extends WarElement {
     this.fontScale = null;
     this.emptyText = '';
     this.nonce = '';
+    this.adapter = null;
+    this.model = undefined;
+    this.container = null;
+    this.tagPrefix = '';
     this.internalPending = false;
     this.pendingTargetRaw = null;
     this.confirmedRaw = null;
@@ -5436,16 +5527,74 @@ export class WarSlider extends WarElement {
     return changed;
   }
 
+  private get activeRenderRoot(): ShadowRoot | null {
+    return this.portalShadowRoot ?? this.shadowRoot;
+  }
+
+  /** Returns the resolved portal container element when `floating`, `popoverOpen`, and `container` are active. */
+  getPortalContainer(): HTMLElement | null {
+    return this.portalTargetContainer;
+  }
+
+  /** Returns the scoped ShadowRoot of the active portal host, or `null` when not portalled. */
+  getPortalRoot(): ShadowRoot | null {
+    return this.portalShadowRoot;
+  }
+
+  private upgradePredefinedProperties(): void {
+    const props = (this.constructor as typeof WarSlider).properties;
+    for (const key of Object.keys(props)) {
+      if (Object.prototype.hasOwnProperty.call(this, key)) {
+        const own = (this as unknown as Record<string, unknown>)[key];
+        delete (this as unknown as Record<string, unknown>)[key];
+        (this as unknown as Record<string, unknown>)[key] = own;
+      }
+    }
+  }
+
+  private setupResizeObserver(): void {
+    const root = this.activeRenderRoot;
+    const track = root?.querySelector<HTMLElement>('.track, .compare-stage');
+    const base = root?.querySelector<HTMLElement>('.base');
+    if (track) {
+      const initialW = track.getBoundingClientRect().width;
+      if (initialW > 0) this.trackWidth = initialW;
+    }
+    if (base) {
+      const initialBaseW = base.getBoundingClientRect().width;
+      if (initialBaseW > 0) this.containerWidth = initialBaseW;
+    }
+    if (typeof ResizeObserver !== 'undefined' && (track || base)) {
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const w = entry.contentRect?.width ?? 0;
+          if (w <= 0) continue;
+          if (entry.target === track && Math.abs(w - this.trackWidth) > 1) {
+            this.trackWidth = w;
+          } else if (
+            entry.target === base &&
+            Math.abs(w - this.containerWidth) > 1
+          ) {
+            this.containerWidth = w;
+          }
+        }
+      });
+      if (track) this.resizeObserver.observe(track);
+      if (base) this.resizeObserver.observe(base);
+    }
+  }
+
   override focus(options?: FocusOptions): void {
     if (this.disabled || this.print || !this.isConnected) return;
-    const thumb = this.shadowRoot?.querySelector<HTMLElement>('.thumb');
+    const thumb = this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
     if (thumb) {
       thumb.focus(options);
     } else {
       super.focus(options);
       void this.updateComplete.then(() => {
         if (!this.disabled && !this.print && this.isConnected) {
-          this.shadowRoot?.querySelector<HTMLElement>('.thumb')?.focus(options);
+          this.activeRenderRoot?.querySelector<HTMLElement>('.thumb')?.focus(options);
         }
       });
     }
@@ -5453,7 +5602,11 @@ export class WarSlider extends WarElement {
 
   private getShadowActiveElement(): Element | null {
     try {
-      return this.shadowRoot?.activeElement ?? null;
+      return (
+        this.portalShadowRoot?.activeElement ??
+        this.shadowRoot?.activeElement ??
+        null
+      );
     } catch {
       return null;
     }
@@ -5461,7 +5614,7 @@ export class WarSlider extends WarElement {
 
   override blur(): void {
     if (!this.isConnected) return;
-    const thumb = this.shadowRoot?.querySelector<HTMLElement>('.thumb');
+    const thumb = this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
     if (thumb && this.getShadowActiveElement() === thumb) {
       thumb.blur();
     } else {
@@ -5510,6 +5663,7 @@ export class WarSlider extends WarElement {
   }
 
   override connectedCallback(): void {
+    this.upgradePredefinedProperties();
     super.connectedCallback();
     this.unwatchLocale?.();
     this.unwatchLocale = watchLocale(this, () => {
@@ -5546,6 +5700,12 @@ export class WarSlider extends WarElement {
     this.syncHostAttrs();
     this.lastResolvedLocale = this.resolvedLocale;
     this.lastResolvedDirection = this.resolvedDirection;
+    if (this.hasUpdated) {
+      this.setupResizeObserver();
+    }
+    if (this.popoverOpen && this.floating) {
+      this.bindPopoverOutside();
+    }
   }
 
   override disconnectedCallback(): void {
@@ -5556,6 +5716,7 @@ export class WarSlider extends WarElement {
       this.removeEventListener('focusin', this.onHostFocusIn);
       this.removeEventListener('focusout', this.onHostFocusOut);
       this.unbindPopoverOutside();
+      this.cleanupPortal();
       this.unregisterLinkGroup();
       this.cancelAllInteractions();
       this.cancelDebounce();
@@ -5579,35 +5740,7 @@ export class WarSlider extends WarElement {
   }
 
   protected override firstUpdated(): void {
-    const track = this.shadowRoot?.querySelector<HTMLElement>('.track, .compare-stage');
-    const base = this.shadowRoot?.querySelector<HTMLElement>('.base');
-    if (track) {
-      const initialW = track.getBoundingClientRect().width;
-      if (initialW > 0) this.trackWidth = initialW;
-    }
-    if (base) {
-      const initialBaseW = base.getBoundingClientRect().width;
-      if (initialBaseW > 0) this.containerWidth = initialBaseW;
-    }
-    if (typeof ResizeObserver !== 'undefined' && (track || base)) {
-      this.resizeObserver?.disconnect();
-      this.resizeObserver = new ResizeObserver((entries) => {
-        for (const entry of entries) {
-          const w = entry.contentRect?.width ?? 0;
-          if (w <= 0) continue;
-          if (entry.target === track && Math.abs(w - this.trackWidth) > 1) {
-            this.trackWidth = w;
-          } else if (
-            entry.target === base &&
-            Math.abs(w - this.containerWidth) > 1
-          ) {
-            this.containerWidth = w;
-          }
-        }
-      });
-      if (track) this.resizeObserver.observe(track);
-      if (base) this.resizeObserver.observe(base);
-    }
+    this.setupResizeObserver();
     this.lastActiveZone = this.activeZone;
     if (
       (this.ssr || this.hasAttribute('data-ssr-value')) &&
@@ -5620,6 +5753,7 @@ export class WarSlider extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    this.syncPortal();
     this.syncShadowStyles();
     this.syncNonce();
     // Recover focus if a focused sub-control (preset, warning confirm, etc.) was removed.
@@ -5633,7 +5767,7 @@ export class WarSlider extends WarElement {
     ) {
       const fallback = this.floating && !this.popoverOpen
         ? this.shadowRoot.querySelector<HTMLElement>('.popover-trigger')
-        : this.shadowRoot.querySelector<HTMLElement>('.thumb');
+        : this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
       if (fallback) {
         queueMicrotask(() => {
           if (this.isConnected && !this.disabled && !this.print) {
@@ -5743,16 +5877,25 @@ export class WarSlider extends WarElement {
         );
       }
     }
-    if (changed.has('popoverOpen')) {
+    if (
+      changed.has('popoverOpen') ||
+      changed.has('floating') ||
+      changed.has('container')
+    ) {
       if (this.popoverOpen && this.floating) {
         this.bindPopoverOutside();
       } else {
         this.unbindPopoverOutside();
+        this.cleanupPortal();
       }
     }
 
+    if ((changed.has('adapter') || changed.has('model')) && this.adapter && this.model !== undefined) {
+      this.applyModelWithAdapter(this.model, false);
+    }
+
     if (changed.has('value')) {
-      if (this.lockWhileDragging && this.dragging && !this.controlled) {
+      if (this.lockWhileDragging && (this.dragging || this.holding) && !this.controlled) {
         const parsedPending = this.parseExternalInput(this.value);
         if (parsedPending !== null) {
           this.pendingStreamRaw = parsedPending.raw;
@@ -5823,7 +5966,7 @@ export class WarSlider extends WarElement {
       this.attachLinkedElement();
     }
 
-    if (changed.has('link')) {
+    if (changed.has('link') || changed.has('tagPrefix')) {
       this.registerLinkGroup();
     }
 
@@ -6222,6 +6365,9 @@ export class WarSlider extends WarElement {
     toggle('data-focus-visible', this.focusVisible);
     if (WarUITestMode.instantTransitions) set('data-war-test-mode', '');
     else this.removeAttribute('data-war-test-mode');
+    const prefix = this.tagPrefix?.trim();
+    if (prefix) set('data-tag-prefix', prefix);
+    else this.removeAttribute('data-tag-prefix');
     this.syncTheme();
     this.syncStates();
     this.syncCustomVars();
@@ -6572,7 +6718,7 @@ export class WarSlider extends WarElement {
   /** Applies dynamic positions/custom properties inside shadow DOM via CSSOM instead of inline `style` attributes. */
   private syncShadowStyles(): void {
     const data = this.pendingShadowStyles;
-    const root = this.shadowRoot;
+    const root = this.activeRenderRoot;
     if (!data || !root) return;
 
     const track = root.querySelector<HTMLElement>('.track');
@@ -6749,10 +6895,13 @@ export class WarSlider extends WarElement {
         }
       ).litNonce?.trim() ||
       '';
-    if (!effectiveNonce || !this.shadowRoot) return;
-    for (const styleEl of this.shadowRoot.querySelectorAll('style')) {
-      if (styleEl.getAttribute('nonce') !== effectiveNonce) {
-        styleEl.setAttribute('nonce', effectiveNonce);
+    if (!effectiveNonce) return;
+    for (const root of [this.shadowRoot, this.portalShadowRoot]) {
+      if (!root) continue;
+      for (const styleEl of root.querySelectorAll('style')) {
+        if (styleEl.getAttribute('nonce') !== effectiveNonce) {
+          styleEl.setAttribute('nonce', effectiveNonce);
+        }
       }
     }
   }
@@ -7184,8 +7333,10 @@ export class WarSlider extends WarElement {
 
   private registerLinkGroup(): void {
     this.unregisterLinkGroup();
-    const groupName = this.link.trim();
-    if (!groupName || !this.isConnected) return;
+    const rawGroup = this.link.trim();
+    if (!rawGroup || !this.isConnected) return;
+    const prefix = this.tagPrefix?.trim();
+    const groupName = prefix ? `${prefix}:${rawGroup}` : rawGroup;
     const root = this.getRootNode();
     let rootMap = LINKED_SLIDER_GROUPS.get(root);
     if (!rootMap) {
@@ -7217,8 +7368,10 @@ export class WarSlider extends WarElement {
   }
 
   private getLinkedPeers(): WarSlider[] {
-    const groupName = this.link.trim();
-    if (!groupName) return [];
+    const rawGroup = this.link.trim();
+    if (!rawGroup) return [];
+    const prefix = this.tagPrefix?.trim();
+    const groupName = prefix ? `${prefix}:${rawGroup}` : rawGroup;
     const root = this.registeredLinkRoot ?? this.getRootNode();
     const set = LINKED_SLIDER_GROUPS.get(root)?.get(groupName);
     if (!set) return [];
@@ -7916,7 +8069,7 @@ export class WarSlider extends WarElement {
     const { min, max } = this.bounds;
     const shape = this.effectiveShape;
     if (shape === 'arc' || shape === 'circle') {
-      const arcEl = this.shadowRoot?.querySelector<HTMLElement>('.arc-wrap');
+      const arcEl = this.activeRenderRoot?.querySelector<HTMLElement>('.arc-wrap');
       if (!arcEl) return null;
       const rect = arcEl.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
@@ -7938,7 +8091,7 @@ export class WarSlider extends WarElement {
         this.scaleFn,
       );
     }
-    const track = this.shadowRoot?.querySelector<HTMLElement>(
+    const track = this.activeRenderRoot?.querySelector<HTMLElement>(
       '.track, .compare-stage',
     );
     if (!track) return null;
@@ -7997,7 +8150,7 @@ export class WarSlider extends WarElement {
       return;
     }
 
-    const thumb = this.shadowRoot?.querySelector<HTMLElement>('.thumb');
+    const thumb = this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
     const onThumb = thumb ? event.composedPath().includes(thumb) : false;
 
     if (!this.trackClick && !onThumb) {
@@ -8323,7 +8476,7 @@ export class WarSlider extends WarElement {
   // --- Mouse wheel adjustment (SLID-A02-F04) ---
 
   private isEventInsideBase(event: Event): boolean {
-    const base = this.shadowRoot?.querySelector('.base');
+    const base = this.activeRenderRoot?.querySelector('.base');
     return base ? event.composedPath().includes(base) : false;
   }
 
@@ -8338,7 +8491,7 @@ export class WarSlider extends WarElement {
     if (
       !this.focused &&
       !this.hovering &&
-      !this.shadowRoot?.activeElement &&
+      !this.getShadowActiveElement() &&
       !this.isEventInsideBase(event)
     ) {
       return;
@@ -9165,7 +9318,7 @@ export class WarSlider extends WarElement {
       }),
     );
     void this.updateComplete.then(() => {
-      const thumb = this.shadowRoot?.querySelector<HTMLElement>('.thumb');
+      const thumb = this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
       thumb?.focus();
     });
   }
@@ -9228,7 +9381,10 @@ export class WarSlider extends WarElement {
   private readonly onDocumentPointerDown = (event: PointerEvent): void => {
     if (!this.popoverOpen) return;
     const path = event.composedPath();
-    if (!path.includes(this)) {
+    if (
+      !path.includes(this) &&
+      (!this.portalHostEl || !path.includes(this.portalHostEl))
+    ) {
       this.closePopover(false);
     }
   };
@@ -9251,7 +9407,7 @@ export class WarSlider extends WarElement {
   private onThumbFocus(): void {
     this.focused = true;
     this.tooltipDismissed = false;
-    const thumb = this.shadowRoot?.querySelector<HTMLElement>('.thumb');
+    const thumb = this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
     let fv = false;
     try {
       fv = Boolean(thumb?.matches(':focus-visible'));
@@ -10342,6 +10498,11 @@ export class WarSlider extends WarElement {
       max,
       step: this.effectiveStep,
       unit: this.unit || undefined,
+      locale: this.locale || undefined,
+      timeZone: this.timeZone || undefined,
+      type: this.type,
+      currency: this.currency || undefined,
+      notation: this.notation,
       disabled: this.disabled,
       readOnly: this.readOnly,
       selected: this.selected,
@@ -10354,6 +10515,11 @@ export class WarSlider extends WarElement {
     });
   }
 
+  /** Public alias for `hydrateFromSsr(emitEvent)` to finalize client hydration. */
+  hydrate(emitEvent = true): boolean {
+    return this.hydrateFromSsr(emitEvent);
+  }
+
   /** Hydrates SSR-rendered attributes/fallbacks smoothly without value jump. */
   hydrateFromSsr(emitEvent = true): boolean {
     const ssrState = extractSliderSsrState(this);
@@ -10363,6 +10529,12 @@ export class WarSlider extends WarElement {
       Boolean(this.querySelector('[data-ssr-fallback]'));
     let matched = true;
     if (ssrState) {
+      if (ssrState.locale && !this.locale) {
+        this.locale = ssrState.locale;
+      }
+      if (ssrState.timeZone && !this.timeZone) {
+        this.timeZone = ssrState.timeZone;
+      }
       if (ssrState.min !== null && this.min === null) {
         this.min = ssrState.min;
       }
@@ -10394,6 +10566,162 @@ export class WarSlider extends WarElement {
       this.emitHydrateEvent(matched);
     }
     return matched;
+  }
+
+  // --- Data adapters (SLID-A10-F09) ---
+
+  private applyModelWithAdapter(
+    model: unknown,
+    syncModelProp: boolean,
+  ): number | string | Date | null {
+    if (syncModelProp) {
+      this.model = model;
+    }
+    const adapter = this.adapter;
+    if (!adapter) {
+      if (
+        typeof model === 'number' ||
+        typeof model === 'string' ||
+        model instanceof Date
+      ) {
+        this.value = model;
+        return this.getValue();
+      }
+      return null;
+    }
+    if (model === null || model === undefined) {
+      return null;
+    }
+    const extractedBounds = adapter.extractBounds?.(model);
+    if (extractedBounds) {
+      if (typeof extractedBounds.min === 'number') this.min = extractedBounds.min;
+      if (typeof extractedBounds.max === 'number') this.max = extractedBounds.max;
+      if (typeof extractedBounds.step === 'number') this.step = extractedBounds.step;
+    }
+    const extractedStops = adapter.extractStops?.(model);
+    if (extractedStops) {
+      this.stops = extractedStops;
+    }
+    const converted = adapter.fromModel(model);
+    if (converted === null || converted === undefined) {
+      return null;
+    }
+    const parsed = this.parseExternalInput(converted);
+    if (parsed === null) return null;
+    this.hasExplicitValue = true;
+    this.valueKind = parsed.kind;
+    this.reconcileFromRaw(parsed.raw, false);
+    this.value = this.toExternalValue(this.internalRaw);
+    this.syncFormValue();
+    this.syncValidity();
+    this.syncHostAttrs();
+    this.requestUpdate();
+    return this.getValue();
+  }
+
+  /** Converts an external domain/API model into the slider value via `adapter` and applies it. */
+  fromModel<TModel = unknown>(model: TModel): number | string | Date | null {
+    return this.applyModelWithAdapter(model, true);
+  }
+
+  /** Converts the current slider value back into the external domain/API shape via `adapter`. */
+  toModel<TModel = unknown>(previousModel?: TModel): TModel {
+    const current = this.getValue();
+    if (!this.adapter) {
+      return current as unknown as TModel;
+    }
+    const base = previousModel !== undefined ? previousModel : this.model;
+    return this.adapter.toModel(current, base) as TModel;
+  }
+
+  /** Returns the current slider value converted through `adapter` (or raw external value if no adapter). */
+  getModel<TModel = unknown>(): TModel {
+    return this.toModel<TModel>();
+  }
+
+  // --- Portal container management (SLID-A10-F10) ---
+
+  private resolvePortalContainer(): HTMLElement | null {
+    if (!this.container) return null;
+    if (typeof this.container === 'string') {
+      const sel = this.container.trim();
+      if (!sel) return null;
+      const root = this.getRootNode();
+      if (root instanceof ShadowRoot || root instanceof Document) {
+        const scoped = root.querySelector<HTMLElement>(sel);
+        if (scoped) return scoped;
+      }
+      return this.ownerDocument?.querySelector<HTMLElement>(sel) ?? null;
+    }
+    if (typeof (this.container).appendChild === 'function') {
+      return this.container;
+    }
+    return null;
+  }
+
+  private static collectPortalCssText(): string {
+    const out: string[] = [];
+    const walk = (styles: unknown): void => {
+      if (!styles) return;
+      if (Array.isArray(styles)) {
+        for (const item of styles) walk(item);
+      } else if (typeof styles === 'object' && 'cssText' in styles) {
+        out.push(String((styles as { cssText: string }).cssText));
+      }
+    };
+    walk(WarSlider.styles);
+    return out.join('\n');
+  }
+
+  private syncPortal(): void {
+    const target =
+      this.floating && this.popoverOpen ? this.resolvePortalContainer() : null;
+    if (!target || !this.isConnected) {
+      this.cleanupPortal();
+      return;
+    }
+    const doc = this.ownerDocument;
+    if (!doc) return;
+    if (!this.portalHostEl || !this.portalShadowRoot) {
+      const host = doc.createElement('div');
+      host.setAttribute('data-war-slider-portal', '');
+      const shadow = host.attachShadow({ mode: 'open' });
+      const styleEl = doc.createElement('style');
+      styleEl.setAttribute('data-war-slider-portal-styles', '');
+      styleEl.textContent = WarSlider.collectPortalCssText();
+      shadow.appendChild(styleEl);
+      this.portalHostEl = host;
+      this.portalShadowRoot = shadow;
+    }
+    if (this.portalTargetContainer !== target || !this.portalHostEl.isConnected) {
+      target.appendChild(this.portalHostEl);
+      this.portalTargetContainer = target;
+    }
+    this.portalCleanupTheme?.();
+    this.portalCleanupTheme = this.inheritThemeTo(this.portalHostEl);
+    this.portalHostEl.setAttribute('dir', this.resolvedDirection);
+    const prefix = this.tagPrefix?.trim();
+    if (prefix) {
+      this.portalHostEl.setAttribute('data-tag-prefix', prefix);
+    } else {
+      this.portalHostEl.removeAttribute('data-tag-prefix');
+    }
+    render(this.lastPortalPopoverTemplate, this.portalShadowRoot, { host: this });
+  }
+
+  private cleanupPortal(): void {
+    if (this.portalShadowRoot) {
+      render(nothing, this.portalShadowRoot, { host: this });
+    }
+    this.portalCleanupTheme?.();
+    this.portalCleanupTheme = null;
+    if (this.portalHostEl) {
+      this.portalHostEl.remove();
+    }
+    this.portalHostEl = null;
+    this.portalShadowRoot = null;
+    this.portalTargetContainer = null;
+    this.lastPortalPopoverTemplate = nothing;
   }
 
   private emitHydrateEvent(matched: boolean): void {
@@ -12763,6 +13091,44 @@ export class WarSlider extends WarElement {
       const triggerText =
         this.popoverLabel || `${accessibleName}: ${formatted}`;
       const placement = this.effectivePopoverPlacement;
+      const portalTarget = this.popoverOpen ? this.resolvePortalContainer() : null;
+      const buildPopoverPanel = (isPortal: boolean) => html`<div
+        class="popover-panel"
+        part="popover-panel"
+        id=${this.popoverId}
+        role="dialog"
+        aria-modal="false"
+        aria-label=${accessibleName}
+        data-placement=${placement}
+        ?data-portal=${isPortal}
+        dir=${direction}
+        @keydown=${(e: KeyboardEvent) => this.onPopoverKeyDown(e)}
+      >
+        ${sliderBody}
+        <div class="popover-actions">
+          <button
+            type="button"
+            class="popover-btn"
+            part="popover-close"
+            @click=${() => this.closePopover(true)}
+          >
+            ${this.message('sliderPopoverClose')}
+          </button>
+          <button
+            type="button"
+            class="popover-btn"
+            part="popover-apply"
+            data-primary
+            @click=${() => this.onPopoverApply()}
+          >
+            ${this.message('sliderPopoverApply')}
+          </button>
+        </div>
+      </div>`;
+
+      this.lastPortalPopoverTemplate =
+        this.popoverOpen && portalTarget ? buildPopoverPanel(true) : nothing;
+
       return html`
         <div
           class="popover-root"
@@ -12783,55 +13149,60 @@ export class WarSlider extends WarElement {
           >
             ${triggerText}
           </button>
-          ${this.popoverOpen
-            ? html`<div
-                class="popover-panel"
-                part="popover-panel"
-                id=${this.popoverId}
-                role="dialog"
-                aria-modal="false"
-                aria-label=${accessibleName}
-                data-placement=${placement}
-              >
-                ${sliderBody}
-                <div class="popover-actions">
-                  <button
-                    type="button"
-                    class="popover-btn"
-                    part="popover-close"
-                    @click=${() => this.closePopover(true)}
-                  >
-                    ${this.message('sliderPopoverClose')}
-                  </button>
-                  <button
-                    type="button"
-                    class="popover-btn"
-                    part="popover-apply"
-                    data-primary
-                    @click=${() => this.onPopoverApply()}
-                  >
-                    ${this.message('sliderPopoverApply')}
-                  </button>
-                </div>
-              </div>`
-            : nothing}
+          ${this.popoverOpen && !portalTarget ? buildPopoverPanel(false) : nothing}
         </div>
       `;
     }
 
+    this.lastPortalPopoverTemplate = nothing;
     return sliderBody;
   }
+
+  /** Scoped custom-element registration helper supporting custom tag names, prefixes, and registries. */
+  static registerAs = registerWarSliderAs;
 }
+
+const REGISTERED_SLIDER_TAGS = new WeakMap<
+  CustomElementRegistry,
+  Map<string, CustomElementConstructor>
+>();
 
 /** Element type of `<war-slider>`. */
 export type WarSliderElement = WarSlider;
 
 defineWarElement('slider', WarSlider);
 
+/**
+ * Registers `WarSlider` under a scoped tag name or prefix (idempotent across duplicate calls
+ * and isolated across custom element registries / micro-frontends).
+ */
+export function registerWarSliderAs(
+  tagNameOrPrefix = 'war-slider',
+  options: { registry?: CustomElementRegistry; asPrefix?: boolean } = {},
+): string {
+  const clean = tagNameOrPrefix.trim() || 'war-slider';
+  const tagName = options.asPrefix
+    ? `${clean.replace(/-+$/, '')}-slider`
+    : clean.includes('-')
+      ? clean
+      : `${clean}-slider`;
+  const registry = options.registry ?? globalThis.customElements;
+  if (!registry) return tagName;
+  if (registry.get(tagName)) return tagName;
+  let map = REGISTERED_SLIDER_TAGS.get(registry);
+  if (!map) {
+    map = new Map();
+    REGISTERED_SLIDER_TAGS.set(registry, map);
+  }
+  const existingCtor = map.get(tagName);
+  if (existingCtor) return tagName;
+  const ScopedWarSlider = class extends WarSlider {};
+  map.set(tagName, ScopedWarSlider);
+  registry.define(tagName, ScopedWarSlider);
+  return tagName;
+}
+
 /** Registers `<war-slider>` under a custom tag name (idempotent). */
 export function registerWarSlider(tagName = 'war-slider'): string {
-  const registry = globalThis.customElements;
-  if (!registry || registry.get(tagName)) return tagName;
-  registry.define(tagName, class extends WarSlider {});
-  return tagName;
+  return registerWarSliderAs(tagName);
 }
