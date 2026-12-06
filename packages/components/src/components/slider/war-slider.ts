@@ -13,24 +13,36 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import {
   applyMagnetSnap,
+  applyValueTemplate,
+  computeTicks,
   defaultTrueConverter,
+  findActiveZone,
   formatSliderValue,
   matchesWheelModifier,
+  normalizeHistogram,
+  normalizeMarkers,
   normalizeMarks,
   normalizeStops,
   normalizeWheelDelta,
+  normalizeZones,
   parseLocaleNumber,
   parseTypedValue,
+  ratioToValue,
   resolveBounds,
   resolveCoarseStep,
   resolveFineStep,
   resolveKeyAction,
   resolvePrecision,
   resolveStep,
+  scaledValueToPercent,
   snapAndClamp,
-  valueToPercent,
+  ticksConverter,
+  valueToRatio,
   type NormalizedSliderMark,
+  type NormalizedSliderMarker,
   type NormalizedSliderStop,
+  type NormalizedSliderZone,
+  type WarSliderTick,
 } from './slider-model.js';
 
 export type WarSliderChangeSource = 'user' | 'programmatic' | 'reset' | 'sync';
@@ -87,7 +99,32 @@ export interface WarSliderSyncErrorDetail {
   message: string;
 }
 
+/** Detail of the `war-slider-zone-change` event when the thumb enters or leaves a zone. */
+export interface WarSliderZoneChangeDetail {
+  zone: NormalizedSliderZone | null;
+  previousZone: NormalizedSliderZone | null;
+  value: number | string | Date;
+  rawValue: number;
+}
+
 const catalog = new Messages();
+
+const BUILTIN_ICON_PATHS: Readonly<Record<string, string>> = {
+  'volume-low':
+    'M3 9v6h4l5 4V5L7 9H3zm13.5 3a3.5 3.5 0 0 0-2-3.16v6.32A3.5 3.5 0 0 0 16.5 12z',
+  'volume-high':
+    'M3 9v6h4l5 4V5L7 9H3zm13.5 3a3.5 3.5 0 0 0-2-3.16v6.32A3.5 3.5 0 0 0 16.5 12zm2.5 0c0 2.77-1.5 5.19-3.75 6.48v-1.78A5.75 5.75 0 0 0 17.5 12a5.75 5.75 0 0 0-2.25-4.7V5.52C17.5 6.81 19 9.23 19 12z',
+  'brightness-low':
+    'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-5v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M3 12h2m14 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41',
+  'brightness-high':
+    'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5v3m0 14v3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12M2 12h3m14 0h3M4.22 19.78l2.12-2.12m11.32-11.32 2.12-2.12',
+  cold: 'M12 2v20M4.93 6.93l14.14 10.14M19.07 6.93 4.93 17.07',
+  hot: 'M12 2c2.5 3 5 6.2 5 10a5 5 0 0 1-10 0c0-2.2 1.1-4.3 2.5-6.2.2 1.7 1.2 2.8 2.5 3.2-.6-2.5-.4-4.7 0-7z',
+  slow: 'M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
+  fast: 'M13 2 3 14h7l-1 8 10-12h-7l1-8z',
+};
+
+const STROKE_ICONS = new Set(['brightness-low', 'brightness-high', 'cold', 'slow']);
 
 type ValueKind = 'number' | 'date-object' | 'date-iso' | 'time-string' | 'stop';
 
@@ -116,20 +153,42 @@ function formatTimeString(seconds: number): string {
  * @fires war-slider-sync-error - Fired when a linked input contains an unparseable value.
  * @fires war-slider-hold-complete - Fired when a hold-to-fill interaction reaches completion.
  * @fires war-slider-hold-cancel - Fired when a hold-to-fill interaction is released early.
+ * @fires war-slider-zone-change - Fired when the slider enters or leaves a threshold zone.
  * @csspart base - Outer wrapper of the slider.
  * @csspart header - Optional label and value readout row.
  * @csspart label - Visible label text.
  * @csspart value - Visible formatted value readout.
- * @csspart control-row - Wrapper containing optional stepper buttons and track.
+ * @csspart readout - Positioned current value readout output.
+ * @csspart timezone - Explicit time zone badge for date/time axes.
+ * @csspart control-row - Wrapper containing optional stepper buttons, end icons, and track.
+ * @csspart start-icon - Optional start icon or end adornment.
+ * @csspart end-icon - Optional end icon or end adornment.
  * @csspart decrement-button - Optional minus stepper button.
  * @csspart increment-button - Optional plus stepper button.
+ * @csspart histogram - Optional distribution histogram behind/above the track.
+ * @csspart histogram-bar - Individual bar inside the histogram.
+ * @csspart preview - Optional preview strip behind/above the track.
+ * @csspart preview-item - Individual item inside the preview strip.
  * @csspart track - Interactive rail container.
  * @csspart rail - Background track bar.
+ * @csspart zones - Container for threshold zone bands inside the rail.
+ * @csspart zone - Individual threshold zone band.
+ * @csspart zone-labels - Container for threshold zone labels.
+ * @csspart zone-label - Individual threshold zone label.
  * @csspart fill - Active range fill bar.
  * @csspart marks - Container for mark ticks along the rail.
  * @csspart mark - Individual mark tick marker.
+ * @csspart markers - Container for reference markers along the rail.
+ * @csspart marker - Individual reference marker.
+ * @csspart marker-label - Individual reference marker label.
+ * @csspart ticks - Container for scale ticks and labels.
+ * @csspart tick - Individual major or minor tick.
+ * @csspart tick-label - Individual tick label.
+ * @csspart end-labels - Container for min and max end labels.
+ * @csspart min-label - Minimum end label.
+ * @csspart max-label - Maximum end label.
  * @csspart thumb - Focusable `role="slider"` handle.
- * @csspart bubble - Floating value bubble shown during interaction.
+ * @csspart bubble - Floating value tooltip/bubble shown during interaction.
  * @csspart step-hint - Active fine/coarse step indicator badge.
  * @csspart stops - Container for named stop ticks and labels.
  * @csspart stop - Individual named stop marker.
@@ -221,6 +280,41 @@ export class WarSlider extends WarElement {
       converter: defaultTrueConverter,
       reflect: true,
     },
+    ticks: { converter: ticksConverter },
+    minorTicks: { type: Number, attribute: 'minor-ticks' },
+    tickPosition: { attribute: 'tick-position', reflect: true },
+    tickFormat: { attribute: false },
+    tooltip: { reflect: true },
+    tooltipFormat: { attribute: 'tooltip-format' },
+    unit: { reflect: true },
+    currency: {},
+    notation: { reflect: true },
+    scale: { reflect: true },
+    scaleExponent: { type: Number, attribute: 'scale-exponent' },
+    scaleFn: { attribute: false },
+    fill: { reflect: true },
+    fillOrigin: { type: Number, attribute: 'fill-origin' },
+    gradient: { reflect: true },
+    zones: { attribute: false },
+    markers: { attribute: false },
+    startIcon: { attribute: 'start-icon' },
+    endIcon: { attribute: 'end-icon' },
+    startIconLabel: { attribute: 'start-icon-label' },
+    endIconLabel: { attribute: 'end-icon-label' },
+    mirrorIcons: {
+      attribute: 'mirror-icons',
+      converter: defaultTrueConverter,
+      reflect: true,
+    },
+    axis: { reflect: true },
+    histogram: { attribute: false },
+    preview: { attribute: false },
+    previewSummary: { attribute: 'preview-summary' },
+    endLabels: { type: Boolean, attribute: 'end-labels', reflect: true },
+    minLabel: { attribute: 'min-label' },
+    maxLabel: { attribute: 'max-label' },
+    readout: { reflect: true },
+    readoutTemplate: { attribute: 'readout-template' },
     dragging: { state: true },
     hovering: { state: true },
     pressed: { state: true },
@@ -228,6 +322,7 @@ export class WarSlider extends WarElement {
     jumping: { state: true },
     holding: { state: true },
     activeStepMode: { state: true },
+    trackWidth: { state: true },
     stamp: { state: true },
   };
 
@@ -527,12 +622,377 @@ export class WarSlider extends WarElement {
         white-space: nowrap;
         pointer-events: none;
         box-shadow: var(--war-shadow-sm, none);
+        z-index: 3;
+      }
+      .bubble[data-edge='start'] {
+        left: 0;
+        transform: translateX(0);
+      }
+      .bubble[data-edge='end'] {
+        left: auto;
+        right: 0;
+        transform: translateX(0);
       }
       .base[data-orientation='vertical'] .bubble {
         bottom: auto;
         top: 50%;
         left: calc(100% + 8px);
+        right: auto;
         transform: translateY(-50%);
+      }
+      .base[data-orientation='vertical'] .bubble[data-edge='start'] {
+        top: 0;
+        transform: translateY(0);
+      }
+      .base[data-orientation='vertical'] .bubble[data-edge='end'] {
+        top: auto;
+        bottom: 0;
+        transform: translateY(0);
+      }
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .timezone {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 6px;
+        border-radius: var(--war-radius-sm, 4px);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+        font-size: var(--war-font-size-xs, 0.75rem);
+        font-variant-numeric: tabular-nums;
+      }
+      .readout {
+        display: inline-flex;
+        align-items: center;
+        font-size: var(--war-font-size-sm, 0.875rem);
+        font-variant-numeric: tabular-nums;
+        color: var(--war-color-text, currentColor);
+        white-space: nowrap;
+      }
+      .readout[data-position='top'],
+      .readout[data-position='bottom'] {
+        display: block;
+      }
+      .end-icon {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: 20px;
+        min-block-size: 20px;
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+        font-size: var(--war-font-size-sm, 0.875rem);
+        line-height: 1;
+        user-select: none;
+      }
+      .end-icon svg {
+        inline-size: 18px;
+        block-size: 18px;
+        display: block;
+      }
+      .base[data-dir='rtl'] .end-icon[data-mirror] svg {
+        transform: scaleX(-1);
+      }
+      .track-column {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-inline-size: 0;
+        inline-size: 100%;
+      }
+      .base[data-orientation='vertical'] .track-column {
+        inline-size: auto;
+        block-size: 100%;
+        align-items: center;
+      }
+      .zones {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .zone {
+        position: absolute;
+        inset-block: 0;
+        background: color-mix(in srgb, var(--war-color-border) 50%, transparent);
+      }
+      .base[data-orientation='vertical'] .zone {
+        inset-block: auto;
+        inset-inline: 0;
+      }
+      .zone[data-tone='info'] {
+        background: color-mix(in srgb, var(--war-color-info) 38%, transparent);
+      }
+      .zone[data-tone='success'] {
+        background: color-mix(in srgb, var(--war-color-success) 38%, transparent);
+      }
+      .zone[data-tone='warning'] {
+        background: color-mix(in srgb, var(--war-color-warning) 42%, transparent);
+      }
+      .zone[data-tone='danger'] {
+        background: color-mix(in srgb, var(--war-color-danger) 42%, transparent);
+      }
+      .zone-labels {
+        position: relative;
+        display: block;
+        inline-size: 100%;
+        min-block-size: 1.25em;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+      }
+      .zone-label {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-inline-size: 8rem;
+      }
+      .zone-label[data-active] {
+        color: var(--war-color-text, currentColor);
+        font-weight: 600;
+      }
+      .markers {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .marker {
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .base[data-orientation='vertical'] .marker {
+        left: 50%;
+        top: auto;
+        transform: translate(-50%, 50%);
+      }
+      .marker-pin {
+        inline-size: 8px;
+        block-size: 8px;
+        transform: rotate(45deg);
+        background: var(--war-color-surface);
+        border: 2px solid var(--war-color-primary);
+        box-sizing: border-box;
+      }
+      .marker[data-kind='recommended'] .marker-pin {
+        border-color: var(--war-color-success);
+      }
+      .marker[data-kind='default'] .marker-pin {
+        border-color: var(--war-color-text-muted, var(--war-color-border));
+      }
+      .marker-label {
+        position: absolute;
+        top: calc(100% + 6px);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+        white-space: nowrap;
+      }
+      .ticks {
+        position: relative;
+        display: block;
+        inline-size: 100%;
+        min-block-size: 1.5rem;
+        pointer-events: none;
+        user-select: none;
+      }
+      .tick {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .ticks[data-position='above'] .tick {
+        flex-direction: column-reverse;
+        top: auto;
+        bottom: 0;
+      }
+      .tick-line {
+        inline-size: 1px;
+        block-size: 6px;
+        background: var(--_mark-color);
+      }
+      .tick[data-minor] .tick-line {
+        block-size: 3px;
+        opacity: 0.55;
+      }
+      .tick-label {
+        font-size: var(--war-font-size-xs, 0.75rem);
+        font-variant-numeric: tabular-nums;
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+        white-space: nowrap;
+      }
+      .end-labels {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--war-space-sm, 8px);
+        inline-size: 100%;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        font-variant-numeric: tabular-nums;
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+      }
+      .min-label,
+      .max-label {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .histogram {
+        inline-size: 100%;
+        block-size: 36px;
+        pointer-events: none;
+      }
+      .histogram-svg {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+      }
+      .histogram-bar {
+        fill: var(--war-color-border);
+        opacity: 0.55;
+      }
+      .histogram-bar[data-active] {
+        fill: var(--war-color-primary);
+        opacity: 0.85;
+      }
+      .preview {
+        display: flex;
+        align-items: stretch;
+        gap: 2px;
+        inline-size: 100%;
+        block-size: 36px;
+        border-radius: var(--war-radius-sm, 4px);
+        overflow: hidden;
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        pointer-events: none;
+      }
+      .preview-item {
+        flex: 1 1 0;
+        min-inline-size: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+        border-inline-end: 1px solid var(--war-color-border);
+        overflow: hidden;
+        position: relative;
+      }
+      .preview-item:last-child {
+        border-inline-end: none;
+      }
+      .preview-item[data-active] {
+        background: color-mix(in srgb, var(--war-color-primary) 18%, transparent);
+        color: var(--war-color-text, currentColor);
+        font-weight: 600;
+      }
+      .preview-img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .preview-text {
+        padding: 0 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .fill[data-gradient='temperature'] {
+        background: linear-gradient(
+          to right,
+          var(--war-color-info),
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .fill[data-gradient='semantic'] {
+        background: linear-gradient(
+          to right,
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .fill[data-gradient='spectrum'] {
+        background: linear-gradient(
+          to right,
+          var(--war-color-primary),
+          var(--war-color-info),
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .fill[data-gradient='accent'] {
+        background: linear-gradient(
+          to right,
+          var(--war-color-surface-subtle, var(--war-color-border)),
+          var(--war-color-primary)
+        );
+      }
+      .base[data-orientation='vertical'] .fill[data-gradient='temperature'] {
+        background: linear-gradient(
+          to top,
+          var(--war-color-info),
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-orientation='vertical'] .fill[data-gradient='semantic'] {
+        background: linear-gradient(
+          to top,
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-orientation='vertical'] .fill[data-gradient='spectrum'] {
+        background: linear-gradient(
+          to top,
+          var(--war-color-primary),
+          var(--war-color-info),
+          var(--war-color-success),
+          var(--war-color-warning),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-orientation='vertical'] .fill[data-gradient='accent'] {
+        background: linear-gradient(
+          to top,
+          var(--war-color-surface-subtle, var(--war-color-border)),
+          var(--war-color-primary)
+        );
+      }
+      @media print {
+        .fill {
+          border: 1px solid currentColor;
+        }
+        .zone {
+          border-inline-end: 1px dashed currentColor;
+        }
       }
       .base[data-disabled] {
         opacity: 0.5;
@@ -673,6 +1133,60 @@ export class WarSlider extends WarElement {
   declare holdToFill: boolean;
   declare holdDuration: number;
   declare holdResetOnRelease: boolean;
+  declare ticks: number | boolean | null;
+  declare minorTicks: number;
+  declare tickPosition: 'below' | 'above';
+  declare tickFormat: ((value: number | Date, locale: string) => string) | null;
+  declare tooltip: 'auto' | 'always' | 'never' | null;
+  declare tooltipFormat:
+    | string
+    | ((value: number | Date, locale: string) => string)
+    | null;
+  declare unit: string;
+  declare currency: string;
+  declare notation: 'standard' | 'compact' | 'scientific' | 'engineering';
+  declare scale: 'linear' | 'log' | 'power' | 'custom';
+  declare scaleExponent: number;
+  declare scaleFn: {
+    toPosition: (value: number, min: number, max: number) => number;
+    fromPosition: (position: number, min: number, max: number) => number;
+  } | null;
+  declare fill: 'start' | 'origin' | 'none';
+  declare fillOrigin: number | null;
+  declare gradient: 'none' | 'temperature' | 'spectrum' | 'semantic' | 'accent';
+  declare zones:
+    | readonly {
+        from: number | string | Date;
+        to: number | string | Date;
+        label?: string;
+        tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+      }[]
+    | null;
+  declare markers:
+    | readonly {
+        value: number | string | Date;
+        label?: string;
+        snap?: boolean;
+        kind?: 'default' | 'recommended' | 'reference';
+      }[]
+    | null;
+  declare startIcon: string;
+  declare endIcon: string;
+  declare startIconLabel: string;
+  declare endIconLabel: string;
+  declare mirrorIcons: boolean;
+  declare axis: 'none' | 'number' | 'date' | 'time' | 'datetime';
+  declare histogram: readonly number[] | null;
+  declare preview:
+    | readonly { label?: string; value?: number; image?: string }[]
+    | string
+    | null;
+  declare previewSummary: string;
+  declare endLabels: boolean;
+  declare minLabel: string;
+  declare maxLabel: string;
+  declare readout: 'none' | 'start' | 'end' | 'top' | 'bottom';
+  declare readoutTemplate: string;
   declare private dragging: boolean;
   declare private hovering: boolean;
   declare private pressed: boolean;
@@ -680,6 +1194,7 @@ export class WarSlider extends WarElement {
   declare private jumping: boolean;
   declare private holding: boolean;
   declare private activeStepMode: 'normal' | 'fine' | 'coarse';
+  declare private trackWidth: number;
   declare private stamp: number;
 
   readonly internals: ElementInternals | undefined =
@@ -738,7 +1253,13 @@ export class WarSlider extends WarElement {
   private audioCtx: AudioContext | null = null;
   private syncing = false;
   private linkedEl: HTMLElement | null = null;
-  private readonly reasonId = `war-slider-reason-${Math.random().toString(36).slice(2, 9)}`;
+  private resizeObserver: ResizeObserver | null = null;
+  private lastActiveZone: NormalizedSliderZone | null = null;
+  private readonly uid = Math.random().toString(36).slice(2, 9);
+  private readonly reasonId = `war-slider-reason-${this.uid}`;
+  private readonly readoutId = `war-slider-readout-${this.uid}`;
+  private readonly previewSummaryId = `war-slider-preview-${this.uid}`;
+  private readonly endLabelsId = `war-slider-ends-${this.uid}`;
 
   constructor() {
     super();
@@ -793,6 +1314,37 @@ export class WarSlider extends WarElement {
     this.holdToFill = false;
     this.holdDuration = 1500;
     this.holdResetOnRelease = true;
+    this.ticks = null;
+    this.minorTicks = 0;
+    this.tickPosition = 'below';
+    this.tickFormat = null;
+    this.tooltip = null;
+    this.tooltipFormat = null;
+    this.unit = '';
+    this.currency = 'USD';
+    this.notation = 'standard';
+    this.scale = 'linear';
+    this.scaleExponent = 2;
+    this.scaleFn = null;
+    this.fill = 'start';
+    this.fillOrigin = null;
+    this.gradient = 'none';
+    this.zones = null;
+    this.markers = null;
+    this.startIcon = '';
+    this.endIcon = '';
+    this.startIconLabel = '';
+    this.endIconLabel = '';
+    this.mirrorIcons = true;
+    this.axis = 'none';
+    this.histogram = null;
+    this.preview = null;
+    this.previewSummary = '';
+    this.endLabels = false;
+    this.minLabel = '';
+    this.maxLabel = '';
+    this.readout = 'none';
+    this.readoutTemplate = '';
     this.dragging = false;
     this.hovering = false;
     this.pressed = false;
@@ -800,6 +1352,7 @@ export class WarSlider extends WarElement {
     this.jumping = false;
     this.holding = false;
     this.activeStepMode = 'normal';
+    this.trackWidth = 0;
     this.stamp = 0;
   }
 
@@ -840,12 +1393,97 @@ export class WarSlider extends WarElement {
     return resolveDirection(this.resolvedLocale, 'auto');
   }
 
+  private get effectiveAxis(): 'none' | 'number' | 'date' | 'time' | 'datetime' {
+    if (
+      this.axis === 'number' ||
+      this.axis === 'date' ||
+      this.axis === 'time' ||
+      this.axis === 'datetime'
+    ) {
+      return this.axis;
+    }
+    return 'none';
+  }
+
   private get effectiveType(): 'number' | 'date' | 'time' | 'duration' {
-    return this.type === 'date' ||
+    if (
+      this.type === 'date' ||
       this.type === 'time' ||
       this.type === 'duration'
-      ? this.type
-      : 'number';
+    ) {
+      return this.type;
+    }
+    if (this.effectiveAxis === 'time') return 'time';
+    if (this.effectiveAxis === 'date' || this.effectiveAxis === 'datetime') {
+      return 'date';
+    }
+    return 'number';
+  }
+
+  private get effectiveScale(): 'linear' | 'log' | 'power' | 'custom' {
+    if (
+      this.scale === 'log' ||
+      this.scale === 'power' ||
+      this.scale === 'custom'
+    ) {
+      return this.scale;
+    }
+    return 'linear';
+  }
+
+  private get effectiveNotation():
+    | 'standard'
+    | 'compact'
+    | 'scientific'
+    | 'engineering' {
+    if (
+      this.notation === 'compact' ||
+      this.notation === 'scientific' ||
+      this.notation === 'engineering'
+    ) {
+      return this.notation;
+    }
+    return 'standard';
+  }
+
+  private get effectiveFill(): 'start' | 'origin' | 'none' {
+    if (this.fill === 'origin' || this.fill === 'none') return this.fill;
+    return 'start';
+  }
+
+  private get effectiveGradient():
+    | 'none'
+    | 'temperature'
+    | 'spectrum'
+    | 'semantic'
+    | 'accent' {
+    if (
+      this.gradient === 'temperature' ||
+      this.gradient === 'spectrum' ||
+      this.gradient === 'semantic' ||
+      this.gradient === 'accent'
+    ) {
+      return this.gradient;
+    }
+    return 'none';
+  }
+
+  private get effectiveTooltipMode(): 'auto' | 'always' | 'never' {
+    if (
+      this.tooltip === 'auto' ||
+      this.tooltip === 'always' ||
+      this.tooltip === 'never'
+    ) {
+      return this.tooltip;
+    }
+    if (
+      this.valueBubble === 'always' ||
+      this.valueBubble === 'never' ||
+      this.valueBubble === 'auto'
+    ) {
+      return this.valueBubble;
+    }
+    return 'auto';
   }
 
   private get normalizedStops(): NormalizedSliderStop[] {
@@ -869,6 +1507,51 @@ export class WarSlider extends WarElement {
       min,
       max,
     );
+  }
+
+  private get normalizedZones(): NormalizedSliderZone[] {
+    const { min, max } = this.bounds;
+    return normalizeZones(
+      this.zones,
+      (input) => this.parseExternalInput(input)?.raw ?? null,
+      min,
+      max,
+    );
+  }
+
+  private get normalizedMarkers(): NormalizedSliderMarker[] {
+    const { min, max } = this.bounds;
+    return normalizeMarkers(
+      this.markers,
+      (input) => this.parseExternalInput(input)?.raw ?? null,
+      min,
+      max,
+    );
+  }
+
+  private get activeZone(): NormalizedSliderZone | null {
+    return findActiveZone(this.internalRaw, this.normalizedZones);
+  }
+
+  private get computedTicks(): WarSliderTick[] {
+    const { min, max } = this.bounds;
+    return computeTicks({
+      ticks: this.ticks,
+      minorTicks: this.minorTicks,
+      min,
+      max,
+      step: this.effectiveStep,
+      scale: this.effectiveScale,
+      scaleExponent: this.scaleExponent,
+      scaleFn: this.scaleFn,
+      axis: this.effectiveAxis,
+      type: this.effectiveType,
+      locale: this.resolvedLocale,
+      timeZone: this.timeZone,
+      trackWidth: this.trackWidth,
+      formatTick: (raw) => this.formatRawValue(raw, false),
+      tickFormat: this.tickFormat,
+    });
   }
 
   private get effectiveStep(): number {
@@ -1062,8 +1745,7 @@ export class WarSlider extends WarElement {
     return this.toExternalValue(this.resolveDefaultRaw());
   }
 
-  /** Locale-formatted display string for the current value. */
-  getFormattedValue(spoken = false): string {
+  private formatRawValue(rawValue: number, spoken = false): string {
     const { min, max } = this.bounds;
     const base =
       this.relativeBase !== null && Number.isFinite(this.relativeBase)
@@ -1071,8 +1753,8 @@ export class WarSlider extends WarElement {
         : this.defaultValue !== null
           ? this.resolveDefaultRaw()
           : 0;
-    const formatted = formatSliderValue({
-      rawValue: this.internalRaw,
+    return formatSliderValue({
+      rawValue,
       min,
       max,
       type: this.effectiveType,
@@ -1082,6 +1764,10 @@ export class WarSlider extends WarElement {
       locale: this.resolvedLocale,
       timeZone: this.timeZone,
       format: this.format,
+      unit: this.unit,
+      currency: this.currency,
+      notation: this.effectiveNotation,
+      axis: this.effectiveAxis,
       stops: this.normalizedStops,
       spoken,
       durationUnit: (unit, count) => {
@@ -1100,15 +1786,83 @@ export class WarSlider extends WarElement {
         return this.message(key, { count });
       },
     });
+  }
+
+  private formatTemplateVars(spoken = false) {
+    const { min, max } = this.bounds;
+    const pct = Math.round(
+      scaledValueToPercent(
+        this.internalRaw,
+        min,
+        max,
+        this.effectiveScale,
+        this.scaleExponent,
+        this.scaleFn,
+      ),
+    );
+    const zone = this.activeZone;
+    return {
+      value: this.formatRawValue(this.internalRaw, spoken),
+      raw: this.internalRaw,
+      percent: `${pct}%`,
+      min: this.formatRawValue(min, false),
+      max: this.formatRawValue(max, false),
+      zone: zone?.label ?? '',
+    };
+  }
+
+  /** Locale-formatted display string for the current value. */
+  getFormattedValue(spoken = false): string {
+    let formatted = this.formatRawValue(this.internalRaw, spoken);
+    if (this.readoutTemplate) {
+      formatted = applyValueTemplate(
+        this.readoutTemplate,
+        this.formatTemplateVars(spoken),
+      );
+    }
     if (spoken) {
+      const extras: string[] = [];
       const matchingMark = this.normalizedMarks.find(
         (m) => m.label && Math.abs(m.rawValue - this.internalRaw) < 1e-6,
       );
-      if (matchingMark) {
-        return `${formatted}, ${matchingMark.label}`;
+      if (matchingMark) extras.push(matchingMark.label);
+      const matchingMarker = this.normalizedMarkers.find(
+        (m) => m.label && Math.abs(m.rawValue - this.internalRaw) < 1e-6,
+      );
+      if (matchingMarker && matchingMarker.label !== matchingMark?.label) {
+        extras.push(matchingMarker.label);
+      }
+      const zone = this.activeZone;
+      if (zone?.label && !formatted.includes(zone.label)) {
+        extras.push(zone.label);
+      }
+      if (extras.length > 0) {
+        return `${formatted}, ${extras.join(', ')}`;
       }
     }
     return formatted;
+  }
+
+  private getTooltipText(): string {
+    if (typeof this.tooltipFormat === 'function') {
+      try {
+        const arg =
+          this.effectiveType === 'date'
+            ? new Date(this.internalRaw)
+            : this.internalRaw;
+        const result = this.tooltipFormat(arg, this.resolvedLocale);
+        if (typeof result === 'string' && result.length > 0) return result;
+      } catch {
+        // Fallback below.
+      }
+    }
+    if (typeof this.tooltipFormat === 'string' && this.tooltipFormat) {
+      return applyValueTemplate(
+        this.tooltipFormat,
+        this.formatTemplateVars(false),
+      );
+    }
+    return this.getFormattedValue(false);
   }
 
   /** Programmatically sets the slider value; ignores invalid values safely. */
@@ -1228,6 +1982,8 @@ export class WarSlider extends WarElement {
       this.removeEventListener('wheel', this.onHostWheel);
       this.cancelAllInteractions();
       this.detachLinkedElement();
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = null;
       super.disconnectedCallback();
     } finally {
       this.unwatchLocale?.();
@@ -1236,6 +1992,26 @@ export class WarSlider extends WarElement {
       this.unwatchConfig = undefined;
       this.loadedLocale = undefined;
     }
+  }
+
+  protected override firstUpdated(): void {
+    const track = this.shadowRoot?.querySelector<HTMLElement>('.track');
+    if (track) {
+      const initialW = track.getBoundingClientRect().width;
+      if (initialW > 0) this.trackWidth = initialW;
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver?.disconnect();
+        this.resizeObserver = new ResizeObserver((entries) => {
+          const entry = entries[0];
+          const w = entry?.contentRect?.width ?? 0;
+          if (w > 0 && Math.abs(w - this.trackWidth) > 1) {
+            this.trackWidth = w;
+          }
+        });
+        this.resizeObserver.observe(track);
+      }
+    }
+    this.lastActiveZone = this.activeZone;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -1269,10 +2045,15 @@ export class WarSlider extends WarElement {
       changed.has('step') ||
       changed.has('precision') ||
       changed.has('type') ||
+      changed.has('axis') ||
       changed.has('stops') ||
       changed.has('defaultValue')
     ) {
       this.reconcileModel(false);
+    }
+
+    if (changed.has('zones')) {
+      this.lastActiveZone = this.activeZone;
     }
 
     if (changed.has('syncWith')) {
@@ -1394,6 +2175,8 @@ export class WarSlider extends WarElement {
       this.maybeTriggerFeedback(snapped.value, min, max);
     }
 
+    this.checkZoneTransition(snapped.value, nextExternal, !options.programmatic);
+
     if (options.emitChange) {
       const committed = this.dispatchSliderEvent('war-slider-change', detail);
       if (!committed) {
@@ -1443,6 +2226,64 @@ export class WarSlider extends WarElement {
         composed: true,
       }),
     );
+  }
+
+  private dispatchZoneChange(
+    zone: NormalizedSliderZone | null,
+    previousZone: NormalizedSliderZone | null,
+    value: number | string | Date,
+    rawValue: number,
+  ): void {
+    this.dispatchEvent(
+      new CustomEvent<WarSliderZoneChangeDetail>('war-slider-zone-change', {
+        detail: { zone, previousZone, value, rawValue },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private checkZoneTransition(
+    rawValue: number,
+    externalValue: number | string | Date,
+    userTriggered: boolean,
+  ): void {
+    const zones = this.normalizedZones;
+    if (zones.length === 0) {
+      this.lastActiveZone = null;
+      return;
+    }
+    const nextZone = findActiveZone(rawValue, zones);
+    const prevZone = this.lastActiveZone;
+    const same =
+      prevZone === nextZone ||
+      (prevZone !== null &&
+        nextZone !== null &&
+        prevZone.from === nextZone.from &&
+        prevZone.to === nextZone.to &&
+        prevZone.label === nextZone.label);
+    if (same) return;
+
+    this.lastActiveZone = nextZone;
+    this.dispatchZoneChange(nextZone, prevZone, externalValue, rawValue);
+
+    if (nextZone?.label && this.isConnected) {
+      this.live.announce(
+        this.message('sliderZoneEntered', { zone: nextZone.label }),
+      );
+    }
+    if (userTriggered && this.haptics && nextZone) {
+      try {
+        if (
+          typeof navigator !== 'undefined' &&
+          typeof navigator.vibrate === 'function'
+        ) {
+          navigator.vibrate(12);
+        }
+      } catch {
+        // Ignore unsupported vibration APIs.
+      }
+    }
   }
 
   private dispatchClamp(
@@ -1672,11 +2513,22 @@ export class WarSlider extends WarElement {
   // --- Magnet snapping helper (SLID-A02-F06) ---
 
   private applyPointerMagnet(raw: number): number {
-    if (!this.magnet) return raw;
     const { min, max } = this.bounds;
-    const targets: NormalizedSliderMark[] = [...this.normalizedMarks];
-    if (targets.length === 0 && this.defaultValue !== null) {
-      targets.push({ rawValue: this.resolveDefaultRaw(), label: '' });
+    const targets: NormalizedSliderMark[] = [];
+    if (this.magnet) {
+      targets.push(...this.normalizedMarks);
+      for (const marker of this.normalizedMarkers) {
+        targets.push({ rawValue: marker.rawValue, label: marker.label });
+      }
+      if (targets.length === 0 && this.defaultValue !== null) {
+        targets.push({ rawValue: this.resolveDefaultRaw(), label: '' });
+      }
+    } else {
+      for (const marker of this.normalizedMarkers) {
+        if (marker.snap) {
+          targets.push({ rawValue: marker.rawValue, label: marker.label });
+        }
+      }
     }
     if (targets.length === 0) return raw;
     const span = max - min;
@@ -1713,7 +2565,14 @@ export class WarSlider extends WarElement {
     }
     const clampedRatio = Math.min(1, Math.max(0, ratio));
     const { min, max } = this.bounds;
-    return min + clampedRatio * (max - min);
+    return ratioToValue(
+      clampedRatio,
+      min,
+      max,
+      this.effectiveScale,
+      this.scaleExponent,
+      this.scaleFn,
+    );
   }
 
   private triggerJumpAnimation(): void {
@@ -2224,21 +3083,42 @@ export class WarSlider extends WarElement {
         : this.effectiveStep;
 
     let nextRaw: number;
-    switch (action) {
-      case 'increment':
-      case 'pageUp':
-        nextRaw = this.internalRaw + stepSize;
-        break;
-      case 'decrement':
-      case 'pageDown':
-        nextRaw = this.internalRaw - stepSize;
-        break;
-      case 'min':
-        nextRaw = min;
-        break;
-      case 'max':
-        nextRaw = max;
-        break;
+    const nonLinear = this.effectiveScale !== 'linear';
+    if (action === 'min') {
+      nextRaw = min;
+    } else if (action === 'max') {
+      nextRaw = max;
+    } else if (nonLinear) {
+      const dir = action === 'increment' || action === 'pageUp' ? 1 : -1;
+      const currentRatio = valueToRatio(
+        this.internalRaw,
+        min,
+        max,
+        this.effectiveScale,
+        this.scaleExponent,
+        this.scaleFn,
+      );
+      const ratioStep = useFine ? 0.01 : useCoarse ? 0.2 : 0.05;
+      const nextRatio = Math.min(1, Math.max(0, currentRatio + dir * ratioStep));
+      nextRaw = ratioToValue(
+        nextRatio,
+        min,
+        max,
+        this.effectiveScale,
+        this.scaleExponent,
+        this.scaleFn,
+      );
+    } else {
+      switch (action) {
+        case 'increment':
+        case 'pageUp':
+          nextRaw = this.internalRaw + stepSize;
+          break;
+        case 'decrement':
+        case 'pageDown':
+          nextRaw = this.internalRaw - stepSize;
+          break;
+      }
     }
 
     if (!event.repeat && !this.keyRepeating) {
@@ -2766,16 +3646,67 @@ export class WarSlider extends WarElement {
     this.wheelDeltaAcc = 0;
   }
 
+  private renderEndIcon(
+    icon: string,
+    label: string,
+    partName: 'start-icon' | 'end-icon',
+  ) {
+    if (!icon) return nothing;
+    const path = BUILTIN_ICON_PATHS[icon];
+    const altText = label || icon;
+    if (path) {
+      const isStroke = STROKE_ICONS.has(icon);
+      return html`<span
+        class="end-icon"
+        part=${partName}
+        role="img"
+        aria-label=${altText}
+        ?data-mirror=${this.mirrorIcons}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill=${isStroke ? 'none' : 'currentColor'}
+          stroke=${isStroke ? 'currentColor' : 'none'}
+          stroke-width=${isStroke ? '2' : '0'}
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d=${path}></path>
+        </svg>
+      </span>`;
+    }
+    return html`<span
+      class="end-icon"
+      part=${partName}
+      aria-label=${label || nothing}
+      >${icon}</span
+    >`;
+  }
+
   override render() {
     const { min, max } = this.bounds;
-    const pct = valueToPercent(this.internalRaw, min, max);
+    const scale = this.effectiveScale;
+    const pct = scaledValueToPercent(
+      this.internalRaw,
+      min,
+      max,
+      scale,
+      this.scaleExponent,
+      this.scaleFn,
+    );
     const direction = this.resolvedDirection;
     const orientation = this.effectiveOrientation;
     const reversed = this.isVisuallyReversed;
     const stops = this.normalizedStops;
     const marks = this.normalizedMarks;
+    const zones = this.normalizedZones;
+    const markers = this.normalizedMarkers;
+    const ticks = this.computedTicks;
+    const currentZone = this.activeZone;
     const formatted = this.getFormattedValue(false);
     const spoken = this.getFormattedValue(true);
+    const tooltipText = this.getTooltipText();
 
     const accessibleName =
       this.ariaLabel || this.label || this.message('sliderField');
@@ -2786,15 +3717,21 @@ export class WarSlider extends WarElement {
         ? this.readOnlyReason
         : '';
 
+    const tooltipMode = this.effectiveTooltipMode;
     const showBubble =
       !this.disabled &&
-      this.valueBubble !== 'never' &&
-      (this.valueBubble === 'always' ||
+      tooltipMode !== 'never' &&
+      (tooltipMode === 'always' ||
         this.hovering ||
         this.pressed ||
         this.focused ||
         this.dragging ||
         this.holding);
+
+    // Avoid clipping tooltip against track ends.
+    const visualPct = reversed ? 100 - pct : pct;
+    const bubbleEdge =
+      visualPct <= 12 ? 'start' : visualPct >= 88 ? 'end' : null;
 
     const showHint =
       this.showStepHint || this.activeStepMode !== 'normal';
@@ -2805,14 +3742,40 @@ export class WarSlider extends WarElement {
           ? this.message('sliderCoarseStep', { step: this.effectiveCoarseStep })
           : `${this.effectiveStep}`;
 
+    // Fill calculation: start, origin (between two values), or none.
+    const fillMode = this.effectiveFill;
+    let fillStartPct = 0;
+    let fillEndPct = pct;
+    if (fillMode === 'origin') {
+      const originRaw =
+        this.fillOrigin !== null && Number.isFinite(this.fillOrigin)
+          ? Math.min(max, Math.max(min, this.fillOrigin))
+          : min < 0 && max > 0
+            ? 0
+            : (min + max) / 2;
+      const originPct = scaledValueToPercent(
+        originRaw,
+        min,
+        max,
+        scale,
+        this.scaleExponent,
+        this.scaleFn,
+      );
+      fillStartPct = Math.min(originPct, pct);
+      fillEndPct = Math.max(originPct, pct);
+    }
+    const fillSpanPct = Math.max(0, fillEndPct - fillStartPct);
     const fillStyle =
       orientation === 'vertical'
         ? reversed
-          ? `top: 0; height: ${pct}%;`
-          : `bottom: 0; height: ${pct}%;`
+          ? `top: ${fillStartPct}%; height: ${fillSpanPct}%;`
+          : `bottom: ${fillStartPct}%; height: ${fillSpanPct}%;`
         : reversed
-          ? `right: 0; width: ${pct}%;`
-          : `left: 0; width: ${pct}%;`;
+          ? `right: ${fillStartPct}%; width: ${fillSpanPct}%;`
+          : `left: ${fillStartPct}%; width: ${fillSpanPct}%;`;
+
+    const gradientAttr =
+      this.effectiveGradient !== 'none' ? this.effectiveGradient : nothing;
 
     const thumbStyle =
       orientation === 'vertical'
@@ -2830,89 +3793,405 @@ export class WarSlider extends WarElement {
     const decDisabled = this.disabled || this.readOnly || atMin;
     const incDisabled = this.disabled || this.readOnly || atMax;
 
-    const trackNode = html`
-      <div
-        class="track"
-        part="track"
-        style=${trackTouchStyle}
-        @pointerenter=${() => {
-          this.hovering = true;
-        }}
-        @pointerleave=${() => {
-          this.hovering = false;
-        }}
-        @pointerdown=${(e: PointerEvent) => this.onTrackPointerDown(e)}
-        @pointermove=${(e: PointerEvent) => this.onTrackPointerMove(e)}
-        @pointerup=${(e: PointerEvent) => this.onTrackPointerUp(e)}
-        @lostpointercapture=${(e: PointerEvent) =>
-          this.onTrackLostPointerCapture(e)}
-        @pointercancel=${() => {
-          this.cancelDrag();
-          this.cancelHold(true);
-        }}
-      >
-        <div class="rail" part="rail">
-          <div class="fill" part="fill" style=${fillStyle}></div>
-        </div>
-        ${marks.length > 0
-          ? html`<div class="marks" part="marks" aria-hidden="true">
-              ${marks.map((mark) => {
-                const mPct = valueToPercent(mark.rawValue, min, max);
-                const markStyle =
-                  orientation === 'vertical'
-                    ? reversed
-                      ? `top: ${mPct}%; transform: translate(-50%, -50%);`
-                      : `bottom: ${mPct}%;`
-                    : reversed
-                      ? `left: ${100 - mPct}%;`
-                      : `left: ${mPct}%;`;
+    // Histogram & preview data.
+    const hist = normalizeHistogram(this.histogram);
+    const hasHistogram = hist.heights.length > 0;
+    const previewItems: readonly {
+      label?: string;
+      value?: number;
+      image?: string;
+    }[] = Array.isArray(this.preview)
+      ? (this.preview as readonly {
+          label?: string;
+          value?: number;
+          image?: string;
+        }[])
+      : [];
+    const previewText =
+      typeof this.preview === 'string' && this.preview ? this.preview : '';
+    const hasPreview = previewItems.length > 0 || Boolean(previewText);
+
+    const resolvedPreviewSummary =
+      this.previewSummary ||
+      (hasHistogram
+        ? this.message('sliderHistogramSummary', {
+            count: hist.heights.length,
+            peak: hist.peakIndex + 1,
+          })
+        : hasPreview
+          ? previewText ||
+            this.message('sliderPreviewSummary', { count: previewItems.length })
+          : '');
+
+    // End labels (SLID-A03-F11).
+    const showEndLabels =
+      this.endLabels || Boolean(this.minLabel) || Boolean(this.maxLabel);
+    const minFormatted = this.formatRawValue(min, false);
+    const maxFormatted = this.formatRawValue(max, false);
+    const resolvedMinLabel = this.minLabel
+      ? applyValueTemplate(this.minLabel, { value: minFormatted, raw: min })
+      : minFormatted;
+    const resolvedMaxLabel = this.maxLabel
+      ? applyValueTemplate(this.maxLabel, { value: maxFormatted, raw: max })
+      : maxFormatted;
+    const startEndText = reversed ? resolvedMaxLabel : resolvedMinLabel;
+    const endEndText = reversed ? resolvedMinLabel : resolvedMaxLabel;
+
+    // Explicit timezone badge for date/time axes (SLID-A03-F09).
+    const showTimeZone =
+      this.effectiveAxis === 'date' ||
+      this.effectiveAxis === 'time' ||
+      this.effectiveAxis === 'datetime';
+    const resolvedTz = this.timeZone || 'UTC';
+
+    // Current value readout (SLID-A03-F12).
+    const readoutPos =
+      this.readout === 'start' ||
+      this.readout === 'end' ||
+      this.readout === 'top' ||
+      this.readout === 'bottom'
+        ? this.readout
+        : 'none';
+    const readoutNode =
+      readoutPos !== 'none'
+        ? html`<output
+            class="readout"
+            part="readout"
+            id=${this.readoutId}
+            data-position=${readoutPos}
+            >${formatted}</output
+          >`
+        : nothing;
+
+    // Collect aria-describedby targets.
+    const describedByIds: string[] = [];
+    if (activeReason) describedByIds.push(this.reasonId);
+    if (readoutPos !== 'none') describedByIds.push(this.readoutId);
+    if (resolvedPreviewSummary) describedByIds.push(this.previewSummaryId);
+    if (showEndLabels) describedByIds.push(this.endLabelsId);
+    const describedBy =
+      describedByIds.length > 0 ? describedByIds.join(' ') : nothing;
+
+    const histogramNode = hasHistogram
+      ? html`<div class="histogram" part="histogram" aria-hidden="true">
+          <svg
+            class="histogram-svg"
+            viewBox=${`0 0 ${hist.heights.length * 10} 36`}
+            preserveAspectRatio="none"
+          >
+            ${hist.heights.map((h, idx) => {
+              const barPct = ((idx + 0.5) / hist.heights.length) * 100;
+              const active = reversed ? 100 - barPct <= pct : barPct <= pct;
+              const barH = Math.max(2, Math.round(h * 34));
+              return html`<rect
+                class="histogram-bar"
+                part="histogram-bar"
+                x=${idx * 10 + 1}
+                y=${36 - barH}
+                width="8"
+                height=${barH}
+                rx="1"
+                ?data-active=${active}
+              ></rect>`;
+            })}
+          </svg>
+        </div>`
+      : nothing;
+
+    const previewNode = hasPreview
+      ? html`<div class="preview" part="preview" aria-hidden="true">
+          ${previewItems.length > 0
+            ? previewItems.map((item, idx) => {
+                const segStart = (idx / previewItems.length) * 100;
+                const segEnd = ((idx + 1) / previewItems.length) * 100;
+                const posPct = reversed ? 100 - pct : pct;
+                const active =
+                  posPct >= segStart &&
+                  (posPct < segEnd ||
+                    (idx === previewItems.length - 1 && posPct <= 100));
                 return html`<span
-                  class="mark"
-                  part="mark"
-                  style=${markStyle}
-                  title=${mark.label || String(mark.rawValue)}
-                ></span>`;
-              })}
-            </div>`
-          : nothing}
+                  class="preview-item"
+                  part="preview-item"
+                  ?data-active=${active}
+                  title=${item.label || ''}
+                >
+                  ${item.image
+                    ? html`<img
+                        class="preview-img"
+                        src=${item.image}
+                        alt=""
+                      />`
+                    : html`<span class="preview-text"
+                        >${item.label ?? ''}</span
+                      >`}
+                </span>`;
+              })
+            : html`<span class="preview-item" part="preview-item"
+                ><span class="preview-text">${previewText}</span></span
+              >`}
+        </div>`
+      : nothing;
+
+    const ticksNode =
+      ticks.length > 0 && orientation === 'horizontal'
+        ? html`<div
+            class="ticks"
+            part="ticks"
+            data-position=${this.tickPosition === 'above' ? 'above' : 'below'}
+            aria-hidden="true"
+          >
+            ${ticks.map((tick) => {
+              const pos = reversed ? 100 - tick.percent : tick.percent;
+              return html`<span
+                class="tick"
+                part="tick"
+                style=${`left: ${pos}%;`}
+                ?data-minor=${!tick.major}
+              >
+                <span class="tick-line"></span>
+                ${tick.major && tick.showLabel
+                  ? html`<span class="tick-label" part="tick-label"
+                      >${tick.label}</span
+                    >`
+                  : nothing}
+              </span>`;
+            })}
+          </div>`
+        : nothing;
+
+    const zoneLabelsNode =
+      zones.some((z) => z.label) && orientation === 'horizontal'
+        ? html`<div class="zone-labels" part="zone-labels" aria-hidden="true">
+            ${zones.map((z) => {
+              if (!z.label) return nothing;
+              const fromPct = scaledValueToPercent(
+                z.from,
+                min,
+                max,
+                scale,
+                this.scaleExponent,
+                this.scaleFn,
+              );
+              const toPct = scaledValueToPercent(
+                z.to,
+                min,
+                max,
+                scale,
+                this.scaleExponent,
+                this.scaleFn,
+              );
+              const midPct = (fromPct + toPct) / 2;
+              const pos = reversed ? 100 - midPct : midPct;
+              const active = currentZone === z;
+              return html`<span
+                class="zone-label"
+                part="zone-label"
+                style=${`left: ${pos}%;`}
+                ?data-active=${active}
+                >${z.label}</span
+              >`;
+            })}
+          </div>`
+        : nothing;
+
+    const endLabelsNode =
+      showEndLabels && orientation === 'horizontal'
+        ? html`<div class="end-labels" part="end-labels" aria-hidden="true">
+            <span class="min-label" part="min-label">${startEndText}</span>
+            <span class="max-label" part="max-label">${endEndText}</span>
+          </div>`
+        : nothing;
+
+    const trackNode = html`
+      <div class="track-column">
+        ${histogramNode}
+        ${previewNode}
+        ${this.tickPosition === 'above' ? ticksNode : nothing}
         <div
-          class="thumb"
-          part="thumb"
-          role="slider"
-          style=${thumbStyle}
-          tabindex=${this.disabled ? -1 : 0}
-          aria-label=${this.ariaLabelledby ? nothing : accessibleName}
-          aria-labelledby=${this.ariaLabelledby || nothing}
-          aria-describedby=${activeReason ? this.reasonId : nothing}
-          aria-valuemin=${min}
-          aria-valuemax=${max}
-          aria-valuenow=${this.internalRaw}
-          aria-valuetext=${spoken}
-          aria-orientation=${orientation}
-          aria-disabled=${this.disabled ? 'true' : nothing}
-          aria-readonly=${this.readOnly ? 'true' : nothing}
-          @focus=${() => {
-            this.focused = true;
+          class="track"
+          part="track"
+          style=${trackTouchStyle}
+          @pointerenter=${() => {
+            this.hovering = true;
           }}
-          @blur=${() => {
-            this.focused = false;
-            this.activeStepMode = 'normal';
-            this.finishKeyRepeat();
-            if (this.holding && this.holdSource === 'keyboard') {
-              this.cancelHold(true);
-            }
+          @pointerleave=${() => {
+            this.hovering = false;
           }}
-          @keydown=${(e: KeyboardEvent) => this.onThumbKeyDown(e)}
-          @keyup=${(e: KeyboardEvent) => this.onThumbKeyUp(e)}
+          @pointerdown=${(e: PointerEvent) => this.onTrackPointerDown(e)}
+          @pointermove=${(e: PointerEvent) => this.onTrackPointerMove(e)}
+          @pointerup=${(e: PointerEvent) => this.onTrackPointerUp(e)}
+          @lostpointercapture=${(e: PointerEvent) =>
+            this.onTrackLostPointerCapture(e)}
+          @pointercancel=${() => {
+            this.cancelDrag();
+            this.cancelHold(true);
+          }}
         >
-          ${showBubble
-            ? html`<span class="bubble" part="bubble" aria-hidden="true"
-                >${formatted}</span
-              >`
+          <div class="rail" part="rail">
+            ${zones.length > 0
+              ? html`<div class="zones" part="zones" aria-hidden="true">
+                  ${zones.map((z) => {
+                    const fromPct = scaledValueToPercent(
+                      z.from,
+                      min,
+                      max,
+                      scale,
+                      this.scaleExponent,
+                      this.scaleFn,
+                    );
+                    const toPct = scaledValueToPercent(
+                      z.to,
+                      min,
+                      max,
+                      scale,
+                      this.scaleExponent,
+                      this.scaleFn,
+                    );
+                    const spanPct = Math.max(0, toPct - fromPct);
+                    const zStyle =
+                      orientation === 'vertical'
+                        ? reversed
+                          ? `top: ${fromPct}%; height: ${spanPct}%;`
+                          : `bottom: ${fromPct}%; height: ${spanPct}%;`
+                        : reversed
+                          ? `right: ${fromPct}%; width: ${spanPct}%;`
+                          : `left: ${fromPct}%; width: ${spanPct}%;`;
+                    return html`<span
+                      class="zone"
+                      part="zone"
+                      data-tone=${z.tone}
+                      style=${zStyle}
+                      title=${z.label}
+                    ></span>`;
+                  })}
+                </div>`
+              : nothing}
+            ${fillMode !== 'none'
+              ? html`<div
+                  class="fill"
+                  part="fill"
+                  data-gradient=${gradientAttr}
+                  style=${fillStyle}
+                ></div>`
+              : nothing}
+          </div>
+          ${marks.length > 0
+            ? html`<div class="marks" part="marks" aria-hidden="true">
+                ${marks.map((mark) => {
+                  const mPct = scaledValueToPercent(
+                    mark.rawValue,
+                    min,
+                    max,
+                    scale,
+                    this.scaleExponent,
+                    this.scaleFn,
+                  );
+                  const markStyle =
+                    orientation === 'vertical'
+                      ? reversed
+                        ? `top: ${mPct}%; transform: translate(-50%, -50%);`
+                        : `bottom: ${mPct}%;`
+                      : reversed
+                        ? `left: ${100 - mPct}%;`
+                        : `left: ${mPct}%;`;
+                  return html`<span
+                    class="mark"
+                    part="mark"
+                    style=${markStyle}
+                    title=${mark.label || String(mark.rawValue)}
+                  ></span>`;
+                })}
+              </div>`
             : nothing}
+          ${markers.length > 0
+            ? html`<div class="markers" part="markers" aria-hidden="true">
+                ${markers.map((marker) => {
+                  const mPct = scaledValueToPercent(
+                    marker.rawValue,
+                    min,
+                    max,
+                    scale,
+                    this.scaleExponent,
+                    this.scaleFn,
+                  );
+                  const markerStyle =
+                    orientation === 'vertical'
+                      ? reversed
+                        ? `top: ${mPct}%; transform: translate(-50%, -50%);`
+                        : `bottom: ${mPct}%;`
+                      : reversed
+                        ? `left: ${100 - mPct}%;`
+                        : `left: ${mPct}%;`;
+                  return html`<span
+                    class="marker"
+                    part="marker"
+                    data-kind=${marker.kind}
+                    style=${markerStyle}
+                    title=${marker.label || String(marker.rawValue)}
+                  >
+                    <span class="marker-pin"></span>
+                    ${marker.label
+                      ? html`<span class="marker-label" part="marker-label"
+                          >${marker.label}</span
+                        >`
+                      : nothing}
+                  </span>`;
+                })}
+              </div>`
+            : nothing}
+          <div
+            class="thumb"
+            part="thumb"
+            role="slider"
+            style=${thumbStyle}
+            tabindex=${this.disabled ? -1 : 0}
+            aria-label=${this.ariaLabelledby ? nothing : accessibleName}
+            aria-labelledby=${this.ariaLabelledby || nothing}
+            aria-describedby=${describedBy}
+            aria-valuemin=${min}
+            aria-valuemax=${max}
+            aria-valuenow=${this.internalRaw}
+            aria-valuetext=${spoken}
+            aria-orientation=${orientation}
+            aria-disabled=${this.disabled ? 'true' : nothing}
+            aria-readonly=${this.readOnly ? 'true' : nothing}
+            @focus=${() => {
+              this.focused = true;
+            }}
+            @blur=${() => {
+              this.focused = false;
+              this.activeStepMode = 'normal';
+              this.finishKeyRepeat();
+              if (this.holding && this.holdSource === 'keyboard') {
+                this.cancelHold(true);
+              }
+            }}
+            @keydown=${(e: KeyboardEvent) => this.onThumbKeyDown(e)}
+            @keyup=${(e: KeyboardEvent) => this.onThumbKeyUp(e)}
+          >
+            ${showBubble
+              ? html`<span
+                  class="bubble"
+                  part="bubble"
+                  data-edge=${bubbleEdge || nothing}
+                  aria-hidden="true"
+                  >${tooltipText}</span
+                >`
+              : nothing}
+          </div>
         </div>
+        ${this.tickPosition !== 'above' ? ticksNode : nothing}
+        ${zoneLabelsNode}
+        ${endLabelsNode}
       </div>
     `;
+
+    const needsControlRow =
+      this.buttons ||
+      Boolean(this.startIcon) ||
+      Boolean(this.endIcon) ||
+      readoutPos === 'start' ||
+      readoutPos === 'end';
 
     return html`
       <div
@@ -2921,6 +4200,7 @@ export class WarSlider extends WarElement {
         dir=${direction}
         data-dir=${direction}
         data-orientation=${orientation}
+        data-scale=${scale}
         ?data-reverse=${this.reverse}
         ?data-disabled=${this.disabled}
         ?data-readonly=${this.readOnly}
@@ -2932,12 +4212,22 @@ export class WarSlider extends WarElement {
         ?data-holding=${this.holding}
         data-step-mode=${this.activeStepMode}
       >
-        ${this.label || this.showValue || showHint
+        ${this.label || this.showValue || showHint || showTimeZone
           ? html`<div class="header" part="header">
               ${this.label
                 ? html`<span class="label" part="label">${this.label}</span>`
                 : html`<span></span>`}
               <span class="header-meta">
+                ${showTimeZone
+                  ? html`<span
+                      class="timezone"
+                      part="timezone"
+                      title=${this.message('sliderTimeZone', {
+                        timeZone: resolvedTz,
+                      })}
+                      >${resolvedTz}</span
+                    >`
+                  : nothing}
                 ${showHint
                   ? html`<span class="step-hint" part="step-hint"
                       >${hintText}</span
@@ -2950,48 +4240,75 @@ export class WarSlider extends WarElement {
             </div>`
           : nothing}
 
-        ${this.buttons
+        ${readoutPos === 'top' ? readoutNode : nothing}
+
+        ${needsControlRow
           ? html`<div class="control-row" part="control-row">
-              <button
-                type="button"
-                class="step-btn"
-                part="decrement-button"
-                tabindex="-1"
-                aria-label=${this.message('sliderDecrease')}
-                ?disabled=${decDisabled}
-                @pointerdown=${(e: PointerEvent) =>
-                  this.onStepButtonPointerDown(-1, e)}
-                @pointerup=${() => this.onStepButtonPointerUp()}
-                @pointercancel=${() => this.finishButtonRepeat()}
-                @lostpointercapture=${() => this.finishButtonRepeat()}
-                @click=${() => this.onStepButtonClick(-1)}
-              >
-                &minus;
-              </button>
+              ${readoutPos === 'start' ? readoutNode : nothing}
+              ${this.renderEndIcon(
+                this.startIcon,
+                this.startIconLabel,
+                'start-icon',
+              )}
+              ${this.buttons
+                ? html`<button
+                    type="button"
+                    class="step-btn"
+                    part="decrement-button"
+                    tabindex="-1"
+                    aria-label=${this.message('sliderDecrease')}
+                    ?disabled=${decDisabled}
+                    @pointerdown=${(e: PointerEvent) =>
+                      this.onStepButtonPointerDown(-1, e)}
+                    @pointerup=${() => this.onStepButtonPointerUp()}
+                    @pointercancel=${() => this.finishButtonRepeat()}
+                    @lostpointercapture=${() => this.finishButtonRepeat()}
+                    @click=${() => this.onStepButtonClick(-1)}
+                  >
+                    &minus;
+                  </button>`
+                : nothing}
               ${trackNode}
-              <button
-                type="button"
-                class="step-btn"
-                part="increment-button"
-                tabindex="-1"
-                aria-label=${this.message('sliderIncrease')}
-                ?disabled=${incDisabled}
-                @pointerdown=${(e: PointerEvent) =>
-                  this.onStepButtonPointerDown(1, e)}
-                @pointerup=${() => this.onStepButtonPointerUp()}
-                @pointercancel=${() => this.finishButtonRepeat()}
-                @lostpointercapture=${() => this.finishButtonRepeat()}
-                @click=${() => this.onStepButtonClick(1)}
-              >
-                +
-              </button>
+              ${this.buttons
+                ? html`<button
+                    type="button"
+                    class="step-btn"
+                    part="increment-button"
+                    tabindex="-1"
+                    aria-label=${this.message('sliderIncrease')}
+                    ?disabled=${incDisabled}
+                    @pointerdown=${(e: PointerEvent) =>
+                      this.onStepButtonPointerDown(1, e)}
+                    @pointerup=${() => this.onStepButtonPointerUp()}
+                    @pointercancel=${() => this.finishButtonRepeat()}
+                    @lostpointercapture=${() => this.finishButtonRepeat()}
+                    @click=${() => this.onStepButtonClick(1)}
+                  >
+                    +
+                  </button>`
+                : nothing}
+              ${this.renderEndIcon(
+                this.endIcon,
+                this.endIconLabel,
+                'end-icon',
+              )}
+              ${readoutPos === 'end' ? readoutNode : nothing}
             </div>`
           : trackNode}
+
+        ${readoutPos === 'bottom' ? readoutNode : nothing}
 
         ${stops.length > 0 && orientation === 'horizontal'
           ? html`<div class="stops" part="stops" aria-hidden="true">
               ${stops.map((stop) => {
-                const stopPct = valueToPercent(stop.index, min, max);
+                const stopPct = scaledValueToPercent(
+                  stop.index,
+                  min,
+                  max,
+                  scale,
+                  this.scaleExponent,
+                  this.scaleFn,
+                );
                 const pos = reversed ? 100 - stopPct : stopPct;
                 const active = Math.round(this.internalRaw) === stop.index;
                 return html`<span
@@ -3004,6 +4321,21 @@ export class WarSlider extends WarElement {
                 >`;
               })}
             </div>`
+          : nothing}
+
+        ${resolvedPreviewSummary
+          ? html`<span class="sr-only" id=${this.previewSummaryId}
+              >${resolvedPreviewSummary}</span
+            >`
+          : nothing}
+
+        ${showEndLabels
+          ? html`<span class="sr-only" id=${this.endLabelsId}
+              >${this.message('sliderRangeSummary', {
+                min: resolvedMinLabel,
+                max: resolvedMaxLabel,
+              })}</span
+            >`
           : nothing}
 
         ${activeReason

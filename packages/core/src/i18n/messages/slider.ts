@@ -17,6 +17,12 @@ export const en = {
   sliderHoldProgress: '{percent}% complete',
   sliderHoldComplete: 'Confirmed at {value}',
   sliderHoldCanceled: 'Hold canceled',
+  sliderZoneEntered: 'Entered {zone} zone',
+  sliderHistogramSummary: 'Distribution with {count} bins, peak at {peak}',
+  sliderPreviewSummary: 'Preview with {count} items',
+  sliderRangeSummary: 'Range from {min} to {max}',
+  sliderTimeZone: 'Time zone: {timeZone}',
+  sliderMarkerReference: 'Reference: {label}',
 } as const;
 
 export const es = {
@@ -38,4 +44,10 @@ export const es = {
   sliderHoldProgress: '{percent}% completado',
   sliderHoldComplete: 'Confirmado en {value}',
   sliderHoldCanceled: 'Pulsación cancelada',
+  sliderZoneEntered: 'Zona {zone}',
+  sliderHistogramSummary: 'Distribución con {count} barras, pico en {peak}',
+  sliderPreviewSummary: 'Vista previa con {count} elementos',
+  sliderRangeSummary: 'Rango de {min} a {max}',
+  sliderTimeZone: 'Zona horaria: {timeZone}',
+  sliderMarkerReference: 'Referencia: {label}',
 } as const;

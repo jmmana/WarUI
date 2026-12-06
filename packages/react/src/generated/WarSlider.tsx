@@ -62,6 +62,58 @@ type NativeElement = HTMLElement & {
   holdToFill?: boolean;
   holdDuration?: number;
   holdResetOnRelease?: boolean;
+  ticks?: number | boolean | null;
+  minorTicks?: number;
+  tickPosition?: 'below' | 'above';
+  tickFormat?: ((value: number | Date, locale: string) => string) | null;
+  tooltip?: 'auto' | 'always' | 'never' | null;
+  tooltipFormat?:
+    string | ((value: number | Date, locale: string) => string) | null;
+  unit?: string;
+  currency?: string;
+  notation?: 'standard' | 'compact' | 'scientific' | 'engineering';
+  scale?: 'linear' | 'log' | 'power' | 'custom';
+  scaleExponent?: number;
+  scaleFn?: {
+    toPosition: (value: number, min: number, max: number) => number;
+    fromPosition: (position: number, min: number, max: number) => number;
+  } | null;
+  fill?: 'start' | 'origin' | 'none';
+  fillOrigin?: number | null;
+  gradient?: 'none' | 'temperature' | 'spectrum' | 'semantic' | 'accent';
+  zones?:
+    | readonly {
+        from: number | string | Date;
+        to: number | string | Date;
+        label?: string;
+        tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+      }[]
+    | null;
+  markers?:
+    | readonly {
+        value: number | string | Date;
+        label?: string;
+        snap?: boolean;
+        kind?: 'default' | 'recommended' | 'reference';
+      }[]
+    | null;
+  startIcon?: string;
+  endIcon?: string;
+  startIconLabel?: string;
+  endIconLabel?: string;
+  mirrorIcons?: boolean;
+  axis?: 'none' | 'number' | 'date' | 'time' | 'datetime';
+  histogram?: readonly number[] | null;
+  preview?:
+    | readonly { label?: string; value?: number; image?: string }[]
+    | string
+    | null;
+  previewSummary?: string;
+  endLabels?: boolean;
+  minLabel?: string;
+  maxLabel?: string;
+  readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
+  readoutTemplate?: string;
 };
 
 export interface WarSliderProps extends Omit<
@@ -117,6 +169,38 @@ export interface WarSliderProps extends Omit<
   | 'holdToFill'
   | 'holdDuration'
   | 'holdResetOnRelease'
+  | 'ticks'
+  | 'minorTicks'
+  | 'tickPosition'
+  | 'tickFormat'
+  | 'tooltip'
+  | 'tooltipFormat'
+  | 'unit'
+  | 'currency'
+  | 'notation'
+  | 'scale'
+  | 'scaleExponent'
+  | 'scaleFn'
+  | 'fill'
+  | 'fillOrigin'
+  | 'gradient'
+  | 'zones'
+  | 'markers'
+  | 'startIcon'
+  | 'endIcon'
+  | 'startIconLabel'
+  | 'endIconLabel'
+  | 'mirrorIcons'
+  | 'axis'
+  | 'histogram'
+  | 'preview'
+  | 'previewSummary'
+  | 'endLabels'
+  | 'minLabel'
+  | 'maxLabel'
+  | 'readout'
+  | 'readoutTemplate'
+  | 'onSliderZoneChange'
   | 'onSliderClamp'
   | 'onSliderSyncError'
   | 'onSliderInputStart'
@@ -179,6 +263,59 @@ export interface WarSliderProps extends Omit<
   holdToFill?: boolean;
   holdDuration?: number;
   holdResetOnRelease?: boolean;
+  ticks?: number | boolean | null;
+  minorTicks?: number;
+  tickPosition?: 'below' | 'above';
+  tickFormat?: ((value: number | Date, locale: string) => string) | null;
+  tooltip?: 'auto' | 'always' | 'never' | null;
+  tooltipFormat?:
+    string | ((value: number | Date, locale: string) => string) | null;
+  unit?: string;
+  currency?: string;
+  notation?: 'standard' | 'compact' | 'scientific' | 'engineering';
+  scale?: 'linear' | 'log' | 'power' | 'custom';
+  scaleExponent?: number;
+  scaleFn?: {
+    toPosition: (value: number, min: number, max: number) => number;
+    fromPosition: (position: number, min: number, max: number) => number;
+  } | null;
+  fill?: 'start' | 'origin' | 'none';
+  fillOrigin?: number | null;
+  gradient?: 'none' | 'temperature' | 'spectrum' | 'semantic' | 'accent';
+  zones?:
+    | readonly {
+        from: number | string | Date;
+        to: number | string | Date;
+        label?: string;
+        tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+      }[]
+    | null;
+  markers?:
+    | readonly {
+        value: number | string | Date;
+        label?: string;
+        snap?: boolean;
+        kind?: 'default' | 'recommended' | 'reference';
+      }[]
+    | null;
+  startIcon?: string;
+  endIcon?: string;
+  startIconLabel?: string;
+  endIconLabel?: string;
+  mirrorIcons?: boolean;
+  axis?: 'none' | 'number' | 'date' | 'time' | 'datetime';
+  histogram?: readonly number[] | null;
+  preview?:
+    | readonly { label?: string; value?: number; image?: string }[]
+    | string
+    | null;
+  previewSummary?: string;
+  endLabels?: boolean;
+  minLabel?: string;
+  maxLabel?: string;
+  readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
+  readoutTemplate?: string;
+  onSliderZoneChange?: (event: CustomEvent) => void;
   onSliderClamp?: (event: CustomEvent) => void;
   onSliderSyncError?: (event: CustomEvent) => void;
   onSliderInputStart?: (event: CustomEvent<unknown>) => void;
@@ -243,6 +380,38 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       holdToFill,
       holdDuration,
       holdResetOnRelease,
+      ticks,
+      minorTicks,
+      tickPosition,
+      tickFormat,
+      tooltip,
+      tooltipFormat,
+      unit,
+      currency,
+      notation,
+      scale,
+      scaleExponent,
+      scaleFn,
+      fill,
+      fillOrigin,
+      gradient,
+      zones,
+      markers,
+      startIcon,
+      endIcon,
+      startIconLabel,
+      endIconLabel,
+      mirrorIcons,
+      axis,
+      histogram,
+      preview,
+      previewSummary,
+      endLabels,
+      minLabel,
+      maxLabel,
+      readout,
+      readoutTemplate,
+      onSliderZoneChange,
       onSliderClamp,
       onSliderSyncError,
       onSliderInputStart,
@@ -314,6 +483,41 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (holdDuration !== undefined) node.holdDuration = holdDuration;
       if (holdResetOnRelease !== undefined)
         node.holdResetOnRelease = holdResetOnRelease;
+      if (ticks !== undefined) node.ticks = ticks;
+      if (minorTicks !== undefined) node.minorTicks = minorTicks;
+      if (tickPosition !== undefined) node.tickPosition = tickPosition;
+      if (tickFormat !== undefined) node.tickFormat = tickFormat;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (tooltipFormat !== undefined) node.tooltipFormat = tooltipFormat;
+      if (unit !== undefined) node.unit = unit;
+      if (currency !== undefined) node.currency = currency;
+      if (notation !== undefined) node.notation = notation;
+      if (scale !== undefined) node.scale = scale;
+      if (scaleExponent !== undefined) node.scaleExponent = scaleExponent;
+      if (scaleFn !== undefined) node.scaleFn = scaleFn;
+      if (fill !== undefined) node.fill = fill;
+      if (fillOrigin !== undefined) node.fillOrigin = fillOrigin;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (zones !== undefined) node.zones = zones;
+      if (markers !== undefined) node.markers = markers;
+      if (startIcon !== undefined) node.startIcon = startIcon;
+      if (endIcon !== undefined) node.endIcon = endIcon;
+      if (startIconLabel !== undefined) node.startIconLabel = startIconLabel;
+      if (endIconLabel !== undefined) node.endIconLabel = endIconLabel;
+      if (mirrorIcons !== undefined) node.mirrorIcons = mirrorIcons;
+      if (axis !== undefined) node.axis = axis;
+      if (histogram !== undefined) node.histogram = histogram;
+      if (preview !== undefined) node.preview = preview;
+      if (previewSummary !== undefined) node.previewSummary = previewSummary;
+      if (endLabels !== undefined) node.endLabels = endLabels;
+      if (minLabel !== undefined) node.minLabel = minLabel;
+      if (maxLabel !== undefined) node.maxLabel = maxLabel;
+      if (readout !== undefined) node.readout = readout;
+      if (readoutTemplate !== undefined) node.readoutTemplate = readoutTemplate;
+      const handleonSliderZoneChange = (event: Event) => {
+        onSliderZoneChange?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-zone-change', handleonSliderZoneChange);
       const handleonSliderClamp = (event: Event) => {
         onSliderClamp?.(event as CustomEvent);
       };
@@ -350,6 +554,10 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       };
       node.addEventListener('war-slider-hold-cancel', handleonSliderHoldCancel);
       return () => {
+        node.removeEventListener(
+          'war-slider-zone-change',
+          handleonSliderZoneChange,
+        );
         node.removeEventListener('war-slider-clamp', handleonSliderClamp);
         node.removeEventListener(
           'war-slider-sync-error',

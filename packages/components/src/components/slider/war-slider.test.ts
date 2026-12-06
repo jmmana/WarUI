@@ -6,7 +6,9 @@ import {
   type WarSliderEventDetail,
   type WarSliderHoldDetail,
   type WarSliderSyncErrorDetail,
+  type WarSliderZoneChangeDetail,
 } from './war-slider.js';
+import { computeTicks } from './slider-model.js';
 
 async function mount(
   attrs: Record<string, string | boolean> = {},
@@ -1031,6 +1033,388 @@ describe('WarSlider (SLIDER-A02)', () => {
       await el.updateComplete;
       expect(completes).toHaveLength(1);
       expect(el.getValue()).toBe(100);
+    });
+  });
+
+  describe('SLID-A03-F01 — Tick marks and labels', () => {
+    it('renders major and minor ticks, supports custom formatting, position above/below, and thins labels on narrow tracks', async () => {
+      const el = await mount({
+        min: '0',
+        max: '100',
+        ticks: '20',
+        'minor-ticks': '1',
+        'tick-position': 'above',
+      });
+      el.tickFormat = (v) => `${Number(v)} dB`;
+      await el.updateComplete;
+
+      const ticksEl = el.shadowRoot?.querySelector<HTMLElement>('.ticks');
+      expect(ticksEl?.getAttribute('aria-hidden')).toBe('true');
+      expect(ticksEl?.getAttribute('data-position')).toBe('above');
+
+      const majorTicks = el.shadowRoot?.querySelectorAll('.tick:not([data-minor])');
+      const minorTicks = el.shadowRoot?.querySelectorAll('.tick[data-minor]');
+      expect(majorTicks?.length).toBe(6); // 0, 20, 40, 60, 80, 100
+      expect(minorTicks?.length).toBe(5);
+      const labels = Array.from(
+        el.shadowRoot?.querySelectorAll('.tick-label') ?? [],
+      ).map((n) => n.textContent?.trim());
+      expect(labels[0]).toBe('0 dB');
+      expect(labels[labels.length - 1]).toBe('100 dB');
+
+      // Narrow track thins out labels cleanly while preserving first and last
+      const narrow = computeTicks({
+        ticks: 10,
+        minorTicks: 0,
+        min: 0,
+        max: 100,
+        step: 1,
+        scale: 'linear',
+        scaleExponent: 2,
+        axis: 'none',
+        type: 'number',
+        locale: 'en-US',
+        timeZone: 'UTC',
+        trackWidth: 160,
+        formatTick: (n) => String(n),
+      });
+      const shownCount = narrow.filter((t) => t.showLabel).length;
+      expect(shownCount).toBeLessThan(narrow.length);
+      expect(narrow[0]?.showLabel).toBe(true);
+      expect(narrow[narrow.length - 1]?.showLabel).toBe(true);
+    });
+  });
+
+  describe('SLID-A03-F02 — Value tooltip and bubble', () => {
+    it('supports tooltip always/auto/never, custom template or formatter, and edge avoidance near ends', async () => {
+      const el = await mount({
+        min: '0',
+        max: '100',
+        value: '2',
+        tooltip: 'always',
+        'tooltip-format': 'Level: {value} ({percent})',
+      });
+      const bubble = el.shadowRoot?.querySelector<HTMLElement>('.bubble');
+      expect(bubble?.textContent?.trim()).toBe('Level: 2 (2%)');
+      expect(bubble?.getAttribute('data-edge')).toBe('start');
+
+      el.setValue(98);
+      await el.updateComplete;
+      const bubbleEnd = el.shadowRoot?.querySelector<HTMLElement>('.bubble');
+      expect(bubbleEnd?.getAttribute('data-edge')).toBe('end');
+
+      el.tooltipFormat = (v) => `~${Number(v)} pts`;
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('.bubble')?.textContent?.trim()).toBe(
+        '~98 pts',
+      );
+
+      el.tooltip = 'never';
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('.bubble')).toBeNull();
+    });
+  });
+
+  describe('SLID-A03-F03 — Value formatting and units', () => {
+    it('formats currency, percent, units, compact notation, and respects locale', async () => {
+      const price = await mount({
+        min: '0',
+        max: '10000',
+        value: '2500',
+        format: 'currency',
+        currency: 'EUR',
+        locale: 'de-DE',
+        'show-value': true,
+      });
+      expect(price.getFormattedValue()).toContain('€');
+      expect(price.getFormattedValue(true)).toMatch(/Euro/i);
+
+      const compact = await mount({
+        min: '0',
+        max: '1000000',
+        value: '250000',
+        format: 'compact',
+        locale: 'en-US',
+      });
+      expect(compact.getFormattedValue()).toMatch(/250K/i);
+
+      const unitEl = await mount({
+        min: '0',
+        max: '100',
+        value: '42',
+        unit: 'kilometer',
+        locale: 'en-US',
+      });
+      expect(unitEl.getFormattedValue()).toContain('km');
+      expect(unitEl.getFormattedValue(true)).toMatch(/kilometer/i);
+
+      const customUnit = await mount({
+        min: '-24',
+        max: '24',
+        value: '6',
+        unit: 'dB',
+      });
+      expect(customUnit.getFormattedValue()).toBe('6 dB');
+    });
+  });
+
+  describe('SLID-A03-F04 — Logarithmic and custom scales', () => {
+    it('maps log, power, and custom scales with matching ticks and scale-aware keyboard steps', async () => {
+      const logEl = await mount({
+        min: '10',
+        max: '10000',
+        value: '100',
+        scale: 'log',
+        ticks: true,
+      });
+      const thumb = thumbOf(logEl);
+      // 100 is 1/3 of the way from 10^1 to 10^4 (33.33%)
+      expect(thumb.style.left).toMatch(/^33\.3/);
+      // Decade ticks: 10, 100, 1,000, 10,000
+      const tickLabels = Array.from(
+        logEl.shadowRoot?.querySelectorAll('.tick-label') ?? [],
+      ).map((n) => n.textContent?.trim());
+      expect(tickLabels.length).toBe(4);
+
+      const before = logEl.getRawValue();
+      press(logEl, 'ArrowRight');
+      await logEl.updateComplete;
+      expect(logEl.getRawValue()).toBeGreaterThan(before);
+
+      // Zero/negative min on log scale stays finite (no NaN)
+      const zeroLog = await mount({
+        min: '0',
+        max: '1000',
+        value: '100',
+        scale: 'log',
+      });
+      expect(Number.isFinite(zeroLog.getRawValue())).toBe(true);
+      expect(thumbOf(zeroLog).style.left).not.toContain('NaN');
+
+      // Custom scaleFn
+      const customEl = await mount({
+        min: '0',
+        max: '100',
+        value: '25',
+        scale: 'custom',
+      });
+      customEl.scaleFn = {
+        toPosition: (v, lo, hi) => Math.sqrt((v - lo) / (hi - lo)),
+        fromPosition: (p, lo, hi) => lo + p * p * (hi - lo),
+      };
+      await customEl.updateComplete;
+      // sqrt(25/100) = 0.5 -> 50%
+      expect(thumbOf(customEl).style.left).toBe('50%');
+    });
+  });
+
+  describe('SLID-A03-F05 — Filled track and gradient', () => {
+    it('supports fill modes (start, origin, none) and token-based gradients', async () => {
+      const el = await mount({
+        min: '-50',
+        max: '50',
+        value: '25',
+        fill: 'origin',
+        'fill-origin': '0',
+        gradient: 'temperature',
+      });
+      const fill = el.shadowRoot?.querySelector<HTMLElement>('.fill');
+      expect(fill?.getAttribute('data-gradient')).toBe('temperature');
+      expect(fill?.style.left).toBe('50%');
+      expect(fill?.style.width).toBe('25%');
+
+      el.fill = 'none';
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('.fill')).toBeNull();
+    });
+  });
+
+  describe('SLID-A03-F06 — Zones and thresholds', () => {
+    it('renders shaded zones with labels and fires war-slider-zone-change when entering a zone', async () => {
+      const el = await mount({ min: '0', max: '100', value: '20' });
+      el.zones = [
+        { from: 0, to: 50, label: 'Safe', tone: 'success' },
+        { from: 50, to: 80, label: 'Caution', tone: 'warning' },
+        { from: 80, to: 100, label: 'Critical', tone: 'danger' },
+      ];
+      await el.updateComplete;
+
+      const zoneEls = el.shadowRoot?.querySelectorAll('.zone');
+      expect(zoneEls?.length).toBe(3);
+      const zoneLabels = Array.from(
+        el.shadowRoot?.querySelectorAll('.zone-label') ?? [],
+      ).map((n) => n.textContent?.trim());
+      expect(zoneLabels).toEqual(['Safe', 'Caution', 'Critical']);
+
+      const transitions: WarSliderZoneChangeDetail[] = [];
+      el.addEventListener('war-slider-zone-change', (e) => {
+        transitions.push((e as CustomEvent<WarSliderZoneChangeDetail>).detail);
+      });
+
+      el.setValue(90);
+      await el.updateComplete;
+      expect(transitions).toHaveLength(1);
+      expect(transitions[0]?.zone?.label).toBe('Critical');
+      expect(thumbOf(el).getAttribute('aria-valuetext')).toContain('Critical');
+    });
+  });
+
+  describe('SLID-A03-F07 — Reference marker and default mark', () => {
+    it('renders reference markers with labels, announces them, and optionally snaps to snap-enabled markers', async () => {
+      const el = await mount({ min: '0', max: '100', value: '50' });
+      el.markers = [
+        { value: 50, label: 'Recommended', kind: 'recommended', snap: true },
+        { value: 80, label: 'Limit', kind: 'reference', snap: false },
+      ];
+      await el.updateComplete;
+
+      const markerEls = el.shadowRoot?.querySelectorAll('.marker');
+      expect(markerEls?.length).toBe(2);
+      expect(thumbOf(el).getAttribute('aria-valuetext')).toContain(
+        'Recommended',
+      );
+
+      // Drag near 50 (at 52) snaps to 50 because marker.snap is true
+      const track = mockTrackRect(el, { width: 200 });
+      track.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 1,
+          button: 0,
+          clientX: 104, // 52%
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      track.dispatchEvent(
+        new PointerEvent('pointerup', {
+          pointerId: 1,
+          clientX: 104,
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      await el.updateComplete;
+      expect(el.getValue()).toBe(50);
+    });
+  });
+
+  describe('SLID-A03-F08 — Icons and end labels', () => {
+    it('renders start/end icons with accessible alternatives and mirrors SVG icons in RTL', async () => {
+      const el = await mount({
+        'start-icon': 'volume-low',
+        'end-icon': 'volume-high',
+        'start-icon-label': 'Mute',
+        'end-icon-label': 'Max volume',
+        dir: 'rtl',
+      });
+      const startIcon = el.shadowRoot?.querySelector<HTMLElement>(
+        '[part="start-icon"]',
+      );
+      const endIcon = el.shadowRoot?.querySelector<HTMLElement>(
+        '[part="end-icon"]',
+      );
+      expect(startIcon?.getAttribute('aria-label')).toBe('Mute');
+      expect(endIcon?.getAttribute('aria-label')).toBe('Max volume');
+      expect(startIcon?.hasAttribute('data-mirror')).toBe(true);
+      expect(startIcon?.querySelector('svg')).not.toBeNull();
+    });
+  });
+
+  describe('SLID-A03-F09 — Date and time axis', () => {
+    it('renders time and date axis ticks with adaptive granularity and explicit timezone', async () => {
+      const timeEl = await mount({
+        axis: 'time',
+        min: '08:00',
+        max: '18:00',
+        value: '12:00',
+        'time-zone': 'UTC',
+      });
+      const tz = timeEl.shadowRoot?.querySelector('.timezone');
+      expect(tz?.textContent?.trim()).toBe('UTC');
+      const timeTicks = timeEl.shadowRoot?.querySelectorAll('.tick-label');
+      expect(timeTicks?.length).toBeGreaterThanOrEqual(4);
+      expect(thumbOf(timeEl).getAttribute('aria-valuetext')).toContain('UTC');
+
+      const dateEl = await mount({
+        axis: 'date',
+        min: '2024-01-01',
+        max: '2024-06-01',
+        value: '2024-02-29',
+        'time-zone': 'UTC',
+      });
+      const dateTicks = dateEl.shadowRoot?.querySelectorAll('.tick-label');
+      expect(dateTicks?.length).toBeGreaterThanOrEqual(4);
+      expect(thumbOf(dateEl).getAttribute('aria-valuetext')).toContain('2024');
+    });
+  });
+
+  describe('SLID-A03-F10 — Histogram or preview behind the track', () => {
+    it('renders reactive histogram bars and preview items with an accessible summary', async () => {
+      const el = await mount({ min: '0', max: '100', value: '50' });
+      el.histogram = [5, 20, 40, 15, 10];
+      await el.updateComplete;
+
+      const bars = el.shadowRoot?.querySelectorAll('.histogram-bar');
+      expect(bars?.length).toBe(5);
+      const describedBy = thumbOf(el).getAttribute('aria-describedby') ?? '';
+      expect(describedBy).toContain('war-slider-preview-');
+
+      el.histogram = [10, 50, 5];
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelectorAll('.histogram-bar').length).toBe(3);
+
+      el.histogram = null;
+      el.preview = [{ label: 'Intro' }, { label: 'Main' }, { label: 'Outro' }];
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelectorAll('.preview-item').length).toBe(3);
+    });
+  });
+
+  describe('SLID-A03-F11 — Min and max end values', () => {
+    it('renders formatted min and max end labels with custom templates and links them for a11y', async () => {
+      const el = await mount({
+        min: '0',
+        max: '100',
+        value: '50',
+        unit: '°C',
+        'end-labels': true,
+        'min-label': 'Cold ({value})',
+        'max-label': 'Hot ({value})',
+      });
+      expect(el.shadowRoot?.querySelector('.min-label')?.textContent?.trim()).toBe(
+        'Cold (0°C)',
+      );
+      expect(el.shadowRoot?.querySelector('.max-label')?.textContent?.trim()).toBe(
+        'Hot (100°C)',
+      );
+      expect(thumbOf(el).getAttribute('aria-describedby')).toContain(
+        'war-slider-ends-',
+      );
+    });
+  });
+
+  describe('SLID-A03-F12 — Current value readout', () => {
+    it('renders a positioned readout with template that matches aria-valuetext and updates live', async () => {
+      const el = await mount({
+        min: '0',
+        max: '100',
+        value: '35',
+        readout: 'end',
+        'readout-template': '{value} ({percent})',
+      });
+      const readoutEl = el.shadowRoot?.querySelector<HTMLElement>('.readout');
+      expect(readoutEl?.getAttribute('data-position')).toBe('end');
+      expect(readoutEl?.textContent?.trim()).toBe('35 (35%)');
+      expect(thumbOf(el).getAttribute('aria-valuetext')).toBe('35 (35%)');
+      expect(thumbOf(el).getAttribute('aria-describedby')).toContain(
+        readoutEl?.id ?? '',
+      );
+
+      press(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('.readout')?.textContent?.trim()).toBe(
+        '36 (36%)',
+      );
     });
   });
 });
