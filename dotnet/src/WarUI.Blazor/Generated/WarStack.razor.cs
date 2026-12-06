@@ -47,6 +47,14 @@ public partial class WarStack : IAsyncDisposable
     [Parameter] public string? AlignContent { get; set; }
     [Parameter] public JsonElement? ResponsiveAlign { get; set; }
     [Parameter] public bool? Divider { get; set; }
+    [Parameter] public JsonElement? Locale { get; set; }
+    [Parameter] public JsonElement? I18n { get; set; }
+    [Parameter] public bool? IsolateBidi { get; set; }
+    [Parameter] public bool? AnnounceCountChanges { get; set; }
+    [Parameter] public JsonElement? AriaRole { get; set; }
+    [Parameter] public JsonElement? AriaLabel { get; set; }
+    [Parameter] public JsonElement? AriaLabelledby { get; set; }
+    [Parameter] public bool? RovingFocus { get; set; }
     [Parameter] public string? DividerStyle { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public JsonElement? Density { get; set; }
@@ -81,6 +89,9 @@ public partial class WarStack : IAsyncDisposable
         ["center"] = Center,
         ["align-content"] = AlignContent,
         ["divider"] = Divider,
+        ["isolate-bidi"] = IsolateBidi,
+        ["announce-count-changes"] = AnnounceCountChanges,
+        ["roving-focus"] = RovingFocus,
         ["divider-style"] = DividerStyle,
         ["theme"] = Theme,
         ["surface"] = Surface,
@@ -135,6 +146,14 @@ public partial class WarStack : IAsyncDisposable
             ["alignContent"] = AlignContent,
             ["responsiveAlign"] = ResponsiveAlign,
             ["divider"] = Divider,
+            ["locale"] = Locale,
+            ["i18n"] = I18n,
+            ["isolateBidi"] = IsolateBidi,
+            ["announceCountChanges"] = AnnounceCountChanges,
+            ["ariaRole"] = AriaRole,
+            ["ariaLabel"] = AriaLabel,
+            ["ariaLabelledby"] = AriaLabelledby,
+            ["rovingFocus"] = RovingFocus,
             ["dividerStyle"] = DividerStyle,
             ["theme"] = Theme,
             ["density"] = Density,

@@ -1,11 +1,29 @@
 import {
   css,
   html,
+  nothing,
   unsafeCSS,
   type PropertyDeclaration,
   type PropertyValues,
 } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import {
+  detectDirection,
+  resolveDirection,
+  resolveLocale,
+} from '@warlockcode/warui-core';
+import { devWarn } from '../../base/dev-warn.js';
+import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
+import {
+  formatStackCount,
+  registerStackLocale,
+  resolveStackStrings,
+  stackCountText,
+  subscribeStackLocales,
+  type WarStackI18n,
+  type WarStackStrings,
+} from './stack-i18n.js';
 import { themes } from '@warlockcode/warui-themes';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -49,6 +67,16 @@ import {
 import { stackDividerFlags } from '../divider/divider-contexts.js';
 
 const DEFAULT_GAP = 'md';
+const ROLES = ['group', 'list', 'region'] as const;
+const FOCUSABLE =
+  'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable="true"]';
+const TEXT_ENTRY = 'input,textarea,select,[contenteditable="true"]';
+
+const trueByDefault = {
+  fromAttribute: (value: string | null): boolean =>
+    value === null || value.trim().toLowerCase() !== 'false',
+  toAttribute: (value: boolean): string => String(value),
+};
 const DEFAULT_DENSITY: WarStackDensity = 'comfortable';
 
 type ResolvedTheme = Exclude<WarStackTheme, 'auto'>;
@@ -199,6 +227,16 @@ const flag = {
  * @attr {boolean} bordered - Draws a border around the stack (default false).
  * @attr {string} rounded - `none | sm | md | lg | xl | full`; overrides `--war-stac-radius`.
  * @attr {boolean} unstyled - Drops surface, border, divider colour and theme styling; layout stays (default false).
+ * @attr {boolean} isolate-bidi - Isolates each item (`unicode-bidi: isolate`) so mixed-script text never distorts the neighbouring items (default true); `isolate-bidi="false"` turns it off.
+ * @attr {string} locale - BCP 47 tag for the built-in strings and number formats. Order: `locale`, `i18n.locale`, `WarUIConfig.locale`, the nearest `lang` ancestor, `en`. Regional tags use their base dictionary (`es-MX` uses `es`, `zh-TW` uses Traditional Chinese); unknown tags use English. Changes of `lang` and `dir` on the page are observed while mounted and never touch the children, so values and focus stay.
+ * @prop {WarStackI18n} i18n - Partial override of the strings (`empty`, `groupLabel`, `countOther`, `countOne`, `countZero`, `countTwo`, `countFew`, `countMany`; `{count}` is the formatted number). Keys left out keep the built-in text. `WarStack.registerLocale(code, dictionary)` adds a language for every stack.
+ * @attr {boolean} announce-count-changes - Adds a polite `aria-live` status with the localized item count (`getCountText()`); it updates when items change and when the locale changes.
+ * @attr {string} aria-role - `group | list | region` gives the stack that role on its inner container (default none: no role). `list` marks children without a role as `listitem`; a `region` without a name has no role.
+ * @attr {string} aria-label - Accessible name of the role; give it in the active language. Without one, `i18n.groupLabel` is used when set.
+ * @attr {string} aria-labelledby - Space-separated ids (in the same document or shadow root) whose text names the role; `aria-label` wins.
+ * @attr {boolean} roving-focus - Arrow keys move focus between the focusable items (Home and End jump to the ends, disabled items are skipped, focus wraps). Arrows follow the visual direction: in `rtl` and on `*-reverse` axes the forward key flips. Tab order is untouched, so focus is never trapped; text fields keep their arrow keys.
+ * @cssprop --war-stac-font-family - Font stack of the stack; the default covers Latin, Arabic, Hebrew, CJK, Cyrillic and Indic scripts with system fonts only, so nothing is downloaded. Falls back to `--war-font-family`.
+ * @cssprop --war-stack-line-height - Line height of the items (default 1.5; keep it at 1.4 or more for tall scripts).
  * @fires {CustomEvent<{ count: number; previousCount: number }>} war-items-change - The number of visible items changed after children were added, removed or reordered.
  * A direct child with `data-war-sticky="start"` or `"end"` stays pinned to the
  * start or end of a scrolling stack (`max-height` with `overflow="auto"`).
@@ -207,6 +245,7 @@ const flag = {
  * @slot footer - Optional footer below the items; collapses when empty.
  * @csspart container - The framed box around header, items and footer (surface, border, radius, padding).
  * @csspart base - The flex container of the items.
+ * @csspart status - The live count status (only with `announce-count-changes`).
  * @cssprop --war-stac-gap - Gap between items; used when `gap` is not set (default follows the density).
  * @cssprop --war-stac-padding - Padding of the box (default `0`, or the density padding with `surface` or `bordered`).
  * @cssprop --war-stac-padding-inline - Inline padding; falls back to `--war-stac-padding`.
@@ -249,6 +288,19 @@ export class WarStack extends WarElement {
     alignContent: { attribute: 'align-content', reflect: true },
     responsiveAlign: { attribute: 'responsive-align' },
     divider: { converter: flag, reflect: true },
+    locale: { reflect: true },
+    i18n: { attribute: false },
+    isolateBidi: { converter: trueByDefault, attribute: 'isolate-bidi' },
+    announceCountChanges: {
+      converter: flag,
+      attribute: 'announce-count-changes',
+      reflect: true,
+    },
+    ariaRole: { attribute: 'aria-role', reflect: true },
+    ariaLabel: { attribute: 'aria-label' },
+    ariaLabelledby: { attribute: 'aria-labelledby' },
+    rovingFocus: { converter: flag, attribute: 'roving-focus', reflect: true },
+    localeStamp: { state: true },
     dividerStyle: { attribute: 'divider-style', reflect: true },
     theme: { reflect: true },
     density: { reflect: true },
@@ -272,12 +324,39 @@ export class WarStack extends WarElement {
     itemCount: { state: true },
   };
 
+  /** Adds or extends the strings of a language for every stack. */
+  static registerLocale(
+    code: string,
+    dictionary: Partial<WarStackStrings>,
+  ): void {
+    registerStackLocale(code, dictionary);
+  }
+
   static override styles = [
     WarElement.styles,
     css`
       :host {
         display: flex;
         flex-direction: column;
+        font-family: var(
+          --war-stac-font-family,
+          var(--war-font-family, system-ui),
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Noto Sans',
+          'Noto Sans Arabic',
+          'Noto Sans Hebrew',
+          'Noto Sans Devanagari',
+          'Hiragino Sans',
+          'Yu Gothic',
+          'Noto Sans CJK JP',
+          'Malgun Gothic',
+          'Microsoft YaHei',
+          'PingFang SC',
+          sans-serif
+        );
+        line-height: var(--war-stack-line-height, 1.5);
       }
       :host([inline]) {
         display: inline-flex;
@@ -347,6 +426,29 @@ export class WarStack extends WarElement {
       }
       .equal-cross ::slotted(*) {
         align-self: stretch;
+      }
+      ::slotted(*) {
+        unicode-bidi: isolate;
+      }
+      :host([data-war-no-isolate]) ::slotted(*) {
+        unicode-bidi: normal;
+      }
+      .wrap ::slotted(*) {
+        max-inline-size: 100%;
+        overflow-wrap: anywhere;
+      }
+      ::slotted(:focus-visible) {
+        outline: var(--war-focus-ring-width, var(--war-focus-width)) solid
+          var(--war-focus-ring-color, var(--war-color-focus-ring));
+        outline-offset: var(--war-focus-ring-offset, 2px);
+      }
+      .live {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       :host([variant='card']) {
         box-sizing: border-box;
@@ -584,6 +686,15 @@ export class WarStack extends WarElement {
     | string
     | null;
   declare divider: boolean;
+  declare locale: string | null;
+  declare i18n: WarStackI18n | null;
+  declare isolateBidi: boolean;
+  declare announceCountChanges: boolean;
+  declare ariaRole: string | null;
+  declare ariaLabel: string | null;
+  declare ariaLabelledby: string | null;
+  declare rovingFocus: boolean;
+  declare private localeStamp: number;
   declare dividerStyle: string;
   declare theme: string;
   declare density: string | null;
@@ -637,6 +748,15 @@ export class WarStack extends WarElement {
     this.alignContent = 'stretch';
     this.responsiveAlign = null;
     this.divider = false;
+    this.locale = null;
+    this.i18n = null;
+    this.isolateBidi = true;
+    this.announceCountChanges = false;
+    this.ariaRole = null;
+    this.ariaLabel = null;
+    this.ariaLabelledby = null;
+    this.rovingFocus = false;
+    this.localeStamp = 0;
     this.dividerStyle = 'solid';
     this.theme = 'auto';
     this.density = null;
@@ -747,6 +867,14 @@ export class WarStack extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
+    if (changed.has('isolateBidi'))
+      this.toggleAttribute('data-war-no-isolate', this.isolateBidi === false);
+    // The first render is covered by connectedCallback; only later changes refresh.
+    if (
+      changed.get('ariaRole') !== undefined ||
+      changed.get('isolateBidi') !== undefined
+    )
+      this.refreshItems(false);
     if (this.isConnected && this.responsiveBasis !== this.observedBasis)
       this.observeContainer();
     this.markDividers();
@@ -756,6 +884,19 @@ export class WarStack extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // `lang` / `dir` changes on the host or an ancestor only render again:
+    // the children are light DOM, so their state and focus are untouched.
+    const onLocaleChange = (): void => {
+      this.localeStamp += 1;
+      this.refreshItems(false);
+    };
+    this.disposables.add(watchLocale(this, onLocaleChange));
+    this.disposables.add(WarUIConfig.subscribe(onLocaleChange));
+    this.disposables.add(subscribeStackLocales(onLocaleChange));
+    this.addEventListener('keydown', this.onKeydown);
+    this.disposables.add(() =>
+      this.removeEventListener('keydown', this.onKeydown),
+    );
     this.syncThemeAttributes();
     const view = this.ownerDocument.defaultView;
     this.observeContainer();
@@ -1049,6 +1190,116 @@ export class WarStack extends WarElement {
     );
   }
 
+  get resolvedLocale(): string {
+    const config = WarUIConfig.get();
+    return resolveLocale(this.locale, this.i18n?.locale, [
+      config.locale ?? '',
+      closestAttribute(this, 'lang') ?? '',
+    ]);
+  }
+
+  /** Writing direction the stack follows: `ltr` or `rtl`. `dir="auto"` reads the first strong letter of the text, then the locale script. */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const value = closestAttribute(this, 'dir', (text) =>
+      ['ltr', 'rtl', 'auto'].includes(text.toLowerCase()),
+    )?.toLowerCase();
+    if (value === 'ltr' || value === 'rtl') return value;
+    if (value === 'auto')
+      return (
+        detectDirection(this.textContent ?? '') ??
+        resolveDirection(this.resolvedLocale, 'auto')
+      );
+    return 'ltr';
+  }
+
+  /** Built-in strings of the resolved locale with the global and own `i18n` overrides on top. */
+  getStrings(): WarStackStrings {
+    return resolveStackStrings(
+      this.resolvedLocale,
+      WarUIConfig.get().i18n,
+      this.i18n,
+    );
+  }
+
+  /** `count` (default: the item count) formatted with `Intl.NumberFormat` for the resolved locale. */
+  getFormattedCount(count: number = this.getItemCount()): string {
+    return formatStackCount(count, this.resolvedLocale);
+  }
+
+  /** Localized count text (`1,200 items`), or the empty text for zero. */
+  getCountText(count: number = this.getItemCount()): string {
+    return stackCountText(count, this.resolvedLocale, this.getStrings());
+  }
+
+  /** Role and accessible name applied to the inner container. */
+  getAccessibility(): { role: string | undefined; label: string | undefined } {
+    const role = enumOr(
+      String(this.ariaRole ?? '')
+        .trim()
+        .toLowerCase(),
+      ROLES,
+      undefined,
+    );
+    if (!role) return { role: undefined, label: undefined };
+    let label = (this.ariaLabel ?? '').trim();
+    if (!label && this.ariaLabelledby) {
+      const root = this.getRootNode() as Document | ShadowRoot;
+      label = this.ariaLabelledby
+        .split(/\s+/)
+        .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+        .filter(Boolean)
+        .join(' ');
+    }
+    if (!label) label = this.getStrings().groupLabel.trim();
+    if (!label) {
+      devWarn('war-stack', `aria-role="${role}" needs an aria-label.`);
+      return { role: role === 'region' ? undefined : role, label: undefined };
+    }
+    return { role, label };
+  }
+
+  private readonly onKeydown = (event: KeyboardEvent): void => {
+    if (!this.rovingFocus || event.defaultPrevented) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as Element | null;
+    if (!target?.closest || target.closest('war-stack') !== this) return;
+    if (target.closest(TEXT_ENTRY)) return;
+    const items = Array.from(
+      this.querySelectorAll<HTMLElement>(FOCUSABLE),
+    ).filter(
+      (item) =>
+        !item.matches(':disabled') &&
+        !item.closest('[hidden],[data-war-empty],[inert]') &&
+        item.closest('war-stack') === this,
+    );
+    const current = items.findIndex(
+      (item) => item === target || item.contains(target),
+    );
+    if (current < 0) return;
+    const axis = this.getAxis();
+    const reversed = axis.endsWith('reverse');
+    let forward: string;
+    let back: string;
+    if (axis.startsWith('row')) {
+      // Arrows follow the visual direction: the flow flips in rtl and on reverse axes.
+      const leftward = (this.resolvedDirection === 'rtl') !== reversed;
+      forward = leftward ? 'ArrowLeft' : 'ArrowRight';
+      back = leftward ? 'ArrowRight' : 'ArrowLeft';
+    } else {
+      forward = reversed ? 'ArrowUp' : 'ArrowDown';
+      back = reversed ? 'ArrowDown' : 'ArrowUp';
+    }
+    let next: number;
+    if (event.key === forward) next = (current + 1) % items.length;
+    else if (event.key === back)
+      next = (current - 1 + items.length) % items.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = items.length - 1;
+    else return;
+    event.preventDefault();
+    items[next]?.focus();
+  };
+
   /** Resolved axis after the responsive map and the fallback to `column`. Maps to the issue's `getDirection()`. */
   getAxis(): WarStackAxis {
     const width = this.effectiveWidth();
@@ -1186,11 +1437,38 @@ export class WarStack extends WarElement {
   }
 
   private refreshItems(notify = true): void {
+    const auto =
+      this.isolateBidi !== false &&
+      this.getAttribute('dir')?.trim().toLowerCase() === 'auto';
+    const list =
+      enumOr(
+        String(this.ariaRole ?? '')
+          .trim()
+          .toLowerCase(),
+        ROLES,
+        undefined,
+      ) === 'list';
     for (const child of Array.from(this.children)) {
       if (child.hasAttribute('slot')) continue;
       const empty = isEmptyItem(child);
       if (empty !== child.hasAttribute('data-war-empty'))
         child.toggleAttribute('data-war-empty', empty);
+      // dir="auto" on the stack: every item resolves its own direction.
+      if (auto && !child.hasAttribute('dir')) {
+        child.setAttribute('dir', 'auto');
+        child.setAttribute('data-war-bidi', '');
+      } else if (!auto && child.hasAttribute('data-war-bidi')) {
+        child.removeAttribute('dir');
+        child.removeAttribute('data-war-bidi');
+      }
+      // role="list" needs listitem children; roles the author set stay.
+      if (list && !child.hasAttribute('role')) {
+        child.setAttribute('role', 'listitem');
+        child.setAttribute('data-war-listitem', '');
+      } else if (!list && child.hasAttribute('data-war-listitem')) {
+        child.removeAttribute('role');
+        child.removeAttribute('data-war-listitem');
+      }
     }
     this.markDividers();
     const previousCount = this.itemCount;
@@ -1238,11 +1516,13 @@ export class WarStack extends WarElement {
       equalMain ? 'equal-main' : '',
       equalCross ? 'equal-cross' : '',
       this.hasDivider() ? 'divider' : '',
+      wrapping ? 'wrap' : '',
     ]
       .filter(Boolean)
       .join(' ');
     const ratio = normalizeRatio(this.aspectRatio);
     const ownGap = this.hasOwnGap();
+    const { role, label } = this.getAccessibility();
     const styles: Record<string, string> = {
       'flex-direction': axis,
       'flex-wrap': wrapping
@@ -1299,6 +1579,9 @@ export class WarStack extends WarElement {
         data-inset=${this.getDividerInset()}
         data-dstyle=${normalizeDividerStyle(this.dividerStyle) ?? 'solid'}
         style=${styleMap(styles)}
+        role=${role ?? nothing}
+        aria-label=${label ?? nothing}
+        lang=${this.locale?.trim() || nothing}
       >
         <slot @slotchange=${() => this.refreshItems()}></slot>
         ${this.renderedDividers().map(
@@ -1319,6 +1602,19 @@ export class WarStack extends WarElement {
       <div part="footer" class="footer" ?hidden=${!this.hasSlotted('footer')}>
         <slot name="footer" @slotchange=${() => this.refreshItems()}></slot>
       </div>
+      ${
+        this.announceCountChanges
+          ? html`<div
+              class="live"
+              part="status"
+              role="status"
+              aria-live="polite"
+              lang=${this.resolvedLocale}
+            >
+              ${this.getCountText(this.itemCount)}
+            </div>`
+          : nothing
+      }
     </div>`;
   }
 }
