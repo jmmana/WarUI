@@ -23,6 +23,14 @@ type NativeElement = HTMLElement & {
   query?: string;
   loading?: boolean;
   disabled?: boolean;
+  controlled?: boolean;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  showSelectAll?: boolean;
+  rangeSelect?: boolean;
+  keepHidden?: boolean;
+  showSummary?: boolean;
   renderOption?: (option: unknown) => string | undefined;
 };
 
@@ -38,6 +46,14 @@ export interface WarCheckboxGroupProps extends Omit<
   | 'query'
   | 'loading'
   | 'disabled'
+  | 'controlled'
+  | 'required'
+  | 'min'
+  | 'max'
+  | 'showSelectAll'
+  | 'rangeSelect'
+  | 'keepHidden'
+  | 'showSummary'
   | 'renderOption'
   | 'onCheckboxGroupInput'
   | 'onCheckboxGroupChange'
@@ -53,6 +69,14 @@ export interface WarCheckboxGroupProps extends Omit<
   query?: string;
   loading?: boolean;
   disabled?: boolean;
+  controlled?: boolean;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  showSelectAll?: boolean;
+  rangeSelect?: boolean;
+  keepHidden?: boolean;
+  showSummary?: boolean;
   renderOption?: (option: unknown) => string | undefined;
   onCheckboxGroupInput?: (
     event: CustomEvent<WarCheckboxGroupSelectionDetail>,
@@ -76,6 +100,14 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       query,
       loading,
       disabled,
+      controlled,
+      required,
+      min,
+      max,
+      showSelectAll,
+      rangeSelect,
+      keepHidden,
+      showSummary,
       renderOption,
       onCheckboxGroupInput,
       onCheckboxGroupChange,
@@ -100,6 +132,14 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       if (query !== undefined) node.query = query;
       if (loading !== undefined) node.loading = loading;
       if (disabled !== undefined) node.disabled = disabled;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (required !== undefined) node.required = required;
+      if (min !== undefined) node.min = min;
+      if (max !== undefined) node.max = max;
+      if (showSelectAll !== undefined) node.showSelectAll = showSelectAll;
+      if (rangeSelect !== undefined) node.rangeSelect = rangeSelect;
+      if (keepHidden !== undefined) node.keepHidden = keepHidden;
+      if (showSummary !== undefined) node.showSummary = showSummary;
       if (renderOption !== undefined) node.renderOption = renderOption;
       const handleonCheckboxGroupInput = (event: Event) => {
         onCheckboxGroupInput?.(

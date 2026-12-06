@@ -13,6 +13,8 @@ export interface WarCheckboxGroupOption {
   children?: readonly WarCheckboxGroupOption[];
   disabled?: boolean;
   hidden?: boolean;
+  exclusive?: boolean;
+  dependsOn?: unknown;
   metadata?: Readonly<Record<string, unknown>>;
   tags?: readonly string[];
   [key: string]: unknown;
@@ -35,7 +37,7 @@ export interface WarCheckboxGroupFields {
 export interface WarCheckboxGroupSelectionDetail {
   value: readonly unknown[];
   previousValue: readonly unknown[];
-  source: 'user' | 'options' | 'reset';
+  source: 'user' | 'options' | 'reset' | 'select-all' | 'invert' | 'clear' | 'rule' | 'range';
 }
 
 const DEFAULT_FIELDS: Required<WarCheckboxGroupFields> = {
@@ -82,6 +84,10 @@ function uniqueOptions(options: readonly WarCheckboxGroupOption[]): WarCheckboxG
  * @slot - Declarative war-checkbox children used when options is not set.
  */
 export class WarCheckboxGroup extends WarElement {
+  // A getter keeps wrappers from treating the array value like a string form control.
+  static get formAssociated(): boolean {
+    return true;
+  }
   static override properties = {
     options: { attribute: false },
     fields: { attribute: false },
@@ -93,6 +99,14 @@ export class WarCheckboxGroup extends WarElement {
     query: { type: String },
     loading: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    controlled: { type: Boolean, reflect: true },
+    required: { type: Boolean, reflect: true },
+    min: { type: Number, attribute: 'min' },
+    max: { type: Number, attribute: 'max' },
+    showSelectAll: { type: Boolean, attribute: 'show-select-all', reflect: true },
+    rangeSelect: { type: Boolean, attribute: 'range-select', reflect: true },
+    keepHidden: { type: Boolean, attribute: 'keep-hidden', reflect: true },
+    showSummary: { type: Boolean, attribute: 'show-summary', reflect: true },
     renderOption: { attribute: false },
   };
 
@@ -108,6 +122,8 @@ export class WarCheckboxGroup extends WarElement {
     [part='tags'] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
     [part='tag'] { border: 1px solid currentColor; border-radius: 999px; padding-inline: 0.4em; font-size: 0.75em; }
     [part='empty'], [part='loading'] { color: var(--war-color-muted, currentColor); }
+    [part='select-all'], [part='summary'], [part='selected-chips'] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    [part='error'] { color: var(--war-color-danger, currentColor); }
     :host([disabled]) { opacity: 0.7; }
   `;
 
@@ -121,12 +137,25 @@ export class WarCheckboxGroup extends WarElement {
   declare query: string;
   declare loading: boolean;
   declare disabled: boolean;
+  declare controlled: boolean;
+  declare required: boolean;
+  declare min: number;
+  declare max: number;
+  declare showSelectAll: boolean;
+  declare rangeSelect: boolean;
+  declare keepHidden: boolean;
+  declare showSummary: boolean;
   declare renderOption?: (option: unknown) => string;
 
   private readonly localize = new LocalizeController(this);
+  private readonly internals = typeof this.attachInternals === 'function' ? this.attachInternals() : undefined;
   private internalValue: readonly unknown[] = [];
   private selectionTouched = false;
   private loader?: () => Promise<readonly unknown[]>;
+  private rangeAnchor?: unknown;
+  private shiftClick = false;
+  private limitError?: string;
+  private renderedOptionIndex = 0;
   private normalizeCache?: { options: readonly unknown[]; fields: WarCheckboxGroupFields; normalized: WarCheckboxGroupOption[] };
 
   constructor() {
@@ -140,15 +169,68 @@ export class WarCheckboxGroup extends WarElement {
     this.query = '';
     this.loading = false;
     this.disabled = false;
+    this.controlled = false;
+    this.required = false;
+    this.min = 0;
+    this.max = Number.POSITIVE_INFINITY;
+    this.showSelectAll = false;
+    this.rangeSelect = false;
+    this.keepHidden = true;
+    this.showSummary = false;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('defaultValue') && !this.selectionTouched && this.value === undefined)
-      this.internalValue = [...this.defaultValue];
+    if ((changed.has('defaultValue') || changed.has('options')) && !this.selectionTouched && this.value === undefined) {
+      const defaults: readonly unknown[] = Array.isArray(this.defaultValue) ? this.defaultValue as readonly unknown[] : [];
+      const available = this.flatten(this.mappedOptions());
+      this.internalValue = available.length
+        ? defaults.filter((value, index) => defaults.findIndex((candidate) => Object.is(candidate, value)) === index && available.some((option) => Object.is(option.value, value) && !this.isDisabled(option)))
+        : [...defaults];
+    }
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    this.syncForm();
+    if (changed.has('query') && !this.keepHidden) {
+      const visible = this.flatten(this.visibleOptions(this.mappedOptions()));
+      const next = this.selectedValues.filter((value) => visible.some((option) => Object.is(option.value, value)));
+      if (next.length !== this.selectedCount) this.applyValue(next, 'clear');
+    }
+  }
+
+  formResetCallback(): void {
+    this.selectionTouched = false;
+    this.reset();
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.disabled = disabled;
+  }
+
+  private syncForm(): void {
+    if (!this.internals) return;
+    if (this.disabled || !this.name) this.internals.setFormValue(null);
+    else {
+      const formData = new FormData();
+      for (const value of this.selectedValues) formData.append(this.name, displayValue(value));
+      this.internals.setFormValue(formData);
+    }
+    const anchor = this.renderRoot.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? undefined;
+    if (this.disabled) this.internals.setValidity({});
+    else if (this.selectedCount < this.effectiveMinimum) {
+      const valueMissing = this.required && this.selectedCount === 0;
+      this.internals.setValidity(
+        valueMissing ? { valueMissing: true } : { rangeUnderflow: true },
+        this.limitMessage(),
+        anchor,
+      );
+    } else if (this.selectedCount > this.effectiveMaximum) {
+      this.internals.setValidity({ rangeOverflow: true }, this.limitMessage(), anchor);
+    } else this.internals.setValidity({});
   }
 
   get selectedValues(): readonly unknown[] {
-    const selected = this.value === undefined ? this.internalValue : this.value;
+    const selected = Array.isArray(this.value) ? this.value : this.internalValue;
     const order: unknown[] = [];
     const visit = (items: readonly WarCheckboxGroupOption[]): void => {
       for (const item of items) {
@@ -156,10 +238,55 @@ export class WarCheckboxGroup extends WarElement {
         if (item.children) visit(item.children);
       }
     };
-    if (this.options.length) visit(this.mappedOptions());
+    if (this.optionItems.length) visit(this.mappedOptions());
     return order.length
       ? [...selected].sort((left, right) => order.findIndex((item) => Object.is(item, left)) - order.findIndex((item) => Object.is(item, right)))
       : selected;
+  }
+
+  get selectedCount(): number { return this.selectedValues.length; }
+
+  get hiddenSelectedCount(): number {
+    const visible = this.flatten(this.visibleOptions(this.mappedOptions()));
+    return this.selectedValues.filter((value) => !visible.some((item) => Object.is(item.value, value))).length;
+  }
+
+  get selectionState(): 'none' | 'partial' | 'all' {
+    const selectable = this.flatten(this.visibleOptions(this.mappedOptions())).filter((option) => !this.isDisabled(option));
+    if (!selectable.length || !this.selectedValues.some((value) => selectable.some((item) => Object.is(item.value, value)))) return 'none';
+    return selectable.every((option) => this.selectedValues.some((value) => Object.is(value, option.value))) ? 'all' : 'partial';
+  }
+
+  get valid(): boolean {
+    return this.selectedCount >= this.effectiveMinimum && this.selectedCount <= this.effectiveMaximum;
+  }
+
+  private get effectiveMinimum(): number {
+    return Math.max(this.required ? 1 : 0, Number.isFinite(this.min) && this.min >= 0 ? this.min : 0);
+  }
+
+  private get optionItems(): readonly unknown[] {
+    const options: readonly unknown[] = this.options;
+    return Array.isArray(options) ? options as readonly unknown[] : [];
+  }
+
+  private get effectiveMaximum(): number {
+    return Number.isFinite(this.max) && this.max >= 0 ? this.max : Number.POSITIVE_INFINITY;
+  }
+
+  private flatten(options: readonly WarCheckboxGroupOption[]): WarCheckboxGroupOption[] {
+    const flat: WarCheckboxGroupOption[] = [];
+    const visit = (items: readonly WarCheckboxGroupOption[]): void => {
+      for (const item of items) { flat.push(item); if (item.children) visit(item.children); }
+    };
+    visit(options);
+    return flat;
+  }
+
+  private isDisabled(option: WarCheckboxGroupOption): boolean {
+    if (this.disabled || option.disabled) return true;
+    const dependencies = option.dependsOn === undefined ? [] : Array.isArray(option.dependsOn) ? option.dependsOn : [option.dependsOn];
+    return dependencies.some((value) => !this.selectedValues.some((selected) => Object.is(selected, value)));
   }
 
   override connectedCallback(): void {
@@ -173,7 +300,7 @@ export class WarCheckboxGroup extends WarElement {
   }
 
   private readonly handleSlottedChange = (event: CustomEvent<{ checked?: boolean }>): void => {
-    if (this.options.length || !(event.target instanceof HTMLElement)) return;
+    if (this.optionItems.length || !(event.target instanceof HTMLElement)) return;
     const checkbox = event.target as HTMLElement & { checked?: boolean; value?: unknown };
     if (typeof checkbox.checked !== 'boolean') return;
     const next = [...this.querySelectorAll<HTMLElement & { checked?: boolean; value?: unknown }>('war-checkbox')]
@@ -201,14 +328,61 @@ export class WarCheckboxGroup extends WarElement {
   }
 
   clearSelection(): void {
-    this.applyValue([], 'reset');
+    this.clear();
+  }
+
+  clear(): void {
+    this.rangeAnchor = undefined;
+    this.applyValue([], 'clear', true);
+  }
+
+  reset(): void {
+    const defaults = Array.isArray(this.defaultValue) ? this.defaultValue : [];
+    const validDefaults = defaults.filter((value) => this.flatten(this.mappedOptions()).some((option) => Object.is(option.value, value) && !this.isDisabled(option)));
+    this.applyValue(validDefaults, 'reset', true);
+  }
+
+  selectAll(): void {
+    const selectable = this.flatten(this.visibleOptions(this.mappedOptions())).filter((option) => !this.isDisabled(option) && !option.exclusive);
+    const next = [...this.selectedValues];
+    for (const option of selectable) if (!next.some((value) => Object.is(value, option.value))) next.push(option.value);
+    this.applyValue(next, 'select-all');
+  }
+
+  invert(): void {
+    const selectable = this.flatten(this.visibleOptions(this.mappedOptions())).filter((option) => !this.isDisabled(option));
+    const next = [...this.selectedValues];
+    for (const option of selectable) {
+      const index = next.findIndex((value) => Object.is(value, option.value));
+      if (index < 0) next.push(option.value); else next.splice(index, 1);
+    }
+    this.applyValue(next, 'invert');
+  }
+
+  clearHiddenSelection(): void {
+    const visible = this.flatten(this.visibleOptions(this.mappedOptions()));
+    this.applyValue(this.selectedValues.filter((value) => visible.some((item) => Object.is(item.value, value))), 'clear');
+  }
+
+  selectWhere(predicate: (option: unknown) => boolean): void {
+    if (typeof predicate !== 'function') return;
+    try {
+      const matches = this.flatten(this.mappedOptions()).filter((option) => !this.isDisabled(option) && predicate(option));
+      const next = [...this.selectedValues];
+      for (const option of matches) if (!next.some((value) => Object.is(value, option.value))) next.push(option.value);
+      this.applyValue(next, 'rule');
+    } catch (error) {
+      this.emit('checkbox-group-rule-error', { error });
+    }
   }
 
   private mappedOptions(): WarCheckboxGroupOption[] {
-    if (this.normalizeCache?.options === this.options && this.normalizeCache.fields === this.fields)
+    const source = this.optionItems;
+    const fieldsMap = this.fields && typeof this.fields === 'object' ? this.fields : {};
+    if (this.normalizeCache?.options === source && this.normalizeCache.fields === fieldsMap)
       return this.normalizeCache.normalized;
-    const fields = { ...DEFAULT_FIELDS, ...this.fields };
-    const normalized = this.options.flatMap((raw) => {
+    const fields = { ...DEFAULT_FIELDS, ...fieldsMap };
+    const normalized = source.flatMap((raw) => {
       if (raw === null || typeof raw !== 'object') {
         return [{ value: raw, label: displayValue(raw) }];
       }
@@ -230,12 +404,12 @@ export class WarCheckboxGroup extends WarElement {
         children: Array.isArray(children) ? children : undefined,
       }];
     });
-    this.normalizeCache = { options: this.options, fields: this.fields, normalized };
+    this.normalizeCache = { options: source, fields: fieldsMap, normalized };
     return normalized;
   }
 
   private visibleOptions(options: readonly WarCheckboxGroupOption[]): WarCheckboxGroupOption[] {
-    const query = this.query.trim().toLocaleLowerCase(this.localize.locale);
+    const query = (typeof this.query === 'string' ? this.query : '').trim().toLocaleLowerCase(this.localize.locale);
     return uniqueOptions(options).flatMap((option) => {
       if (option.hidden) return [];
       const children = option.children ? this.visibleOptions(option.children) : undefined;
@@ -245,29 +419,71 @@ export class WarCheckboxGroup extends WarElement {
     });
   }
 
-  private applyValue(next: readonly unknown[], source: WarCheckboxGroupSelectionDetail['source']): void {
+  private applyValue(next: readonly unknown[], source: WarCheckboxGroupSelectionDetail['source'], allowInvalid = false): void {
     const previousValue = this.selectedValues;
     const detail = { value: next, previousValue, source } satisfies WarCheckboxGroupSelectionDetail;
     if (!this.emit('checkbox-group-input', detail, { cancelable: true })) return;
-    if (this.value === undefined) {
+    const minimum = this.effectiveMinimum;
+    if (!allowInvalid && (next.length < minimum || next.length > this.effectiveMaximum)) {
+      this.limitError = next.length < minimum
+        ? minimum === 1 && this.required
+          ? this.localize.message('checkboxGroupRequired')
+          : this.localize.message('checkboxGroupMinimum', { count: minimum })
+        : this.localize.message('checkboxGroupMaximum', { count: this.effectiveMaximum });
+      this.emit('checkbox-group-limit', { selectedCount: next.length, min: minimum, max: this.effectiveMaximum });
+      this.requestUpdate();
+      return;
+    }
+    this.limitError = undefined;
+    if (!this.controlled && this.value === undefined) {
       this.internalValue = [...next];
       this.selectionTouched = true;
     }
-    this.emit('checkbox-group-change', detail);
+    if (!this.controlled && this.value === undefined) this.emit('checkbox-group-change', detail);
     this.requestUpdate();
   }
 
-  private toggle(value: unknown, checked: boolean): void {
-    const previous = this.selectedValues;
+  private toggle(value: unknown, checked: boolean, range = false): void {
+    const options = this.flatten(this.visibleOptions(this.mappedOptions()));
+    const targetIndex = options.findIndex((option) => Object.is(option.value, value));
+    const anchorIndex = options.findIndex((option) => Object.is(option.value, this.rangeAnchor));
+    if (range && this.rangeSelect && targetIndex >= 0 && anchorIndex >= 0) {
+      const start = Math.min(anchorIndex, targetIndex);
+      const end = Math.max(anchorIndex, targetIndex);
+      const inRange = options.slice(start, end + 1).filter((option) => !this.isDisabled(option));
+      const next = this.selectedValues.filter((item) => !inRange.some((option) => Object.is(option.value, item)));
+      if (checked) next.push(...inRange.map((option) => option.value));
+      this.applyValue(next, 'range');
+      return;
+    }
+    const option = options[targetIndex];
+    const previous = [...this.selectedValues];
+    const exclusive = Boolean(option?.exclusive);
     const next = checked
-      ? previous.some((item) => Object.is(item, value)) ? previous : [...previous, value]
+      ? exclusive
+        ? [value]
+        : [...previous.filter((item) => !options.some((candidate) => candidate.exclusive && Object.is(candidate.value, item))), ...(previous.some((item) => Object.is(item, value)) ? [] : [value])]
       : previous.filter((item) => !Object.is(item, value));
+    this.rangeAnchor = value;
     this.applyValue(next, 'user');
+  }
+
+  private handleRangeKeydown(event: KeyboardEvent, option: WarCheckboxGroupOption, index: number): void {
+    if (!this.rangeSelect || !event.shiftKey || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    if (this.rangeAnchor === undefined) this.rangeAnchor = option.value;
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = index + direction;
+    const next = this.flatten(this.visibleOptions(this.mappedOptions()))[nextIndex];
+    if (next && !this.isDisabled(next)) {
+      this.toggle(next.value, true, true);
+      this.renderRoot.querySelectorAll<HTMLInputElement>('[data-value-index] input[type="checkbox"]')[nextIndex]?.focus();
+    }
   }
 
   private optionTemplate(option: WarCheckboxGroupOption, index: number): TemplateResult {
     const checked = this.selectedValues.some((value) => Object.is(value, option.value));
-    const disabled = this.disabled || Boolean(option.disabled);
+    const disabled = this.isDisabled(option) || (this.selectedValues.length >= this.effectiveMaximum && !checked) || (this.selectedValues.length <= this.effectiveMinimum && checked);
     const id = `${this.id || 'checkbox-group'}-option-${index}`;
     const descriptionId = `${id}-description`;
     const image = safeImageSource(option.image);
@@ -278,7 +494,10 @@ export class WarCheckboxGroup extends WarElement {
     return html`<label part="option" data-value-index=${index}>
       <input type="checkbox" .checked=${checked} .disabled=${disabled} .value=${displayValue(option.value)}
         aria-describedby=${option.description ? descriptionId : nothing}
-        @change=${(event: Event) => this.toggle(option.value, (event.currentTarget as HTMLInputElement).checked)}>
+        @focus=${() => { this.rangeAnchor ??= option.value; }}
+        @keydown=${(event: KeyboardEvent) => this.handleRangeKeydown(event, option, index)}
+        @click=${(event: MouseEvent) => { this.shiftClick = event.shiftKey; if (!event.shiftKey) this.rangeAnchor = option.value; }}
+        @change=${(event: Event) => { this.toggle(option.value, (event.currentTarget as HTMLInputElement).checked, this.shiftClick); this.shiftClick = false; }}>
       <span part="content">
         ${image ? html`<img part="visual" src=${image} alt="" loading="lazy">` : nothing}
         ${option.icon ? html`<span part="visual" aria-hidden="true">${option.icon}</span>` : nothing}
@@ -294,25 +513,40 @@ export class WarCheckboxGroup extends WarElement {
   private renderOptionTemplates(options: readonly WarCheckboxGroupOption[], depth = 0): TemplateResult[] {
     const rendered: TemplateResult[] = [];
     let activeGroup: string | undefined;
-    options.forEach((option, index) => {
+    options.forEach((option) => {
       if (option.group && option.group !== activeGroup) {
         activeGroup = option.group;
         rendered.push(html`<div part="heading" role="presentation">${activeGroup}</div>`);
       }
-      rendered.push(this.optionTemplate(option, depth * 1000 + index));
+      rendered.push(this.optionTemplate(option, this.renderedOptionIndex++));
       if (option.children?.length) rendered.push(...this.renderOptionTemplates(option.children, depth + 1));
     });
     return rendered;
   }
 
   protected override render(): TemplateResult {
-    const hasOptions = this.options.length > 0;
-    const options = this.visibleOptions(this.mappedOptions());
+    const allOptions = this.mappedOptions();
+    const hasOptions = allOptions.length > 0;
+    const options = this.visibleOptions(allOptions);
+    this.renderedOptionIndex = 0;
     return html`<div part="group" role="group" aria-label=${this.label || nothing} aria-disabled=${this.disabled ? 'true' : 'false'} lang=${this.localize.locale} dir=${this.localize.direction}>
+      ${this.showSelectAll && hasOptions ? html`<label part="select-all"><input type="checkbox" .checked=${this.selectionState === 'all'} .indeterminate=${this.selectionState === 'partial'} .disabled=${this.disabled || !this.flatten(options).some((option) => !this.isDisabled(option))} @change=${(event: Event) => (event.currentTarget as HTMLInputElement).checked ? this.selectAll() : this.clear()}>${this.localize.message('checkboxGroupSelectAll')}</label>` : nothing}
       ${this.filterable ? html`<label part="search-label">${this.localize.message('checkboxGroupSearch')}<input type="search" .value=${this.query} @input=${(event: Event) => { this.query = (event.currentTarget as HTMLInputElement).value; }}></label>` : nothing}
       ${this.loading ? html`<div part="loading" role="status">${this.localize.message('checkboxGroupLoading')}</div>` : nothing}
+      ${this.limitError || !this.valid ? html`<div part="error" role="alert">${this.limitError ?? this.limitMessage()}</div>` : nothing}
       ${hasOptions ? options.length ? this.renderOptionTemplates(options) : html`<div part="empty">${this.localize.message('checkboxGroupEmpty')}</div>` : html`<slot></slot>`}
+      ${this.hiddenSelectedCount ? html`<button part="clear-hidden" type="button" @click=${() => this.clearHiddenSelection()}>${this.localize.message('checkboxGroupClearHidden', { count: this.hiddenSelectedCount })}</button>` : nothing}
+      ${this.showSummary ? html`<div part="summary" aria-live="polite">${this.localize.message('checkboxGroupSummary', { count: this.selectedCount, total: this.flatten(allOptions).length })}<span part="selected-chips">${this.selectedValues.map((value) => { const option = this.flatten(allOptions).find((item) => Object.is(item.value, value)); return html`<span part="selected-chip">${option?.label ?? displayValue(value)}</span>`; })}</span></div>` : nothing}
     </div>`;
+  }
+
+  private limitMessage(): string {
+    if (this.selectedCount < this.effectiveMinimum) {
+      return this.required
+        ? this.localize.message('checkboxGroupRequired')
+        : this.localize.message('checkboxGroupMinimum', { count: this.effectiveMinimum });
+    }
+    return this.localize.message('checkboxGroupMaximum', { count: this.effectiveMaximum });
   }
 }
 

@@ -27,6 +27,14 @@ public partial class WarCheckboxGroup : IAsyncDisposable
     [Parameter] public string? Query { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public double? Min { get; set; }
+    [Parameter] public double? Max { get; set; }
+    [Parameter] public bool? ShowSelectAll { get; set; }
+    [Parameter] public bool? RangeSelect { get; set; }
+    [Parameter] public bool? KeepHidden { get; set; }
+    [Parameter] public bool? ShowSummary { get; set; }
     [Parameter] public JsonElement? RenderOption { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCheckboxGroupInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCheckboxGroupChange { get; set; }
@@ -41,6 +49,14 @@ public partial class WarCheckboxGroup : IAsyncDisposable
         ["query"] = Query,
         ["loading"] = Loading,
         ["disabled"] = Disabled,
+        ["controlled"] = Controlled,
+        ["required"] = Required,
+        ["min"] = Min,
+        ["max"] = Max,
+        ["show-select-all"] = ShowSelectAll,
+        ["range-select"] = RangeSelect,
+        ["keep-hidden"] = KeepHidden,
+        ["show-summary"] = ShowSummary,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -70,6 +86,14 @@ public partial class WarCheckboxGroup : IAsyncDisposable
             ["query"] = Query,
             ["loading"] = Loading,
             ["disabled"] = Disabled,
+            ["controlled"] = Controlled,
+            ["required"] = Required,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["showSelectAll"] = ShowSelectAll,
+            ["rangeSelect"] = RangeSelect,
+            ["keepHidden"] = KeepHidden,
+            ["showSummary"] = ShowSummary,
             ["renderOption"] = RenderOption,
         });
     }
