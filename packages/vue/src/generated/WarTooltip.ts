@@ -68,7 +68,22 @@ type NativeElement = HTMLElement & {
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
   size?: 'small' | 'medium' | 'large';
-  density?: 'normal' | 'compact';
+  density?: 'normal' | 'compact' | 'comfortable' | 'spacious';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  unstyled?: boolean;
+  palette?: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
+  colorScale?: readonly string[] | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  fontScale?: number | undefined;
+  tokens?: Record<string, string> | null;
   variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
   textAlign?: 'start' | 'center' | 'end';
   opacity?: number | null;
@@ -185,7 +200,39 @@ export const WarTooltip = defineComponent({
     },
     cache: { type: Boolean, default: undefined },
     size: { type: null as unknown as PropType<'small' | 'medium' | 'large'> },
-    density: { type: null as unknown as PropType<'normal' | 'compact'> },
+    density: {
+      type: null as unknown as PropType<
+        'normal' | 'compact' | 'comfortable' | 'spacious'
+      >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
+    palette: {
+      type: null as unknown as PropType<
+        'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined
+      >,
+    },
+    colorScale: { type: null as unknown as PropType<readonly string[] | null> },
+    brand: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            color: string;
+            radius?: string;
+            font?: string;
+            scheme?: 'light' | 'dark';
+          }
+        | undefined
+      >,
+    },
+    fontScale: { type: null as unknown as PropType<number | undefined> },
+    tokens: {
+      type: null as unknown as PropType<Record<string, string> | null>,
+    },
     variant: {
       type: null as unknown as PropType<
         'auto' | 'dark' | 'light' | 'brand' | 'label'
@@ -356,6 +403,13 @@ export const WarTooltip = defineComponent({
         if (props.cache !== undefined) node.cache = props.cache;
         if (props.size !== undefined) node.size = props.size;
         if (props.density !== undefined) node.density = props.density;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
         if (props.variant !== undefined) node.variant = props.variant;
         if (props.textAlign !== undefined) node.textAlign = props.textAlign;
         if (props.opacity !== undefined) node.opacity = props.opacity;
@@ -490,6 +544,20 @@ export const WarTooltip = defineComponent({
                 'span',
                 { slot: 'print', style: 'display: contents' },
                 slots['print']?.(),
+              )
+            : null,
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],

@@ -70,7 +70,22 @@ type NativeElement = HTMLElement & {
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
   size?: 'small' | 'medium' | 'large';
-  density?: 'normal' | 'compact';
+  density?: 'normal' | 'compact' | 'comfortable' | 'spacious';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  unstyled?: boolean;
+  palette?: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
+  colorScale?: readonly string[] | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  fontScale?: number | undefined;
+  tokens?: Record<string, string> | null;
   variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
   textAlign?: 'start' | 'center' | 'end';
   opacity?: number | null;
@@ -120,6 +135,8 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='actions']"></ng-content>
       <ng-content select="[slot='icon']"></ng-content>
       <ng-content select="[slot='print']"></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-tooltip>
   `,
 })
@@ -186,7 +203,25 @@ export class WarTooltip {
     input<Readonly<Record<string, string | number | boolean>>>();
   readonly cache = input<boolean>();
   readonly size = input<'small' | 'medium' | 'large'>();
-  readonly density = input<'normal' | 'compact'>();
+  readonly density = input<'normal' | 'compact' | 'comfortable' | 'spacious'>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly unstyled = input<boolean>();
+  readonly palette = input<
+    'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined
+  >();
+  readonly colorScale = input<readonly string[] | null>();
+  readonly brand = input<
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined
+  >();
+  readonly fontScale = input<number | undefined>();
+  readonly tokens = input<Record<string, string> | null>();
   readonly variant = input<'auto' | 'dark' | 'light' | 'brand' | 'label'>();
   readonly textAlign = input<'start' | 'center' | 'end'>();
   readonly opacity = input<number | null>();
@@ -374,6 +409,20 @@ export class WarTooltip {
       if (size !== undefined) control.size = size;
       const density = this.density();
       if (density !== undefined) control.density = density;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
       const variant = this.variant();
       if (variant !== undefined) control.variant = variant;
       const textAlign = this.textAlign();

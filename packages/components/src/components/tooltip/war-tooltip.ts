@@ -26,6 +26,12 @@ import { TooltipLoading } from './tooltip-loading.js';
 import { defaultTrue, virtualReference } from './tooltip-placement.js';
 import { TooltipPosition } from './tooltip-position.js';
 import { tooltipSurfaceStyles } from './tooltip-surface.js';
+import {
+  TooltipThemeController,
+  tooltipThemeStyles,
+  type TooltipPaletteReport,
+} from './tooltip-theme.js';
+import type { ContrastCheck } from '@warlockcode/warui-themes';
 
 export type {
   WarTooltipRectangle,
@@ -189,6 +195,23 @@ function formatShortcut(value: string): string {
  * @fires {CustomEvent<{open:boolean;cause:string;target:HTMLElement|null}>} war-before-show - Cancelable event before display.
  * @csspart field-help - Focusable help button in the field pattern.
  * @csspart debug - Optional visual placement state.
+ * @csspart header - Custom header region (`slot="header"`).
+ * @csspart shortcut - Keyboard shortcut hint.
+ * @csspart image - Media preview.
+ * @csspart content - Tooltip text and `content` slot.
+ * @csspart status - Polite loading or status message.
+ * @csspart error - Alert shown when async content fails.
+ * @csspart more - Show-more button.
+ * @csspart actions - Actions region.
+ * @csspart empty - Region of the `empty` slot, shown while there is no content.
+ * @slot header - Custom header placed above the content; its text joins the description.
+ * @slot empty - Shown, and allowed to open the tooltip, while there is no other content.
+ * @attr {string} theme - `auto` (default), `light`, `dark` or `high-contrast`. `auto` follows the nearest `data-war-theme`, `data-theme` or `.dark` region, then the system. Sets `data-war-theme` on the host so colours switch in pure CSS.
+ * @attr {string} density - `compact`, `comfortable`, `spacious` or `normal` (default), which inherits the nearest `data-war-density` region. Buttons keep `--war-tooltip-min-target-size`.
+ * @attr {boolean} unstyled - Drops the default skin (fill, border, radius, shadow); behaviour stays. Explicit `--war-tooltip-*` tokens still apply.
+ * @attr {string} palette - `blues`, `orange-blue`, `okabe-ito` or `brand`; sets the accent of the border and the trigger underline.
+ * @attr {string} brand - A `#hex` colour or JSON `{color, radius, font, scheme}`; builds a full theme with contrast checks.
+ * @attr {number} font-scale - Scales the `--war-font-size-*` tokens between 0.5 and 3 (rem based).
  * @fires {CustomEvent<{x:number;y:number;placement:string;middleware:readonly string[]}>} war-position - Committed coordinates and middleware.
  * @fires {CustomEvent<{content:string;previous:string}>} war-content-change - Plain accessible content changed.
  * @fires {CustomEvent<{cause:string;opens:number}>} war-interaction - Local usage report when interaction is enabled.
@@ -276,6 +299,13 @@ export class WarTooltip extends WarElement {
     debug: { type: Boolean },
     size: { type: String },
     density: { type: String },
+    theme: { type: String, reflect: true },
+    unstyled: { type: Boolean, reflect: true },
+    palette: { type: String },
+    colorScale: { attribute: false },
+    brand: { type: String },
+    fontScale: { type: Number, attribute: 'font-scale' },
+    tokens: { attribute: false },
     variant: { type: String },
     textAlign: { type: String, attribute: 'text-align' },
     opacity: { type: Number },
@@ -406,6 +436,7 @@ export class WarTooltip extends WarElement {
       }
     `,
     tooltipAppearanceStyles,
+    tooltipThemeStyles,
   ];
 
   /** Space- or comma-separated hover, focus, click, longpress, or manual modes. */
@@ -529,7 +560,24 @@ export class WarTooltip extends WarElement {
   /** Text scale and padding preset. */
   declare size: 'small' | 'medium' | 'large';
   /** Spacing adjustment on top of the size preset. */
-  declare density: 'normal' | 'compact';
+  declare density: 'normal' | 'compact' | 'comfortable' | 'spacious';
+  /** Colour scheme; `auto` follows the nearest region and then the system. */
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
+  /** Drops the default skin and keeps behaviour. */
+  declare unstyled: boolean;
+  /** Named palette used for the accent of the bubble and trigger. */
+  declare palette: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
+  /** Custom palette colours (hex); wins over `palette`. */
+  declare colorScale: readonly string[] | null;
+  /** Brand colour (`#hex` or JSON) or object; builds a complete theme. */
+  declare brand:
+    | string
+    | { color: string; radius?: string; font?: string; scheme?: 'light' | 'dark' }
+    | undefined;
+  /** Font scale between 0.5 and 3. */
+  declare fontScale: number | undefined;
+  /** Token overrides, `{ '--war-tooltip-radius': '8px' }`; unsafe values are ignored. */
+  declare tokens: Record<string, string> | null;
   /** Theme-following, fixed contrast, brand or compact label appearance. */
   declare variant: 'auto' | 'dark' | 'light' | 'brand' | 'label';
   /** Logical alignment of the wrapped tooltip text. */
@@ -595,6 +643,7 @@ export class WarTooltip extends WarElement {
   #text = '';
   #stats: WarTooltipStats = { opens: 0, byCause: {} };
 
+  #theme = new TooltipThemeController(this);
   #open = false;
   #visible = false;
   #emitting = false;
@@ -702,6 +751,13 @@ export class WarTooltip extends WarElement {
     this.debug = false;
     this.size = 'medium';
     this.density = 'normal';
+    this.theme = 'auto';
+    this.unstyled = false;
+    this.palette = undefined;
+    this.colorScale = null;
+    this.brand = undefined;
+    this.fontScale = undefined;
+    this.tokens = null;
     this.variant = 'auto';
     this.textAlign = 'start';
     this.opacity = null;
@@ -783,6 +839,38 @@ export class WarTooltip extends WarElement {
   /** Requests hiding, or emits a request if controlled. */
   hide(): boolean {
     return this.#request(false, 'api');
+  }
+
+  /** The scheme the tooltip renders in. */
+  get resolvedTheme(): 'light' | 'dark' | 'high-contrast' {
+    return this.#theme.scheme;
+  }
+
+  /** The density in effect, after region and `WarUIConfig` inheritance. */
+  get resolvedDensity(): 'compact' | 'comfortable' | 'spacious' {
+    return this.#theme.density;
+  }
+
+  /** Current styling states, such as `open`, `hovered` or `empty`; also in `data-state`. */
+  get stateList(): readonly string[] {
+    return this.#theme.states;
+  }
+
+  /** Outcome of `brand`: contrast checks, or the error. */
+  get brandReport():
+    | { ok: boolean; contrast: ContrastCheck[]; error?: string }
+    | undefined {
+    return this.#theme.brandReport;
+  }
+
+  /** Accents picked from `palette` or `colorScale` and their contrast. */
+  get paletteReport(): TooltipPaletteReport | undefined {
+    return this.#theme.paletteReport;
+  }
+
+  /** Every token in effect as plain CSS for design tools, with contrast data. */
+  exportTokens(scope = ':root'): string {
+    return this.#theme.exportTokens(scope);
   }
 
   /** Repositions an open tooltip, including when observation is disabled. */
@@ -957,7 +1045,6 @@ export class WarTooltip extends WarElement {
     return html`<span
         part="trigger"
         data-ellipsis=${this.pattern === 'ellipsis' ? (lines > 1 ? 'multiple' : '') : nothing}
-        style=${this.pattern === 'ellipsis' ? `--_tip-ellipsis-lines: ${lines}` : nothing}
         ><slot @slotchange=${this.#onSlotChange}></slot
       ></span>
       ${
@@ -1006,27 +1093,32 @@ export class WarTooltip extends WarElement {
         @click=${this.#onActionClick}
         @keydown=${this.#onPanelKeydown}
       >
-        <span data-header hidden
+        <span part="header" data-custom-header hidden
+          ><slot name="header" @slotchange=${this.#onSlotChange}></slot></span
+        ><span data-header part="header" hidden
           ><span part="icon" data-icon-wrap aria-hidden="true"
             ><slot name="icon" @slotchange=${this.#onSlotChange}
               ><span data-icon></span></slot></span
           ><strong part="title" data-title></strong
-          ><kbd data-shortcut></kbd></span
-        ><img data-image hidden /><span data-content data-clamped="false"
+          ><kbd data-shortcut part="shortcut"></kbd></span
+        ><img data-image part="image" hidden /><span data-content part="content" data-clamped="false"
           ><slot name="content" @slotchange=${this.#onSlotChange}></slot
           ><span data-text></span><span data-async></span></span
+        ><span part="empty" data-empty hidden
+          ><slot name="empty" @slotchange=${this.#onSlotChange}></slot></span
         ><span part="skeleton" aria-hidden="true" hidden
           ><span></span><span></span></span
-        ><span data-state role="status" aria-live="polite" hidden></span
-        ><span data-error role="alert" hidden></span
+        ><span data-state part="status" role="status" aria-live="polite" hidden></span
+        ><span data-error part="error" role="alert" hidden></span
         ><button
           type="button"
           data-more
+          part="more"
           hidden
           aria-expanded="false"
           @click=${this.#toggleExpanded}
         ></button
-        ><span data-actions
+        ><span data-actions part="actions"
           ><slot name="actions" @slotchange=${this.#onSlotChange}></slot></span
         ><span part="arrow" aria-hidden="true" hidden></span>
       </div>
@@ -1057,6 +1149,8 @@ export class WarTooltip extends WarElement {
       this.#observeTarget();
     this.#syncText();
     this.#syncContentPresentation();
+    this.#theme.syncPanel();
+    this.#theme.syncStates();
     if (this.#open && !this.#visible) this.#apply(true, 'property');
     else if (
       this.#visible &&
@@ -1609,6 +1703,7 @@ export class WarTooltip extends WarElement {
         ? `${this.localize.message(`tooltipType${type[0]?.toUpperCase()}${type.slice(1)}`)}.`
         : '',
       this.title.trim(),
+      this.#theme.slotText(),
       this.shortcut ? `Shortcut ${formatShortcut(this.shortcut)}.` : '',
       text,
       this.image ? this.imageAlt.trim() : '',
@@ -1716,7 +1811,7 @@ export class WarTooltip extends WarElement {
     const type = this.#effectiveType();
     panel.setAttribute('data-type', type);
     panel.dataset.size = this.size;
-    panel.dataset.density = this.density;
+    panel.dataset.density = this.#theme.density;
     panel.dataset.variant = this.variant;
     panel.style.setProperty(
       '--_tip-align',
@@ -2055,6 +2150,7 @@ export class WarTooltip extends WarElement {
         ?.querySelector<HTMLSlotElement>('slot[name=content]')
         ?.assignedNodes({ flatten: true }).length ||
       Boolean(this.title || this.image || this.loading || this.#asyncError) ||
+      this.#theme.hasEmptyContent() ||
       Boolean(this.#panel()?.querySelector('[slot="actions"]'))
     );
   }
