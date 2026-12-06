@@ -1,10 +1,11 @@
-import {
-  AsyncDataSource,
-  ClientDataSource,
-  createGrid,
-} from '@warlockcode/warui-core';
+import { AsyncDataSource, ClientDataSource } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action, productColumns } from '../../lib/grid-demo.js';
+import {
+  createPeople,
+  createPeopleGrid,
+  mountGridDemo,
+  type Person,
+} from './_demo/index.js';
 
 const source = `const api = createGrid({ rows: [], columns });
 api.setDataSource(new ClientDataSource(rows));
@@ -12,12 +13,7 @@ api.setDataSource(
   new AsyncDataSource((request) => fetchPage(request), { pageSize: 50 }),
 );
 api.on('data:error', ({ error }) => showRetry(error));`;
-const all = Array.from({ length: 500 }, (_, i) => ({
-  id: i + 1,
-  name: `Product ${i + 1}`,
-  price: 5 + (i % 25),
-  stock: i % 10,
-}));
+const all = createPeople(500);
 
 export default {
   featureId: 'GRID-A01-F14',
@@ -58,61 +54,46 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const api = createGrid({
-      batching: 'sync',
-      rows: [] as (typeof all)[number][],
-      columns: productColumns,
-      getRowId: (row) => row.id,
-    });
-    const mode = doc.createElement('select');
-    mode.add(new Option('Client', 'client'));
-    mode.add(new Option('Simulated async server', 'async'));
-    const modeLabel = doc.createElement('label');
-    modeLabel.append('Data source ', mode);
-    const latency = doc.createElement('input');
-    latency.type = 'number';
-    latency.min = '0';
-    latency.value = '20';
-    const latencyLabel = doc.createElement('label');
-    latencyLabel.append('Latency (ms) ', latency);
-    const errors = doc.createElement('input');
-    errors.type = 'checkbox';
-    const errorsLabel = doc.createElement('label');
-    errorsLabel.append(errors, ' Simulate errors');
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Data status');
+    const api = createPeopleGrid(0, { rows: [] });
+    const demo = mountGridDemo(target, { grid: api });
+    const status = demo.output('Data status', '', 'Data loading');
     status.setAttribute('aria-live', 'polite');
-    const region = doc.createElement('div');
-    region.setAttribute('role', 'region');
-    region.setAttribute('aria-label', 'Grid data');
-    const count = doc.createElement('p');
-    region.append(count);
-    const retry = action(doc, 'Retry', () => api.refreshData());
+    const choice = demo.select(
+      'Data source',
+      [
+        ['client', 'Client'],
+        ['async', 'Simulated async server'],
+      ],
+      () => apply(),
+    );
+    const latency = demo.input(
+      'Latency (ms)',
+      { type: 'number', min: '0', value: '20' },
+      () => undefined,
+    );
+    const errors = demo.toggle('Simulate errors', false, () => undefined);
+    demo.button('Refresh', () => api.refreshData());
+    const more = demo.button('Load more', () => api.loadMoreData());
+    const retry = demo.button('Retry', () => api.refreshData());
     retry.hidden = true;
-    const more = action(doc, 'Load more', () => api.loadMoreData());
-    const showCount = () => {
-      count.textContent = `Rows in grid: ${api.getRowCount()}`;
-    };
     api.on('data:loading', () => {
-      region.setAttribute('aria-busy', 'true');
+      demo.view.gridElement.setAttribute('aria-busy', 'true');
       retry.hidden = true;
       status.value = 'Loading…';
     });
     api.on('data:loaded', (event) => {
-      region.setAttribute('aria-busy', 'false');
+      demo.view.gridElement.setAttribute('aria-busy', 'false');
       status.value = `Loaded ${event.rowCount} of ${event.totalCount ?? 'unknown'} rows`;
       more.hidden = !event.hasMore;
-      showCount();
     });
     api.on('data:error', (event) => {
-      region.setAttribute('aria-busy', 'false');
+      demo.view.gridElement.setAttribute('aria-busy', 'false');
       status.value = `Error: ${
         event.error instanceof Error ? event.error.message : 'unknown'
       }`;
       retry.hidden = false;
     });
-    const server = new AsyncDataSource<(typeof all)[number]>(
+    const server = new AsyncDataSource<Person>(
       (request) =>
         new Promise((resolve, reject) => {
           const timer = setTimeout(
@@ -135,19 +116,8 @@ export default {
     );
     const apply = () =>
       api.setDataSource(
-        mode.value === 'client' ? new ClientDataSource(all) : server,
+        choice.value === 'client' ? new ClientDataSource(all) : server,
       );
-    mode.addEventListener('change', apply);
-    target.append(
-      modeLabel,
-      latencyLabel,
-      errorsLabel,
-      action(doc, 'Refresh', () => api.refreshData()),
-      more,
-      retry,
-      status,
-      region,
-    );
     apply();
   },
 } satisfies Example;
