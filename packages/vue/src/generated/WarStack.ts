@@ -61,6 +61,16 @@ type NativeElement = HTMLElement & {
     | string
     | null;
   divider?: boolean;
+  dividerStyle?: string;
+  theme?: string;
+  density?: string | null;
+  padding?: string | number | null;
+  paddingInline?: string | number | null;
+  paddingBlock?: string | number | null;
+  surface?: boolean;
+  bordered?: boolean;
+  rounded?: string | null;
+  unstyled?: boolean;
   dividerInset?: string;
   hideDividerOnWrap?: boolean;
   variant?: string;
@@ -141,6 +151,18 @@ export const WarStack = defineComponent({
       >,
     },
     divider: { type: Boolean, default: undefined },
+    dividerStyle: String,
+    theme: String,
+    density: { type: null as unknown as PropType<string | null> },
+    padding: { type: null as unknown as PropType<string | number | null> },
+    paddingInline: {
+      type: null as unknown as PropType<string | number | null>,
+    },
+    paddingBlock: { type: null as unknown as PropType<string | number | null> },
+    surface: { type: Boolean, default: undefined },
+    bordered: { type: Boolean, default: undefined },
+    rounded: { type: null as unknown as PropType<string | null> },
+    unstyled: { type: Boolean, default: undefined },
     dividerInset: String,
     hideDividerOnWrap: { type: Boolean, default: undefined },
     variant: String,
@@ -196,6 +218,19 @@ export const WarStack = defineComponent({
         if (props.responsiveAlign !== undefined)
           node.responsiveAlign = props.responsiveAlign;
         if (props.divider !== undefined) node.divider = props.divider;
+        if (props.dividerStyle !== undefined)
+          node.dividerStyle = props.dividerStyle;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.padding !== undefined) node.padding = props.padding;
+        if (props.paddingInline !== undefined)
+          node.paddingInline = props.paddingInline;
+        if (props.paddingBlock !== undefined)
+          node.paddingBlock = props.paddingBlock;
+        if (props.surface !== undefined) node.surface = props.surface;
+        if (props.bordered !== undefined) node.bordered = props.bordered;
+        if (props.rounded !== undefined) node.rounded = props.rounded;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.dividerInset !== undefined)
           node.dividerInset = props.dividerInset;
         if (props.hideDividerOnWrap !== undefined)
@@ -217,7 +252,23 @@ export const WarStack = defineComponent({
             emit('items-change', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
+          slots['footer']
+            ? h(
+                'span',
+                { slot: 'footer', style: 'display: contents' },
+                slots['footer']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

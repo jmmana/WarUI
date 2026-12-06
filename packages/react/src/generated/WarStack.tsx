@@ -62,6 +62,16 @@ type NativeElement = HTMLElement & {
     | string
     | null;
   divider?: boolean;
+  dividerStyle?: string;
+  theme?: string;
+  density?: string | null;
+  padding?: string | number | null;
+  paddingInline?: string | number | null;
+  paddingBlock?: string | number | null;
+  surface?: boolean;
+  bordered?: boolean;
+  rounded?: string | null;
+  unstyled?: boolean;
   dividerInset?: string;
   hideDividerOnWrap?: boolean;
   variant?: string;
@@ -98,6 +108,16 @@ export interface WarStackProps extends Omit<
   | 'alignContent'
   | 'responsiveAlign'
   | 'divider'
+  | 'dividerStyle'
+  | 'theme'
+  | 'density'
+  | 'padding'
+  | 'paddingInline'
+  | 'paddingBlock'
+  | 'surface'
+  | 'bordered'
+  | 'rounded'
+  | 'unstyled'
   | 'dividerInset'
   | 'hideDividerOnWrap'
   | 'variant'
@@ -156,6 +176,16 @@ export interface WarStackProps extends Omit<
     | string
     | null;
   divider?: boolean;
+  dividerStyle?: string;
+  theme?: string;
+  density?: string | null;
+  padding?: string | number | null;
+  paddingInline?: string | number | null;
+  paddingBlock?: string | number | null;
+  surface?: boolean;
+  bordered?: boolean;
+  rounded?: string | null;
+  unstyled?: boolean;
   dividerInset?: string;
   hideDividerOnWrap?: boolean;
   variant?: string;
@@ -196,6 +226,16 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       alignContent,
       responsiveAlign,
       divider,
+      dividerStyle,
+      theme,
+      density,
+      padding,
+      paddingInline,
+      paddingBlock,
+      surface,
+      bordered,
+      rounded,
+      unstyled,
       dividerInset,
       hideDividerOnWrap,
       variant,
@@ -240,6 +280,16 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       if (alignContent !== undefined) node.alignContent = alignContent;
       if (responsiveAlign !== undefined) node.responsiveAlign = responsiveAlign;
       if (divider !== undefined) node.divider = divider;
+      if (dividerStyle !== undefined) node.dividerStyle = dividerStyle;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (padding !== undefined) node.padding = padding;
+      if (paddingInline !== undefined) node.paddingInline = paddingInline;
+      if (paddingBlock !== undefined) node.paddingBlock = paddingBlock;
+      if (surface !== undefined) node.surface = surface;
+      if (bordered !== undefined) node.bordered = bordered;
+      if (rounded !== undefined) node.rounded = rounded;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       if (dividerInset !== undefined) node.dividerInset = dividerInset;
       if (hideDividerOnWrap !== undefined)
         node.hideDividerOnWrap = hideDividerOnWrap;

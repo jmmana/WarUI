@@ -47,11 +47,23 @@ public partial class WarStack : IAsyncDisposable
     [Parameter] public string? AlignContent { get; set; }
     [Parameter] public JsonElement? ResponsiveAlign { get; set; }
     [Parameter] public bool? Divider { get; set; }
+    [Parameter] public string? DividerStyle { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public JsonElement? Padding { get; set; }
+    [Parameter] public JsonElement? PaddingInline { get; set; }
+    [Parameter] public JsonElement? PaddingBlock { get; set; }
+    [Parameter] public bool? Surface { get; set; }
+    [Parameter] public bool? Bordered { get; set; }
+    [Parameter] public JsonElement? Rounded { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public string? DividerInset { get; set; }
     [Parameter] public bool? HideDividerOnWrap { get; set; }
     [Parameter] public string? Variant { get; set; }
     [Parameter] public EventCallback<WarStackItemsChangeDetail> OnItemsChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -69,6 +81,11 @@ public partial class WarStack : IAsyncDisposable
         ["center"] = Center,
         ["align-content"] = AlignContent,
         ["divider"] = Divider,
+        ["divider-style"] = DividerStyle,
+        ["theme"] = Theme,
+        ["surface"] = Surface,
+        ["bordered"] = Bordered,
+        ["unstyled"] = Unstyled,
         ["divider-inset"] = DividerInset,
         ["hide-divider-on-wrap"] = HideDividerOnWrap,
         ["variant"] = Variant,
@@ -118,6 +135,16 @@ public partial class WarStack : IAsyncDisposable
             ["alignContent"] = AlignContent,
             ["responsiveAlign"] = ResponsiveAlign,
             ["divider"] = Divider,
+            ["dividerStyle"] = DividerStyle,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["padding"] = Padding,
+            ["paddingInline"] = PaddingInline,
+            ["paddingBlock"] = PaddingBlock,
+            ["surface"] = Surface,
+            ["bordered"] = Bordered,
+            ["rounded"] = Rounded,
+            ["unstyled"] = Unstyled,
             ["dividerInset"] = DividerInset,
             ["hideDividerOnWrap"] = HideDividerOnWrap,
             ["variant"] = Variant,

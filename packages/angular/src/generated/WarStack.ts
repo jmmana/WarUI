@@ -63,6 +63,16 @@ type NativeElement = HTMLElement & {
     | string
     | null;
   divider?: boolean;
+  dividerStyle?: string;
+  theme?: string;
+  density?: string | null;
+  padding?: string | number | null;
+  paddingInline?: string | number | null;
+  paddingBlock?: string | number | null;
+  surface?: boolean;
+  bordered?: boolean;
+  rounded?: string | null;
+  unstyled?: boolean;
   dividerInset?: string;
   hideDividerOnWrap?: boolean;
   variant?: string;
@@ -76,6 +86,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-stack #control (war-items-change)="handleonItemsChange($event)">
       <ng-content></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='footer']"></ng-content>
     </war-stack>
   `,
 })
@@ -139,6 +151,16 @@ export class WarStack {
     | null
   >();
   readonly divider = input<boolean>();
+  readonly dividerStyle = input<string>();
+  readonly theme = input<string>();
+  readonly density = input<string | null>();
+  readonly padding = input<string | number | null>();
+  readonly paddingInline = input<string | number | null>();
+  readonly paddingBlock = input<string | number | null>();
+  readonly surface = input<boolean>();
+  readonly bordered = input<boolean>();
+  readonly rounded = input<string | null>();
+  readonly unstyled = input<boolean>();
   readonly dividerInset = input<string>();
   readonly hideDividerOnWrap = input<boolean>();
   readonly variant = input<string>();
@@ -212,6 +234,26 @@ export class WarStack {
         control.responsiveAlign = responsiveAlign;
       const divider = this.divider();
       if (divider !== undefined) control.divider = divider;
+      const dividerStyle = this.dividerStyle();
+      if (dividerStyle !== undefined) control.dividerStyle = dividerStyle;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const padding = this.padding();
+      if (padding !== undefined) control.padding = padding;
+      const paddingInline = this.paddingInline();
+      if (paddingInline !== undefined) control.paddingInline = paddingInline;
+      const paddingBlock = this.paddingBlock();
+      if (paddingBlock !== undefined) control.paddingBlock = paddingBlock;
+      const surface = this.surface();
+      if (surface !== undefined) control.surface = surface;
+      const bordered = this.bordered();
+      if (bordered !== undefined) control.bordered = bordered;
+      const rounded = this.rounded();
+      if (rounded !== undefined) control.rounded = rounded;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
       const dividerInset = this.dividerInset();
       if (dividerInset !== undefined) control.dividerInset = dividerInset;
       const hideDividerOnWrap = this.hideDividerOnWrap();
