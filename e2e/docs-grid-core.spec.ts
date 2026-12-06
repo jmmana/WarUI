@@ -237,8 +237,8 @@ test('exports and replays local commands in their recorded batches', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A01-F13/');
-  await page.getByRole('button', { name: 'Sort by price' }).click();
-  await page.getByRole('button', { name: 'Toggle pen filter' }).click();
+  await page.getByRole('button', { name: 'Sort by age' }).click();
+  await page.getByRole('button', { name: 'Toggle ar filter' }).click();
   await page.getByRole('button', { name: 'Export log JSON' }).click();
   await expect(page.locator('pre[aria-label="Exported JSON"]')).toContainText(
     '"schemaVersion": 1',
