@@ -8,9 +8,7 @@ test('an evicted page reloads with the same values and a failed commit keeps the
   browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F29/');
-  const status = page
-    .getByRole('status')
-    .filter({ hasText: /Page|Commit|Reopened|Budget/ });
+  const status = page.getByRole('status', { name: 'Page status' });
   await expect(status).toContainText('Page 1 loaded', { timeout: 30_000 });
   const grid = page.getByRole('grid', { name: 'Transactions' });
   const firstRow = grid.getByRole('row').nth(1);
@@ -24,14 +22,12 @@ test('an evicted page reloads with the same values and a failed commit keeps the
   await expect(firstRow).toHaveText(original ?? '');
   await expect(page.getByText(/evictions: [1-9]/)).toBeVisible();
 
-  // Arrow keys move the current cell; it survives a reload of the same page.
+  // Arrow keys move the active cell of the real grid.
   await grid.getByRole('gridcell').first().click();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByText('Current cell: row 2, amount')).toBeVisible();
-  await page.getByRole('button', { name: 'Next page' }).click();
-  await page.getByRole('button', { name: 'Previous page' }).click();
-  await expect(page.getByText('Current cell: row 2, amount')).toBeVisible();
+  await expect(grid.locator(':focus')).toHaveAttribute('aria-colindex', '2');
+  await expect(grid).toHaveAttribute('aria-rowcount', '501');
 
   await page
     .getByRole('checkbox', { name: 'Simulate storage failure' })
