@@ -47,6 +47,9 @@ public partial class WarStack : IAsyncDisposable
     [Parameter] public string? AlignContent { get; set; }
     [Parameter] public JsonElement? ResponsiveAlign { get; set; }
     [Parameter] public bool? Divider { get; set; }
+    [Parameter] public string? DividerInset { get; set; }
+    [Parameter] public bool? HideDividerOnWrap { get; set; }
+    [Parameter] public string? Variant { get; set; }
     [Parameter] public EventCallback<WarStackItemsChangeDetail> OnItemsChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -66,6 +69,9 @@ public partial class WarStack : IAsyncDisposable
         ["center"] = Center,
         ["align-content"] = AlignContent,
         ["divider"] = Divider,
+        ["divider-inset"] = DividerInset,
+        ["hide-divider-on-wrap"] = HideDividerOnWrap,
+        ["variant"] = Variant,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -112,6 +118,9 @@ public partial class WarStack : IAsyncDisposable
             ["alignContent"] = AlignContent,
             ["responsiveAlign"] = ResponsiveAlign,
             ["divider"] = Divider,
+            ["dividerInset"] = DividerInset,
+            ["hideDividerOnWrap"] = HideDividerOnWrap,
+            ["variant"] = Variant,
         });
     }
 

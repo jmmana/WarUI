@@ -1,9 +1,8 @@
-import { css, html, type PropertyValues } from 'lit';
+import { css, html, type PropertyDeclaration, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
-import { stackDividerFlags } from '../divider/divider-contexts.js';
 import {
   EQUALIZE_MODES,
   OVERFLOWS,
@@ -29,8 +28,42 @@ import {
   type WarStackJustify,
   type WarStackOverflow,
 } from './stack-geometry.js';
+import { stackDividerFlags } from '../divider/divider-contexts.js';
 
 const DEFAULT_GAP = 'md';
+
+/** Divider inset modes. */
+export const DIVIDER_INSETS = ['none', 'inset', 'middle'] as const;
+export type WarStackDividerInset = (typeof DIVIDER_INSETS)[number];
+
+/** Layout presets. */
+export const STACK_VARIANTS = ['plain', 'card', 'toolbar'] as const;
+export type WarStackVariant = (typeof STACK_VARIANTS)[number];
+
+interface Preset {
+  axis?: string;
+  gap?: string;
+  align?: string;
+  justify?: string;
+  divider?: boolean;
+}
+
+const PRESETS: Record<WarStackVariant, Preset> = {
+  plain: {},
+  card: { gap: 'md', divider: true },
+  toolbar: { axis: 'row', gap: 'sm', align: 'center' },
+};
+const PRESETTABLE = new Set(['axis', 'gap', 'align', 'justify', 'divider']);
+
+/** Measured position of one divider, in pixels relative to the stack. */
+interface DividerBox {
+  pos: number;
+  start: number;
+  len: number;
+  off: boolean;
+}
+
+const round = (value: number): number => Math.round(value * 100) / 100;
 
 /** Detail of `war-items-change`. */
 export interface WarStackItemsChangeDetail {
@@ -95,7 +128,14 @@ const flag = {
  * @attr {boolean} center - Centers the items on both axes; overrides `align` and `justify` while on (default false).
  * @attr {string} align-content - Distribution of wrapped lines `stretch | start | center | end | between | around` (default `stretch`); no effect on a single line.
  * @attr {string} responsive-align - `align` per breakpoint, `base:stretch md:center` or JSON.
- * @attr {boolean} divider - Draws a line between neighbouring items (basic; refined by the divider area).
+ * @attr {boolean} divider - Draws a line between neighbouring items (default false): horizontal in column stacks, vertical in row stacks, never before the first or after the last visible item, none for 0 or 1 item. Lines are decorative `aria-hidden` elements centred in the gap.
+ * @attr {string} divider-inset - `none | inset | middle` (default `none`): full-bleed, indented at the start (mirrors in RTL), or indented on both ends.
+ * @attr {boolean} hide-divider-on-wrap - With `wrap`, hides all dividers while the items wrap onto more than one line (default false).
+ * @attr {string} variant - `plain | card | toolbar` (default `plain`). Presets for `axis`, `gap`, `align` and `divider`; explicit attributes win.
+ * @cssprop --war-stac-divider-color - Divider colour (default theme border colour); `--war-stack-divider-color` is the long alias.
+ * @cssprop --war-stac-divider-width - Divider thickness (default `1px`).
+ * @cssprop --war-stac-divider-inset - Indent used by `divider-inset` (default `--war-space-lg`).
+ * @csspart divider - Each decorative divider line.
  * @fires {CustomEvent<{ count: number; previousCount: number }>} war-items-change - The number of visible items changed after children were added, removed or reordered.
  * A direct child with `data-war-sticky="start"` or `"end"` stays pinned to the
  * start or end of a scrolling stack (`max-height` with `overflow="auto"`).
@@ -134,6 +174,14 @@ export class WarStack extends WarElement {
     alignContent: { attribute: 'align-content', reflect: true },
     responsiveAlign: { attribute: 'responsive-align' },
     divider: { converter: flag, reflect: true },
+    dividerInset: { attribute: 'divider-inset', reflect: true },
+    hideDividerOnWrap: {
+      converter: flag,
+      attribute: 'hide-divider-on-wrap',
+      reflect: true,
+    },
+    variant: { reflect: true },
+    dividerBoxes: { state: true },
     windowWidth: { state: true },
     containerWidth: { state: true },
     itemCount: { state: true },
@@ -215,24 +263,64 @@ export class WarStack extends WarElement {
       .equal-cross ::slotted(*) {
         align-self: stretch;
       }
-      .divider.column ::slotted([data-war-divided]) {
-        border-block-start: 1px solid
-          var(--war-stack-divider-color, currentColor);
+      :host([variant='card']) {
+        box-sizing: border-box;
+        padding: var(--war-space-md, 1rem);
+        border: 1px solid var(--war-color-border-subtle, currentColor);
+        border-radius: var(--war-radius-md, 0.5rem);
+        background: var(--war-color-surface, transparent);
       }
-      .divider.column-reverse ::slotted([data-war-divided]) {
-        border-block-end: 1px solid var(--war-stack-divider-color, currentColor);
+      :host([variant='toolbar']) {
+        padding-inline: var(--war-space-sm, 0.5rem);
       }
-      .divider.row ::slotted([data-war-divided]) {
-        border-inline-start: 1px solid
-          var(--war-stack-divider-color, currentColor);
+      .base {
+        position: relative;
+        --_w: var(
+          --war-stac-divider-width,
+          var(--war-stack-divider-width, 1px)
+        );
       }
-      .divider.row-reverse ::slotted([data-war-divided]) {
-        border-inline-end: 1px solid
-          var(--war-stack-divider-color, currentColor);
+      /* Dividers are decorative overlay lines centred in the gap. */
+      .rule {
+        position: absolute;
+        pointer-events: none;
+        --_ins-s: 0px;
+        --_ins-e: 0px;
+        background-color: var(
+          --war-stac-divider-color,
+          var(
+            --war-stack-divider-color,
+            var(--war-color-border-subtle, currentColor)
+          )
+        );
+      }
+      .rule[hidden] {
+        display: none;
+      }
+      .rule.h {
+        inset-inline-start: calc(var(--_start, 0px) + var(--_ins-s));
+        inline-size: calc(var(--_len, 0px) - var(--_ins-s) - var(--_ins-e));
+        inset-block-start: var(--_pos, 0px);
+        block-size: var(--_w);
+        margin-block-start: calc(var(--_w) / -2);
+      }
+      .rule.v {
+        inset-inline-start: var(--_pos, 0px);
+        inline-size: var(--_w);
+        margin-inline-start: calc(var(--_w) / -2);
+        inset-block-start: calc(var(--_start, 0px) + var(--_ins-s));
+        block-size: calc(var(--_len, 0px) - var(--_ins-s) - var(--_ins-e));
+      }
+      .base[data-inset='inset'] .rule {
+        --_ins-s: var(--war-stac-divider-inset, var(--war-space-lg, 1rem));
+      }
+      .base[data-inset='middle'] .rule {
+        --_ins-s: var(--war-stac-divider-inset, var(--war-space-lg, 1rem));
+        --_ins-e: var(--war-stac-divider-inset, var(--war-space-lg, 1rem));
       }
       @media (forced-colors: active) {
-        .divider ::slotted(*) {
-          border-color: CanvasText;
+        .rule {
+          background-color: CanvasText;
         }
       }
     `,
@@ -291,9 +379,17 @@ export class WarStack extends WarElement {
     | string
     | null;
   declare divider: boolean;
+  declare dividerInset: string;
+  declare hideDividerOnWrap: boolean;
+  declare variant: string;
+  declare private dividerBoxes: DividerBox[];
   declare private windowWidth: number;
   declare private containerWidth: number | null;
   declare private itemCount: number;
+  /** Properties the author set; they win over the `variant` preset. */
+  private explicit = new Set<string>();
+  private ready = false;
+  private layoutObserver: ResizeObserver | null = null;
 
   constructor() {
     super();
@@ -326,9 +422,33 @@ export class WarStack extends WarElement {
     this.alignContent = 'stretch';
     this.responsiveAlign = null;
     this.divider = false;
+    this.dividerInset = 'none';
+    this.hideDividerOnWrap = false;
+    this.variant = 'plain';
+    this.dividerBoxes = [];
     this.windowWidth = 0;
     this.containerWidth = null;
     this.itemCount = 0;
+    this.ready = true;
+  }
+
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: PropertyDeclaration,
+    ...rest: [boolean?, unknown?]
+  ): void {
+    if (
+      this.ready &&
+      typeof name === 'string' &&
+      PRESETTABLE.has(name) &&
+      !this.explicit.has(name)
+    ) {
+      // A value equal to the default still overrides the preset, so re-render.
+      this.explicit.add(name);
+      super.requestUpdate();
+    }
+    super.requestUpdate.call(this, name, oldValue, options, ...rest);
   }
 
   private stopObserving: (() => void) | undefined;
@@ -405,6 +525,8 @@ export class WarStack extends WarElement {
     if (this.isConnected && this.responsiveBasis !== this.observedBasis)
       this.observeContainer();
     this.markDividers();
+    this.measureDividers();
+    this.observeLayout();
   }
 
   override connectedCallback(): void {
@@ -427,22 +549,140 @@ export class WarStack extends WarElement {
       characterData: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['hidden', 'style'],
+      attributeFilter: ['hidden', 'style', 'data-war-keep'],
     });
     this.disposables.add(() => observer.disconnect());
+    this.disposables.add(() => {
+      try {
+        this.layoutObserver?.disconnect();
+      } catch {
+        /* nothing left to release */
+      }
+      this.layoutObserver = null;
+    });
   }
 
-  /** Number of items in the stack; children with `hidden`, `display: none` or no content take no space and are not counted. */
-  getItemCount(): number {
-    let count = 0;
+  /** Items that take space: no `slot`, not `hidden`, not `display: none`, not empty placeholders. */
+  private visibleItems(): HTMLElement[] {
+    const items: HTMLElement[] = [];
     for (const child of Array.from(this.children)) {
       if (child.hasAttribute('slot')) continue;
       const style = (child as HTMLElement).style;
       if (child.hasAttribute('hidden') || style?.display === 'none') continue;
       if (child.hasAttribute('data-war-empty')) continue;
-      count++;
+      items.push(child as HTMLElement);
     }
-    return count;
+    return items;
+  }
+
+  /** Number of items in the stack; children with `hidden`, `display: none` or no content take no space and are not counted. */
+  getItemCount(): number {
+    return this.visibleItems().length;
+  }
+
+  /** Resolved layout variant. */
+  getVariant(): WarStackVariant {
+    return enumOr(this.variant, STACK_VARIANTS, 'plain');
+  }
+
+  /** Resolved divider inset mode. */
+  getDividerInset(): WarStackDividerInset {
+    return enumOr(this.dividerInset, DIVIDER_INSETS, 'none');
+  }
+
+  /** Whether dividers are on: an explicit `divider` wins over the variant preset. */
+  hasDivider(): boolean {
+    return this.preset('divider', this.divider === true);
+  }
+
+  /** Number of dividers that are currently shown (`n - 1` for `n` items, none while hidden on wrap). */
+  getDividerCount(): number {
+    return this.renderedDividers().filter((box) => !box.hidden).length;
+  }
+
+  private preset<T>(name: keyof Preset, value: T): T {
+    if (this.explicit.has(name)) return value;
+    const preset = PRESETS[this.getVariant()][name];
+    return (preset as unknown as T | undefined) ?? value;
+  }
+
+  /** One entry per divider with its `hidden` state; derived from the visible items. */
+  private renderedDividers(): {
+    box: DividerBox | undefined;
+    hidden: boolean;
+  }[] {
+    if (!this.hasDivider()) return [];
+    const count = Math.max(0, this.getItemCount() - 1);
+    const boxes = this.dividerBoxes;
+    const wrapped =
+      this.hideDividerOnWrap === true && boxes.some((box) => box.off);
+    return Array.from({ length: count }, (_, i) => {
+      const box = boxes[i];
+      return { box, hidden: wrapped || box?.off === true };
+    });
+  }
+
+  /** Measures the gap between neighbouring items; rendering stays purely decorative. */
+  private measureDividers(): void {
+    const base = this.renderRoot.querySelector<HTMLElement>('.base');
+    const boxes: DividerBox[] = [];
+    if (base && this.hasDivider()) {
+      const items = this.visibleItems();
+      const horizontal = this.getAxis().startsWith('row');
+      const outer = base.getBoundingClientRect();
+      const rtl = this.ownerDocument.defaultView
+        ? this.ownerDocument.defaultView.getComputedStyle(base).direction ===
+          'rtl'
+        : false;
+      for (let i = 0; i + 1 < items.length; i++) {
+        const a = items[i]!.getBoundingClientRect();
+        const b = items[i + 1]!.getBoundingClientRect();
+        const top = Math.min(a.top, b.top);
+        const bottom = Math.max(a.bottom, b.bottom);
+        const sized =
+          a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0;
+        if (horizontal) {
+          const first = a.left <= b.left ? a : b;
+          const second = first === a ? b : a;
+          const x = (first.right + second.left) / 2;
+          const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          boxes.push({
+            pos: round(rtl ? outer.right - x : x - outer.left),
+            start: round(top - outer.top),
+            len: round(bottom - top),
+            off: this.wrap === true && sized && overlap <= 0,
+          });
+        } else {
+          const first = a.top <= b.top ? a : b;
+          const second = first === a ? b : a;
+          const y = (first.bottom + second.top) / 2;
+          const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          boxes.push({
+            pos: round(y - outer.top),
+            start: 0,
+            len: round(outer.width),
+            off: this.wrap === true && sized && overlap <= 0,
+          });
+        }
+      }
+    }
+    if (JSON.stringify(boxes) !== JSON.stringify(this.dividerBoxes))
+      this.dividerBoxes = boxes;
+  }
+
+  /** Re-measures when the stack or an item changes size. */
+  private observeLayout(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    try {
+      this.layoutObserver ??= new ResizeObserver(() => this.measureDividers());
+      this.layoutObserver.disconnect();
+      if (!this.hasDivider()) return;
+      const base = this.renderRoot.querySelector('.base');
+      if (base) this.layoutObserver.observe(base);
+      for (const item of this.visibleItems()) this.layoutObserver.observe(item);
+    } catch {
+      /* ResizeObserver unavailable or failing: dividers measure on updates only. */
+    }
   }
 
   /** Resolved axis after the responsive map and the fallback to `column`. Maps to the issue's `getDirection()`. */
@@ -455,7 +695,7 @@ export class WarStack extends WarElement {
         normalizeAxis,
         this.getBreakpoints(),
       ) ??
-      normalizeAxis(this.axis) ??
+      normalizeAxis(this.preset('axis', this.axis)) ??
       'column'
     );
   }
@@ -470,7 +710,7 @@ export class WarStack extends WarElement {
         normalizeGap,
         this.getBreakpoints(),
       ) ??
-      normalizeGap(this.gap) ??
+      normalizeGap(this.preset<string | number | null>('gap', this.gap)) ??
       DEFAULT_GAP
     );
   }
@@ -494,7 +734,7 @@ export class WarStack extends WarElement {
         normalizeAlign,
         this.getBreakpoints(),
       ) ??
-      normalizeAlign(this.align) ??
+      normalizeAlign(this.preset('align', this.align)) ??
       'stretch'
     );
   }
@@ -509,7 +749,7 @@ export class WarStack extends WarElement {
         normalizeJustify,
         this.getBreakpoints(),
       ) ??
-      normalizeJustify(this.justify) ??
+      normalizeJustify(this.preset('justify', this.justify)) ??
       'start'
     );
   }
@@ -567,7 +807,11 @@ export class WarStack extends WarElement {
           !child.hasAttribute('hidden') &&
           el.style?.display !== 'none' &&
           !child.hasAttribute('data-war-empty');
-        const line = this.wrap ? (horizontal ? el.offsetTop : el.offsetLeft) : 0;
+        const line = this.wrap
+          ? horizontal
+            ? el.offsetTop
+            : el.offsetLeft
+          : 0;
         return { visible, line };
       }),
     );
@@ -587,6 +831,8 @@ export class WarStack extends WarElement {
     const previousCount = this.itemCount;
     const count = this.getItemCount();
     this.itemCount = count;
+    // Order, visibility or size may have changed without a count change.
+    if (this.hasDivider()) this.requestUpdate();
     if (notify && count !== previousCount)
       this.emit<WarStackItemsChangeDetail>('items-change', {
         count,
@@ -599,6 +845,10 @@ export class WarStack extends WarElement {
       this.equalize = enumOr(this.equalize, EQUALIZE_MODES, 'none');
     if (changed.has('overflow'))
       this.overflow = enumOr(this.overflow, OVERFLOWS, 'visible');
+    if (changed.has('dividerInset'))
+      this.dividerInset = enumOr(this.dividerInset, DIVIDER_INSETS, 'none');
+    if (changed.has('variant'))
+      this.variant = enumOr(this.variant, STACK_VARIANTS, 'plain');
   }
 
   protected override render() {
@@ -617,7 +867,7 @@ export class WarStack extends WarElement {
       axis,
       equalMain ? 'equal-main' : '',
       equalCross ? 'equal-cross' : '',
-      this.divider ? 'divider' : '',
+      this.hasDivider() ? 'divider' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -641,8 +891,28 @@ export class WarStack extends WarElement {
       'max-block-size': normalizeLength(this.maxHeight) ?? '',
       'aspect-ratio': ratio ?? '',
     };
-    return html`<div part="base" class=${classes} style=${styleMap(styles)}>
+    const orientation = horizontal ? 'v' : 'h';
+    return html`<div
+      part="base"
+      class=${classes}
+      data-inset=${this.getDividerInset()}
+      style=${styleMap(styles)}
+    >
       <slot @slotchange=${() => this.refreshItems()}></slot>
+      ${this.renderedDividers().map(
+        ({ box, hidden }) =>
+          html`<div
+            part="divider"
+            class="rule ${orientation}"
+            aria-hidden="true"
+            ?hidden=${hidden}
+            style=${
+              box
+                ? `--_pos:${box.pos}px;--_start:${box.start}px;--_len:${box.len}px`
+                : ''
+            }
+          ></div>`,
+      )}
     </div>`;
   }
 }
