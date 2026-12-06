@@ -115,6 +115,32 @@ type NativeElement = HTMLElement & {
   maxLabel?: string;
   readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
   readoutTemplate?: string;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'default' | 'compact' | 'comfortable';
+  variant?: 'filled' | 'outlined' | 'minimal';
+  thumbShape?: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
+  thumbTemplate?:
+    | string
+    | ((value: number | string | Date, formatted: string) => string)
+    | null;
+  showThumbValue?: boolean;
+  labelPosition?: 'top' | 'bottom' | 'start' | 'end';
+  responsive?: boolean;
+  compactBreakpoint?: number;
+  loading?: boolean;
+  loadingLabel?: string;
+  loadingError?: string;
+  shape?: 'linear' | 'arc' | 'circle';
+  startAngle?: number;
+  endAngle?: number | null;
+  arcSize?: number;
+  trackImage?: string;
+  trackCheckerboard?: boolean;
+  print?: boolean;
+  floating?: boolean;
+  popoverOpen?: boolean;
+  popoverLabel?: string;
+  popoverPlacement?: 'bottom' | 'top' | 'start' | 'end';
 };
 
 @Component({
@@ -128,6 +154,10 @@ type NativeElement = HTMLElement & {
       (war-slider-zone-change)="handleonSliderZoneChange($event)"
       (war-slider-clamp)="handleonSliderClamp($event)"
       (war-slider-sync-error)="handleonSliderSyncError($event)"
+      (war-slider-retry)="handleonSliderRetry($event)"
+      (war-slider-popover-open)="handleonSliderPopoverOpen($event)"
+      (war-slider-popover-close)="handleonSliderPopoverClose($event)"
+      (war-slider-popover-apply)="handleonSliderPopoverApply($event)"
       (war-slider-input-start)="handleonSliderInputStart($event)"
       (war-slider-input)="handleonSliderInput($event)"
       (war-slider-input-end)="handleonSliderInputEnd($event)"
@@ -135,6 +165,7 @@ type NativeElement = HTMLElement & {
       (war-slider-hold-complete)="handleonSliderHoldComplete($event)"
       (war-slider-hold-cancel)="handleonSliderHoldCancel($event)"
     >
+      <ng-content select="[slot='thumb']"></ng-content>
     </war-slider>
   `,
 })
@@ -259,9 +290,42 @@ export class WarSlider {
   readonly maxLabel = input<string>();
   readonly readout = input<'none' | 'start' | 'end' | 'top' | 'bottom'>();
   readonly readoutTemplate = input<string>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly density = input<'default' | 'compact' | 'comfortable'>();
+  readonly variant = input<'filled' | 'outlined' | 'minimal'>();
+  readonly thumbShape = input<
+    'circle' | 'square' | 'pill' | 'diamond' | 'bar'
+  >();
+  readonly thumbTemplate = input<
+    | string
+    | ((value: number | string | Date, formatted: string) => string)
+    | null
+  >();
+  readonly showThumbValue = input<boolean>();
+  readonly labelPosition = input<'top' | 'bottom' | 'start' | 'end'>();
+  readonly responsive = input<boolean>();
+  readonly compactBreakpoint = input<number>();
+  readonly loading = input<boolean>();
+  readonly loadingLabel = input<string>();
+  readonly loadingError = input<string>();
+  readonly shape = input<'linear' | 'arc' | 'circle'>();
+  readonly startAngle = input<number>();
+  readonly endAngle = input<number | null>();
+  readonly arcSize = input<number>();
+  readonly trackImage = input<string>();
+  readonly trackCheckerboard = input<boolean>();
+  readonly print = input<boolean>();
+  readonly floating = input<boolean>();
+  readonly popoverOpen = input<boolean>();
+  readonly popoverLabel = input<string>();
+  readonly popoverPlacement = input<'bottom' | 'top' | 'start' | 'end'>();
   readonly sliderZoneChange = output<CustomEvent>();
   readonly sliderClamp = output<CustomEvent>();
   readonly sliderSyncError = output<CustomEvent>();
+  readonly sliderRetry = output<CustomEvent>();
+  readonly sliderPopoverOpen = output<CustomEvent>();
+  readonly sliderPopoverClose = output<CustomEvent>();
+  readonly sliderPopoverApply = output<CustomEvent>();
   readonly sliderInputStart = output<CustomEvent<unknown>>();
   readonly sliderInput = output<CustomEvent<unknown>>();
   readonly sliderInputEnd = output<CustomEvent<unknown>>();
@@ -442,6 +506,55 @@ export class WarSlider {
       const readoutTemplate = this.readoutTemplate();
       if (readoutTemplate !== undefined)
         control.readoutTemplate = readoutTemplate;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const thumbShape = this.thumbShape();
+      if (thumbShape !== undefined) control.thumbShape = thumbShape;
+      const thumbTemplate = this.thumbTemplate();
+      if (thumbTemplate !== undefined) control.thumbTemplate = thumbTemplate;
+      const showThumbValue = this.showThumbValue();
+      if (showThumbValue !== undefined) control.showThumbValue = showThumbValue;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const compactBreakpoint = this.compactBreakpoint();
+      if (compactBreakpoint !== undefined)
+        control.compactBreakpoint = compactBreakpoint;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const loadingLabel = this.loadingLabel();
+      if (loadingLabel !== undefined) control.loadingLabel = loadingLabel;
+      const loadingError = this.loadingError();
+      if (loadingError !== undefined) control.loadingError = loadingError;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const startAngle = this.startAngle();
+      if (startAngle !== undefined) control.startAngle = startAngle;
+      const endAngle = this.endAngle();
+      if (endAngle !== undefined) control.endAngle = endAngle;
+      const arcSize = this.arcSize();
+      if (arcSize !== undefined) control.arcSize = arcSize;
+      const trackImage = this.trackImage();
+      if (trackImage !== undefined) control.trackImage = trackImage;
+      const trackCheckerboard = this.trackCheckerboard();
+      if (trackCheckerboard !== undefined)
+        control.trackCheckerboard = trackCheckerboard;
+      const print = this.print();
+      if (print !== undefined) control.print = print;
+      const floating = this.floating();
+      if (floating !== undefined) control.floating = floating;
+      const popoverOpen = this.popoverOpen();
+      if (popoverOpen !== undefined) control.popoverOpen = popoverOpen;
+      const popoverLabel = this.popoverLabel();
+      if (popoverLabel !== undefined) control.popoverLabel = popoverLabel;
+      const popoverPlacement = this.popoverPlacement();
+      if (popoverPlacement !== undefined)
+        control.popoverPlacement = popoverPlacement;
     });
   }
 
@@ -461,6 +574,30 @@ export class WarSlider {
     const customEvent = event as CustomEvent;
 
     this.sliderSyncError.emit(customEvent);
+  }
+
+  protected handleonSliderRetry(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderRetry.emit(customEvent);
+  }
+
+  protected handleonSliderPopoverOpen(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderPopoverOpen.emit(customEvent);
+  }
+
+  protected handleonSliderPopoverClose(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderPopoverClose.emit(customEvent);
+  }
+
+  protected handleonSliderPopoverApply(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderPopoverApply.emit(customEvent);
   }
 
   protected handleonSliderInputStart(event: Event): void {
