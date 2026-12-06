@@ -2,8 +2,27 @@ import {
   protectSpreadsheetValue,
   type GridFormulaOptions,
 } from './spreadsheet-formulas.js';
-import type { ColumnDef, GridApi } from './create-grid.js';
+import type { ColumnDef } from './create-grid.js';
 import { renderValue } from './renderer.js';
+import {
+  buildHeaderMatrix,
+  type ExportHeaderGroup,
+  type ExportHeaderGroupMode,
+} from './export-headers.js';
+import {
+  buildExportRows,
+  usesRowModel,
+  type ExportRecord,
+  type ExportRowGrid,
+  type ExportRowOptions,
+} from './export-rows.js';
+import {
+  createExportLocaleFormatter,
+  hasLocaleOptions,
+  type ExportLocaleFormatter,
+  type ExportLocaleOptions,
+  type ExportLocaleWarning,
+} from './export-locale.js';
 
 export type GridExportScope = 'all' | 'filtered' | 'visible' | 'selected';
 export type GridExportValueMode = 'raw' | 'formatted';
@@ -24,7 +43,29 @@ export interface CsvDialect {
   readonly decimalSeparator?: '.' | ',';
 }
 
-export interface GridExportOptions extends GridFormulaOptions {
+export type GridExportOutput = 'download' | 'blob' | 'string' | 'callback';
+
+export interface GridExportOptions
+  extends GridFormulaOptions, ExportLocaleOptions, ExportRowOptions {
+  /** Where `runExport` delivers the file. Default `download`. */
+  readonly output?: GridExportOutput;
+  /** Receives the file in chunks when `output` is `callback`. */
+  readonly onChunk?: (
+    chunk: string | Uint8Array,
+    info: { readonly index: number; readonly last: boolean },
+  ) => void | Promise<void>;
+  /** Overrides the MIME type of the produced file. */
+  readonly mimeType?: string;
+  /** Aborts the export; the promise rejects with an `AbortError`. */
+  readonly signal?: AbortSignal;
+  /** Called after each processed row. */
+  readonly progress?: (processed: number, total: number) => void;
+  /** Multi-level header groups, built from column ids. */
+  readonly headerGroups?: readonly ExportHeaderGroup[];
+  readonly headerGroupMode?: ExportHeaderGroupMode;
+  readonly flattenSeparator?: string;
+  /** What to write for aggregates that have no formula mapping. Default `value`. */
+  readonly formulaFallback?: 'value' | 'blank';
   readonly csv?: CsvDialect;
   readonly download?: boolean;
   readonly valueMode?: GridExportValueMode;
@@ -44,6 +85,7 @@ export interface CsvExport {
 export function resolveExportValue<TRow extends object>(
   context: GridExportValueContext<TRow>,
   mode: GridExportValueMode,
+  locale?: ExportLocaleFormatter,
 ): unknown {
   const { column, row, value } = context;
   if (column.exportValueGetter) return column.exportValueGetter(context);
@@ -51,6 +93,8 @@ export function resolveExportValue<TRow extends object>(
     const formatted =
       column.exportFormatter?.(value) ?? column.valueFormatter?.(value, row);
     if (formatted !== undefined) return formatted.replace(/<[^<>]*>/gu, '');
+    const localized = locale?.format(value);
+    if (localized !== undefined) return localized;
   }
   return value;
 }
@@ -97,9 +141,9 @@ function csvQuoter(dialect: CsvDialect) {
   };
 }
 
-function resolveColumns<TRow extends object>(
+export function resolveColumns<TRow extends object>(
   columns: readonly ColumnDef<TRow>[],
-  options: GridExportOptions,
+  options: Pick<GridExportOptions, 'columns' | 'includeHiddenColumns'>,
   onDuplicate?: (ids: readonly string[]) => void,
 ): readonly ColumnDef<TRow>[] {
   const exportable = (column: ColumnDef<TRow>) =>
@@ -147,19 +191,45 @@ function resolveColumns<TRow extends object>(
 }
 
 export function createCsvExport<TRow extends object>(
-  grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>,
+  grid: ExportRowGrid<TRow>,
   rows: readonly TRow[],
   options: GridExportOptions,
   onError?: (columnId: string, error: unknown) => void,
   onDuplicate?: (ids: readonly string[]) => void,
+  onLocaleWarning?: (code: ExportLocaleWarning) => void,
+  gridLocale?: string,
 ): CsvExport {
   const dialect = options.csv ?? {};
   const quoteCsv = csvQuoter(dialect);
   const delimiter = dialect.delimiter ?? ',';
-  const columns = resolveColumns(grid.getColumns(), options, onDuplicate);
-  const records = rows.map((row) =>
-    columns
-      .map((column) => {
+  const exported = resolveColumns(grid.getColumns(), options, onDuplicate);
+  const locale =
+    options.valueMode === 'formatted' &&
+    (hasLocaleOptions(options) || gridLocale !== undefined)
+      ? createExportLocaleFormatter(options, gridLocale, onLocaleWarning)
+      : undefined;
+  const model = usesRowModel(options)
+    ? buildExportRows(grid, rows, exported, options)
+    : undefined;
+  const columns = model?.columns ?? exported;
+  const body: readonly ExportRecord<TRow>[] =
+    model?.records ??
+    rows.map((row) => ({ kind: 'leaf' as const, level: 0, row }));
+  const text = (value: unknown): string => quoteCsv(value);
+  const records = body.map((record, recordIndex) => {
+    options.signal?.throwIfAborted();
+    options.progress?.(recordIndex + 1, body.length);
+    return columns
+      .map((column, columnIndex) => {
+        if (record.kind !== 'leaf' || record.row === undefined) {
+          if (columnIndex === 0 && record.label !== undefined)
+            return text(protectSpreadsheetValue(record.label, options));
+          const aggregate = record.aggregates?.get(column.id)?.value;
+          return aggregate === undefined || aggregate === null
+            ? ''
+            : text(aggregate);
+        }
+        const row = record.row;
         try {
           const value = grid.getCellValue(row, column.id);
           return quoteCsv(
@@ -167,6 +237,7 @@ export function createCsvExport<TRow extends object>(
               resolveExportValue(
                 { row, column, value, format: options.format },
                 options.valueMode ?? 'raw',
+                locale,
               ),
               options,
               { row, columnId: column.id, format: 'csv' },
@@ -178,30 +249,35 @@ export function createCsvExport<TRow extends object>(
           return '';
         }
       })
-      .join(delimiter),
-  );
+      .join(delimiter);
+  });
   if (options.includeHeader !== false) {
+    const matrix = buildHeaderMatrix(
+      columns.map((column) => ({
+        id: column.id,
+        label: column.exportHeader ?? column.header ?? column.id,
+      })),
+      options,
+      false,
+    );
     records.unshift(
-      columns
-        .map((column) =>
-          quoteCsv(
-            protectSpreadsheetValue(
-              column.exportHeader ?? column.header ?? column.id,
-              options,
-            ),
-          ),
-        )
-        .join(delimiter),
+      ...matrix.rows.map((labels) =>
+        labels
+          .map((label) =>
+            quoteCsv(protectSpreadsheetValue(label, options)),
+          )
+          .join(delimiter),
+      ),
     );
   }
   const baseName = options.fileName?.trim() || 'export';
   const lineEnding = dialect.lineEnding ?? '\r\n';
-  const body = records.join(lineEnding);
+  const joined = records.join(lineEnding);
   return {
     fileName: /\.csv$/iu.test(baseName) ? baseName : `${baseName}.csv`,
     text:
       (dialect.includeBom ? '\uFEFF' : '') +
-      body +
+      joined +
       (dialect.lineEnding && records.length ? lineEnding : ''),
   };
 }

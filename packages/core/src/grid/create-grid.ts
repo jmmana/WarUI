@@ -27,6 +27,11 @@ import {
 } from './grid-environment.js';
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
 import { createJsonExport, type JsonExportOptions } from './json-export.js';
+import {
+  runExport,
+  type ExportResult,
+  type ExportStartOptions,
+} from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import {
   createXlsxExport,
@@ -223,6 +228,21 @@ export interface ColumnDef<TRow extends object> {
   readonly exportFormatter?: (value: unknown) => string;
   readonly hidden?: boolean;
   readonly exportOrder?: number;
+  /** Excel number format code for exported numbers and dates, such as `$#,##0.00`. */
+  readonly exportNumberFormat?: string;
+  /** Exported column width in characters; overrides auto width. */
+  readonly exportWidth?: number;
+  /** Custom aggregate for export subtotals and totals; evaluated, never exported as a function. */
+  readonly exportAggregate?: (values: readonly unknown[]) => unknown;
+  /** Formula for XLSX subtotal and total cells; return undefined to fall back to the static value. */
+  readonly exportFormula?: (context: {
+    readonly range: string;
+    readonly column: string;
+    readonly firstRow: number;
+    readonly lastRow: number;
+    readonly kind: 'subtotal' | 'total';
+    readonly nested: boolean;
+  }) => string | undefined;
   readonly utility?: 'selection' | 'drag-handle' | 'actions';
   readonly width?: number;
   readonly groupable?: boolean;
@@ -278,6 +298,8 @@ export interface GridOptions<TRow extends object> {
   readonly batching?: GridBatching;
   /** Defaults merged into every column definition. */
   readonly defaultColDef?: { readonly sortable?: boolean };
+  /** Default BCP 47 locale for exports; `exportOptions.locale` overrides it. */
+  readonly locale?: string;
   /** Header-click cycle. Defaults to `['asc', 'desc', null]`. */
   readonly sortingOrder?: readonly SortCycleStep[];
   /** Maximum number of sort keys. Defaults to 3. */
@@ -457,6 +479,14 @@ export interface GridApi<TRow extends object> {
   exportData(options: GridExportOptions | JsonExportOptions): CsvExport;
   getExportRowCount(scope?: GridExportScope): number;
   exportData(options: XlsxExportOptions): XlsxExport;
+  /**
+   * Exports with lifecycle events and an output target: resolves with the
+   * file as a Blob, text or chunks, or downloads it. Rejects with
+   * `ExportCancelledError` or an `AbortError`.
+   */
+  runExport(
+    options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
+  ): Promise<ExportResult>;
   getRowCount(): number;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
@@ -1180,6 +1210,7 @@ function createGridCore<TRow extends object>(
     defaultNulls,
   );
   let warnedAboutUnsafeExport = false;
+  const gridLocale = options.locale;
   const getRowModel = () => {
     const { rows, query } = active();
     if (!diagnostics.isEnabled())
@@ -1216,6 +1247,85 @@ function createGridCore<TRow extends object>(
       getCellValue,
       defaultNulls,
     );
+  }
+
+  function buildExport(
+    options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
+    report: (code: string, columnId?: string) => void = () => undefined,
+  ):
+    | { kind: 'xlsx'; file: XlsxExport; rowCount: number }
+    | {
+        kind: 'text';
+        file: CsvExport;
+        format: 'csv' | 'json';
+        rowCount: number;
+      } {
+    active();
+    if (
+      options.format !== 'json' &&
+      (options.sanitizeFormulas === false || options.formulaGuard === 'off') &&
+      !warnedAboutUnsafeExport
+    ) {
+      warnedAboutUnsafeExport = true;
+      console.warn('WarGrid spreadsheet formula sanitization is disabled.');
+    }
+    const rows = getExportRows(options.scope);
+    if (options.format === 'xlsx') {
+      const file = createXlsxExport(
+        api,
+        options,
+        (columnId, error) => events.emit('exportError', { columnId, error }),
+        (code, columnId) => {
+          events.emit('export:xlsx-warning', {
+            code,
+            ...(columnId !== undefined && { columnId }),
+          });
+          report(code, columnId);
+        },
+        rows,
+      );
+      return { kind: 'xlsx', file, rowCount: rows.length };
+    }
+    const onError = (columnId: string, error: unknown) =>
+      events.emit('exportError', { columnId, error });
+    const file =
+      options.format === 'json'
+        ? createJsonExport(
+            api,
+            options,
+            onError,
+            (columnId) => {
+              events.emit('export:non-finite', { columnId });
+              report('non-finite', columnId);
+            },
+            rows,
+          )
+        : createCsvExport(
+            api,
+            rows,
+            options,
+            onError,
+            (columnIds) => {
+              events.emit('export:duplicate-columns', { columnIds });
+              report('duplicate-columns');
+            },
+            (code) => report(code),
+            gridLocale,
+          );
+    if (
+      options.format === 'csv' &&
+      options.scope === 'selected' &&
+      rows.length === 0
+    ) {
+      events.emit('export:warning', { code: 'empty-selection' });
+      report('empty-selection');
+    }
+    return {
+      kind: 'text',
+      file,
+      format: options.format === 'json' ? 'json' : 'csv',
+      rowCount: rows.length,
+    };
   }
 
   function expandedAt(
@@ -1918,53 +2028,45 @@ function createGridCore<TRow extends object>(
     exportData: ((
       options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
     ) => {
-      active();
-      if (
-        options.format !== 'json' &&
-        (options.sanitizeFormulas === false ||
-          options.formulaGuard === 'off') &&
-        !warnedAboutUnsafeExport
-      ) {
-        warnedAboutUnsafeExport = true;
-        console.warn('WarGrid spreadsheet formula sanitization is disabled.');
+      const built = buildExport(options);
+      if (built.kind === 'xlsx') {
+        if (options.download !== false) downloadXlsx(built.file);
+        return built.file;
       }
-      if (options.format === 'xlsx') {
-        const file = createXlsxExport(
-          api,
-          options,
-          (columnId, error) => events.emit('exportError', { columnId, error }),
-          (code, columnId) =>
-            events.emit('export:xlsx-warning', {
-              code,
-              ...(columnId !== undefined && { columnId }),
-            }),
-        );
-        downloadXlsx(file);
-        return file;
-      }
-      const rows = getExportRows(
-        options.format === 'csv' ? options.scope : undefined,
-      );
-      const onError = (columnId: string, error: unknown) =>
-        events.emit('exportError', { columnId, error });
-      const file =
-        options.format === 'json'
-          ? createJsonExport(api, options, onError, (columnId) =>
-              events.emit('export:non-finite', { columnId }),
-            )
-          : createCsvExport(api, rows, options, onError, (columnIds) =>
-              events.emit('export:duplicate-columns', { columnIds }),
-            );
-      if (
-        options.format === 'csv' &&
-        options.scope === 'selected' &&
-        rows.length === 0
-      ) {
-        events.emit('export:warning', { code: 'empty-selection' });
-      }
-      if (options.download !== false) downloadCsv(file, options.format);
-      return file;
+      if (options.download !== false)
+        downloadCsv(built.file, built.format);
+      return built.file;
     }) as GridApi<TRow>['exportData'],
+    runExport: (options) => {
+      active();
+      return runExport(
+        { events },
+        {
+          format: options.format,
+          options: { ...options } as ExportStartOptions,
+          totalRows: (current) =>
+            getExportRows(current.scope)
+              .length,
+          produce: (current, warn) => {
+            const built = buildExport(
+              { ...current, download: false } as never,
+              warn,
+            );
+            return built.kind === 'xlsx'
+              ? {
+                  bytes: built.file.bytes,
+                  fileName: built.file.fileName,
+                  rowCount: built.rowCount,
+                }
+              : {
+                  text: built.file.text,
+                  fileName: built.file.fileName,
+                  rowCount: built.rowCount,
+                };
+          },
+        },
+      );
+    },
     getRowCount: () => getRowModel().filter.length,
     getRowModel,
     getGroupBy,
