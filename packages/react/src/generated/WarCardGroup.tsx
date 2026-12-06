@@ -13,6 +13,7 @@ type NativeElement = HTMLElement & {
   gap?: string;
   selectionMode?: 'none' | 'single' | 'multiple';
   orientation?: 'both' | 'horizontal' | 'vertical';
+  respectReducedMotion?: boolean;
   exclusiveExpand?: boolean;
   expandedId?: string;
   controlled?: boolean;
@@ -55,6 +56,7 @@ export interface WarCardGroupProps extends Omit<
   | 'gap'
   | 'selectionMode'
   | 'orientation'
+  | 'respectReducedMotion'
   | 'exclusiveExpand'
   | 'expandedId'
   | 'controlled'
@@ -95,6 +97,7 @@ export interface WarCardGroupProps extends Omit<
   gap?: string;
   selectionMode?: 'none' | 'single' | 'multiple';
   orientation?: 'both' | 'horizontal' | 'vertical';
+  respectReducedMotion?: boolean;
   exclusiveExpand?: boolean;
   expandedId?: string;
   controlled?: boolean;
@@ -189,6 +192,7 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       gap,
       selectionMode,
       orientation,
+      respectReducedMotion,
       exclusiveExpand,
       expandedId,
       controlled,
@@ -238,6 +242,8 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       if (gap !== undefined) node.gap = gap;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
       if (orientation !== undefined) node.orientation = orientation;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
       if (exclusiveExpand !== undefined) node.exclusiveExpand = exclusiveExpand;
       if (expandedId !== undefined) node.expandedId = expandedId;
       if (controlled !== undefined) node.controlled = controlled;

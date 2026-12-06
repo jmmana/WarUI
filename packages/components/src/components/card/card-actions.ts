@@ -1062,7 +1062,7 @@ export const actionStyles: CSSResult = css`
     animation: war-card-spin 0.8s linear infinite;
   }
   @media (prefers-reduced-motion: reduce) {
-    [part~='action-spinner'] {
+    :host(:not([respect-reduced-motion='false'])) [part~='action-spinner'] {
       animation: none;
       border-style: dotted;
     }

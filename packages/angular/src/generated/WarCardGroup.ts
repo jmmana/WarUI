@@ -14,6 +14,7 @@ type NativeElement = HTMLElement & {
   gap?: string;
   selectionMode?: 'none' | 'single' | 'multiple';
   orientation?: 'both' | 'horizontal' | 'vertical';
+  respectReducedMotion?: boolean;
   exclusiveExpand?: boolean;
   expandedId?: string;
   controlled?: boolean;
@@ -77,6 +78,7 @@ export class WarCardGroup {
   readonly gap = input<string>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly orientation = input<'both' | 'horizontal' | 'vertical'>();
+  readonly respectReducedMotion = input<boolean>();
   readonly exclusiveExpand = input<boolean>();
   readonly expandedId = input<string>();
   readonly controlled = input<boolean>();
@@ -184,6 +186,9 @@ export class WarCardGroup {
       if (selectionMode !== undefined) control.selectionMode = selectionMode;
       const orientation = this.orientation();
       if (orientation !== undefined) control.orientation = orientation;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
       const exclusiveExpand = this.exclusiveExpand();
       if (exclusiveExpand !== undefined)
         control.exclusiveExpand = exclusiveExpand;
