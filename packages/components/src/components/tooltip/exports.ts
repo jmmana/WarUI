@@ -58,3 +58,21 @@ export {
   type TooltipContrastCheck,
   type TooltipPaletteName,
 } from './tooltip-theme.js';
+export {
+  configureTooltipReliability,
+  registerTooltipFeature,
+  resetTooltipReliability,
+  tooltipMetrics,
+  tooltipReferenceStates,
+  tooltipReplay,
+  type WarTooltipClock,
+  type WarTooltipDataState,
+  type WarTooltipDiagnostics,
+  type WarTooltipFailure,
+  type WarTooltipFailureSource,
+  type WarTooltipLogEntry,
+  type WarTooltipMetrics,
+  type WarTooltipReferenceState,
+  type WarTooltipSummary,
+} from './tooltip-reliability.js';
+export type { TooltipFeatures } from './tooltip-features.js';

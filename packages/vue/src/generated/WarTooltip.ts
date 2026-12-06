@@ -122,6 +122,35 @@ type NativeElement = HTMLElement & {
   print?: 'hide' | 'static';
   skeleton?: boolean;
   skeletonMinDuration?: number;
+  perf?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'head' | 'stride' | 'extremes';
+  windowing?: boolean;
+  animateChanges?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  errorState?: 'show' | 'silent';
+  renderer?:
+    | ((context: { content: string; value: number; open: boolean }) => string)
+    | null;
+  emptyMessage?: string;
+  invalid?: string;
+  valueMin?: number | null;
+  valueMax?: number | null;
+  resizeMode?: 'off' | 'container' | 'viewport';
+  minSize?: number;
+  testHooks?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+    frame?(callback: () => void): unknown;
+    cancelFrame?(handle: unknown): void;
+  } | null;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -339,6 +368,48 @@ export const WarTooltip = defineComponent({
     print: { type: null as unknown as PropType<'hide' | 'static'> },
     skeleton: { type: Boolean, default: undefined },
     skeletonMinDuration: Number,
+    perf: { type: Boolean, default: undefined },
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: {
+      type: null as unknown as PropType<'head' | 'stride' | 'extremes'>,
+    },
+    windowing: { type: Boolean, default: undefined },
+    animateChanges: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    sharedObservers: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    errorState: { type: null as unknown as PropType<'show' | 'silent'> },
+    renderer: {
+      type: null as unknown as PropType<
+        | ((context: {
+            content: string;
+            value: number;
+            open: boolean;
+          }) => string)
+        | null
+      >,
+    },
+    emptyMessage: String,
+    invalid: String,
+    valueMin: { type: null as unknown as PropType<number | null> },
+    valueMax: { type: null as unknown as PropType<number | null> },
+    resizeMode: {
+      type: null as unknown as PropType<'off' | 'container' | 'viewport'>,
+    },
+    minSize: Number,
+    testHooks: { type: Boolean, default: undefined },
+    clock: {
+      type: null as unknown as PropType<{
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+        frame?(callback: () => void): unknown;
+        cancelFrame?(handle: unknown): void;
+      } | null>,
+    },
+    fixedLocale: String,
+    diagnosticsPanel: { type: Boolean, default: undefined },
     provider: {
       type: null as unknown as PropType<string | HTMLElement | null>,
     },
@@ -553,6 +624,33 @@ export const WarTooltip = defineComponent({
         if (props.skeleton !== undefined) node.skeleton = props.skeleton;
         if (props.skeletonMinDuration !== undefined)
           node.skeletonMinDuration = props.skeletonMinDuration;
+        if (props.perf !== undefined) node.perf = props.perf;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.animateChanges !== undefined)
+          node.animateChanges = props.animateChanges;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.sharedObservers !== undefined)
+          node.sharedObservers = props.sharedObservers;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.errorState !== undefined) node.errorState = props.errorState;
+        if (props.renderer !== undefined) node.renderer = props.renderer;
+        if (props.emptyMessage !== undefined)
+          node.emptyMessage = props.emptyMessage;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.valueMin !== undefined) node.valueMin = props.valueMin;
+        if (props.valueMax !== undefined) node.valueMax = props.valueMax;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.diagnosticsPanel !== undefined)
+          node.diagnosticsPanel = props.diagnosticsPanel;
         if (props.provider !== undefined) node.provider = props.provider;
         if (props.delegate !== undefined) node.delegate = props.delegate;
         if (props.selector !== undefined) node.selector = props.selector;

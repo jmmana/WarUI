@@ -124,6 +124,35 @@ type NativeElement = HTMLElement & {
   print?: 'hide' | 'static';
   skeleton?: boolean;
   skeletonMinDuration?: number;
+  perf?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'head' | 'stride' | 'extremes';
+  windowing?: boolean;
+  animateChanges?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  errorState?: 'show' | 'silent';
+  renderer?:
+    | ((context: { content: string; value: number; open: boolean }) => string)
+    | null;
+  emptyMessage?: string;
+  invalid?: string;
+  valueMin?: number | null;
+  valueMax?: number | null;
+  resizeMode?: 'off' | 'container' | 'viewport';
+  minSize?: number;
+  testHooks?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+    frame?(callback: () => void): unknown;
+    cancelFrame?(handle: unknown): void;
+  } | null;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -307,6 +336,36 @@ export class WarTooltip {
   readonly print = input<'hide' | 'static'>();
   readonly skeleton = input<boolean>();
   readonly skeletonMinDuration = input<number>();
+  readonly perf = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'head' | 'stride' | 'extremes'>();
+  readonly windowing = input<boolean>();
+  readonly animateChanges = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly sharedObservers = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly errorState = input<'show' | 'silent'>();
+  readonly renderer = input<
+    | ((context: { content: string; value: number; open: boolean }) => string)
+    | null
+  >();
+  readonly emptyMessage = input<string>();
+  readonly invalid = input<string>();
+  readonly valueMin = input<number | null>();
+  readonly valueMax = input<number | null>();
+  readonly resizeMode = input<'off' | 'container' | 'viewport'>();
+  readonly minSize = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly clock = input<{
+    now(): number;
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+    frame?(callback: () => void): unknown;
+    cancelFrame?(handle: unknown): void;
+  } | null>();
+  readonly fixedLocale = input<string>();
+  readonly diagnosticsPanel = input<boolean>();
   readonly provider = input<string | HTMLElement | null>();
   readonly delegate = input<string | HTMLElement | null>();
   readonly selector = input<string>();
@@ -568,6 +627,50 @@ export class WarTooltip {
       const skeletonMinDuration = this.skeletonMinDuration();
       if (skeletonMinDuration !== undefined)
         control.skeletonMinDuration = skeletonMinDuration;
+      const perf = this.perf();
+      if (perf !== undefined) control.perf = perf;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const animateChanges = this.animateChanges();
+      if (animateChanges !== undefined) control.animateChanges = animateChanges;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const sharedObservers = this.sharedObservers();
+      if (sharedObservers !== undefined)
+        control.sharedObservers = sharedObservers;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const errorState = this.errorState();
+      if (errorState !== undefined) control.errorState = errorState;
+      const renderer = this.renderer();
+      if (renderer !== undefined) control.renderer = renderer;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const valueMin = this.valueMin();
+      if (valueMin !== undefined) control.valueMin = valueMin;
+      const valueMax = this.valueMax();
+      if (valueMax !== undefined) control.valueMax = valueMax;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
       const provider = this.provider();
       if (provider !== undefined) control.provider = provider;
       const delegate = this.delegate();

@@ -109,6 +109,27 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public string? Print { get; set; }
     [Parameter] public bool? Skeleton { get; set; }
     [Parameter] public double? SkeletonMinDuration { get; set; }
+    [Parameter] public bool? Perf { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public bool? AnimateChanges { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? SharedObservers { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? ErrorState { get; set; }
+    [Parameter] public JsonElement? Renderer { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public string? Invalid { get; set; }
+    [Parameter] public JsonElement? ValueMin { get; set; }
+    [Parameter] public JsonElement? ValueMax { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
     [Parameter] public JsonElement? Provider { get; set; }
     [Parameter] public JsonElement? Delegate { get; set; }
     [Parameter] public string? Selector { get; set; }
@@ -218,6 +239,23 @@ public partial class WarTooltip : IAsyncDisposable
         ["print"] = Print,
         ["skeleton"] = Skeleton,
         ["skeleton-min-duration"] = SkeletonMinDuration,
+        ["perf"] = Perf,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["animate-changes"] = AnimateChanges,
+        ["lazy-parts"] = LazyParts,
+        ["shared-observers"] = SharedObservers,
+        ["lazy"] = Lazy,
+        ["error-state"] = ErrorState,
+        ["empty-message"] = EmptyMessage,
+        ["invalid"] = Invalid,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["diagnostics-panel"] = DiagnosticsPanel,
         ["selector"] = Selector,
         ["lines"] = Lines,
         ["feedback-duration"] = FeedbackDuration,
@@ -349,6 +387,27 @@ public partial class WarTooltip : IAsyncDisposable
             ["print"] = Print,
             ["skeleton"] = Skeleton,
             ["skeletonMinDuration"] = SkeletonMinDuration,
+            ["perf"] = Perf,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["animateChanges"] = AnimateChanges,
+            ["lazyParts"] = LazyParts,
+            ["sharedObservers"] = SharedObservers,
+            ["lazy"] = Lazy,
+            ["errorState"] = ErrorState,
+            ["renderer"] = Renderer,
+            ["emptyMessage"] = EmptyMessage,
+            ["invalid"] = Invalid,
+            ["valueMin"] = ValueMin,
+            ["valueMax"] = ValueMax,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["testHooks"] = TestHooks,
+            ["clock"] = Clock,
+            ["fixedLocale"] = FixedLocale,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
             ["provider"] = Provider,
             ["delegate"] = Delegate,
             ["selector"] = Selector,

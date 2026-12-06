@@ -123,6 +123,35 @@ type NativeElement = HTMLElement & {
   print?: 'hide' | 'static';
   skeleton?: boolean;
   skeletonMinDuration?: number;
+  perf?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'head' | 'stride' | 'extremes';
+  windowing?: boolean;
+  animateChanges?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  errorState?: 'show' | 'silent';
+  renderer?:
+    | ((context: { content: string; value: number; open: boolean }) => string)
+    | null;
+  emptyMessage?: string;
+  invalid?: string;
+  valueMin?: number | null;
+  valueMax?: number | null;
+  resizeMode?: 'off' | 'container' | 'viewport';
+  minSize?: number;
+  testHooks?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+    frame?(callback: () => void): unknown;
+    cancelFrame?(handle: unknown): void;
+  } | null;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -240,6 +269,27 @@ export interface WarTooltipProps extends Omit<
   | 'print'
   | 'skeleton'
   | 'skeletonMinDuration'
+  | 'perf'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'windowing'
+  | 'animateChanges'
+  | 'lazyParts'
+  | 'sharedObservers'
+  | 'lazy'
+  | 'errorState'
+  | 'renderer'
+  | 'emptyMessage'
+  | 'invalid'
+  | 'valueMin'
+  | 'valueMax'
+  | 'resizeMode'
+  | 'minSize'
+  | 'testHooks'
+  | 'clock'
+  | 'fixedLocale'
+  | 'diagnosticsPanel'
   | 'provider'
   | 'delegate'
   | 'selector'
@@ -386,6 +436,35 @@ export interface WarTooltipProps extends Omit<
   print?: 'hide' | 'static';
   skeleton?: boolean;
   skeletonMinDuration?: number;
+  perf?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'head' | 'stride' | 'extremes';
+  windowing?: boolean;
+  animateChanges?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  errorState?: 'show' | 'silent';
+  renderer?:
+    | ((context: { content: string; value: number; open: boolean }) => string)
+    | null;
+  emptyMessage?: string;
+  invalid?: string;
+  valueMin?: number | null;
+  valueMax?: number | null;
+  resizeMode?: 'off' | 'container' | 'viewport';
+  minSize?: number;
+  testHooks?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+    frame?(callback: () => void): unknown;
+    cancelFrame?(handle: unknown): void;
+  } | null;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -560,6 +639,27 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       print,
       skeleton,
       skeletonMinDuration,
+      perf,
+      renderBudget,
+      maxPoints,
+      sampling,
+      windowing,
+      animateChanges,
+      lazyParts,
+      sharedObservers,
+      lazy,
+      errorState,
+      renderer,
+      emptyMessage,
+      invalid,
+      valueMin,
+      valueMax,
+      resizeMode,
+      minSize,
+      testHooks,
+      clock,
+      fixedLocale,
+      diagnosticsPanel,
       provider,
       delegate,
       selector,
@@ -695,6 +795,28 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (skeleton !== undefined) node.skeleton = skeleton;
       if (skeletonMinDuration !== undefined)
         node.skeletonMinDuration = skeletonMinDuration;
+      if (perf !== undefined) node.perf = perf;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (windowing !== undefined) node.windowing = windowing;
+      if (animateChanges !== undefined) node.animateChanges = animateChanges;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (sharedObservers !== undefined) node.sharedObservers = sharedObservers;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (errorState !== undefined) node.errorState = errorState;
+      if (renderer !== undefined) node.renderer = renderer;
+      if (emptyMessage !== undefined) node.emptyMessage = emptyMessage;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (valueMin !== undefined) node.valueMin = valueMin;
+      if (valueMax !== undefined) node.valueMax = valueMax;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (clock !== undefined) node.clock = clock;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (diagnosticsPanel !== undefined)
+        node.diagnosticsPanel = diagnosticsPanel;
       if (provider !== undefined) node.provider = provider;
       if (delegate !== undefined) node.delegate = delegate;
       if (selector !== undefined) node.selector = selector;

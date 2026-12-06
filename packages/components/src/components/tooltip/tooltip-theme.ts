@@ -83,6 +83,7 @@ export const TOOLTIP_PARTS = [
   'debug',
   'text-alternative',
   'announcer',
+  'diagnostics',
 ] as const;
 
 export type WarTooltipTheme = (typeof TOOLTIP_THEMES)[number];

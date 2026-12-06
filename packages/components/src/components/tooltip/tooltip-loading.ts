@@ -3,25 +3,37 @@ import { milliseconds } from './tooltip-geometry.js';
 /** Keeps a shown placeholder visible across fast completions and overlapping requests. */
 export class TooltipLoading {
   #shownAt: number | undefined;
-  #timer?: ReturnType<typeof setTimeout>;
+  #timer?: unknown;
 
-  constructor(private readonly onFinish: () => void) {}
+  constructor(
+    private readonly onFinish: () => void,
+    private readonly clock: () => {
+      now(): number;
+      setTimeout(callback: () => void, delay: number): unknown;
+      clearTimeout(handle: unknown): void;
+    } = () => ({
+      now: () => Date.now(),
+      setTimeout: (callback, delay) => setTimeout(callback, delay),
+      clearTimeout: (handle) =>
+        clearTimeout(handle as ReturnType<typeof setTimeout>),
+    }),
+  ) {}
 
   get active(): boolean {
     return this.#shownAt !== undefined;
   }
 
   sync(enabled: boolean, loading: boolean, minimum: number): void {
-    clearTimeout(this.#timer);
+    this.clock().clearTimeout(this.#timer);
     if (!enabled) {
       this.clear();
     } else if (loading) {
-      this.#shownAt ??= Date.now();
+      this.#shownAt ??= this.clock().now();
     } else if (this.#shownAt !== undefined) {
       const remaining =
-        milliseconds(minimum, 180) - (Date.now() - this.#shownAt);
+        milliseconds(minimum, 180) - (this.clock().now() - this.#shownAt);
       if (remaining > 0) {
-        this.#timer = setTimeout(() => {
+        this.#timer = this.clock().setTimeout(() => {
           this.clear();
           this.onFinish();
         }, remaining);
@@ -30,7 +42,7 @@ export class TooltipLoading {
   }
 
   clear(): void {
-    clearTimeout(this.#timer);
+    this.clock().clearTimeout(this.#timer);
     this.#timer = undefined;
     this.#shownAt = undefined;
   }
