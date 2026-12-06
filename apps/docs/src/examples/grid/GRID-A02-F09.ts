@@ -1,6 +1,10 @@
-import { defineWarGrid } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  defineWarGrid,
+  type ColumnDef,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `import { Component, signal } from '@angular/core';
 import { WarGridComponent, provideWarGrid } from '@warlockcode/warui-angular';
@@ -32,6 +36,19 @@ type El = HTMLElement & {
   rowHeight: number | undefined;
   selectionMode: string;
 };
+
+type Item = { id: string | number; name: string; price: number };
+const mirrorColumns: ColumnDef<Item>[] = [
+  { id: 'name', field: 'name', header: 'Name', width: 180, sortable: true },
+  { id: 'price', field: 'price', header: 'Price', width: 110, sortable: true },
+];
+const mirror = (rows: readonly Item[]) =>
+  createGrid<Item>({
+    batching: 'sync',
+    rows,
+    columns: mirrorColumns,
+    getRowId: (row) => String(row.id),
+  });
 
 const rowsA = [
   { id: 1, name: 'Alpha', price: 3 },
@@ -94,19 +111,17 @@ export default {
     ];
     let input: { theme?: string } = {};
 
-    const status = doc.createElement('output');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Host status');
-    const log = doc.createElement('ol');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Outputs log');
-    const write = (text: string) => {
-      const item = doc.createElement('li');
-      item.textContent = text;
-      log.append(item);
-    };
-    const host = doc.createElement('div');
-    host.style.display = 'block';
+    const demo = mountGridDemo<Item>(target, {
+      grid: mirror(rows),
+      label: 'Source rows',
+      selection: 'single',
+      editable: [],
+      height: 220,
+    });
+    const status = demo.output('Host status', '', 'Host');
+    const log = demo.log('Outputs log');
+    const write = (text: string) => log.add(text);
+    const host = demo.box('<war-grid> host');
     const apply = () => {
       if (!el) return;
       const theme = input.theme ?? defaults.theme;
@@ -124,31 +139,29 @@ export default {
       write(`selectionChange ${JSON.stringify((event as CustomEvent).detail)}`),
     );
     host.append(el);
-    target.append(
-      action(doc, 'Change rowData', () => {
-        rows = rows === rowsA ? rowsB : rowsA;
-        apply();
-      }),
-      action(doc, 'Toggle column input', () => {
-        columns = columns ? undefined : [{ id: 'name', field: 'name' }];
-        apply();
-      }),
-      action(doc, 'Change global options', () => {
-        defaults.theme = defaults.theme === 'light' ? 'dark' : 'light';
-        input = {};
-        apply();
-      }),
-      action(doc, 'Destroy host', () => {
-        if (!el) return;
-        el.remove();
-        el = undefined;
-        status.value = 'Destroyed';
-        write('destroy: grid disposed');
-      }),
-      status,
-      host,
-      log,
-    );
+    demo.button('Change rowData', () => {
+      rows = rows === rowsA ? rowsB : rowsA;
+      const previous = demo.grid;
+      demo.setGrid(mirror(rows));
+      previous.dispose();
+      apply();
+    });
+    demo.button('Toggle column input', () => {
+      columns = columns ? undefined : [{ id: 'name', field: 'name' }];
+      apply();
+    });
+    demo.button('Change global options', () => {
+      defaults.theme = defaults.theme === 'light' ? 'dark' : 'light';
+      input = {};
+      apply();
+    });
+    demo.button('Destroy host', () => {
+      if (!el) return;
+      el.remove();
+      el = undefined;
+      status.value = 'Destroyed';
+      write('destroy: grid disposed');
+    });
     apply();
   },
 } satisfies Example;
