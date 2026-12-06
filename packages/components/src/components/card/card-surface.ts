@@ -73,6 +73,7 @@ const elevationRules = unsafeCSS(
     )
     .join('\n'),
 );
+const printTokens = `background: var(--war-card-print-background, var(--war-color-surface)) !important; color: var(--war-card-print-foreground, var(--war-color-on-surface)) !important; border-width: var(--war-card-print-border-width, 1px) !important; border-color: var(--war-card-print-border-color, currentColor) !important;`;
 const printBody = `box-shadow: none !important; backdrop-filter: none !important; background-image: none !important; background: var(--war-color-surface) !important; color: var(--war-color-on-surface) !important; border: 1px solid currentColor !important;`;
 
 /** Surface treatment: variants, elevation, accent, selection, glass, gradient and print. */
@@ -84,9 +85,10 @@ export const surfaceStyles: CSSResult = css`
     --_lx: calc(var(--_dx) * var(--_dir));
     --_ly: var(--_dy);
     transition:
-      box-shadow 0.15s,
-      background-color 0.15s,
-      border-color 0.15s;
+      box-shadow var(--war-card-duration, 0.15s) var(--war-card-easing, ease),
+      background-color var(--war-card-duration, 0.15s)
+        var(--war-card-easing, ease),
+      border-color var(--war-card-duration, 0.15s) var(--war-card-easing, ease);
   }
   :host(:dir(rtl)) article {
     --_dir: -1;
@@ -115,7 +117,10 @@ export const surfaceStyles: CSSResult = css`
   }
   article[data-variant='soft'] {
     --_surface: var(--_tone, var(--war-color-primary-container));
-    color: var(--_on-tone, var(--war-color-on-primary-container));
+    color: var(
+      --war-card-foreground,
+      var(--_on-tone, var(--war-color-on-primary-container))
+    );
     border-color: var(--war-card-border-color, transparent);
   }
   article[data-variant='elevated'] {
@@ -225,9 +230,11 @@ export const surfaceStyles: CSSResult = css`
   @media print {
     :host(:not([print-variant='preserve'])) article {
       ${unsafeCSS(printBody)}
+      ${unsafeCSS(printTokens)}
     }
   }
   :host([data-print-preview]:not([print-variant='preserve'])) article {
     ${unsafeCSS(printBody)}
+    ${unsafeCSS(printTokens)}
   }
 `;

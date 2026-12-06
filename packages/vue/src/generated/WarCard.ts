@@ -188,6 +188,10 @@ type NativeElement = HTMLElement & {
   surfaceTone?: string;
   lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
   printVariant?: 'simplified' | 'preserve';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  tokenMap?: Record<string, string> | null;
 };
 
 export const WarCard = defineComponent({
@@ -443,6 +447,20 @@ export const WarCard = defineComponent({
     printVariant: {
       type: null as unknown as PropType<'simplified' | 'preserve'>,
     },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
+    tokenMap: {
+      type: null as unknown as PropType<Record<string, string> | null>,
+    },
   },
   emits: {
     'expand-change': (event: CustomEvent<{ expanded: boolean }>) =>
@@ -693,6 +711,10 @@ export const WarCard = defineComponent({
           node.lightDirection = props.lightDirection;
         if (props.printVariant !== undefined)
           node.printVariant = props.printVariant;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.tokenMap !== undefined) node.tokenMap = props.tokenMap;
       },
       { flush: 'post' },
     );

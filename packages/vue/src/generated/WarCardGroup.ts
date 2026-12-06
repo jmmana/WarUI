@@ -13,6 +13,9 @@ type NativeElement = HTMLElement & {
   selectionMode?: 'none' | 'single' | 'multiple';
   orientation?: 'both' | 'horizontal' | 'vertical';
   respectReducedMotion?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   exclusiveExpand?: boolean;
   expandedId?: string;
   controlled?: boolean;
@@ -62,6 +65,17 @@ export const WarCardGroup = defineComponent({
       type: null as unknown as PropType<'both' | 'horizontal' | 'vertical'>,
     },
     respectReducedMotion: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
     exclusiveExpand: { type: Boolean, default: undefined },
     expandedId: String,
     controlled: { type: Boolean, default: undefined },
@@ -186,6 +200,9 @@ export const WarCardGroup = defineComponent({
           node.orientation = props.orientation;
         if (props.respectReducedMotion !== undefined)
           node.respectReducedMotion = props.respectReducedMotion;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.exclusiveExpand !== undefined)
           node.exclusiveExpand = props.exclusiveExpand;
         if (props.expandedId !== undefined) node.expandedId = props.expandedId;

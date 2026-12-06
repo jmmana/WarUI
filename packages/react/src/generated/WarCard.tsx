@@ -189,6 +189,10 @@ type NativeElement = HTMLElement & {
   surfaceTone?: string;
   lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
   printVariant?: 'simplified' | 'preserve';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  tokenMap?: Record<string, string> | null;
 };
 
 export interface WarCardProps extends Omit<
@@ -320,6 +324,10 @@ export interface WarCardProps extends Omit<
   | 'surfaceTone'
   | 'lightDirection'
   | 'printVariant'
+  | 'theme'
+  | 'density'
+  | 'unstyled'
+  | 'tokenMap'
   | 'onExpandChange'
   | 'onActivate'
   | 'onDoubleActivate'
@@ -519,6 +527,10 @@ export interface WarCardProps extends Omit<
   surfaceTone?: string;
   lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
   printVariant?: 'simplified' | 'preserve';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  tokenMap?: Record<string, string> | null;
   onExpandChange?: (event: CustomEvent<{ expanded: boolean }>) => void;
   onActivate?: (
     event: CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>,
@@ -697,6 +709,10 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     surfaceTone,
     lightDirection,
     printVariant,
+    theme,
+    density,
+    unstyled,
+    tokenMap,
     onExpandChange,
     onActivate,
     onDoubleActivate,
@@ -860,6 +876,10 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (surfaceTone !== undefined) node.surfaceTone = surfaceTone;
     if (lightDirection !== undefined) node.lightDirection = lightDirection;
     if (printVariant !== undefined) node.printVariant = printVariant;
+    if (theme !== undefined) node.theme = theme;
+    if (density !== undefined) node.density = density;
+    if (unstyled !== undefined) node.unstyled = unstyled;
+    if (tokenMap !== undefined) node.tokenMap = tokenMap;
     const handleonExpandChange = (event: Event) => {
       onExpandChange?.(event as CustomEvent<{ expanded: boolean }>);
     };

@@ -46,6 +46,27 @@ import {
 } from './card-a11y.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { CardActions, actionStyles } from './card-actions.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
+import { watchTheme } from '../spinner/spinner-theme.js';
+import {
+  CARD_DENSITIES,
+  inspect,
+  planBrand,
+  planTokenMap,
+  regionDensity,
+  syncHostTheme,
+  type BrandOptions,
+  type CardTokenInfo,
+  type CardTokenReport,
+  type WarCardDensity,
+} from './card-theme.js';
+export type {
+  BrandOptions,
+  CardTokenInfo,
+  CardTokenReport,
+  WarCardDensity,
+  WarCardTheme,
+} from './card-theme.js';
 export type {
   CardAction,
   CardActionItem,
@@ -239,6 +260,9 @@ function trackList(
  * @attr {string} max-height - Maximum card height; the body scrolls when the content does not fit.
  * @attr {string} max-body-height - Maximum height of the body before it scrolls.
  * @attr {boolean} body-scroll - Makes the body a scrollable region inside a card of limited height.
+ * @attr {string} theme - `auto` (default), `light`, `dark` or `high-contrast`. `auto` follows `[data-war-theme]`, `[data-theme]`, `.dark` ancestors and `prefers-color-scheme`. Never changes content or state.
+ * @attr {string} density - `compact`, `comfortable` or `spacious`. Without it, the nearest `data-war-density` region, then `WarUIConfig` density, then `comfortable`. Touch targets keep `min-touch-target`.
+ * @attr {boolean} unstyled - Drops the default surface skin (fill, border, radius, shadow); state, keyboard, ARIA and events stay. Explicit `--war-card-*` tokens still apply.
  * @slot header - Custom header; replaces title, subtitle and meta.
  * @slot media - Image, video or custom media.
  * @slot media-replacement - Shown instead of the media below `media-replace-below`.
@@ -274,6 +298,8 @@ function trackList(
  * @fires {CustomEvent<{src:string}>} war-media-error - Generated media failed to load.
  * @fires {CustomEvent<{reason:'blocked'|'reduced-motion'}>} war-autoplay-blocked - The browser refused to start video.
  * @csspart base - Card surface.
+ * @csspart container - Same element as `base`.
+ * @csspart content - Wrapper of header, body, footer and actions.
  * @csspart media - Media region.
  * @csspart header - Header region.
  * @csspart title - Title heading.
@@ -316,6 +342,22 @@ function trackList(
  * @csspart result - Outcome message of an action.
  * @csspart context-menu - Context menu.
  * @csspart context-item - Item of the context menu.
+ * @cssprop --war-card-foreground - Text colour.
+ * @cssprop --war-card-border-width - Border width.
+ * @cssprop --war-card-font-family - Font family of the card.
+ * @cssprop --war-card-font-size - Base font size (default from `density`).
+ * @cssprop --war-card-title-size - Font size of the title.
+ * @cssprop --war-card-title-weight - Font weight of the title.
+ * @cssprop --war-card-subtitle-color - Colour of subtitle, meta and footer text.
+ * @cssprop --war-card-shadow-1 - Shadow of elevation 1; `--war-card-shadow-2` to `-5` follow. Elevation 0 is always none.
+ * @cssprop --war-card-duration - Duration of built-in transitions (default 0.15s). Reduced motion overrides it.
+ * @cssprop --war-card-easing - Easing of built-in transitions (default ease).
+ * @cssprop --war-card-hc-border-color - Border colour under `theme="high-contrast"`.
+ * @cssprop --war-card-hc-border-width - Border width under `theme="high-contrast"` (default 2px).
+ * @cssprop --war-card-print-background - Background when printing.
+ * @cssprop --war-card-print-foreground - Text colour when printing.
+ * @cssprop --war-card-print-border-color - Border colour when printing.
+ * @cssprop --war-card-print-border-width - Border width when printing.
  * @cssprop --war-card-background - Surface colour; inherited by nested cards unless overridden.
  * @cssprop --war-card-nested-background - Surface colour of nested cards.
  * @cssprop --war-card-border-color - Border colour.
@@ -517,6 +559,10 @@ export class WarCard extends WarElement {
     surfaceTone: { attribute: 'surface-tone', reflect: true },
     lightDirection: { attribute: 'light-direction', reflect: true },
     printVariant: { attribute: 'print-variant', reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    unstyled: { type: Boolean, reflect: true },
+    tokenMap: { attribute: false },
     present: { state: true },
     nested: { state: true },
   };
@@ -564,12 +610,39 @@ export class WarCard extends WarElement {
           --war-card-background,
           var(--_surface, var(--war-color-surface))
         );
-        border: 1px solid
+        border: var(--war-card-border-width, 1px) solid
           var(--war-card-border-color, var(--war-color-border-subtle));
         border-radius: var(
           --war-card-radius,
           var(--_radius, var(--war-radius-md))
         );
+        color: var(--war-card-foreground, var(--war-color-on-surface, inherit));
+        font-family: var(--war-card-font-family, inherit);
+        font-size: var(--war-card-font-size, var(--_d-font, inherit));
+      }
+      article[data-density='compact'] {
+        --war-card-pad: var(--war-card-padding, var(--war-space-sm));
+        --_d-font: var(--war-font-size-sm, 0.875rem);
+        --_d-gap: var(--war-space-xs, 0.25rem);
+      }
+      article[data-density='spacious'] {
+        --war-card-pad: var(--war-card-padding, var(--war-space-lg));
+        --_d-gap: var(--war-space-md, 1rem);
+      }
+      :host([data-war-theme='high-contrast']) article {
+        border: var(--war-card-hc-border-width, 2px) solid
+          var(--war-card-hc-border-color, var(--war-color-on-surface, CanvasText));
+        box-shadow: none !important;
+      }
+      :host([data-war-theme='high-contrast']:focus-visible),
+      :host([data-war-theme='high-contrast'][focus-ring='always']:focus) {
+        outline-width: max(4px, var(--war-card-focus-ring-width, 2px));
+      }
+      :host([unstyled]) article {
+        background: var(--war-card-background, transparent);
+        border-color: var(--war-card-border-color, transparent);
+        border-radius: var(--war-card-radius, 0);
+        box-shadow: none !important;
       }
       article[data-media='start'],
       article[data-media='end'] {
@@ -725,12 +798,18 @@ export class WarCard extends WarElement {
         min-width: 0;
       }
       [part~='title'] {
-        font-weight: var(--war-font-weight-semibold, 600);
-        font-size: var(--war-font-size-lg);
+        font-weight: var(
+          --war-card-title-weight,
+          var(--war-font-weight-semibold, 600)
+        );
+        font-size: var(--war-card-title-size, var(--war-font-size-lg));
       }
       [part~='subtitle'],
       [part~='meta'] {
-        color: var(--war-color-on-surface-subtle);
+        color: var(
+          --war-card-subtitle-color,
+          var(--war-color-on-surface-subtle)
+        );
         font-size: var(--war-font-size-sm);
       }
       [part~='toggle'] {
@@ -746,18 +825,22 @@ export class WarCard extends WarElement {
       }
       [part~='toggle'] span {
         display: inline-block;
-        transition: transform 0.15s;
+        transition: transform var(--war-card-duration, 0.15s)
+          var(--war-card-easing, ease);
       }
       [part~='toggle'][aria-expanded='true'] span {
         transform: rotate(180deg);
       }
       [part~='footer'] {
-        color: var(--war-color-on-surface-subtle);
+        color: var(
+          --war-card-subtitle-color,
+          var(--war-color-on-surface-subtle)
+        );
       }
       [part~='actions'] {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--war-card-gap, var(--war-space-sm));
+        gap: var(--war-card-gap, var(--_d-gap, var(--war-space-sm)));
         justify-content: var(--_ja-actions, flex-end);
       }
       [hidden] {
@@ -1050,6 +1133,11 @@ export class WarCard extends WarElement {
   declare lightDirection:
     'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
   declare printVariant: 'simplified' | 'preserve';
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
+  declare density: 'compact' | 'comfortable' | 'spacious' | undefined;
+  declare unstyled: boolean;
+  /** Maps semantic names (`surface`, `text`, `border`, `accent`, `radius`, `spacing`...) onto the tokens of an application, for example `{ surface: '--app-surface' }`. */
+  declare tokenMap: Record<string, string> | null;
   declare private present: ReadonlySet<CardSlotName>;
   declare private nested: boolean;
 
@@ -1227,6 +1315,10 @@ export class WarCard extends WarElement {
     this.surfaceTone = '';
     this.lightDirection = 'top';
     this.printVariant = 'simplified';
+    this.theme = 'auto';
+    this.density = undefined;
+    this.unstyled = false;
+    this.tokenMap = null;
     this.present = new Set();
     this.nested = false;
   }
@@ -1438,7 +1530,95 @@ export class WarCard extends WarElement {
     super.requestUpdate(name, oldValue, options);
   }
 
+  /** Switches the token inspector off (for example in production builds): `inspectTokens()` then returns an empty list. */
+  static inspectorEnabled = true;
+  private unwatchTheme: (() => void) | undefined;
+  private unwatchConfig: (() => void) | undefined;
+  private themeApplied = false;
+  private brand: Map<string, string> = new Map();
+  private mapped: Map<string, string> = new Map();
+  private written = new Set<string>();
+  private brandResult: CardTokenReport | undefined;
+  private mapResult: CardTokenReport | undefined;
+
+  /**
+   * Maps `theme` onto the WarUI tokens of this card by setting
+   * `data-war-theme` on the host. It only touches that attribute, so a
+   * scheme switch repaints without rendering or layout work.
+   */
+  private syncTheme(): void {
+    this.themeApplied = syncHostTheme(this, this.theme, this.themeApplied);
+  }
+
+  private get effectiveDensity(): WarCardDensity {
+    return (
+      (CARD_DENSITIES as readonly unknown[]).includes(this.density)
+        ? this.density
+        : (regionDensity(this) ??
+          enumOr(
+            (WarUIConfig.get() as { density?: unknown }).density,
+            CARD_DENSITIES,
+            'comfortable',
+          ))
+    ) as WarCardDensity;
+  }
+
+  /** Writes the token map and the brand package (the package wins) onto the host and removes what is no longer set. */
+  private syncOwnTokens(): void {
+    const next = new Map([...this.mapped, ...this.brand]);
+    for (const name of this.written)
+      if (!next.has(name)) this.style.removeProperty(name);
+    for (const [name, value] of next) this.style.setProperty(name, value);
+    this.written = new Set(next.keys());
+  }
+
+  /**
+   * Applies a token package (`{ background: '#123', '--war-card-radius': '12px' }`)
+   * in one call. Unknown or unsafe entries are refused, tokens missing from the
+   * package fall back to the defaults, and a package whose foreground and
+   * background fail `minContrast` (default 4.5) is refused unless
+   * `allowLowContrast` is set. A new package replaces the previous one.
+   */
+  applyBrandTokens(
+    tokens: Record<string, string> | null | undefined,
+    options?: BrandOptions,
+  ): CardTokenReport {
+    const { entries, report } = planBrand(tokens, options);
+    if (report.ok) this.brand = entries;
+    this.brandResult = report;
+    this.syncOwnTokens();
+    return report;
+  }
+
+  /** Removes the brand package; every token falls back to its default. */
+  clearBrandTokens(): void {
+    this.brand = new Map();
+    this.brandResult = undefined;
+    this.syncOwnTokens();
+  }
+
+  /** Outcome of the last `applyBrandTokens()` and of the current `tokenMap`. */
+  get tokenReport(): { brand: CardTokenReport | undefined; map: CardTokenReport | undefined } {
+    return { brand: this.brandResult, map: this.mapResult };
+  }
+
+  /**
+   * Development helper: every recognised token with its description, the CSS
+   * property it controls and its computed value on this card. Returns an empty
+   * list when `WarCard.inspectorEnabled` is `false`.
+   */
+  inspectTokens(): CardTokenInfo[] {
+    return WarCard.inspectorEnabled ? inspect(this) : [];
+  }
+
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    if (changed.has('theme')) this.syncTheme();
+    if (changed.has('tokenMap')) {
+      const { entries, report } = planTokenMap(this.tokenMap);
+      this.mapped = entries;
+      this.mapResult = this.tokenMap ? report : undefined;
+      this.syncOwnTokens();
+    }
     if (
       changed.has('mediaSrc') ||
       changed.has('mediaSrcset') ||
@@ -2092,6 +2272,12 @@ export class WarCard extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.unwatchTheme?.();
+    this.unwatchTheme = watchTheme(this.ownerDocument, () => this.syncTheme());
+    this.unwatchConfig?.();
+    this.unwatchConfig = WarUIConfig.subscribe(() => this.requestUpdate());
+    this.syncTheme();
+    this.syncOwnTokens();
     for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
       this.addEventListener(type, this.guard, true);
     this.addEventListener('keydown', this.onKey);
@@ -2132,6 +2318,10 @@ export class WarCard extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.unwatchTheme?.();
+    this.unwatchTheme = undefined;
+    this.unwatchConfig?.();
+    this.unwatchConfig = undefined;
     this.observer?.disconnect();
     this.observer = undefined;
     this.attrObserver?.disconnect();
@@ -2988,7 +3178,7 @@ export class WarCard extends WarElement {
           )
         : nothing;
 
-    const content = html`<div class="content">
+    const content = html`<div class="content" part="content">
       ${header}${isEmpty ? nothing : body}
       <div role="status">${emptyState}</div>
       ${footer}${actions}
@@ -2999,7 +3189,9 @@ export class WarCard extends WarElement {
     const surfaceOverlay = mediaTemplate === nothing ? overlay : nothing;
 
     return html`<article
-        part="base"
+        part="base container"
+        data-density=${this.effectiveDensity}
+        ?data-unstyled=${this.unstyled}
         data-media=${effectivePosition}
         data-variant=${variant}
         data-elevation=${resting}

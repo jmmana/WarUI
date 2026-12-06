@@ -14,6 +14,9 @@ type NativeElement = HTMLElement & {
   selectionMode?: 'none' | 'single' | 'multiple';
   orientation?: 'both' | 'horizontal' | 'vertical';
   respectReducedMotion?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   exclusiveExpand?: boolean;
   expandedId?: string;
   controlled?: boolean;
@@ -57,6 +60,9 @@ export interface WarCardGroupProps extends Omit<
   | 'selectionMode'
   | 'orientation'
   | 'respectReducedMotion'
+  | 'theme'
+  | 'density'
+  | 'unstyled'
   | 'exclusiveExpand'
   | 'expandedId'
   | 'controlled'
@@ -98,6 +104,9 @@ export interface WarCardGroupProps extends Omit<
   selectionMode?: 'none' | 'single' | 'multiple';
   orientation?: 'both' | 'horizontal' | 'vertical';
   respectReducedMotion?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   exclusiveExpand?: boolean;
   expandedId?: string;
   controlled?: boolean;
@@ -193,6 +202,9 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       selectionMode,
       orientation,
       respectReducedMotion,
+      theme,
+      density,
+      unstyled,
       exclusiveExpand,
       expandedId,
       controlled,
@@ -244,6 +256,9 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       if (orientation !== undefined) node.orientation = orientation;
       if (respectReducedMotion !== undefined)
         node.respectReducedMotion = respectReducedMotion;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       if (exclusiveExpand !== undefined) node.exclusiveExpand = exclusiveExpand;
       if (expandedId !== undefined) node.expandedId = expandedId;
       if (controlled !== undefined) node.controlled = controlled;

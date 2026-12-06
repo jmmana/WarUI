@@ -928,7 +928,7 @@ export const actionStyles: CSSResult = css`
     flex: 1 1 auto;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--war-card-gap, var(--war-space-sm));
+    gap: var(--war-card-gap, var(--_d-gap, var(--war-space-sm)));
     justify-content: var(--_ja-actions, flex-end);
     min-width: 0;
   }
@@ -1082,7 +1082,8 @@ export const actionStyles: CSSResult = css`
     inline-size: 0.9rem;
     background: var(--war-color-surface);
     border-radius: 50%;
-    transition: inset-inline-start 0.15s;
+    transition: inset-inline-start var(--war-card-duration, 0.15s)
+      var(--war-card-easing, ease);
   }
   [role='switch'][aria-checked='true'] .track {
     background: var(--war-color-primary);

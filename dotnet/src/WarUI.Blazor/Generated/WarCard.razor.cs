@@ -156,6 +156,10 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public string? SurfaceTone { get; set; }
     [Parameter] public string? LightDirection { get; set; }
     [Parameter] public string? PrintVariant { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? TokenMap { get; set; }
     [Parameter] public EventCallback<WarCardExpandChangeDetail> OnExpandChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActivate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDoubleActivate { get; set; }
@@ -305,6 +309,9 @@ public partial class WarCard : IAsyncDisposable
         ["surface-tone"] = SurfaceTone,
         ["light-direction"] = LightDirection,
         ["print-variant"] = PrintVariant,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["unstyled"] = Unstyled,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -466,6 +473,10 @@ public partial class WarCard : IAsyncDisposable
             ["surfaceTone"] = SurfaceTone,
             ["lightDirection"] = LightDirection,
             ["printVariant"] = PrintVariant,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
+            ["tokenMap"] = TokenMap,
         });
     }
 
