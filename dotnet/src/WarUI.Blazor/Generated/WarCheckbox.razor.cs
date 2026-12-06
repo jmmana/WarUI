@@ -33,6 +33,15 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public string? Layout { get; set; }
     [Parameter] public string? HelperText { get; set; }
     [Parameter] public string? Error { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public string? ServerError { get; set; }
+    [Parameter] public string? ValidMessage { get; set; }
+    [Parameter] public bool? ShowValid { get; set; }
+    [Parameter] public JsonElement? ValidateOn { get; set; }
+    [Parameter] public JsonElement? Validator { get; set; }
+    [Parameter] public JsonElement? ValidationSummary { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public bool? Touched { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
     [Parameter] public string? Color { get; set; }
@@ -45,6 +54,21 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public double? AnimationDuration { get; set; }
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? HitTarget { get; set; }
+    [Parameter] public bool? DebounceActivation { get; set; }
+    [Parameter] public double? ActivationThreshold { get; set; }
+    [Parameter] public bool? AutoFocus { get; set; }
+    [Parameter] public bool? PreventContextMenu { get; set; }
+    [Parameter] public bool? Exclusive { get; set; }
+    [Parameter] public string? ParentId { get; set; }
+    [Parameter] public string? ChildIds { get; set; }
+    [Parameter] public double? MinSelected { get; set; }
+    [Parameter] public double? MaxSelected { get; set; }
+    [Parameter] public bool? GroupDisabled { get; set; }
+    [Parameter] public string? GroupDisabledOverride { get; set; }
+    [Parameter] public bool? GroupVisible { get; set; }
+    [Parameter] public string? MirrorId { get; set; }
+    [Parameter] public bool? Optimistic { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? Persist { get; set; }
@@ -78,6 +102,10 @@ public partial class WarCheckbox : IAsyncDisposable
         ["layout"] = Layout,
         ["helper-text"] = HelperText,
         ["error"] = Error,
+        ["error-message"] = ErrorMessage,
+        ["server-error"] = ServerError,
+        ["valid-message"] = ValidMessage,
+        ["show-valid"] = ShowValid,
         ["size"] = Size,
         ["shape"] = Shape,
         ["color"] = Color,
@@ -90,6 +118,21 @@ public partial class WarCheckbox : IAsyncDisposable
         ["animation-duration"] = AnimationDuration,
         ["invalid"] = Invalid,
         ["loading"] = Loading,
+        ["hit-target"] = HitTarget,
+        ["debounce-activation"] = DebounceActivation,
+        ["activation-threshold"] = ActivationThreshold,
+        ["autofocus"] = AutoFocus,
+        ["prevent-context-menu"] = PreventContextMenu,
+        ["exclusive"] = Exclusive,
+        ["parent-id"] = ParentId,
+        ["child-ids"] = ChildIds,
+        ["min-selected"] = MinSelected,
+        ["max-selected"] = MaxSelected,
+        ["group-disabled"] = GroupDisabled,
+        ["group-disabled-override"] = GroupDisabledOverride,
+        ["group-visible"] = GroupVisible,
+        ["mirror-id"] = MirrorId,
+        ["optimistic"] = Optimistic,
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
         ["persist"] = Persist,
@@ -132,6 +175,15 @@ public partial class WarCheckbox : IAsyncDisposable
             ["layout"] = Layout,
             ["helperText"] = HelperText,
             ["error"] = Error,
+            ["errorMessage"] = ErrorMessage,
+            ["serverError"] = ServerError,
+            ["validMessage"] = ValidMessage,
+            ["showValid"] = ShowValid,
+            ["validateOn"] = ValidateOn,
+            ["validator"] = Validator,
+            ["validationSummary"] = ValidationSummary,
+            ["dirty"] = Dirty,
+            ["touched"] = Touched,
             ["size"] = Size,
             ["shape"] = Shape,
             ["color"] = Color,
@@ -144,6 +196,21 @@ public partial class WarCheckbox : IAsyncDisposable
             ["animationDuration"] = AnimationDuration,
             ["invalid"] = Invalid,
             ["loading"] = Loading,
+            ["hitTarget"] = HitTarget,
+            ["debounceActivation"] = DebounceActivation,
+            ["activationThreshold"] = ActivationThreshold,
+            ["autoFocus"] = AutoFocus,
+            ["preventContextMenu"] = PreventContextMenu,
+            ["exclusive"] = Exclusive,
+            ["parentId"] = ParentId,
+            ["childIds"] = ChildIds,
+            ["minSelected"] = MinSelected,
+            ["maxSelected"] = MaxSelected,
+            ["groupDisabled"] = GroupDisabled,
+            ["groupDisabledOverride"] = GroupDisabledOverride,
+            ["groupVisible"] = GroupVisible,
+            ["mirrorId"] = MirrorId,
+            ["optimistic"] = Optimistic,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["persist"] = Persist,

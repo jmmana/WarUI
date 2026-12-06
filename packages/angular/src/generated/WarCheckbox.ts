@@ -10,7 +10,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { WarCheckboxChangeDetail } from '@warlockcode/warui';
+import type {
+  WarCheckboxChangeDetail,
+  WarCheckboxValidateOn,
+  WarCheckboxValidator,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -30,6 +34,15 @@ type NativeElement = HTMLElement & {
   layout?: 'inline' | 'stacked';
   helperText?: string;
   error?: string;
+  errorMessage?: string;
+  serverError?: string;
+  validMessage?: string;
+  showValid?: boolean;
+  validateOn?: WarCheckboxValidateOn;
+  validator?: WarCheckboxValidator | undefined;
+  validationSummary?: HTMLElement | undefined;
+  dirty?: boolean;
+  touched?: boolean;
   size?: 'sm' | 'md' | 'lg';
   shape?: 'square' | 'rounded' | 'circle';
   color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -42,6 +55,21 @@ type NativeElement = HTMLElement & {
   animationDuration?: number;
   invalid?: boolean;
   loading?: boolean;
+  hitTarget?: number;
+  debounceActivation?: boolean;
+  activationThreshold?: number;
+  autoFocus?: boolean;
+  preventContextMenu?: boolean;
+  exclusive?: boolean;
+  parentId?: string;
+  childIds?: string;
+  minSelected?: number;
+  maxSelected?: number;
+  groupDisabled?: boolean;
+  groupDisabledOverride?: 'inherit' | 'enabled' | 'disabled';
+  groupVisible?: boolean;
+  mirrorId?: string;
+  optimistic?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -91,6 +119,15 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly layout = input<'inline' | 'stacked'>();
   readonly helperText = input<string>();
   readonly error = input<string>();
+  readonly errorMessage = input<string>();
+  readonly serverError = input<string>();
+  readonly validMessage = input<string>();
+  readonly showValid = input<boolean>();
+  readonly validateOn = input<WarCheckboxValidateOn>();
+  readonly validator = input<WarCheckboxValidator | undefined>();
+  readonly validationSummary = input<HTMLElement | undefined>();
+  readonly dirty = input<boolean>();
+  readonly touched = input<boolean>();
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly shape = input<'square' | 'rounded' | 'circle'>();
   readonly color = input<
@@ -105,6 +142,21 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly animationDuration = input<number>();
   readonly invalid = input<boolean>();
   readonly loading = input<boolean>();
+  readonly hitTarget = input<number>();
+  readonly debounceActivation = input<boolean>();
+  readonly activationThreshold = input<number>();
+  readonly autoFocus = input<boolean>();
+  readonly preventContextMenu = input<boolean>();
+  readonly exclusive = input<boolean>();
+  readonly parentId = input<string>();
+  readonly childIds = input<string>();
+  readonly minSelected = input<number>();
+  readonly maxSelected = input<number>();
+  readonly groupDisabled = input<boolean>();
+  readonly groupDisabledOverride = input<'inherit' | 'enabled' | 'disabled'>();
+  readonly groupVisible = input<boolean>();
+  readonly mirrorId = input<string>();
+  readonly optimistic = input<boolean>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly persist = input<boolean>();
@@ -155,6 +207,25 @@ export class WarCheckbox implements ControlValueAccessor {
       if (helperText !== undefined) control.helperText = helperText;
       const error = this.error();
       if (error !== undefined) control.error = error;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const serverError = this.serverError();
+      if (serverError !== undefined) control.serverError = serverError;
+      const validMessage = this.validMessage();
+      if (validMessage !== undefined) control.validMessage = validMessage;
+      const showValid = this.showValid();
+      if (showValid !== undefined) control.showValid = showValid;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const validator = this.validator();
+      if (validator !== undefined) control.validator = validator;
+      const validationSummary = this.validationSummary();
+      if (validationSummary !== undefined)
+        control.validationSummary = validationSummary;
+      const dirty = this.dirty();
+      if (dirty !== undefined) control.dirty = dirty;
+      const touched = this.touched();
+      if (touched !== undefined) control.touched = touched;
       const size = this.size();
       if (size !== undefined) control.size = size;
       const shape = this.shape();
@@ -181,6 +252,40 @@ export class WarCheckbox implements ControlValueAccessor {
       if (invalid !== undefined) control.invalid = invalid;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
+      const hitTarget = this.hitTarget();
+      if (hitTarget !== undefined) control.hitTarget = hitTarget;
+      const debounceActivation = this.debounceActivation();
+      if (debounceActivation !== undefined)
+        control.debounceActivation = debounceActivation;
+      const activationThreshold = this.activationThreshold();
+      if (activationThreshold !== undefined)
+        control.activationThreshold = activationThreshold;
+      const autoFocus = this.autoFocus();
+      if (autoFocus !== undefined) control.autoFocus = autoFocus;
+      const preventContextMenu = this.preventContextMenu();
+      if (preventContextMenu !== undefined)
+        control.preventContextMenu = preventContextMenu;
+      const exclusive = this.exclusive();
+      if (exclusive !== undefined) control.exclusive = exclusive;
+      const parentId = this.parentId();
+      if (parentId !== undefined) control.parentId = parentId;
+      const childIds = this.childIds();
+      if (childIds !== undefined) control.childIds = childIds;
+      const minSelected = this.minSelected();
+      if (minSelected !== undefined) control.minSelected = minSelected;
+      const maxSelected = this.maxSelected();
+      if (maxSelected !== undefined) control.maxSelected = maxSelected;
+      const groupDisabled = this.groupDisabled();
+      if (groupDisabled !== undefined) control.groupDisabled = groupDisabled;
+      const groupDisabledOverride = this.groupDisabledOverride();
+      if (groupDisabledOverride !== undefined)
+        control.groupDisabledOverride = groupDisabledOverride;
+      const groupVisible = this.groupVisible();
+      if (groupVisible !== undefined) control.groupVisible = groupVisible;
+      const mirrorId = this.mirrorId();
+      if (mirrorId !== undefined) control.mirrorId = mirrorId;
+      const optimistic = this.optimistic();
+      if (optimistic !== undefined) control.optimistic = optimistic;
       const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readOnly = this.readOnly();

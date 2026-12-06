@@ -16,12 +16,58 @@ import {
   toneStyles,
 } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  BUTTON_GROUP_DENSITIES,
+  BUTTON_GROUP_STATES,
+  BUTTON_GROUP_THEMES,
+  buttonGroupPaletteScale,
+  buttonGroupThemeStyles,
+  createTheme,
+  definePalette,
+  fontScale as buildFontScale,
+  inheritedButtonGroupDensity,
+  inheritedDataThemeOnly,
+  installButtonGroupThemeSheet,
+  resolveButtonGroupTheme,
+  sanitizeCssValue,
+  type WarButtonGroupPaletteName,
+  type WarButtonGroupResolvedTheme,
+  type WarButtonGroupState,
+  type WarButtonGroupTheme,
+} from './button-group-theming.js';
+import {
+  Messages,
+  detectDirection,
+  formatMessage,
+  resolveDirection,
+  validateMessage,
+  type Message,
+  type MessageValues,
+} from '@warlockcode/warui-core';
+import {
+  BUTTON_GROUP_BIDI,
+  BUTTON_GROUP_UNIT_SYSTEMS,
+  BUTTON_GROUP_WRITING_MODES,
+  abbreviateButtonLabel,
+  formatButtonGroupBadge,
+  formatButtonGroupDate,
+  formatButtonGroupNumber,
+  formatButtonGroupPercent,
+  formatButtonGroupQuantity,
+  formatValidatedMessage,
+  normalizeNumericInput,
+  pluralCategoryFor,
+  sortByLocale,
+  toPseudoLocale,
+  validBcp47,
+  weekStartForLocale,
+} from './button-group-i18n.js';
 import {
   CONFIRM_MODES,
   CONTENT_OVERFLOWS,
   MAX_REPEATS,
-  badgeText,
   isSafeHref,
   joinDescription,
   opensNewTab,
@@ -111,6 +157,16 @@ const OVERFLOWS = ['none', 'menu'] as const;
 const SEPARATORS = ['none', 'all', 'sections'] as const;
 const STICKY = ['none', 'top', 'bottom'] as const;
 const BADGE_POSITIONS = ['end', 'top-end', 'top-start'] as const;
+const PALETTES = [
+  'blues',
+  'orange-blue',
+  'okabe-ito',
+  'brand',
+  'sequential',
+  'diverging',
+  'categorical',
+  'accessible',
+] as const;
 const BADGE_STYLE =
   'box-sizing:border-box;min-inline-size:1.25em;padding-inline:0.35em;border-radius:999px;font-size:0.75em;line-height:1.25em;font-weight:600;text-align:center;background:var(--war-button-group-badge-background,var(--war-color-danger));color:var(--war-button-group-badge-foreground,var(--war-color-on-danger));';
 const BADGE_PLACE: Record<string, string> = {
@@ -123,9 +179,18 @@ const BADGE_PLACE: Record<string, string> = {
 const SR_ONLY =
   'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;';
 const GENERATED =
-  '[data-war-group-badge], [data-war-group-newtab], [data-war-group-check]';
+  '[data-war-group-badge], [data-war-group-newtab], [data-war-group-check], [data-war-group-palette-cue], [data-war-group-formatted], [data-war-group-display]';
+const LIGHT_CSP_CSS = `[data-war-group-badge]{${BADGE_STYLE}}[data-war-group-badge][data-war-group-badge-place='end']{${BADGE_PLACE.end}}[data-war-group-badge][data-war-group-badge-place='top-end']{${BADGE_PLACE['top-end']}}[data-war-group-badge][data-war-group-badge-place='top-start']{${BADGE_PLACE['top-start']}}[data-war-group-newtab]{${SR_ONLY}}`;
 const MENU_ITEM =
   '[role^="menuitem"], button, a[href], war-button, [tabindex]:not([tabindex="-1"])';
+
+const buttonGroupMessages = new Messages();
+
+/** Detail of `war-localechange`. */
+export interface WarButtonGroupLocaleChange {
+  locale: string;
+  direction: 'ltr' | 'rtl';
+}
 
 export type WarButtonGroupMenu = 'overflow' | 'menu';
 /** Detail of `war-menu-toggle`. */
@@ -230,6 +295,20 @@ const bool = {
  * @attr {boolean} floating - Raised, rounded surface for a toolbar that floats.
  * @attr {string} menu-label - Accessible name of the dropdown segment (default "More actions").
  * @attr {string} overflow-label - Accessible name of the overflow trigger (default "More actions").
+ * @attr {string} locale - BCP 47 locale for texts, numbers, dates, currencies, units and direction; defaults to the page language. Invalid values fall back safely.
+ * @attr {string} numbering-system - Numbering system for formatted digits (such as `arab` or `deva`). Unsupported values fall back; data and events stay plain numbers.
+ * @attr {string} calendar - Calendar system for date buttons and summaries (such as `gregory`, `islamic`, `hebrew`, `japanese`).
+ * @attr {string} time-zone - IANA time zone for formatted dates (such as `UTC` or `Asia/Riyadh`).
+ * @attr {string} currency - ISO 4217 currency code for quantity buttons and selected state (such as `USD`, `EUR`).
+ * @attr {string} unit - Measurement unit for quantity buttons and selected state (such as `kilometer`, `kilogram`, `celsius`).
+ * @attr {'metric' | 'imperial'} unit-system - Unit system (`metric | imperial`) for automatic unit conversion.
+ * @attr {'isolate' | 'plaintext' | 'none'} bidi - Bidirectional text isolation mode (`isolate` default).
+ * @attr {boolean} isolate - Enables bidirectional isolation for mixed-direction labels (default true).
+ * @attr {number} abbreviate - Maximum grapheme length for button labels while keeping full labels in tooltips and assistive text.
+ * @attr {boolean} pseudo-locale - Renders accented, lengthened pseudo-localised text for layout and overflow testing.
+ * @attr {'horizontal-tb' | 'vertical-rl' | 'vertical-lr'} writing-mode - Writing mode for horizontal or vertical script layouts.
+ * @attr {string} line-height - Line height override for tall or complex scripts.
+ * @prop {Record<string, unknown>} messages - Message overrides for this group by key.
  * @attr {string} mode - `action` (default, independent buttons), `single` (one selected) or `multiple` (several selected). Selected buttons expose `aria-pressed`.
  * @attr {string} value - Selected value in `single` mode. A button's value is its `value` property (any type) or, when empty, its label.
  * @attr {string} values - Selected values in `multiple` mode (comma separated attribute, array property). Reported in button order.
@@ -279,10 +358,18 @@ const bool = {
  * @attr {boolean} touch-targets - Enforces >= 44px touch targets and extra spacing between unattached buttons.
  * @attr {boolean} forced-colors - Applies forced-colours high-contrast preview styles using system colours.
  * @attr {boolean} pointer-disabled - Disables pointer input on the group while keeping keyboard navigation and activation active.
+ * @attr {string} theme - Visual theme: `light | dark | auto | high-contrast`. `auto` follows the nearest `data-theme`/`data-war-theme` region, then the system preference.
+ * @attr {string} density - Control spacing scale: `compact | comfortable | spacious`. Inherits from `data-war-density` / `data-density` when unset.
+ * @attr {string} palette - Colour scale or categorical palette: `blues | orange-blue | okabe-ito | brand | sequential | diverging | categorical | accessible`.
+ * @attr {number} font-scale - Typography scale multiplier (`0.5` to `3`, default `1`).
+ * @attr {string} nonce - Content Security Policy nonce for strict style policies without inline styles.
  * Buttons accept these attributes (read by the group): `tooltip`, `badge`, `badge-label`, `confirm` (question), `confirm-label`, `undo` (message), `repeat`, `shortcut`, and `pressed` (a standalone toggle in `action` mode). Event order for one activation: `war-click` (button) then `war-select`, then `war-toggle` / `war-action` (action mode) or `war-change-request` and `war-change` (selection modes), followed by pattern-specific `war-button-group-*` events and `war-button-group-interaction` when `interaction` is set. Imperative `select()` order: `war-change-request` (cancelable) then `war-change`, then `war-button-group-interaction`.
  * @slot - `war-button` children.
+ * @slot header - Custom header/label markup above the group; replaces `label` when provided.
  * @slot caption - Visible caption below the group, linked as its description.
  * @slot menu - Content of the dropdown segment; the segment shows only when it has content.
+ * @slot tooltip - Custom tooltip markup replacing the default button tooltip text when provided.
+ * @slot empty - Custom empty state markup shown when the group has no visible buttons.
  * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;mode:string}>} war-select - A button was activated (any mode, links included), before its effect.
  * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;reason:string}>} war-blocked - A click was ignored because the group is `readonly`.
  * @fires {CustomEvent<{value:unknown;index:number;button:HTMLElement;pressed:boolean}>} war-toggle - Cancelable, before a standalone toggle button changes `pressed`.
@@ -310,11 +397,16 @@ const bool = {
  * @fires {CustomEvent<{message:string;level:string}>} war-button-group-announce - A polite announcement was flushed to the live region.
  * @fires {CustomEvent<{key:string;action:string;button?:HTMLElement}>} war-button-group-key - A documented keyboard shortcut was handled.
  * @fires {CustomEvent<{summary:string}>} war-button-group-change-summary - `describeChanges()` produced a change summary.
+ * @fires {CustomEvent<{locale:string;direction:string}>} war-localechange - The effective locale or direction changed after rendering.
  * @csspart group - The element with `role="group"`.
+ * @csspart header - Header wrapper containing the label or `header` slot.
  * @csspart label - Visible label.
+ * @csspart empty - Empty state text when the group has no buttons.
  * @csspart caption - Caption wrapper.
+ * @csspart button - Built-in buttons inside the group (triggers, menu items, confirm and undo buttons).
  * @csspart trigger - Overflow, dropdown and clear buttons.
  * @csspart clear - Clear selection button.
+ * @csspart separator - Decorative separator before trailing group triggers.
  * @csspart tooltip - Tooltip of a button.
  * @csspart reason - Visible `disabled-reason`.
  * @csspart confirm - Confirmation prompt.
@@ -327,12 +419,35 @@ const bool = {
  * @csspart panel - Popup of the overflow and dropdown menus.
  * @csspart live-region - Single polite live region for announcements.
  * @csspart text-alternative - Readable text alternative summary of the group.
+ * @csspart menu-item - Item button inside the overflow menu.
+ * @csspart empty - Empty state container when no visible buttons exist.
+ * @cssprop --war-button-group-background - Container background of the group.
+ * @cssprop --war-button-group-surface - Surface background for sticky/floating groups, panels and prompts.
+ * @cssprop --war-button-group-foreground - Text colour for labels, captions and surfaces.
+ * @cssprop --war-button-group-border - Border colour for panels, prompts and dividers.
+ * @cssprop --war-button-group-border-width - Border width of the group, triggers and overlays.
+ * @cssprop --war-button-group-radius - Corner radius of the group, attached corners, indicator and overlays.
  * @cssprop --war-button-group-gap - Overrides the gap of a spaced group.
+ * @cssprop --war-button-group-padding-inline - Inline padding of group controls.
+ * @cssprop --war-button-group-padding-block - Block padding of floating groups and overlays.
+ * @cssprop --war-button-group-control-size - Minimum block size of buttons and triggers.
+ * @cssprop --war-button-group-shadow - Elevation shadow of the group.
+ * @cssprop --war-button-group-floating-shadow - Elevation shadow of floating toolbars and popovers.
+ * @cssprop --war-button-group-font-family - Font family of the group.
+ * @cssprop --war-button-group-font-size - Base font size of the group.
+ * @cssprop --war-button-group-font-weight - Font weight of labels and triggers.
+ * @cssprop --war-button-group-line-height - Line height of group text.
+ * @cssprop --war-button-group-numeric - Numeric figure style (`tabular-nums`).
  * @cssprop --war-button-group-separator - Colour of the separators.
  * @cssprop --war-button-group-badge-background - Background of button badges.
  * @cssprop --war-button-group-badge-foreground - Text colour of button badges.
  * @cssprop --war-button-group-selected-background - Background of selected buttons.
  * @cssprop --war-button-group-selected-foreground - Text colour of selected buttons.
+ * @cssprop --war-button-group-tooltip-background - Background of the group tooltip.
+ * @cssprop --war-button-group-tooltip-foreground - Text colour of the group tooltip.
+ * @cssprop --war-button-group-focus-ring-width - Focus ring width.
+ * @cssprop --war-button-group-focus-ring-color - Focus ring colour.
+ * @cssprop --war-button-group-offset - Sticky edge offset.
  */
 export class WarButtonGroup extends WarElement {
   // A getter keeps the wrapper generator from adding a string `v-model`: the value may be any type.
@@ -408,6 +523,25 @@ export class WarButtonGroup extends WarElement {
     feedback: { state: true },
     menuLabel: { attribute: 'menu-label' },
     overflowLabel: { attribute: 'overflow-label' },
+    locale: { reflect: true },
+    numberingSystem: { attribute: 'numbering-system', reflect: true },
+    calendar: { reflect: true },
+    timeZone: { attribute: 'time-zone', reflect: true },
+    currency: { reflect: true },
+    unit: { reflect: true },
+    unitSystem: { attribute: 'unit-system', reflect: true },
+    bidi: { reflect: true },
+    isolate: {
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
+    abbreviate: { type: Number, reflect: true },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    lineHeight: { attribute: 'line-height', reflect: true },
+    numberFormat: { attribute: false },
+    dateFormat: { attribute: false },
+    collator: { attribute: false },
+    messages: { attribute: false },
     openMenu: { state: true },
     overflowed: { state: true },
     narrow: { state: true },
@@ -465,10 +599,19 @@ export class WarButtonGroup extends WarElement {
     forcedColors: { type: Boolean, attribute: 'forced-colors', reflect: true },
     pointerDisabled: { type: Boolean, attribute: 'pointer-disabled', reflect: true },
     liveMessage: { state: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    palette: { reflect: true },
+    customPalette: { attribute: false },
+    fontScale: { type: Number, attribute: 'font-scale' },
+    tokens: { attribute: false },
+    brand: { attribute: false },
+    nonce: {},
   };
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
+    buttonGroupThemeStyles(),
     css`
       :host {
         display: inline-block;
@@ -476,6 +619,11 @@ export class WarButtonGroup extends WarElement {
         --war-group-fill: var(--war-color-primary);
         --war-group-text: var(--war-color-on-primary);
         --war-group-stroke: var(--war-color-primary);
+        color: var(--war-button-group-foreground, var(--war-color-on-surface));
+        font-family: var(--war-button-group-font-family, var(--war-font-family));
+        font-size: var(--war-button-group-font-size, var(--war-font-size-md));
+        line-height: var(--war-button-group-line-height, var(--war-line-height-normal));
+        font-variant-numeric: var(--war-button-group-numeric, tabular-nums);
       }
       :host([pointer-disabled]) [part='group'] {
         pointer-events: none;
@@ -502,6 +650,48 @@ export class WarButtonGroup extends WarElement {
       :host([hidden]) {
         display: none;
       }
+      :host([size='sm']) {
+        --war-button-group-font-size: var(--war-font-size-sm);
+      }
+      :host([size='md']) {
+        --war-button-group-font-size: var(--war-font-size-md);
+      }
+      :host([size='lg']) {
+        --war-button-group-font-size: var(--war-font-size-lg);
+      }
+      :host([data-density='compact']) {
+        --war-control-block-size: 1.75rem;
+        --war-control-padding-inline: var(--war-space-sm);
+        --war-button-group-padding-inline: var(--war-space-sm);
+        --war-button-group-padding-block: var(--war-space-2xs, 0.125rem);
+      }
+      :host([data-density='comfortable']) {
+        --war-control-block-size: 2.25rem;
+        --war-control-padding-inline: var(--war-space-md);
+        --war-button-group-padding-inline: var(--war-space-md);
+        --war-button-group-padding-block: var(--war-space-xs);
+      }
+      :host([data-density='spacious']) {
+        --war-control-block-size: 2.75rem;
+        --war-control-padding-inline: var(--war-space-lg);
+        --war-button-group-padding-inline: var(--war-space-lg);
+        --war-button-group-padding-block: var(--war-space-sm);
+      }
+      @media (pointer: coarse) {
+        :host([data-density='compact']) .trigger,
+        :host([data-density='compact']) .confirm-action {
+          min-block-size: max(2.75rem, var(--war-control-block-size));
+          min-inline-size: max(2.75rem, var(--war-control-block-size));
+        }
+      }
+      :host([data-war-theme='high-contrast']),
+      :host([data-region-theme='high-contrast']) {
+        --war-border-width: 2px;
+        --war-focus-width: 4px;
+        --war-focus-ring-width: 4px;
+        --war-button-group-border-width: 2px;
+        --war-button-group-focus-ring-width: 4px;
+      }
       :host([block]),
       :host([responsive='wrap']),
       :host([responsive='stack']),
@@ -512,7 +702,7 @@ export class WarButtonGroup extends WarElement {
       :host([sticky='bottom']) {
         position: sticky;
         z-index: 1;
-        background: var(--war-color-surface);
+        background: var(--war-button-group-surface, var(--war-color-surface));
       }
       :host([sticky='top']) {
         inset-block-start: var(--war-button-group-offset, 0);
@@ -521,17 +711,30 @@ export class WarButtonGroup extends WarElement {
         inset-block-end: var(--war-button-group-offset, 0);
       }
       :host([floating]) {
-        padding: var(--war-space-xs);
-        border-radius: var(--war-radius-md);
-        box-shadow: var(--war-elevation-md);
+        padding: var(--war-button-group-padding-block, var(--war-space-xs));
+        border-radius: var(--war-button-group-radius, var(--war-radius-md));
+        background: var(--war-button-group-surface, var(--war-color-surface));
+        box-shadow: var(--war-button-group-floating-shadow, var(--war-button-group-shadow, var(--war-elevation-md)));
       }
       .wrap {
         position: relative;
       }
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      [part='header'][hidden] {
+        display: none;
+      }
       [part='label'] {
         display: block;
         margin-block-end: var(--war-space-xs);
-        font-weight: var(--war-font-weight-semibold);
+        color: var(--war-button-group-foreground, inherit);
+        font-weight: var(--war-button-group-font-weight, var(--war-font-weight-semibold));
         overflow-wrap: anywhere;
       }
       [part='label'][data-hidden] {
@@ -545,6 +748,7 @@ export class WarButtonGroup extends WarElement {
       [part='caption'] {
         display: block;
         margin-block-start: var(--war-space-xs);
+        color: var(--war-button-group-foreground, inherit);
         font-size: var(--war-font-size-sm);
         overflow-wrap: anywhere;
       }
@@ -554,6 +758,28 @@ export class WarButtonGroup extends WarElement {
         align-items: center;
         inline-size: fit-content;
         max-inline-size: 100%;
+        border-radius: var(--war-button-group-radius, var(--war-radius-md));
+        background: var(--war-button-group-background, transparent);
+        box-shadow: var(--war-button-group-shadow, var(--war-elevation-none));
+        font-variant-numeric: var(--war-button-group-numeric, tabular-nums);
+      }
+      [part='group'][data-gap='none'] {
+        --war-group-gap: 0;
+      }
+      [part='group'][data-gap='xs'] {
+        --war-group-gap: var(--war-space-xs);
+      }
+      [part='group'][data-gap='sm'] {
+        --war-group-gap: var(--war-space-sm);
+      }
+      [part='group'][data-gap='md'] {
+        --war-group-gap: var(--war-space-md);
+      }
+      [part='group'][data-gap='lg'] {
+        --war-group-gap: var(--war-space-lg);
+      }
+      [part='group']:not([data-attached]) ::slotted(war-button) {
+        --war-button-radius: var(--war-button-group-radius, var(--war-radius-md));
       }
       :host([block]) [part='group'],
       :host([responsive]) [part='group'],
@@ -642,8 +868,22 @@ export class WarButtonGroup extends WarElement {
         inline-size: var(--war-indicator-w, 0);
         block-size: var(--war-indicator-h, 0);
         transform: translate(var(--war-indicator-x, 0), var(--war-indicator-y, 0));
-        border-radius: var(--war-radius-md);
+        border-radius: var(--war-button-group-radius, var(--war-radius-md));
         background: var(--war-button-group-selected-background, var(--war-group-fill));
+      }
+      :host([data-war-theme='high-contrast']) [part='indicator'],
+      :host([data-region-theme='high-contrast']) [part='indicator'] {
+        border: var(--war-button-group-border-width, 2px) solid var(--war-color-border);
+      }
+      :host([data-war-theme='high-contrast']) [part='group'][data-select] ::slotted([data-war-group-selected]),
+      :host([data-region-theme='high-contrast']) [part='group'][data-select] ::slotted([data-war-group-selected]) {
+        background-image: repeating-linear-gradient(
+          135deg,
+          transparent 0 0.25rem,
+          color-mix(in srgb, var(--war-group-text) 20%, transparent) 0.25rem 0.375rem
+        );
+        outline: var(--war-button-group-border-width, 2px) solid var(--war-color-focus-ring);
+        outline-offset: -3px;
       }
       [part='indicator'][data-empty] {
         opacity: 0;
@@ -673,7 +913,8 @@ export class WarButtonGroup extends WarElement {
         font-size: var(--war-font-size-sm);
       }
       [part='reason'][hidden],
-      [part='undo'][data-empty] {
+      [part='undo'][data-empty],
+      [part='empty'][hidden] {
         display: none;
       }
       [part='tooltip'] {
@@ -682,9 +923,9 @@ export class WarButtonGroup extends WarElement {
         inline-size: max-content;
         max-inline-size: min(20rem, 90vw);
         padding: var(--war-space-xs) var(--war-space-sm);
-        border-radius: var(--war-radius-sm, var(--war-radius-md));
-        background: var(--war-color-on-surface, CanvasText);
-        color: var(--war-color-surface, Canvas);
+        border-radius: var(--war-radius-sm, var(--war-button-group-radius, var(--war-radius-md)));
+        background: var(--war-button-group-tooltip-background, var(--war-color-on-surface, CanvasText));
+        color: var(--war-button-group-tooltip-foreground, var(--war-color-surface, Canvas));
         font-size: var(--war-font-size-sm);
         overflow-wrap: anywhere;
         pointer-events: auto;
@@ -694,29 +935,36 @@ export class WarButtonGroup extends WarElement {
         display: none;
       }
       [part='confirm'],
-      [part='undo'] {
+      [part='undo'],
+      [part='empty'] {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--war-space-sm);
         margin-block-start: var(--war-space-xs);
-        padding: var(--war-space-xs) var(--war-space-sm);
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
+        padding: var(--war-button-group-padding-block, var(--war-space-xs)) var(--war-button-group-padding-inline, var(--war-space-sm));
+        border: var(--war-button-group-border-width, var(--war-border-width)) solid var(--war-button-group-border, var(--war-color-border));
+        border-radius: var(--war-button-group-radius, var(--war-radius-md));
+        background: var(--war-button-group-surface, var(--war-color-surface));
+        color: var(--war-button-group-foreground, inherit);
+        overflow-wrap: anywhere;
+      }
+      [part='empty'] {
+        border-style: dashed;
+        font-size: var(--war-font-size-sm);
       }
       [part='confirm'][data-mode='popover'] {
         position: absolute;
         z-index: 2;
         inset-inline-start: 0;
-        box-shadow: var(--war-elevation-md);
+        box-shadow: var(--war-button-group-floating-shadow, var(--war-button-group-shadow, var(--war-elevation-md)));
       }
       .confirm-action {
-        min-block-size: var(--war-control-block-size);
-        padding-inline: var(--war-space-sm);
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
+        min-block-size: var(--war-button-group-control-size, var(--war-control-block-size));
+        padding-inline: var(--war-button-group-padding-inline, var(--war-space-sm));
+        border: var(--war-button-group-border-width, var(--war-border-width)) solid var(--war-button-group-border, var(--war-color-border));
+        border-radius: var(--war-button-group-radius, var(--war-radius-md));
+        background: var(--war-button-group-surface, var(--war-color-surface));
         color: inherit;
         font: inherit;
         cursor: pointer;
@@ -754,6 +1002,34 @@ export class WarButtonGroup extends WarElement {
         clip-path: inset(50%);
         white-space: nowrap;
       }
+      :host(:state(disabled)),
+      :host([data-state~='disabled']) {
+        opacity: 0.85;
+      }
+      :host(:state(loading)) [part='group'],
+      :host([data-state~='loading']) [part='group'] {
+        cursor: progress;
+      }
+      :host(:state(hovered)) [part='group'],
+      :host([data-state~='hovered']) [part='group'] {
+        --war-button-group-hovered: 1;
+      }
+      :host(:state(selected)) [part='group'],
+      :host([data-state~='selected']) [part='group'] {
+        --war-button-group-selected: 1;
+      }
+      :host(:state(focused)) [part='group'],
+      :host([data-state~='focused']) [part='group'] {
+        --war-button-group-focused: 1;
+      }
+      :host(:state(empty)) [part='group'],
+      :host([data-state~='empty']) [part='group'] {
+        --war-button-group-empty: 1;
+      }
+      :host([data-palette-active]) [part='group'][data-select] ::slotted([data-war-group-selected]) {
+        outline: var(--war-button-group-focus-ring-width, var(--war-focus-width)) solid var(--war-button-group-focus-ring-color, var(--war-color-focus-ring));
+        outline-offset: 1px;
+      }
       @media (forced-colors: active) {
         [part='group'][data-select] ::slotted([data-war-group-selected]) {
           --war-button-background: Highlight;
@@ -771,7 +1047,8 @@ export class WarButtonGroup extends WarElement {
         [part='confirm'],
         [part='undo'],
         [part='panel'],
-        [part='tooltip'] {
+        [part='tooltip'],
+        [part='empty'] {
           border: var(--war-border-width) solid CanvasText;
           background: Canvas;
           color: CanvasText;
@@ -802,7 +1079,8 @@ export class WarButtonGroup extends WarElement {
       :host([forced-colors]) [part='confirm'],
       :host([forced-colors]) [part='undo'],
       :host([forced-colors]) [part='panel'],
-      :host([forced-colors]) [part='tooltip'] {
+      :host([forced-colors]) [part='tooltip'],
+      :host([forced-colors]) [part='empty'] {
         border: var(--war-border-width) solid CanvasText;
         background: Canvas;
         color: CanvasText;
@@ -825,6 +1103,15 @@ export class WarButtonGroup extends WarElement {
         outline: var(--war-focus-ring-width, 2px) solid Highlight;
         outline-offset: var(--war-focus-ring-offset, 2px);
       }
+      @media print {
+        :host([floating]),
+        [part='group'],
+        [part='panel'],
+        [part='confirm'][data-mode='popover'] {
+          box-shadow: none;
+          break-inside: avoid;
+        }
+      }
       ::slotted([data-war-group-overflowed]) {
         display: none !important;
       }
@@ -840,43 +1127,93 @@ export class WarButtonGroup extends WarElement {
       }
       [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='first']),
       [part='group'][data-attached][data-axis='x'] .trigger[data-position='first'] {
-        --war-button-radius: var(--war-radius-md) 0 0 var(--war-radius-md);
+        --war-button-radius: var(--war-button-group-radius, var(--war-radius-md)) 0 0 var(--war-button-group-radius, var(--war-radius-md));
       }
       [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='last']),
       [part='group'][data-attached][data-axis='x'] .trigger[data-position='last'] {
-        --war-button-radius: 0 var(--war-radius-md) var(--war-radius-md) 0;
+        --war-button-radius: 0 var(--war-button-group-radius, var(--war-radius-md)) var(--war-button-group-radius, var(--war-radius-md)) 0;
       }
       :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='first']),
-      :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] .trigger[data-position='first'] {
-        --war-button-radius: 0 var(--war-radius-md) var(--war-radius-md) 0;
+      :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] .trigger[data-position='first'],
+      [part='group'][dir='rtl'][data-attached][data-axis='x'] ::slotted([data-war-group-position='first']),
+      [part='group'][dir='rtl'][data-attached][data-axis='x'] .trigger[data-position='first'] {
+        --war-button-radius: 0 var(--war-button-group-radius, var(--war-radius-md)) var(--war-button-group-radius, var(--war-radius-md)) 0;
       }
       :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='last']),
-      :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] .trigger[data-position='last'] {
-        --war-button-radius: var(--war-radius-md) 0 0 var(--war-radius-md);
+      :host(:dir(rtl)) [part='group'][data-attached][data-axis='x'] .trigger[data-position='last'],
+      [part='group'][dir='rtl'][data-attached][data-axis='x'] ::slotted([data-war-group-position='last']),
+      [part='group'][dir='rtl'][data-attached][data-axis='x'] .trigger[data-position='last'] {
+        --war-button-radius: var(--war-button-group-radius, var(--war-radius-md)) 0 0 var(--war-button-group-radius, var(--war-radius-md));
+      }
+      [dir='rtl'] ::slotted([data-war-mirror]),
+      [dir='rtl'] [data-war-mirror] {
+        transform: scaleX(-1);
+      }
+      [data-bidi='isolate'] {
+        unicode-bidi: isolate;
+      }
+      [data-bidi='plaintext'] {
+        unicode-bidi: plaintext;
+      }
+      ::slotted(war-button[data-war-group-bidi='isolate']) {
+        unicode-bidi: isolate;
+      }
+      ::slotted(war-button[data-war-group-bidi='plaintext']) {
+        unicode-bidi: plaintext;
+      }
+      [part='empty'] {
+        padding-inline: var(--war-space-sm);
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-on-surface);
+        opacity: 0.75;
+      }
+      [part='empty'][hidden] {
+        display: none;
+      }
+      :host([writing-mode='vertical-rl']) .wrap,
+      :host([writing-mode='vertical-rl']) [part='group'] {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+      }
+      :host([writing-mode='vertical-lr']) .wrap,
+      :host([writing-mode='vertical-lr']) [part='group'] {
+        writing-mode: vertical-lr;
+        text-orientation: mixed;
+      }
+      :host([writing-mode='vertical-rl']) [part='label'],
+      :host([writing-mode='vertical-lr']) [part='label'],
+      :host([writing-mode='vertical-rl']) [part='caption'],
+      :host([writing-mode='vertical-lr']) [part='caption'] {
+        overflow: visible;
+      }
+      :host([writing-mode='vertical-rl']) [part='group'] ::slotted(war-button),
+      :host([writing-mode='vertical-lr']) [part='group'] ::slotted(war-button) {
+        --war-button-label-overflow: visible;
+        --war-button-label-white-space: normal;
       }
       [part='group'][data-attached][data-axis='y'] ::slotted([data-war-group-position='first']),
       [part='group'][data-attached][data-axis='y'] .trigger[data-position='first'] {
-        --war-button-radius: var(--war-radius-md) var(--war-radius-md) 0 0;
+        --war-button-radius: var(--war-button-group-radius, var(--war-radius-md)) var(--war-button-group-radius, var(--war-radius-md)) 0 0;
       }
       [part='group'][data-attached][data-axis='y'] ::slotted([data-war-group-position='last']),
       [part='group'][data-attached][data-axis='y'] .trigger[data-position='last'] {
-        --war-button-radius: 0 0 var(--war-radius-md) var(--war-radius-md);
+        --war-button-radius: 0 0 var(--war-button-group-radius, var(--war-radius-md)) var(--war-button-group-radius, var(--war-radius-md));
       }
       [part='group'][data-attached] ::slotted([data-war-group-position='only']),
       [part='group'][data-attached] .trigger[data-position='only'] {
-        --war-button-radius: var(--war-radius-md);
+        --war-button-radius: var(--war-button-group-radius, var(--war-radius-md));
       }
       [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='middle']),
       [part='group'][data-attached][data-axis='x'] ::slotted([data-war-group-position='last']),
       [part='group'][data-attached][data-axis='x'] .trigger[data-position='middle'],
       [part='group'][data-attached][data-axis='x'] .trigger[data-position='last'] {
-        margin-inline-start: calc(var(--war-border-width) * -1);
+        margin-inline-start: calc(var(--war-button-group-border-width, var(--war-border-width)) * -1);
       }
       [part='group'][data-attached][data-axis='y'] ::slotted([data-war-group-position='middle']),
       [part='group'][data-attached][data-axis='y'] ::slotted([data-war-group-position='last']),
       [part='group'][data-attached][data-axis='y'] .trigger[data-position='middle'],
       [part='group'][data-attached][data-axis='y'] .trigger[data-position='last'] {
-        margin-block-start: calc(var(--war-border-width) * -1);
+        margin-block-start: calc(var(--war-button-group-border-width, var(--war-border-width)) * -1);
       }
       /* Hover and focus stay on top of the shared border. */
       [part='group'] ::slotted(war-button:hover),
@@ -886,22 +1223,42 @@ export class WarButtonGroup extends WarElement {
         position: relative;
         z-index: 1;
       }
+      .trigger:focus-visible,
+      .item:focus-visible,
+      .confirm-action:focus-visible {
+        outline: var(--war-button-group-focus-ring-width, var(--war-focus-ring-width, var(--war-focus-width))) solid
+          var(--war-button-group-focus-ring-color, var(--war-focus-ring-color, var(--war-color-focus-ring)));
+        outline-offset: var(--war-focus-ring-offset, 2px);
+      }
 
       /* Decorative separators. */
+      [part='separator'] {
+        flex: none;
+        align-self: stretch;
+        inline-size: var(--war-button-group-border-width, var(--war-border-width));
+        background: var(--war-button-group-separator, var(--war-color-border));
+      }
+      [part='group'][data-axis='y'] [part='separator'] {
+        inline-size: auto;
+        block-size: var(--war-button-group-border-width, var(--war-border-width));
+      }
       [part='group'][data-axis='x'] ::slotted([data-war-group-separator]),
       [part='group'][data-axis='x'] .trigger[data-separator] {
-        border-inline-start: var(--war-border-width) solid
+        border-inline-start: var(--war-button-group-border-width, var(--war-border-width)) solid
           var(--war-button-group-separator, var(--war-color-border));
       }
       [part='group'][data-axis='y'] ::slotted([data-war-group-separator]),
       [part='group'][data-axis='y'] .trigger[data-separator] {
-        border-block-start: var(--war-border-width) solid
+        border-block-start: var(--war-button-group-border-width, var(--war-border-width)) solid
           var(--war-button-group-separator, var(--war-color-border));
       }
       @media (forced-colors: active) {
         [part='group'] ::slotted([data-war-group-separator]),
         [part='group'] .trigger[data-separator] {
           border-color: CanvasText;
+        }
+        [part='separator'] {
+          background: CanvasText;
         }
         [part='group'] .trigger {
           border-color: ButtonText;
@@ -912,11 +1269,12 @@ export class WarButtonGroup extends WarElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-block-size: var(--war-control-block-size);
-        min-inline-size: var(--war-control-block-size);
+        gap: var(--war-space-xs);
+        min-block-size: var(--war-button-group-control-size, var(--war-control-block-size));
+        min-inline-size: var(--war-button-group-control-size, var(--war-control-block-size));
         padding-inline: var(--war-space-xs);
-        border: var(--war-border-width) solid var(--war-group-stroke);
-        border-radius: var(--war-button-radius, var(--war-radius-md));
+        border: var(--war-button-group-border-width, var(--war-border-width)) solid var(--war-group-stroke);
+        border-radius: var(--war-button-radius, var(--war-button-group-radius, var(--war-radius-md)));
         background: var(--war-group-fill);
         color: var(--war-group-text);
         font: inherit;
@@ -928,6 +1286,7 @@ export class WarButtonGroup extends WarElement {
         pointer-events: none;
       }
       .trigger svg {
+        flex-shrink: 0;
         inline-size: 1em;
         block-size: 1em;
         fill: none;
@@ -972,10 +1331,10 @@ export class WarButtonGroup extends WarElement {
         min-inline-size: 10rem;
         max-inline-size: min(24rem, 90vw);
         padding: var(--war-space-xs);
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
-        box-shadow: var(--war-elevation-md);
+        border: var(--war-button-group-border-width, var(--war-border-width)) solid var(--war-button-group-border, var(--war-color-border));
+        border-radius: var(--war-button-group-radius, var(--war-radius-md));
+        background: var(--war-button-group-surface, var(--war-color-surface));
+        box-shadow: var(--war-button-group-floating-shadow, var(--war-button-group-shadow, var(--war-elevation-md)));
       }
       [part='panel'][hidden] {
         display: none;
@@ -991,7 +1350,7 @@ export class WarButtonGroup extends WarElement {
       .item {
         padding: var(--war-space-xs) var(--war-space-sm);
         border: 0;
-        border-radius: var(--war-radius-sm, var(--war-radius-md));
+        border-radius: var(--war-radius-sm, var(--war-button-group-radius, var(--war-radius-md)));
         background: transparent;
         color: inherit;
         font: inherit;
@@ -1066,6 +1425,23 @@ export class WarButtonGroup extends WarElement {
   declare private feedback: string;
   declare menuLabel: string | undefined;
   declare overflowLabel: string | undefined;
+  declare locale: string | undefined;
+  declare numberingSystem: string | undefined;
+  declare calendar: string | undefined;
+  declare timeZone: string | undefined;
+  declare currency: string | undefined;
+  declare unit: string | undefined;
+  declare unitSystem: 'metric' | 'imperial' | undefined;
+  declare bidi: 'isolate' | 'plaintext' | 'none';
+  declare isolate: boolean;
+  declare abbreviate: number | undefined;
+  declare pseudoLocale: boolean;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare lineHeight: string | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare collator: Intl.CollatorOptions | undefined;
+  declare messages: Record<string, unknown> | undefined;
   declare private openMenu: WarButtonGroupMenu | null;
   declare private overflowed: ReadonlySet<Element>;
   declare private narrow: boolean;
@@ -1105,12 +1481,37 @@ export class WarButtonGroup extends WarElement {
   declare forcedColors: boolean;
   declare pointerDisabled: boolean;
   declare private liveMessage: string;
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  declare density: 'compact' | 'comfortable' | 'spacious' | undefined;
+  // prettier-ignore
+  declare palette: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | 'sequential' | 'diverging' | 'categorical' | 'accessible' | undefined;
+  declare customPalette: readonly string[] | undefined;
+  declare fontScale: number;
+  declare tokens: Readonly<Record<string, string>> | undefined;
+  // prettier-ignore
+  declare brand: { color: string; radius?: string; font?: string; scheme?: 'light' | 'dark'; borderWidth?: string } | undefined;
+  declare nonce: string;
 
-  private readonly localize = new LocalizeController(this);
+  private static readonly instances = new Set<WarButtonGroup>();
+  private readonly localize = new LocalizeController(this, buttonGroupMessages);
+  private catalog: Readonly<Record<string, Message>> = {};
+  private loadedFor: string | undefined;
+  private announcedLocale: string | undefined;
+  private readonly originalText = new WeakMap<HTMLElement, string>();
+  private readonly originalLabelAttr = new WeakMap<HTMLElement, string>();
   private readonly internals =
     typeof this.attachInternals === 'function' ? this.attachInternals() : undefined;
   private defaultsApplied = false;
   private disabledByForm = false;
+  private stateHovered = false;
+  private stateFocused = false;
+  private themeApplied = false;
+  private regionThemeApplied = false;
+  private appliedHostVars = new Set<string>();
+  private paletteButtons = new Set<HTMLElement>();
+  private cspShadowDisposer: (() => void) | undefined;
+  private cspLightDisposer: (() => void) | undefined;
+  private indicatorVars: { x: string; y: string; w: string; h: string } | null = null;
   private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly applied: AppliedAttributes = new WeakMap();
   private known = new Set<HTMLElement>();
@@ -1218,6 +1619,216 @@ export class WarButtonGroup extends WarElement {
     this.forcedColors = false;
     this.pointerDisabled = false;
     this.liveMessage = '';
+    this.fontScale = 1;
+    this.nonce = '';
+    this.bidi = 'isolate';
+    this.isolate = true;
+    this.pseudoLocale = false;
+    this.writingMode = 'horizontal-tb';
+  }
+
+  /**
+   * Replaces or adds the built-in texts of every `war-button-group` for a
+   * language. Invalid templates are skipped and returned by key.
+   */
+  static setMessages(
+    locale: string,
+    catalog: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    const rejected = buttonGroupMessages.register(locale, catalog);
+    for (const group of WarButtonGroup.instances) group.requestUpdate();
+    return rejected;
+  }
+
+  /** Adds message overrides to this button group only. */
+  setMessages(catalog: Readonly<Record<string, unknown>>): void {
+    this.messages = { ...this.messages, ...catalog };
+  }
+
+  private get ownLocale(): string | undefined {
+    return validBcp47(this.locale);
+  }
+
+  /** The active BCP 47 locale (`locale`, else host/document `lang`). */
+  get effectiveLocale(): string {
+    return this.ownLocale ?? this.localize.locale;
+  }
+
+  /** Active writing direction (`dir` attribute, `dir="auto"`, `locale`, or inherited). */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const explicit = this.getAttribute('dir')?.trim().toLowerCase();
+    if (explicit === 'ltr' || explicit === 'rtl') return explicit;
+    if (explicit === 'auto') {
+      const sample =
+        this.label ||
+        this.visibleButtons()
+          .map((button) => this.text(button))
+          .find(Boolean) ||
+        '';
+      const detected = detectDirection(sample);
+      if (detected) return detected;
+    }
+    const own = this.ownLocale;
+    return own ? resolveDirection(own) : this.direction;
+  }
+
+  /** First day of the week (`0` = Sunday, `1` = Monday, `6` = Saturday) for the active locale. */
+  get weekStart(): number {
+    return weekStartForLocale(this.effectiveLocale);
+  }
+
+  /** Selected values formatted with the active locale, date, currency or unit settings. */
+  get formattedSelected(): string[] {
+    if (this.mode === 'action') return [];
+    const picked = this.current();
+    return picked.map((value) => {
+      const button = this.selectables().find((item) =>
+        sameValue(this.buttonValue(item), value),
+      );
+      if (button) {
+        const formatted = this.formatButtonContent(button);
+        if (formatted !== undefined) return formatted;
+      }
+      if (typeof value === 'number') {
+        return this.formatQuantity(value);
+      }
+      if (value instanceof Date) {
+        return this.formatDate(value) ?? '';
+      }
+      if (typeof value === 'string') {
+        const parsed = normalizeNumericInput(value);
+        if (parsed !== undefined && (this.currency || this.unit || this.numberFormat || this.numberingSystem)) {
+          return this.formatQuantity(parsed);
+        }
+        if (this.calendar || this.dateFormat) {
+          const d = this.formatDate(value);
+          if (d !== undefined) return d;
+        }
+      }
+      return serialize(value);
+    });
+  }
+
+  /** Formats a catalog message key without pseudo-locale transformation. */
+  private tRaw(key: string, values?: MessageValues): string {
+    const own = Object.hasOwn(this.catalog, key) ? this.catalog[key] : undefined;
+    return own === undefined
+      ? buttonGroupMessages.format(key, this.effectiveLocale, values)
+      : formatMessage(own, this.effectiveLocale, values);
+  }
+
+  /** Formats a catalog message key with optional pseudo-locale expansion. */
+  private t(key: string, values?: MessageValues): string {
+    const raw = this.tRaw(key, values);
+    return this.pseudoLocale ? toPseudoLocale(raw) : raw;
+  }
+
+  /** Formats a built-in or overridden message key in the active locale. */
+  formatMessage(key: string, values?: Record<string, string | number>): string {
+    return this.t(key, values);
+  }
+
+  /** Formats a catalog key or an explicit ICU/plural template with validation. */
+  messageFormat(
+    templateOrKey: string | Record<string, unknown>,
+    values: Record<string, string | number> = {},
+  ): string {
+    if (typeof templateOrKey === 'string') {
+      if (
+        Object.hasOwn(this.catalog, templateOrKey) ||
+        buttonGroupMessages.has(templateOrKey, this.effectiveLocale) ||
+        buttonGroupMessages.has(templateOrKey, 'en')
+      ) {
+        return this.t(templateOrKey, values);
+      }
+      const out = formatValidatedMessage(
+        templateOrKey,
+        this.effectiveLocale,
+        values,
+      );
+      return this.pseudoLocale ? toPseudoLocale(out) : out;
+    }
+    const out = formatValidatedMessage(
+      templateOrKey,
+      this.effectiveLocale,
+      values,
+    );
+    return this.pseudoLocale ? toPseudoLocale(out) : out;
+  }
+
+  /** Returns the CLDR plural category for `count` in the active locale. */
+  pluralRules(
+    count: number,
+    options?: Intl.PluralRulesOptions,
+  ): Intl.LDMLPluralRule {
+    return pluralCategoryFor(count, this.effectiveLocale, options);
+  }
+
+  /** Formats a numeric value using the group's `locale`, `numberFormat`, and `numberingSystem`. */
+  formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
+    return formatButtonGroupNumber(value, {
+      locale: this.effectiveLocale,
+      numberFormat: options ?? this.numberFormat,
+      numberingSystem: this.numberingSystem,
+    });
+  }
+
+  /** Formats a date or timestamp using the group's `locale`, `dateFormat`, `calendar`, and `timeZone`. */
+  formatDate(
+    value: Date | number | string | undefined,
+    options?: Intl.DateTimeFormatOptions,
+  ): string | undefined {
+    return formatButtonGroupDate(value, {
+      locale: this.effectiveLocale,
+      dateFormat: options ?? this.dateFormat,
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+    });
+  }
+
+  /** Formats a numeric quantity as currency, measurement unit, or locale number. */
+  formatQuantity(
+    amount: number,
+    overrides?: {
+      currency?: string;
+      unit?: string;
+      unitSystem?: 'metric' | 'imperial';
+      unitDisplay?: 'short' | 'long' | 'narrow';
+      numberFormat?: Intl.NumberFormatOptions;
+    },
+  ): string {
+    return formatButtonGroupQuantity(amount, {
+      locale: this.effectiveLocale,
+      currency: overrides?.currency ?? this.currency,
+      unit: overrides?.unit ?? this.unit,
+      unitSystem: overrides?.unitSystem ?? this.unitSystem,
+      unitDisplay: overrides?.unitDisplay,
+      numberingSystem: this.numberingSystem,
+      numberFormat: overrides?.numberFormat ?? this.numberFormat,
+    });
+  }
+
+  /** Sorts `war-button` children in DOM order using `Intl.Collator` for `locale`. */
+  sortByLocale(
+    locale?: string,
+    options?: Intl.CollatorOptions,
+  ): HTMLElement[] {
+    const targetLocale = validBcp47(locale) ?? this.effectiveLocale;
+    const buttons = this.buttons();
+    const sorted = sortByLocale(
+      buttons,
+      (button) => this.text(button),
+      targetLocale,
+      { ...this.collator, ...options },
+    );
+    const tail = [...this.children].filter(
+      (child) => !buttons.includes(child as HTMLElement),
+    );
+    this.replaceChildren(...sorted, ...tail);
+    this.contentVersion++;
+    this.requestUpdate();
+    return sorted;
   }
 
   /** Which menu is open, if any. */
@@ -1242,6 +1853,8 @@ export class WarButtonGroup extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    WarButtonGroup.instances.add(this);
+    this.disposables.add(() => WarButtonGroup.instances.delete(this));
     this.addEventListener('keydown', this.onPanelKey);
     this.disposables.add(() => this.removeEventListener('keydown', this.onPanelKey));
     this.addEventListener('keydown', this.onGroupKeyDown);
@@ -1272,7 +1885,26 @@ export class WarButtonGroup extends WarElement {
       this.observer.observe(this, {
         attributes: true,
         subtree: true,
-        attributeFilter: ['badge', 'badge-label', 'tooltip', 'target', 'href', 'loading', 'disabled', 'soft-disabled', 'value', 'shortcut', 'hidden'],
+        attributeFilter: [
+          'badge',
+          'badge-label',
+          'tooltip',
+          'target',
+          'href',
+          'loading',
+          'disabled',
+          'soft-disabled',
+          'value',
+          'shortcut',
+          'hidden',
+          'data-date',
+          'data-relative-date',
+          'data-number',
+          'data-amount',
+          'data-percent',
+          'data-currency',
+          'data-unit',
+        ],
       });
       this.disposables.add(() => this.observer?.disconnect());
       this.hostObserver = new MutationObserver(() => this.contentVersion++);
@@ -1281,6 +1913,20 @@ export class WarButtonGroup extends WarElement {
         attributeFilter: ['aria-label', 'aria-labelledby', 'aria-describedby', 'title', 'role'],
       });
       this.disposables.add(() => this.hostObserver?.disconnect());
+      const docEl = this.ownerDocument.documentElement;
+      if (docEl) {
+        const themeObserver = new MutationObserver((records) => {
+          if (records.every((record) => record.target === this)) return;
+          this.syncTheme();
+          this.requestUpdate();
+        });
+        themeObserver.observe(docEl, {
+          attributes: true,
+          subtree: true,
+          attributeFilter: ['data-theme', 'data-war-theme', 'data-density', 'data-war-density'],
+        });
+        this.disposables.add(() => themeObserver.disconnect());
+      }
     }
     const win = this.ownerDocument.defaultView;
     if (win) {
@@ -1298,6 +1944,39 @@ export class WarButtonGroup extends WarElement {
     }
     this.addEventListener('keydown', this.onGroupKey);
     this.disposables.add(() => this.removeEventListener('keydown', this.onGroupKey));
+    const onEnter = (): void => {
+      this.stateHovered = true;
+      this.syncStates();
+    };
+    const onLeave = (): void => {
+      this.stateHovered = false;
+      this.syncStates();
+    };
+    this.addEventListener('pointerenter', onEnter);
+    this.addEventListener('pointerleave', onLeave);
+    this.disposables.add(() => {
+      this.removeEventListener('pointerenter', onEnter);
+      this.removeEventListener('pointerleave', onLeave);
+    });
+    const mql = this.ownerDocument.defaultView?.matchMedia?.('(prefers-color-scheme: dark)');
+    if (mql && typeof mql.addEventListener === 'function') {
+      const onScheme = (): void => {
+        if (!this.theme || this.theme === 'auto') this.requestUpdate();
+      };
+      mql.addEventListener('change', onScheme);
+      this.disposables.add(() => mql.removeEventListener('change', onScheme));
+    }
+    this.disposables.add(WarUIConfig.subscribe(() => this.requestUpdate()));
+    if (!this.nonce) {
+      const attrNonce = this.getAttribute('nonce');
+      if (attrNonce) this.nonce = attrNonce;
+    }
+    this.disposables.add(() => {
+      this.cspShadowDisposer?.();
+      this.cspShadowDisposer = undefined;
+      this.cspLightDisposer?.();
+      this.cspLightDisposer = undefined;
+    });
     this.disposables.add(() => this.stopAll());
   }
 
@@ -1429,10 +2108,12 @@ export class WarButtonGroup extends WarElement {
     }
     if (changed.has('stickyOffset')) {
       this.stickyOffset = clamp(Number(this.stickyOffset), 0, 10_000, 0);
-      this.style.setProperty(
-        '--war-button-group-offset',
-        `${this.stickyOffset}px`,
-      );
+      if (!this.nonce) {
+        this.style.setProperty(
+          '--war-button-group-offset',
+          `${this.stickyOffset}px`,
+        );
+      }
     }
     if (changed.has('badgePosition')) {
       this.badgePosition = enumOr(this.badgePosition, BADGE_POSITIONS, 'end');
@@ -1447,6 +2128,51 @@ export class WarButtonGroup extends WarElement {
     if (changed.has('undoDuration')) this.undoDuration = clamp(Number(this.undoDuration), 500, 60_000, 5000);
     if (changed.has('actionTimeout')) this.actionTimeout = clamp(Number(this.actionTimeout), 0, 600_000, 0);
     if (changed.has('badgeMax')) this.badgeMax = clamp(Number(this.badgeMax), 1, 9999, 99);
+    if (changed.has('theme') && this.theme !== undefined) {
+      this.theme = enumOr(this.theme, BUTTON_GROUP_THEMES, 'auto');
+    }
+    if (changed.has('density') && this.density !== undefined) {
+      this.density = enumOr(this.density, BUTTON_GROUP_DENSITIES, undefined);
+    }
+    if (changed.has('palette') && this.palette !== undefined) {
+      this.palette = enumOr(this.palette, PALETTES, undefined);
+    }
+    if (changed.has('fontScale')) {
+      this.fontScale = clamp(Number(this.fontScale), 0.5, 3, 1);
+    }
+    if (changed.has('bidi')) {
+      this.bidi = enumOr(this.bidi, BUTTON_GROUP_BIDI, 'isolate');
+      this.isolate = this.bidi !== 'none';
+    } else if (changed.has('isolate')) {
+      if (this.isolate === false) this.bidi = 'none';
+      else if (this.bidi === 'none') this.bidi = 'isolate';
+    }
+    if (changed.has('writingMode')) {
+      this.writingMode = enumOr(
+        this.writingMode,
+        BUTTON_GROUP_WRITING_MODES,
+        'horizontal-tb',
+      );
+    }
+    if (changed.has('unitSystem') && this.unitSystem !== undefined) {
+      this.unitSystem = enumOr(
+        this.unitSystem,
+        BUTTON_GROUP_UNIT_SYSTEMS,
+        undefined,
+      );
+    }
+    if (changed.has('lineHeight')) {
+      const lh = this.lineHeight?.trim();
+      if (lh) this.style.setProperty('--war-button-group-line-height', lh);
+      else this.style.removeProperty('--war-button-group-line-height');
+    }
+    if (changed.has('messages')) {
+      const valid: Record<string, Message> = {};
+      for (const [key, value] of Object.entries(this.messages ?? {})) {
+        if (validateMessage(value).length === 0) valid[key] = value as Message;
+      }
+      this.catalog = valid;
+    }
     if (typeof this.label !== 'string') this.label = '';
     if (changed.has('announceLevel')) {
       this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'normal');
@@ -1457,6 +2183,7 @@ export class WarButtonGroup extends WarElement {
     if (changed.has('motion')) {
       this.motion = enumOr(this.motion, MOTIONS, 'auto');
     }
+    this.syncTheme();
   }
 
   // The attached look only applies in a straight, non-wrapping layout.
@@ -1522,6 +2249,236 @@ export class WarButtonGroup extends WarElement {
     return Boolean(this.shortcuts) || this.pattern === 'format';
   }
 
+  private get hasHeaderContent(): boolean {
+    return this.querySelector(':scope > [slot="header"]') !== null;
+  }
+
+  private get hasTooltipContent(): boolean {
+    return this.querySelector(':scope > [slot="tooltip"]') !== null;
+  }
+
+  /** Effective resolved theme (`light | dark | high-contrast`), following nearest region or system preference. */
+  get resolvedTheme(): WarButtonGroupResolvedTheme {
+    const view = this.ownerDocument.defaultView;
+    const prefersDark =
+      view?.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+    return resolveButtonGroupTheme(this, this.theme ?? 'auto', prefersDark);
+  }
+
+  /** Effective resolved density (`compact | comfortable | spacious`), including inherited region/config density. */
+  get resolvedDensity(): 'compact' | 'comfortable' | 'spacious' {
+    return (
+      this.density ??
+      inheritedButtonGroupDensity(this) ??
+      WarUIConfig.get().density ??
+      'comfortable'
+    );
+  }
+
+  /** Active visual/interactive state names currently reflected on the host. */
+  get states(): readonly WarButtonGroupState[] {
+    const active: Record<WarButtonGroupState, boolean> = {
+      hovered: this.stateHovered,
+      selected: this.current().length > 0 || this.pressedValues.length > 0,
+      focused: this.stateFocused,
+      disabled: this.disabled || this.disabledByForm,
+      loading:
+        this.loading ||
+        this.pending.size > 0 ||
+        this.buttons().some((button) => button.hasAttribute('loading')),
+      empty: this.buttons().filter((button) => !button.hidden).length === 0,
+    };
+    return BUTTON_GROUP_STATES.filter((name) => active[name]);
+  }
+
+  private syncTheme(): void {
+    const explicit: WarButtonGroupTheme = this.theme ?? 'auto';
+    if (explicit !== 'auto') {
+      this.setAttribute('data-war-theme', explicit);
+      this.themeApplied = true;
+      if (this.regionThemeApplied) {
+        this.removeAttribute('data-region-theme');
+        this.regionThemeApplied = false;
+      }
+    } else {
+      if (this.themeApplied) {
+        this.removeAttribute('data-war-theme');
+        this.themeApplied = false;
+      }
+      const inherited = inheritedDataThemeOnly(this);
+      if (inherited) {
+        this.setAttribute('data-region-theme', inherited);
+        this.regionThemeApplied = true;
+      } else if (this.regionThemeApplied) {
+        this.removeAttribute('data-region-theme');
+        this.regionThemeApplied = false;
+      }
+    }
+    const density =
+      this.density ??
+      inheritedButtonGroupDensity(this) ??
+      WarUIConfig.get().density;
+    if (density) this.setAttribute('data-density', density);
+    else this.removeAttribute('data-density');
+  }
+
+  private syncStates(): void {
+    const active = this.states;
+    if (active.length) this.setAttribute('data-state', active.join(' '));
+    else this.removeAttribute('data-state');
+    const set = this.internals?.states;
+    if (!set) return;
+    for (const name of BUTTON_GROUP_STATES) {
+      try {
+        if (active.includes(name)) set.add(name);
+        else set.delete(name);
+      } catch {
+        // Older engines only accept dashed identifiers; `data-state` remains active.
+      }
+    }
+  }
+
+  private syncCustomStyles(): void {
+    const desired = new Map<string, string>();
+    if (this.brand?.color) {
+      try {
+        const built = createTheme(this.brand);
+        for (const [k, v] of Object.entries(built.tokens)) desired.set(k, v);
+      } catch {
+        // Invalid brand input is ignored during live rendering.
+      }
+    }
+    if (this.fontScale !== 1) {
+      for (const [k, v] of Object.entries(buildFontScale(this.fontScale))) {
+        desired.set(k, v);
+      }
+    }
+    if (this.tokens) {
+      for (const [key, raw] of Object.entries(this.tokens)) {
+        if (!key.startsWith('--war-')) continue;
+        const safe = sanitizeCssValue(raw);
+        if (safe) desired.set(key, safe);
+      }
+    }
+
+    const buttons = this.buttons();
+    for (const old of this.paletteButtons) {
+      if (!buttons.includes(old) || (!this.palette && !this.customPalette?.length)) {
+        old.removeAttribute('data-war-group-palette-index');
+        old.querySelector(':scope > [data-war-group-palette-cue]')?.remove();
+        if (!this.nonce) {
+          old.style.removeProperty('--war-button-background');
+          old.style.removeProperty('--war-button-foreground');
+          old.style.removeProperty('--war-button-border');
+        }
+      }
+    }
+
+    const paletteRules: string[] = [];
+    const hasCustomPalette = Boolean(this.customPalette && this.customPalette.length > 0);
+    if (this.palette || hasCustomPalette) {
+      try {
+        const spec = hasCustomPalette
+          ? definePalette('categorical', this.customPalette!)
+          : (this.palette as WarButtonGroupPaletteName);
+        const scaled = buttonGroupPaletteScale(spec, buttons.length, this.resolvedTheme);
+        for (const [k, v] of Object.entries(scaled.tokens)) desired.set(k, v);
+        this.setAttribute('data-palette-active', '');
+        const nextPaletteButtons = new Set<HTMLElement>();
+        buttons.forEach((button, index) => {
+          const entry = scaled.entries[index];
+          if (!entry) return;
+          nextPaletteButtons.add(button);
+          const slotIndex = String(index + 1);
+          button.setAttribute('data-war-group-palette-index', slotIndex);
+          if (!button.querySelector(':scope > [slot="start"]')) {
+            let cue = button.querySelector<HTMLElement>(':scope > [data-war-group-palette-cue]');
+            if (!cue) {
+              cue = button.ownerDocument.createElement('span');
+              cue.setAttribute('data-war-group-palette-cue', '');
+              cue.setAttribute('slot', 'start');
+              cue.setAttribute('aria-hidden', 'true');
+              button.append(cue);
+            }
+            if (cue.textContent !== entry.marker) cue.textContent = entry.marker;
+          }
+          if (this.nonce) {
+            paletteRules.push(
+              `::slotted(war-button[data-war-group-palette-index='${slotIndex}']) { --war-button-background: var(${entry.token}); --war-button-border: var(${entry.token}); --war-button-foreground: ${entry.foreground}; }`,
+            );
+          } else {
+            button.style.setProperty('--war-button-background', `var(${entry.token})`);
+            button.style.setProperty('--war-button-border', `var(${entry.token})`);
+            button.style.setProperty('--war-button-foreground', entry.foreground);
+          }
+        });
+        this.paletteButtons = nextPaletteButtons;
+      } catch {
+        this.removeAttribute('data-palette-active');
+        this.paletteButtons.clear();
+      }
+    } else {
+      this.removeAttribute('data-palette-active');
+      this.paletteButtons.clear();
+    }
+
+    if (this.nonce) {
+      if (this.stickyOffset !== 0) {
+        desired.set('--war-button-group-offset', `${this.stickyOffset}px`);
+      }
+      for (const old of this.appliedHostVars) this.style.removeProperty(old);
+      this.appliedHostVars.clear();
+
+      const blocks: string[] = [];
+      if (desired.size > 0) {
+        const decls = [...desired.entries()].map(([k, v]) => `${k}: ${v};`).join(' ');
+        blocks.push(`:host { ${decls} }`);
+      }
+      if (this.tip) {
+        blocks.push(`[part='tooltip'] { left: ${this.tip.x}px; top: ${this.tip.y}px; }`);
+      }
+      if (this.indicatorVars) {
+        blocks.push(
+          `[part='indicator'] { --war-indicator-x: ${this.indicatorVars.x}; --war-indicator-y: ${this.indicatorVars.y}; --war-indicator-w: ${this.indicatorVars.w}; --war-indicator-h: ${this.indicatorVars.h}; }`,
+        );
+      }
+      blocks.push(...paletteRules);
+      this.cspShadowDisposer?.();
+      this.cspShadowDisposer = undefined;
+      if (blocks.length > 0 && this.shadowRoot) {
+        this.cspShadowDisposer = installButtonGroupThemeSheet(blocks.join('\n'), {
+          target: this.shadowRoot,
+          nonce: this.nonce,
+          id: 'shadow',
+        });
+      }
+      return;
+    }
+
+    this.cspShadowDisposer?.();
+    this.cspShadowDisposer = undefined;
+    for (const old of this.appliedHostVars) {
+      if (!desired.has(old)) {
+        this.style.removeProperty(old);
+        this.appliedHostVars.delete(old);
+      }
+    }
+    for (const [k, v] of desired) {
+      if (this.style.getPropertyValue(k) !== v) this.style.setProperty(k, v);
+      this.appliedHostVars.add(k);
+    }
+    const tipEl = this.shadowRoot?.querySelector<HTMLElement>('[part="tooltip"]');
+    if (tipEl) {
+      if (this.tip) {
+        tipEl.style.left = `${this.tip.x}px`;
+        tipEl.style.top = `${this.tip.y}px`;
+      } else {
+        tipEl.style.removeProperty('left');
+        tipEl.style.removeProperty('top');
+      }
+    }
+  }
+
   private get overflowActive(): boolean {
     return this.overflow === 'menu' && this.overflowed.size > 0;
   }
@@ -1549,10 +2506,11 @@ export class WarButtonGroup extends WarElement {
   }
 
   private release(button: HTMLElement): void {
+    this.restoreButtonText(button);
     releaseInherited(button, this.applied);
     this.unmanage(button);
     for (const extra of button.querySelectorAll(
-      ':scope > [data-war-group-badge], :scope > [data-war-group-newtab]',
+      ':scope > [data-war-group-badge], :scope > [data-war-group-newtab], :scope > [data-war-group-palette-cue], :scope > [data-war-group-formatted], :scope > [data-war-group-display]',
     )) {
       extra.remove();
     }
@@ -1560,13 +2518,19 @@ export class WarButtonGroup extends WarElement {
       'aria-posinset',
       'aria-setsize',
       'data-war-group-badge-corner',
+      'data-war-group-badge-place',
       'data-war-group-error',
       'data-war-group-position',
       'data-war-group-separator',
       'data-war-group-overflowed',
+      'data-war-group-palette-index',
+      'data-war-group-bidi',
     ]) {
       button.removeAttribute(name);
     }
+    button.style.removeProperty('--war-button-background');
+    button.style.removeProperty('--war-button-foreground');
+    button.style.removeProperty('--war-button-border');
   }
 
   private mark(element: Element, name: string, on: boolean, value = ''): void {
@@ -1583,11 +2547,15 @@ export class WarButtonGroup extends WarElement {
     const compact = this.toolbar && this.toolbarState === 'compact';
     const shortcutPairs: { shortcut: string; value: unknown }[] = [];
     for (const button of buttons) {
+      const fullText = this.text(button);
       const label = button.getAttribute('label')?.trim();
       const shortcut = button.getAttribute('shortcut')?.trim();
       if (this.isShortcutsEnabled && shortcut) {
-        shortcutPairs.push({ shortcut, value: this.valueOf(button) });
+        shortcutPairs.push({ shortcut, value: this.buttonValue(button) });
       }
+      const preserveLabel =
+        (this.pseudoLocale || (this.abbreviate !== undefined && this.abbreviate > 0)) &&
+        fullText !== '';
       syncInherited(
         button,
         {
@@ -1597,7 +2565,11 @@ export class WarButtonGroup extends WarElement {
           appearance: this.appearance,
           'icon-only': this.iconOnly || compact ? '' : undefined,
           'full-width': stretch && this.axis === 'y' ? '' : undefined,
-          title: (this.iconOnly || compact) && label ? label : undefined,
+          title:
+            ((this.iconOnly || compact) && (this.originalLabelAttr.get(button) ?? label)) ||
+            (this.abbreviate && this.abbreviate > 0 && fullText ? fullText : undefined),
+          'aria-label': preserveLabel ? fullText : undefined,
+          dir: this.bidi === 'none' ? undefined : 'auto',
           disabled: this.disabled ? '' : undefined,
           loading: this.loading ? '' : undefined,
           description: this.describeButton(button),
@@ -1607,6 +2579,7 @@ export class WarButtonGroup extends WarElement {
         { size: 'md', variant: 'primary' },
       );
       this.mark(button, 'data-war-group-overflowed', this.overflowed.has(button));
+      this.mark(button, 'data-war-group-bidi', this.bidi !== 'none', this.bidi);
       this.syncContent(button);
     }
     if (this.isShortcutsEnabled && shortcutPairs.length > 1) {
@@ -1685,7 +2658,7 @@ export class WarButtonGroup extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    if (!this.accessibleName) {
+    if (!this.accessibleName && !this.hasHeaderContent) {
       devWarn(
         'war-button-group',
         'needs an accessible name: set label or aria-label.',
@@ -1697,14 +2670,50 @@ export class WarButtonGroup extends WarElement {
       this.baselineSnapshot = this.captureA11ySnapshot();
     }
     this.placeIndicator();
+    this.syncCustomStyles();
+    this.syncStates();
     this.syncForm();
+    this.syncLocale();
     if (this.overflow === 'menu' || changed.has('overflow')) this.fit();
-    if ((changed as PropertyValues).has('openMenu')) this.afterToggle();
+    if ((changed as PropertyValues).has('openMenu') || changed.has('locale')) {
+      this.afterToggle();
+    }
     if (this.focusConfirm && this.confirming) {
       this.focusConfirm = false;
       this.shadowRoot
         ?.querySelector<HTMLElement>('.confirm-action[data-cancel]')
         ?.focus();
+    }
+  }
+
+  /** Loads the catalog for the active locale and fires `war-localechange` once per effective change. */
+  private syncLocale(): void {
+    const locale = this.effectiveLocale;
+    const direction = this.resolvedDirection;
+    if (locale !== this.loadedFor) {
+      this.loadedFor = locale;
+      void buttonGroupMessages.load(locale).then(
+        () => {
+          if (this.isConnected && this.loadedFor === locale) this.requestUpdate();
+        },
+        () => {
+          /* English catalog stays available */
+        },
+      );
+    }
+    const key = `${locale}|${direction}`;
+    const previous = this.announcedLocale;
+    this.announcedLocale = key;
+    if (previous !== undefined && previous !== key) {
+      const announcement = this.tRaw('buttonGroupLocaleChanged', {
+        language: locale,
+      });
+      const statusEl = this.shadowRoot?.querySelector('#locale-status');
+      if (statusEl) statusEl.textContent = announcement;
+      this.emit<WarButtonGroupLocaleChange>('localechange', {
+        locale,
+        direction,
+      });
     }
   }
 
@@ -1877,7 +2886,7 @@ export class WarButtonGroup extends WarElement {
   }
 
   /** The value of a button: its `value` property (any type) or, when empty, its label. */
-  private valueOf(button: HTMLElement): unknown {
+  private buttonValue(button: HTMLElement): unknown {
     const value = (button as HTMLElement & { value?: unknown }).value;
     return value !== undefined && value !== null && value !== ''
       ? value
@@ -1894,12 +2903,12 @@ export class WarButtonGroup extends WarElement {
   }
 
   private buttonValues(): unknown[] {
-    return this.selectables().map((button) => this.valueOf(button));
+    return this.selectables().map((button) => this.buttonValue(button));
   }
 
   private indexOfValue(value: unknown): number {
     return this.buttons().findIndex(
-      (button) => !this.isLink(button) && sameValue(this.valueOf(button), value),
+      (button) => !this.isLink(button) && sameValue(this.buttonValue(button), value),
     );
   }
 
@@ -2027,7 +3036,7 @@ export class WarButtonGroup extends WarElement {
         this.unmanage(button);
         continue;
       }
-      const value = this.valueOf(button);
+      const value = this.buttonValue(button);
       const first = !seen.some((item) => sameValue(item, value));
       seen.push(value);
       if (!first) devWarn('war-button-group', `duplicate button value "${serialize(value)}" is ignored.`, WarButtonGroup.development || isDevMode());
@@ -2097,13 +3106,25 @@ export class WarButtonGroup extends WarElement {
       button.hasAttribute('data-war-group-selected'),
     );
     bar.toggleAttribute('data-empty', !target);
-    if (!target) return;
+    if (!target) {
+      this.indicatorVars = null;
+      return;
+    }
     const box = group.getBoundingClientRect();
     const rect = target.getBoundingClientRect();
-    bar.style.setProperty('--war-indicator-x', `${rect.left - box.left}px`);
-    bar.style.setProperty('--war-indicator-y', `${rect.top - box.top}px`);
-    bar.style.setProperty('--war-indicator-w', `${rect.width}px`);
-    bar.style.setProperty('--war-indicator-h', `${rect.height}px`);
+    const coords = {
+      x: `${rect.left - box.left}px`,
+      y: `${rect.top - box.top}px`,
+      w: `${rect.width}px`,
+      h: `${rect.height}px`,
+    };
+    this.indicatorVars = coords;
+    if (!this.nonce) {
+      bar.style.setProperty('--war-indicator-x', coords.x);
+      bar.style.setProperty('--war-indicator-y', coords.y);
+      bar.style.setProperty('--war-indicator-w', coords.w);
+      bar.style.setProperty('--war-indicator-h', coords.h);
+    }
   }
 
   private say(text: string): void {
@@ -2118,7 +3139,7 @@ export class WarButtonGroup extends WarElement {
   private refuse(kind: LimitKind, value: unknown): void {
     const limit = this.limits()[kind];
     this.emit('limit', { kind, limit, value });
-    this.say(this.localize.message(kind === 'min' ? 'selectionMin' : 'selectionMax', { n: limit }));
+    this.say(this.t(kind === 'min' ? 'selectionMin' : 'selectionMax', { n: limit }));
   }
 
   /** Writes the selection and mirrors it on `value` and `values`. */
@@ -2165,7 +3186,7 @@ export class WarButtonGroup extends WarElement {
     } else {
       const names = next
         .map((v) => {
-          const btn = this.selectables().find((b) => sameValue(this.valueOf(b), v));
+          const btn = this.selectables().find((b) => sameValue(this.buttonValue(b), v));
           return btn ? this.text(btn) : serialize(v);
         })
         .filter(Boolean);
@@ -2205,7 +3226,7 @@ export class WarButtonGroup extends WarElement {
     const index = buttons.findIndex((button) => path.includes(button));
     const button = buttons[index];
     if (!button || this.isBlocked(button)) return;
-    const value = this.valueOf(button);
+    const value = this.buttonValue(button);
     if (this.isRoving) {
       const visible = this.rovingElements();
       const at = visible.indexOf(button);
@@ -2244,7 +3265,7 @@ export class WarButtonGroup extends WarElement {
       return;
     }
     const first = this.selectables().find((item) =>
-      sameValue(this.valueOf(item), value),
+      sameValue(this.buttonValue(item), value),
     );
     if (first === button && this.toggle(value)) this.offerUndo(button);
   };
@@ -2257,7 +3278,7 @@ export class WarButtonGroup extends WarElement {
       return false;
     }
     const done = this.request([], 'clear');
-    if (done && !this.controlled) this.say(this.localize.message('selectionCleared'));
+    if (done && !this.controlled) this.say(this.t('selectionCleared'));
     return done;
   }
 
@@ -2269,7 +3290,7 @@ export class WarButtonGroup extends WarElement {
     const { max } = this.limits();
     let truncated = false;
     for (const button of this.selectables()) {
-      const value = this.valueOf(button);
+      const value = this.buttonValue(button);
       if (this.isBlocked(button) || next.some((item) => sameValue(item, value))) continue;
       if (max > 0 && next.length >= max) {
         truncated = true;
@@ -2288,7 +3309,7 @@ export class WarButtonGroup extends WarElement {
     const current = this.current();
     const next: unknown[] = [];
     for (const button of this.selectables()) {
-      const value = this.valueOf(button);
+      const value = this.buttonValue(button);
       const on = current.some((item) => sameValue(item, value));
       if (next.some((item) => sameValue(item, value))) continue;
       if (this.isBlocked(button) ? on : !on) next.push(value);
@@ -2361,7 +3382,7 @@ export class WarButtonGroup extends WarElement {
     let target: HTMLElement | undefined;
     if (options?.value !== undefined) {
       target = focusables.find(
-        (el) => el.localName === 'war-button' && sameValue(this.valueOf(el), options.value),
+        (el) => el.localName === 'war-button' && sameValue(this.buttonValue(el), options.value),
       );
     } else if (typeof options?.index === 'number') {
       const idx = Math.floor(options.index);
@@ -2391,7 +3412,7 @@ export class WarButtonGroup extends WarElement {
     if (this.pattern !== 'range') return null;
     const active = this.current()[0];
     const preset = typeof active === 'string' ? active : null;
-    const button = this.buttons().find((b) => sameValue(this.valueOf(b), active));
+    const button = this.buttons().find((b) => sameValue(this.buttonValue(b), active));
     return resolveDateRange(
       preset,
       this.rangeStart,
@@ -2406,7 +3427,7 @@ export class WarButtonGroup extends WarElement {
   getOptionData(target?: unknown): unknown {
     if (target instanceof HTMLElement) return this.optionData.get(target);
     const val = target === undefined ? this.current()[0] : target;
-    const button = this.buttons().find((b) => sameValue(this.valueOf(b), val));
+    const button = this.buttons().find((b) => sameValue(this.buttonValue(b), val));
     return button ? this.optionData.get(button) : undefined;
   }
 
@@ -2446,9 +3467,9 @@ export class WarButtonGroup extends WarElement {
     const { min } = this.limits();
     const anchor = this.shadowRoot?.querySelector<HTMLElement>('[part="group"]') ?? undefined;
     if (selecting && picked.length === 0 && min > 0) {
-      internals.setValidity({ valueMissing: true }, this.localize.message('selectionRequired'), anchor);
+      internals.setValidity({ valueMissing: true }, this.tRaw('selectionRequired'), anchor);
     } else if (selecting && picked.length < min) {
-      internals.setValidity({ rangeUnderflow: true }, this.localize.message('selectionMin', { n: min }), anchor);
+      internals.setValidity({ rangeUnderflow: true }, this.tRaw('selectionMin', { n: min }), anchor);
     } else {
       internals.setValidity({});
     }
@@ -2475,7 +3496,7 @@ export class WarButtonGroup extends WarElement {
 
   private detailOf(button: HTMLElement): WarButtonGroupAction {
     return {
-      value: this.valueOf(button),
+      value: this.buttonValue(button),
       index: this.buttons().indexOf(button),
       button,
     };
@@ -2490,19 +3511,111 @@ export class WarButtonGroup extends WarElement {
     return this.buttons().find((button) => path.includes(button));
   }
 
+  private formatBadge(button: HTMLElement): string | undefined {
+    return formatButtonGroupBadge(button.getAttribute('badge'), this.badgeMax, {
+      locale: this.effectiveLocale,
+      numberFormat: this.numberFormat,
+      numberingSystem: this.numberingSystem,
+    });
+  }
+
+  private formatButtonContent(
+    button: HTMLElement,
+    unitDisplay: 'short' | 'long' | 'narrow' = 'short',
+  ): string | undefined {
+    const dateRaw =
+      button.getAttribute('data-relative-date') ??
+      button.getAttribute('data-date');
+    if (dateRaw !== null) {
+      return formatButtonGroupDate(dateRaw, {
+        locale: this.effectiveLocale,
+        dateFormat: this.dateFormat,
+        calendar: this.calendar,
+        timeZone: this.timeZone,
+        numberingSystem: this.numberingSystem,
+        relative: button.hasAttribute('data-relative-date'),
+      });
+    }
+    const amountRaw = button.getAttribute('data-amount');
+    const percentRaw = button.getAttribute('data-percent');
+    const numberRaw = button.getAttribute('data-number');
+    const rawCurrency = button.getAttribute('data-currency');
+    const rawUnit = button.getAttribute('data-unit');
+    const btnCurrency =
+      rawCurrency ?? (rawUnit !== null ? undefined : this.currency);
+    const btnUnit =
+      rawUnit ?? (rawCurrency !== null ? undefined : this.unit);
+    if (percentRaw !== null) {
+      const ratio = normalizeNumericInput(percentRaw);
+      return ratio === undefined
+        ? undefined
+        : formatButtonGroupPercent(ratio, {
+            locale: this.effectiveLocale,
+            numberingSystem: this.numberingSystem,
+            numberFormat: this.numberFormat,
+          });
+    }
+    if (amountRaw !== null || (numberRaw !== null && (btnCurrency || btnUnit))) {
+      const amount = normalizeNumericInput(amountRaw ?? numberRaw);
+      return amount === undefined
+        ? undefined
+        : formatButtonGroupQuantity(amount, {
+            locale: this.effectiveLocale,
+            currency: btnCurrency,
+            unit: btnUnit,
+            unitSystem: this.unitSystem,
+            unitDisplay,
+            numberingSystem: this.numberingSystem,
+            numberFormat: this.numberFormat,
+          });
+    }
+    if (numberRaw !== null) {
+      const num = normalizeNumericInput(numberRaw);
+      return num === undefined
+        ? undefined
+        : formatButtonGroupNumber(num, {
+            locale: this.effectiveLocale,
+            numberFormat: this.numberFormat,
+            numberingSystem: this.numberingSystem,
+          });
+    }
+    return undefined;
+  }
+
+  private restoreButtonText(button: HTMLElement): void {
+    const display = button.querySelector(':scope > [data-war-group-display]');
+    if (display) {
+      const original = this.originalText.get(button);
+      display.remove();
+      if (original !== undefined) {
+        button.prepend(button.ownerDocument.createTextNode(original));
+      }
+      this.originalText.delete(button);
+    }
+    const originalLabel = this.originalLabelAttr.get(button);
+    if (originalLabel !== undefined) {
+      button.setAttribute('label', originalLabel);
+      this.originalLabelAttr.delete(button);
+    }
+  }
+
   private describeButton(button: HTMLElement): string | undefined {
-    const badge = badgeText(button.getAttribute('badge'), this.badgeMax);
+    const badge = this.formatBadge(button);
     const note = button.getAttribute('badge-label')?.trim();
+    const spokenFormatted = this.formatButtonContent(button, 'long');
+    const fullLabel =
+      this.abbreviate && this.abbreviate > 0 ? this.text(button) : undefined;
     return joinDescription([
-      button.getAttribute('tooltip')?.slice(0, 500),
+      button.getAttribute('tooltip')?.slice(0, 500) ?? fullLabel,
+      spokenFormatted,
       badge ? (note ? `${badge} ${note}` : badge) : undefined,
     ]);
   }
 
-  /** Badge, hidden "opens in a new tab" hint and accessible-name check of a button. */
+  /** Badge, formatted values, hidden "opens in a new tab" hint, display transforms and accessible-name check of a button. */
   private syncContent(button: HTMLElement): void {
     const doc = button.ownerDocument;
-    const text = badgeText(button.getAttribute('badge'), this.badgeMax);
+    const text = this.formatBadge(button);
     let badge = button.querySelector<HTMLElement>(':scope > [data-war-group-badge]');
     if (text === undefined) badge?.remove();
     else {
@@ -2513,27 +3626,106 @@ export class WarButtonGroup extends WarElement {
         badge.setAttribute('aria-hidden', 'true');
         button.append(badge);
       }
-      const style = BADGE_STYLE + (BADGE_PLACE[this.badgePosition] ?? '');
       if (badge.textContent !== text) badge.textContent = text;
-      if (badge.getAttribute('style') !== style) badge.setAttribute('style', style);
+      badge.setAttribute('data-war-group-badge-place', this.badgePosition);
+      if (this.nonce) {
+        badge.removeAttribute('style');
+      } else {
+        const style = BADGE_STYLE + (BADGE_PLACE[this.badgePosition] ?? '');
+        if (badge.getAttribute('style') !== style) badge.setAttribute('style', style);
+      }
     }
     this.mark(button, 'data-war-group-badge-corner', text !== undefined && this.badgePosition !== 'end');
+
+    const formatted = this.formatButtonContent(button);
+    let formattedEl = button.querySelector<HTMLElement>(':scope > [data-war-group-formatted]');
+    if (formatted === undefined) {
+      formattedEl?.remove();
+    } else {
+      if (!formattedEl) {
+        formattedEl = doc.createElement('span');
+        formattedEl.setAttribute('data-war-group-formatted', '');
+        button.append(formattedEl);
+      }
+      const hasOwn = (this.originalText.get(button) ?? this.ownText(button)) !== '';
+      if (hasOwn) {
+        formattedEl.setAttribute('slot', 'end');
+        formattedEl.setAttribute('style', 'margin-inline-start:var(--war-space-xs);');
+      } else {
+        formattedEl.removeAttribute('slot');
+        formattedEl.removeAttribute('style');
+      }
+      if (formattedEl.textContent !== formatted) formattedEl.textContent = formatted;
+    }
+
+    const needTransform =
+      this.pseudoLocale || (this.abbreviate !== undefined && this.abbreviate > 0);
+    if (!needTransform) {
+      this.restoreButtonText(button);
+    } else {
+      const transform = (raw: string): string => {
+        const abbr =
+          this.abbreviate && this.abbreviate > 0
+            ? abbreviateButtonLabel(raw, this.abbreviate, this.effectiveLocale)
+            : raw;
+        return this.pseudoLocale ? toPseudoLocale(abbr) : abbr;
+      };
+      const labelAttr = this.originalLabelAttr.get(button) ?? button.getAttribute('label')?.trim();
+      const rawText = this.originalText.get(button) ?? this.ownText(button);
+      if (rawText !== '') {
+        if (!this.originalText.has(button)) {
+          this.originalText.set(button, rawText);
+          for (const node of [...button.childNodes]) {
+            if (node.nodeType === Node.TEXT_NODE) node.remove();
+          }
+        }
+        let display = button.querySelector<HTMLElement>(':scope > [data-war-group-display]');
+        if (!display) {
+          display = doc.createElement('span');
+          display.setAttribute('data-war-group-display', '');
+          button.prepend(display);
+        }
+        const shown = transform(this.originalText.get(button) ?? rawText);
+        if (display.textContent !== shown) display.textContent = shown;
+      } else if (labelAttr) {
+        if (!this.originalLabelAttr.has(button)) {
+          this.originalLabelAttr.set(button, labelAttr);
+        }
+        const shown = transform(labelAttr);
+        if (button.getAttribute('label') !== shown) button.setAttribute('label', shown);
+      }
+    }
+
     let hint = button.querySelector<HTMLElement>(':scope > [data-war-group-newtab]');
     if (this.isLink(button) && opensNewTab(button.getAttribute('target'))) {
       if (!hint) {
         hint = doc.createElement('span');
         hint.setAttribute('data-war-group-newtab', '');
-        hint.setAttribute('style', SR_ONLY);
+        if (!this.nonce) hint.setAttribute('style', SR_ONLY);
         button.append(hint);
+      } else if (this.nonce) {
+        hint.removeAttribute('style');
       }
-      const note = ` (${this.localize.message('opensNewTab')})`;
+      const note = ` (${this.tRaw('opensNewTab')})`;
       if (hint.textContent !== note) hint.textContent = note;
     } else hint?.remove();
+    if (this.nonce && !this.cspLightDisposer && (text !== undefined || hint)) {
+      const root = this.getRootNode();
+      const target: Document | ShadowRoot =
+        root instanceof ShadowRoot || root instanceof Document ? root : doc;
+      this.cspLightDisposer = installButtonGroupThemeSheet(LIGHT_CSP_CSS, {
+        target,
+        nonce: this.nonce,
+        id: 'light',
+      });
+    }
     if (
       !this.warned.has(button) &&
       !button.getAttribute('label')?.trim() &&
       !button.getAttribute('aria-label') &&
       this.ownText(button) === '' &&
+      !this.originalText.has(button) &&
+      !formatted &&
       !button.querySelector(':scope > [alt], :scope > [aria-label], :scope > [title]')
     ) {
       this.warned.add(button);
@@ -2555,7 +3747,7 @@ export class WarButtonGroup extends WarElement {
           button.hasAttribute('pressed') &&
           button.getAttribute('pressed') !== 'false',
       )
-      .map((button) => this.valueOf(button));
+      .map((button) => this.buttonValue(button));
   }
 
   /** Marks a button as loading (or not) by element or index. Returns false for an unknown button. */
@@ -2572,8 +3764,8 @@ export class WarButtonGroup extends WarElement {
   // Tooltips
   private scheduleTip(button: HTMLElement, delay: number): void {
     clearTimeout(this.tipTimer);
-    const text = button.getAttribute('tooltip')?.trim().slice(0, 500);
-    if (!text) {
+    const text = button.getAttribute('tooltip')?.trim().slice(0, 500) ?? '';
+    if (!text && !this.hasTooltipContent) {
       this.hideTip();
       return;
     }
@@ -2614,27 +3806,39 @@ export class WarButtonGroup extends WarElement {
         break;
       }
       case 'focusin':
+        this.stateFocused = true;
+        this.syncStates();
         if (button) {
           this.lastFocusedButton = button;
           if (this.showOnFocus) this.scheduleTip(button, 0);
         }
         break;
-      case 'focusout':
+      case 'focusout': {
+        const next = (event as FocusEvent).relatedTarget;
+        this.stateFocused =
+          next instanceof Node &&
+          (this.contains(next) || Boolean(this.shadowRoot?.contains(next)));
+        this.syncStates();
         this.hideTip();
         this.repeating?.stop();
         break;
+      }
       case 'pointerdown':
         this.hideTip();
         if (!this.pointerDisabled && button && ((event as PointerEvent).button ?? 0) === 0) {
           this.startRepeat(button);
         }
         break;
-      case 'keydown':
-        if ((event as KeyboardEvent).key === 'Escape' && this.tip) this.hideTip();
-        else if (button && (event as KeyboardEvent).key === ' ' && !(event as KeyboardEvent).repeat) {
+      case 'keydown': {
+        const keyEvent = event as KeyboardEvent;
+        if (keyEvent.key === 'Escape' && this.tip) this.hideTip();
+        else if (button && keyEvent.key === ' ' && !keyEvent.repeat) {
           this.startRepeat(button);
+        } else if (button && !this.openMenu && !this.confirming) {
+          this.handleArrowKey(button, keyEvent);
         }
         break;
+      }
       case 'keyup':
         if ((event as KeyboardEvent).key === ' ') this.repeating?.stop();
         break;
@@ -2692,8 +3896,8 @@ export class WarButtonGroup extends WarElement {
     this.confirmDisposer = () => doc.removeEventListener('pointerdown', outside, true);
     this.confirming = {
       button,
-      message: button.getAttribute('confirm')?.trim() || this.localize.message('confirmQuestion'),
-      accept: button.getAttribute('confirm-label')?.trim() || this.localize.message('confirmYes'),
+      message: button.getAttribute('confirm')?.trim() || this.t('confirmQuestion'),
+      accept: button.getAttribute('confirm-label')?.trim() || this.t('confirmYes'),
     };
     this.announce(
       this.localize.message('buttonGroupConfirmOpened', { message: this.confirming.message }),
@@ -2776,7 +3980,7 @@ export class WarButtonGroup extends WarElement {
       button.removeAttribute('loading');
       const failed = status === 'error' || status === 'timeout';
       this.mark(button, 'data-war-group-error', failed);
-      if (failed) this.say(this.localize.message('actionFailed', { label: this.text(button) }));
+      if (failed) this.say(this.t('actionFailed', { label: this.text(button) }));
       this.emit('action-settled', {
         value,
         index,
@@ -2798,7 +4002,7 @@ export class WarButtonGroup extends WarElement {
       return;
     }
     button.setAttribute('loading', '');
-    this.say(this.localize.message('actionBusy', { label: this.text(button) }));
+    this.say(this.t('actionBusy', { label: this.text(button) }));
     if (this.actionTimeout > 0) {
       work.timer = setTimeout(() => done('timeout', new Error('timeout')), this.actionTimeout);
     }
@@ -2814,7 +4018,7 @@ export class WarButtonGroup extends WarElement {
     this.expireUndo('replaced');
     const message =
       button.getAttribute('undo')?.trim() ||
-      this.localize.message('undoDone', { label: this.text(button) });
+      this.t('undoDone', { label: this.text(button) });
     this.undoing = { button, message };
     this.announce(message, { level: 'verbose' });
     this.startUndo();
@@ -3050,14 +4254,14 @@ export class WarButtonGroup extends WarElement {
     const range = this.selectedRange;
     this.rangeInvalid = Boolean(range && range.preset !== null && !range.valid);
     for (const button of this.buttons()) {
-      const custom = sameValue(this.valueOf(button), 'custom');
+      const custom = sameValue(this.buttonValue(button), 'custom');
       this.mark(button, 'data-war-group-error', custom && this.rangeInvalid);
     }
   }
 
   private emitRangeChange(activeValue: unknown): void {
     const preset = typeof activeValue === 'string' ? activeValue : null;
-    const button = this.buttons().find((b) => sameValue(this.valueOf(b), activeValue));
+    const button = this.buttons().find((b) => sameValue(this.buttonValue(b), activeValue));
     const resolved = resolveDateRange(
       preset,
       this.rangeStart,
@@ -3101,7 +4305,7 @@ export class WarButtonGroup extends WarElement {
     if (primary && this.splitRemember) {
       if (!this.splitPrimaryOriginal) {
         this.splitPrimaryOriginal = {
-          value: this.valueOf(primary),
+          value: this.buttonValue(primary),
           label: this.text(primary),
         };
       }
@@ -3300,7 +4504,7 @@ export class WarButtonGroup extends WarElement {
         const parsed = parseShortcutCombo(combo);
         if (!parsed || !matchesShortcutEvent(parsed, event)) continue;
         const idx = buttons.findIndex(
-          (b) => !this.isBlocked(b) && sameValue(this.valueOf(b), targetValue),
+          (b) => !this.isBlocked(b) && sameValue(this.buttonValue(b), targetValue),
         );
         const btn = buttons[idx];
         if (btn) {
@@ -3342,7 +4546,7 @@ export class WarButtonGroup extends WarElement {
         const target = items[next]!;
         this.focusElement(target);
         const value =
-          target.localName === 'war-button' ? this.valueOf(target) : null;
+          target.localName === 'war-button' ? this.buttonValue(target) : null;
         this.emit('button-group-roving-change', {
           index: next,
           value,
@@ -3388,7 +4592,7 @@ export class WarButtonGroup extends WarElement {
           }
         }
         this.focusElement(btn);
-        const value = this.valueOf(btn);
+        const value = this.buttonValue(btn);
         this.emit('button-group-shortcut', {
           key: event.key,
           combo: this.typeaheadQuery,
@@ -3408,7 +4612,7 @@ export class WarButtonGroup extends WarElement {
     key: string,
     kind: 'shortcut' | 'typeahead',
   ): void {
-    const value = this.valueOf(button);
+    const value = this.buttonValue(button);
     this.emit('button-group-shortcut', { key, combo, value, index, kind });
     this.emitInteraction('shortcut', value, index, 'keyboard');
     if (this.readOnly) {
@@ -3427,8 +4631,44 @@ export class WarButtonGroup extends WarElement {
     this.contentVersion++;
   };
 
+  private handleArrowKey(button: HTMLElement, event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const enabled = this.visibleButtons().filter(
+      (item) => !item.hasAttribute('disabled') && !item.hasAttribute('loading'),
+    );
+    if (enabled.length <= 1) return;
+    const at = enabled.indexOf(button);
+    if (at < 0) return;
+    const rtl = this.resolvedDirection === 'rtl';
+    const verticalFlow =
+      this.axis === 'y' || this.writingMode !== 'horizontal-tb';
+    let targetIndex: number | undefined;
+    if (event.key === 'Home') targetIndex = 0;
+    else if (event.key === 'End') targetIndex = enabled.length - 1;
+    else if (verticalFlow) {
+      if (event.key === 'ArrowDown') targetIndex = (at + 1) % enabled.length;
+      else if (event.key === 'ArrowUp') {
+        targetIndex = (at - 1 + enabled.length) % enabled.length;
+      }
+    } else {
+      if (event.key === 'ArrowRight') {
+        targetIndex = (at + (rtl ? -1 : 1) + enabled.length) % enabled.length;
+      } else if (event.key === 'ArrowLeft') {
+        targetIndex = (at + (rtl ? 1 : -1) + enabled.length) % enabled.length;
+      }
+    }
+    if (targetIndex === undefined) return;
+    event.preventDefault();
+    this.focusButton(enabled[targetIndex]!);
+  }
+
   private text(button: HTMLElement): string {
-    return button.getAttribute('label')?.trim() || this.ownText(button);
+    return (
+      this.originalLabelAttr.get(button) ||
+      button.getAttribute('label')?.trim() ||
+      this.originalText.get(button) ||
+      this.ownText(button)
+    );
   }
 
   /** Text of a button without the badge and hidden hints the group adds. */
@@ -3449,11 +4689,11 @@ export class WarButtonGroup extends WarElement {
   ) {
     const name =
       (kind === 'menu' ? this.menuLabel : this.overflowLabel)?.trim() ||
-      this.localize.message('moreActions');
+      this.tRaw('moreActions');
     const open = this.openMenu === kind;
     return html`<button
       class="trigger"
-      part="trigger"
+      part="trigger button"
       type="button"
       data-kind=${kind}
       data-position=${position}
@@ -3478,13 +4718,22 @@ export class WarButtonGroup extends WarElement {
 
   override render() {
     const visible = this.visibleButtons().length;
+    const isEmpty = this.buttons().filter((button) => !button.hidden).length === 0;
     const trailing = this.trailing;
     const positions = positionsFor(visible + trailing.length).slice(visible);
     const showOverflow = trailing.includes('overflow');
-    const hasLabel = this.label.trim() !== '';
+    const hasHeader = this.hasHeaderContent;
+    const hasLabel = this.label.trim() !== '' || hasHeader;
     const hasCaption = this.querySelector(':scope > [slot="caption"]') !== null;
     const gap = this.gap ?? 'sm';
-    const externalName = hasLabel ? undefined : (this.accessibleName || undefined);
+    const externalName = hasLabel
+      ? this.pseudoLocale
+        ? this.label
+        : undefined
+      : (this.accessibleName || undefined);
+    const displayLabel = this.pseudoLocale ? toPseudoLocale(this.label) : this.label;
+    const direction = this.resolvedDirection;
+    const locale = this.effectiveLocale;
     const externalDesc = resolveExternalIds(
       this.ownerDocument,
       this.getAttribute('aria-describedby'),
@@ -3496,7 +4745,8 @@ export class WarButtonGroup extends WarElement {
     const place = (kind: 'overflow' | 'menu' | 'clear'): string =>
       positions[trailing.indexOf(kind)] ?? 'last';
     const selecting = this.mode !== 'action';
-    const reason = this.disabled ? (this.disabledReason?.trim() ?? '') : '';
+    const rawReason = this.disabled ? (this.disabledReason?.trim() ?? '') : '';
+    const reason = rawReason && this.pseudoLocale ? toPseudoLocale(rawReason) : rawReason;
     const describedby = [
       hasCaption ? 'caption' : '',
       reason ? 'reason' : '',
@@ -3506,28 +4756,54 @@ export class WarButtonGroup extends WarElement {
     ]
       .filter(Boolean)
       .join(' ');
-    return html`<div class="wrap" @focusout=${this.onFocusOut}>
-      ${hasLabel
-        ? html`<span part="label" id="label" ?data-hidden=${this.hideLabel}
-            >${this.label}</span
-          >`
-        : nothing}
+    const groupStyle = this.nonce
+      ? nothing
+      : `--war-group-gap: ${gap === 'none' ? '0' : `var(--war-space-${gap})`}`;
+    const isLoading =
+      this.loading ||
+      this.pending.size > 0 ||
+      this.buttons().some((button) => button.hasAttribute('loading'));
+    return html`<div
+      class="wrap"
+      dir=${direction}
+      lang=${locale}
+      data-writing-mode=${this.writingMode}
+      @focusout=${this.onFocusOut}
+    >
+      <div part="header" ?hidden=${!hasLabel}>
+        ${hasLabel
+          ? html`<span
+              part="label"
+              id="label"
+              dir=${ifDefined(this.bidi === 'none' ? undefined : 'auto')}
+              data-bidi=${this.bidi}
+              aria-hidden=${ifDefined(this.pseudoLocale ? 'true' : undefined)}
+              ?data-hidden=${this.hideLabel}
+              >${hasHeader
+                ? html`<slot name="header" @slotchange=${this.onContent}></slot>`
+                : displayLabel}</span
+            >`
+          : html`<slot name="header" @slotchange=${this.onContent}></slot>`}
+      </div>
       <div
         part="group"
         role=${this.toolbar || this.isRoving ? 'toolbar' : groupRole}
+        dir=${direction}
         aria-orientation=${ifDefined(
           this.toolbar || this.isRoving ? this.orientation : undefined,
         )}
-        aria-labelledby=${ifDefined(hasLabel ? 'label' : undefined)}
+        aria-labelledby=${ifDefined(hasLabel && !this.pseudoLocale ? 'label' : undefined)}
         aria-label=${ifDefined(externalName)}
         aria-describedby=${ifDefined(describedby || undefined)}
         aria-description=${ifDefined(this.describe() || undefined)}
         aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
         aria-invalid=${ifDefined(this.rangeInvalid ? 'true' : undefined)}
+        aria-busy=${ifDefined(isLoading ? 'true' : undefined)}
         data-readonly=${ifDefined(this.readOnly ? '' : undefined)}
         data-label-overflow=${this.labelOverflow}
         data-axis=${this.axis}
         data-pattern=${ifDefined(this.pattern === 'none' ? undefined : this.pattern)}
+        data-gap=${gap}
         data-select=${ifDefined(selecting ? this.mode : undefined)}
         data-indicator=${this.indicator}
         ?data-slider=${this.mode === 'single' && this.indicator === 'slider'}
@@ -3536,12 +4812,15 @@ export class WarButtonGroup extends WarElement {
         ?data-equal=${this.equalWidth}
         ?data-block=${this.block}
         ?data-truncate=${this.block || this.equalWidth || this.labelOverflow === 'ellipsis'}
-        style=${`--war-group-gap: ${gap === 'none' ? '0' : `var(--war-space-${gap})`}`}
+        style=${groupStyle}
       >
         ${this.mode === 'single' && this.indicator === 'slider'
           ? html`<span part="indicator" aria-hidden="true" data-empty></span>`
           : nothing}
         <slot @slotchange=${this.onContent}></slot>
+        ${separateTrigger && trailing.length > 0
+          ? html`<span part="separator" aria-hidden="true"></span>`
+          : nothing}
         ${this.overflow === 'menu'
           ? this.renderTrigger(
               'overflow',
@@ -3561,12 +4840,12 @@ export class WarButtonGroup extends WarElement {
         ${trailing.includes('clear')
           ? html`<button
               class="trigger"
-              part="trigger clear"
+              part="trigger clear button"
               type="button"
               data-kind="clear"
               data-position=${place('clear')}
               ?data-separator=${separateTrigger}
-              aria-label=${this.localize.message('clearSelection')}
+              aria-label=${this.tRaw('clearSelection')}
               ?disabled=${this.disabled || this.readOnly}
               @click=${this.onClear}
             >
@@ -3576,21 +4855,30 @@ export class WarButtonGroup extends WarElement {
             </button>`
           : nothing}
       </div>
-      <span part="caption" id="caption" ?hidden=${!hasCaption}
+      <div
+        part="empty"
+        role="status"
+        dir=${ifDefined(this.bidi === 'none' ? undefined : 'auto')}
+        data-bidi=${this.bidi}
+        ?hidden=${!isEmpty || this.hasMenuContent}
+      ><slot name="empty" @slotchange=${this.onContent}>${this.t('buttonGroupEmpty')}</slot></div>
+      <span part="caption" id="caption" data-bidi=${this.bidi} ?hidden=${!hasCaption}
         ><slot name="caption" @slotchange=${this.onContent}></slot
       ></span>
-      <span part="reason" id="reason" ?hidden=${!reason}>${reason}</span>
-      <span id="readonly-note" style=${SR_ONLY} ?hidden=${!this.readOnly}
-        >${this.localize.message('readOnly')}</span
+      <span part="reason" id="reason" data-bidi=${this.bidi} ?hidden=${!reason}>${reason}</span>
+      <span id="readonly-note" class="sr-only" ?hidden=${!this.readOnly}
+        >${this.tRaw('readOnly')}</span
+      >
+      <span id="locale-status" class="sr-only" role="status" aria-live="off"
+        ></span
       >
       <span
         part="tooltip"
         id="tooltip"
         role="tooltip"
         ?hidden=${!this.tip}
-        style=${this.tip ? `left:${this.tip.x}px;top:${this.tip.y}px` : ''}
         @pointerleave=${this.onTipLeave}
-        >${this.tip?.text ?? ''}</span
+        ><slot name="tooltip" @slotchange=${this.onContent}>${this.tip?.text ?? ''}</slot></span
       >
       ${this.confirming
         ? html`<div
@@ -3603,7 +4891,7 @@ export class WarButtonGroup extends WarElement {
             <span id="confirm-message">${this.confirming.message}</span>
             <button
               class="confirm-action"
-              part="confirm-accept"
+              part="confirm-accept button"
               type="button"
               data-primary
               @click=${this.onAccept}
@@ -3612,12 +4900,12 @@ export class WarButtonGroup extends WarElement {
             </button>
             <button
               class="confirm-action"
-              part="confirm-cancel"
+              part="confirm-cancel button"
               type="button"
               data-cancel
               @click=${() => this.cancelConfirm()}
             >
-              ${this.localize.message('confirmNo')}
+              ${this.t('confirmNo')}
             </button>
           </div>`
         : nothing}
@@ -3636,11 +4924,11 @@ export class WarButtonGroup extends WarElement {
           ? html`<span>${this.undoing.message}</span
               ><button
                 class="confirm-action"
-                part="undo-button"
+                part="undo-button button"
                 type="button"
                 @click=${this.onUndo}
               >
-                ${this.localize.message('undoAction')}
+                ${this.t('undoAction')}
               </button>`
           : nothing}
       </div>
@@ -3665,7 +4953,7 @@ export class WarButtonGroup extends WarElement {
         id="panel-overflow"
         data-kind="overflow"
         role="menu"
-        aria-label=${this.overflowLabel?.trim() || this.localize.message('moreActions')}
+        aria-label=${this.overflowLabel?.trim() || this.tRaw('moreActions')}
         ?hidden=${this.openMenu !== 'overflow'}
       >
         ${this.buttons()
@@ -3673,11 +4961,14 @@ export class WarButtonGroup extends WarElement {
           .map(
             (button, index, list) => html`<button
               class="item"
+              part="menu-item button"
               role="menuitem"
               type="button"
               tabindex="-1"
               aria-posinset=${String(index + 1)}
               aria-setsize=${String(list.length)}
+              dir=${ifDefined(this.bidi === 'none' ? undefined : 'auto')}
+              data-bidi=${this.bidi}
               aria-disabled=${String(
                 button.hasAttribute('disabled') ||
                   button.hasAttribute('soft-disabled') ||
@@ -3685,7 +4976,7 @@ export class WarButtonGroup extends WarElement {
               )}
               @click=${() => this.activate(button)}
             >
-              ${this.text(button)}
+              ${this.pseudoLocale ? toPseudoLocale(this.text(button)) : this.text(button)}
             </button>`,
           )}
       </div>
@@ -3844,7 +5135,7 @@ export class WarButtonGroup extends WarElement {
       disabled: this.disabled || this.disabledByForm,
       readOnly: this.readOnly,
       items: visible.map((button, index) => {
-        const value = this.valueOf(button);
+        const value = this.buttonValue(button);
         const pressedAttr = button.getAttribute('pressed');
         return {
           label: this.text(button),
@@ -3858,7 +5149,7 @@ export class WarButtonGroup extends WarElement {
             : {}),
           disabled: this.disabled || this.disabledByForm || button.hasAttribute('disabled') || button.hasAttribute('soft-disabled'),
           loading: this.loading || button.hasAttribute('loading'),
-          badge: badgeText(button.getAttribute('badge'), this.badgeMax),
+          badge: this.formatBadge(button),
           position: index + 1,
           size: visible.length,
           section: button.hasAttribute('data-group-section'),

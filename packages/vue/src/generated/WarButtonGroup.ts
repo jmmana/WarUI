@@ -76,6 +76,23 @@ type NativeElement = HTMLElement & {
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  messages?: Record<string, unknown>;
   pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
   mixedValues?: unknown[] | undefined;
   page?: number;
@@ -158,6 +175,31 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   forcedColors?: boolean;
   pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
 };
 
 export const WarButtonGroup = defineComponent({
@@ -263,6 +305,37 @@ export const WarButtonGroup = defineComponent({
     },
     menuLabel: { type: null as unknown as PropType<string | undefined> },
     overflowLabel: { type: null as unknown as PropType<string | undefined> },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    unitSystem: {
+      type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
+    },
+    bidi: {
+      type: null as unknown as PropType<'isolate' | 'plaintext' | 'none'>,
+    },
+    isolate: { type: Boolean, default: undefined },
+    abbreviate: { type: null as unknown as PropType<number | undefined> },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    lineHeight: { type: null as unknown as PropType<string | undefined> },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    collator: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    messages: { type: null as unknown as PropType<Record<string, unknown>> },
     pattern: {
       type: null as unknown as PropType<
         'none' | 'format' | 'segmented' | 'pager' | 'range'
@@ -373,6 +446,51 @@ export const WarButtonGroup = defineComponent({
     touchTargets: { type: Boolean, default: undefined },
     forcedColors: { type: Boolean, default: undefined },
     pointerDisabled: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        | 'blues'
+        | 'orange-blue'
+        | 'okabe-ito'
+        | 'brand'
+        | 'sequential'
+        | 'diverging'
+        | 'categorical'
+        | 'accessible'
+        | undefined
+      >,
+    },
+    customPalette: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    fontScale: Number,
+    tokens: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    brand: {
+      type: null as unknown as PropType<
+        | {
+            color: string;
+            radius?: string;
+            font?: string;
+            scheme?: 'light' | 'dark';
+            borderWidth?: string;
+          }
+        | undefined
+      >,
+    },
+    nonce: String,
   },
   emits: {
     select: (
@@ -549,6 +667,8 @@ export const WarButtonGroup = defineComponent({
     ) => event instanceof CustomEvent,
     'button-group-change-summary': (event: CustomEvent<{ summary: string }>) =>
       event instanceof CustomEvent,
+    localechange: (event: CustomEvent<{ locale: string; direction: string }>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -618,6 +738,27 @@ export const WarButtonGroup = defineComponent({
         if (props.menuLabel !== undefined) node.menuLabel = props.menuLabel;
         if (props.overflowLabel !== undefined)
           node.overflowLabel = props.overflowLabel;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.messages !== undefined) node.messages = props.messages;
         if (props.pattern !== undefined) node.pattern = props.pattern;
         if (props.mixedValues !== undefined)
           node.mixedValues = props.mixedValues;
@@ -659,6 +800,15 @@ export const WarButtonGroup = defineComponent({
           node.forcedColors = props.forcedColors;
         if (props.pointerDisabled !== undefined)
           node.pointerDisabled = props.pointerDisabled;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.customPalette !== undefined)
+          node.customPalette = props.customPalette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
       },
       { flush: 'post' },
     );
@@ -906,9 +1056,21 @@ export const WarButtonGroup = defineComponent({
           ) => {
             emit('button-group-change-summary', event);
           },
+          'on:war-localechange': (
+            event: CustomEvent<{ locale: string; direction: string }>,
+          ) => {
+            emit('localechange', event);
+          },
         },
         [
           ...(slots.default?.() ?? []),
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
           slots['caption']
             ? h(
                 'span',
@@ -921,6 +1083,20 @@ export const WarButtonGroup = defineComponent({
                 'span',
                 { slot: 'menu', style: 'display: contents' },
                 slots['menu']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],

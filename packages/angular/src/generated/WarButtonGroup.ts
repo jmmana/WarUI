@@ -78,6 +78,23 @@ type NativeElement = HTMLElement & {
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  messages?: Record<string, unknown>;
   pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
   mixedValues?: unknown[] | undefined;
   page?: number;
@@ -160,6 +177,31 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   forcedColors?: boolean;
   pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
 };
 
 @Component({
@@ -201,10 +243,14 @@ type NativeElement = HTMLElement & {
       (war-button-group-change-summary)="
         handleonButtonGroupChangeSummary($event)
       "
+      (war-localechange)="handleonLocalechange($event)"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='caption']"></ng-content>
       <ng-content select="[slot='menu']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-button-group>
   `,
 })
@@ -280,6 +326,25 @@ export class WarButtonGroup {
   >();
   readonly menuLabel = input<string | undefined>();
   readonly overflowLabel = input<string | undefined>();
+  readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
+  readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
+  readonly isolate = input<boolean>();
+  readonly abbreviate = input<number | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly lineHeight = input<string | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly collator = input<Intl.CollatorOptions | undefined>();
+  readonly messages = input<Record<string, unknown>>();
   readonly pattern = input<
     'none' | 'format' | 'segmented' | 'pager' | 'range'
   >();
@@ -368,6 +433,37 @@ export class WarButtonGroup {
   readonly touchTargets = input<boolean>();
   readonly forcedColors = input<boolean>();
   readonly pointerDisabled = input<boolean>();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly palette = input<
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined
+  >();
+  readonly customPalette = input<readonly string[] | undefined>();
+  readonly fontScale = input<number>();
+  readonly tokens = input<Readonly<Record<string, string>> | undefined>();
+  readonly brand = input<
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined
+  >();
+  readonly nonce = input<string>();
   readonly select =
     output<
       CustomEvent<{
@@ -539,6 +635,8 @@ export class WarButtonGroup {
     >();
   readonly buttonGroupChangeSummary =
     output<CustomEvent<{ summary: string }>>();
+  readonly localechange =
+    output<CustomEvent<{ locale: string; direction: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -640,6 +738,41 @@ export class WarButtonGroup {
       if (menuLabel !== undefined) control.menuLabel = menuLabel;
       const overflowLabel = this.overflowLabel();
       if (overflowLabel !== undefined) control.overflowLabel = overflowLabel;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
       const pattern = this.pattern();
       if (pattern !== undefined) control.pattern = pattern;
       const mixedValues = this.mixedValues();
@@ -697,6 +830,22 @@ export class WarButtonGroup {
       const pointerDisabled = this.pointerDisabled();
       if (pointerDisabled !== undefined)
         control.pointerDisabled = pointerDisabled;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const customPalette = this.customPalette();
+      if (customPalette !== undefined) control.customPalette = customPalette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
     });
   }
 
@@ -975,5 +1124,14 @@ export class WarButtonGroup {
     const customEvent = event as CustomEvent<{ summary: string }>;
 
     this.buttonGroupChangeSummary.emit(customEvent);
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      direction: string;
+    }>;
+
+    this.localechange.emit(customEvent);
   }
 }

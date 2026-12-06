@@ -13,6 +13,7 @@ export const en = {
   buttonGroupSplitEmpty: 'No additional actions',
   buttonGroupToolbarLabel: 'Toolbar',
   buttonGroupNoButtons: 'No buttons',
+  buttonGroupEmpty: 'No actions available.',
   buttonGroupSummary: '{count} buttons ({items}); selected: {selected}',
   buttonGroupActionSummary: '{count} actions: {items}',
   buttonGroupNoneSelected: 'none',
@@ -48,6 +49,43 @@ export const en = {
     'Close open menu, tooltip, confirmation, or undo banner',
   buttonGroupKeyOpenMenu: 'Open overflow or dropdown menu',
   buttonGroupKeyShowTooltip: 'Show tooltip for focused button',
+  buttonGroupItems: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# item', other: '# items' },
+  },
+  buttonGroupSelected: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      '=0': 'None selected',
+      one: '# selected',
+      other: '# selected',
+    },
+  },
+  buttonGroupOverflow: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# more action', other: '# more actions' },
+  },
+  buttonGroupLocaleChanged: 'Language changed to {language}',
+  buttonGroupPosition: '{position} of {total}',
+  buttonGroupSelectionMin: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: 'Select at least # option',
+      other: 'Select at least # options',
+    },
+  },
+  buttonGroupSelectionMax: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: 'You can select up to # option',
+      other: 'You can select up to # options',
+    },
+  },
 } as const;
 
 export const es = {
@@ -65,6 +103,7 @@ export const es = {
   buttonGroupSplitEmpty: 'Sin acciones adicionales',
   buttonGroupToolbarLabel: 'Barra de herramientas',
   buttonGroupNoButtons: 'Sin botones',
+  buttonGroupEmpty: 'No hay acciones disponibles.',
   buttonGroupSummary: '{count} botones ({items}); seleccionados: {selected}',
   buttonGroupActionSummary: '{count} acciones: {items}',
   buttonGroupNoneSelected: 'ninguno',
@@ -100,4 +139,41 @@ export const es = {
     'Cerrar menú, tooltip, confirmación o aviso de deshacer',
   buttonGroupKeyOpenMenu: 'Abrir menú desplegable o de desbordamiento',
   buttonGroupKeyShowTooltip: 'Mostrar tooltip del botón enfocado',
+  buttonGroupItems: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# elemento', other: '# elementos' },
+  },
+  buttonGroupSelected: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      '=0': 'Ninguno seleccionado',
+      one: '# seleccionado',
+      other: '# seleccionados',
+    },
+  },
+  buttonGroupOverflow: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# acción más', other: '# acciones más' },
+  },
+  buttonGroupLocaleChanged: 'Idioma cambiado a {language}',
+  buttonGroupPosition: '{position} de {total}',
+  buttonGroupSelectionMin: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: 'Selecciona al menos # opción',
+      other: 'Selecciona al menos # opciones',
+    },
+  },
+  buttonGroupSelectionMax: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: 'Puedes seleccionar hasta # opción',
+      other: 'Puedes seleccionar hasta # opciones',
+    },
+  },
 } as const;
