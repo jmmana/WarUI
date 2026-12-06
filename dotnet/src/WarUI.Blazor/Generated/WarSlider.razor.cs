@@ -44,8 +44,20 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public string? Label { get; set; }
     [Parameter] public JsonElement? AriaLabel { get; set; }
     [Parameter] public JsonElement? AriaLabelledby { get; set; }
+    [Parameter] public JsonElement? AriaDescribedby { get; set; }
+    [Parameter] public JsonElement? AriaPosinset { get; set; }
+    [Parameter] public JsonElement? AriaSetsize { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public bool? AnnounceChange { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? ShowKeymap { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public bool? PointerDisabled { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? ForcedColors { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? TouchTargets { get; set; }
     [Parameter] public bool? TrackClick { get; set; }
     [Parameter] public bool? AnimateTrackClick { get; set; }
     [Parameter] public JsonElement? Keymap { get; set; }
@@ -178,6 +190,7 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSliderRestore { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInteraction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSyncError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderKeymapAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderRetry { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderPopoverOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderPopoverClose { get; set; }
@@ -196,6 +209,8 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSliderScheduleCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSpeedChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderHydrate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderAnnounce { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderChangeSummary { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputEnd { get; set; }
@@ -225,6 +240,15 @@ public partial class WarSlider : IAsyncDisposable
         ["label"] = Label,
         ["locale"] = Locale,
         ["announce-change"] = AnnounceChange,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["show-keymap"] = ShowKeymap,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["pointer-disabled"] = PointerDisabled,
+        ["show-on-focus"] = ShowOnFocus,
+        ["forced-colors"] = ForcedColors,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
         ["track-click"] = TrackClick,
         ["animate-track-click"] = AnimateTrackClick,
         ["wheel"] = Wheel,
@@ -335,6 +359,7 @@ public partial class WarSlider : IAsyncDisposable
                 ["war-slider-restore"] = nameof(ReceiveOnSliderRestore),
                 ["war-slider-interaction"] = nameof(ReceiveOnSliderInteraction),
                 ["war-slider-sync-error"] = nameof(ReceiveOnSliderSyncError),
+                ["war-slider-keymap-action"] = nameof(ReceiveOnSliderKeymapAction),
                 ["war-slider-retry"] = nameof(ReceiveOnSliderRetry),
                 ["war-slider-popover-open"] = nameof(ReceiveOnSliderPopoverOpen),
                 ["war-slider-popover-close"] = nameof(ReceiveOnSliderPopoverClose),
@@ -353,6 +378,8 @@ public partial class WarSlider : IAsyncDisposable
                 ["war-slider-schedule-cancel"] = nameof(ReceiveOnSliderScheduleCancel),
                 ["war-slider-speed-change"] = nameof(ReceiveOnSliderSpeedChange),
                 ["war-slider-hydrate"] = nameof(ReceiveOnSliderHydrate),
+                ["war-slider-announce"] = nameof(ReceiveOnSliderAnnounce),
+                ["war-slider-change-summary"] = nameof(ReceiveOnSliderChangeSummary),
                 ["war-slider-input-start"] = nameof(ReceiveOnSliderInputStart),
                 ["war-slider-input"] = nameof(ReceiveOnSliderInput),
                 ["war-slider-input-end"] = nameof(ReceiveOnSliderInputEnd),
@@ -392,8 +419,20 @@ public partial class WarSlider : IAsyncDisposable
             ["label"] = Label,
             ["ariaLabel"] = AriaLabel,
             ["ariaLabelledby"] = AriaLabelledby,
+            ["ariaDescribedby"] = AriaDescribedby,
+            ["ariaPosinset"] = AriaPosinset,
+            ["ariaSetsize"] = AriaSetsize,
             ["locale"] = Locale,
             ["announceChange"] = AnnounceChange,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["showKeymap"] = ShowKeymap,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["pointerDisabled"] = PointerDisabled,
+            ["showOnFocus"] = ShowOnFocus,
+            ["forcedColors"] = ForcedColors,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
             ["trackClick"] = TrackClick,
             ["animateTrackClick"] = AnimateTrackClick,
             ["keymap"] = Keymap,
@@ -595,6 +634,12 @@ public partial class WarSlider : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnSliderKeymapAction(JsonElement detail)
+    {
+        await OnSliderKeymapAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnSliderRetry(JsonElement detail)
     {
         await OnSliderRetry.InvokeAsync(detail);
@@ -700,6 +745,18 @@ public partial class WarSlider : IAsyncDisposable
     public async Task ReceiveOnSliderHydrate(JsonElement detail)
     {
         await OnSliderHydrate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderAnnounce(JsonElement detail)
+    {
+        await OnSliderAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderChangeSummary(JsonElement detail)
+    {
+        await OnSliderChangeSummary.InvokeAsync(detail);
     }
 
     [JSInvokable]

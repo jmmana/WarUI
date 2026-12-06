@@ -49,8 +49,46 @@ export type WarSliderKeyAction =
   | 'pageUp'
   | 'pageDown'
   | 'min'
-  | 'max';
+  | 'max'
+  | 'reset'
+  | 'dismiss'
+  | 'tooltip';
 export type WarSliderKeymap = Partial<Record<string, WarSliderKeyAction>>;
+export type WarSliderAnnounceLevel = 'off' | 'minimal' | 'normal' | 'verbose';
+export type WarSliderTextAlternative = 'sr-only' | 'visible' | 'hidden';
+export type WarSliderForcedColors = 'auto' | 'active' | 'none';
+export type WarSliderMotion = 'auto' | 'reduce' | 'full';
+export type WarSliderTouchTargets = 'auto' | 'comfortable' | 'large';
+
+export interface WarSliderKeymapEntry {
+  key: string;
+  action: string;
+  description: string;
+}
+
+export interface WarSliderItemSemantics {
+  index: number;
+  posinset: number;
+  setsize: number;
+  role: string;
+  name: string;
+  value: string;
+  rawValue: number;
+  selected: boolean;
+  disabled: boolean;
+  hidden: boolean;
+}
+
+export type WarSliderAnnouncementCategory =
+  | 'value'
+  | 'error'
+  | 'status'
+  | 'custom';
+
+export interface WarSliderAnnouncementEntry {
+  category: WarSliderAnnouncementCategory;
+  text: string;
+}
 
 export interface WarSliderScaleFn {
   toPosition: (value: number, min: number, max: number) => number;
@@ -917,7 +955,10 @@ export function resolveKeyAction(
     mapped === 'pageUp' ||
     mapped === 'pageDown' ||
     mapped === 'min' ||
-    mapped === 'max'
+    mapped === 'max' ||
+    mapped === 'reset' ||
+    mapped === 'dismiss' ||
+    mapped === 'tooltip'
       ? mapped
       : null;
 
@@ -2549,4 +2590,184 @@ export interface WarSliderDebugState {
   muted: boolean;
   scheduleActive: boolean;
   stats: WarSliderStats;
+}
+
+export interface BuildKeymapOptions {
+  customKeymap?: Readonly<Record<string, string>> | null;
+  vertical: boolean;
+  visuallyReversed: boolean;
+  holdToFill?: boolean;
+  descriptions: {
+    increment: string;
+    decrement: string;
+    pageUp: string;
+    pageDown: string;
+    min: string;
+    max: string;
+    fine: string;
+    coarse: string;
+    hold: string;
+    dismiss: string;
+    reset: string;
+    tooltip: string;
+  };
+}
+
+/** Builds the documented list of active keyboard bindings for help screens and `aria-keyshortcuts`. */
+export function buildSliderKeymapEntries(
+  options: BuildKeymapOptions,
+): WarSliderKeymapEntry[] {
+  const { customKeymap, vertical, visuallyReversed, holdToFill, descriptions } =
+    options;
+  const labelFor = (action: string): string => {
+    switch (action) {
+      case 'increment':
+        return descriptions.increment;
+      case 'decrement':
+        return descriptions.decrement;
+      case 'pageUp':
+        return descriptions.pageUp;
+      case 'pageDown':
+        return descriptions.pageDown;
+      case 'min':
+        return descriptions.min;
+      case 'max':
+        return descriptions.max;
+      case 'reset':
+        return descriptions.reset;
+      case 'dismiss':
+        return descriptions.dismiss;
+      case 'tooltip':
+        return descriptions.tooltip;
+      default:
+        return action;
+    }
+  };
+
+  const baseKeys = [
+    'ArrowRight',
+    'ArrowLeft',
+    'ArrowUp',
+    'ArrowDown',
+    'PageUp',
+    'PageDown',
+    'Home',
+    'End',
+  ];
+  const entries: WarSliderKeymapEntry[] = [];
+  const seen = new Set<string>();
+
+  for (const key of baseKeys) {
+    const action = resolveKeyAction(
+      key,
+      customKeymap,
+      vertical,
+      visuallyReversed,
+    );
+    if (action) {
+      seen.add(key);
+      entries.push({ key, action, description: labelFor(action) });
+    }
+  }
+
+  if (customKeymap) {
+    for (const [key, action] of Object.entries(customKeymap)) {
+      if (!key || !action || seen.has(key)) continue;
+      seen.add(key);
+      entries.push({ key, action, description: labelFor(action) });
+    }
+  }
+
+  entries.push({
+    key: 'Shift + Arrow',
+    action: 'pageUp',
+    description: descriptions.coarse,
+  });
+  entries.push({
+    key: 'Alt + Arrow',
+    action: 'increment',
+    description: descriptions.fine,
+  });
+  if (holdToFill) {
+    entries.push({
+      key: 'Space / Enter',
+      action: 'hold',
+      description: descriptions.hold,
+    });
+  }
+  if (!seen.has('Escape')) {
+    entries.push({
+      key: 'Escape',
+      action: 'dismiss',
+      description: descriptions.dismiss,
+    });
+  }
+
+  return entries;
+}
+
+export interface BuildTextAlternativeOptions {
+  summary: string;
+  marks: readonly { rawValue: number; label: string }[];
+  formatMarkValue: (raw: number) => string;
+  marksTemplate: (marks: string) => string;
+  moreMarksTemplate: (marks: string, count: number) => string;
+  noMarksLabel: string;
+  tooltipText: string;
+  tooltipTemplate: (tooltip: string) => string;
+  extraNotes?: readonly string[];
+}
+
+/** Builds a concise, deterministic text alternative covering value, marks, and tooltip. */
+export function buildSliderTextAlternative(
+  options: BuildTextAlternativeOptions,
+): string {
+  const parts: string[] = [options.summary];
+  if (options.marks.length > 0) {
+    const limit = 8;
+    const shown = options.marks
+      .slice(0, limit)
+      .map((m) => (m.label ? `${m.label} (${options.formatMarkValue(m.rawValue)})` : options.formatMarkValue(m.rawValue)))
+      .join(', ');
+    const markText =
+      options.marks.length > limit
+        ? options.moreMarksTemplate(shown, options.marks.length - limit)
+        : shown;
+    parts.push(options.marksTemplate(markText));
+  } else {
+    parts.push(options.noMarksLabel);
+  }
+  if (options.tooltipText) {
+    parts.push(options.tooltipTemplate(options.tooltipText));
+  }
+  if (options.extraNotes) {
+    for (const note of options.extraNotes) {
+      if (note && !parts.includes(note)) parts.push(note);
+    }
+  }
+  return parts.join('. ');
+}
+
+/** Groups a burst of announcements into one concise polite message. */
+export function groupAnnouncementMessages(
+  entries: readonly WarSliderAnnouncementEntry[],
+): string {
+  if (entries.length === 0) return '';
+  let latestValue: string | null = null;
+  const others: string[] = [];
+  for (const entry of entries) {
+    const clean = entry.text.trim();
+    if (!clean) continue;
+    if (entry.category === 'value') {
+      latestValue = clean;
+    } else if (!others.includes(clean)) {
+      others.push(clean);
+    }
+  }
+  const combined: string[] = [];
+  if (latestValue) combined.push(latestValue);
+  for (const msg of others) {
+    if (msg !== latestValue) combined.push(msg);
+  }
+  return combined.join('. ');
 }

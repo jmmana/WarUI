@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import {
   WarSlider,
   registerWarSlider,
+  type WarSliderAnnounceDetail,
+  type WarSliderChangeSummaryDetail,
   type WarSliderClampDetail,
   type WarSliderDeviceConfirmDetail,
   type WarSliderDeviceErrorDetail,
   type WarSliderEventDetail,
   type WarSliderHoldDetail,
   type WarSliderHydrateDetail,
+  type WarSliderKeymapActionDetail,
   type WarSliderMuteDetail,
   type WarSliderSeekDetail,
   type WarSliderSpeedDetail,
@@ -3122,6 +3126,630 @@ describe('WarSlider (SLIDER-A02)', () => {
         const debugPanel = el.shadowRoot?.querySelector('[part="debug"]');
         expect(debugPanel).toBeTruthy();
         expect(debugPanel?.textContent).toContain('"rawValue": 50');
+      });
+    });
+  });
+
+  describe('Area 07 — Accessibility (keyboard and screen reader)', () => {
+    describe('SLID-A07-F01 — Role and accessible name', () => {
+      it('computes accessible name from label, aria-label, aria-labelledby, or title and links value/marks/tooltip description', async () => {
+        const extDesc = document.createElement('span');
+        extDesc.id = 'ext-slider-hint';
+        extDesc.textContent = 'Controls main output';
+        document.body.append(extDesc);
+
+        const el = await mount({
+          label: 'Master gain',
+          'aria-describedby': 'ext-slider-hint',
+          min: '0',
+          max: '100',
+          value: '50',
+          tooltip: 'always',
+          'tooltip-format': 'Gain {value}%',
+        });
+        el.marks = [
+          { value: 0, label: 'Silent' },
+          { value: 50, label: 'Nominal' },
+        ];
+        await el.updateComplete;
+
+        const thumb = thumbOf(el);
+        expect(thumb.getAttribute('role')).toBe('slider');
+        expect(thumb.getAttribute('aria-valuemin')).toBe('0');
+        expect(thumb.getAttribute('aria-valuemax')).toBe('100');
+        expect(thumb.getAttribute('aria-valuenow')).toBe('50');
+        expect(el.getAccessibleName()).toBe('Master gain');
+
+        const desc = el.getAccessibleDescription();
+        expect(desc).toContain('Master gain');
+        expect(desc).toContain('50');
+        expect(desc).toContain('Nominal');
+        expect(desc).toContain('Gain 50%');
+        expect(desc).toContain('Controls main output');
+
+        const describedBy = thumb.getAttribute('aria-describedby') ?? '';
+        const altEl = el.shadowRoot?.querySelector('[part="text-alternative"]');
+        expect(altEl?.id).toBeTruthy();
+        expect(describedBy).toContain(altEl!.id);
+
+        el.title = 'Audio ceiling';
+        el.label = '';
+        await el.updateComplete;
+        expect(el.getAccessibleName()).toBe('Audio ceiling');
+
+        el.ariaLabel = 'Explicit ARIA name';
+        await el.updateComplete;
+        expect(el.getAccessibleName()).toBe('Explicit ARIA name');
+
+        const extLabel = document.createElement('span');
+        extLabel.id = 'ext-slider-lbl';
+        extLabel.textContent = 'External heading';
+        document.body.append(extLabel);
+        el.ariaLabel = null;
+        el.ariaLabelledby = 'ext-slider-lbl';
+        await el.updateComplete;
+        expect(el.getAccessibleName()).toBe('External heading');
+        expect(thumb.getAttribute('aria-labelledby')).toBe('ext-slider-lbl');
+      });
+
+      it('reports a development warning when no label is provided', async () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const prevSilent = WarUITestMode.silentWarnings;
+        WarUITestMode.silentWarnings = false;
+        setDevMode(true);
+        try {
+          await mount({ min: '0', max: '100', value: '10' });
+          expect(warnSpy).toHaveBeenCalledWith(
+            expect.stringContaining('[war-slider] Missing accessible label'),
+          );
+        } finally {
+          setDevMode(false);
+          WarUITestMode.silentWarnings = prevSilent;
+          warnSpy.mockRestore();
+        }
+      });
+    });
+
+    describe('SLID-A07-F02 — Keyboard map', () => {
+      it('publishes keymap entries, fires keymap actions, ignores IME input, and avoids Ctrl/Meta browser shortcuts', async () => {
+        const el = await mount({
+          label: 'Keymapped slider',
+          min: '0',
+          max: '100',
+          value: '50',
+          'show-keymap': true,
+        });
+        el.keymap = { k: 'increment', j: 'decrement', r: 'reset' };
+        await el.updateComplete;
+
+        const entries = el.getKeymapEntries();
+        expect(entries.some((e) => e.key === 'ArrowRight')).toBe(true);
+        expect(entries.some((e) => e.key === 'k' && e.action === 'increment')).toBe(true);
+        expect(el.getKeymapHelpText()).toContain('ArrowRight');
+
+        const keymapPanel = el.shadowRoot?.querySelector('[part="keymap"]');
+        expect(keymapPanel).toBeTruthy();
+        expect(thumbOf(el).getAttribute('aria-keyshortcuts')).toContain('ArrowRight');
+
+        const actions: WarSliderKeymapActionDetail[] = [];
+        el.addEventListener('war-slider-keymap-action', (e) =>
+          actions.push((e as CustomEvent<WarSliderKeymapActionDetail>).detail),
+        );
+
+        press(el, 'k');
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(51);
+        expect(actions[0]).toEqual({ key: 'k', action: 'increment' });
+
+        // IME composing input must not move the slider.
+        thumbOf(el).dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'ArrowRight',
+            isComposing: true,
+            bubbles: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(51);
+
+        // Ctrl/Meta browser shortcuts must not be hijacked.
+        thumbOf(el).dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'ArrowRight',
+            ctrlKey: true,
+            bubbles: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(51);
+
+        // Reset mapped key restores default value.
+        press(el, 'r');
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(0);
+      });
+    });
+
+    describe('SLID-A07-F03 — Focus management', () => {
+      it('delegates focus, recovers focus when a sub-control is removed, manages popover focus, and does not announce twice on focus', async () => {
+        const el = await mount({
+          label: 'Focus managed slider',
+          min: '0',
+          max: '100',
+          value: '85',
+          'warn-confirmable': true,
+        });
+        el.warn = { max: 80 };
+        await el.updateComplete;
+
+        const confirmBtn = el.shadowRoot?.querySelector<HTMLButtonElement>(
+          '[part="warning-confirm"]',
+        );
+        expect(confirmBtn).toBeTruthy();
+        confirmBtn!.focus();
+        expect(el.getFocusedTarget()).toBe('warning-confirm');
+
+        // Confirming removes the warning-confirm button; focus must recover to thumb.
+        confirmBtn!.click();
+        await el.updateComplete;
+        await Promise.resolve();
+        expect(el.shadowRoot?.querySelector('[part="warning-confirm"]')).toBeNull();
+        expect(el.getFocusedTarget()).toBe('thumb');
+
+        // Focusing thumb does not emit a live-region announcement.
+        const liveRegion = document.body.querySelector(
+          '[data-war-live-region="polite"]',
+        );
+        if (liveRegion) liveRegion.textContent = '';
+        el.blur();
+        el.focus();
+        await el.updateComplete;
+        expect(el.getFocusedTarget()).toBe('thumb');
+        expect(liveRegion?.textContent ?? '').toBe('');
+
+        // Popover focus moves into thumb on open and returns to trigger on Escape.
+        const pop = await mount({
+          label: 'Popover slider',
+          floating: true,
+          value: '40',
+        });
+        pop.openPopover();
+        await pop.updateComplete;
+        await Promise.resolve();
+        expect(pop.getFocusedTarget()).toBe('thumb');
+
+        pop.shadowRoot
+          ?.querySelector('[part="popover-panel"]')
+          ?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+          );
+        await pop.updateComplete;
+        await Promise.resolve();
+        expect(pop.popoverOpen).toBe(false);
+        expect(pop.getFocusedTarget()).toBe('popover-trigger');
+      });
+    });
+
+    describe('SLID-A07-F04 — Screen-reader announcements', () => {
+      it('announces through a single polite live region, groups rapid bursts, and respects announceLevel verbosity', async () => {
+        vi.useFakeTimers();
+        try {
+          const el = await mount({
+            label: 'Volume',
+            min: '0',
+            max: '100',
+            value: '20',
+            'announce-change': true,
+            'announce-level': 'normal',
+          });
+
+          const announced: WarSliderAnnounceDetail[] = [];
+          el.addEventListener('war-slider-announce', (e) =>
+            announced.push((e as CustomEvent<WarSliderAnnounceDetail>).detail),
+          );
+
+          // Burst of rapid changes should coalesce into one grouped announcement.
+          press(el, 'ArrowRight');
+          press(el, 'ArrowRight');
+          press(el, 'ArrowRight');
+          await el.updateComplete;
+
+          await vi.advanceTimersByTimeAsync(120);
+          const politeRegions = document.body.querySelectorAll(
+            '[data-war-live-region="polite"]',
+          );
+          expect(politeRegions.length).toBe(1);
+          expect(announced.length).toBe(1);
+          expect(announced[0]?.grouped).toBe(true);
+          expect(announced[0]?.count).toBe(3);
+          expect(announced[0]?.message).toBe('23');
+          expect(politeRegions[0]?.textContent).toBe('23');
+
+          // Verbose mode announces full description even without announceChange.
+          el.announceChange = false;
+          el.announceLevel = 'verbose';
+          await el.updateComplete;
+          press(el, 'ArrowRight');
+          await vi.advanceTimersByTimeAsync(120);
+          expect(announced[1]?.message).toContain('Volume');
+          expect(announced[1]?.message).toContain('24');
+
+          // Muted mode ('off') suppresses announcements.
+          el.announceLevel = 'off';
+          await el.updateComplete;
+          expect(el.announce('Should not speak')).toBe('');
+          press(el, 'ArrowRight');
+          await vi.advanceTimersByTimeAsync(120);
+          expect(announced.length).toBe(2);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
+    describe('SLID-A07-F05 — Data as text alternative', () => {
+      it('exposes full value, marks, and tooltip text via describe() and toggles visibility modes', async () => {
+        const el = await mount({
+          label: 'Thermostat',
+          min: '10',
+          max: '30',
+          value: '22',
+          'text-alternative': 'visible',
+          tooltip: 'always',
+          'tooltip-format': 'Target {value}°C',
+        });
+        el.marks = Array.from({ length: 12 }, (_, idx) => ({
+          value: 10 + idx,
+          label: `Step ${idx + 1}`,
+        }));
+        await el.updateComplete;
+
+        const text = el.describe();
+        expect(text).toContain('Thermostat');
+        expect(text).toContain('22');
+        expect(text).toContain('(+4 more)');
+        expect(text).toContain('Target 22°C');
+
+        const altNode = el.shadowRoot?.querySelector('[part="text-alternative"]');
+        expect(altNode).toBeTruthy();
+        expect(altNode?.classList.contains('sr-only')).toBe(false);
+        expect(thumbOf(el).getAttribute('aria-describedby')).toContain(altNode!.id);
+
+        el.textAlternative = 'sr-only';
+        await el.updateComplete;
+        const srNode = el.shadowRoot?.querySelector('[part="text-alternative"]');
+        expect(srNode?.classList.contains('sr-only')).toBe(true);
+        expect(thumbOf(el).getAttribute('aria-describedby')).toContain(srNode!.id);
+
+        el.textAlternative = 'hidden';
+        await el.updateComplete;
+        expect(el.shadowRoot?.querySelector('[part="text-alternative"]')).toBeNull();
+      });
+    });
+
+    describe('SLID-A07-F06 — Item-level semantics', () => {
+      it('exposes aria-posinset, aria-setsize, and live item semantics for stops, presets, and ratings', async () => {
+        const el = await mount({
+          label: 'Quality',
+        });
+        el.stops = [
+          { key: 'low', label: 'Low' },
+          { key: 'med', label: 'Medium' },
+          { key: 'high', label: 'High' },
+        ];
+        el.value = 'med';
+        await el.updateComplete;
+
+        const thumb = thumbOf(el);
+        expect(thumb.getAttribute('aria-posinset')).toBe('2');
+        expect(thumb.getAttribute('aria-setsize')).toBe('3');
+
+        let items = el.getItemSemantics();
+        expect(items).toHaveLength(3);
+        expect(items[1]).toMatchObject({
+          posinset: 2,
+          setsize: 3,
+          name: 'Medium',
+          selected: true,
+        });
+
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(thumb.getAttribute('aria-posinset')).toBe('3');
+        items = el.getItemSemantics();
+        expect(items[2]?.selected).toBe(true);
+        expect(items[1]?.selected).toBe(false);
+
+        // Presets also expose aria-posinset / aria-setsize.
+        const presetSlider = await mount({ label: 'Budget', min: '0', max: '100', value: '50' });
+        presetSlider.presets = [
+          { label: 'Low', value: 25 },
+          { label: 'Mid', value: 50 },
+          { label: 'Max', value: 100 },
+        ];
+        await presetSlider.updateComplete;
+        const presetBtns = presetSlider.shadowRoot?.querySelectorAll('[part="preset"]');
+        expect(presetBtns?.[0]?.getAttribute('aria-posinset')).toBe('1');
+        expect(presetBtns?.[0]?.getAttribute('aria-setsize')).toBe('3');
+      });
+    });
+
+    describe('SLID-A07-F07 — Pointer-free alternatives', () => {
+      it('keeps all interactions operational via labelled buttons and keyboard when pointerDisabled is true', async () => {
+        const el = await mount({
+          label: 'Pointer-free slider',
+          min: '0',
+          max: '100',
+          value: '50',
+          buttons: true,
+          'keyboard-alternatives': true,
+          'pointer-disabled': true,
+        });
+
+        // Pointer drag is disabled.
+        const track = mockTrackRect(el, { width: 200 });
+        track.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            pointerId: 1,
+            button: 0,
+            clientX: 180,
+            bubbles: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(50);
+
+        // Stepper buttons become keyboard-tabbable when keyboardAlternatives is enabled.
+        const decBtn = el.shadowRoot?.querySelector<HTMLButtonElement>(
+          '[part="decrement-button"]',
+        );
+        expect(decBtn?.getAttribute('tabindex')).toBe('0');
+
+        // Alternative controls bar works for increment, min, max, and tooltip.
+        const altInc = el.shadowRoot?.querySelector<HTMLButtonElement>(
+          '[part="alt-increment"]',
+        );
+        const altMax = el.shadowRoot?.querySelector<HTMLButtonElement>(
+          '[part="alt-max"]',
+        );
+        const altMin = el.shadowRoot?.querySelector<HTMLButtonElement>(
+          '[part="alt-min"]',
+        );
+        expect(altInc?.getAttribute('aria-label')).toBe('Increase');
+        altInc?.click();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(51);
+
+        altMax?.click();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(100);
+
+        altMin?.click();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(0);
+      });
+    });
+
+    describe('SLID-A07-F08 — Tooltips and hover content', () => {
+      it('uses role="tooltip", shows on focus when showOnFocus is true, persists on tooltip hover, and dismisses with Escape', async () => {
+        const el = await mount({
+          label: 'Tooltip slider',
+          min: '0',
+          max: '100',
+          value: '40',
+          tooltip: 'auto',
+          'show-on-focus': true,
+        });
+
+        el.focus();
+        await el.updateComplete;
+        let bubble = el.shadowRoot?.querySelector<HTMLElement>('.bubble');
+        expect(bubble).toBeTruthy();
+        expect(bubble?.getAttribute('role')).toBe('tooltip');
+        expect(bubble?.getAttribute('aria-hidden')).toBeNull();
+        expect(thumbOf(el).getAttribute('aria-describedby')).toContain(bubble!.id);
+
+        // Escape dismisses tooltip cleanly.
+        press(el, 'Escape');
+        await el.updateComplete;
+        expect(el.shadowRoot?.querySelector('.bubble')).toBeNull();
+
+        // Hovering track and moving pointer onto tooltip keeps it visible.
+        el.blur();
+        await el.updateComplete;
+        const track = trackOf(el);
+        track.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+        await el.updateComplete;
+        bubble = el.shadowRoot?.querySelector<HTMLElement>('.bubble');
+        expect(bubble).toBeTruthy();
+
+        bubble!.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+        track.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+        await el.updateComplete;
+        expect(el.shadowRoot?.querySelector('.bubble')).toBeTruthy();
+
+        bubble!.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+        await el.updateComplete;
+        expect(el.shadowRoot?.querySelector('.bubble')).toBeNull();
+
+        // showOnFocus=false prevents tooltip on focus alone.
+        el.setAttribute('show-on-focus', 'false');
+        await el.updateComplete;
+        el.focus();
+        await el.updateComplete;
+        expect(el.shadowRoot?.querySelector('.bubble')).toBeNull();
+      });
+    });
+
+    describe('SLID-A07-F09 — High contrast and forced colours', () => {
+      it('activates forced-colors styling manually and via media query while preserving zone/selection distinctions', async () => {
+        const el = await mount({
+          label: 'Contrast slider',
+          min: '0',
+          max: '100',
+          value: '70',
+          'forced-colors': 'active',
+        });
+        el.zones = [
+          { from: 0, to: 50, label: 'Safe', tone: 'success' },
+          { from: 50, to: 100, label: 'Alert', tone: 'danger' },
+        ];
+        el.presets = [{ label: 'High', value: 70 }];
+        await el.updateComplete;
+
+        const base = el.shadowRoot?.querySelector('.base');
+        expect(base?.hasAttribute('data-forced-colors')).toBe(true);
+        expect(
+          el.shadowRoot?.querySelector('.zone[data-tone="danger"]'),
+        ).toBeTruthy();
+        expect(
+          el.shadowRoot?.querySelector('[part="preset"][data-active]'),
+        ).toBeTruthy();
+
+        const origMatchMedia = globalThis.matchMedia;
+        globalThis.matchMedia = vi.fn().mockImplementation((query: string) => ({
+          matches: query === '(forced-colors: active)',
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }));
+        try {
+          const autoEl = await mount({ label: 'Auto contrast', value: '50' });
+          expect(
+            autoEl.shadowRoot
+              ?.querySelector('.base')
+              ?.hasAttribute('data-forced-colors'),
+          ).toBe(true);
+        } finally {
+          globalThis.matchMedia = origMatchMedia;
+        }
+      });
+    });
+
+    describe('SLID-A07-F10 — Reduced motion', () => {
+      it('honours prefers-reduced-motion, supports manual auto|reduce|full overrides, and stops mid-animation jumps', async () => {
+        let listener: ((e: { matches: boolean }) => void) | undefined;
+        const origMatchMedia = globalThis.matchMedia;
+        globalThis.matchMedia = vi.fn().mockImplementation((query: string) => ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          media: query,
+          addEventListener: (
+            _type: string,
+            fn: (e: { matches: boolean }) => void,
+          ) => {
+            if (query === '(prefers-reduced-motion: reduce)') listener = fn;
+          },
+          removeEventListener: vi.fn(),
+        }));
+
+        try {
+          const el = await mount({
+            label: 'Motion slider',
+            min: '0',
+            max: '100',
+            value: '20',
+            motion: 'auto',
+          });
+          const base = el.shadowRoot?.querySelector('.base');
+          expect(base?.hasAttribute('data-reduced-motion')).toBe(true);
+
+          // Track click does not trigger jump animation when reduced motion is active.
+          const track = mockTrackRect(el, { width: 200 });
+          track.dispatchEvent(
+            new PointerEvent('pointerdown', {
+              pointerId: 1,
+              button: 0,
+              clientX: 160,
+              bubbles: true,
+            }),
+          );
+          await el.updateComplete;
+          expect(base?.hasAttribute('data-jumping')).toBe(false);
+
+          // Manual override to 'full' forces full motion despite OS preference.
+          el.motion = 'full';
+          await el.updateComplete;
+          expect(base?.hasAttribute('data-reduced-motion')).toBe(false);
+          expect(base?.getAttribute('data-motion')).toBe('full');
+
+          // Manual override to 'reduce' stops motion even if OS switches off reduced motion.
+          listener?.({ matches: false });
+          el.motion = 'reduce';
+          await el.updateComplete;
+          expect(base?.hasAttribute('data-reduced-motion')).toBe(true);
+        } finally {
+          globalThis.matchMedia = origMatchMedia;
+        }
+      });
+    });
+
+    describe('SLID-A07-F11 — Touch and magnification', () => {
+      it('applies comfortable and large touch target modes with size variants without horizontal overflow', async () => {
+        const el = await mount({
+          label: 'Touch slider',
+          min: '0',
+          max: '100',
+          value: '50',
+          size: 'lg',
+          buttons: true,
+          'touch-targets': 'large',
+        });
+
+        const base = el.shadowRoot?.querySelector('.base');
+        expect(base?.getAttribute('data-size')).toBe('lg');
+        expect(base?.getAttribute('data-touch-targets')).toBe('large');
+
+        el.touchTargets = 'comfortable';
+        el.size = 'sm';
+        await el.updateComplete;
+        expect(base?.getAttribute('data-size')).toBe('sm');
+        expect(base?.getAttribute('data-touch-targets')).toBe('comfortable');
+      });
+    });
+
+    describe('SLID-A07-F12 — Descriptions of change over time', () => {
+      it('summarises changes since last update concisely and speaks them through the polite live region', async () => {
+        vi.useFakeTimers();
+        try {
+          const el = await mount({
+            label: 'Brightness',
+            min: '0',
+            max: '100',
+            value: '30',
+          });
+
+          expect(el.changeSummary).toBe('No changes since last update.');
+
+          const summaries: WarSliderChangeSummaryDetail[] = [];
+          el.addEventListener('war-slider-change-summary', (e) =>
+            summaries.push((e as CustomEvent<WarSliderChangeSummaryDetail>).detail),
+          );
+
+          el.setValue(45);
+          el.setValue(55);
+          await el.updateComplete;
+
+          expect(el.changeSummary).toContain('Brightness increased by 25');
+          expect(el.changeSummary).toContain('30');
+          expect(el.changeSummary).toContain('55');
+          expect(el.changeSummary).toContain('2 updates');
+
+          const spokenSummary = el.describeChanges(true, true);
+          expect(spokenSummary).toContain('Brightness increased by 25');
+          expect(summaries).toHaveLength(1);
+          expect(summaries[0]?.delta).toBe(25);
+
+          await vi.advanceTimersByTimeAsync(120);
+          const liveRegion = document.body.querySelector(
+            '[data-war-live-region="polite"]',
+          );
+          expect(liveRegion?.textContent).toBe(spokenSummary);
+
+          // After resetBaseline=true, changeSummary reflects no new changes.
+          expect(el.changeSummary).toBe('No changes since last update.');
+        } finally {
+          vi.useRealTimers();
+        }
       });
     });
   });

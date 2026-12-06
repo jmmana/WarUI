@@ -36,8 +36,20 @@ type NativeElement = HTMLElement & {
   label?: string;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
+  ariaDescribedby?: string | null;
+  ariaPosinset?: number | null;
+  ariaSetsize?: number | null;
   locale?: string;
   announceChange?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  pointerDisabled?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
   trackClick?: boolean;
   animateTrackClick?: boolean;
   keymap?: Record<string, string> | null;
@@ -315,8 +327,20 @@ export interface WarSliderProps extends Omit<
   | 'label'
   | 'ariaLabel'
   | 'ariaLabelledby'
+  | 'ariaDescribedby'
+  | 'ariaPosinset'
+  | 'ariaSetsize'
   | 'locale'
   | 'announceChange'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'showKeymap'
+  | 'keyboardAlternatives'
+  | 'pointerDisabled'
+  | 'showOnFocus'
+  | 'forcedColors'
+  | 'motion'
+  | 'touchTargets'
   | 'trackClick'
   | 'animateTrackClick'
   | 'keymap'
@@ -449,6 +473,7 @@ export interface WarSliderProps extends Omit<
   | 'onSliderRestore'
   | 'onSliderInteraction'
   | 'onSliderSyncError'
+  | 'onSliderKeymapAction'
   | 'onSliderRetry'
   | 'onSliderPopoverOpen'
   | 'onSliderPopoverClose'
@@ -467,6 +492,8 @@ export interface WarSliderProps extends Omit<
   | 'onSliderScheduleCancel'
   | 'onSliderSpeedChange'
   | 'onSliderHydrate'
+  | 'onSliderAnnounce'
+  | 'onSliderChangeSummary'
   | 'onSliderInputStart'
   | 'onSliderInput'
   | 'onSliderInputEnd'
@@ -501,8 +528,20 @@ export interface WarSliderProps extends Omit<
   label?: string;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
+  ariaDescribedby?: string | null;
+  ariaPosinset?: number | null;
+  ariaSetsize?: number | null;
   locale?: string;
   announceChange?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  pointerDisabled?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
   trackClick?: boolean;
   animateTrackClick?: boolean;
   keymap?: Record<string, string> | null;
@@ -762,6 +801,7 @@ export interface WarSliderProps extends Omit<
   onSliderRestore?: (event: CustomEvent) => void;
   onSliderInteraction?: (event: CustomEvent) => void;
   onSliderSyncError?: (event: CustomEvent) => void;
+  onSliderKeymapAction?: (event: CustomEvent) => void;
   onSliderRetry?: (event: CustomEvent) => void;
   onSliderPopoverOpen?: (event: CustomEvent) => void;
   onSliderPopoverClose?: (event: CustomEvent) => void;
@@ -780,6 +820,8 @@ export interface WarSliderProps extends Omit<
   onSliderScheduleCancel?: (event: CustomEvent) => void;
   onSliderSpeedChange?: (event: CustomEvent) => void;
   onSliderHydrate?: (event: CustomEvent) => void;
+  onSliderAnnounce?: (event: CustomEvent) => void;
+  onSliderChangeSummary?: (event: CustomEvent) => void;
   onSliderInputStart?: (event: CustomEvent<unknown>) => void;
   onSliderInput?: (event: CustomEvent<unknown>) => void;
   onSliderInputEnd?: (event: CustomEvent<unknown>) => void;
@@ -818,8 +860,20 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       label,
       ariaLabel,
       ariaLabelledby,
+      ariaDescribedby,
+      ariaPosinset,
+      ariaSetsize,
       locale,
       announceChange,
+      announceLevel,
+      textAlternative,
+      showKeymap,
+      keyboardAlternatives,
+      pointerDisabled,
+      showOnFocus,
+      forcedColors,
+      motion,
+      touchTargets,
       trackClick,
       animateTrackClick,
       keymap,
@@ -952,6 +1006,7 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       onSliderRestore,
       onSliderInteraction,
       onSliderSyncError,
+      onSliderKeymapAction,
       onSliderRetry,
       onSliderPopoverOpen,
       onSliderPopoverClose,
@@ -970,6 +1025,8 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       onSliderScheduleCancel,
       onSliderSpeedChange,
       onSliderHydrate,
+      onSliderAnnounce,
+      onSliderChangeSummary,
       onSliderInputStart,
       onSliderInput,
       onSliderInputEnd,
@@ -1013,8 +1070,21 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (label !== undefined) node.label = label;
       if (ariaLabel !== undefined) node.ariaLabel = ariaLabel;
       if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
+      if (ariaDescribedby !== undefined) node.ariaDescribedby = ariaDescribedby;
+      if (ariaPosinset !== undefined) node.ariaPosinset = ariaPosinset;
+      if (ariaSetsize !== undefined) node.ariaSetsize = ariaSetsize;
       if (locale !== undefined) node.locale = locale;
       if (announceChange !== undefined) node.announceChange = announceChange;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (showKeymap !== undefined) node.showKeymap = showKeymap;
+      if (keyboardAlternatives !== undefined)
+        node.keyboardAlternatives = keyboardAlternatives;
+      if (pointerDisabled !== undefined) node.pointerDisabled = pointerDisabled;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (forcedColors !== undefined) node.forcedColors = forcedColors;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (trackClick !== undefined) node.trackClick = trackClick;
       if (animateTrackClick !== undefined)
         node.animateTrackClick = animateTrackClick;
@@ -1210,6 +1280,13 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         onSliderSyncError?.(event as CustomEvent);
       };
       node.addEventListener('war-slider-sync-error', handleonSliderSyncError);
+      const handleonSliderKeymapAction = (event: Event) => {
+        onSliderKeymapAction?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-keymap-action',
+        handleonSliderKeymapAction,
+      );
       const handleonSliderRetry = (event: Event) => {
         onSliderRetry?.(event as CustomEvent);
       };
@@ -1312,6 +1389,17 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         onSliderHydrate?.(event as CustomEvent);
       };
       node.addEventListener('war-slider-hydrate', handleonSliderHydrate);
+      const handleonSliderAnnounce = (event: Event) => {
+        onSliderAnnounce?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-announce', handleonSliderAnnounce);
+      const handleonSliderChangeSummary = (event: Event) => {
+        onSliderChangeSummary?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-change-summary',
+        handleonSliderChangeSummary,
+      );
       const handleonSliderInputStart = (event: Event) => {
         onSliderInputStart?.(event as CustomEvent<unknown>);
       };
@@ -1380,6 +1468,10 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
           'war-slider-sync-error',
           handleonSliderSyncError,
         );
+        node.removeEventListener(
+          'war-slider-keymap-action',
+          handleonSliderKeymapAction,
+        );
         node.removeEventListener('war-slider-retry', handleonSliderRetry);
         node.removeEventListener(
           'war-slider-popover-open',
@@ -1434,6 +1526,11 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
           handleonSliderSpeedChange,
         );
         node.removeEventListener('war-slider-hydrate', handleonSliderHydrate);
+        node.removeEventListener('war-slider-announce', handleonSliderAnnounce);
+        node.removeEventListener(
+          'war-slider-change-summary',
+          handleonSliderChangeSummary,
+        );
         node.removeEventListener(
           'war-slider-input-start',
           handleonSliderInputStart,
