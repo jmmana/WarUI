@@ -1,5 +1,10 @@
 import { GridConfigError, createGrid } from './create-grid.js';
 import { VERSION } from '../version.js';
+import {
+  collectEnvironment,
+  type EnvironmentInfo,
+  type EnvironmentOverrides,
+} from './environment.js';
 
 /** Lifecycle of a benchmark run. */
 export type BenchRunnerState =
@@ -65,6 +70,8 @@ export interface BenchRunResult {
   /** Present only for complete runs. Incomplete runs are excluded from statistics. */
   readonly summary?: BenchSummary;
   readonly error?: string;
+  /** Environment captured when the run started. */
+  readonly environment: EnvironmentInfo;
 }
 
 export interface BenchRunOptions {
@@ -91,6 +98,8 @@ export interface BenchRunnerOptions {
   readonly onIterationComplete?: (result: BenchIterationResult) => void;
   readonly onRunComplete?: (result: BenchRunResult) => void;
   readonly onRunError?: (error: unknown) => void;
+  /** User-entered environment values stamped on each run. */
+  readonly environmentOverrides?: EnvironmentOverrides;
 }
 
 export interface BenchRunner {
@@ -101,6 +110,8 @@ export interface BenchRunner {
   run(scenarioId: string, options?: BenchRunOptions): Promise<BenchRunResult>;
   /** Stops after the current iteration and marks the run incomplete. */
   abort(): void;
+  /** Replaces the environment overrides. Applies to subsequent runs only. */
+  setEnvironmentOverrides(overrides: EnvironmentOverrides): void;
 }
 
 export function createScenarioRegistry(): BenchScenarioRegistry {
@@ -272,6 +283,7 @@ export function createBenchRunner(
   let results: BenchIterationResult[] = [];
   let controller: AbortController | undefined;
   let aborted = false;
+  let overrides: EnvironmentOverrides = { ...options.environmentOverrides };
 
   const setState = (next: BenchRunnerState) => {
     state = next;
@@ -327,6 +339,9 @@ export function createBenchRunner(
     version: VERSION,
     getState: () => state,
     getResults: () => results,
+    setEnvironmentOverrides(next) {
+      overrides = { ...next };
+    },
     abort() {
       if (state !== 'running' && state !== 'warming') return;
       aborted = true;
@@ -347,6 +362,7 @@ export function createBenchRunner(
       const warmup = options.warmup ?? 0;
       if (!Number.isSafeInteger(warmup) || warmup < 0)
         throw new GridConfigError('warmup', 'expected a non-negative integer');
+      const environment = collectEnvironment({ overrides });
       aborted = false;
       controller = new AbortController();
       const signal = controller.signal;
@@ -375,13 +391,20 @@ export function createBenchRunner(
           requested,
           iterations: [...results],
           error: message(error),
+          environment,
         };
       }
       const iterations = [...results];
       let result: BenchRunResult;
       if (aborted) {
         setState('aborted');
-        result = { scenarioId, status: 'incomplete', requested, iterations };
+        result = {
+          scenarioId,
+          status: 'incomplete',
+          requested,
+          iterations,
+          environment,
+        };
       } else {
         setState('complete');
         const summary = summarizeBench(iterations);
@@ -390,6 +413,7 @@ export function createBenchRunner(
           status: 'complete',
           requested,
           iterations,
+          environment,
           ...(summary && { summary }),
         };
       }
