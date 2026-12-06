@@ -507,6 +507,11 @@ export interface GridApi<TRow extends object> {
     rows: readonly TRow[],
     options: ImportCommitOptions,
   ): ImportCommitSummary;
+  /**
+   * GRID-A20-F28: emits `fileDrop` for a dropped or browsed file and returns
+   * true when a listener called preventDefault() (the default load is skipped).
+   */
+  notifyFileDrop(file: File): boolean;
   /** Reverts the last import (rows, order, selection). Returns false when unavailable. */
   undoImport(): boolean;
   getImportUndoState(): ImportUndoState;
@@ -2075,6 +2080,20 @@ function createGridCore<TRow extends object>(
       active(),
       importer.commit(rows, importOptions)
     ),
+    notifyFileDrop(file) {
+      active();
+      let prevented = false;
+      events.emit('fileDrop', {
+        file,
+        get defaultPrevented() {
+          return prevented;
+        },
+        preventDefault() {
+          prevented = true;
+        },
+      });
+      return prevented;
+    },
     undoImport: () => (active(), importer.undo()),
     getImportUndoState: () => (active(), importer.undoState()),
     validate() {

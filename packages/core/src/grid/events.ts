@@ -7,6 +7,7 @@ import type { GridGroupExpansion } from './grouping.js';
 import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
 import type { ImportCommittedEvent } from './import-commit.js';
+import type { GridFileDropEvent } from './file-drop.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type {
@@ -66,6 +67,7 @@ export interface GridEventMap extends LifecycleEvents {
   afterPrint: GridAfterPrintEvent;
   'batch:committed': BatchInfo;
   importCommitted: ImportCommittedEvent;
+  fileDrop: GridFileDropEvent;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
   selectionChanged: { readonly rowIds: readonly string[] };
