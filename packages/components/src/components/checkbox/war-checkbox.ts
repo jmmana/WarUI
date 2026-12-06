@@ -25,6 +25,8 @@ export interface WarCheckboxGroupChangeDetail {
   selectionSummary: 'none' | 'partial' | 'all';
 }
 export type WarCheckboxSelectionSummary = 'none' | 'partial' | 'all';
+export type WarCheckboxValidateOn = 'change' | 'blur' | 'submit';
+export type WarCheckboxValidator = (value: string, checked: boolean) => string | null | undefined;
 
 const booleanValue = (value: unknown): boolean => {
   if (typeof value === 'boolean') return value;
@@ -70,6 +72,13 @@ export class WarCheckbox extends WarElement {
     layout: { type: String, reflect: true },
     helperText: { type: String, attribute: 'helper-text' },
     error: { type: String },
+    errorMessage: { type: String, attribute: 'error-message' },
+    serverError: { type: String, attribute: 'server-error' },
+    validMessage: { type: String, attribute: 'valid-message' },
+    showValid: { type: Boolean, attribute: 'show-valid', reflect: true },
+    validateOn: { type: String, attribute: 'validate-on', reflect: true },
+    validator: { attribute: false },
+    validationSummary: { attribute: false },
     size: { type: String, reflect: true },
     shape: { type: String, reflect: true },
     color: { type: String, reflect: true },
@@ -397,6 +406,15 @@ export class WarCheckbox extends WarElement {
   declare layout: 'inline' | 'stacked';
   declare helperText: string;
   declare error: string;
+  declare errorMessage: string;
+  declare serverError: string;
+  declare validMessage: string;
+  declare showValid: boolean;
+  declare validateOn: WarCheckboxValidateOn;
+  declare validator: WarCheckboxValidator | undefined;
+  declare validationSummary: HTMLElement | undefined;
+  declare dirty: boolean;
+  declare touched: boolean;
   declare size: 'sm' | 'md' | 'lg';
   declare shape: 'square' | 'rounded' | 'circle';
   declare color: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -455,6 +473,14 @@ export class WarCheckbox extends WarElement {
     checked: boolean;
     indeterminate: boolean;
   }> | null = null;
+  private customValidityMessage = '';
+  private validationError = '';
+  private validationAttempted = false;
+  private readonly onFormSubmit = (event: Event): void => {
+    if (this.validateOn !== 'submit') return;
+    if (!this.checkValidity()) event.preventDefault();
+  };
+  private readonly onFormReset = (): void => this.reset();
 
   constructor() {
     super();
@@ -474,6 +500,15 @@ export class WarCheckbox extends WarElement {
     this.layout = 'stacked';
     this.helperText = '';
     this.error = '';
+    this.errorMessage = '';
+    this.serverError = '';
+    this.validMessage = '';
+    this.showValid = false;
+    this.validateOn = 'change';
+    this.validator = undefined;
+    this.validationSummary = undefined;
+    this.dirty = false;
+    this.touched = false;
     this.size = 'md';
     this.shape = 'rounded';
     this.color = 'primary';
@@ -530,6 +565,8 @@ export class WarCheckbox extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.internals?.form?.addEventListener('submit', this.onFormSubmit);
+    this.internals?.form?.addEventListener('reset', this.onFormReset);
     if (!this.initialized) {
       this.initialized = true;
       if (!this.explicitChecked) this.currentChecked = this.defaultChecked;
@@ -537,17 +574,16 @@ export class WarCheckbox extends WarElement {
     }
   }
 
+  override disconnectedCallback(): void {
+    this.internals?.form?.removeEventListener('submit', this.onFormSubmit);
+    this.internals?.form?.removeEventListener('reset', this.onFormReset);
+    super.disconnectedCallback();
+  }
+
   protected override updated(): void {
     this.internals?.setFormValue?.(this.currentFormValue());
-    const missing = this.required && !this.checked;
-    this.internals?.setValidity?.(
-      this.error
-        ? { customError: true }
-        : missing
-          ? { valueMissing: true }
-          : {},
-      this.error || (missing ? this.localize.message('checkboxRequired') : ''),
-    );
+    this.syncValidity();
+    this.syncValidationSummary();
     if (this.persist) this.persistState();
     if (this.autoFocus && !this.autoFocusAttempted) {
       this.autoFocusAttempted = true;
@@ -580,7 +616,119 @@ export class WarCheckbox extends WarElement {
     this.setState(this.checked, value, 'programmatic');
   }
   reset(): void {
+    this.error = '';
+    this.errorMessage = '';
+    this.serverError = '';
+    this.customValidityMessage = '';
+    this.invalid = false;
+    this.validationAttempted = false;
+    this.validationError = '';
+    this.groupConstraintError = false;
+    this.dirty = false;
+    this.touched = false;
     this.setState(this.defaultChecked, false, 'reset');
+  }
+
+  get validity(): ValidityState | { valid: boolean; valueMissing: boolean; customError: boolean } {
+    return this.internals?.validity ?? this.computeValidity();
+  }
+
+  get validationMessage(): string {
+    return this.internals?.validationMessage || this.currentErrorMessage();
+  }
+
+  checkValidity(): boolean {
+    this.validationAttempted = true;
+    this.runValidation();
+    this.requestUpdate();
+    return this.computeValidity().valid;
+  }
+
+  reportValidity(): boolean {
+    const valid = this.checkValidity();
+    if (!valid) this.internals?.reportValidity?.();
+    return valid;
+  }
+
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message;
+    this.runValidation();
+  }
+
+  setFormFieldState(state: { dirty?: boolean; touched?: boolean }): void {
+    if (state.dirty !== undefined) this.dirty = state.dirty;
+    if (state.touched !== undefined) this.touched = state.touched;
+    this.requestUpdate();
+    this.emit('form-state-change', { dirty: this.dirty, touched: this.touched });
+  }
+
+  private currentErrorMessage(): string {
+    if (this.serverError) return this.serverError;
+    if (this.errorMessage || this.error) return this.errorMessage || this.error;
+    if (this.validationError) return this.validationError;
+    if (this.customValidityMessage) return this.customValidityMessage;
+    return this.required && !this.checked
+      ? this.localize.message('checkboxRequired')
+      : '';
+  }
+
+  private computeValidity(): { valid: boolean; valueMissing: boolean; customError: boolean } {
+    const valueMissing = this.required && !this.checked;
+    const customError = Boolean(
+      this.serverError || this.errorMessage || this.error || this.validationError ||
+      this.customValidityMessage,
+    );
+    return { valid: !valueMissing && !customError, valueMissing, customError };
+  }
+
+  private syncValidity(): void {
+    const validity = this.computeValidity();
+    this.internals?.setValidity?.(
+      validity.valueMissing ? { valueMissing: true } : validity.customError ? { customError: true } : {},
+      this.currentErrorMessage(),
+      this.renderRoot.querySelector('[part="control"]') ?? undefined,
+    );
+  }
+
+  private runValidation(): void {
+    try {
+      this.validationError = this.validator?.(this.value, this.checked) || '';
+    } catch {
+      this.validationError = 'Validation could not be completed.';
+    }
+    this.invalid = !this.computeValidity().valid;
+  }
+
+  private displayedErrorMessage(): string {
+    if (this.error || this.errorMessage || this.serverError) return this.currentErrorMessage();
+    const shouldShow = this.validationAttempted ||
+      (this.validateOn === 'change' && this.dirty) ||
+      (this.validateOn === 'blur' && this.touched);
+    return shouldShow ? this.currentErrorMessage() : '';
+  }
+
+  private syncValidationSummary(): void {
+    const summary = this.validationSummary;
+    if (!summary) return;
+    const message = this.displayedErrorMessage();
+    if (!this.invalid && !message) {
+      if (summary.dataset.warCheckboxSummary === this.labelId) {
+        summary.textContent = '';
+        delete summary.dataset.warCheckboxSummary;
+        summary.removeAttribute('aria-live');
+      }
+      return;
+    }
+    summary.dataset.warCheckboxSummary = this.labelId;
+    summary.setAttribute('aria-live', 'polite');
+    summary.tabIndex = 0;
+    summary.textContent = `${this.label || this.localize.message('checkboxLabel')}: ${message}`;
+    summary.onclick = () => this.focus();
+  }
+
+  private onBlur(): void {
+    this.touched = true;
+    if (this.validateOn === 'blur') this.runValidation();
   }
   focus(options?: FocusOptions): void {
     this.renderRoot
@@ -860,6 +1008,14 @@ export class WarCheckbox extends WarElement {
       this.indeterminate = indeterminate;
     }
     this.emit('change', detail);
+    if (user) {
+      this.dirty = true;
+      this.serverError = '';
+      if (this.validateOn === 'change') {
+        this.validationAttempted = true;
+        this.runValidation();
+      }
+    }
     if (!WarCheckbox.syncingRelationships) this.synchronizeRelationships();
     this.validateGroupMinimum();
     if (this.name || this.parentId || this.childIds) this.emitGroupChange();
@@ -999,12 +1155,13 @@ export class WarCheckbox extends WarElement {
         : this.checked
           ? html`<slot name="checked-icon">${this.checkedIcon || '✓'}</slot>`
           : nothing;
+    const errorText = this.displayedErrorMessage();
     const describedBy =
       [
         this.ariaDescribedBy,
         this.description ? this.descriptionId : '',
         this.helperText ? this.helperId : '',
-        this.error ? this.errorId : '',
+        errorText ? this.errorId : '',
       ]
         .filter(Boolean)
         .join(' ') || undefined;
@@ -1028,7 +1185,7 @@ export class WarCheckbox extends WarElement {
         aria-label=${this.ariaLabel || nothing}
         aria-describedby=${describedBy ?? nothing}
         aria-required=${String(this.required)}
-        aria-invalid=${String(this.invalid || Boolean(this.error))}
+        aria-invalid=${String(this.invalid || Boolean(this.error || this.errorMessage || this.serverError))}
         aria-readonly=${String(this.readOnly)}
         aria-busy=${this.loading ? 'true' : nothing}
         ?disabled=${this.isDisabled() || this.loading}
@@ -1039,6 +1196,7 @@ export class WarCheckbox extends WarElement {
             this.activateWithCause('keyboard');
           }
         }}
+        @blur=${() => this.onBlur()}
       >
         <span part="indicator" aria-hidden="true">${indicatorContent}</span>
       </button>
@@ -1056,7 +1214,10 @@ export class WarCheckbox extends WarElement {
         </span>
         ${this.description ? html`<span id=${this.descriptionId} part="description">${this.description}</span>` : ''}
         ${this.helperText ? html`<span id=${this.helperId} part="helper">${this.helperText}</span>` : ''}
-        ${this.error ? html`<span id=${this.errorId} part="error">${this.error}</span>` : ''}
+        ${errorText ? html`<span id=${this.errorId} part="error">${errorText}</span>` : ''}
+        ${this.showValid && this.validationAttempted && this.computeValidity().valid && this.validMessage
+          ? html`<span part="valid">${this.validMessage}</span>`
+          : nothing}
       </div>
     </div>`;
   }

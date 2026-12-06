@@ -33,6 +33,15 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public string? Layout { get; set; }
     [Parameter] public string? HelperText { get; set; }
     [Parameter] public string? Error { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public string? ServerError { get; set; }
+    [Parameter] public string? ValidMessage { get; set; }
+    [Parameter] public bool? ShowValid { get; set; }
+    [Parameter] public JsonElement? ValidateOn { get; set; }
+    [Parameter] public JsonElement? Validator { get; set; }
+    [Parameter] public JsonElement? ValidationSummary { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public bool? Touched { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
     [Parameter] public string? Color { get; set; }
@@ -93,6 +102,10 @@ public partial class WarCheckbox : IAsyncDisposable
         ["layout"] = Layout,
         ["helper-text"] = HelperText,
         ["error"] = Error,
+        ["error-message"] = ErrorMessage,
+        ["server-error"] = ServerError,
+        ["valid-message"] = ValidMessage,
+        ["show-valid"] = ShowValid,
         ["size"] = Size,
         ["shape"] = Shape,
         ["color"] = Color,
@@ -162,6 +175,15 @@ public partial class WarCheckbox : IAsyncDisposable
             ["layout"] = Layout,
             ["helperText"] = HelperText,
             ["error"] = Error,
+            ["errorMessage"] = ErrorMessage,
+            ["serverError"] = ServerError,
+            ["validMessage"] = ValidMessage,
+            ["showValid"] = ShowValid,
+            ["validateOn"] = ValidateOn,
+            ["validator"] = Validator,
+            ["validationSummary"] = ValidationSummary,
+            ["dirty"] = Dirty,
+            ["touched"] = Touched,
             ["size"] = Size,
             ["shape"] = Shape,
             ["color"] = Color,

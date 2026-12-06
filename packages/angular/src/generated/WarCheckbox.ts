@@ -10,7 +10,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { WarCheckboxChangeDetail } from '@warlockcode/warui';
+import type {
+  WarCheckboxChangeDetail,
+  WarCheckboxValidateOn,
+  WarCheckboxValidator,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -30,6 +34,15 @@ type NativeElement = HTMLElement & {
   layout?: 'inline' | 'stacked';
   helperText?: string;
   error?: string;
+  errorMessage?: string;
+  serverError?: string;
+  validMessage?: string;
+  showValid?: boolean;
+  validateOn?: WarCheckboxValidateOn;
+  validator?: WarCheckboxValidator | undefined;
+  validationSummary?: HTMLElement | undefined;
+  dirty?: boolean;
+  touched?: boolean;
   size?: 'sm' | 'md' | 'lg';
   shape?: 'square' | 'rounded' | 'circle';
   color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -106,6 +119,15 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly layout = input<'inline' | 'stacked'>();
   readonly helperText = input<string>();
   readonly error = input<string>();
+  readonly errorMessage = input<string>();
+  readonly serverError = input<string>();
+  readonly validMessage = input<string>();
+  readonly showValid = input<boolean>();
+  readonly validateOn = input<WarCheckboxValidateOn>();
+  readonly validator = input<WarCheckboxValidator | undefined>();
+  readonly validationSummary = input<HTMLElement | undefined>();
+  readonly dirty = input<boolean>();
+  readonly touched = input<boolean>();
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly shape = input<'square' | 'rounded' | 'circle'>();
   readonly color = input<
@@ -185,6 +207,25 @@ export class WarCheckbox implements ControlValueAccessor {
       if (helperText !== undefined) control.helperText = helperText;
       const error = this.error();
       if (error !== undefined) control.error = error;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const serverError = this.serverError();
+      if (serverError !== undefined) control.serverError = serverError;
+      const validMessage = this.validMessage();
+      if (validMessage !== undefined) control.validMessage = validMessage;
+      const showValid = this.showValid();
+      if (showValid !== undefined) control.showValid = showValid;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const validator = this.validator();
+      if (validator !== undefined) control.validator = validator;
+      const validationSummary = this.validationSummary();
+      if (validationSummary !== undefined)
+        control.validationSummary = validationSummary;
+      const dirty = this.dirty();
+      if (dirty !== undefined) control.dirty = dirty;
+      const touched = this.touched();
+      if (touched !== undefined) control.touched = touched;
       const size = this.size();
       if (size !== undefined) control.size = size;
       const shape = this.shape();
