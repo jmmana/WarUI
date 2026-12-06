@@ -135,6 +135,12 @@ import {
   type ViewportState,
 } from './viewport.js';
 import {
+  createExpressionColumns,
+  type GridExpressionColumnError,
+  type GridExpressionColumns,
+  type GridExpressionEngineOptions,
+} from './expression-engine.js';
+import {
   exportPersistedState,
   importPersistedState,
   type ImportStateResult,
@@ -225,6 +231,13 @@ export interface ColumnDef<TRow extends object> {
   readonly field?:
     Extract<keyof TRow, string> | `${Extract<keyof TRow, string>}.${string}`;
   readonly valueGetter?: (row: TRow) => unknown;
+  /**
+   * Safe expression over other columns, such as `price * qty` or
+   * `IF(stock < 5, "low", "ok")`. Identifiers name column ids; parsed by the
+   * eval-free engine configured with `expressionEngine`. Cannot be combined
+   * with `field` or `valueGetter`.
+   */
+  readonly expression?: string;
   /** Whether a header click sorts this column. Falls back to `defaultColDef.sortable`, then false. */
   readonly sortable?: boolean;
   /** Header-click cycle for this column. Overrides the grid-level `sortingOrder`. */
@@ -335,6 +348,10 @@ export interface GridOptions<TRow extends object> {
   };
   /** Persisted state applied once at creation. */
   readonly initialState?: PersistedState | string;
+  /** Function allowlist and limits for `columns[].expression`. */
+  readonly expressionEngine?: GridExpressionEngineOptions;
+  /** Parse, cycle and step-limit errors of expression columns, once per column and code. */
+  readonly onExpressionError?: (error: GridExpressionColumnError) => void;
   /** Migrations for older persisted states, keyed by the version they upgrade from. */
   readonly stateMigrations?: Readonly<Record<number, StateMigration>>;
 }
@@ -705,6 +722,15 @@ function createGridCore<TRow extends object>(
       ) {
         throw new GridConfigError(`${path}.valueGetter`, 'expected a function');
       }
+      if (column.expression !== undefined) {
+        if (typeof column.expression !== 'string')
+          throw new GridConfigError(`${path}.expression`, 'expected a string');
+        if (column.valueGetter !== undefined || column.field !== undefined)
+          throw new GridConfigError(
+            `${path}.expression`,
+            'cannot be combined with field or valueGetter',
+          );
+      }
       const field = column.field;
       if (field !== undefined) {
         if (typeof field !== 'string' || !field.trim()) {
@@ -740,6 +766,34 @@ function createGridCore<TRow extends object>(
       return definition;
     }),
   );
+  // Expression columns: identifiers name column ids; other columns are read
+  // through getCellValue (defined below, only called after creation).
+  const expressionDefs = columns.flatMap((column) =>
+    column.expression === undefined
+      ? []
+      : [{ id: column.id, expression: column.expression }],
+  );
+  const expressionColumns: GridExpressionColumns<TRow> | undefined =
+    expressionDefs.length
+      ? createExpressionColumns<TRow>({
+          columns: expressionDefs,
+          fields: columns
+            .filter((column) => column.utility === undefined)
+            .map((column) => column.id),
+          ...(options.expressionEngine && {
+            expressionEngine: options.expressionEngine,
+          }),
+          getFieldValue: (row, columnId) => getCellValue(row, columnId),
+          onExpressionError:
+            options.onExpressionError ??
+            ((problem) => {
+              if (development)
+                warn(
+                  `columns.${problem.columnId}.expression: ${problem.error.message} (${problem.error.line}:${problem.error.column})`,
+                );
+            }),
+        })
+      : undefined;
 
   const emptyGroupBy: readonly string[] = Object.freeze([]);
   const normalizeGroupBy = (ids: readonly string[]) => {
@@ -1102,6 +1156,8 @@ function createGridCore<TRow extends object>(
     const column = columnLookup.get(columnId);
     if (!column)
       throw new GridConfigError('columnId', `unknown column "${columnId}"`);
+    if (column.expression !== undefined && expressionColumns)
+      return expressionColumns.getValue(row, column.id);
     if (column.valueGetter) {
       const getter = column.valueGetter;
       return diagnostics.isEnabled()
