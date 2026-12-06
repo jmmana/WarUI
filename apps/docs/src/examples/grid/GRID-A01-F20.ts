@@ -1,6 +1,6 @@
-import { createGrid, type ErrorPolicy } from '@warlockcode/warui-core';
+import type { ErrorPolicy } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `const api = createGrid({ columns, rows, errorPolicy: 'quarantine' }); // default
 api.on('grid:error', ({ source, error }) => log(source.pluginId, source.hook, error));
@@ -70,56 +70,61 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
-    const log = doc.createElement('pre');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Error log');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const api = createGrid<{ id: string }>({
-      batching: 'sync',
-      rows: [3, 1, 2].map((n) => ({ id: String(n) })),
-      columns: [{ id: 'id', field: 'id' }],
+    const api = createPeopleGrid(500, {
       errorPolicy: String(values.policy ?? 'quarantine') as ErrorPolicy,
     });
+    const demo = mountGridDemo(target, { grid: api });
+    // demo.log renders li items inside role=log, which axe rejects: use a pre.
+    const logElement = target.ownerDocument.createElement('pre');
+    logElement.setAttribute('role', 'log');
+    logElement.setAttribute('aria-label', 'Error log');
+    logElement.tabIndex = 0;
+    demo.box('Error log').append(logElement);
+    const log = {
+      add(message: string) {
+        logElement.textContent += `${message}\n`;
+      },
+    };
+    const status = demo.output('Plugin status', '', 'Plugin status');
     api.on('grid:error', ({ source: s, error }) => {
-      log.textContent += `${s.pluginId}.${s.hook}: ${(error as Error).message}\n`;
+      log.add(`${s.pluginId}.${s.hook}: ${(error as Error).message}`);
     });
-    const guard = { getQuarantinedPlugins: () => api.getQuarantinedPlugins() };
-    const rows = [3, 1, 2];
-    let order = [...rows];
     const refresh = () => {
-      status.textContent = `rows: ${order.join(', ')}; quarantined: ${
-        guard.getQuarantinedPlugins().join(', ') || 'none'
+      const first = api
+        .getVisibleRows()
+        .slice(0, 3)
+        .map((row) => row.id)
+        .join(', ');
+      status.value = `rows: ${first}; quarantined: ${
+        api.getQuarantinedPlugins().join(', ') || 'none'
       }`;
     };
-    target.append(
-      action(doc, 'Sort', () => {
-        order = [...order].sort();
-        if (values.enabled) {
-          void api
-            .registerPlugin({
-              id: 'faulty',
-              version: '1.0.0',
-              setup() {
-                throw new Error('plugin failed');
-              },
-            })
-            .catch((error: unknown) => {
-              if (values.policy === 'rethrow')
-                log.textContent += `rethrown: ${(error as Error).message}\n`;
-              refresh();
-            });
-        }
-        refresh();
-      }),
-      action(doc, 'Re-enable plugin', () => {
-        api.reenablePlugin('faulty');
-        refresh();
-      }),
-      status,
-      log,
-    );
+    api.subscribe((state) => state.version, refresh);
+    let ascending = true;
+    demo.button('Sort', () => {
+      api.setSort([{ columnId: 'age', direction: ascending ? 'asc' : 'desc' }]);
+      ascending = !ascending;
+      if (values.enabled) {
+        void api
+          .registerPlugin({
+            id: 'faulty',
+            version: '1.0.0',
+            setup() {
+              throw new Error('plugin failed');
+            },
+          })
+          .catch((error: unknown) => {
+            if (values.policy === 'rethrow')
+              log.add(`rethrown: ${(error as Error).message}`);
+            refresh();
+          });
+      }
+      refresh();
+    });
+    demo.button('Re-enable plugin', () => {
+      api.reenablePlugin('faulty');
+      refresh();
+    });
     refresh();
   },
 } satisfies Example;

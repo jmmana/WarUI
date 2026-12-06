@@ -1,6 +1,6 @@
 import { createViewportModel, type ScrollAlign } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `const viewport = createViewportModel({ getRowIds, rowHeight: (id) => heightOf(id) });
 viewport.scrollToRow('1200', 'center'); // queued until attach()
@@ -16,7 +16,7 @@ export default {
   description:
     'The core stores a logical viewport (row id anchor and offset); the renderer owns the scroll container.',
   expectedBehavior:
-    'scrollToRow lands correctly for each alignment. Restore returns to the saved row after row heights change. The grid writes only the configured container.',
+    'scrollToRow lands correctly for each alignment. Restore returns to the saved row after the row height changes. The grid writes only the configured container.',
   controls: [
     {
       name: 'rowId',
@@ -70,73 +70,50 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
-    const ids = Array.from({ length: COUNT }, (_, i) => String(i));
-    let tall = false;
-    const heightOf = (id: string) => (tall && Number(id) % 2 === 0 ? 48 : 24);
-    const box = doc.createElement('div');
-    box.tabIndex = 0;
-    box.setAttribute('role', 'region');
-    box.setAttribute('aria-label', 'Rows');
-    box.style.cssText = 'height:200px;overflow:auto;position:relative';
-    const spacer = doc.createElement('div');
-    const win = doc.createElement('div');
-    win.style.cssText = 'position:absolute;left:0;right:0';
-    box.append(spacer, win);
-    const info = doc.createElement('pre');
-    info.setAttribute('role', 'status');
+    const grid = createPeopleGrid(COUNT);
+    const demo = mountGridDemo(target, { grid, height: 340 });
+    const scroller = demo.view.gridElement;
+    const win = target.ownerDocument.defaultView;
+    const rowHeight = () =>
+      parseFloat(getComputedStyle(demo.root).getPropertyValue('--wgd-row-h')) ||
+      34;
+    const headerHeight = 40;
+    const info = demo.output('Viewport', '', 'Logical viewport');
     const model = createViewportModel({
-      getRowIds: () => ids,
-      rowHeight: heightOf,
+      getRowIds: () => grid.getVisibleRows().map((row) => String(row.id)),
+      rowHeight,
       prefersReducedMotion: () =>
-        doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)')
-          .matches ?? false,
+        win?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false,
     });
     let saved = model.save();
     const paint = () => {
-      const v = model.getViewport();
-      info.textContent = JSON.stringify(v);
-      const first = Number(v.anchorRowId ?? 0);
-      let before = 0;
-      let total = 0;
-      for (const id of ids) {
-        if (Number(id) === first) before = total;
-        total += heightOf(id);
-      }
-      spacer.style.height = `${total}px`;
-      win.style.top = `${before}px`;
-      win.replaceChildren(
-        ...ids.slice(first, first + 12).map((id) => {
-          const row = doc.createElement('div');
-          row.style.height = `${heightOf(id)}px`;
-          row.textContent = `Row ${id}`;
-          return row;
-        }),
-      );
+      info.value = JSON.stringify(model.getViewport());
     };
     model.on(paint);
-    box.addEventListener('scroll', () => model.notifyScroll());
+    scroller.addEventListener('scroll', () => model.notifyScroll());
+    // The sticky header takes the first pixels of the scroll container.
     model.attach({
-      getScrollTop: () => box.scrollTop,
-      setScrollTop: (top, behavior) => box.scrollTo({ top, behavior }),
-      getHeight: () => box.clientHeight,
+      getScrollTop: () => scroller.scrollTop,
+      setScrollTop: (top, behavior) => scroller.scrollTo({ top, behavior }),
+      getHeight: () => scroller.clientHeight - headerHeight,
     });
-    target.append(
-      action(doc, 'Scroll to row', () =>
-        model.scrollToRow(
-          String(values.rowId ?? 0),
-          String(values.align ?? 'start') as ScrollAlign,
-        ),
+    let tall = false;
+    demo.button('Scroll to row', () =>
+      model.scrollToRow(
+        String(values.rowId ?? 0),
+        String(values.align ?? 'start') as ScrollAlign,
       ),
-      action(doc, 'Save viewport', () => (saved = model.save())),
-      action(doc, 'Toggle row heights', () => {
-        tall = !tall;
-        paint();
-      }),
-      action(doc, 'Restore viewport', () => model.restore(saved)),
-      info,
-      box,
     );
+    demo.button('Save viewport', () => {
+      saved = model.save();
+    });
+    demo.button('Toggle row heights', () => {
+      tall = !tall;
+      demo.root.style.setProperty('--wgd-row-h', tall ? '48px' : '');
+      demo.refresh();
+      paint();
+    });
+    demo.button('Restore viewport', () => model.restore(saved));
     paint();
   },
 } satisfies Example;

@@ -1,20 +1,16 @@
-import { createGrid, type GridApi } from '@warlockcode/warui-core';
+import type { GridApi } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
-
-interface Product {
-  id: number;
-  name: string;
-  price: number;
-}
+import {
+  createPeople,
+  createPeopleGrid,
+  mountGridDemo,
+  type Person,
+} from './_demo/index.js';
 
 const source = `const api = createGrid({ rows, columns, getRowId, focusRestoreOnRefresh: true });
 api.on('focus:changed', ({ previous, next }) => inspector(next));
 api.setFocusedCell({ rowId: '42', columnId: 'name' });
 api.getFocusedCell(); // survives sort and setRows`;
-
-const columnIds = ['id', 'name', 'price'] as const;
-const WINDOW = 12;
 
 export default {
   featureId: 'GRID-A01-F22',
@@ -59,134 +55,65 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    let data: Product[] = Array.from({ length: 10000 }, (_, i) => ({
-      id: i + 1,
-      name: `Product ${i + 1}`,
-      price: 5 + (i % 25),
-    }));
-    let top = 0;
-    const restore = doc.createElement('input');
-    restore.type = 'checkbox';
-    restore.checked = true;
-    const restoreLabel = doc.createElement('label');
-    restoreLabel.append(restore, ' Restore focus on refresh');
-    const inspector = doc.createElement('p');
-    inspector.setAttribute('role', 'status');
-    inspector.setAttribute('aria-label', 'Focus position');
-    const gridEl = doc.createElement('div');
-    gridEl.setAttribute('role', 'grid');
-    gridEl.setAttribute('aria-label', 'Products');
-
-    const render = () => {
-      const focus = grid.getFocusedCell();
-      const hadFocus = gridEl.contains(doc.activeElement);
-      const visible = grid.getVisibleRows();
-      gridEl.setAttribute('aria-rowcount', String(visible.length + 1));
-      const header = doc.createElement('div');
-      header.setAttribute('role', 'row');
-      header.setAttribute('aria-rowindex', '1');
-      for (const id of columnIds) {
-        const th = doc.createElement('span');
-        th.setAttribute('role', 'columnheader');
-        th.textContent = id + ' ';
-        header.append(th);
-      }
-      let tab: HTMLElement | undefined;
-      let firstCell: HTMLElement | undefined;
-      const rows = visible.slice(top, top + WINDOW).map((row, r) => {
-        const rowId = String(row.id);
-        const tr = doc.createElement('div');
-        tr.setAttribute('role', 'row');
-        tr.setAttribute('aria-rowindex', String(top + r + 2));
-        columnIds.forEach((columnId, c) => {
-          const cell = doc.createElement('span');
-          cell.setAttribute('role', 'gridcell');
-          cell.setAttribute('aria-colindex', String(c + 1));
-          cell.tabIndex = -1;
-          cell.textContent = String(row[columnId]);
-          cell.addEventListener('click', () => grid.focusCell(rowId, columnId));
-          cell.addEventListener('keydown', (event) => {
-            const ids = grid.getVisibleRows().map((item) => String(item.id));
-            let at = ids.indexOf(rowId);
-            let col = c;
-            if (event.key === 'ArrowDown') at++;
-            else if (event.key === 'ArrowUp') at--;
-            else if (event.key === 'ArrowRight') col++;
-            else if (event.key === 'ArrowLeft') col--;
-            else if (event.key === 'Home') col = 0;
-            else if (event.key === 'End') col = columnIds.length - 1;
-            else if (event.key === 'PageDown') at += WINDOW;
-            else if (event.key === 'PageUp') at -= WINDOW;
-            else return;
-            event.preventDefault();
-            at = Math.max(0, Math.min(ids.length - 1, at));
-            col = Math.max(0, Math.min(columnIds.length - 1, col));
-            if (at < top) top = at;
-            else if (at >= top + WINDOW) top = at - WINDOW + 1;
-            const nextRow = ids[at];
-            const nextCol = columnIds[col];
-            if (nextRow !== undefined && nextCol !== undefined)
-              grid.focusCell(nextRow, nextCol);
-          });
-          firstCell ??= cell;
-          if (focus?.rowId === rowId && focus.columnId === columnId) tab = cell;
-          tr.append(cell);
-        });
-        return tr;
-      });
-      gridEl.replaceChildren(header, ...rows);
-      const stop = tab ?? firstCell;
-      if (stop) {
-        stop.tabIndex = 0;
-        if (hadFocus) stop.focus({ preventScroll: true });
-      }
-      inspector.textContent = focus
-        ? `row ${focus.rowId}, column ${focus.columnId}`
-        : 'no focus';
-    };
-
-    const build = (): GridApi<Product> => {
-      const api = createGrid<Product>({
-        batching: 'sync',
+    let data: Person[] = createPeople(10000);
+    const build = (restore: boolean, sort?: ReturnType<typeof current>) => {
+      const next = createPeopleGrid(10000, {
         rows: data,
-        columns: columnIds.map((id) => ({ id, field: id })),
-        getRowId: (row) => row.id,
-        focusRestoreOnRefresh: restore.checked,
+        focusRestoreOnRefresh: restore,
       });
-      api.subscribe((state) => state.version, render);
-      return api;
+      if (sort?.length) next.setSort(sort);
+      return next;
     };
-    let grid = build();
-    restore.addEventListener('change', () => {
-      const sort = grid.getState().query.sort;
-      grid.dispose();
-      grid = build();
-      grid.setSort(sort);
-      render();
+    const current = (api: GridApi<Person>) => api.getState().query.sort;
+    let grid = build(true);
+    const demo = mountGridDemo(target, { grid, height: 340 });
+    const inspector = demo.output('Focus position', 'no focus', 'Focus');
+    let stop: () => void = () => undefined;
+    const watch = (api: GridApi<Person>) => {
+      const show = () => {
+        const focus = api.getFocusedCell();
+        inspector.value = focus
+          ? `row ${focus.rowId}, column ${focus.columnId}`
+          : 'no focus';
+      };
+      const off = api.on('focus:changed', show);
+      show();
+      return off;
+    };
+    stop = watch(grid);
+    // The demo view keeps its own roving cell; mirror it into the core's logical focus.
+    demo.view.gridElement.addEventListener('focusin', (event) => {
+      const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
+      const line = cell?.closest<HTMLElement>('[data-row]');
+      if (!cell || !line) return;
+      const row = demo.grid.getVisibleRows()[Number(line.dataset.row)];
+      const column = demo.grid.getColumns()[Number(cell.dataset.col)];
+      if (row && column) demo.grid.focusCell(String(row.id), column.id);
     });
-    target.append(
-      restoreLabel,
-      action(doc, 'Sort by price', () =>
-        grid.setSort(
-          grid.getState().query.sort.length
-            ? []
-            : [{ columnId: 'price', direction: 'asc' }],
-        ),
+    demo.toggle('Restore focus on refresh', true, (checked) => {
+      const sort = current(grid);
+      stop();
+      grid.dispose();
+      grid = build(checked, sort);
+      demo.setGrid(grid);
+      stop = watch(grid);
+    });
+    demo.button('Sort by age', () =>
+      grid.setSort(
+        grid.getState().query.sort.length
+          ? []
+          : [{ columnId: 'age', direction: 'asc' }],
       ),
-      action(doc, 'Refresh data', () => {
-        data = data.map((row) => ({ ...row }));
-        grid.setRows(data);
-      }),
-      action(doc, 'Delete focused row', () => {
-        const focus = grid.getFocusedCell();
-        if (!focus) return;
-        data = data.filter((row) => String(row.id) !== focus.rowId);
-        grid.setRows(data);
-      }),
-      inspector,
-      gridEl,
     );
-    render();
+    demo.button('Refresh data', () => {
+      data = data.map((row) => ({ ...row }));
+      grid.setRows(data);
+    });
+    demo.button('Delete focused row', () => {
+      const focus = grid.getFocusedCell();
+      if (!focus) return;
+      data = data.filter((row) => String(row.id) !== focus.rowId);
+      grid.setRows(data);
+    });
   },
 } satisfies Example;
