@@ -47,6 +47,34 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public bool? SelectOnFocus { get; set; }
     [Parameter] public JsonElement? SelectionStart { get; set; }
     [Parameter] public JsonElement? SelectionEnd { get; set; }
+    [Parameter] public JsonElement? MaxLength { get; set; }
+    [Parameter] public bool? ShowCount { get; set; }
+    [Parameter] public string? CountMode { get; set; }
+    [Parameter] public double? WarnThreshold { get; set; }
+    [Parameter] public bool? ShowWords { get; set; }
+    [Parameter] public bool? ShowLines { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public JsonElement? MinLength { get; set; }
+    [Parameter] public JsonElement? SoftLimit { get; set; }
+    [Parameter] public JsonElement? HardLimit { get; set; }
+    [Parameter] public JsonElement? MaxLines { get; set; }
+    [Parameter] public JsonElement? MaxLineLength { get; set; }
+    [Parameter] public string? LineLimitMode { get; set; }
+    [Parameter] public string? Pattern { get; set; }
+    [Parameter] public string? PatternMessage { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? Blocklist { get; set; }
+    [Parameter] public bool? SanitizeBlocklist { get; set; }
+    [Parameter] public string? BlocklistMessage { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Success { get; set; }
+    [Parameter] public string? Warn { get; set; }
+    [Parameter] public JsonElement? WarnRules { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public JsonElement? AsyncValidator { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public bool? Touched { get; set; }
     [Parameter] public JsonElement? AriaLabel { get; set; }
     [Parameter] public JsonElement? AriaLabelledby { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -58,6 +86,7 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaReset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaValidate { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
@@ -90,6 +119,24 @@ public partial class WarTextArea : IAsyncDisposable
         ["controlled"] = Controlled,
         ["autofocus"] = Autofocus,
         ["select-on-focus"] = SelectOnFocus,
+        ["show-count"] = ShowCount,
+        ["count-mode"] = CountMode,
+        ["warn-threshold"] = WarnThreshold,
+        ["show-words"] = ShowWords,
+        ["show-lines"] = ShowLines,
+        ["required"] = Required,
+        ["line-limit-mode"] = LineLimitMode,
+        ["pattern"] = Pattern,
+        ["pattern-message"] = PatternMessage,
+        ["sanitize-blocklist"] = SanitizeBlocklist,
+        ["blocklist-message"] = BlocklistMessage,
+        ["error"] = Error,
+        ["hint"] = Hint,
+        ["success"] = Success,
+        ["warn"] = Warn,
+        ["validate-on"] = ValidateOn,
+        ["debounce"] = Debounce,
+        ["touched"] = Touched,
         ["locale"] = Locale,
     };
 
@@ -108,6 +155,7 @@ public partial class WarTextArea : IAsyncDisposable
                 ["war-text-area-select"] = nameof(ReceiveOnTextAreaSelect),
                 ["war-text-area-reset"] = nameof(ReceiveOnTextAreaReset),
                 ["war-text-area-resize"] = nameof(ReceiveOnTextAreaResize),
+                ["war-text-area-validate"] = nameof(ReceiveOnTextAreaValidate),
             });
         }
 
@@ -144,6 +192,34 @@ public partial class WarTextArea : IAsyncDisposable
             ["selectOnFocus"] = SelectOnFocus,
             ["selectionStart"] = SelectionStart,
             ["selectionEnd"] = SelectionEnd,
+            ["maxLength"] = MaxLength,
+            ["showCount"] = ShowCount,
+            ["countMode"] = CountMode,
+            ["warnThreshold"] = WarnThreshold,
+            ["showWords"] = ShowWords,
+            ["showLines"] = ShowLines,
+            ["required"] = Required,
+            ["minLength"] = MinLength,
+            ["softLimit"] = SoftLimit,
+            ["hardLimit"] = HardLimit,
+            ["maxLines"] = MaxLines,
+            ["maxLineLength"] = MaxLineLength,
+            ["lineLimitMode"] = LineLimitMode,
+            ["pattern"] = Pattern,
+            ["patternMessage"] = PatternMessage,
+            ["validators"] = Validators,
+            ["blocklist"] = Blocklist,
+            ["sanitizeBlocklist"] = SanitizeBlocklist,
+            ["blocklistMessage"] = BlocklistMessage,
+            ["error"] = Error,
+            ["hint"] = Hint,
+            ["success"] = Success,
+            ["warn"] = Warn,
+            ["warnRules"] = WarnRules,
+            ["validateOn"] = ValidateOn,
+            ["asyncValidator"] = AsyncValidator,
+            ["debounce"] = Debounce,
+            ["touched"] = Touched,
             ["ariaLabel"] = AriaLabel,
             ["ariaLabelledby"] = AriaLabelledby,
             ["locale"] = Locale,
@@ -191,6 +267,12 @@ public partial class WarTextArea : IAsyncDisposable
     public async Task ReceiveOnTextAreaResize(JsonElement detail)
     {
         await OnTextAreaResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaValidate(JsonElement detail)
+    {
+        await OnTextAreaValidate.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

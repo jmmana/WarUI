@@ -40,6 +40,120 @@ type NativeElement = HTMLElement & {
   selectOnFocus?: boolean;
   selectionStart?: number | undefined;
   selectionEnd?: number | undefined;
+  maxLength?: number | undefined;
+  showCount?: boolean;
+  countMode?: 'grapheme' | 'codepoint' | 'utf16' | 'byte';
+  warnThreshold?: number;
+  showWords?: boolean;
+  showLines?: boolean;
+  required?: boolean;
+  minLength?: number | undefined;
+  softLimit?: number | undefined;
+  hardLimit?: number | undefined;
+  maxLines?: number | undefined;
+  maxLineLength?: number | undefined;
+  lineLimitMode?: 'block' | 'flag';
+  pattern?: string;
+  patternMessage?: string;
+  validators?: readonly (
+    | ((value: string) =>
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          })
+    | {
+        id?: string;
+        pattern?: string | RegExp;
+        mode?: 'match' | 'forbid' | 'require';
+        validate?: (value: string) =>
+          | boolean
+          | {
+              valid: boolean;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            };
+        message: string;
+        suggestion?: string;
+      }
+  )[];
+  blocklist?: readonly string[] | string;
+  sanitizeBlocklist?: boolean;
+  blocklistMessage?: string;
+  error?: string;
+  hint?: string;
+  success?: string;
+  warn?: string;
+  warnRules?: readonly (
+    | ((value: string) =>
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          })
+    | {
+        id?: string;
+        pattern?: string | RegExp;
+        mode?: 'match' | 'forbid' | 'require';
+        validate?: (value: string) =>
+          | boolean
+          | {
+              valid: boolean;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            };
+        message: string;
+        suggestion?: string;
+      }
+  )[];
+  validateOn?: 'input' | 'blur' | 'submit' | 'always';
+  asyncValidator?:
+    | ((
+        value: string,
+        signal: AbortSignal,
+      ) => Promise<
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          }
+      >)
+    | undefined;
+  debounce?: number;
+  touched?: boolean;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
   locale?: string;
@@ -78,6 +192,34 @@ export interface WarTextAreaProps extends Omit<
   | 'selectOnFocus'
   | 'selectionStart'
   | 'selectionEnd'
+  | 'maxLength'
+  | 'showCount'
+  | 'countMode'
+  | 'warnThreshold'
+  | 'showWords'
+  | 'showLines'
+  | 'required'
+  | 'minLength'
+  | 'softLimit'
+  | 'hardLimit'
+  | 'maxLines'
+  | 'maxLineLength'
+  | 'lineLimitMode'
+  | 'pattern'
+  | 'patternMessage'
+  | 'validators'
+  | 'blocklist'
+  | 'sanitizeBlocklist'
+  | 'blocklistMessage'
+  | 'error'
+  | 'hint'
+  | 'success'
+  | 'warn'
+  | 'warnRules'
+  | 'validateOn'
+  | 'asyncValidator'
+  | 'debounce'
+  | 'touched'
   | 'ariaLabel'
   | 'ariaLabelledby'
   | 'locale'
@@ -89,6 +231,7 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaSelect'
   | 'onTextAreaReset'
   | 'onTextAreaResize'
+  | 'onTextAreaValidate'
 > {
   value?: string;
   defaultValue?: string;
@@ -120,6 +263,120 @@ export interface WarTextAreaProps extends Omit<
   selectOnFocus?: boolean;
   selectionStart?: number | undefined;
   selectionEnd?: number | undefined;
+  maxLength?: number | undefined;
+  showCount?: boolean;
+  countMode?: 'grapheme' | 'codepoint' | 'utf16' | 'byte';
+  warnThreshold?: number;
+  showWords?: boolean;
+  showLines?: boolean;
+  required?: boolean;
+  minLength?: number | undefined;
+  softLimit?: number | undefined;
+  hardLimit?: number | undefined;
+  maxLines?: number | undefined;
+  maxLineLength?: number | undefined;
+  lineLimitMode?: 'block' | 'flag';
+  pattern?: string;
+  patternMessage?: string;
+  validators?: readonly (
+    | ((value: string) =>
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          })
+    | {
+        id?: string;
+        pattern?: string | RegExp;
+        mode?: 'match' | 'forbid' | 'require';
+        validate?: (value: string) =>
+          | boolean
+          | {
+              valid: boolean;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            };
+        message: string;
+        suggestion?: string;
+      }
+  )[];
+  blocklist?: readonly string[] | string;
+  sanitizeBlocklist?: boolean;
+  blocklistMessage?: string;
+  error?: string;
+  hint?: string;
+  success?: string;
+  warn?: string;
+  warnRules?: readonly (
+    | ((value: string) =>
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          })
+    | {
+        id?: string;
+        pattern?: string | RegExp;
+        mode?: 'match' | 'forbid' | 'require';
+        validate?: (value: string) =>
+          | boolean
+          | {
+              valid: boolean;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            };
+        message: string;
+        suggestion?: string;
+      }
+  )[];
+  validateOn?: 'input' | 'blur' | 'submit' | 'always';
+  asyncValidator?:
+    | ((
+        value: string,
+        signal: AbortSignal,
+      ) => Promise<
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          }
+      >)
+    | undefined;
+  debounce?: number;
+  touched?: boolean;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
   locale?: string;
@@ -131,6 +388,7 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaSelect?: (event: CustomEvent<unknown>) => void;
   onTextAreaReset?: (event: CustomEvent<unknown>) => void;
   onTextAreaResize?: (event: CustomEvent<unknown>) => void;
+  onTextAreaValidate?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
@@ -166,6 +424,34 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       selectOnFocus,
       selectionStart,
       selectionEnd,
+      maxLength,
+      showCount,
+      countMode,
+      warnThreshold,
+      showWords,
+      showLines,
+      required,
+      minLength,
+      softLimit,
+      hardLimit,
+      maxLines,
+      maxLineLength,
+      lineLimitMode,
+      pattern,
+      patternMessage,
+      validators,
+      blocklist,
+      sanitizeBlocklist,
+      blocklistMessage,
+      error,
+      hint,
+      success,
+      warn,
+      warnRules,
+      validateOn,
+      asyncValidator,
+      debounce,
+      touched,
       ariaLabel,
       ariaLabelledby,
       locale,
@@ -177,6 +463,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaSelect,
       onTextAreaReset,
       onTextAreaResize,
+      onTextAreaValidate,
       ...attributes
     },
     ref,
@@ -217,6 +504,36 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (selectOnFocus !== undefined) node.selectOnFocus = selectOnFocus;
       if (selectionStart !== undefined) node.selectionStart = selectionStart;
       if (selectionEnd !== undefined) node.selectionEnd = selectionEnd;
+      if (maxLength !== undefined) node.maxLength = maxLength;
+      if (showCount !== undefined) node.showCount = showCount;
+      if (countMode !== undefined) node.countMode = countMode;
+      if (warnThreshold !== undefined) node.warnThreshold = warnThreshold;
+      if (showWords !== undefined) node.showWords = showWords;
+      if (showLines !== undefined) node.showLines = showLines;
+      if (required !== undefined) node.required = required;
+      if (minLength !== undefined) node.minLength = minLength;
+      if (softLimit !== undefined) node.softLimit = softLimit;
+      if (hardLimit !== undefined) node.hardLimit = hardLimit;
+      if (maxLines !== undefined) node.maxLines = maxLines;
+      if (maxLineLength !== undefined) node.maxLineLength = maxLineLength;
+      if (lineLimitMode !== undefined) node.lineLimitMode = lineLimitMode;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (patternMessage !== undefined) node.patternMessage = patternMessage;
+      if (validators !== undefined) node.validators = validators;
+      if (blocklist !== undefined) node.blocklist = blocklist;
+      if (sanitizeBlocklist !== undefined)
+        node.sanitizeBlocklist = sanitizeBlocklist;
+      if (blocklistMessage !== undefined)
+        node.blocklistMessage = blocklistMessage;
+      if (error !== undefined) node.error = error;
+      if (hint !== undefined) node.hint = hint;
+      if (success !== undefined) node.success = success;
+      if (warn !== undefined) node.warn = warn;
+      if (warnRules !== undefined) node.warnRules = warnRules;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (asyncValidator !== undefined) node.asyncValidator = asyncValidator;
+      if (debounce !== undefined) node.debounce = debounce;
+      if (touched !== undefined) node.touched = touched;
       if (ariaLabel !== undefined) node.ariaLabel = ariaLabel;
       if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
       if (locale !== undefined) node.locale = locale;
@@ -249,6 +566,10 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         onTextAreaResize?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-text-area-resize', handleonTextAreaResize);
+      const handleonTextAreaValidate = (event: Event) => {
+        onTextAreaValidate?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-validate', handleonTextAreaValidate);
       return () => {
         node.removeEventListener('war-text-area-input', handleonTextAreaInput);
         node.removeEventListener(
@@ -265,6 +586,10 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         node.removeEventListener(
           'war-text-area-resize',
           handleonTextAreaResize,
+        );
+        node.removeEventListener(
+          'war-text-area-validate',
+          handleonTextAreaValidate,
         );
       };
     });

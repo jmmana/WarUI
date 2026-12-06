@@ -44,6 +44,120 @@ type NativeElement = HTMLElement & {
   selectOnFocus?: boolean;
   selectionStart?: number | undefined;
   selectionEnd?: number | undefined;
+  maxLength?: number | undefined;
+  showCount?: boolean;
+  countMode?: 'grapheme' | 'codepoint' | 'utf16' | 'byte';
+  warnThreshold?: number;
+  showWords?: boolean;
+  showLines?: boolean;
+  required?: boolean;
+  minLength?: number | undefined;
+  softLimit?: number | undefined;
+  hardLimit?: number | undefined;
+  maxLines?: number | undefined;
+  maxLineLength?: number | undefined;
+  lineLimitMode?: 'block' | 'flag';
+  pattern?: string;
+  patternMessage?: string;
+  validators?: readonly (
+    | ((value: string) =>
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          })
+    | {
+        id?: string;
+        pattern?: string | RegExp;
+        mode?: 'match' | 'forbid' | 'require';
+        validate?: (value: string) =>
+          | boolean
+          | {
+              valid: boolean;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            };
+        message: string;
+        suggestion?: string;
+      }
+  )[];
+  blocklist?: readonly string[] | string;
+  sanitizeBlocklist?: boolean;
+  blocklistMessage?: string;
+  error?: string;
+  hint?: string;
+  success?: string;
+  warn?: string;
+  warnRules?: readonly (
+    | ((value: string) =>
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          })
+    | {
+        id?: string;
+        pattern?: string | RegExp;
+        mode?: 'match' | 'forbid' | 'require';
+        validate?: (value: string) =>
+          | boolean
+          | {
+              valid: boolean;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            };
+        message: string;
+        suggestion?: string;
+      }
+  )[];
+  validateOn?: 'input' | 'blur' | 'submit' | 'always';
+  asyncValidator?:
+    | ((
+        value: string,
+        signal: AbortSignal,
+      ) => Promise<
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          }
+      >)
+    | undefined;
+  debounce?: number;
+  touched?: boolean;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
   locale?: string;
@@ -71,6 +185,7 @@ type NativeElement = HTMLElement & {
       (war-text-area-select)="handleonTextAreaSelect($event)"
       (war-text-area-reset)="handleonTextAreaReset($event)"
       (war-text-area-resize)="handleonTextAreaResize($event)"
+      (war-text-area-validate)="handleonTextAreaValidate($event)"
       (focusout)="onTouched()"
     >
     </war-text-area>
@@ -107,6 +222,125 @@ export class WarTextArea implements ControlValueAccessor {
   readonly selectOnFocus = input<boolean>();
   readonly selectionStart = input<number | undefined>();
   readonly selectionEnd = input<number | undefined>();
+  readonly maxLength = input<number | undefined>();
+  readonly showCount = input<boolean>();
+  readonly countMode = input<'grapheme' | 'codepoint' | 'utf16' | 'byte'>();
+  readonly warnThreshold = input<number>();
+  readonly showWords = input<boolean>();
+  readonly showLines = input<boolean>();
+  readonly required = input<boolean>();
+  readonly minLength = input<number | undefined>();
+  readonly softLimit = input<number | undefined>();
+  readonly hardLimit = input<number | undefined>();
+  readonly maxLines = input<number | undefined>();
+  readonly maxLineLength = input<number | undefined>();
+  readonly lineLimitMode = input<'block' | 'flag'>();
+  readonly pattern = input<string>();
+  readonly patternMessage = input<string>();
+  readonly validators = input<
+    readonly (
+      | ((value: string) =>
+          | string
+          | boolean
+          | null
+          | undefined
+          | {
+              valid: boolean;
+              message?: string;
+              suggestion?: string;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            })
+      | {
+          id?: string;
+          pattern?: string | RegExp;
+          mode?: 'match' | 'forbid' | 'require';
+          validate?: (value: string) =>
+            | boolean
+            | {
+                valid: boolean;
+                highlights?: readonly {
+                  start: number;
+                  end: number;
+                  label?: string;
+                }[];
+              };
+          message: string;
+          suggestion?: string;
+        }
+    )[]
+  >();
+  readonly blocklist = input<readonly string[] | string>();
+  readonly sanitizeBlocklist = input<boolean>();
+  readonly blocklistMessage = input<string>();
+  readonly error = input<string>();
+  readonly hint = input<string>();
+  readonly success = input<string>();
+  readonly warn = input<string>();
+  readonly warnRules = input<
+    readonly (
+      | ((value: string) =>
+          | string
+          | boolean
+          | null
+          | undefined
+          | {
+              valid: boolean;
+              message?: string;
+              suggestion?: string;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            })
+      | {
+          id?: string;
+          pattern?: string | RegExp;
+          mode?: 'match' | 'forbid' | 'require';
+          validate?: (value: string) =>
+            | boolean
+            | {
+                valid: boolean;
+                highlights?: readonly {
+                  start: number;
+                  end: number;
+                  label?: string;
+                }[];
+              };
+          message: string;
+          suggestion?: string;
+        }
+    )[]
+  >();
+  readonly validateOn = input<'input' | 'blur' | 'submit' | 'always'>();
+  readonly asyncValidator = input<
+    | ((
+        value: string,
+        signal: AbortSignal,
+      ) => Promise<
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          }
+      >)
+    | undefined
+  >();
+  readonly debounce = input<number>();
+  readonly touched = input<boolean>();
   readonly ariaLabel = input<string | null>();
   readonly ariaLabelledby = input<string | null>();
   readonly locale = input<string>();
@@ -118,6 +352,7 @@ export class WarTextArea implements ControlValueAccessor {
   readonly textAreaSelect = output<CustomEvent<unknown>>();
   readonly textAreaReset = output<CustomEvent<unknown>>();
   readonly textAreaResize = output<CustomEvent<unknown>>();
+  readonly textAreaValidate = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -185,6 +420,64 @@ export class WarTextArea implements ControlValueAccessor {
       if (selectionStart !== undefined) control.selectionStart = selectionStart;
       const selectionEnd = this.selectionEnd();
       if (selectionEnd !== undefined) control.selectionEnd = selectionEnd;
+      const maxLength = this.maxLength();
+      if (maxLength !== undefined) control.maxLength = maxLength;
+      const showCount = this.showCount();
+      if (showCount !== undefined) control.showCount = showCount;
+      const countMode = this.countMode();
+      if (countMode !== undefined) control.countMode = countMode;
+      const warnThreshold = this.warnThreshold();
+      if (warnThreshold !== undefined) control.warnThreshold = warnThreshold;
+      const showWords = this.showWords();
+      if (showWords !== undefined) control.showWords = showWords;
+      const showLines = this.showLines();
+      if (showLines !== undefined) control.showLines = showLines;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const minLength = this.minLength();
+      if (minLength !== undefined) control.minLength = minLength;
+      const softLimit = this.softLimit();
+      if (softLimit !== undefined) control.softLimit = softLimit;
+      const hardLimit = this.hardLimit();
+      if (hardLimit !== undefined) control.hardLimit = hardLimit;
+      const maxLines = this.maxLines();
+      if (maxLines !== undefined) control.maxLines = maxLines;
+      const maxLineLength = this.maxLineLength();
+      if (maxLineLength !== undefined) control.maxLineLength = maxLineLength;
+      const lineLimitMode = this.lineLimitMode();
+      if (lineLimitMode !== undefined) control.lineLimitMode = lineLimitMode;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const patternMessage = this.patternMessage();
+      if (patternMessage !== undefined) control.patternMessage = patternMessage;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const blocklist = this.blocklist();
+      if (blocklist !== undefined) control.blocklist = blocklist;
+      const sanitizeBlocklist = this.sanitizeBlocklist();
+      if (sanitizeBlocklist !== undefined)
+        control.sanitizeBlocklist = sanitizeBlocklist;
+      const blocklistMessage = this.blocklistMessage();
+      if (blocklistMessage !== undefined)
+        control.blocklistMessage = blocklistMessage;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const hint = this.hint();
+      if (hint !== undefined) control.hint = hint;
+      const success = this.success();
+      if (success !== undefined) control.success = success;
+      const warn = this.warn();
+      if (warn !== undefined) control.warn = warn;
+      const warnRules = this.warnRules();
+      if (warnRules !== undefined) control.warnRules = warnRules;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const asyncValidator = this.asyncValidator();
+      if (asyncValidator !== undefined) control.asyncValidator = asyncValidator;
+      const debounce = this.debounce();
+      if (debounce !== undefined) control.debounce = debounce;
+      const touched = this.touched();
+      if (touched !== undefined) control.touched = touched;
       const ariaLabel = this.ariaLabel();
       if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
       const ariaLabelledby = this.ariaLabelledby();
@@ -256,5 +549,11 @@ export class WarTextArea implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.textAreaResize.emit(customEvent);
+  }
+
+  protected handleonTextAreaValidate(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaValidate.emit(customEvent);
   }
 }
