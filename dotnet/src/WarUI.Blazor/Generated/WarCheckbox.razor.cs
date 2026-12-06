@@ -49,6 +49,7 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public string? CheckedIcon { get; set; }
     [Parameter] public string? IndeterminateIcon { get; set; }
     [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Theme { get; set; }
     [Parameter] public bool? FocusRing { get; set; }
     [Parameter] public bool? AnnounceChanges { get; set; }
     [Parameter] public bool? Animated { get; set; }
@@ -114,6 +115,7 @@ public partial class WarCheckbox : IAsyncDisposable
         ["checked-icon"] = CheckedIcon,
         ["indeterminate-icon"] = IndeterminateIcon,
         ["variant"] = Variant,
+        ["theme"] = Theme,
         ["focus-ring"] = FocusRing,
         ["announce-changes"] = AnnounceChanges,
         ["animated"] = Animated,
@@ -193,6 +195,7 @@ public partial class WarCheckbox : IAsyncDisposable
             ["checkedIcon"] = CheckedIcon,
             ["indeterminateIcon"] = IndeterminateIcon,
             ["variant"] = Variant,
+            ["theme"] = Theme,
             ["focusRing"] = FocusRing,
             ["announceChanges"] = AnnounceChanges,
             ["animated"] = Animated,

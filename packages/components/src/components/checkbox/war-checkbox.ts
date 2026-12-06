@@ -86,6 +86,7 @@ export class WarCheckbox extends WarElement {
     checkedIcon: { type: String, attribute: 'checked-icon' },
     indeterminateIcon: { type: String, attribute: 'indeterminate-icon' },
     variant: { type: String, reflect: true },
+    theme: { type: String, reflect: true },
     focusRing: { type: Boolean, attribute: 'focus-ring', reflect: true },
     announceChanges: { type: Boolean, attribute: 'announce-changes', reflect: true },
     animated: { type: Boolean, reflect: true },
@@ -147,6 +148,27 @@ export class WarCheckbox extends WarElement {
     :host {
       display: inline-block;
       color: inherit;
+      color-scheme: light dark;
+      --war-checkbox-accent-primary: var(--war-color-primary, currentColor);
+      --war-checkbox-accent-success: var(--war-color-success, currentColor);
+      --war-checkbox-accent-warning: var(--war-color-warning, currentColor);
+      --war-checkbox-accent-danger: var(--war-color-danger, currentColor);
+      --war-checkbox-accent-neutral: var(--war-color-text, currentColor);
+      --war-checkbox-motion: 120ms;
+      --war-checkbox-hit-target: 40px;
+    }
+    :host([theme='light']) { color-scheme: light; }
+    :host([theme='dark']) { color-scheme: dark; }
+    :host([theme='high-contrast']) {
+      color-scheme: light dark;
+      --war-checkbox-focus-width: 3px;
+      --war-checkbox-border-width: 2px;
+    }
+    :host([theme='high-contrast']) [part='indicator'] {
+      border-width: 2px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :host([theme='auto']) { color-scheme: dark; }
     }
     [part='row'] {
       display: flex;
@@ -292,23 +314,23 @@ export class WarCheckbox extends WarElement {
       --war-checkbox-gap: var(--war-space-md, 0.75rem);
     }
     :host([color='primary']) {
-      --war-checkbox-accent: var(--war-color-primary, currentColor);
+      --war-checkbox-accent: var(--war-checkbox-brand-primary, var(--war-checkbox-accent-primary));
       --war-checkbox-on-accent: var(--war-color-on-primary, Canvas);
     }
     :host([color='success']) {
-      --war-checkbox-accent: var(--war-color-success, currentColor);
+      --war-checkbox-accent: var(--war-checkbox-brand-success, var(--war-checkbox-accent-success));
       --war-checkbox-on-accent: var(--war-color-on-success, Canvas);
     }
     :host([color='warning']) {
-      --war-checkbox-accent: var(--war-color-warning, currentColor);
+      --war-checkbox-accent: var(--war-checkbox-brand-warning, var(--war-checkbox-accent-warning));
       --war-checkbox-on-accent: var(--war-color-on-warning, Canvas);
     }
     :host([color='danger']) {
-      --war-checkbox-accent: var(--war-color-danger, currentColor);
+      --war-checkbox-accent: var(--war-checkbox-brand-danger, var(--war-checkbox-accent-danger));
       --war-checkbox-on-accent: var(--war-color-on-danger, Canvas);
     }
     :host([color='neutral']) {
-      --war-checkbox-accent: var(--war-color-text, currentColor);
+      --war-checkbox-accent: var(--war-checkbox-brand-neutral, var(--war-checkbox-accent-neutral));
       --war-checkbox-on-accent: var(--war-color-surface, Canvas);
     }
     :host([variant='outlined']) [part='indicator'] {
@@ -365,6 +387,12 @@ export class WarCheckbox extends WarElement {
       }
     }
     @media print {
+      :host { --war-checkbox-motion: 0ms; }
+      [part='control'],
+      [part='indicator'] {
+        transition-duration: 0ms !important;
+        animation: none !important;
+      }
       [part='control'] {
         color: CanvasText;
       }
@@ -423,6 +451,7 @@ export class WarCheckbox extends WarElement {
   declare checkedIcon: string;
   declare indeterminateIcon: string;
   declare variant: 'outlined' | 'filled';
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
   declare focusRing: boolean;
   declare announceChanges: boolean;
   declare animated: boolean;
@@ -519,6 +548,7 @@ export class WarCheckbox extends WarElement {
     this.checkedIcon = '';
     this.indeterminateIcon = '';
     this.variant = 'filled';
+    this.theme = 'auto';
     this.focusRing = true;
     this.announceChanges = false;
     this.animated = true;
@@ -764,6 +794,25 @@ export class WarCheckbox extends WarElement {
 
   get selectedCount(): number {
     return this.getGroupMembers().filter((member) => member.checked).length;
+  }
+
+  getDesignTokens(): Record<string, string> {
+    const styles = getComputedStyle(this);
+    const names = [
+      '--war-checkbox-accent',
+      '--war-checkbox-on-accent',
+      '--war-checkbox-gap',
+      '--war-checkbox-motion',
+      '--war-checkbox-hit-target',
+      '--war-checkbox-brand-primary',
+      '--war-checkbox-brand-success',
+      '--war-checkbox-brand-warning',
+      '--war-checkbox-brand-danger',
+      '--war-checkbox-brand-neutral',
+    ];
+    return Object.fromEntries(
+      names.map((name) => [name, styles.getPropertyValue(name).trim()]),
+    );
   }
 
   get selectionSummary(): WarCheckboxSelectionSummary {
