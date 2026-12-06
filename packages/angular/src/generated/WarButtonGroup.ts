@@ -160,6 +160,31 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   forcedColors?: boolean;
   pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
 };
 
 @Component({
@@ -203,8 +228,11 @@ type NativeElement = HTMLElement & {
       "
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='caption']"></ng-content>
       <ng-content select="[slot='menu']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-button-group>
   `,
 })
@@ -368,6 +396,37 @@ export class WarButtonGroup {
   readonly touchTargets = input<boolean>();
   readonly forcedColors = input<boolean>();
   readonly pointerDisabled = input<boolean>();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly palette = input<
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined
+  >();
+  readonly customPalette = input<readonly string[] | undefined>();
+  readonly fontScale = input<number>();
+  readonly tokens = input<Readonly<Record<string, string>> | undefined>();
+  readonly brand = input<
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined
+  >();
+  readonly nonce = input<string>();
   readonly select =
     output<
       CustomEvent<{
@@ -697,6 +756,22 @@ export class WarButtonGroup {
       const pointerDisabled = this.pointerDisabled();
       if (pointerDisabled !== undefined)
         control.pointerDisabled = pointerDisabled;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const customPalette = this.customPalette();
+      if (customPalette !== undefined) control.customPalette = customPalette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
     });
   }
 

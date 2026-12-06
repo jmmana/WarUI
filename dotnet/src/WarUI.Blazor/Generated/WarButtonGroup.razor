@@ -4,6 +4,10 @@
 
 <war-button-group @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (HeaderContent is not null)
+    {
+        <span slot="header">@HeaderContent</span>
+    }
     @if (CaptionContent is not null)
     {
         <span slot="caption">@CaptionContent</span>
@@ -11,5 +15,13 @@
     @if (MenuContent is not null)
     {
         <span slot="menu">@MenuContent</span>
+    }
+    @if (TooltipContent is not null)
+    {
+        <span slot="tooltip">@TooltipContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
     }
 </war-button-group>

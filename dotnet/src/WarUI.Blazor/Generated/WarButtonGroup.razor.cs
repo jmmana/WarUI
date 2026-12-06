@@ -98,6 +98,14 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public bool? ForcedColors { get; set; }
     [Parameter] public bool? PointerDisabled { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? CustomPalette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public JsonElement? Brand { get; set; }
+    [Parameter] public string? Nonce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
@@ -126,8 +134,11 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnButtonGroupKey { get; set; }
     [Parameter] public EventCallback<WarButtonGroupButtonGroupChangeSummaryDetail> OnButtonGroupChangeSummary { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? CaptionContent { get; set; }
     [Parameter] public RenderFragment? MenuContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -194,6 +205,11 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["touch-targets"] = TouchTargets,
         ["forced-colors"] = ForcedColors,
         ["pointer-disabled"] = PointerDisabled,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["nonce"] = Nonce,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -311,6 +327,14 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["touchTargets"] = TouchTargets,
             ["forcedColors"] = ForcedColors,
             ["pointerDisabled"] = PointerDisabled,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["palette"] = Palette,
+            ["customPalette"] = CustomPalette,
+            ["fontScale"] = FontScale,
+            ["tokens"] = Tokens,
+            ["brand"] = Brand,
+            ["nonce"] = Nonce,
         });
     }
 
