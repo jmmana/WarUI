@@ -3,6 +3,7 @@ export const en = {
   checkboxChecked: 'Checked',
   checkboxUnchecked: 'Not checked',
   checkboxIndeterminate: 'Partially checked',
+  checkboxRequired: 'This checkbox is required.',
 };
 
 export const es = {
@@ -10,4 +11,5 @@ export const es = {
   checkboxChecked: 'Marcada',
   checkboxUnchecked: 'Sin marcar',
   checkboxIndeterminate: 'Marcada parcialmente',
+  checkboxRequired: 'Esta casilla de verificación es obligatoria.',
 };

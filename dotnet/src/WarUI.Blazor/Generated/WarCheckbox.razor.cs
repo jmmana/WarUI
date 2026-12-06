@@ -22,6 +22,17 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? HideLabel { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public string? AriaDescribedBy { get; set; }
+    [Parameter] public bool? LabelWrap { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public string? Error { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? Persist { get; set; }
@@ -32,7 +43,7 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
-    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -44,6 +55,17 @@ public partial class WarCheckbox : IAsyncDisposable
         ["value"] = Value,
         ["name"] = Name,
         ["label"] = Label,
+        ["label-position"] = LabelPosition,
+        ["description"] = Description,
+        ["required"] = Required,
+        ["hide-label"] = HideLabel,
+        ["aria-label"] = AriaLabel,
+        ["aria-describedby"] = AriaDescribedBy,
+        ["label-wrap"] = LabelWrap,
+        ["align"] = Align,
+        ["layout"] = Layout,
+        ["helper-text"] = HelperText,
+        ["error"] = Error,
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
         ["persist"] = Persist,
@@ -75,6 +97,17 @@ public partial class WarCheckbox : IAsyncDisposable
             ["value"] = Value,
             ["name"] = Name,
             ["label"] = Label,
+            ["labelPosition"] = LabelPosition,
+            ["description"] = Description,
+            ["required"] = Required,
+            ["hideLabel"] = HideLabel,
+            ["ariaLabel"] = AriaLabel,
+            ["ariaDescribedBy"] = AriaDescribedBy,
+            ["labelWrap"] = LabelWrap,
+            ["align"] = Align,
+            ["layout"] = Layout,
+            ["helperText"] = HelperText,
+            ["error"] = Error,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["persist"] = Persist,

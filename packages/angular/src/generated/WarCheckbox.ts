@@ -19,6 +19,17 @@ type NativeElement = HTMLElement & {
   value?: string;
   name?: string;
   label?: string;
+  labelPosition?: 'start' | 'end';
+  description?: string;
+  required?: boolean;
+  hideLabel?: boolean;
+  ariaLabel?: string;
+  ariaDescribedBy?: string;
+  labelWrap?: boolean;
+  align?: 'start' | 'center';
+  layout?: 'inline' | 'stacked';
+  helperText?: string;
+  error?: string;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -47,7 +58,7 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (focusout)="onTouched()"
     >
-      <ng-content></ng-content>
+      <ng-content select="[slot='label']"></ng-content>
     </war-checkbox>
   `,
 })
@@ -57,6 +68,17 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly value = input<string>();
   readonly name = input<string>();
   readonly label = input<string>();
+  readonly labelPosition = input<'start' | 'end'>();
+  readonly description = input<string>();
+  readonly required = input<boolean>();
+  readonly hideLabel = input<boolean>();
+  readonly ariaLabel = input<string>();
+  readonly ariaDescribedBy = input<string>();
+  readonly labelWrap = input<boolean>();
+  readonly align = input<'start' | 'center'>();
+  readonly layout = input<'inline' | 'stacked'>();
+  readonly helperText = input<string>();
+  readonly error = input<string>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly persist = input<boolean>();
@@ -84,6 +106,29 @@ export class WarCheckbox implements ControlValueAccessor {
       if (name !== undefined) control.name = name;
       const label = this.label();
       if (label !== undefined) control.label = label;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const hideLabel = this.hideLabel();
+      if (hideLabel !== undefined) control.hideLabel = hideLabel;
+      const ariaLabel = this.ariaLabel();
+      if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
+      const ariaDescribedBy = this.ariaDescribedBy();
+      if (ariaDescribedBy !== undefined)
+        control.ariaDescribedBy = ariaDescribedBy;
+      const labelWrap = this.labelWrap();
+      if (labelWrap !== undefined) control.labelWrap = labelWrap;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const helperText = this.helperText();
+      if (helperText !== undefined) control.helperText = helperText;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
       const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readOnly = this.readOnly();

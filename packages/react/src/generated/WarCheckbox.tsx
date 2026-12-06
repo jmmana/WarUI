@@ -15,6 +15,17 @@ type NativeElement = HTMLElement & {
   value?: string;
   name?: string;
   label?: string;
+  labelPosition?: 'start' | 'end';
+  description?: string;
+  required?: boolean;
+  hideLabel?: boolean;
+  ariaLabel?: string;
+  ariaDescribedBy?: string;
+  labelWrap?: boolean;
+  align?: 'start' | 'center';
+  layout?: 'inline' | 'stacked';
+  helperText?: string;
+  error?: string;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -32,6 +43,17 @@ export interface WarCheckboxProps extends Omit<
   | 'value'
   | 'name'
   | 'label'
+  | 'labelPosition'
+  | 'description'
+  | 'required'
+  | 'hideLabel'
+  | 'ariaLabel'
+  | 'ariaDescribedBy'
+  | 'labelWrap'
+  | 'align'
+  | 'layout'
+  | 'helperText'
+  | 'error'
   | 'disabled'
   | 'readOnly'
   | 'persist'
@@ -48,6 +70,17 @@ export interface WarCheckboxProps extends Omit<
   value?: string;
   name?: string;
   label?: string;
+  labelPosition?: 'start' | 'end';
+  description?: string;
+  required?: boolean;
+  hideLabel?: boolean;
+  ariaLabel?: string;
+  ariaDescribedBy?: string;
+  labelWrap?: boolean;
+  align?: 'start' | 'center';
+  layout?: 'inline' | 'stacked';
+  helperText?: string;
+  error?: string;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -68,6 +101,17 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       value,
       name,
       label,
+      labelPosition,
+      description,
+      required,
+      hideLabel,
+      ariaLabel,
+      ariaDescribedBy,
+      labelWrap,
+      align,
+      layout,
+      helperText,
+      error,
       disabled,
       readOnly,
       persist,
@@ -93,6 +137,17 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       if (value !== undefined) node.value = value;
       if (name !== undefined) node.name = name;
       if (label !== undefined) node.label = label;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (description !== undefined) node.description = description;
+      if (required !== undefined) node.required = required;
+      if (hideLabel !== undefined) node.hideLabel = hideLabel;
+      if (ariaLabel !== undefined) node.ariaLabel = ariaLabel;
+      if (ariaDescribedBy !== undefined) node.ariaDescribedBy = ariaDescribedBy;
+      if (labelWrap !== undefined) node.labelWrap = labelWrap;
+      if (align !== undefined) node.align = align;
+      if (layout !== undefined) node.layout = layout;
+      if (helperText !== undefined) node.helperText = helperText;
+      if (error !== undefined) node.error = error;
       if (disabled !== undefined) node.disabled = disabled;
       if (readOnly !== undefined) node.readOnly = readOnly;
       if (persist !== undefined) node.persist = persist;
