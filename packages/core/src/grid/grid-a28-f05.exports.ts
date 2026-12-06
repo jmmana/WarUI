@@ -1,0 +1,18 @@
+export {
+  buildFrameHistogram,
+  computeScrollPosition,
+  createScrollProfiler,
+  longTaskThresholdMs,
+  scrollPatterns,
+  scrollProfile,
+  type FrameHistogramBin,
+  type LongTaskObserverLike,
+  type ScrollDriver,
+  type ScrollInvalidReason,
+  type ScrollPattern,
+  type ScrollPositionParams,
+  type ScrollProfileResult,
+  type ScrollProfileStatus,
+  type ScrollProfiler,
+  type ScrollProfilerOptions,
+} from './scroll-profile.js';
