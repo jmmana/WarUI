@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type { WarStackI18n } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   axis?: string;
@@ -63,6 +64,14 @@ type NativeElement = HTMLElement & {
     | string
     | null;
   divider?: boolean;
+  locale?: string | null;
+  i18n?: WarStackI18n;
+  isolateBidi?: boolean;
+  announceCountChanges?: boolean;
+  ariaRole?: string | null;
+  ariaLabel?: string | null;
+  ariaLabelledby?: string | null;
+  rovingFocus?: boolean;
   dividerStyle?: string;
   theme?: string;
   density?: string | null;
@@ -151,6 +160,14 @@ export class WarStack {
     | null
   >();
   readonly divider = input<boolean>();
+  readonly locale = input<string | null>();
+  readonly i18n = input<WarStackI18n>();
+  readonly isolateBidi = input<boolean>();
+  readonly announceCountChanges = input<boolean>();
+  readonly ariaRole = input<string | null>();
+  readonly ariaLabel = input<string | null>();
+  readonly ariaLabelledby = input<string | null>();
+  readonly rovingFocus = input<boolean>();
   readonly dividerStyle = input<string>();
   readonly theme = input<string>();
   readonly density = input<string | null>();
@@ -234,6 +251,23 @@ export class WarStack {
         control.responsiveAlign = responsiveAlign;
       const divider = this.divider();
       if (divider !== undefined) control.divider = divider;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
+      const isolateBidi = this.isolateBidi();
+      if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
+      const announceCountChanges = this.announceCountChanges();
+      if (announceCountChanges !== undefined)
+        control.announceCountChanges = announceCountChanges;
+      const ariaRole = this.ariaRole();
+      if (ariaRole !== undefined) control.ariaRole = ariaRole;
+      const ariaLabel = this.ariaLabel();
+      if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
+      const ariaLabelledby = this.ariaLabelledby();
+      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
+      const rovingFocus = this.rovingFocus();
+      if (rovingFocus !== undefined) control.rovingFocus = rovingFocus;
       const dividerStyle = this.dividerStyle();
       if (dividerStyle !== undefined) control.dividerStyle = dividerStyle;
       const theme = this.theme();
