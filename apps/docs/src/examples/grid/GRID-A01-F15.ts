@@ -1,26 +1,18 @@
-import { createGrid, QueryEngine } from '@warlockcode/warui-core';
+import { QueryEngine } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import {
+  createPeople,
+  createPeopleGrid,
+  mountGridDemo,
+  peopleColumns,
+  type Person,
+} from './_demo/index.js';
 
 const source = `const api = createGrid({ rows, columns });
-api.setQuery({ version: 1, sort: [{ columnId: 'price', direction: 'asc' }] });
-api.patchQuery({ filter: { columnId: 'name', text: 'pen' } });
+api.setQuery({ version: 1, sort: [{ columnId: 'age', direction: 'asc' }] });
+api.patchQuery({ filter: { columnId: 'name', text: 'rosales' } });
 const url = '?q=' + encodeURIComponent(JSON.stringify(api.getQuery()));
 const page = new QueryEngine(getValue).evaluate(rows, api.getQuery());`;
-
-type Row = { id: string; name: string; price: number };
-const rows: Row[] = [
-  { id: 'p1', name: 'Pencil', price: 3 },
-  { id: 'p2', name: 'Pen', price: 5 },
-  { id: 'p3', name: 'Notebook', price: 8 },
-  { id: 'p4', name: 'Marker', price: 4 },
-  { id: 'p5', name: 'Eraser', price: 1 },
-  { id: 'p6', name: 'Ruler', price: 2 },
-  { id: 'p7', name: 'Stapler', price: 9 },
-  { id: 'p8', name: 'Tape', price: 2 },
-  { id: 'p9', name: 'Glue', price: 3 },
-  { id: 'p10', name: 'Scissors', price: 7 },
-];
 
 export default {
   featureId: 'GRID-A01-F15',
@@ -68,110 +60,70 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const api = createGrid<Row>({
-      batching: 'sync',
+    const rows = createPeople(10);
+    const api = createPeopleGrid(10, {
       rows,
-      columns: [
-        { id: 'name', field: 'name' },
-        { id: 'price', field: 'price' },
-      ],
-      getRowId: (row) => row.id,
+      columns: [peopleColumns[0], peopleColumns[1], peopleColumns[2]],
     });
-    const engine = new QueryEngine<Row>((row, id) =>
-      id === 'name' ? row.name : row.price,
+    const demo = mountGridDemo(target, { grid: api, height: 360 });
+    const engine = new QueryEngine<Person>((row, id) =>
+      id === 'name' ? row.name : id === 'age' ? row.age : row.id,
     );
-    const filter = doc.createElement('input');
-    const filterLabel = doc.createElement('label');
-    filterLabel.append('Filter name ', filter);
-    filter.addEventListener('input', () =>
+    const filter = demo.input('Filter name', { type: 'search' }, (text) =>
       api.patchQuery({
-        filter: filter.value ? { columnId: 'name', text: filter.value } : null,
+        filter: text ? { columnId: 'name', text } : null,
       }),
     );
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Products');
-    const head = doc.createElement('tr');
-    const headers = new Map<string, HTMLElement>();
-    for (const [id, title] of [
-      ['name', 'Name'],
-      ['price', 'Price'],
-    ] as const) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.append(
-        action(doc, `Sort by ${title.toLowerCase()}`, () => {
-          const current = api.getQuery().sort[0];
-          api.patchQuery({
-            sort: [
-              {
-                columnId: id,
-                direction:
-                  current?.columnId === id && current.direction === 'asc'
-                    ? 'desc'
-                    : 'asc',
-              },
-            ],
-          });
-        }),
-      );
-      headers.set(id, th);
-      head.append(th);
-    }
-    const thead = doc.createElement('thead');
-    thead.append(head);
-    const body = doc.createElement('tbody');
-    table.append(thead, body);
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Query result');
+    demo.button('Sort by age', () => {
+      const current = api.getQuery().sort[0];
+      api.patchQuery({
+        sort: [
+          {
+            columnId: 'age',
+            direction:
+              current?.columnId === 'age' && current.direction === 'asc'
+                ? 'desc'
+                : 'asc',
+          },
+        ],
+      });
+    });
+    const mode = demo.select(
+      'Evaluation',
+      [
+        ['client', 'Client'],
+        ['server', 'Server'],
+      ],
+      () => refresh(),
+    );
+    const status = demo.output('Query result', '', 'Query');
     status.setAttribute('aria-live', 'polite');
     const editor = doc.createElement('textarea');
     editor.rows = 12;
-    editor.cols = 50;
+    editor.dir = 'ltr';
+    editor.id = 'grid-a01-f15-query';
     const editorLabel = doc.createElement('label');
-    editorLabel.append('Query descriptor (JSON) ', editor);
+    editorLabel.htmlFor = editor.id;
+    editorLabel.textContent = 'Query descriptor (JSON)';
     const error = doc.createElement('p');
     error.setAttribute('role', 'alert');
     error.hidden = true;
-    const mode = doc.createElement('select');
-    mode.add(new Option('Client', 'client'));
-    mode.add(new Option('Server', 'server'));
-    const modeLabel = doc.createElement('label');
-    modeLabel.append('Evaluation ', mode);
+    demo.box('Query descriptor').append(editorLabel, editor, error);
     const server = doc.createElement('div');
     server.setAttribute('role', 'region');
     server.setAttribute('aria-label', 'Server request');
     const payload = doc.createElement('pre');
     const parity = doc.createElement('p');
     server.append(payload, parity);
-    const urlOut = doc.createElement('output');
-    urlOut.setAttribute('aria-label', 'Query URL');
+    const serverBox = demo.box('Server rows');
+    serverBox.append(server);
+    const urlOut = demo.output('Query URL', '', 'Shareable URL');
     const refresh = () => {
       const query = api.getQuery();
-      const first = query.sort[0];
-      for (const [id, th] of headers)
-        th.setAttribute(
-          'aria-sort',
-          first?.columnId === id
-            ? first.direction === 'asc'
-              ? 'ascending'
-              : 'descending'
-            : 'none',
-        );
-      body.replaceChildren(
-        ...api.getVisibleRows().map((row) => {
-          const tr = doc.createElement('tr');
-          const name = doc.createElement('td');
-          name.textContent = row.name;
-          const price = doc.createElement('td');
-          price.textContent = String(row.price);
-          tr.append(name, price);
-          return tr;
-        }),
-      );
       status.value = `${api.getRowCount()} rows`;
       editor.value = JSON.stringify(query, null, 2);
       if (doc.activeElement !== filter) filter.value = query.filter?.text ?? '';
-      server.hidden = mode.value !== 'server';
+      serverBox.hidden = mode.value !== 'server';
       payload.textContent = JSON.stringify(
         { method: 'POST', path: '/rows', body: { query } },
         null,
@@ -189,39 +141,28 @@ export default {
         remote === local ? 'Server rows match client rows' : 'Rows differ';
     };
     api.on('batch:committed', refresh);
-    mode.addEventListener('change', refresh);
-    target.append(
-      filterLabel,
-      table,
-      status,
-      modeLabel,
-      editorLabel,
-      action(doc, 'Apply', () => {
-        try {
-          api.setQuery(JSON.parse(editor.value) as never);
-          error.hidden = true;
-        } catch (problem) {
-          error.textContent =
-            problem instanceof Error ? problem.message : 'Invalid query';
-          error.hidden = false;
-        }
-        refresh();
-      }),
-      error,
-      server,
-      action(doc, 'Copy as URL', () => {
-        const url = `?q=${encodeURIComponent(JSON.stringify(api.getQuery()))}`;
-        urlOut.value = url;
-        try {
-          void doc.defaultView?.navigator.clipboard
-            .writeText(url)
-            .catch(() => undefined);
-        } catch {
-          // Clipboard access is optional.
-        }
-      }),
-      urlOut,
-    );
+    demo.button('Apply', () => {
+      try {
+        api.setQuery(JSON.parse(editor.value) as never);
+        error.hidden = true;
+      } catch (problem) {
+        error.textContent =
+          problem instanceof Error ? problem.message : 'Invalid query';
+        error.hidden = false;
+      }
+      refresh();
+    });
+    demo.button('Copy as URL', () => {
+      const url = `?q=${encodeURIComponent(JSON.stringify(api.getQuery()))}`;
+      urlOut.value = url;
+      try {
+        void doc.defaultView?.navigator.clipboard
+          .writeText(url)
+          .catch(() => undefined);
+      } catch {
+        // Clipboard access is optional.
+      }
+    });
     refresh();
   },
 } satisfies Example;
