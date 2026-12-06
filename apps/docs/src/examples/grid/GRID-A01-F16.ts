@@ -1,6 +1,6 @@
 import { createSelectionEngine } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const selection = createSelectionEngine({ mode: 'multi' });
 selection.on(({ added, removed }) => log(added, removed));
@@ -9,7 +9,13 @@ selection.deselectRows(['42']);   // { inclusive: false, except: ['42'] }
 selection.getCount(100_000);      // 99999`;
 
 const TOTAL = 100_000;
-const WINDOW = 10;
+const WINDOW = 200;
+
+interface Item {
+  id: string;
+  label: string;
+}
+const item = (id: string): Item => ({ id, label: `Row ${id}` });
 
 export default {
   featureId: 'GRID-A01-F16',
@@ -68,7 +74,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const mode = String(values.mode ?? 'multi') as 'single' | 'multi' | 'range';
     const selection = createSelectionEngine({ mode });
     let filter = '';
@@ -77,68 +82,47 @@ export default {
       Array.from({ length: TOTAL }, (_, i) => String(i + 1)).filter((id) =>
         id.includes(filter),
       );
-    const input = doc.createElement('input');
-    input.setAttribute('aria-label', 'Filter ids');
-    input.addEventListener('input', () => {
-      filter = input.value;
+    const demo = mountGridDemo<Item>(target, {
+      label: 'Rows',
+      data: [],
+      columns: [{ id: 'label', field: 'label', header: 'Row', width: 320 }],
+      hideStatus: true,
+      selection: mode === 'single' ? 'single' : 'multiple',
+      rowId: (row) => row.id,
+      getRows: () => ids().slice(0, WINDOW).map(item),
+      isRowSelected: (id) => selection.isSelected(id),
+      onRowActivate: (id) => {
+        if (mode === 'range' && anchor)
+          selection.selectRange(ids().slice(0, WINDOW), anchor, id);
+        else if (selection.isSelected(id)) selection.deselectRows([id]);
+        else selection.selectRows([id]);
+        anchor = id;
+        render();
+      },
+    });
+    demo.stat('Total rows', TOTAL.toLocaleString('en-US'));
+    const inspector = demo.output('Selection state', '', 'Selection');
+    inspector.style.whiteSpace = 'pre-wrap';
+    demo.input('Filter ids', { type: 'search' }, (text) => {
+      filter = text;
       selection.notifyQueryChange('filter');
       render();
     });
-    const inspector = doc.createElement('pre');
-    inspector.setAttribute('role', 'status');
-    inspector.setAttribute('aria-label', 'Selection state');
-    const list = doc.createElement('div');
-    list.setAttribute('role', 'grid');
-    list.setAttribute('aria-multiselectable', String(mode !== 'single'));
-    list.setAttribute('aria-label', 'Rows');
-    const render = () => {
-      const visible = ids().slice(0, WINDOW);
-      list.replaceChildren(
-        ...visible.map((id) => {
-          const row = doc.createElement('div');
-          row.setAttribute('role', 'row');
-          row.setAttribute('aria-selected', String(selection.isSelected(id)));
-          row.tabIndex = 0;
-          const cell = doc.createElement('div');
-          cell.setAttribute('role', 'gridcell');
-          cell.textContent = `Row ${id}`;
-          row.append(cell);
-          const toggle = () => {
-            if (mode === 'range' && anchor)
-              selection.selectRange(visible, anchor, id);
-            else if (selection.isSelected(id)) selection.deselectRows([id]);
-            else selection.selectRows([id]);
-            anchor = id;
-            render();
-          };
-          row.addEventListener('click', toggle);
-          row.addEventListener('keydown', (event) => {
-            if (event.key === ' ') {
-              event.preventDefault();
-              toggle();
-            }
-          });
-          return row;
-        }),
-      );
+    demo.button('Select all matching', () => {
+      selection.selectAll();
+      render();
+    });
+    demo.button('Clear', () => {
+      selection.clear();
+      render();
+    });
+    function render() {
+      demo.refresh();
       const state = selection.getSelection();
-      inspector.textContent = `${JSON.stringify(state)}\ncount: ${selection.getCount(
+      inspector.value = `${JSON.stringify(state)}\ncount: ${selection.getCount(
         ids().length,
       )}`;
-    };
-    target.append(
-      input,
-      action(doc, 'Select all matching', () => {
-        selection.selectAll();
-        render();
-      }),
-      action(doc, 'Clear', () => {
-        selection.clear();
-        render();
-      }),
-      inspector,
-      list,
-    );
+    }
     render();
   },
 } satisfies Example;
