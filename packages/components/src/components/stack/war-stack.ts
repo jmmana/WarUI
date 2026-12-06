@@ -12,7 +12,13 @@ import {
   resolveDirection,
   resolveLocale,
 } from '@warlockcode/warui-core';
-import { devWarn } from '../../base/dev-warn.js';
+import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
+import {
+  focusableItems,
+  rovingTarget,
+  syncRovingTabindex,
+  usesArrowKeys,
+} from './stack-a11y.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import {
@@ -68,9 +74,14 @@ import { stackDividerFlags } from '../divider/divider-contexts.js';
 
 const DEFAULT_GAP = 'md';
 const ROLES = ['group', 'list', 'region'] as const;
-const FOCUSABLE =
-  'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable="true"]';
-const TEXT_ENTRY = 'input,textarea,select,[contenteditable="true"]';
+
+/** Development diagnostics are never reported when `NODE_ENV` is `production`. */
+function notProduction(): boolean {
+  const env = (
+    globalThis as { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env;
+  return env?.['NODE_ENV'] !== 'production';
+}
 
 const trueByDefault = {
   fromAttribute: (value: string | null): boolean =>
@@ -203,6 +214,9 @@ const flag = {
  * @attr {string} max-height - Maximum block size.
  * @attr {boolean} grow - Fills the remaining space of a flex parent (default false).
  * @attr {string} overflow - `visible | hidden | clip | auto | scroll` (default `visible`).
+ * @attr {boolean} scrollable - Makes the stack keyboard-scrollable (`tabindex="0"` and `overflow: auto` when `overflow` is `visible`) and scrolls focused children into view (default false).
+ * @attr {boolean} respect-reduced-motion - Collapses layout/gap/visibility transitions to `0ms` under `prefers-reduced-motion: reduce` (default true).
+ * @attr {boolean} animated - Enables subtle transitions for gap and surface changes; `false` forces instant `0ms` updates (default true).
  * @attr {string} aspect-ratio - Box ratio such as `16/9`; `none` or empty clears it.
  * @attr {string} align - Cross-axis alignment `stretch | start | center | end | baseline` (default `stretch`).
  * @attr {string} justify - Main-axis distribution `start | center | end | between | around | evenly` (default `start`).
@@ -254,7 +268,8 @@ const flag = {
  * @cssprop --war-stac-border-color - Border colour (default `--war-color-border`).
  * @cssprop --war-stac-border-width - Border width (default `--war-border-width`).
  * @cssprop --war-stac-radius - Border radius; used when `rounded` is not set.
- * @cssprop --war-stac-focus-color - Focus ring colour of elements inside the stack's shadow tree.
+ * @cssprop --war-stac-focus-ring-color - Focus ring colour for the stack container and slotted focusable items (falls back to `--war-stac-focus-color`, then `--war-focus-ring-color`).
+ * @cssprop --war-stac-focus-color - Focus ring colour alias of `--war-stac-focus-ring-color`.
  * @cssprop --war-stack-divider-color - Colour of the dividers (default `currentColor`).
  */
 export class WarStack extends WarElement {
@@ -281,6 +296,13 @@ export class WarStack extends WarElement {
     maxHeight: { attribute: 'max-height' },
     grow: { converter: flag, reflect: true },
     overflow: { reflect: true },
+    scrollable: { converter: flag, reflect: true },
+    respectReducedMotion: {
+      converter: trueByDefault,
+      attribute: 'respect-reduced-motion',
+    },
+    animated: { converter: trueByDefault, attribute: 'animated' },
+    reducedMotion: { state: true },
     aspectRatio: { attribute: 'aspect-ratio' },
     align: { reflect: true },
     justify: { reflect: true },
@@ -437,10 +459,19 @@ export class WarStack extends WarElement {
         max-inline-size: 100%;
         overflow-wrap: anywhere;
       }
+      :host(:focus-visible),
+      .container:focus-visible,
+      .base:focus-visible,
       ::slotted(:focus-visible) {
-        outline: var(--war-focus-ring-width, var(--war-focus-width)) solid
-          var(--war-focus-ring-color, var(--war-color-focus-ring));
+        outline: var(--war-focus-ring-width, var(--war-focus-width, 2px)) solid
+          var(--war-stac-focus-ring-color, var(--war-stac-focus-color, var(--war-focus-ring-color, var(--stac-focus))));
         outline-offset: var(--war-focus-ring-offset, 2px);
+      }
+      .base:focus-visible {
+        outline-offset: -2px;
+      }
+      .base[data-scrollable] {
+        scroll-padding: 4px;
       }
       .live {
         position: absolute;
@@ -571,8 +602,51 @@ export class WarStack extends WarElement {
       .footer[hidden] {
         display: none;
       }
-      *:focus-visible {
-        outline-color: var(--war-stac-focus-color, var(--stac-focus));
+      .container,
+      .base,
+      .rule {
+        transition-property:
+          gap, row-gap, column-gap, background-color, border-color, opacity;
+        transition-duration: var(
+          --_stac-duration,
+          var(--war-stac-transition-duration, 150ms)
+        );
+        transition-timing-function: ease;
+      }
+      :host([data-motion='reduce']) .container,
+      :host([data-motion='reduce']) .base,
+      :host([data-motion='reduce']) .rule,
+      :host([data-motion='reduce']) ::slotted(*) {
+        --_stac-duration: 0ms;
+        transition-duration: 0ms;
+        animation-duration: 0ms;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([respect-reduced-motion='false'])) .container,
+        :host(:not([respect-reduced-motion='false'])) .base,
+        :host(:not([respect-reduced-motion='false'])) .rule,
+        :host(:not([respect-reduced-motion='false'])) ::slotted(*) {
+          --_stac-duration: 0ms;
+          transition-duration: 0ms;
+          animation-duration: 0ms;
+        }
+      }
+      @media (pointer: coarse) {
+        :host([gap='xs']) .base {
+          row-gap: var(--war-space-sm, 0.5rem) !important;
+          column-gap: var(--war-space-sm, 0.5rem) !important;
+        }
+        :host([variant='toolbar']) ::slotted(button),
+        :host([variant='toolbar']) ::slotted(a[href]),
+        :host([roving-focus]) ::slotted(button),
+        :host([roving-focus]) ::slotted(a[href]) {
+          min-block-size: 44px;
+          min-inline-size: 44px;
+        }
+        .base {
+          --war-stac-touch-gap: var(--war-space-md, 0.75rem);
+          --war-stac-touch-target: 44px;
+        }
       }
       :host([unstyled]) .rule {
         background-color: transparent;
@@ -601,11 +675,29 @@ export class WarStack extends WarElement {
         }
       }
       @media (forced-colors: active) {
-        .container.bordered:not(.unstyled) {
-          border-color: CanvasText;
+        .container.surface:not(.unstyled) {
+          background: Canvas;
+          color: CanvasText;
         }
-        .rule {
-          background-color: CanvasText;
+        .container.bordered:not(.unstyled),
+        :host([variant='card']:not([unstyled])) {
+          border-color: ButtonBorder;
+        }
+        .rule,
+        .base[data-dstyle='dashed'] .rule,
+        .base[data-dstyle='dotted'] .rule {
+          background-color: ButtonBorder;
+          background-image: none;
+          forced-color-adjust: none;
+        }
+        ::slotted([disabled]) {
+          color: GrayText;
+        }
+        :host(:focus-visible),
+        .container:focus-visible,
+        .base:focus-visible,
+        ::slotted(:focus-visible) {
+          outline-color: Highlight;
         }
       }
     `,
@@ -676,6 +768,10 @@ export class WarStack extends WarElement {
   declare maxHeight: string | null;
   declare grow: boolean;
   declare overflow: string;
+  declare scrollable: boolean;
+  declare respectReducedMotion: boolean;
+  declare animated: boolean;
+  declare private reducedMotion: boolean;
   declare aspectRatio: string | null;
   declare align: string;
   declare justify: string;
@@ -716,6 +812,8 @@ export class WarStack extends WarElement {
   private explicit = new Set<string>();
   private ready = false;
   private layoutObserver: ResizeObserver | null = null;
+  private warnedRoleKey: string | null = null;
+  private warnedRovingEmpty = false;
 
   constructor() {
     super();
@@ -741,6 +839,10 @@ export class WarStack extends WarElement {
     this.maxHeight = null;
     this.grow = false;
     this.overflow = 'visible';
+    this.scrollable = false;
+    this.respectReducedMotion = true;
+    this.animated = true;
+    this.reducedMotion = false;
     this.aspectRatio = null;
     this.align = 'stretch';
     this.justify = 'start';
@@ -875,11 +977,15 @@ export class WarStack extends WarElement {
       changed.get('isolateBidi') !== undefined
     )
       this.refreshItems(false);
+    if (changed.has('rovingFocus')) {
+      syncRovingTabindex(this, this.rovingFocus);
+    }
     if (this.isConnected && this.responsiveBasis !== this.observedBasis)
       this.observeContainer();
     this.markDividers();
     this.measureDividers();
     this.observeLayout();
+    this.runDevA11yChecks();
   }
 
   override connectedCallback(): void {
@@ -897,10 +1003,29 @@ export class WarStack extends WarElement {
     this.disposables.add(() =>
       this.removeEventListener('keydown', this.onKeydown),
     );
+    this.addEventListener('focusin', this.onFocusin);
+    this.disposables.add(() =>
+      this.removeEventListener('focusin', this.onFocusin),
+    );
     this.syncThemeAttributes();
+    this.syncMotionAttribute();
     const view = this.ownerDocument.defaultView;
     this.observeContainer();
     if (!view) return;
+    const motion = view.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (motion) {
+      this.reducedMotion = Boolean(motion.matches);
+      this.syncMotionAttribute();
+      if (motion.addEventListener) {
+        const onMotion = (event: MediaQueryListEvent): void => {
+          this.reducedMotion = event.matches;
+        };
+        motion.addEventListener('change', onMotion);
+        this.disposables.add(() =>
+          motion.removeEventListener('change', onMotion),
+        );
+      }
+    }
     this.windowWidth = view.innerWidth;
     const onResize = (): void => {
       this.windowWidth = view.innerWidth;
@@ -1231,6 +1356,42 @@ export class WarStack extends WarElement {
     return stackCountText(count, this.resolvedLocale, this.getStrings());
   }
 
+  /** True when layout/gap/visibility transitions collapse to `0ms`. */
+  get motionReduced(): boolean {
+    return (
+      !this.animated ||
+      WarUITestMode.instantTransitions ||
+      (this.respectReducedMotion && this.reducedMotion)
+    );
+  }
+
+  private syncMotionAttribute(): void {
+    if (this.motionReduced) this.setAttribute('data-motion', 'reduce');
+    else this.removeAttribute('data-motion');
+  }
+
+  /** Moves keyboard focus to the first focusable item inside the stack. */
+  focusFirst(): HTMLElement | null {
+    const items = focusableItems(this);
+    const first = items[0] ?? null;
+    if (first) {
+      if (this.rovingFocus) syncRovingTabindex(this, true, first);
+      first.focus();
+    }
+    return first;
+  }
+
+  /** Moves keyboard focus to the last focusable item inside the stack. */
+  focusLast(): HTMLElement | null {
+    const items = focusableItems(this);
+    const last = items[items.length - 1] ?? null;
+    if (last) {
+      if (this.rovingFocus) syncRovingTabindex(this, true, last);
+      last.focus();
+    }
+    return last;
+  }
+
   /** Role and accessible name applied to the inner container. */
   getAccessibility(): { role: string | undefined; label: string | undefined } {
     const role = enumOr(
@@ -1246,58 +1407,122 @@ export class WarStack extends WarElement {
       const root = this.getRootNode() as Document | ShadowRoot;
       label = this.ariaLabelledby
         .split(/\s+/)
-        .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+        .map(
+          (id) =>
+            (
+              root.getElementById?.(id) ?? this.ownerDocument.getElementById(id)
+            )?.textContent?.trim() ?? '',
+        )
         .filter(Boolean)
         .join(' ');
     }
     if (!label) label = this.getStrings().groupLabel.trim();
     if (!label) {
-      devWarn('war-stack', `aria-role="${role}" needs an aria-label.`);
       return { role: role === 'region' ? undefined : role, label: undefined };
     }
     return { role, label };
   }
+
+  private runDevA11yChecks(): void {
+    if (!notProduction()) return;
+    const role = enumOr(
+      String(this.ariaRole ?? '')
+        .trim()
+        .toLowerCase(),
+      ROLES,
+      undefined,
+    );
+    if (role) {
+      const { label } = this.getAccessibility();
+      if (!label) {
+        if (this.warnedRoleKey !== role) {
+          this.warnedRoleKey = role;
+          devWarn(
+            'war-stack',
+            `aria-role="${role}" needs an aria-label or aria-labelledby.`,
+          );
+        }
+      } else {
+        this.warnedRoleKey = null;
+      }
+    } else {
+      this.warnedRoleKey = null;
+    }
+
+    if (this.rovingFocus) {
+      const items = focusableItems(this).filter(
+        (item) => item.closest('war-stack') === this,
+      );
+      if (items.length === 0) {
+        if (!this.warnedRovingEmpty) {
+          this.warnedRovingEmpty = true;
+          devWarn(
+            'war-stack',
+            'roving-focus is enabled without any focusable child items.',
+          );
+        }
+      } else {
+        this.warnedRovingEmpty = false;
+      }
+    } else {
+      this.warnedRovingEmpty = false;
+    }
+  }
+
+  private readonly onFocusin = (event: FocusEvent): void => {
+    const target = event.target as Element | null;
+    if (!target) return;
+    if (this.rovingFocus && target.closest?.('war-stack') === this) {
+      const items = focusableItems(this).filter(
+        (item) => item.closest('war-stack') === this,
+      );
+      const matched = items.find(
+        (item) => item === target || item.contains(target),
+      );
+      if (matched) syncRovingTabindex(this, true, matched);
+    }
+    const overflow = enumOr(this.overflow, OVERFLOWS, 'visible');
+    const scrollable =
+      this.scrollable || overflow === 'auto' || overflow === 'scroll';
+    if (
+      scrollable &&
+      target !== this &&
+      target.closest?.('war-stack') === this &&
+      typeof (target as HTMLElement).scrollIntoView === 'function'
+    ) {
+      (target as HTMLElement).scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: this.motionReduced ? 'auto' : 'smooth',
+      });
+    }
+  };
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
     if (!this.rovingFocus || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as Element | null;
     if (!target?.closest || target.closest('war-stack') !== this) return;
-    if (target.closest(TEXT_ENTRY)) return;
-    const items = Array.from(
-      this.querySelectorAll<HTMLElement>(FOCUSABLE),
-    ).filter(
-      (item) =>
-        !item.matches(':disabled') &&
-        !item.closest('[hidden],[data-war-empty],[inert]') &&
-        item.closest('war-stack') === this,
+    if (usesArrowKeys(target)) return;
+    const items = focusableItems(this).filter(
+      (item) => item.closest('war-stack') === this,
     );
     const current = items.findIndex(
       (item) => item === target || item.contains(target),
     );
     if (current < 0) return;
     const axis = this.getAxis();
-    const reversed = axis.endsWith('reverse');
-    let forward: string;
-    let back: string;
-    if (axis.startsWith('row')) {
-      // Arrows follow the visual direction: the flow flips in rtl and on reverse axes.
-      const leftward = (this.resolvedDirection === 'rtl') !== reversed;
-      forward = leftward ? 'ArrowLeft' : 'ArrowRight';
-      back = leftward ? 'ArrowRight' : 'ArrowLeft';
-    } else {
-      forward = reversed ? 'ArrowUp' : 'ArrowDown';
-      back = reversed ? 'ArrowDown' : 'ArrowUp';
-    }
-    let next: number;
-    if (event.key === forward) next = (current + 1) % items.length;
-    else if (event.key === back)
-      next = (current - 1 + items.length) % items.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = items.length - 1;
-    else return;
+    const next = rovingTarget(event.key, current, items.length, {
+      rtl: this.resolvedDirection === 'rtl',
+      reversed: axis.endsWith('reverse'),
+    });
+    if (next === null) return;
     event.preventDefault();
-    items[next]?.focus();
+    const destination = items[next];
+    if (destination) {
+      syncRovingTabindex(this, true, destination);
+      destination.focus();
+    }
   };
 
   /** Resolved axis after the responsive map and the fallback to `column`. Maps to the issue's `getDirection()`. */
@@ -1471,6 +1696,7 @@ export class WarStack extends WarElement {
       }
     }
     this.markDividers();
+    if (this.rovingFocus) syncRovingTabindex(this, true);
     const previousCount = this.itemCount;
     const count = this.getItemCount();
     this.itemCount = count;
@@ -1497,6 +1723,7 @@ export class WarStack extends WarElement {
     if (changed.has('dividerStyle'))
       this.dividerStyle = normalizeDividerStyle(this.dividerStyle) ?? 'solid';
     this.syncThemeAttributes();
+    this.syncMotionAttribute();
   }
 
   protected override render() {
@@ -1509,7 +1736,13 @@ export class WarStack extends WarElement {
     const equalCross =
       equalize === 'both' || equalize === (horizontal ? 'height' : 'width');
     const wrapping = this.getWrap();
-    const overflow = this.overflow as WarStackOverflow;
+    const overflow = enumOr(this.overflow as WarStackOverflow, OVERFLOWS, 'visible');
+    const effectiveOverflow =
+      this.scrollable && overflow === 'visible' ? 'auto' : overflow;
+    const isScrollable =
+      this.scrollable ||
+      effectiveOverflow === 'auto' ||
+      effectiveOverflow === 'scroll';
     const classes = [
       'base',
       axis,
@@ -1541,7 +1774,7 @@ export class WarStack extends WarElement {
         gaps.column,
         ownGap || normalizeGap(this.columnGap) !== undefined,
       ),
-      overflow: enumOr(overflow, OVERFLOWS, 'visible'),
+      overflow: effectiveOverflow,
       'min-inline-size': normalizeLength(this.minWidth) ?? '',
       'max-inline-size': normalizeLength(this.maxWidth) ?? '',
       'min-block-size': normalizeLength(this.minHeight) ?? '',
@@ -1578,6 +1811,8 @@ export class WarStack extends WarElement {
         class=${classes}
         data-inset=${this.getDividerInset()}
         data-dstyle=${normalizeDividerStyle(this.dividerStyle) ?? 'solid'}
+        ?data-scrollable=${isScrollable}
+        tabindex=${this.scrollable ? '0' : nothing}
         style=${styleMap(styles)}
         role=${role ?? nothing}
         aria-label=${label ?? nothing}
@@ -1609,6 +1844,7 @@ export class WarStack extends WarElement {
               part="status"
               role="status"
               aria-live="polite"
+              aria-atomic="true"
               lang=${this.resolvedLocale}
             >
               ${this.getCountText(this.itemCount)}

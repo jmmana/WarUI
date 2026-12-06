@@ -9,6 +9,7 @@ export {
   type WarStackI18n,
   type WarStackStrings,
 } from './stack-i18n.js';
+export type { WarStackRole } from './stack-a11y.js';
 export type {
   WarStackAlign,
   WarStackAlignContent,

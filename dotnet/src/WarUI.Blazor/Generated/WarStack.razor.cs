@@ -40,6 +40,9 @@ public partial class WarStack : IAsyncDisposable
     [Parameter] public JsonElement? MaxHeight { get; set; }
     [Parameter] public bool? Grow { get; set; }
     [Parameter] public string? Overflow { get; set; }
+    [Parameter] public bool? Scrollable { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public bool? Animated { get; set; }
     [Parameter] public JsonElement? AspectRatio { get; set; }
     [Parameter] public string? Align { get; set; }
     [Parameter] public string? Justify { get; set; }
@@ -84,6 +87,9 @@ public partial class WarStack : IAsyncDisposable
         ["equalize"] = Equalize,
         ["grow"] = Grow,
         ["overflow"] = Overflow,
+        ["scrollable"] = Scrollable,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["animated"] = Animated,
         ["align"] = Align,
         ["justify"] = Justify,
         ["center"] = Center,
@@ -139,6 +145,9 @@ public partial class WarStack : IAsyncDisposable
             ["maxHeight"] = MaxHeight,
             ["grow"] = Grow,
             ["overflow"] = Overflow,
+            ["scrollable"] = Scrollable,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["animated"] = Animated,
             ["aspectRatio"] = AspectRatio,
             ["align"] = Align,
             ["justify"] = Justify,

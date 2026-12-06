@@ -53,6 +53,9 @@ type NativeElement = HTMLElement & {
   maxHeight?: string | null;
   grow?: boolean;
   overflow?: string;
+  scrollable?: boolean;
+  respectReducedMotion?: boolean;
+  animated?: boolean;
   aspectRatio?: string | null;
   align?: string;
   justify?: string;
@@ -110,6 +113,9 @@ export interface WarStackProps extends Omit<
   | 'maxHeight'
   | 'grow'
   | 'overflow'
+  | 'scrollable'
+  | 'respectReducedMotion'
+  | 'animated'
   | 'aspectRatio'
   | 'align'
   | 'justify'
@@ -183,6 +189,9 @@ export interface WarStackProps extends Omit<
   maxHeight?: string | null;
   grow?: boolean;
   overflow?: string;
+  scrollable?: boolean;
+  respectReducedMotion?: boolean;
+  animated?: boolean;
   aspectRatio?: string | null;
   align?: string;
   justify?: string;
@@ -244,6 +253,9 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       maxHeight,
       grow,
       overflow,
+      scrollable,
+      respectReducedMotion,
+      animated,
       aspectRatio,
       align,
       justify,
@@ -306,6 +318,10 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       if (maxHeight !== undefined) node.maxHeight = maxHeight;
       if (grow !== undefined) node.grow = grow;
       if (overflow !== undefined) node.overflow = overflow;
+      if (scrollable !== undefined) node.scrollable = scrollable;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (animated !== undefined) node.animated = animated;
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (align !== undefined) node.align = align;
       if (justify !== undefined) node.justify = justify;

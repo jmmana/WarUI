@@ -52,6 +52,9 @@ type NativeElement = HTMLElement & {
   maxHeight?: string | null;
   grow?: boolean;
   overflow?: string;
+  scrollable?: boolean;
+  respectReducedMotion?: boolean;
+  animated?: boolean;
   aspectRatio?: string | null;
   align?: string;
   justify?: string;
@@ -147,6 +150,9 @@ export const WarStack = defineComponent({
     maxHeight: { type: null as unknown as PropType<string | null> },
     grow: { type: Boolean, default: undefined },
     overflow: String,
+    scrollable: { type: Boolean, default: undefined },
+    respectReducedMotion: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
     aspectRatio: { type: null as unknown as PropType<string | null> },
     align: String,
     justify: String,
@@ -225,6 +231,10 @@ export const WarStack = defineComponent({
         if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
         if (props.grow !== undefined) node.grow = props.grow;
         if (props.overflow !== undefined) node.overflow = props.overflow;
+        if (props.scrollable !== undefined) node.scrollable = props.scrollable;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.animated !== undefined) node.animated = props.animated;
         if (props.aspectRatio !== undefined)
           node.aspectRatio = props.aspectRatio;
         if (props.align !== undefined) node.align = props.align;

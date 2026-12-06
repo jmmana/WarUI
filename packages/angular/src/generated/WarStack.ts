@@ -54,6 +54,9 @@ type NativeElement = HTMLElement & {
   maxHeight?: string | null;
   grow?: boolean;
   overflow?: string;
+  scrollable?: boolean;
+  respectReducedMotion?: boolean;
+  animated?: boolean;
   aspectRatio?: string | null;
   align?: string;
   justify?: string;
@@ -149,6 +152,9 @@ export class WarStack {
   readonly maxHeight = input<string | null>();
   readonly grow = input<boolean>();
   readonly overflow = input<string>();
+  readonly scrollable = input<boolean>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly animated = input<boolean>();
   readonly aspectRatio = input<string | null>();
   readonly align = input<string>();
   readonly justify = input<string>();
@@ -236,6 +242,13 @@ export class WarStack {
       if (grow !== undefined) control.grow = grow;
       const overflow = this.overflow();
       if (overflow !== undefined) control.overflow = overflow;
+      const scrollable = this.scrollable();
+      if (scrollable !== undefined) control.scrollable = scrollable;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
       const aspectRatio = this.aspectRatio();
       if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
       const align = this.align();
