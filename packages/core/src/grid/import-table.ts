@@ -10,4 +10,10 @@ export interface ImportTable {
   readonly rows: readonly (readonly ImportCell[])[];
   /** 1-based source position (text line or sheet row) of each row, for error context. */
   readonly sourceLines: readonly number[];
+  /**
+   * Optional per-column grid column ids supplied by the source itself (the
+   * schema-wrapped JSON export). Used as the automatic mapping; an explicit
+   * `mapping` option still overrides it.
+   */
+  readonly columnIds?: readonly (string | null)[];
 }
