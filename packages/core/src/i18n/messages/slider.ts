@@ -23,6 +23,13 @@ export const en = {
   sliderRangeSummary: 'Range from {min} to {max}',
   sliderTimeZone: 'Time zone: {timeZone}',
   sliderMarkerReference: 'Reference: {label}',
+  sliderLoading: 'Saving…',
+  sliderRetry: 'Retry',
+  sliderLoadingFailed: 'Could not save value.',
+  sliderPrintSummary: '{label}: {value} (range {min} to {max})',
+  sliderPopoverApply: 'Apply',
+  sliderPopoverClose: 'Close',
+  sliderPopoverOpen: 'Adjust {label}',
 } as const;
 
 export const es = {
@@ -50,4 +57,11 @@ export const es = {
   sliderRangeSummary: 'Rango de {min} a {max}',
   sliderTimeZone: 'Zona horaria: {timeZone}',
   sliderMarkerReference: 'Referencia: {label}',
+  sliderLoading: 'Guardando…',
+  sliderRetry: 'Reintentar',
+  sliderLoadingFailed: 'No se pudo guardar el valor.',
+  sliderPrintSummary: '{label}: {value} (rango de {min} a {max})',
+  sliderPopoverApply: 'Aplicar',
+  sliderPopoverClose: 'Cerrar',
+  sliderPopoverOpen: 'Ajustar {label}',
 } as const;

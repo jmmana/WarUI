@@ -99,16 +99,43 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public string? MaxLabel { get; set; }
     [Parameter] public string? Readout { get; set; }
     [Parameter] public string? ReadoutTemplate { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? ThumbShape { get; set; }
+    [Parameter] public JsonElement? ThumbTemplate { get; set; }
+    [Parameter] public bool? ShowThumbValue { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public bool? Responsive { get; set; }
+    [Parameter] public double? CompactBreakpoint { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? LoadingLabel { get; set; }
+    [Parameter] public string? LoadingError { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public double? StartAngle { get; set; }
+    [Parameter] public JsonElement? EndAngle { get; set; }
+    [Parameter] public double? ArcSize { get; set; }
+    [Parameter] public string? TrackImage { get; set; }
+    [Parameter] public bool? TrackCheckerboard { get; set; }
+    [Parameter] public bool? Print { get; set; }
+    [Parameter] public bool? Floating { get; set; }
+    [Parameter] public bool? PopoverOpen { get; set; }
+    [Parameter] public string? PopoverLabel { get; set; }
+    [Parameter] public string? PopoverPlacement { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderZoneChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderClamp { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSyncError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderRetry { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderPopoverOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderPopoverClose { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderPopoverApply { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderHoldComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderHoldCancel { get; set; }
-
+    [Parameter] public RenderFragment? ThumbContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -167,6 +194,27 @@ public partial class WarSlider : IAsyncDisposable
         ["max-label"] = MaxLabel,
         ["readout"] = Readout,
         ["readout-template"] = ReadoutTemplate,
+        ["size"] = Size,
+        ["density"] = Density,
+        ["variant"] = Variant,
+        ["thumb-shape"] = ThumbShape,
+        ["show-thumb-value"] = ShowThumbValue,
+        ["label-position"] = LabelPosition,
+        ["responsive"] = Responsive,
+        ["compact-breakpoint"] = CompactBreakpoint,
+        ["loading"] = Loading,
+        ["loading-label"] = LoadingLabel,
+        ["loading-error"] = LoadingError,
+        ["shape"] = Shape,
+        ["start-angle"] = StartAngle,
+        ["arc-size"] = ArcSize,
+        ["track-image"] = TrackImage,
+        ["track-checkerboard"] = TrackCheckerboard,
+        ["print"] = Print,
+        ["floating"] = Floating,
+        ["popover-open"] = PopoverOpen,
+        ["popover-label"] = PopoverLabel,
+        ["popover-placement"] = PopoverPlacement,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -180,6 +228,10 @@ public partial class WarSlider : IAsyncDisposable
                 ["war-slider-zone-change"] = nameof(ReceiveOnSliderZoneChange),
                 ["war-slider-clamp"] = nameof(ReceiveOnSliderClamp),
                 ["war-slider-sync-error"] = nameof(ReceiveOnSliderSyncError),
+                ["war-slider-retry"] = nameof(ReceiveOnSliderRetry),
+                ["war-slider-popover-open"] = nameof(ReceiveOnSliderPopoverOpen),
+                ["war-slider-popover-close"] = nameof(ReceiveOnSliderPopoverClose),
+                ["war-slider-popover-apply"] = nameof(ReceiveOnSliderPopoverApply),
                 ["war-slider-input-start"] = nameof(ReceiveOnSliderInputStart),
                 ["war-slider-input"] = nameof(ReceiveOnSliderInput),
                 ["war-slider-input-end"] = nameof(ReceiveOnSliderInputEnd),
@@ -274,6 +326,29 @@ public partial class WarSlider : IAsyncDisposable
             ["maxLabel"] = MaxLabel,
             ["readout"] = Readout,
             ["readoutTemplate"] = ReadoutTemplate,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["variant"] = Variant,
+            ["thumbShape"] = ThumbShape,
+            ["thumbTemplate"] = ThumbTemplate,
+            ["showThumbValue"] = ShowThumbValue,
+            ["labelPosition"] = LabelPosition,
+            ["responsive"] = Responsive,
+            ["compactBreakpoint"] = CompactBreakpoint,
+            ["loading"] = Loading,
+            ["loadingLabel"] = LoadingLabel,
+            ["loadingError"] = LoadingError,
+            ["shape"] = Shape,
+            ["startAngle"] = StartAngle,
+            ["endAngle"] = EndAngle,
+            ["arcSize"] = ArcSize,
+            ["trackImage"] = TrackImage,
+            ["trackCheckerboard"] = TrackCheckerboard,
+            ["print"] = Print,
+            ["floating"] = Floating,
+            ["popoverOpen"] = PopoverOpen,
+            ["popoverLabel"] = PopoverLabel,
+            ["popoverPlacement"] = PopoverPlacement,
         });
     }
 
@@ -293,6 +368,30 @@ public partial class WarSlider : IAsyncDisposable
     public async Task ReceiveOnSliderSyncError(JsonElement detail)
     {
         await OnSliderSyncError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderRetry(JsonElement detail)
+    {
+        await OnSliderRetry.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderPopoverOpen(JsonElement detail)
+    {
+        await OnSliderPopoverOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderPopoverClose(JsonElement detail)
+    {
+        await OnSliderPopoverClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderPopoverApply(JsonElement detail)
+    {
+        await OnSliderPopoverApply.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -16,6 +16,7 @@ import {
   applyValueTemplate,
   computeTicks,
   defaultTrueConverter,
+  describeArcPath,
   findActiveZone,
   formatSliderValue,
   matchesWheelModifier,
@@ -26,8 +27,12 @@ import {
   normalizeWheelDelta,
   normalizeZones,
   parseLocaleNumber,
+  parseTrackImage,
   parseTypedValue,
+  pointerToArcRatio,
+  polarToCartesian,
   ratioToValue,
+  resolveArcAngles,
   resolveBounds,
   resolveCoarseStep,
   resolveFineStep,
@@ -107,6 +112,19 @@ export interface WarSliderZoneChangeDetail {
   rawValue: number;
 }
 
+/** Detail of the `war-slider-retry` event when the user retries a failed async save. */
+export interface WarSliderRetryDetail {
+  value: number | string | Date;
+  rawValue: number;
+}
+
+/** Detail of `war-slider-popover-open`, `war-slider-popover-close`, and `war-slider-popover-apply` events. */
+export interface WarSliderPopoverDetail {
+  open: boolean;
+  value: number | string | Date;
+  rawValue: number;
+}
+
 const catalog = new Messages();
 
 const BUILTIN_ICON_PATHS: Readonly<Record<string, string>> = {
@@ -154,6 +172,11 @@ function formatTimeString(seconds: number): string {
  * @fires war-slider-hold-complete - Fired when a hold-to-fill interaction reaches completion.
  * @fires war-slider-hold-cancel - Fired when a hold-to-fill interaction is released early.
  * @fires war-slider-zone-change - Fired when the slider enters or leaves a threshold zone.
+ * @fires war-slider-retry - Fired when the user triggers retry after a loading error.
+ * @fires war-slider-popover-open - Fired when the floating popover panel opens.
+ * @fires war-slider-popover-close - Fired when the floating popover panel closes.
+ * @fires war-slider-popover-apply - Fired when the user clicks Apply inside the floating popover panel.
+ * @slot thumb - Optional custom content rendered inside the slider thumb.
  * @csspart base - Outer wrapper of the slider.
  * @csspart header - Optional label and value readout row.
  * @csspart label - Visible label text.
@@ -193,10 +216,29 @@ function formatTimeString(seconds: number): string {
  * @csspart stops - Container for named stop ticks and labels.
  * @csspart stop - Individual named stop marker.
  * @csspart reason - Helper note explaining disabled or read-only state.
+ * @csspart loader - Animated loading indicator shown while busy.
+ * @csspart loading-status - Visible busy status text.
+ * @csspart error - Error container shown when `loadingError` is set.
+ * @csspart retry-button - Retry button shown when `loadingError` is set.
+ * @csspart arc - Interactive SVG container for arc/circular sliders.
+ * @csspart arc-rail - Background ring path of an arc/circular slider.
+ * @csspart arc-fill - Active ring path of an arc/circular slider.
+ * @csspart arc-readout - Center value readout inside an arc/circular slider.
+ * @csspart print-summary - Static accessible text summary for print/static rendering.
+ * @csspart popover-trigger - Button that opens the floating popover slider.
+ * @csspart popover-panel - Floating dialog panel containing the slider.
+ * @csspart popover-apply - Apply button inside the floating popover panel.
+ * @csspart popover-close - Close button inside the floating popover panel.
  * @cssprop --war-slider-track-size - Thickness of the track bar.
+ * @cssprop --war-slider-track-radius - Border radius of the track bar.
+ * @cssprop --war-slider-track-border - Optional border around the track bar.
  * @cssprop --war-slider-thumb-size - Diameter of the slider thumb.
  * @cssprop --war-slider-track-color - Background color of the rail.
+ * @cssprop --war-slider-track-hover-color - Background color of the rail on hover.
  * @cssprop --war-slider-fill-color - Color of the active fill bar.
+ * @cssprop --war-slider-fill-gradient - Optional gradient override for the active fill bar.
+ * @cssprop --war-slider-fill-hover-color - Color of the active fill bar on hover.
+ * @cssprop --war-slider-fill-active-color - Color of the active fill bar while dragging.
  * @cssprop --war-slider-thumb-color - Fill color of the thumb.
  * @cssprop --war-slider-thumb-border - Border color of the thumb.
  * @cssprop --war-slider-focus-ring - Focus ring color on `:focus-visible`.
@@ -205,6 +247,9 @@ function formatTimeString(seconds: number): string {
  * @cssprop --war-slider-bubble-text - Text color of the floating value bubble.
  * @cssprop --war-slider-bubble-border - Border color of the floating value bubble.
  * @cssprop --war-slider-mark-color - Tick mark color along the track.
+ * @cssprop --war-slider-vertical-size - Block size of a vertical slider.
+ * @cssprop --war-slider-arc-size - Diameter of an arc or circular slider.
+ * @cssprop --war-slider-track-tint - Tint color for opacity track image preset.
  */
 export class WarSlider extends WarElement {
   /** Getter so wrapper-gen does not force a string-only form value type. */
@@ -315,6 +360,37 @@ export class WarSlider extends WarElement {
     maxLabel: { attribute: 'max-label' },
     readout: { reflect: true },
     readoutTemplate: { attribute: 'readout-template' },
+    size: { reflect: true },
+    density: { reflect: true },
+    variant: { reflect: true },
+    thumbShape: { attribute: 'thumb-shape', reflect: true },
+    thumbTemplate: { attribute: 'thumb-template' },
+    showThumbValue: {
+      type: Boolean,
+      attribute: 'show-thumb-value',
+      reflect: true,
+    },
+    labelPosition: { attribute: 'label-position', reflect: true },
+    responsive: { type: Boolean, reflect: true },
+    compactBreakpoint: { type: Number, attribute: 'compact-breakpoint' },
+    loading: { type: Boolean, reflect: true },
+    loadingLabel: { attribute: 'loading-label' },
+    loadingError: { attribute: 'loading-error' },
+    shape: { reflect: true },
+    startAngle: { type: Number, attribute: 'start-angle' },
+    endAngle: { type: Number, attribute: 'end-angle' },
+    arcSize: { type: Number, attribute: 'arc-size' },
+    trackImage: { attribute: 'track-image' },
+    trackCheckerboard: {
+      type: Boolean,
+      attribute: 'track-checkerboard',
+      reflect: true,
+    },
+    print: { type: Boolean, reflect: true },
+    floating: { type: Boolean, reflect: true },
+    popoverOpen: { type: Boolean, attribute: 'popover-open', reflect: true },
+    popoverLabel: { attribute: 'popover-label' },
+    popoverPlacement: { attribute: 'popover-placement', reflect: true },
     dragging: { state: true },
     hovering: { state: true },
     pressed: { state: true },
@@ -323,6 +399,7 @@ export class WarSlider extends WarElement {
     holding: { state: true },
     activeStepMode: { state: true },
     trackWidth: { state: true },
+    containerWidth: { state: true },
     stamp: { state: true },
   };
 
@@ -504,9 +581,15 @@ export class WarSlider extends WarElement {
         position: relative;
         inline-size: 100%;
         block-size: var(--_track-size);
-        border-radius: var(--war-radius-full, 9999px);
+        border-radius: var(--war-slider-track-radius, var(--war-radius-full, 9999px));
+        border: var(--war-slider-track-border, none);
+        box-sizing: border-box;
         background: var(--_track-bg);
         overflow: hidden;
+        transition: background-color 120ms ease;
+      }
+      .base[data-hover]:not([data-disabled]):not([data-loading]) .rail {
+        background: var(--war-slider-track-hover-color, var(--_track-bg));
       }
       .base[data-orientation='vertical'] .rail {
         inline-size: var(--_track-size);
@@ -515,8 +598,22 @@ export class WarSlider extends WarElement {
       .fill {
         position: absolute;
         inset-block: 0;
-        background: var(--_fill-bg);
+        background: var(--war-slider-fill-gradient, var(--_fill-bg));
         border-radius: inherit;
+        transition: background-color 120ms ease;
+      }
+      .base[data-hover]:not([data-disabled]):not([data-loading]) .fill {
+        background: var(
+          --war-slider-fill-hover-color,
+          var(--war-slider-fill-gradient, var(--_fill-bg))
+        );
+      }
+      .base[data-dragging] .fill,
+      .base[data-pressed]:not([data-disabled]):not([data-loading]) .fill {
+        background: var(
+          --war-slider-fill-active-color,
+          var(--war-slider-fill-gradient, var(--_fill-bg))
+        );
       }
       .base[data-orientation='vertical'] .fill {
         inset-block: auto;
@@ -559,8 +656,13 @@ export class WarSlider extends WarElement {
       }
       .thumb {
         position: absolute;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         inline-size: var(--_thumb-size);
         block-size: var(--_thumb-size);
+        min-inline-size: var(--_thumb-size);
+        min-block-size: var(--_thumb-size);
         border-radius: var(--war-radius-full, 9999px);
         background: var(--_thumb-bg);
         border: 2px solid var(--_thumb-border);
@@ -571,6 +673,61 @@ export class WarSlider extends WarElement {
         transition:
           box-shadow 120ms ease,
           transform 120ms ease;
+      }
+      .thumb::before {
+        content: '';
+        position: absolute;
+        inset: -4px;
+      }
+      .thumb[data-has-content] {
+        inline-size: auto;
+        padding-inline: 6px;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        font-weight: 600;
+        line-height: 1;
+        color: var(--war-color-text, currentColor);
+        white-space: nowrap;
+      }
+      .thumb-content {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .thumb-content svg {
+        inline-size: 12px;
+        block-size: 12px;
+        display: block;
+      }
+      .thumb[data-shape='square'] {
+        border-radius: var(--war-radius-sm, 4px);
+      }
+      .thumb[data-shape='pill'] {
+        border-radius: var(--war-radius-full, 9999px);
+        inline-size: auto;
+        min-inline-size: calc(var(--_thumb-size) * 1.5);
+        padding-inline: 8px;
+      }
+      .thumb[data-shape='diamond'] {
+        border-radius: var(--war-radius-xs, 2px);
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+      .thumb[data-shape='diamond'] .thumb-content {
+        transform: rotate(-45deg);
+      }
+      .thumb[data-shape='bar'] {
+        inline-size: max(8px, calc(var(--_thumb-size) * 0.45));
+        min-inline-size: max(8px, calc(var(--_thumb-size) * 0.45));
+        block-size: calc(var(--_thumb-size) * 1.25);
+        border-radius: var(--war-radius-sm, 4px);
+      }
+      .base[data-orientation='vertical'] .thumb[data-shape='bar'] {
+        inline-size: calc(var(--_thumb-size) * 1.25);
+        min-inline-size: calc(var(--_thumb-size) * 1.25);
+        block-size: max(8px, calc(var(--_thumb-size) * 0.45));
+        min-block-size: max(8px, calc(var(--_thumb-size) * 0.45));
       }
       .base[data-orientation='vertical'] .thumb {
         left: 50%;
@@ -1039,11 +1196,361 @@ export class WarSlider extends WarElement {
         font-size: var(--war-font-size-xs, 0.75rem);
         color: var(--war-color-text-muted, var(--war-color-text, currentColor));
       }
+      /* SLID-A04-F02: Sizes and densities */
+      :host([size='sm']) {
+        --_track-size: var(--war-slider-track-size, 4px);
+        --_thumb-size: var(--war-slider-thumb-size, 16px);
+      }
+      :host([size='lg']) {
+        --_track-size: var(--war-slider-track-size, 10px);
+        --_thumb-size: var(--war-slider-thumb-size, 26px);
+      }
+      :host([density='compact']) .base,
+      .base[data-compact] {
+        gap: 2px;
+      }
+      :host([density='compact']) .track,
+      .base[data-compact] .track {
+        block-size: max(var(--_thumb-size), 24px);
+      }
+      :host([density='compact']) .header,
+      .base[data-compact] .header {
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+      :host([density='comfortable']) .base {
+        gap: var(--war-space-sm, 8px);
+      }
+      :host([density='comfortable']) .track {
+        block-size: max(var(--_thumb-size), 40px);
+      }
+
+      /* SLID-A04-F05: Variants (filled, outlined, minimal) */
+      .base[data-variant='outlined'] .rail {
+        background: transparent;
+        border: 1.5px solid var(--war-color-border);
+      }
+      .base[data-variant='outlined'] .thumb {
+        border-width: 2.5px;
+        background: var(--war-color-surface);
+      }
+      .base[data-variant='minimal'] .rail {
+        block-size: max(2px, calc(var(--_track-size) * 0.5));
+        opacity: 0.7;
+      }
+      .base[data-variant='minimal'][data-orientation='vertical'] .rail {
+        inline-size: max(2px, calc(var(--_track-size) * 0.5));
+        block-size: 100%;
+      }
+      .base[data-variant='minimal'] .thumb {
+        background: var(--_fill-bg);
+        border-color: var(--_fill-bg);
+      }
+
+      /* SLID-A04-F06: Label placement */
+      .base[data-label-position='start'],
+      .base[data-label-position='end'] {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-sm, 8px);
+      }
+      .base[data-label-position='end'] {
+        flex-direction: row-reverse;
+      }
+      .base[data-label-position='start'] .header,
+      .base[data-label-position='end'] .header {
+        flex: 0 1 auto;
+        min-inline-size: 0;
+      }
+      .base[data-label-position='start'] .track-column,
+      .base[data-label-position='end'] .track-column,
+      .base[data-label-position='start'] .control-row,
+      .base[data-label-position='end'] .control-row {
+        flex: 1 1 120px;
+        min-inline-size: 0;
+      }
+      .base[data-responsive] {
+        min-inline-size: 0;
+      }
+      .base[data-responsive] .track-column {
+        min-inline-size: 0;
+      }
+
+      /* SLID-A04-F08: Loading and busy states */
+      .base[data-loading] .track,
+      .base[data-loading] .thumb {
+        cursor: progress;
+      }
+      .base[data-loading] .fill {
+        opacity: 0.7;
+      }
+      .loader-row {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-xs, 6px);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+      }
+      .loader {
+        display: inline-block;
+        inline-size: 12px;
+        block-size: 12px;
+        border-radius: var(--war-radius-full, 9999px);
+        border: 2px solid var(--war-color-border);
+        border-top-color: var(--war-color-primary);
+        animation: war-slider-spin 700ms linear infinite;
+      }
+      @keyframes war-slider-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .error-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-sm, 8px);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-danger, currentColor);
+      }
+      .retry-btn {
+        padding: 2px 8px;
+        border-radius: var(--war-radius-sm, 4px);
+        border: 1px solid var(--war-color-danger, var(--war-color-border));
+        background: var(--war-color-surface);
+        color: var(--war-color-danger, currentColor);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .retry-btn:hover {
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+
+      /* SLID-A04-F09: Circular and arc sliders */
+      .arc-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--_arc-size, var(--war-slider-arc-size, 160px));
+        block-size: var(--_arc-size, var(--war-slider-arc-size, 160px));
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .arc-svg {
+        inline-size: 100%;
+        block-size: 100%;
+        overflow: visible;
+      }
+      .arc-rail {
+        fill: none;
+        stroke: var(--_track-bg);
+        stroke-linecap: round;
+      }
+      .arc-fill {
+        fill: none;
+        stroke: var(--_fill-bg);
+        stroke-linecap: round;
+      }
+      .arc-readout {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        text-align: center;
+        padding: 16px;
+      }
+      .arc-value {
+        font-size: var(--war-font-size-lg, 1.125rem);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--war-color-text, currentColor);
+      }
+      .arc-label {
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+      }
+
+      /* SLID-A04-F10: Track image, hue, opacity, and checkerboard */
+      .rail[data-checkerboard] {
+        background-image: repeating-conic-gradient(
+          var(--war-color-border) 0% 25%,
+          var(--war-color-surface) 0% 50%
+        );
+        background-size: 10px 10px;
+      }
+      .rail-media {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+      }
+      .rail-media[data-kind='hue'] {
+        background: linear-gradient(
+          to right,
+          var(--war-color-danger),
+          var(--war-color-warning),
+          var(--war-color-success),
+          var(--war-color-info),
+          var(--war-color-primary),
+          var(--war-color-danger)
+        );
+      }
+      .base[data-orientation='vertical'] .rail-media[data-kind='hue'] {
+        background: linear-gradient(
+          to top,
+          var(--war-color-danger),
+          var(--war-color-warning),
+          var(--war-color-success),
+          var(--war-color-info),
+          var(--war-color-primary),
+          var(--war-color-danger)
+        );
+      }
+      .rail-media[data-kind='opacity'] {
+        background: linear-gradient(
+          to right,
+          transparent,
+          var(--war-slider-track-tint, var(--war-color-primary))
+        );
+      }
+      .base[data-orientation='vertical'] .rail-media[data-kind='opacity'] {
+        background: linear-gradient(
+          to top,
+          transparent,
+          var(--war-slider-track-tint, var(--war-color-primary))
+        );
+      }
+      .rail-media[data-kind='url'] {
+        background-size: cover;
+        background-position: center;
+      }
+
+      /* SLID-A04-F11: Print and static rendering */
+      .print-summary {
+        display: none;
+        margin: 0;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-text, currentColor);
+        font-variant-numeric: tabular-nums;
+      }
+      .base[data-print] .print-summary {
+        display: block;
+      }
+      .base[data-print] .bubble,
+      .base[data-print] .step-btn,
+      .base[data-print] .loader-row {
+        display: none;
+      }
+      .base[data-print] .track,
+      .base[data-print] .thumb {
+        cursor: default;
+        pointer-events: none;
+      }
+      .base[data-print] .fill {
+        border: 1px solid currentColor;
+      }
+      @media print {
+        .print-summary {
+          display: block;
+        }
+        .bubble,
+        .step-btn,
+        .loader-row {
+          display: none !important;
+        }
+      }
+
+      /* SLID-A04-F12: Floating and popover slider */
+      .popover-root {
+        position: relative;
+        display: inline-block;
+      }
+      .popover-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-xs, 6px);
+        padding: 6px 12px;
+        border-radius: var(--war-radius-md, 6px);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface);
+        color: var(--war-color-text, currentColor);
+        font: inherit;
+        font-size: var(--war-font-size-sm, 0.875rem);
+        cursor: pointer;
+      }
+      .popover-trigger:hover:not(:disabled) {
+        border-color: var(--war-color-primary);
+      }
+      .popover-trigger:focus-visible {
+        outline: 2px solid var(--_focus-ring);
+        outline-offset: 2px;
+      }
+      .popover-trigger:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .popover-panel {
+        position: absolute;
+        top: calc(100% + 6px);
+        inset-inline-start: 0;
+        z-index: 20;
+        min-inline-size: 220px;
+        padding: var(--war-space-sm, 10px);
+        border-radius: var(--war-radius-md, 8px);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface-elevated, var(--war-color-surface));
+        box-shadow: var(--war-shadow-md, 0 4px 12px color-mix(in srgb, currentColor 15%, transparent));
+      }
+      .popover-panel[data-placement='top'] {
+        top: auto;
+        bottom: calc(100% + 6px);
+      }
+      .popover-panel[data-placement='start'] {
+        top: 0;
+        inset-inline-start: auto;
+        inset-inline-end: calc(100% + 6px);
+      }
+      .popover-panel[data-placement='end'] {
+        top: 0;
+        inset-inline-start: calc(100% + 6px);
+      }
+      .popover-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--war-space-xs, 6px);
+        margin-block-start: var(--war-space-sm, 8px);
+      }
+      .popover-btn {
+        padding: 4px 10px;
+        border-radius: var(--war-radius-sm, 4px);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface);
+        color: var(--war-color-text, currentColor);
+        font: inherit;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        cursor: pointer;
+      }
+      .popover-btn[data-primary] {
+        background: var(--war-color-primary);
+        border-color: var(--war-color-primary);
+        color: var(--war-color-on-primary, var(--war-color-surface));
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .thumb,
         .fill,
-        .step-btn {
+        .step-btn,
+        .rail {
           transition: none !important;
+        }
+        .loader {
+          animation: none !important;
         }
       }
       @media (forced-colors: active) {
@@ -1187,6 +1694,32 @@ export class WarSlider extends WarElement {
   declare maxLabel: string;
   declare readout: 'none' | 'start' | 'end' | 'top' | 'bottom';
   declare readoutTemplate: string;
+  declare size: 'sm' | 'md' | 'lg';
+  declare density: 'default' | 'compact' | 'comfortable';
+  declare variant: 'filled' | 'outlined' | 'minimal';
+  declare thumbShape: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
+  declare thumbTemplate:
+    | string
+    | ((value: number | string | Date, formatted: string) => string)
+    | null;
+  declare showThumbValue: boolean;
+  declare labelPosition: 'top' | 'bottom' | 'start' | 'end';
+  declare responsive: boolean;
+  declare compactBreakpoint: number;
+  declare loading: boolean;
+  declare loadingLabel: string;
+  declare loadingError: string;
+  declare shape: 'linear' | 'arc' | 'circle';
+  declare startAngle: number;
+  declare endAngle: number | null;
+  declare arcSize: number;
+  declare trackImage: string;
+  declare trackCheckerboard: boolean;
+  declare print: boolean;
+  declare floating: boolean;
+  declare popoverOpen: boolean;
+  declare popoverLabel: string;
+  declare popoverPlacement: 'bottom' | 'top' | 'start' | 'end';
   declare private dragging: boolean;
   declare private hovering: boolean;
   declare private pressed: boolean;
@@ -1195,6 +1728,7 @@ export class WarSlider extends WarElement {
   declare private holding: boolean;
   declare private activeStepMode: 'normal' | 'fine' | 'coarse';
   declare private trackWidth: number;
+  declare private containerWidth: number;
   declare private stamp: number;
 
   readonly internals: ElementInternals | undefined =
@@ -1256,10 +1790,14 @@ export class WarSlider extends WarElement {
   private resizeObserver: ResizeObserver | null = null;
   private lastActiveZone: NormalizedSliderZone | null = null;
   private readonly uid = Math.random().toString(36).slice(2, 9);
+  private readonly labelId = `war-slider-label-${this.uid}`;
   private readonly reasonId = `war-slider-reason-${this.uid}`;
   private readonly readoutId = `war-slider-readout-${this.uid}`;
   private readonly previewSummaryId = `war-slider-preview-${this.uid}`;
   private readonly endLabelsId = `war-slider-ends-${this.uid}`;
+  private readonly loadingId = `war-slider-loading-${this.uid}`;
+  private readonly popoverId = `war-slider-popover-${this.uid}`;
+  private popoverOutsideBound = false;
 
   constructor() {
     super();
@@ -1345,6 +1883,29 @@ export class WarSlider extends WarElement {
     this.maxLabel = '';
     this.readout = 'none';
     this.readoutTemplate = '';
+    this.size = 'md';
+    this.density = 'default';
+    this.variant = 'filled';
+    this.thumbShape = 'circle';
+    this.thumbTemplate = null;
+    this.showThumbValue = false;
+    this.labelPosition = 'top';
+    this.responsive = false;
+    this.compactBreakpoint = 280;
+    this.loading = false;
+    this.loadingLabel = '';
+    this.loadingError = '';
+    this.shape = 'linear';
+    this.startAngle = -135;
+    this.endAngle = null;
+    this.arcSize = 160;
+    this.trackImage = '';
+    this.trackCheckerboard = false;
+    this.print = false;
+    this.floating = false;
+    this.popoverOpen = false;
+    this.popoverLabel = '';
+    this.popoverPlacement = 'bottom';
     this.dragging = false;
     this.hovering = false;
     this.pressed = false;
@@ -1353,6 +1914,7 @@ export class WarSlider extends WarElement {
     this.holding = false;
     this.activeStepMode = 'normal';
     this.trackWidth = 0;
+    this.containerWidth = 0;
     this.stamp = 0;
   }
 
@@ -1592,6 +2154,80 @@ export class WarSlider extends WarElement {
 
   private get effectiveOrientation(): 'horizontal' | 'vertical' {
     return this.orientation === 'vertical' ? 'vertical' : 'horizontal';
+  }
+
+  private get effectiveSize(): 'sm' | 'md' | 'lg' {
+    return this.size === 'sm' || this.size === 'lg' ? this.size : 'md';
+  }
+
+  private get effectiveDensity(): 'default' | 'compact' | 'comfortable' {
+    return this.density === 'compact' || this.density === 'comfortable'
+      ? this.density
+      : 'default';
+  }
+
+  private get effectiveVariant(): 'filled' | 'outlined' | 'minimal' {
+    return this.variant === 'outlined' || this.variant === 'minimal'
+      ? this.variant
+      : 'filled';
+  }
+
+  private get effectiveThumbShape():
+    | 'circle'
+    | 'square'
+    | 'pill'
+    | 'diamond'
+    | 'bar' {
+    if (
+      this.thumbShape === 'square' ||
+      this.thumbShape === 'pill' ||
+      this.thumbShape === 'diamond' ||
+      this.thumbShape === 'bar'
+    ) {
+      return this.thumbShape;
+    }
+    return 'circle';
+  }
+
+  private get effectiveLabelPosition(): 'top' | 'bottom' | 'start' | 'end' {
+    if (
+      this.labelPosition === 'bottom' ||
+      this.labelPosition === 'start' ||
+      this.labelPosition === 'end'
+    ) {
+      return this.labelPosition;
+    }
+    return 'top';
+  }
+
+  private get effectiveShape(): 'linear' | 'arc' | 'circle' {
+    if (this.shape === 'arc' || this.shape === 'circle') return this.shape;
+    return 'linear';
+  }
+
+  private get effectivePopoverPlacement(): 'bottom' | 'top' | 'start' | 'end' {
+    if (
+      this.popoverPlacement === 'top' ||
+      this.popoverPlacement === 'start' ||
+      this.popoverPlacement === 'end'
+    ) {
+      return this.popoverPlacement;
+    }
+    return 'bottom';
+  }
+
+  private get isInteractionLocked(): boolean {
+    return this.disabled || this.readOnly || this.loading || this.print;
+  }
+
+  private get isResponsiveCompact(): boolean {
+    if (!this.responsive) return false;
+    const bp =
+      Number.isFinite(this.compactBreakpoint) && this.compactBreakpoint > 0
+        ? this.compactBreakpoint
+        : 280;
+    const width = this.containerWidth || this.trackWidth;
+    return width > 0 && width < bp;
   }
 
   private get effectiveDisplayAs(): 'value' | 'percentage' | 'relative' {
@@ -1980,6 +2616,7 @@ export class WarSlider extends WarElement {
   override disconnectedCallback(): void {
     try {
       this.removeEventListener('wheel', this.onHostWheel);
+      this.unbindPopoverOutside();
       this.cancelAllInteractions();
       this.detachLinkedElement();
       this.resizeObserver?.disconnect();
@@ -1996,28 +2633,58 @@ export class WarSlider extends WarElement {
 
   protected override firstUpdated(): void {
     const track = this.shadowRoot?.querySelector<HTMLElement>('.track');
+    const base = this.shadowRoot?.querySelector<HTMLElement>('.base');
     if (track) {
       const initialW = track.getBoundingClientRect().width;
       if (initialW > 0) this.trackWidth = initialW;
-      if (typeof ResizeObserver !== 'undefined') {
-        this.resizeObserver?.disconnect();
-        this.resizeObserver = new ResizeObserver((entries) => {
-          const entry = entries[0];
-          const w = entry?.contentRect?.width ?? 0;
-          if (w > 0 && Math.abs(w - this.trackWidth) > 1) {
+    }
+    if (base) {
+      const initialBaseW = base.getBoundingClientRect().width;
+      if (initialBaseW > 0) this.containerWidth = initialBaseW;
+    }
+    if (typeof ResizeObserver !== 'undefined' && (track || base)) {
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const w = entry.contentRect?.width ?? 0;
+          if (w <= 0) continue;
+          if (entry.target === track && Math.abs(w - this.trackWidth) > 1) {
             this.trackWidth = w;
+          } else if (
+            entry.target === base &&
+            Math.abs(w - this.containerWidth) > 1
+          ) {
+            this.containerWidth = w;
           }
-        });
-        this.resizeObserver.observe(track);
-      }
+        }
+      });
+      if (track) this.resizeObserver.observe(track);
+      if (base) this.resizeObserver.observe(base);
     }
     this.lastActiveZone = this.activeZone;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has('disabled') || changed.has('readOnly')) {
-      if (this.disabled || this.readOnly) {
+    if (
+      changed.has('disabled') ||
+      changed.has('readOnly') ||
+      changed.has('loading') ||
+      changed.has('print')
+    ) {
+      if (this.isInteractionLocked) {
         this.cancelAllInteractions();
+      }
+      if (changed.has('loading') && this.loading && this.isConnected) {
+        this.live.announce(
+          this.loadingLabel || this.message('sliderLoading'),
+        );
+      }
+    }
+    if (changed.has('popoverOpen')) {
+      if (this.popoverOpen && this.floating) {
+        this.bindPopoverOutside();
+      } else {
+        this.unbindPopoverOutside();
       }
     }
 
@@ -2550,6 +3217,31 @@ export class WarSlider extends WarElement {
     clientY: number,
     offsetPx = 0,
   ): number | null {
+    const { min, max } = this.bounds;
+    const shape = this.effectiveShape;
+    if (shape === 'arc' || shape === 'circle') {
+      const arcEl = this.shadowRoot?.querySelector<HTMLElement>('.arc-wrap');
+      if (!arcEl) return null;
+      const rect = arcEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      const angles = resolveArcAngles(shape, this.startAngle, this.endAngle);
+      const ratio = pointerToArcRatio(
+        clientX,
+        clientY,
+        rect,
+        angles.startDeg,
+        angles.endDeg,
+        this.isVisuallyReversed,
+      );
+      return ratioToValue(
+        ratio,
+        min,
+        max,
+        this.effectiveScale,
+        this.scaleExponent,
+        this.scaleFn,
+      );
+    }
     const track = this.shadowRoot?.querySelector<HTMLElement>('.track');
     if (!track) return null;
     const rect = track.getBoundingClientRect();
@@ -2564,7 +3256,6 @@ export class WarSlider extends WarElement {
       ratio = this.isVisuallyReversed ? 1 - fromLeft : fromLeft;
     }
     const clampedRatio = Math.min(1, Math.max(0, ratio));
-    const { min, max } = this.bounds;
     return ratioToValue(
       clampedRatio,
       min,
@@ -2596,7 +3287,7 @@ export class WarSlider extends WarElement {
   }
 
   private onTrackPointerDown(event: PointerEvent): void {
-    if (this.disabled || this.readOnly) return;
+    if (this.isInteractionLocked) return;
     if (event.button !== 0 && event.pointerType === 'mouse') return;
 
     const track = event.currentTarget as HTMLElement;
@@ -2715,7 +3406,7 @@ export class WarSlider extends WarElement {
   }
 
   private onTrackPointerMove(event: PointerEvent): void {
-    if (this.disabled || this.readOnly) return;
+    if (this.isInteractionLocked) return;
 
     if (this.touchPending && this.touchPending.pointerId === event.pointerId) {
       const dx = Math.abs(event.clientX - this.touchPending.startX);
@@ -2929,7 +3620,7 @@ export class WarSlider extends WarElement {
   }
 
   private readonly onHostWheel = (event: WheelEvent): void => {
-    if (!this.wheel || this.disabled || this.readOnly || this.holdToFill) {
+    if (!this.wheel || this.isInteractionLocked || this.holdToFill) {
       return;
     }
     const modifier = this.effectiveWheelModifier;
@@ -3039,7 +3730,7 @@ export class WarSlider extends WarElement {
   }
 
   private onThumbKeyDown(event: KeyboardEvent): void {
-    if (this.disabled || this.readOnly) return;
+    if (this.isInteractionLocked) return;
 
     if (
       event.key === 'Shift' ||
@@ -3278,7 +3969,7 @@ export class WarSlider extends WarElement {
   }
 
   private onStepButtonPointerDown(dir: -1 | 1, event: PointerEvent): void {
-    if (this.disabled || this.readOnly) return;
+    if (this.isInteractionLocked) return;
     if (event.button !== 0 && event.pointerType === 'mouse') return;
 
     const { min, max } = this.bounds;
@@ -3323,7 +4014,7 @@ export class WarSlider extends WarElement {
       this.repeatDelayTimer = globalThis.setTimeout(() => {
         this.repeatDelayTimer = null;
         this.repeatIntervalTimer = globalThis.setInterval(() => {
-          if (this.disabled || this.readOnly || this.buttonActiveDir !== dir) {
+          if (this.isInteractionLocked || this.buttonActiveDir !== dir) {
             this.finishButtonRepeat();
             return;
           }
@@ -3344,7 +4035,7 @@ export class WarSlider extends WarElement {
       this.buttonPointerHandled = false;
       return;
     }
-    if (this.disabled || this.readOnly) return;
+    if (this.isInteractionLocked) return;
     const { min, max } = this.bounds;
     if (
       (dir === -1 && this.internalRaw <= min) ||
@@ -3646,6 +4337,161 @@ export class WarSlider extends WarElement {
     this.wheelDeltaAcc = 0;
   }
 
+  /** Dispatches `war-slider-retry` when recovering from a loading error. */
+  retry(): void {
+    this.dispatchEvent(
+      new CustomEvent<WarSliderRetryDetail>('war-slider-retry', {
+        detail: { value: this.getValue(), rawValue: this.internalRaw },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  /** Opens the floating popover panel (when `floating` is enabled). */
+  openPopover(): void {
+    if (!this.floating || this.disabled || this.popoverOpen) return;
+    this.popoverOpen = true;
+    this.dispatchEvent(
+      new CustomEvent<WarSliderPopoverDetail>('war-slider-popover-open', {
+        detail: {
+          open: true,
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    void this.updateComplete.then(() => {
+      const thumb = this.shadowRoot?.querySelector<HTMLElement>('.thumb');
+      thumb?.focus();
+    });
+  }
+
+  /** Closes the floating popover panel and optionally restores focus to the trigger button. */
+  closePopover(restoreFocus = true): void {
+    if (!this.popoverOpen) return;
+    this.popoverOpen = false;
+    this.dispatchEvent(
+      new CustomEvent<WarSliderPopoverDetail>('war-slider-popover-close', {
+        detail: {
+          open: false,
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (restoreFocus) {
+      void this.updateComplete.then(() => {
+        const trigger =
+          this.shadowRoot?.querySelector<HTMLButtonElement>('.popover-trigger');
+        trigger?.focus();
+      });
+    }
+  }
+
+  private togglePopoverPanel(): void {
+    if (this.popoverOpen) {
+      this.closePopover(true);
+    } else {
+      this.openPopover();
+    }
+  }
+
+  private onPopoverApply(): void {
+    this.dispatchEvent(
+      new CustomEvent<WarSliderPopoverDetail>('war-slider-popover-apply', {
+        detail: {
+          open: false,
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    this.closePopover(true);
+  }
+
+  private onPopoverKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.popoverOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.closePopover(true);
+    }
+  }
+
+  private readonly onDocumentPointerDown = (event: PointerEvent): void => {
+    if (!this.popoverOpen) return;
+    const path = event.composedPath();
+    if (!path.includes(this)) {
+      this.closePopover(false);
+    }
+  };
+
+  private bindPopoverOutside(): void {
+    if (this.popoverOutsideBound) return;
+    const doc = this.ownerDocument;
+    if (!doc) return;
+    doc.addEventListener('pointerdown', this.onDocumentPointerDown, true);
+    this.popoverOutsideBound = true;
+  }
+
+  private unbindPopoverOutside(): void {
+    if (!this.popoverOutsideBound) return;
+    const doc = this.ownerDocument;
+    doc?.removeEventListener('pointerdown', this.onDocumentPointerDown, true);
+    this.popoverOutsideBound = false;
+  }
+
+  private renderThumbInner(formatted: string) {
+    let text = '';
+    let iconPath = '';
+    let isStroke = false;
+    if (typeof this.thumbTemplate === 'function') {
+      text = String(this.thumbTemplate(this.getValue(), formatted) ?? '');
+    } else if (typeof this.thumbTemplate === 'string' && this.thumbTemplate) {
+      const trimmed = this.thumbTemplate.trim();
+      if (trimmed.startsWith('icon:')) {
+        const iconName = trimmed.slice(5).trim();
+        iconPath = BUILTIN_ICON_PATHS[iconName] ?? '';
+        isStroke = STROKE_ICONS.has(iconName);
+      } else {
+        text = applyValueTemplate(trimmed, {
+          value: formatted,
+          raw: this.internalRaw,
+        });
+      }
+    } else if (this.showThumbValue) {
+      text = formatted;
+    }
+
+    const hasInner = Boolean(text || iconPath);
+    return {
+      hasInner,
+      node: html`<span class="thumb-content" aria-hidden="true">
+        ${iconPath
+          ? html`<svg
+              viewBox="0 0 24 24"
+              fill=${isStroke ? 'none' : 'currentColor'}
+              stroke=${isStroke ? 'currentColor' : 'none'}
+              stroke-width=${isStroke ? '2' : '0'}
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d=${iconPath}></path>
+            </svg>`
+          : text
+            ? text
+            : nothing}
+        <slot name="thumb"></slot>
+      </span>`,
+    };
+  }
+
   private renderEndIcon(
     icon: string,
     label: string,
@@ -3720,6 +4566,7 @@ export class WarSlider extends WarElement {
     const tooltipMode = this.effectiveTooltipMode;
     const showBubble =
       !this.disabled &&
+      !this.print &&
       tooltipMode !== 'never' &&
       (tooltipMode === 'always' ||
         this.hovering ||
@@ -3790,8 +4637,29 @@ export class WarSlider extends WarElement {
     const atMin = this.internalRaw <= min;
     const atMax = this.internalRaw >= max;
 
-    const decDisabled = this.disabled || this.readOnly || atMin;
-    const incDisabled = this.disabled || this.readOnly || atMax;
+    const decDisabled = this.isInteractionLocked || atMin;
+    const incDisabled = this.isInteractionLocked || atMax;
+
+    const size = this.effectiveSize;
+    const density = this.effectiveDensity;
+    const variant = this.effectiveVariant;
+    const thumbShape = this.effectiveThumbShape;
+    const labelPos = this.effectiveLabelPosition;
+    const shape = this.effectiveShape;
+    const isArc = shape === 'arc' || shape === 'circle';
+    const compact = this.isResponsiveCompact;
+    const trackMedia = parseTrackImage(this.trackImage);
+    const showCheckerboard =
+      this.trackCheckerboard ||
+      trackMedia.kind === 'opacity' ||
+      trackMedia.kind === 'checkerboard';
+    const thumbInner = this.renderThumbInner(formatted);
+    const thumbHasContent =
+      thumbInner.hasInner || this.showThumbValue || Boolean(this.thumbTemplate);
+    const resolvedLoadingLabel =
+      this.loadingLabel || this.message('sliderLoading');
+    const thumbLabelledBy =
+      this.ariaLabelledby || (this.label ? this.labelId : nothing);
 
     // Histogram & preview data.
     const hist = normalizeHistogram(this.histogram);
@@ -3866,6 +4734,7 @@ export class WarSlider extends WarElement {
     // Collect aria-describedby targets.
     const describedByIds: string[] = [];
     if (activeReason) describedByIds.push(this.reasonId);
+    if (this.loading || this.loadingError) describedByIds.push(this.loadingId);
     if (readoutPos !== 'none') describedByIds.push(this.readoutId);
     if (resolvedPreviewSummary) describedByIds.push(this.previewSummaryId);
     if (showEndLabels) describedByIds.push(this.endLabelsId);
@@ -4027,7 +4896,21 @@ export class WarSlider extends WarElement {
             this.cancelHold(true);
           }}
         >
-          <div class="rail" part="rail">
+          <div
+            class="rail"
+            part="rail"
+            ?data-checkerboard=${showCheckerboard}
+          >
+            ${trackMedia.kind !== 'none' && trackMedia.kind !== 'checkerboard'
+              ? html`<div
+                  class="rail-media"
+                  data-kind=${trackMedia.kind}
+                  style=${trackMedia.kind === 'url'
+                    ? `background-image: url("${trackMedia.url}");`
+                    : ''}
+                  aria-hidden="true"
+                ></div>`
+              : nothing}
             ${zones.length > 0
               ? html`<div class="zones" part="zones" aria-hidden="true">
                   ${zones.map((z) => {
@@ -4143,10 +5026,12 @@ export class WarSlider extends WarElement {
             class="thumb"
             part="thumb"
             role="slider"
+            data-shape=${thumbShape}
+            ?data-has-content=${thumbHasContent}
             style=${thumbStyle}
-            tabindex=${this.disabled ? -1 : 0}
+            tabindex=${this.disabled || this.print ? -1 : 0}
             aria-label=${this.ariaLabelledby ? nothing : accessibleName}
-            aria-labelledby=${this.ariaLabelledby || nothing}
+            aria-labelledby=${thumbLabelledBy}
             aria-describedby=${describedBy}
             aria-valuemin=${min}
             aria-valuemax=${max}
@@ -4155,6 +5040,7 @@ export class WarSlider extends WarElement {
             aria-orientation=${orientation}
             aria-disabled=${this.disabled ? 'true' : nothing}
             aria-readonly=${this.readOnly ? 'true' : nothing}
+            aria-busy=${this.loading ? 'true' : nothing}
             @focus=${() => {
               this.focused = true;
             }}
@@ -4169,6 +5055,7 @@ export class WarSlider extends WarElement {
             @keydown=${(e: KeyboardEvent) => this.onThumbKeyDown(e)}
             @keyup=${(e: KeyboardEvent) => this.onThumbKeyUp(e)}
           >
+            ${thumbInner.node}
             ${showBubble
               ? html`<span
                   class="bubble"
@@ -4186,14 +5073,222 @@ export class WarSlider extends WarElement {
       </div>
     `;
 
-    const needsControlRow =
-      this.buttons ||
-      Boolean(this.startIcon) ||
-      Boolean(this.endIcon) ||
-      readoutPos === 'start' ||
-      readoutPos === 'end';
+    // Arc / circular slider node (SLID-A04-F09).
+    let arcNode: unknown = nothing;
+    if (isArc) {
+      const angles = resolveArcAngles(shape, this.startAngle, this.endAngle);
+      const ratio = pct / 100;
+      const visualRatio = reversed ? 1 - ratio : ratio;
+      const cx = 50;
+      const cy = 50;
+      const radius = 40;
+      const railPath = describeArcPath(
+        cx,
+        cy,
+        radius,
+        angles.startDeg,
+        angles.endDeg,
+      );
+      const activeDeg = angles.startDeg + visualRatio * angles.sweepDeg;
+      const fillStartDeg = reversed ? activeDeg : angles.startDeg;
+      const fillEndDeg = reversed ? angles.endDeg : activeDeg;
+      const fillPath =
+        fillMode !== 'none'
+          ? describeArcPath(cx, cy, radius, fillStartDeg, fillEndDeg)
+          : '';
+      const thumbPt = polarToCartesian(cx, cy, radius, activeDeg);
+      const arcSizePx =
+        Number.isFinite(this.arcSize) && this.arcSize > 0 ? this.arcSize : 160;
+      const strokeW = size === 'sm' ? 5 : size === 'lg' ? 10 : 7;
 
-    return html`
+      arcNode = html`
+        <div
+          class="arc-wrap"
+          part="arc"
+          style=${`--_arc-size: ${arcSizePx}px; ${trackTouchStyle}`}
+          @pointerenter=${() => {
+            this.hovering = true;
+          }}
+          @pointerleave=${() => {
+            this.hovering = false;
+          }}
+          @pointerdown=${(e: PointerEvent) => this.onTrackPointerDown(e)}
+          @pointermove=${(e: PointerEvent) => this.onTrackPointerMove(e)}
+          @pointerup=${(e: PointerEvent) => this.onTrackPointerUp(e)}
+          @lostpointercapture=${(e: PointerEvent) =>
+            this.onTrackLostPointerCapture(e)}
+          @pointercancel=${() => {
+            this.cancelDrag();
+            this.cancelHold(true);
+          }}
+        >
+          <svg
+            class="arc-svg"
+            viewBox="0 0 100 100"
+            aria-hidden="true"
+          >
+            <path
+              class="arc-rail"
+              part="arc-rail"
+              d=${railPath}
+              stroke-width=${strokeW}
+            ></path>
+            ${fillPath
+              ? html`<path
+                  class="arc-fill"
+                  part="arc-fill"
+                  d=${fillPath}
+                  stroke-width=${strokeW}
+                ></path>`
+              : nothing}
+          </svg>
+          <div class="arc-readout" part="arc-readout" aria-hidden="true">
+            <span class="arc-value">${formatted}</span>
+            ${this.label
+              ? html`<span class="arc-label">${this.label}</span>`
+              : nothing}
+          </div>
+          <div
+            class="thumb"
+            part="thumb"
+            role="slider"
+            data-shape=${thumbShape}
+            ?data-has-content=${thumbHasContent}
+            style=${`left: ${thumbPt.x}%; top: ${thumbPt.y}%;`}
+            tabindex=${this.disabled || this.print ? -1 : 0}
+            aria-label=${this.ariaLabelledby ? nothing : accessibleName}
+            aria-labelledby=${thumbLabelledBy}
+            aria-describedby=${describedBy}
+            aria-valuemin=${min}
+            aria-valuemax=${max}
+            aria-valuenow=${this.internalRaw}
+            aria-valuetext=${spoken}
+            aria-disabled=${this.disabled ? 'true' : nothing}
+            aria-readonly=${this.readOnly ? 'true' : nothing}
+            aria-busy=${this.loading ? 'true' : nothing}
+            @focus=${() => {
+              this.focused = true;
+            }}
+            @blur=${() => {
+              this.focused = false;
+              this.activeStepMode = 'normal';
+              this.finishKeyRepeat();
+              if (this.holding && this.holdSource === 'keyboard') {
+                this.cancelHold(true);
+              }
+            }}
+            @keydown=${(e: KeyboardEvent) => this.onThumbKeyDown(e)}
+            @keyup=${(e: KeyboardEvent) => this.onThumbKeyUp(e)}
+          >
+            ${thumbInner.node}
+          </div>
+        </div>
+      `;
+    }
+
+    const headerNode =
+      this.label || this.showValue || showHint || showTimeZone
+        ? html`<div class="header" part="header">
+            ${this.label
+              ? html`<span class="label" part="label" id=${this.labelId}
+                  >${this.label}</span
+                >`
+              : html`<span></span>`}
+            <span class="header-meta">
+              ${showTimeZone
+                ? html`<span
+                    class="timezone"
+                    part="timezone"
+                    title=${this.message('sliderTimeZone', {
+                      timeZone: resolvedTz,
+                    })}
+                    >${resolvedTz}</span
+                  >`
+                : nothing}
+              ${showHint
+                ? html`<span class="step-hint" part="step-hint"
+                    >${hintText}</span
+                  >`
+                : nothing}
+              ${this.showValue
+                ? html`<span class="value" part="value">${formatted}</span>`
+                : nothing}
+            </span>
+          </div>`
+        : nothing;
+
+    const needsControlRow =
+      !isArc &&
+      (this.buttons ||
+        Boolean(this.startIcon) ||
+        Boolean(this.endIcon) ||
+        readoutPos === 'start' ||
+        readoutPos === 'end');
+
+    const primaryControl = isArc
+      ? arcNode
+      : needsControlRow
+        ? html`<div class="control-row" part="control-row">
+            ${readoutPos === 'start' ? readoutNode : nothing}
+            ${this.renderEndIcon(
+              this.startIcon,
+              this.startIconLabel,
+              'start-icon',
+            )}
+            ${this.buttons
+              ? html`<button
+                  type="button"
+                  class="step-btn"
+                  part="decrement-button"
+                  tabindex="-1"
+                  aria-label=${this.message('sliderDecrease')}
+                  ?disabled=${decDisabled}
+                  @pointerdown=${(e: PointerEvent) =>
+                    this.onStepButtonPointerDown(-1, e)}
+                  @pointerup=${() => this.onStepButtonPointerUp()}
+                  @pointercancel=${() => this.finishButtonRepeat()}
+                  @lostpointercapture=${() => this.finishButtonRepeat()}
+                  @click=${() => this.onStepButtonClick(-1)}
+                >
+                  &minus;
+                </button>`
+              : nothing}
+            ${trackNode}
+            ${this.buttons
+              ? html`<button
+                  type="button"
+                  class="step-btn"
+                  part="increment-button"
+                  tabindex="-1"
+                  aria-label=${this.message('sliderIncrease')}
+                  ?disabled=${incDisabled}
+                  @pointerdown=${(e: PointerEvent) =>
+                    this.onStepButtonPointerDown(1, e)}
+                  @pointerup=${() => this.onStepButtonPointerUp()}
+                  @pointercancel=${() => this.finishButtonRepeat()}
+                  @lostpointercapture=${() => this.finishButtonRepeat()}
+                  @click=${() => this.onStepButtonClick(1)}
+                >
+                  +
+                </button>`
+              : nothing}
+            ${this.renderEndIcon(
+              this.endIcon,
+              this.endIconLabel,
+              'end-icon',
+            )}
+            ${readoutPos === 'end' ? readoutNode : nothing}
+          </div>`
+        : trackNode;
+
+    const printSummaryText = this.message('sliderPrintSummary', {
+      label: accessibleName,
+      value: formatted,
+      min: resolvedMinLabel,
+      max: resolvedMaxLabel,
+    });
+
+    const sliderBody = html`
       <div
         class="base"
         part="base"
@@ -4201,9 +5296,18 @@ export class WarSlider extends WarElement {
         data-dir=${direction}
         data-orientation=${orientation}
         data-scale=${scale}
+        data-size=${size}
+        data-density=${density}
+        data-variant=${variant}
+        data-label-position=${labelPos}
+        data-shape=${shape}
         ?data-reverse=${this.reverse}
         ?data-disabled=${this.disabled}
         ?data-readonly=${this.readOnly}
+        ?data-loading=${this.loading}
+        ?data-print=${this.print}
+        ?data-responsive=${this.responsive}
+        ?data-compact=${compact}
         ?data-dragging=${this.dragging}
         ?data-hover=${this.hovering}
         ?data-pressed=${this.pressed}
@@ -4211,94 +5315,17 @@ export class WarSlider extends WarElement {
         ?data-jumping=${this.jumping}
         ?data-holding=${this.holding}
         data-step-mode=${this.activeStepMode}
+        aria-busy=${this.loading ? 'true' : nothing}
       >
-        ${this.label || this.showValue || showHint || showTimeZone
-          ? html`<div class="header" part="header">
-              ${this.label
-                ? html`<span class="label" part="label">${this.label}</span>`
-                : html`<span></span>`}
-              <span class="header-meta">
-                ${showTimeZone
-                  ? html`<span
-                      class="timezone"
-                      part="timezone"
-                      title=${this.message('sliderTimeZone', {
-                        timeZone: resolvedTz,
-                      })}
-                      >${resolvedTz}</span
-                    >`
-                  : nothing}
-                ${showHint
-                  ? html`<span class="step-hint" part="step-hint"
-                      >${hintText}</span
-                    >`
-                  : nothing}
-                ${this.showValue
-                  ? html`<span class="value" part="value">${formatted}</span>`
-                  : nothing}
-              </span>
-            </div>`
-          : nothing}
+        ${labelPos !== 'bottom' ? headerNode : nothing}
 
         ${readoutPos === 'top' ? readoutNode : nothing}
 
-        ${needsControlRow
-          ? html`<div class="control-row" part="control-row">
-              ${readoutPos === 'start' ? readoutNode : nothing}
-              ${this.renderEndIcon(
-                this.startIcon,
-                this.startIconLabel,
-                'start-icon',
-              )}
-              ${this.buttons
-                ? html`<button
-                    type="button"
-                    class="step-btn"
-                    part="decrement-button"
-                    tabindex="-1"
-                    aria-label=${this.message('sliderDecrease')}
-                    ?disabled=${decDisabled}
-                    @pointerdown=${(e: PointerEvent) =>
-                      this.onStepButtonPointerDown(-1, e)}
-                    @pointerup=${() => this.onStepButtonPointerUp()}
-                    @pointercancel=${() => this.finishButtonRepeat()}
-                    @lostpointercapture=${() => this.finishButtonRepeat()}
-                    @click=${() => this.onStepButtonClick(-1)}
-                  >
-                    &minus;
-                  </button>`
-                : nothing}
-              ${trackNode}
-              ${this.buttons
-                ? html`<button
-                    type="button"
-                    class="step-btn"
-                    part="increment-button"
-                    tabindex="-1"
-                    aria-label=${this.message('sliderIncrease')}
-                    ?disabled=${incDisabled}
-                    @pointerdown=${(e: PointerEvent) =>
-                      this.onStepButtonPointerDown(1, e)}
-                    @pointerup=${() => this.onStepButtonPointerUp()}
-                    @pointercancel=${() => this.finishButtonRepeat()}
-                    @lostpointercapture=${() => this.finishButtonRepeat()}
-                    @click=${() => this.onStepButtonClick(1)}
-                  >
-                    +
-                  </button>`
-                : nothing}
-              ${this.renderEndIcon(
-                this.endIcon,
-                this.endIconLabel,
-                'end-icon',
-              )}
-              ${readoutPos === 'end' ? readoutNode : nothing}
-            </div>`
-          : trackNode}
+        ${primaryControl}
 
         ${readoutPos === 'bottom' ? readoutNode : nothing}
 
-        ${stops.length > 0 && orientation === 'horizontal'
+        ${stops.length > 0 && orientation === 'horizontal' && !isArc
           ? html`<div class="stops" part="stops" aria-hidden="true">
               ${stops.map((stop) => {
                 const stopPct = scaledValueToPercent(
@@ -4323,6 +5350,39 @@ export class WarSlider extends WarElement {
             </div>`
           : nothing}
 
+        ${labelPos === 'bottom' ? headerNode : nothing}
+
+        ${this.loading
+          ? html`<div
+              class="loader-row"
+              id=${this.loadingId}
+              role="status"
+              aria-live="polite"
+            >
+              <span class="loader" part="loader" aria-hidden="true"></span>
+              <span part="loading-status">${resolvedLoadingLabel}</span>
+            </div>`
+          : this.loadingError
+            ? html`<div
+                class="error-row"
+                part="error"
+                id=${this.loadingId}
+                role="alert"
+              >
+                <span>${this.loadingError}</span>
+                <button
+                  type="button"
+                  class="retry-btn"
+                  part="retry-button"
+                  @click=${() => this.retry()}
+                >
+                  ${this.message('sliderRetry')}
+                </button>
+              </div>`
+            : nothing}
+
+        <p class="print-summary" part="print-summary">${printSummaryText}</p>
+
         ${resolvedPreviewSummary
           ? html`<span class="sr-only" id=${this.previewSummaryId}
               >${resolvedPreviewSummary}</span
@@ -4345,6 +5405,68 @@ export class WarSlider extends WarElement {
           : nothing}
       </div>
     `;
+
+    if (this.floating) {
+      const triggerText =
+        this.popoverLabel || `${accessibleName}: ${formatted}`;
+      const placement = this.effectivePopoverPlacement;
+      return html`
+        <div
+          class="popover-root"
+          dir=${direction}
+          @keydown=${(e: KeyboardEvent) => this.onPopoverKeyDown(e)}
+        >
+          <button
+            type="button"
+            class="popover-trigger"
+            part="popover-trigger"
+            aria-haspopup="dialog"
+            aria-expanded=${this.popoverOpen ? 'true' : 'false'}
+            aria-controls=${this.popoverId}
+            aria-label=${this.popoverLabel ||
+            this.message('sliderPopoverOpen', { label: accessibleName })}
+            ?disabled=${this.disabled}
+            @click=${() => this.togglePopoverPanel()}
+          >
+            ${triggerText}
+          </button>
+          ${this.popoverOpen
+            ? html`<div
+                class="popover-panel"
+                part="popover-panel"
+                id=${this.popoverId}
+                role="dialog"
+                aria-modal="false"
+                aria-label=${accessibleName}
+                data-placement=${placement}
+              >
+                ${sliderBody}
+                <div class="popover-actions">
+                  <button
+                    type="button"
+                    class="popover-btn"
+                    part="popover-close"
+                    @click=${() => this.closePopover(true)}
+                  >
+                    ${this.message('sliderPopoverClose')}
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-btn"
+                    part="popover-apply"
+                    data-primary
+                    @click=${() => this.onPopoverApply()}
+                  >
+                    ${this.message('sliderPopoverApply')}
+                  </button>
+                </div>
+              </div>`
+            : nothing}
+        </div>
+      `;
+    }
+
+    return sliderBody;
   }
 }
 

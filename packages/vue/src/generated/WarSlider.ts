@@ -113,6 +113,32 @@ type NativeElement = HTMLElement & {
   maxLabel?: string;
   readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
   readoutTemplate?: string;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'default' | 'compact' | 'comfortable';
+  variant?: 'filled' | 'outlined' | 'minimal';
+  thumbShape?: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
+  thumbTemplate?:
+    | string
+    | ((value: number | string | Date, formatted: string) => string)
+    | null;
+  showThumbValue?: boolean;
+  labelPosition?: 'top' | 'bottom' | 'start' | 'end';
+  responsive?: boolean;
+  compactBreakpoint?: number;
+  loading?: boolean;
+  loadingLabel?: string;
+  loadingError?: string;
+  shape?: 'linear' | 'arc' | 'circle';
+  startAngle?: number;
+  endAngle?: number | null;
+  arcSize?: number;
+  trackImage?: string;
+  trackCheckerboard?: boolean;
+  print?: boolean;
+  floating?: boolean;
+  popoverOpen?: boolean;
+  popoverLabel?: string;
+  popoverPlacement?: 'bottom' | 'top' | 'start' | 'end';
 };
 
 export const WarSlider = defineComponent({
@@ -297,11 +323,58 @@ export const WarSlider = defineComponent({
       >,
     },
     readoutTemplate: String,
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    density: {
+      type: null as unknown as PropType<'default' | 'compact' | 'comfortable'>,
+    },
+    variant: {
+      type: null as unknown as PropType<'filled' | 'outlined' | 'minimal'>,
+    },
+    thumbShape: {
+      type: null as unknown as PropType<
+        'circle' | 'square' | 'pill' | 'diamond' | 'bar'
+      >,
+    },
+    thumbTemplate: {
+      type: null as unknown as PropType<
+        | string
+        | ((value: number | string | Date, formatted: string) => string)
+        | null
+      >,
+    },
+    showThumbValue: { type: Boolean, default: undefined },
+    labelPosition: {
+      type: null as unknown as PropType<'top' | 'bottom' | 'start' | 'end'>,
+    },
+    responsive: { type: Boolean, default: undefined },
+    compactBreakpoint: Number,
+    loading: { type: Boolean, default: undefined },
+    loadingLabel: String,
+    loadingError: String,
+    shape: { type: null as unknown as PropType<'linear' | 'arc' | 'circle'> },
+    startAngle: Number,
+    endAngle: { type: null as unknown as PropType<number | null> },
+    arcSize: Number,
+    trackImage: String,
+    trackCheckerboard: { type: Boolean, default: undefined },
+    print: { type: Boolean, default: undefined },
+    floating: { type: Boolean, default: undefined },
+    popoverOpen: { type: Boolean, default: undefined },
+    popoverLabel: String,
+    popoverPlacement: {
+      type: null as unknown as PropType<'bottom' | 'top' | 'start' | 'end'>,
+    },
   },
   emits: {
     'slider-zone-change': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-clamp': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-sync-error': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-retry': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-popover-open': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-popover-close': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-popover-apply': (event: CustomEvent) =>
+      event instanceof CustomEvent,
     'slider-input-start': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'slider-input': (event: CustomEvent<unknown>) =>
@@ -428,6 +501,39 @@ export const WarSlider = defineComponent({
         if (props.readout !== undefined) node.readout = props.readout;
         if (props.readoutTemplate !== undefined)
           node.readoutTemplate = props.readoutTemplate;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.thumbShape !== undefined) node.thumbShape = props.thumbShape;
+        if (props.thumbTemplate !== undefined)
+          node.thumbTemplate = props.thumbTemplate;
+        if (props.showThumbValue !== undefined)
+          node.showThumbValue = props.showThumbValue;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.responsive !== undefined) node.responsive = props.responsive;
+        if (props.compactBreakpoint !== undefined)
+          node.compactBreakpoint = props.compactBreakpoint;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.loadingLabel !== undefined)
+          node.loadingLabel = props.loadingLabel;
+        if (props.loadingError !== undefined)
+          node.loadingError = props.loadingError;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.startAngle !== undefined) node.startAngle = props.startAngle;
+        if (props.endAngle !== undefined) node.endAngle = props.endAngle;
+        if (props.arcSize !== undefined) node.arcSize = props.arcSize;
+        if (props.trackImage !== undefined) node.trackImage = props.trackImage;
+        if (props.trackCheckerboard !== undefined)
+          node.trackCheckerboard = props.trackCheckerboard;
+        if (props.print !== undefined) node.print = props.print;
+        if (props.floating !== undefined) node.floating = props.floating;
+        if (props.popoverOpen !== undefined)
+          node.popoverOpen = props.popoverOpen;
+        if (props.popoverLabel !== undefined)
+          node.popoverLabel = props.popoverLabel;
+        if (props.popoverPlacement !== undefined)
+          node.popoverPlacement = props.popoverPlacement;
       },
       { flush: 'post' },
     );
@@ -446,6 +552,18 @@ export const WarSlider = defineComponent({
           },
           'on:war-slider-sync-error': (event: CustomEvent) => {
             emit('slider-sync-error', event);
+          },
+          'on:war-slider-retry': (event: CustomEvent) => {
+            emit('slider-retry', event);
+          },
+          'on:war-slider-popover-open': (event: CustomEvent) => {
+            emit('slider-popover-open', event);
+          },
+          'on:war-slider-popover-close': (event: CustomEvent) => {
+            emit('slider-popover-close', event);
+          },
+          'on:war-slider-popover-apply': (event: CustomEvent) => {
+            emit('slider-popover-apply', event);
           },
           'on:war-slider-input-start': (event: CustomEvent<unknown>) => {
             emit('slider-input-start', event);
@@ -466,7 +584,16 @@ export const WarSlider = defineComponent({
             emit('slider-hold-cancel', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['thumb']
+            ? h(
+                'span',
+                { slot: 'thumb', style: 'display: contents' },
+                slots['thumb']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

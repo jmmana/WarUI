@@ -3,5 +3,8 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-slider @ref="element" @attributes="ElementAttributes">
-
+    @if (ThumbContent is not null)
+    {
+        <span slot="thumb">@ThumbContent</span>
+    }
 </war-slider>

@@ -1417,4 +1417,386 @@ describe('WarSlider (SLIDER-A02)', () => {
       );
     });
   });
+
+  describe('WarSlider (SLIDER-A04)', () => {
+    describe('SLID-A04-F01 — Horizontal and vertical orientation', () => {
+      it('switches between horizontal and vertical layout, exposes aria-orientation, and reverses keys', async () => {
+        const el = await mount({
+          label: 'Volume',
+          min: '0',
+          max: '100',
+          step: '10',
+          value: '40',
+          orientation: 'vertical',
+        });
+        expect(thumbOf(el).getAttribute('aria-orientation')).toBe('vertical');
+        expect(
+          el.shadowRoot?.querySelector('.base')?.getAttribute('data-orientation'),
+        ).toBe('vertical');
+
+        press(el, 'ArrowUp');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(50);
+
+        el.reverse = true;
+        await el.updateComplete;
+        press(el, 'ArrowUp');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(40);
+
+        el.orientation = 'horizontal';
+        el.reverse = false;
+        await el.updateComplete;
+        expect(thumbOf(el).getAttribute('aria-orientation')).toBe('horizontal');
+      });
+    });
+
+    describe('SLID-A04-F02 — Sizes and densities', () => {
+      it('reflects size and density attributes onto the base element', async () => {
+        const el = await mount({
+          label: 'Zoom',
+          size: 'sm',
+          density: 'compact',
+        });
+        const base = el.shadowRoot?.querySelector('.base');
+        expect(base?.getAttribute('data-size')).toBe('sm');
+        expect(base?.getAttribute('data-density')).toBe('compact');
+
+        el.size = 'lg';
+        el.density = 'comfortable';
+        await el.updateComplete;
+        expect(base?.getAttribute('data-size')).toBe('lg');
+        expect(base?.getAttribute('data-density')).toBe('comfortable');
+      });
+    });
+
+    describe('SLID-A04-F03 — Thumb shapes and templates', () => {
+      it('renders thumb shapes, inline value, icon template, and custom formatter while keeping accessible name', async () => {
+        const el = await mount({
+          label: 'Level',
+          min: '0',
+          max: '100',
+          value: '65',
+          'thumb-shape': 'pill',
+          'show-thumb-value': '',
+        });
+        const thumb = thumbOf(el);
+        expect(thumb.getAttribute('data-shape')).toBe('pill');
+        expect(thumb.hasAttribute('data-has-content')).toBe(true);
+        expect(thumb.querySelector('.thumb-content')?.textContent?.trim()).toBe(
+          '65',
+        );
+        expect(thumb.getAttribute('aria-label')).toBe('Level');
+
+        el.thumbShape = 'diamond';
+        el.thumbTemplate = 'icon:volume-high';
+        await el.updateComplete;
+        expect(thumb.getAttribute('data-shape')).toBe('diamond');
+        expect(thumb.querySelector('.thumb-content svg')).not.toBeNull();
+
+        el.thumbTemplate = (_val, fmt) => `${fmt} pts`;
+        await el.updateComplete;
+        expect(thumb.querySelector('.thumb-content')?.textContent?.trim()).toBe(
+          '65 pts',
+        );
+      });
+    });
+
+    describe('SLID-A04-F04 — Track styling and thickness', () => {
+      it('exposes track styling tokens without altering slider behaviour', async () => {
+        const el = await mount({
+          label: 'Track',
+          min: '0',
+          max: '100',
+          value: '50',
+        });
+        el.style.setProperty('--war-slider-track-size', '12px');
+        el.style.setProperty('--war-slider-track-radius', '4px');
+        await el.updateComplete;
+
+        expect(el.style.getPropertyValue('--war-slider-track-size')).toBe(
+          '12px',
+        );
+        expect(el.style.getPropertyValue('--war-slider-track-radius')).toBe(
+          '4px',
+        );
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(51);
+      });
+    });
+
+    describe('SLID-A04-F05 — Variants: filled, outlined, minimal', () => {
+      it('switches visual variants live without changing interaction behaviour', async () => {
+        const el = await mount({
+          label: 'Variant',
+          min: '0',
+          max: '100',
+          step: '5',
+          value: '25',
+          variant: 'outlined',
+        });
+        const base = el.shadowRoot?.querySelector('.base');
+        expect(base?.getAttribute('data-variant')).toBe('outlined');
+
+        el.variant = 'minimal';
+        await el.updateComplete;
+        expect(base?.getAttribute('data-variant')).toBe('minimal');
+
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(30);
+      });
+    });
+
+    describe('SLID-A04-F06 — Label placement', () => {
+      it('places label top, start, end, or bottom and associates it via aria-labelledby', async () => {
+        const el = await mount({
+          label: 'Brightness',
+          'show-value': '',
+          'label-position': 'start',
+          value: '40',
+        });
+        const base = el.shadowRoot?.querySelector('.base');
+        const labelEl = el.shadowRoot?.querySelector<HTMLElement>('.label');
+        expect(base?.getAttribute('data-label-position')).toBe('start');
+        expect(labelEl?.id).toBeTruthy();
+        expect(thumbOf(el).getAttribute('aria-labelledby')).toBe(labelEl?.id);
+
+        el.labelPosition = 'bottom';
+        await el.updateComplete;
+        expect(base?.getAttribute('data-label-position')).toBe('bottom');
+        const children = Array.from(base?.children ?? []);
+        const headerIdx = children.findIndex((n) => n.classList.contains('header'));
+        const trackIdx = children.findIndex((n) =>
+          n.classList.contains('track-column'),
+        );
+        expect(headerIdx).toBeGreaterThan(trackIdx);
+      });
+    });
+
+    describe('SLID-A04-F07 — Responsive width', () => {
+      it('marks responsive mode and activates compact layout below compactBreakpoint', async () => {
+        const el = await mount({
+          label: 'Sidebar',
+          responsive: '',
+          'compact-breakpoint': '300',
+          ticks: '10',
+          value: '50',
+        });
+        const base = el.shadowRoot?.querySelector('.base');
+        expect(base?.hasAttribute('data-responsive')).toBe(true);
+
+        // Simulate narrow container width.
+        (el as unknown as { containerWidth: number; trackWidth: number }).containerWidth = 180;
+        (el as unknown as { trackWidth: number }).trackWidth = 160;
+        await el.updateComplete;
+        expect(base?.hasAttribute('data-compact')).toBe(true);
+
+        // Simulate wide container width.
+        (el as unknown as { containerWidth: number; trackWidth: number }).containerWidth = 420;
+        (el as unknown as { trackWidth: number }).trackWidth = 400;
+        await el.updateComplete;
+        expect(base?.hasAttribute('data-compact')).toBe(false);
+      });
+    });
+
+    describe('SLID-A04-F08 — Loading and busy states', () => {
+      it('locks thumb with aria-busy while loading and exposes retry button on error', async () => {
+        const el = await mount({
+          label: 'Remote setting',
+          min: '0',
+          max: '100',
+          step: '10',
+          value: '50',
+          loading: '',
+        });
+        const base = el.shadowRoot?.querySelector('.base');
+        const thumb = thumbOf(el);
+        expect(base?.hasAttribute('data-loading')).toBe(true);
+        expect(base?.getAttribute('aria-busy')).toBe('true');
+        expect(thumb.getAttribute('aria-busy')).toBe('true');
+        expect(thumb.getAttribute('tabindex')).toBe('0');
+        expect(el.shadowRoot?.querySelector('[part="loader"]')).not.toBeNull();
+
+        // Thumb is locked while loading.
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(50);
+
+        // Failure shows error and retry button.
+        let retried = false;
+        el.addEventListener('war-slider-retry', () => {
+          retried = true;
+        });
+        el.loading = false;
+        el.loadingError = 'Save failed';
+        await el.updateComplete;
+
+        const retryBtn =
+          el.shadowRoot?.querySelector<HTMLButtonElement>('[part="retry-button"]');
+        expect(retryBtn).not.toBeNull();
+        retryBtn?.click();
+        expect(retried).toBe(true);
+      });
+    });
+
+    describe('SLID-A04-F09 — Circular and arc sliders', () => {
+      it('renders SVG arc/circle with center readout, ARIA slider role, and matching keyboard/pointer control', async () => {
+        const el = await mount({
+          label: 'Dial',
+          min: '0',
+          max: '100',
+          step: '5',
+          value: '50',
+          shape: 'arc',
+          'start-angle': '-135',
+          'end-angle': '135',
+        });
+        const arcWrap = el.shadowRoot?.querySelector<HTMLElement>('.arc-wrap');
+        expect(arcWrap).not.toBeNull();
+        expect(
+          el.shadowRoot?.querySelector('.arc-readout')?.textContent,
+        ).toContain('50');
+
+        const thumb = thumbOf(el);
+        expect(thumb.getAttribute('role')).toBe('slider');
+        expect(thumb.getAttribute('aria-valuenow')).toBe('50');
+
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(55);
+        expect(
+          el.shadowRoot?.querySelector('.arc-readout')?.textContent,
+        ).toContain('55');
+
+        el.shape = 'circle';
+        el.endAngle = null;
+        await el.updateComplete;
+        expect(
+          el.shadowRoot?.querySelector('[part="arc-rail"]')?.getAttribute('d'),
+        ).toBeTruthy();
+      });
+    });
+
+    describe('SLID-A04-F10 — Slider with image or colour track', () => {
+      it('renders hue, opacity with checkerboard, and custom image URL tracks while keeping numeric values', async () => {
+        const el = await mount({
+          label: 'Hue',
+          min: '0',
+          max: '360',
+          value: '180',
+          'track-image': 'hue',
+        });
+        const media = el.shadowRoot?.querySelector('.rail-media');
+        expect(media?.getAttribute('data-kind')).toBe('hue');
+        expect(el.getValue()).toBe(180);
+
+        el.trackImage = 'opacity';
+        await el.updateComplete;
+        expect(
+          el.shadowRoot?.querySelector('.rail')?.hasAttribute('data-checkerboard'),
+        ).toBe(true);
+        expect(
+          el.shadowRoot?.querySelector('.rail-media')?.getAttribute('data-kind'),
+        ).toBe('opacity');
+
+        el.trackImage = 'https://example.com/spectrum.png';
+        await el.updateComplete;
+        expect(
+          el.shadowRoot?.querySelector('.rail-media')?.getAttribute('data-kind'),
+        ).toBe('url');
+      });
+    });
+
+    describe('SLID-A04-F11 — Print and static rendering', () => {
+      it('renders static print summary, hides tooltips, and locks interaction', async () => {
+        const el = await mount({
+          label: 'Score',
+          min: '0',
+          max: '100',
+          value: '72',
+          tooltip: 'always',
+          print: '',
+        });
+        const base = el.shadowRoot?.querySelector('.base');
+        expect(base?.hasAttribute('data-print')).toBe(true);
+        expect(el.shadowRoot?.querySelector('.bubble')).toBeNull();
+        expect(thumbOf(el).getAttribute('tabindex')).toBe('-1');
+
+        const summary =
+          el.shadowRoot?.querySelector('[part="print-summary"]')?.textContent;
+        expect(summary).toContain('Score');
+        expect(summary).toContain('72');
+
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(72);
+      });
+    });
+
+    describe('SLID-A04-F12 — Floating and popover slider', () => {
+      it('opens dialog panel from trigger button, keeps value on close/apply, and restores focus', async () => {
+        const el = await mount({
+          label: 'Volume',
+          min: '0',
+          max: '100',
+          step: '10',
+          value: '40',
+          floating: '',
+        });
+        const trigger =
+          el.shadowRoot?.querySelector<HTMLButtonElement>('.popover-trigger');
+        expect(trigger).not.toBeNull();
+        expect(trigger?.getAttribute('aria-expanded')).toBe('false');
+        expect(el.shadowRoot?.querySelector('.popover-panel')).toBeNull();
+
+        let opened = 0;
+        let closed = 0;
+        let applied = 0;
+        el.addEventListener('war-slider-popover-open', () => {
+          opened += 1;
+        });
+        el.addEventListener('war-slider-popover-close', () => {
+          closed += 1;
+        });
+        el.addEventListener('war-slider-popover-apply', () => {
+          applied += 1;
+        });
+
+        trigger?.click();
+        await el.updateComplete;
+        expect(opened).toBe(1);
+        expect(trigger?.getAttribute('aria-expanded')).toBe('true');
+
+        const panel = el.shadowRoot?.querySelector<HTMLElement>('.popover-panel');
+        expect(panel?.getAttribute('role')).toBe('dialog');
+
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getValue()).toBe(50);
+
+        const applyBtn =
+          el.shadowRoot?.querySelector<HTMLButtonElement>('[part="popover-apply"]');
+        applyBtn?.click();
+        await el.updateComplete;
+        expect(applied).toBe(1);
+        expect(closed).toBe(1);
+        expect(el.popoverOpen).toBe(false);
+        expect(el.getValue()).toBe(50);
+
+        // Open again and close with Escape.
+        el.openPopover();
+        await el.updateComplete;
+        expect(el.popoverOpen).toBe(true);
+        const root = el.shadowRoot?.querySelector<HTMLElement>('.popover-root');
+        root?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+        await el.updateComplete;
+        expect(el.popoverOpen).toBe(false);
+        expect(el.getValue()).toBe(50);
+      });
+    });
+  });
 });

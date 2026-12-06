@@ -114,6 +114,32 @@ type NativeElement = HTMLElement & {
   maxLabel?: string;
   readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
   readoutTemplate?: string;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'default' | 'compact' | 'comfortable';
+  variant?: 'filled' | 'outlined' | 'minimal';
+  thumbShape?: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
+  thumbTemplate?:
+    | string
+    | ((value: number | string | Date, formatted: string) => string)
+    | null;
+  showThumbValue?: boolean;
+  labelPosition?: 'top' | 'bottom' | 'start' | 'end';
+  responsive?: boolean;
+  compactBreakpoint?: number;
+  loading?: boolean;
+  loadingLabel?: string;
+  loadingError?: string;
+  shape?: 'linear' | 'arc' | 'circle';
+  startAngle?: number;
+  endAngle?: number | null;
+  arcSize?: number;
+  trackImage?: string;
+  trackCheckerboard?: boolean;
+  print?: boolean;
+  floating?: boolean;
+  popoverOpen?: boolean;
+  popoverLabel?: string;
+  popoverPlacement?: 'bottom' | 'top' | 'start' | 'end';
 };
 
 export interface WarSliderProps extends Omit<
@@ -200,9 +226,36 @@ export interface WarSliderProps extends Omit<
   | 'maxLabel'
   | 'readout'
   | 'readoutTemplate'
+  | 'size'
+  | 'density'
+  | 'variant'
+  | 'thumbShape'
+  | 'thumbTemplate'
+  | 'showThumbValue'
+  | 'labelPosition'
+  | 'responsive'
+  | 'compactBreakpoint'
+  | 'loading'
+  | 'loadingLabel'
+  | 'loadingError'
+  | 'shape'
+  | 'startAngle'
+  | 'endAngle'
+  | 'arcSize'
+  | 'trackImage'
+  | 'trackCheckerboard'
+  | 'print'
+  | 'floating'
+  | 'popoverOpen'
+  | 'popoverLabel'
+  | 'popoverPlacement'
   | 'onSliderZoneChange'
   | 'onSliderClamp'
   | 'onSliderSyncError'
+  | 'onSliderRetry'
+  | 'onSliderPopoverOpen'
+  | 'onSliderPopoverClose'
+  | 'onSliderPopoverApply'
   | 'onSliderInputStart'
   | 'onSliderInput'
   | 'onSliderInputEnd'
@@ -315,9 +368,39 @@ export interface WarSliderProps extends Omit<
   maxLabel?: string;
   readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
   readoutTemplate?: string;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'default' | 'compact' | 'comfortable';
+  variant?: 'filled' | 'outlined' | 'minimal';
+  thumbShape?: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
+  thumbTemplate?:
+    | string
+    | ((value: number | string | Date, formatted: string) => string)
+    | null;
+  showThumbValue?: boolean;
+  labelPosition?: 'top' | 'bottom' | 'start' | 'end';
+  responsive?: boolean;
+  compactBreakpoint?: number;
+  loading?: boolean;
+  loadingLabel?: string;
+  loadingError?: string;
+  shape?: 'linear' | 'arc' | 'circle';
+  startAngle?: number;
+  endAngle?: number | null;
+  arcSize?: number;
+  trackImage?: string;
+  trackCheckerboard?: boolean;
+  print?: boolean;
+  floating?: boolean;
+  popoverOpen?: boolean;
+  popoverLabel?: string;
+  popoverPlacement?: 'bottom' | 'top' | 'start' | 'end';
   onSliderZoneChange?: (event: CustomEvent) => void;
   onSliderClamp?: (event: CustomEvent) => void;
   onSliderSyncError?: (event: CustomEvent) => void;
+  onSliderRetry?: (event: CustomEvent) => void;
+  onSliderPopoverOpen?: (event: CustomEvent) => void;
+  onSliderPopoverClose?: (event: CustomEvent) => void;
+  onSliderPopoverApply?: (event: CustomEvent) => void;
   onSliderInputStart?: (event: CustomEvent<unknown>) => void;
   onSliderInput?: (event: CustomEvent<unknown>) => void;
   onSliderInputEnd?: (event: CustomEvent<unknown>) => void;
@@ -411,9 +494,36 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       maxLabel,
       readout,
       readoutTemplate,
+      size,
+      density,
+      variant,
+      thumbShape,
+      thumbTemplate,
+      showThumbValue,
+      labelPosition,
+      responsive,
+      compactBreakpoint,
+      loading,
+      loadingLabel,
+      loadingError,
+      shape,
+      startAngle,
+      endAngle,
+      arcSize,
+      trackImage,
+      trackCheckerboard,
+      print,
+      floating,
+      popoverOpen,
+      popoverLabel,
+      popoverPlacement,
       onSliderZoneChange,
       onSliderClamp,
       onSliderSyncError,
+      onSliderRetry,
+      onSliderPopoverOpen,
+      onSliderPopoverClose,
+      onSliderPopoverApply,
       onSliderInputStart,
       onSliderInput,
       onSliderInputEnd,
@@ -514,6 +624,32 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (maxLabel !== undefined) node.maxLabel = maxLabel;
       if (readout !== undefined) node.readout = readout;
       if (readoutTemplate !== undefined) node.readoutTemplate = readoutTemplate;
+      if (size !== undefined) node.size = size;
+      if (density !== undefined) node.density = density;
+      if (variant !== undefined) node.variant = variant;
+      if (thumbShape !== undefined) node.thumbShape = thumbShape;
+      if (thumbTemplate !== undefined) node.thumbTemplate = thumbTemplate;
+      if (showThumbValue !== undefined) node.showThumbValue = showThumbValue;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (compactBreakpoint !== undefined)
+        node.compactBreakpoint = compactBreakpoint;
+      if (loading !== undefined) node.loading = loading;
+      if (loadingLabel !== undefined) node.loadingLabel = loadingLabel;
+      if (loadingError !== undefined) node.loadingError = loadingError;
+      if (shape !== undefined) node.shape = shape;
+      if (startAngle !== undefined) node.startAngle = startAngle;
+      if (endAngle !== undefined) node.endAngle = endAngle;
+      if (arcSize !== undefined) node.arcSize = arcSize;
+      if (trackImage !== undefined) node.trackImage = trackImage;
+      if (trackCheckerboard !== undefined)
+        node.trackCheckerboard = trackCheckerboard;
+      if (print !== undefined) node.print = print;
+      if (floating !== undefined) node.floating = floating;
+      if (popoverOpen !== undefined) node.popoverOpen = popoverOpen;
+      if (popoverLabel !== undefined) node.popoverLabel = popoverLabel;
+      if (popoverPlacement !== undefined)
+        node.popoverPlacement = popoverPlacement;
       const handleonSliderZoneChange = (event: Event) => {
         onSliderZoneChange?.(event as CustomEvent);
       };
@@ -526,6 +662,31 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         onSliderSyncError?.(event as CustomEvent);
       };
       node.addEventListener('war-slider-sync-error', handleonSliderSyncError);
+      const handleonSliderRetry = (event: Event) => {
+        onSliderRetry?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-retry', handleonSliderRetry);
+      const handleonSliderPopoverOpen = (event: Event) => {
+        onSliderPopoverOpen?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-popover-open',
+        handleonSliderPopoverOpen,
+      );
+      const handleonSliderPopoverClose = (event: Event) => {
+        onSliderPopoverClose?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-popover-close',
+        handleonSliderPopoverClose,
+      );
+      const handleonSliderPopoverApply = (event: Event) => {
+        onSliderPopoverApply?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-popover-apply',
+        handleonSliderPopoverApply,
+      );
       const handleonSliderInputStart = (event: Event) => {
         onSliderInputStart?.(event as CustomEvent<unknown>);
       };
@@ -562,6 +723,19 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         node.removeEventListener(
           'war-slider-sync-error',
           handleonSliderSyncError,
+        );
+        node.removeEventListener('war-slider-retry', handleonSliderRetry);
+        node.removeEventListener(
+          'war-slider-popover-open',
+          handleonSliderPopoverOpen,
+        );
+        node.removeEventListener(
+          'war-slider-popover-close',
+          handleonSliderPopoverClose,
+        );
+        node.removeEventListener(
+          'war-slider-popover-apply',
+          handleonSliderPopoverApply,
         );
         node.removeEventListener(
           'war-slider-input-start',
