@@ -50,6 +50,16 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public double? ActivationThreshold { get; set; }
     [Parameter] public bool? AutoFocus { get; set; }
     [Parameter] public bool? PreventContextMenu { get; set; }
+    [Parameter] public bool? Exclusive { get; set; }
+    [Parameter] public string? ParentId { get; set; }
+    [Parameter] public string? ChildIds { get; set; }
+    [Parameter] public double? MinSelected { get; set; }
+    [Parameter] public double? MaxSelected { get; set; }
+    [Parameter] public bool? GroupDisabled { get; set; }
+    [Parameter] public string? GroupDisabledOverride { get; set; }
+    [Parameter] public bool? GroupVisible { get; set; }
+    [Parameter] public string? MirrorId { get; set; }
+    [Parameter] public bool? Optimistic { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? Persist { get; set; }
@@ -100,6 +110,16 @@ public partial class WarCheckbox : IAsyncDisposable
         ["activation-threshold"] = ActivationThreshold,
         ["autofocus"] = AutoFocus,
         ["prevent-context-menu"] = PreventContextMenu,
+        ["exclusive"] = Exclusive,
+        ["parent-id"] = ParentId,
+        ["child-ids"] = ChildIds,
+        ["min-selected"] = MinSelected,
+        ["max-selected"] = MaxSelected,
+        ["group-disabled"] = GroupDisabled,
+        ["group-disabled-override"] = GroupDisabledOverride,
+        ["group-visible"] = GroupVisible,
+        ["mirror-id"] = MirrorId,
+        ["optimistic"] = Optimistic,
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
         ["persist"] = Persist,
@@ -159,6 +179,16 @@ public partial class WarCheckbox : IAsyncDisposable
             ["activationThreshold"] = ActivationThreshold,
             ["autoFocus"] = AutoFocus,
             ["preventContextMenu"] = PreventContextMenu,
+            ["exclusive"] = Exclusive,
+            ["parentId"] = ParentId,
+            ["childIds"] = ChildIds,
+            ["minSelected"] = MinSelected,
+            ["maxSelected"] = MaxSelected,
+            ["groupDisabled"] = GroupDisabled,
+            ["groupDisabledOverride"] = GroupDisabledOverride,
+            ["groupVisible"] = GroupVisible,
+            ["mirrorId"] = MirrorId,
+            ["optimistic"] = Optimistic,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["persist"] = Persist,
