@@ -105,6 +105,20 @@ type NativeElement = HTMLElement & {
   histogram?: readonly number[] | null;
   preview?:
     | readonly { label?: string; value?: number; image?: string }[]
+    | {
+        mode:
+          | 'brightness'
+          | 'contrast'
+          | 'saturate'
+          | 'hue'
+          | 'temperature'
+          | 'opacity'
+          | 'custom';
+        target?: HTMLElement | string | null;
+        label?: string;
+        cssProperty?: string;
+        filter?: (rawValue: number, ratio: number) => string;
+      }
     | string
     | null;
   previewSummary?: string;
@@ -188,6 +202,87 @@ type NativeElement = HTMLElement & {
   persistStorage?: 'local' | 'session' | 'none';
   persistTtl?: number | null;
   persistVersion?: number;
+  media?: HTMLMediaElement | string | null;
+  volumeCurve?: 'linear' | 'perceptual' | 'logarithmic';
+  muted?: boolean;
+  muteButton?: boolean;
+  seek?: boolean;
+  buffered?: number | readonly { start: number; end: number }[] | null;
+  chapters?:
+    readonly { time: number; label: string; thumbnail?: string }[] | null;
+  liveStream?: boolean;
+  resetButton?: boolean;
+  zoom?:
+    | boolean
+    | {
+        fitValue?: number;
+        defaultValue?: number;
+        snapLevels?: readonly number[];
+        snapRadius?: number;
+        showFit?: boolean;
+        showReset?: boolean;
+      }
+    | null;
+  throttle?: number;
+  lockWhileDragging?: boolean;
+  pending?: boolean;
+  confirm?:
+    | boolean
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => boolean | Promise<boolean>)
+    | null;
+  schedule?:
+    | {
+        value?: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+        autoStart?: boolean;
+      }
+    | readonly {
+        value: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+      }[]
+    | null;
+  compareImages?:
+    | boolean
+    | {
+        beforeSrc?: string;
+        afterSrc?: string;
+        beforeAlt?: string;
+        afterAlt?: string;
+        beforeLabel?: string;
+        afterLabel?: string;
+        aspectRatio?: string;
+      }
+    | null;
+  rating?:
+    | boolean
+    | readonly { value: number; label: string; emoji?: string }[]
+    | null;
+  neutralStart?: boolean;
+  speed?:
+    | boolean
+    | {
+        presets?: readonly { label: string; value: number }[];
+        defaultSpeed?: number;
+        allowPause?: boolean;
+        respectReducedMotion?: boolean;
+      }
+    | null;
+  ssr?: boolean;
+  debug?: boolean;
 };
 
 export const WarSlider = defineComponent({
@@ -358,6 +453,20 @@ export const WarSlider = defineComponent({
     preview: {
       type: null as unknown as PropType<
         | readonly { label?: string; value?: number; image?: string }[]
+        | {
+            mode:
+              | 'brightness'
+              | 'contrast'
+              | 'saturate'
+              | 'hue'
+              | 'temperature'
+              | 'opacity'
+              | 'custom';
+            target?: HTMLElement | string | null;
+            label?: string;
+            cssProperty?: string;
+            filter?: (rawValue: number, ratio: number) => string;
+          }
         | string
         | null
       >,
@@ -486,6 +595,118 @@ export const WarSlider = defineComponent({
     },
     persistTtl: { type: null as unknown as PropType<number | null> },
     persistVersion: Number,
+    media: {
+      type: null as unknown as PropType<HTMLMediaElement | string | null>,
+    },
+    volumeCurve: {
+      type: null as unknown as PropType<
+        'linear' | 'perceptual' | 'logarithmic'
+      >,
+    },
+    muted: { type: Boolean, default: undefined },
+    muteButton: { type: Boolean, default: undefined },
+    seek: { type: Boolean, default: undefined },
+    buffered: {
+      type: null as unknown as PropType<
+        number | readonly { start: number; end: number }[] | null
+      >,
+    },
+    chapters: {
+      type: null as unknown as PropType<
+        readonly { time: number; label: string; thumbnail?: string }[] | null
+      >,
+    },
+    liveStream: { type: Boolean, default: undefined },
+    resetButton: { type: Boolean, default: undefined },
+    zoom: {
+      type: null as unknown as PropType<
+        | boolean
+        | {
+            fitValue?: number;
+            defaultValue?: number;
+            snapLevels?: readonly number[];
+            snapRadius?: number;
+            showFit?: boolean;
+            showReset?: boolean;
+          }
+        | null
+      >,
+    },
+    throttle: Number,
+    lockWhileDragging: { type: Boolean, default: undefined },
+    pending: { type: Boolean, default: undefined },
+    confirm: {
+      type: null as unknown as PropType<
+        | boolean
+        | ((
+            value: number | string | Date,
+            rawValue: number,
+            element: HTMLElement,
+          ) => boolean | Promise<boolean>)
+        | null
+      >,
+    },
+    schedule: {
+      type: null as unknown as PropType<
+        | {
+            value?: number | string | Date;
+            durationMs?: number;
+            returnTo?: number | string | Date;
+            startAt?: string | number | Date;
+            endAt?: string | number | Date;
+            timeZone?: string;
+            label?: string;
+            autoStart?: boolean;
+          }
+        | readonly {
+            value: number | string | Date;
+            durationMs?: number;
+            returnTo?: number | string | Date;
+            startAt?: string | number | Date;
+            endAt?: string | number | Date;
+            timeZone?: string;
+            label?: string;
+          }[]
+        | null
+      >,
+    },
+    compareImages: {
+      type: null as unknown as PropType<
+        | boolean
+        | {
+            beforeSrc?: string;
+            afterSrc?: string;
+            beforeAlt?: string;
+            afterAlt?: string;
+            beforeLabel?: string;
+            afterLabel?: string;
+            aspectRatio?: string;
+          }
+        | null
+      >,
+    },
+    rating: {
+      type: null as unknown as PropType<
+        | boolean
+        | readonly { value: number; label: string; emoji?: string }[]
+        | null
+      >,
+    },
+    neutralStart: { type: Boolean, default: undefined },
+    speed: {
+      type: null as unknown as PropType<
+        | boolean
+        | {
+            presets?: readonly { label: string; value: number }[];
+            defaultSpeed?: number;
+            allowPause?: boolean;
+            respectReducedMotion?: boolean;
+          }
+        | null
+      >,
+    },
+    ssr: { type: Boolean, default: undefined },
+    debug: { type: Boolean, default: undefined },
   },
   emits: {
     'slider-zone-change': (event: CustomEvent) => event instanceof CustomEvent,
@@ -513,6 +734,22 @@ export const WarSlider = defineComponent({
       event instanceof CustomEvent,
     'slider-focus': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-blur': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-seek': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-mute-change': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-zoom-fit': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-zoom-reset': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-stream-update': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-device-confirm': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-device-error': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-schedule-start': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-schedule-end': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-schedule-cancel': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-speed-change': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-hydrate': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-input-start': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'slider-input': (event: CustomEvent<unknown>) =>
@@ -699,6 +936,32 @@ export const WarSlider = defineComponent({
         if (props.persistTtl !== undefined) node.persistTtl = props.persistTtl;
         if (props.persistVersion !== undefined)
           node.persistVersion = props.persistVersion;
+        if (props.media !== undefined) node.media = props.media;
+        if (props.volumeCurve !== undefined)
+          node.volumeCurve = props.volumeCurve;
+        if (props.muted !== undefined) node.muted = props.muted;
+        if (props.muteButton !== undefined) node.muteButton = props.muteButton;
+        if (props.seek !== undefined) node.seek = props.seek;
+        if (props.buffered !== undefined) node.buffered = props.buffered;
+        if (props.chapters !== undefined) node.chapters = props.chapters;
+        if (props.liveStream !== undefined) node.liveStream = props.liveStream;
+        if (props.resetButton !== undefined)
+          node.resetButton = props.resetButton;
+        if (props.zoom !== undefined) node.zoom = props.zoom;
+        if (props.throttle !== undefined) node.throttle = props.throttle;
+        if (props.lockWhileDragging !== undefined)
+          node.lockWhileDragging = props.lockWhileDragging;
+        if (props.pending !== undefined) node.pending = props.pending;
+        if (props.confirm !== undefined) node.confirm = props.confirm;
+        if (props.schedule !== undefined) node.schedule = props.schedule;
+        if (props.compareImages !== undefined)
+          node.compareImages = props.compareImages;
+        if (props.rating !== undefined) node.rating = props.rating;
+        if (props.neutralStart !== undefined)
+          node.neutralStart = props.neutralStart;
+        if (props.speed !== undefined) node.speed = props.speed;
+        if (props.ssr !== undefined) node.ssr = props.ssr;
+        if (props.debug !== undefined) node.debug = props.debug;
       },
       { flush: 'post' },
     );
@@ -766,6 +1029,42 @@ export const WarSlider = defineComponent({
           'on:war-slider-blur': (event: CustomEvent) => {
             emit('slider-blur', event);
           },
+          'on:war-slider-seek': (event: CustomEvent) => {
+            emit('slider-seek', event);
+          },
+          'on:war-slider-mute-change': (event: CustomEvent) => {
+            emit('slider-mute-change', event);
+          },
+          'on:war-slider-zoom-fit': (event: CustomEvent) => {
+            emit('slider-zoom-fit', event);
+          },
+          'on:war-slider-zoom-reset': (event: CustomEvent) => {
+            emit('slider-zoom-reset', event);
+          },
+          'on:war-slider-stream-update': (event: CustomEvent) => {
+            emit('slider-stream-update', event);
+          },
+          'on:war-slider-device-confirm': (event: CustomEvent) => {
+            emit('slider-device-confirm', event);
+          },
+          'on:war-slider-device-error': (event: CustomEvent) => {
+            emit('slider-device-error', event);
+          },
+          'on:war-slider-schedule-start': (event: CustomEvent) => {
+            emit('slider-schedule-start', event);
+          },
+          'on:war-slider-schedule-end': (event: CustomEvent) => {
+            emit('slider-schedule-end', event);
+          },
+          'on:war-slider-schedule-cancel': (event: CustomEvent) => {
+            emit('slider-schedule-cancel', event);
+          },
+          'on:war-slider-speed-change': (event: CustomEvent) => {
+            emit('slider-speed-change', event);
+          },
+          'on:war-slider-hydrate': (event: CustomEvent) => {
+            emit('slider-hydrate', event);
+          },
           'on:war-slider-input-start': (event: CustomEvent<unknown>) => {
             emit('slider-input-start', event);
           },
@@ -792,6 +1091,20 @@ export const WarSlider = defineComponent({
                 'span',
                 { slot: 'thumb', style: 'display: contents' },
                 slots['thumb']?.(),
+              )
+            : null,
+          slots['before']
+            ? h(
+                'span',
+                { slot: 'before', style: 'display: contents' },
+                slots['before']?.(),
+              )
+            : null,
+          slots['after']
+            ? h(
+                'span',
+                { slot: 'after', style: 'display: contents' },
+                slots['after']?.(),
               )
             : null,
         ],

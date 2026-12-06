@@ -1869,3 +1869,684 @@ export function rebalanceLinkedValues(
 
   return { activeValue, peerValues: working, constrained };
 }
+
+// --- Area 06: Media, devices, real-time streaming, scheduling, compare, rating, speed, SSR, debug ---
+
+export type WarSliderVolumeCurve = 'linear' | 'perceptual' | 'logarithmic';
+
+/** Maps a normalized `[0, 1]` slider ratio to an audio element volume `[0, 1]` using the selected curve. */
+export function sliderRatioToVolume(
+  ratio: number,
+  curve: WarSliderVolumeCurve = 'perceptual',
+): number {
+  const r = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
+  if (r <= 0) return 0;
+  if (r >= 1) return 1;
+  if (curve === 'linear') return r;
+  if (curve === 'logarithmic') {
+    return Math.min(1, Math.max(0, Math.pow(10, (r - 1) * 2)));
+  }
+  return Math.min(1, Math.max(0, r * r));
+}
+
+/** Maps an audio element volume `[0, 1]` back to a normalized `[0, 1]` slider ratio using the selected curve. */
+export function volumeToSliderRatio(
+  volume: number,
+  curve: WarSliderVolumeCurve = 'perceptual',
+): number {
+  const v = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 0;
+  if (v <= 0) return 0;
+  if (v >= 1) return 1;
+  if (curve === 'linear') return v;
+  if (curve === 'logarithmic') {
+    return Math.min(1, Math.max(0, 1 + Math.log10(v) / 2));
+  }
+  return Math.min(1, Math.max(0, Math.sqrt(v)));
+}
+
+export interface WarSliderBufferedRange {
+  start: number;
+  end: number;
+}
+
+export interface WarSliderChapter {
+  time: number;
+  label: string;
+  thumbnail?: string;
+}
+
+/** Lit attribute converter for `buffered`: accepts numeric end or JSON array of `{ start, end }`. */
+export const bufferedConverter = {
+  fromAttribute(
+    value: string | null,
+  ): number | readonly WarSliderBufferedRange[] | null {
+    if (value === null) return null;
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        return Array.isArray(parsed)
+          ? (parsed as readonly WarSliderBufferedRange[])
+          : null;
+      } catch {
+        return null;
+      }
+    }
+    const num = Number(trimmed);
+    return Number.isFinite(num) ? num : null;
+  },
+  toAttribute(
+    value: number | readonly WarSliderBufferedRange[] | null,
+  ): string | null {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return String(value);
+    }
+    if (Array.isArray(value)) {
+      return JSON.stringify(value);
+    }
+    return null;
+  },
+};
+
+/** Clamps and filters buffered ranges into valid `[min, max]` segments. */
+export function normalizeBufferedRanges(
+  buffered: number | readonly WarSliderBufferedRange[] | null | undefined,
+  min: number,
+  max: number,
+): WarSliderBufferedRange[] {
+  if (buffered === null || buffered === undefined || max <= min) return [];
+  if (typeof buffered === 'number') {
+    if (!Number.isFinite(buffered)) return [];
+    const end = Math.min(max, Math.max(min, buffered));
+    return end > min ? [{ start: min, end }] : [];
+  }
+  if (!Array.isArray(buffered)) return [];
+  const items: readonly unknown[] = buffered;
+  const out: WarSliderBufferedRange[] = [];
+  for (const rawItem of items) {
+    if (!rawItem || typeof rawItem !== 'object') continue;
+    const item = rawItem as Record<string, unknown>;
+    const s = Number(item.start);
+    const e = Number(item.end);
+    if (!Number.isFinite(s) || !Number.isFinite(e)) continue;
+    const start = Math.min(max, Math.max(min, s));
+    const end = Math.min(max, Math.max(min, e));
+    if (end > start) {
+      out.push({ start, end });
+    }
+  }
+  return out;
+}
+
+/** Normalizes and sorts video chapters within `[min, max]`. */
+export function normalizeChapters(
+  chapters: readonly WarSliderChapter[] | null | undefined,
+  min: number,
+  max: number,
+): WarSliderChapter[] {
+  if (!Array.isArray(chapters) || max < min) return [];
+  const items: readonly unknown[] = chapters;
+  const out: WarSliderChapter[] = [];
+  for (const rawCh of items) {
+    if (!rawCh || typeof rawCh !== 'object') continue;
+    const ch = rawCh as Record<string, unknown>;
+    const t = Number(ch.time);
+    if (!Number.isFinite(t)) continue;
+    const time = Math.min(max, Math.max(min, t));
+    out.push({
+      time,
+      label: typeof ch.label === 'string' ? ch.label : '',
+      thumbnail: typeof ch.thumbnail === 'string' ? ch.thumbnail : undefined,
+    });
+  }
+  return out.sort((a, b) => a.time - b.time);
+}
+
+/** Finds the active chapter for a given playback time. */
+export function findActiveChapter(
+  time: number,
+  chapters: readonly WarSliderChapter[],
+): WarSliderChapter | null {
+  if (!Number.isFinite(time) || chapters.length === 0) return null;
+  let active: WarSliderChapter | null = null;
+  for (const ch of chapters) {
+    if (time >= ch.time - 1e-6) {
+      active = ch;
+    } else {
+      break;
+    }
+  }
+  return active;
+}
+
+/** Formats seconds into `m:ss` or `h:mm:ss` media timestamps. */
+export function formatMediaTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const total = Math.floor(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+export type WarSliderPreviewEffectMode =
+  | 'brightness'
+  | 'contrast'
+  | 'saturate'
+  | 'hue'
+  | 'temperature'
+  | 'opacity'
+  | 'custom';
+
+export interface WarSliderPreviewEffect {
+  mode: WarSliderPreviewEffectMode;
+  target?: HTMLElement | string | null;
+  label?: string;
+  cssProperty?: string;
+  filter?: (rawValue: number, ratio: number) => string;
+}
+
+const PREVIEW_EFFECT_MODES = new Set<WarSliderPreviewEffectMode>([
+  'brightness',
+  'contrast',
+  'saturate',
+  'hue',
+  'temperature',
+  'opacity',
+  'custom',
+]);
+
+/** Type guard for live preview effect modes. */
+export function isPreviewEffectMode(
+  value: unknown,
+): value is WarSliderPreviewEffectMode {
+  return (
+    typeof value === 'string' &&
+    PREVIEW_EFFECT_MODES.has(value as WarSliderPreviewEffectMode)
+  );
+}
+
+/** Lit attribute converter for `preview`: supports string effect names, JSON arrays/objects, or null. */
+export const previewConverter = {
+  fromAttribute(value: string | null): unknown {
+    if (value === null) return null;
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        return trimmed;
+      }
+    }
+    return trimmed;
+  },
+  toAttribute(value: unknown): string | null {
+    if (typeof value === 'string') return value || null;
+    return null;
+  },
+};
+
+/** Computes CSS `filter` and `opacity` declarations for a live preview effect. */
+export function resolvePreviewEffectCss(
+  mode: WarSliderPreviewEffectMode,
+  rawValue: number,
+  min: number,
+  max: number,
+  customFilter?: (rawValue: number, ratio: number) => string,
+): { filter: string; opacity: string } {
+  const span = max - min;
+  const ratio =
+    span > 0 ? Math.min(1, Math.max(0, (rawValue - min) / span)) : 0.5;
+  const factor = max <= 3 && min >= 0 ? rawValue : rawValue / 100;
+  const safeFactor = Math.max(0, Number.isFinite(factor) ? factor : 1);
+
+  switch (mode) {
+    case 'brightness':
+      return {
+        filter: `brightness(${safeFactor.toFixed(3)})`,
+        opacity: '1',
+      };
+    case 'contrast':
+      return {
+        filter: `contrast(${safeFactor.toFixed(3)})`,
+        opacity: '1',
+      };
+    case 'saturate':
+      return {
+        filter: `saturate(${safeFactor.toFixed(3)})`,
+        opacity: '1',
+      };
+    case 'hue': {
+      const deg = max <= 1 ? ratio * 360 : rawValue;
+      return {
+        filter: `hue-rotate(${Math.round(deg)}deg)`,
+        opacity: '1',
+      };
+    }
+    case 'temperature': {
+      // Maps normalized ratio 0..1 from cool (negative hue shift) to warm (sepia/saturate).
+      const warmth = Math.max(0, (ratio - 0.5) * 2);
+      const coolness = Math.max(0, (0.5 - ratio) * 2);
+      const sepiaPct = Math.round(warmth * 60);
+      const hueDeg = Math.round(coolness * -24);
+      const satPct = Math.round(100 + warmth * 35);
+      return {
+        filter: `sepia(${sepiaPct}%) hue-rotate(${hueDeg}deg) saturate(${satPct}%)`,
+        opacity: '1',
+      };
+    }
+    case 'opacity': {
+      const alpha = max > 1 ? Math.min(1, Math.max(0, rawValue / max)) : Math.min(1, Math.max(0, rawValue));
+      return {
+        filter: 'none',
+        opacity: alpha.toFixed(3),
+      };
+    }
+    case 'custom': {
+      let cssFilter = 'none';
+      if (typeof customFilter === 'function') {
+        try {
+          cssFilter = customFilter(rawValue, ratio) || 'none';
+        } catch {
+          cssFilter = 'none';
+        }
+      }
+      return { filter: cssFilter, opacity: '1' };
+    }
+  }
+}
+
+export interface WarSliderZoomConfig {
+  fitValue?: number;
+  defaultValue?: number;
+  snapLevels?: readonly number[];
+  snapRadius?: number;
+  showFit?: boolean;
+  showReset?: boolean;
+}
+
+export const DEFAULT_ZOOM_SNAP_LEVELS: readonly number[] = [
+  25, 50, 75, 100, 125, 150, 200, 300, 400,
+];
+
+function parseBooleanOrJsonConverter<T>(
+  value: string | null,
+): boolean | T | null {
+  if (value === null) return false;
+  const trimmed = value.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === '' || lower === 'true') return true;
+  if (lower === 'false') return false;
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      return JSON.parse(trimmed) as T;
+    } catch {
+      return true;
+    }
+  }
+  return true;
+}
+
+/** Lit attribute converter for `zoom`. */
+export const zoomConverter = {
+  fromAttribute: (v: string | null) =>
+    parseBooleanOrJsonConverter<WarSliderZoomConfig>(v),
+  toAttribute: (v: unknown) => (v ? '' : null),
+};
+
+/** Resolves normalized zoom settings within `[min, max]`. */
+export function resolveZoomConfig(
+  zoom: boolean | WarSliderZoomConfig | null | undefined,
+  min: number,
+  max: number,
+  defaultRaw: number,
+): {
+  enabled: boolean;
+  fitValue: number;
+  defaultValue: number;
+  snapLevels: number[];
+  snapRadius: number;
+  showFit: boolean;
+  showReset: boolean;
+} {
+  if (!zoom) {
+    return {
+      enabled: false,
+      fitValue: defaultRaw,
+      defaultValue: defaultRaw,
+      snapLevels: [],
+      snapRadius: 0,
+      showFit: false,
+      showReset: false,
+    };
+  }
+  const cfg = typeof zoom === 'object' ? zoom : {};
+  const clamp = (n: number) => Math.min(max, Math.max(min, n));
+  const fallbackDefault = clamp(
+    min <= 100 && max >= 100 ? 100 : defaultRaw,
+  );
+  const resolvedDefault =
+    typeof cfg.defaultValue === 'number' && Number.isFinite(cfg.defaultValue)
+      ? clamp(cfg.defaultValue)
+      : fallbackDefault;
+  const resolvedFit =
+    typeof cfg.fitValue === 'number' && Number.isFinite(cfg.fitValue)
+      ? clamp(cfg.fitValue)
+      : resolvedDefault;
+  const rawLevels: readonly unknown[] = Array.isArray(cfg.snapLevels)
+    ? cfg.snapLevels
+    : DEFAULT_ZOOM_SNAP_LEVELS;
+  const snapLevels = rawLevels
+    .filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max)
+    .sort((a, b) => a - b);
+  const span = max - min;
+  const snapRadius =
+    typeof cfg.snapRadius === 'number' &&
+    Number.isFinite(cfg.snapRadius) &&
+    cfg.snapRadius > 0
+      ? cfg.snapRadius
+      : span > 0
+        ? Math.max(2, span * 0.025)
+        : 0;
+  return {
+    enabled: true,
+    fitValue: resolvedFit,
+    defaultValue: resolvedDefault,
+    snapLevels,
+    snapRadius,
+    showFit: cfg.showFit !== false,
+    showReset: cfg.showReset !== false,
+  };
+}
+
+export type WarSliderConfirmHandler = (
+  value: number | string | Date,
+  rawValue: number,
+  element: HTMLElement,
+) => boolean | Promise<boolean>;
+
+/** Lit attribute converter for `confirm`. */
+export const confirmConverter = {
+  fromAttribute(value: string | null): boolean | WarSliderConfirmHandler {
+    if (value === null) return false;
+    const lower = value.trim().toLowerCase();
+    return lower === '' || lower === 'true';
+  },
+  toAttribute(value: unknown): string | null {
+    return value === true ? '' : null;
+  },
+};
+
+export interface WarSliderScheduleRule {
+  value?: number | string | Date;
+  durationMs?: number;
+  returnTo?: number | string | Date;
+  startAt?: string | number | Date;
+  endAt?: string | number | Date;
+  timeZone?: string;
+  label?: string;
+  autoStart?: boolean;
+}
+
+export interface WarSliderScheduleState {
+  active: boolean;
+  remainingMs: number;
+  totalMs: number;
+  returnTo: number | string | Date | null;
+  label: string;
+  timeZone: string;
+}
+
+/** Formats remaining schedule milliseconds into a concise `m:ss` or `h:mm:ss` countdown. */
+export function formatRemainingDuration(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '0:00';
+  const totalSeconds = Math.ceil(ms / 1000);
+  return formatMediaTime(totalSeconds);
+}
+
+export interface WarSliderCompareConfig {
+  beforeSrc?: string;
+  afterSrc?: string;
+  beforeAlt?: string;
+  afterAlt?: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  aspectRatio?: string;
+}
+
+/** Lit attribute converter for `compareImages`. */
+export const compareImagesConverter = {
+  fromAttribute: (v: string | null) =>
+    parseBooleanOrJsonConverter<WarSliderCompareConfig>(v),
+  toAttribute: (v: unknown) => (v ? '' : null),
+};
+
+export interface WarSliderRatingStop {
+  value: number;
+  label: string;
+  emoji?: string;
+}
+
+export const DEFAULT_RATING_EMOJI: readonly string[] = [
+  '😠',
+  '🙁',
+  '😐',
+  '🙂',
+  '😄',
+];
+
+/** Lit attribute converter for `rating`. */
+export const ratingConverter = {
+  fromAttribute: (v: string | null) =>
+    parseBooleanOrJsonConverter<readonly WarSliderRatingStop[]>(v),
+  toAttribute: (v: unknown) => (v ? '' : null),
+};
+
+export interface WarSliderSpeedPreset {
+  label: string;
+  value: number;
+}
+
+export interface WarSliderSpeedConfig {
+  presets?: readonly WarSliderSpeedPreset[];
+  defaultSpeed?: number;
+  allowPause?: boolean;
+  respectReducedMotion?: boolean;
+}
+
+export const DEFAULT_SPEED_PRESETS: readonly WarSliderSpeedPreset[] = [
+  { label: '0.25x', value: 0.25 },
+  { label: '0.5x', value: 0.5 },
+  { label: '1x', value: 1 },
+  { label: '1.5x', value: 1.5 },
+  { label: '2x', value: 2 },
+];
+
+/** Lit attribute converter for `speed`. */
+export const speedConverter = {
+  fromAttribute: (v: string | null) =>
+    parseBooleanOrJsonConverter<WarSliderSpeedConfig>(v),
+  toAttribute: (v: unknown) => (v ? '' : null),
+};
+
+/** Formats a numeric playback speed multiplier cleanly (e.g. `1x`, `0.5x`, or paused label). */
+export function formatSpeedValue(
+  rawValue: number,
+  pausedLabel: string,
+): string {
+  if (!Number.isFinite(rawValue) || rawValue <= 0) return pausedLabel;
+  const rounded = Number(rawValue.toFixed(2));
+  return `${rounded}x`;
+}
+
+export interface WarSliderSsrOptions {
+  id?: string;
+  name?: string;
+  label?: string;
+  value?: number | string;
+  defaultValue?: number | string;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  orientation?: WarSliderOrientation;
+  reverse?: boolean;
+}
+
+export interface WarSliderSsrState {
+  value: number | null;
+  min: number | null;
+  max: number | null;
+  step: number | null;
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * Renders server-safe static `<war-slider>` HTML with an accessible static
+ * fallback slider inside so SSR pages work with zero browser APIs and hydrate
+ * smoothly without value jumps.
+ */
+export function renderSliderSsrMarkup(
+  options: WarSliderSsrOptions = {},
+): string {
+  const min =
+    typeof options.min === 'number' && Number.isFinite(options.min)
+      ? options.min
+      : 0;
+  const max =
+    typeof options.max === 'number' && Number.isFinite(options.max) && options.max > min
+      ? options.max
+      : 100;
+  const step =
+    typeof options.step === 'number' && Number.isFinite(options.step) && options.step > 0
+      ? options.step
+      : 1;
+  const rawCandidate =
+    options.value !== undefined
+      ? Number(options.value)
+      : options.defaultValue !== undefined
+        ? Number(options.defaultValue)
+        : min;
+  const clamped = snapAndClamp(
+    Number.isFinite(rawCandidate) ? rawCandidate : min,
+    min,
+    max,
+    step,
+    resolvePrecision(null, step, min, 'number'),
+  ).value;
+  const pct = max === min ? 0 : ((clamped - min) / (max - min)) * 100;
+  const label = options.label ?? 'Slider';
+  const unit = options.unit ?? '';
+  const valueText = `${clamped}${unit}`;
+  const orientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal';
+
+  const attrs: string[] = [
+    `ssr`,
+    `value="${escapeHtmlAttr(String(clamped))}"`,
+    `min="${escapeHtmlAttr(String(min))}"`,
+    `max="${escapeHtmlAttr(String(max))}"`,
+    `step="${escapeHtmlAttr(String(step))}"`,
+    `data-ssr-value="${escapeHtmlAttr(String(clamped))}"`,
+    `data-ssr-min="${escapeHtmlAttr(String(min))}"`,
+    `data-ssr-max="${escapeHtmlAttr(String(max))}"`,
+    `data-ssr-step="${escapeHtmlAttr(String(step))}"`,
+  ];
+  if (options.id) attrs.push(`id="${escapeHtmlAttr(options.id)}"`);
+  if (options.name) attrs.push(`name="${escapeHtmlAttr(options.name)}"`);
+  if (options.label) attrs.push(`label="${escapeHtmlAttr(options.label)}"`);
+  if (options.defaultValue !== undefined) {
+    attrs.push(`default-value="${escapeHtmlAttr(String(options.defaultValue))}"`);
+  }
+  if (options.unit) attrs.push(`unit="${escapeHtmlAttr(options.unit)}"`);
+  if (options.disabled) attrs.push('disabled');
+  if (options.readOnly) attrs.push('readonly');
+  if (orientation === 'vertical') attrs.push('orientation="vertical"');
+  if (options.reverse) attrs.push('reverse');
+
+  return [
+    `<war-slider ${attrs.join(' ')}>`,
+    `<div class="war-slider-ssr" data-ssr-fallback role="group" aria-label="${escapeHtmlAttr(label)}">`,
+    `<div class="war-slider-ssr-header"><span>${escapeHtmlAttr(label)}</span><span>${escapeHtmlAttr(valueText)}</span></div>`,
+    `<div class="war-slider-ssr-track" role="slider" tabindex="${options.disabled ? '-1' : '0'}" aria-label="${escapeHtmlAttr(label)}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${clamped}" aria-valuetext="${escapeHtmlAttr(valueText)}" aria-orientation="${orientation}"${options.disabled ? ' aria-disabled="true"' : ''}${options.readOnly ? ' aria-readonly="true"' : ''}>`,
+    `<span class="war-slider-ssr-fill" style="width:${pct.toFixed(4)}%"></span>`,
+    `<span class="war-slider-ssr-thumb" style="left:${pct.toFixed(4)}%"></span>`,
+    `</div>`,
+    `</div>`,
+    `</war-slider>`,
+  ].join('');
+}
+
+/** Extracts serialized SSR bounds and value from a pre-rendered host element. */
+export function extractSliderSsrState(el: {
+  getAttribute(name: string): string | null;
+}): WarSliderSsrState | null {
+  const rawVal = el.getAttribute('data-ssr-value') ?? el.getAttribute('value');
+  const rawMin = el.getAttribute('data-ssr-min') ?? el.getAttribute('min');
+  const rawMax = el.getAttribute('data-ssr-max') ?? el.getAttribute('max');
+  const rawStep = el.getAttribute('data-ssr-step') ?? el.getAttribute('step');
+  const toNum = (s: string | null): number | null => {
+    if (s === null || s.trim() === '') return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  };
+  const state: WarSliderSsrState = {
+    value: toNum(rawVal),
+    min: toNum(rawMin),
+    max: toNum(rawMax),
+    step: toNum(rawStep),
+  };
+  if (
+    state.value === null &&
+    state.min === null &&
+    state.max === null &&
+    state.step === null
+  ) {
+    return null;
+  }
+  return state;
+}
+
+export interface WarSliderDebugState {
+  value: number | string | Date;
+  rawValue: number;
+  defaultValue: number | string | Date;
+  min: number;
+  max: number;
+  step: number;
+  precision: number;
+  percent: number;
+  type: WarSliderValueType;
+  scale: WarSliderScale;
+  orientation: WarSliderOrientation;
+  direction: 'ltr' | 'rtl';
+  disabled: boolean;
+  readOnly: boolean;
+  controlled: boolean;
+  dirty: boolean;
+  touched: boolean;
+  valid: boolean;
+  invalid: boolean;
+  busy: boolean;
+  pending: boolean;
+  dragging: boolean;
+  hovering: boolean;
+  pressed: boolean;
+  focused: boolean;
+  muted: boolean;
+  scheduleActive: boolean;
+  stats: WarSliderStats;
+}

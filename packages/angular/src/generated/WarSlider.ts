@@ -107,6 +107,20 @@ type NativeElement = HTMLElement & {
   histogram?: readonly number[] | null;
   preview?:
     | readonly { label?: string; value?: number; image?: string }[]
+    | {
+        mode:
+          | 'brightness'
+          | 'contrast'
+          | 'saturate'
+          | 'hue'
+          | 'temperature'
+          | 'opacity'
+          | 'custom';
+        target?: HTMLElement | string | null;
+        label?: string;
+        cssProperty?: string;
+        filter?: (rawValue: number, ratio: number) => string;
+      }
     | string
     | null;
   previewSummary?: string;
@@ -190,6 +204,87 @@ type NativeElement = HTMLElement & {
   persistStorage?: 'local' | 'session' | 'none';
   persistTtl?: number | null;
   persistVersion?: number;
+  media?: HTMLMediaElement | string | null;
+  volumeCurve?: 'linear' | 'perceptual' | 'logarithmic';
+  muted?: boolean;
+  muteButton?: boolean;
+  seek?: boolean;
+  buffered?: number | readonly { start: number; end: number }[] | null;
+  chapters?:
+    readonly { time: number; label: string; thumbnail?: string }[] | null;
+  liveStream?: boolean;
+  resetButton?: boolean;
+  zoom?:
+    | boolean
+    | {
+        fitValue?: number;
+        defaultValue?: number;
+        snapLevels?: readonly number[];
+        snapRadius?: number;
+        showFit?: boolean;
+        showReset?: boolean;
+      }
+    | null;
+  throttle?: number;
+  lockWhileDragging?: boolean;
+  pending?: boolean;
+  confirm?:
+    | boolean
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => boolean | Promise<boolean>)
+    | null;
+  schedule?:
+    | {
+        value?: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+        autoStart?: boolean;
+      }
+    | readonly {
+        value: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+      }[]
+    | null;
+  compareImages?:
+    | boolean
+    | {
+        beforeSrc?: string;
+        afterSrc?: string;
+        beforeAlt?: string;
+        afterAlt?: string;
+        beforeLabel?: string;
+        afterLabel?: string;
+        aspectRatio?: string;
+      }
+    | null;
+  rating?:
+    | boolean
+    | readonly { value: number; label: string; emoji?: string }[]
+    | null;
+  neutralStart?: boolean;
+  speed?:
+    | boolean
+    | {
+        presets?: readonly { label: string; value: number }[];
+        defaultSpeed?: number;
+        allowPause?: boolean;
+        respectReducedMotion?: boolean;
+      }
+    | null;
+  ssr?: boolean;
+  debug?: boolean;
 };
 
 @Component({
@@ -219,6 +314,18 @@ type NativeElement = HTMLElement & {
       (war-slider-popover-apply)="handleonSliderPopoverApply($event)"
       (war-slider-focus)="handleonSliderFocus($event)"
       (war-slider-blur)="handleonSliderBlur($event)"
+      (war-slider-seek)="handleonSliderSeek($event)"
+      (war-slider-mute-change)="handleonSliderMuteChange($event)"
+      (war-slider-zoom-fit)="handleonSliderZoomFit($event)"
+      (war-slider-zoom-reset)="handleonSliderZoomReset($event)"
+      (war-slider-stream-update)="handleonSliderStreamUpdate($event)"
+      (war-slider-device-confirm)="handleonSliderDeviceConfirm($event)"
+      (war-slider-device-error)="handleonSliderDeviceError($event)"
+      (war-slider-schedule-start)="handleonSliderScheduleStart($event)"
+      (war-slider-schedule-end)="handleonSliderScheduleEnd($event)"
+      (war-slider-schedule-cancel)="handleonSliderScheduleCancel($event)"
+      (war-slider-speed-change)="handleonSliderSpeedChange($event)"
+      (war-slider-hydrate)="handleonSliderHydrate($event)"
       (war-slider-input-start)="handleonSliderInputStart($event)"
       (war-slider-input)="handleonSliderInput($event)"
       (war-slider-input-end)="handleonSliderInputEnd($event)"
@@ -227,6 +334,8 @@ type NativeElement = HTMLElement & {
       (war-slider-hold-cancel)="handleonSliderHoldCancel($event)"
     >
       <ng-content select="[slot='thumb']"></ng-content>
+      <ng-content select="[slot='before']"></ng-content>
+      <ng-content select="[slot='after']"></ng-content>
     </war-slider>
   `,
 })
@@ -342,6 +451,20 @@ export class WarSlider {
   readonly histogram = input<readonly number[] | null>();
   readonly preview = input<
     | readonly { label?: string; value?: number; image?: string }[]
+    | {
+        mode:
+          | 'brightness'
+          | 'contrast'
+          | 'saturate'
+          | 'hue'
+          | 'temperature'
+          | 'opacity'
+          | 'custom';
+        target?: HTMLElement | string | null;
+        label?: string;
+        cssProperty?: string;
+        filter?: (rawValue: number, ratio: number) => string;
+      }
     | string
     | null
   >();
@@ -435,6 +558,94 @@ export class WarSlider {
   readonly persistStorage = input<'local' | 'session' | 'none'>();
   readonly persistTtl = input<number | null>();
   readonly persistVersion = input<number>();
+  readonly media = input<HTMLMediaElement | string | null>();
+  readonly volumeCurve = input<'linear' | 'perceptual' | 'logarithmic'>();
+  readonly muted = input<boolean>();
+  readonly muteButton = input<boolean>();
+  readonly seek = input<boolean>();
+  readonly buffered = input<
+    number | readonly { start: number; end: number }[] | null
+  >();
+  readonly chapters = input<
+    readonly { time: number; label: string; thumbnail?: string }[] | null
+  >();
+  readonly liveStream = input<boolean>();
+  readonly resetButton = input<boolean>();
+  readonly zoom = input<
+    | boolean
+    | {
+        fitValue?: number;
+        defaultValue?: number;
+        snapLevels?: readonly number[];
+        snapRadius?: number;
+        showFit?: boolean;
+        showReset?: boolean;
+      }
+    | null
+  >();
+  readonly throttle = input<number>();
+  readonly lockWhileDragging = input<boolean>();
+  readonly pending = input<boolean>();
+  readonly confirm = input<
+    | boolean
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => boolean | Promise<boolean>)
+    | null
+  >();
+  readonly schedule = input<
+    | {
+        value?: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+        autoStart?: boolean;
+      }
+    | readonly {
+        value: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+      }[]
+    | null
+  >();
+  readonly compareImages = input<
+    | boolean
+    | {
+        beforeSrc?: string;
+        afterSrc?: string;
+        beforeAlt?: string;
+        afterAlt?: string;
+        beforeLabel?: string;
+        afterLabel?: string;
+        aspectRatio?: string;
+      }
+    | null
+  >();
+  readonly rating = input<
+    boolean | readonly { value: number; label: string; emoji?: string }[] | null
+  >();
+  readonly neutralStart = input<boolean>();
+  readonly speed = input<
+    | boolean
+    | {
+        presets?: readonly { label: string; value: number }[];
+        defaultSpeed?: number;
+        allowPause?: boolean;
+        respectReducedMotion?: boolean;
+      }
+    | null
+  >();
+  readonly ssr = input<boolean>();
+  readonly debug = input<boolean>();
   readonly sliderZoneChange = output<CustomEvent>();
   readonly sliderClamp = output<CustomEvent>();
   readonly sliderInvalid = output<CustomEvent>();
@@ -454,6 +665,18 @@ export class WarSlider {
   readonly sliderPopoverApply = output<CustomEvent>();
   readonly sliderFocus = output<CustomEvent>();
   readonly sliderBlur = output<CustomEvent>();
+  readonly sliderSeek = output<CustomEvent>();
+  readonly sliderMuteChange = output<CustomEvent>();
+  readonly sliderZoomFit = output<CustomEvent>();
+  readonly sliderZoomReset = output<CustomEvent>();
+  readonly sliderStreamUpdate = output<CustomEvent>();
+  readonly sliderDeviceConfirm = output<CustomEvent>();
+  readonly sliderDeviceError = output<CustomEvent>();
+  readonly sliderScheduleStart = output<CustomEvent>();
+  readonly sliderScheduleEnd = output<CustomEvent>();
+  readonly sliderScheduleCancel = output<CustomEvent>();
+  readonly sliderSpeedChange = output<CustomEvent>();
+  readonly sliderHydrate = output<CustomEvent>();
   readonly sliderInputStart = output<CustomEvent<unknown>>();
   readonly sliderInput = output<CustomEvent<unknown>>();
   readonly sliderInputEnd = output<CustomEvent<unknown>>();
@@ -728,6 +951,49 @@ export class WarSlider {
       if (persistTtl !== undefined) control.persistTtl = persistTtl;
       const persistVersion = this.persistVersion();
       if (persistVersion !== undefined) control.persistVersion = persistVersion;
+      const media = this.media();
+      if (media !== undefined) control.media = media;
+      const volumeCurve = this.volumeCurve();
+      if (volumeCurve !== undefined) control.volumeCurve = volumeCurve;
+      const muted = this.muted();
+      if (muted !== undefined) control.muted = muted;
+      const muteButton = this.muteButton();
+      if (muteButton !== undefined) control.muteButton = muteButton;
+      const seek = this.seek();
+      if (seek !== undefined) control.seek = seek;
+      const buffered = this.buffered();
+      if (buffered !== undefined) control.buffered = buffered;
+      const chapters = this.chapters();
+      if (chapters !== undefined) control.chapters = chapters;
+      const liveStream = this.liveStream();
+      if (liveStream !== undefined) control.liveStream = liveStream;
+      const resetButton = this.resetButton();
+      if (resetButton !== undefined) control.resetButton = resetButton;
+      const zoom = this.zoom();
+      if (zoom !== undefined) control.zoom = zoom;
+      const throttle = this.throttle();
+      if (throttle !== undefined) control.throttle = throttle;
+      const lockWhileDragging = this.lockWhileDragging();
+      if (lockWhileDragging !== undefined)
+        control.lockWhileDragging = lockWhileDragging;
+      const pending = this.pending();
+      if (pending !== undefined) control.pending = pending;
+      const confirm = this.confirm();
+      if (confirm !== undefined) control.confirm = confirm;
+      const schedule = this.schedule();
+      if (schedule !== undefined) control.schedule = schedule;
+      const compareImages = this.compareImages();
+      if (compareImages !== undefined) control.compareImages = compareImages;
+      const rating = this.rating();
+      if (rating !== undefined) control.rating = rating;
+      const neutralStart = this.neutralStart();
+      if (neutralStart !== undefined) control.neutralStart = neutralStart;
+      const speed = this.speed();
+      if (speed !== undefined) control.speed = speed;
+      const ssr = this.ssr();
+      if (ssr !== undefined) control.ssr = ssr;
+      const debug = this.debug();
+      if (debug !== undefined) control.debug = debug;
     });
   }
 
@@ -843,6 +1109,78 @@ export class WarSlider {
     const customEvent = event as CustomEvent;
 
     this.sliderBlur.emit(customEvent);
+  }
+
+  protected handleonSliderSeek(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderSeek.emit(customEvent);
+  }
+
+  protected handleonSliderMuteChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderMuteChange.emit(customEvent);
+  }
+
+  protected handleonSliderZoomFit(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderZoomFit.emit(customEvent);
+  }
+
+  protected handleonSliderZoomReset(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderZoomReset.emit(customEvent);
+  }
+
+  protected handleonSliderStreamUpdate(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderStreamUpdate.emit(customEvent);
+  }
+
+  protected handleonSliderDeviceConfirm(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderDeviceConfirm.emit(customEvent);
+  }
+
+  protected handleonSliderDeviceError(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderDeviceError.emit(customEvent);
+  }
+
+  protected handleonSliderScheduleStart(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderScheduleStart.emit(customEvent);
+  }
+
+  protected handleonSliderScheduleEnd(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderScheduleEnd.emit(customEvent);
+  }
+
+  protected handleonSliderScheduleCancel(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderScheduleCancel.emit(customEvent);
+  }
+
+  protected handleonSliderSpeedChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderSpeedChange.emit(customEvent);
+  }
+
+  protected handleonSliderHydrate(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderHydrate.emit(customEvent);
   }
 
   protected handleonSliderInputStart(event: Event): void {
