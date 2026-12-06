@@ -89,6 +89,7 @@ export interface ComputedColumns<TRow extends object> {
  */
 export declare function createComputedColumns<TRow extends object>(options: ComputedColumnsOptions<TRow>): ComputedColumns<TRow>;",
   "create-grid.d.ts": "import { type GridPrintOptions, type GridPrintResult } from './print-layout.js';
+import { type ImportBatchChange, type ImportCommitOptions, type ImportCommitSummary, type ImportUndoState } from './import-commit.js';
 import { type FeatureApi, type GridFeature } from './features.js';
 import { type GridSliceName, type GridStateAtoms, type GridStateSlices } from './state-atoms.js';
 import { type InputRoutingOptions, type InputTarget } from './input-router.js';
@@ -264,6 +265,8 @@ export interface GridOptions<TRow extends object> {
     };
     /** Providing this enables the \`history\` capability (undo and redo). */
     readonly history?: HistoryOptions;
+    /** Receives the batch change request when \`commitImport\` runs on a server-side data source. */
+    readonly onBatchChange?: (request: ImportBatchChange<TRow>) => void;
     /** Providing this enables the \`validation\` capability. */
     readonly validation?: ValidationEngineOptions<TRow>;
     /** What happens when a plugin hook throws. Defaults to \`quarantine\`. */
@@ -336,6 +339,13 @@ export interface GridApi<TRow extends object> {
     getSelection(): GridSelectionState;
     /** Number of selected rows, without enumerating them. */
     getSelectedCount(): number;
+    /** Diff summary of an import for the given mode, without changing anything. */
+    previewImport(rows: readonly TRow[], options: ImportCommitOptions): ImportCommitSummary;
+    /** Applies an import as one batch and one history entry. Remote sources get \`onBatchChange\`. */
+    commitImport(rows: readonly TRow[], options: ImportCommitOptions): ImportCommitSummary;
+    /** Reverts the last import (rows, order, selection). Returns false when unavailable. */
+    undoImport(): boolean;
+    getImportUndoState(): ImportUndoState;
     validate(): Promise<ValidationSummary>;
     validateCell(rowId: string, columnId: string, value: unknown): Promise<CellValidationResult>;
     getValidationErrors(): readonly GridValidationError[];
@@ -721,6 +731,7 @@ import type { InvariantViolation } from './dev-diagnostics.js';
 import type { GridGroupExpansion } from './grouping.js';
 import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
+import type { ImportCommittedEvent } from './import-commit.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed, RequestCancelled } from './remote.js';
@@ -772,6 +783,7 @@ export interface GridEventMap extends LifecycleEvents {
     beforePrint: GridBeforePrintEvent;
     afterPrint: GridAfterPrintEvent;
     'batch:committed': BatchInfo;
+    importCommitted: ImportCommittedEvent;
     sortChanged: {
         readonly sort: readonly GridSort[];
     };
@@ -1516,6 +1528,112 @@ export declare class InvalidRowIdError extends Error {
     name: string;
     constructor(index: number);
 }",
+  "import-commit.d.ts": "/** Pure diff for import commit modes (append, replace, upsert). No grid state is touched here. */
+export type ImportCommitMode = 'append' | 'replace' | 'upsert';
+/**
+ * How keys are compared. \`'string'\` (default) compares \`String(value)\`, so
+ * \`'001'\` and \`1\` differ but \`1\` and \`'1'\` match. \`'number'\` compares numeric
+ * values, so \`'001'\` matches \`1\` (non-numeric keys fall back to the string).
+ * \`'strict'\` compares type and value (dates by time).
+ */
+export type ImportKeyMatch = 'strict' | 'string' | 'number' | ((value: unknown) => unknown);
+export interface ImportCommitOptions {
+    readonly mode: ImportCommitMode;
+    /** Column field used to match rows. Required for \`upsert\`; optional for \`replace\`. */
+    readonly keyField?: string;
+    /** Limits which fields an upsert (or keyed replace) writes onto a matched row. */
+    readonly upsertFields?: readonly string[];
+    readonly keyMatch?: ImportKeyMatch;
+}
+export interface ImportCommitCounts {
+    readonly inserted: number;
+    readonly updated: number;
+    readonly unchanged: number;
+    readonly deleted: number;
+}
+export interface ImportCommitSummary extends ImportCommitCounts {
+    readonly mode: ImportCommitMode;
+    readonly insertedIds: readonly string[];
+    readonly updatedIds: readonly string[];
+    readonly deletedIds: readonly string[];
+    /** Inserted, updated and deleted ids, in that order. */
+    readonly changedRowIds: readonly string[];
+}
+export type ImportCommitErrorCode = 'missing-key-field' | 'duplicate-keys' | 'missing-keys' | 'invalid-mode';
+export declare class ImportCommitError extends Error {
+    readonly code: ImportCommitErrorCode;
+    readonly keys: readonly string[];
+    constructor(code: ImportCommitErrorCode, message: string, keys?: readonly string[]);
+}
+export interface ImportCommitPlan<TRow extends object> {
+    readonly counts: ImportCommitCounts & {
+        readonly mode: ImportCommitMode;
+    };
+    /** Existing ids that are updated, deleted or unchanged. */
+    readonly updated: readonly {
+        readonly id: string;
+        readonly before: TRow;
+        readonly after: TRow;
+    }[];
+    readonly unchangedIds: readonly string[];
+    readonly deleted: readonly {
+        readonly id: string;
+        readonly row: TRow;
+    }[];
+    readonly inserted: readonly TRow[];
+    /** Rows after the commit, in order. */
+    readonly nextRows: readonly TRow[];
+}
+export declare function normalizeImportKey(value: unknown, match?: ImportKeyMatch): unknown;
+export declare function planImportCommit<TRow extends object>(current: readonly {
+    readonly id: string;
+    readonly row: TRow;
+}[], incoming: readonly TRow[], options: ImportCommitOptions): ImportCommitPlan<TRow>;
+/** Payload of the \`importCommitted\` event. */
+export interface ImportCommittedEvent extends ImportCommitSummary {
+    /** True when rows were handed to \`onBatchChange\` instead of mutated locally. */
+    readonly remote: boolean;
+}
+export interface ImportBatchChange<TRow extends object> {
+    readonly mode: ImportCommitMode;
+    readonly inserted: readonly TRow[];
+    readonly updated: readonly {
+        readonly id: string;
+        readonly before: TRow;
+        readonly after: TRow;
+    }[];
+    readonly deleted: readonly {
+        readonly id: string;
+        readonly row: TRow;
+    }[];
+}
+export interface ImportUndoState {
+    readonly available: boolean;
+    readonly reason?: string;
+}
+export interface ImportCommitContext<TRow extends object> {
+    rows(): readonly {
+        readonly id: string;
+        readonly row: TRow;
+    }[];
+    selection(): readonly string[];
+    setRows(rows: readonly TRow[]): void;
+    setSelection(ids: readonly string[]): void;
+    /** Runs \`work\` as one batch (one history entry when history is on). */
+    batch(work: () => void): void;
+    /** Records the history command; returns false without history. */
+    record(payload: unknown): boolean;
+    isRemote(): boolean;
+    onBatchChange?: ((request: ImportBatchChange<TRow>) => void) | undefined;
+    emit(event: ImportCommittedEvent): void;
+}
+export declare function createImportCommit<TRow extends object>(ctx: ImportCommitContext<TRow>): {
+    preview(rows: readonly TRow[], options: ImportCommitOptions): ImportCommitSummary;
+    commit(rows: readonly TRow[], options: ImportCommitOptions): ImportCommitSummary;
+    undo: () => boolean;
+    redo: () => boolean;
+    undoState: () => ImportUndoState;
+};",
   "input-router.d.ts": "import type { GridApi } from './create-grid.js';
 import type { GridEnvironment, GridEventTarget } from './grid-environment.js';
 /** Attribute a renderer puts on the grid root so delegated input can be scoped to its instance. */

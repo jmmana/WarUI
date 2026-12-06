@@ -6,6 +6,7 @@ import type { InvariantViolation } from './dev-diagnostics.js';
 import type { GridGroupExpansion } from './grouping.js';
 import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
+import type { ImportCommittedEvent } from './import-commit.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type {
@@ -64,6 +65,7 @@ export interface GridEventMap extends LifecycleEvents {
   beforePrint: GridBeforePrintEvent;
   afterPrint: GridAfterPrintEvent;
   'batch:committed': BatchInfo;
+  importCommitted: ImportCommittedEvent;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
   selectionChanged: { readonly rowIds: readonly string[] };
