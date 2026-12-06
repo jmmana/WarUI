@@ -13,6 +13,10 @@ it('keeps WarGrid defaults independent of externally hosted services and assets'
   const prefixes = [
     'http://schemas.openxmlformats.org/',
     'http://www.w3.org/1999/xhtml',
+    // XMP metadata namespace names in PDF export; identifiers, never fetched.
+    'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
+    'http://purl.org/dc/elements/1.1/',
+    'http://ns.adobe.com/pdf/1.3/',
   ];
   const hits: string[] = [];
   for (const file of files) {

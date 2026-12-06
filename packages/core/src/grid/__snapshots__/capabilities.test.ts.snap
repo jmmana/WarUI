@@ -1687,6 +1687,200 @@ export interface GridAttachment {
 export declare class GridLifecycleError extends Error {
     name: string;
 }",
+  "pdf-export.d.ts": "/**
+ * GRID-A20-F13: zero-dependency PDF export. A deterministic layout model
+ * paginates the normalized export model (F23) into pages with a title,
+ * repeated header rows, fit modes and page numbers; the writer emits PDF 1.7
+ * with embedded, subset TrueType fonts and, by default, a tagged structure
+ * tree (Document, H1, Table, THead, TBody, TR, TH, TD) with the document
+ * title in the metadata. Text streams are uncompressed.
+ */
+import type { ExportAdapter, ExportModelColumn, ExportModelRow } from './export-adapters.js';
+import type { ExportHeaderMatrix } from './export-headers.js';
+import { type PdfFontSource } from './pdf-font.js';
+export type PdfPageSize = 'A4' | 'A3' | 'Letter' | 'Legal' | readonly [number, number];
+export type PdfFitMode = 'fitWidth' | 'splitColumns' | 'clip';
+export interface PdfMargins {
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly left: number;
+}
+export interface PdfExportOptions {
+    /** Default \`A4\`. A pair is \`[width, height]\` in points. */
+    readonly pageSize?: PdfPageSize;
+    readonly orientation?: 'portrait' | 'landscape';
+    /** Points; a number applies to every side. Default 36 (half an inch). */
+    readonly margins?: number | Partial<PdfMargins>;
+    /** Repeats the column header rows on every page. Default true. */
+    readonly repeatHeader?: boolean;
+    /** Title on every page and in the document metadata. Default: the export \`title\`. */
+    readonly title?: string;
+    /** Footer text on every page. */
+    readonly footer?: string;
+    /** 'Page n of m' in the footer. Default true. */
+    readonly pageNumbers?: boolean;
+    /** Default \`fitWidth\`. */
+    readonly fitMode?: PdfFitMode;
+    /** Column ids repeated on every page in \`splitColumns\`. Default: the first column. */
+    readonly keyColumns?: readonly string[];
+    /** TrueType fonts, tried in order per character before the built-in Helvetica. */
+    readonly font?: PdfFontSource | readonly PdfFontSource[];
+    /** Body font size in points. Default 9. */
+    readonly fontSize?: number;
+    /** Tagged PDF with a table structure. Default true. */
+    readonly tagged?: boolean;
+    /** Document language. Default: the export locale. */
+    readonly lang?: string;
+    /** Cell borders. Default true. */
+    readonly gridLines?: boolean;
+    readonly author?: string;
+    readonly subject?: string;
+    /** Texts, for localization. */
+    readonly labels?: {
+        readonly noRows?: string;
+        readonly continued?: string;
+        readonly page?: (page: number, pages: number) => string;
+    };
+}
+export interface PdfTableInput {
+    readonly columns: readonly Pick<ExportModelColumn, 'id' | 'label' | 'align'>[];
+    readonly header?: ExportHeaderMatrix | undefined;
+    readonly rows: readonly Pick<ExportModelRow, 'kind' | 'level' | 'text'>[];
+    readonly direction?: 'ltr' | 'rtl';
+    readonly locale?: string;
+    readonly title?: string | undefined;
+}
+/** What one page holds, for tests and previews. */
+export interface PdfPageSummary {
+    /** Column chunk (always 0 unless \`splitColumns\` needed several). */
+    readonly chunk: number;
+    readonly columns: readonly string[];
+    readonly header: 'table' | 'repeated' | 'none';
+    /** Indexes of the model rows drawn on the page, fully or in part. */
+    readonly rows: readonly number[];
+    /** The last row continues on the next page. */
+    readonly continued: boolean;
+}
+export interface PdfDocument {
+    readonly bytes: Uint8Array<ArrayBuffer>;
+    readonly pageCount: number;
+    readonly pages: readonly PdfPageSummary[];
+    readonly width: number;
+    readonly height: number;
+    /** Effective body font size after \`fitWidth\` scaling. */
+    readonly fontSize: number;
+}
+export interface PdfBuildOptions {
+    readonly warn?: (code: string, columnId?: string) => void;
+}
+/** Lays out and writes the PDF. Deterministic: the same input gives the same bytes. */
+export declare function createPdf(input: PdfTableInput, options?: PdfExportOptions, build?: PdfBuildOptions): PdfDocument;
+interface PdfState {
+    readonly rows: ExportModelRow[];
+}
+/** The \`pdf\` export format: \`grid.runExport({ format: 'pdf', pdf: { ... } })\`. */
+export declare function createPdfExportAdapter(): ExportAdapter<PdfState>;
+export {};",
+  "pdf-font.d.ts": "/**
+ * GRID-A20-F13: fonts for the zero-dependency PDF writer. The standard
+ * Helvetica faces cover WinAnsi (Latin-1) text without embedding; TrueType
+ * fonts supplied by the application are parsed, checked for embedding
+ * permission (OS/2 fsType), subset (unused glyph outlines removed, glyph ids
+ * kept) and embedded as CIDFontType2 with Identity-H encoding.
+ */
+export declare class PdfFontError extends Error {
+    readonly code: 'invalid-font' | 'unsupported-font' | 'restricted-font';
+    readonly name = "PdfFontError";
+    constructor(message: string, code: 'invalid-font' | 'unsupported-font' | 'restricted-font');
+}
+export interface PdfFontSource {
+    /** TrueType (\`glyf\` outlines) font file bytes, such as a \`.ttf\`. */
+    readonly data: ArrayBuffer | Uint8Array;
+    /** Optional display name; defaults to the font's PostScript name. */
+    readonly name?: string;
+}
+export interface PdfFont {
+    readonly kind: 'standard' | 'embedded';
+    /** PDF base font name (PostScript name, no subset tag). */
+    readonly name: string;
+    /** Glyph id (embedded) or WinAnsi code (standard) for a code point; 0 when missing. */
+    glyph(codePoint: number): number;
+    /** Advance width in 1/1000 em of a glyph id or WinAnsi code. */
+    advance(glyph: number): number;
+    readonly ascent: number;
+    readonly descent: number;
+    readonly capHeight: number;
+    readonly bbox: readonly [number, number, number, number];
+    readonly italicAngle: number;
+}
+/** WinAnsi code for a code point, or 0 when it is not encodable. */
+export declare function winAnsiCode(codePoint: number): number;
+export declare const helvetica: PdfFont;
+export declare const helveticaBold: PdfFont;
+export interface EmbeddedFont extends PdfFont {
+    readonly kind: 'embedded';
+    readonly unitsPerEm: number;
+    readonly numGlyphs: number;
+    /** A TrueType file with only the given glyphs' outlines (plus their components and .notdef). */
+    subset(glyphs: ReadonlySet<number>): Uint8Array;
+}
+/** Parses a TrueType font for embedding. CFF (\`OTTO\`) and collections are rejected. */
+export declare function parseTrueType(source: PdfFontSource): EmbeddedFont;",
+  "pdf-text.d.ts": "/**
+ * GRID-A20-F13: text for the PDF writer. Arabic letters take their contextual
+ * presentation forms (when the font has them), lines wrap at spaces and
+ * around CJK characters, and each line is put in visual order with a compact
+ * implementation of the Unicode bidirectional algorithm (no explicit
+ * embeddings or isolates; mirrored brackets in right-to-left runs).
+ */
+import { type EmbeddedFont, type PdfFont } from './pdf-font.js';
+export interface ShapedRun {
+    readonly font: PdfFont;
+    /** Draw with a stroke as well (bold for embedded fonts, which have one weight). */
+    readonly fakeBold: boolean;
+    /** Glyph ids (embedded fonts) or WinAnsi codes (standard fonts), in visual order. */
+    readonly glyphs: readonly number[];
+    /** Logical source text of each glyph, for ToUnicode maps. */
+    readonly sources: readonly string[];
+    readonly width: number;
+}
+export interface TextLine {
+    readonly runs: readonly ShapedRun[];
+    /** Width in points. */
+    readonly width: number;
+    /** The line in logical order. */
+    readonly logical: string;
+    /** True when the visual order or glyph forms differ from the logical text. */
+    readonly reordered: boolean;
+}
+export interface TextStyle {
+    readonly size: number;
+    readonly bold: boolean;
+}
+/** Contextual Arabic forms. \`has\` says whether a presentation form is drawable. */
+export declare function shapeArabic(codePoints: readonly number[], has: (cp: number) => boolean): {
+    cp: number;
+    source: string;
+}[];
+type BidiClass = 'L' | 'R' | 'AL' | 'EN' | 'AN' | 'ES' | 'ET' | 'CS' | 'NSM' | 'WS' | 'ON';
+export declare function bidiClass(cp: number): BidiClass;
+/** Embedding level per character (rules W1-W7, N1-N2, I1-I2, L1). */
+export declare function bidiLevels(classes: readonly BidiClass[], base: 0 | 1): number[];
+/** Visual order of logical indexes (rule L2). */
+export declare function visualOrder(levels: readonly number[]): number[];
+/** Paragraph level from the first strong character, else the fallback. */
+export declare function paragraphLevel(text: string, fallback: 'ltr' | 'rtl'): 0 | 1;
+export interface TextShaper {
+    /** Lays out text into lines no wider than \`maxWidth\` points (Infinity: one line per paragraph). */
+    lines(text: string, maxWidth: number, style: TextStyle, direction: 'ltr' | 'rtl'): TextLine[];
+    /** Width in points of the widest unbroken line of the text. */
+    measure(text: string, style: TextStyle): number;
+    /** Characters that no font could draw (replaced with \`?\`). */
+    readonly missing: ReadonlySet<string>;
+}
+export declare function createTextShaper(embedded: readonly EmbeddedFont[]): TextShaper;
+export {};",
   "persisted-state.d.ts": "export type PersistedSlice = 'columns' | 'query' | 'selection' | 'viewport' | 'expandedGroups' | 'focus';
 export interface PersistedColumn {
     readonly id: string;
@@ -2808,7 +3002,9 @@ export interface XlsxAutoWidth {
  * its longest line) plus two characters of padding, clamped to \`min\`..\`max\`.
  */
 export declare function computeColumnWidth(values: readonly string[], options?: XlsxAutoWidth): number;",
-  "zip-store.d.ts": "/** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
+  "zip-store.d.ts": "/** CRC-32 (IEEE) of the bytes, as stored in ZIP headers. */
+export declare function crc32(bytes: Uint8Array): number;
+/** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
 export declare function zipStore(files: Readonly<Record<string, string>>): Uint8Array<ArrayBuffer>;",
 }
 `;
