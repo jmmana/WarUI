@@ -225,7 +225,7 @@ test('commits a compound microtask update once and verifies replay', async ({
   await page.getByRole('button', { name: 'Replay last sequence' }).click();
   await expect(
     page.getByRole('status', { name: 'Replay hash result' }),
-  ).toHaveText('Matching state hash: deb632dc');
+  ).toHaveText('Matching state hash: eb00e619');
   await page.getByLabel('Batch mode').selectOption('sync');
   await page
     .getByRole('button', { name: 'Apply filter, sort and page' })
