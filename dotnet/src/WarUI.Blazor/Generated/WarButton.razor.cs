@@ -9,6 +9,9 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarButtonClickDetail([property: JsonPropertyName("type")] string Type);
+public sealed record WarButtonButtonPressedChangeDetail([property: JsonPropertyName("pressed")] bool Pressed);
+public sealed record WarButtonButtonContrastWarningDetail([property: JsonPropertyName("ratio")] double Ratio, [property: JsonPropertyName("required")] double Required, [property: JsonPropertyName("foreground")] string Foreground, [property: JsonPropertyName("background")] string Background, [property: JsonPropertyName("variant")] string Variant, [property: JsonPropertyName("intent")] string Intent);
+public sealed record WarButtonButtonDevWarningDetail([property: JsonPropertyName("code")] string Code, [property: JsonPropertyName("message")] string Message, [property: JsonPropertyName("prop")] string Prop, [property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("suggestion")] string Suggestion);
 
 public partial class WarButton : IAsyncDisposable
 {
@@ -18,7 +21,29 @@ public partial class WarButton : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Variant { get; set; }
+    [Parameter] public JsonElement? Variant { get; set; }
+    [Parameter] public string? Intent { get; set; }
+    [Parameter] public string? CustomColor { get; set; }
+    [Parameter] public string? LabelColor { get; set; }
+    [Parameter] public string? ContrastMode { get; set; }
+    [Parameter] public JsonElement? Inverse { get; set; }
+    [Parameter] public bool? Dashed { get; set; }
+    [Parameter] public bool? Block { get; set; }
+    [Parameter] public bool? Cta { get; set; }
+    [Parameter] public bool? Attention { get; set; }
+    [Parameter] public double? Elevation { get; set; }
+    [Parameter] public string? GradientFrom { get; set; }
+    [Parameter] public string? GradientTo { get; set; }
+    [Parameter] public double? GradientAngle { get; set; }
+    [Parameter] public string? Underline { get; set; }
+    [Parameter] public string? As { get; set; }
+    [Parameter] public bool? FocusableWhenDisabled { get; set; }
+    [Parameter] public bool? IntentIcon { get; set; }
+    [Parameter] public string? StartIcon { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? ColorScheme { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public string? ForcedState { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
     [Parameter] public string? Appearance { get; set; }
@@ -40,7 +65,13 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public string? Value { get; set; }
     [Parameter] public JsonElement? Pressed { get; set; }
     [Parameter] public string? Description { get; set; }
+    [Parameter] public JsonElement? OnPressedChange { get; set; }
+    [Parameter] public JsonElement? OnContrastWarning { get; set; }
+    [Parameter] public JsonElement? OnDevWarning { get; set; }
     [Parameter] public EventCallback<WarButtonClickDetail> OnClick { get; set; }
+    [Parameter] public EventCallback<WarButtonButtonPressedChangeDetail> OnButtonPressedChange { get; set; }
+    [Parameter] public EventCallback<WarButtonButtonContrastWarningDetail> OnButtonContrastWarning { get; set; }
+    [Parameter] public EventCallback<WarButtonButtonDevWarningDetail> OnButtonDevWarning { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? StartContent { get; set; }
     [Parameter] public RenderFragment? EndContent { get; set; }
@@ -50,7 +81,27 @@ public partial class WarButton : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["variant"] = Variant,
+        ["intent"] = Intent,
+        ["custom-color"] = CustomColor,
+        ["label-color"] = LabelColor,
+        ["contrast-mode"] = ContrastMode,
+        ["dashed"] = Dashed,
+        ["block"] = Block,
+        ["cta"] = Cta,
+        ["attention"] = Attention,
+        ["elevation"] = Elevation,
+        ["gradient-from"] = GradientFrom,
+        ["gradient-to"] = GradientTo,
+        ["gradient-angle"] = GradientAngle,
+        ["underline"] = Underline,
+        ["as"] = As,
+        ["focusable-when-disabled"] = FocusableWhenDisabled,
+        ["intent-icon"] = IntentIcon,
+        ["start-icon"] = StartIcon,
+        ["theme"] = Theme,
+        ["color-scheme"] = ColorScheme,
+        ["forced-colors"] = ForcedColors,
+        ["forced-state"] = ForcedState,
         ["size"] = Size,
         ["tone"] = Tone,
         ["appearance"] = Appearance,
@@ -82,6 +133,9 @@ public partial class WarButton : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-click"] = nameof(ReceiveOnClick),
+                ["war-button-pressed-change"] = nameof(ReceiveOnButtonPressedChange),
+                ["war-button-contrast-warning"] = nameof(ReceiveOnButtonContrastWarning),
+                ["war-button-dev-warning"] = nameof(ReceiveOnButtonDevWarning),
             });
         }
 
@@ -89,6 +143,28 @@ public partial class WarButton : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["variant"] = Variant,
+            ["intent"] = Intent,
+            ["customColor"] = CustomColor,
+            ["labelColor"] = LabelColor,
+            ["contrastMode"] = ContrastMode,
+            ["inverse"] = Inverse,
+            ["dashed"] = Dashed,
+            ["block"] = Block,
+            ["cta"] = Cta,
+            ["attention"] = Attention,
+            ["elevation"] = Elevation,
+            ["gradientFrom"] = GradientFrom,
+            ["gradientTo"] = GradientTo,
+            ["gradientAngle"] = GradientAngle,
+            ["underline"] = Underline,
+            ["as"] = As,
+            ["focusableWhenDisabled"] = FocusableWhenDisabled,
+            ["intentIcon"] = IntentIcon,
+            ["startIcon"] = StartIcon,
+            ["theme"] = Theme,
+            ["colorScheme"] = ColorScheme,
+            ["forcedColors"] = ForcedColors,
+            ["forcedState"] = ForcedState,
             ["size"] = Size,
             ["tone"] = Tone,
             ["appearance"] = Appearance,
@@ -110,6 +186,9 @@ public partial class WarButton : IAsyncDisposable
             ["value"] = Value,
             ["pressed"] = Pressed,
             ["description"] = Description,
+            ["onPressedChange"] = OnPressedChange,
+            ["onContrastWarning"] = OnContrastWarning,
+            ["onDevWarning"] = OnDevWarning,
         });
     }
 
@@ -117,6 +196,24 @@ public partial class WarButton : IAsyncDisposable
     public async Task ReceiveOnClick(WarButtonClickDetail detail)
     {
         await OnClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonPressedChange(WarButtonButtonPressedChangeDetail detail)
+    {
+        await OnButtonPressedChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonContrastWarning(WarButtonButtonContrastWarningDetail detail)
+    {
+        await OnButtonContrastWarning.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonDevWarning(WarButtonButtonDevWarningDetail detail)
+    {
+        await OnButtonDevWarning.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
