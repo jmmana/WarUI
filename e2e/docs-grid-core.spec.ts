@@ -98,20 +98,18 @@ test('preserves selected row IDs through refresh and rejects a duplicate', async
   page,
 }) => {
   await page.goto('/components/grid/GRID-A01-F06/');
-  const selected = page.getByRole('button', { name: 'SKU-02 (selected)' });
-  await selected.focus();
+  const grid = page.getByRole('grid', { name: 'People' });
+  const ids = page.getByRole('status', { name: 'Selected row IDs' });
+  await expect(ids).toHaveText('Selected IDs: 1, 3');
+  await expect(grid.locator('[role=row][aria-selected=true]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Shuffle source order' }).click();
-  await expect(selected).toBeFocused();
-  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect(ids).toHaveText('Selected IDs: 1, 3');
+  await expect(grid.locator('[role=row][aria-selected=true]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Inject duplicate ID' }).click();
   await expect(
     page.getByRole('status', { name: 'Identity result' }),
   ).toContainText('DuplicateRowIdError');
-  await expect(
-    page
-      .getByRole('list', { name: 'Products by source position' })
-      .getByRole('listitem'),
-  ).toHaveCount(30);
+  await expect(grid).toHaveAttribute('aria-rowcount', '31');
 });
 
 test('logs typed events with once and abort semantics', async ({ page }) => {
