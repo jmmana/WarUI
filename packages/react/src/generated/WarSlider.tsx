@@ -140,6 +140,55 @@ type NativeElement = HTMLElement & {
   popoverOpen?: boolean;
   popoverLabel?: string;
   popoverPlacement?: 'bottom' | 'top' | 'start' | 'end';
+  submitAs?: 'string' | 'number' | 'percentage' | 'json';
+  required?: boolean;
+  invalid?: boolean;
+  error?: string;
+  validateOn?: 'blur' | 'change' | 'input' | 'submit' | 'always';
+  validators?:
+    | readonly ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)[]
+    | null;
+  presets?:
+    | readonly {
+        label: string;
+        value: number | string | Date;
+        description?: string;
+        disabled?: boolean;
+      }[]
+    | null;
+  debounce?: number;
+  commitOn?: 'change' | 'release' | 'immediate';
+  warn?:
+    | boolean
+    | number
+    | { min?: number; max?: number }
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+      ) => boolean | string | null | undefined)
+    | null;
+  warnMessage?: string;
+  warnSuggestion?: string;
+  warnConfirmable?: boolean;
+  link?: string;
+  total?: number | null;
+  linkLocked?: boolean;
+  busy?: boolean;
+  onSubmit?:
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)
+    | null;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session' | 'none';
+  persistTtl?: number | null;
+  persistVersion?: number;
 };
 
 export interface WarSliderProps extends Omit<
@@ -249,13 +298,47 @@ export interface WarSliderProps extends Omit<
   | 'popoverOpen'
   | 'popoverLabel'
   | 'popoverPlacement'
+  | 'submitAs'
+  | 'required'
+  | 'invalid'
+  | 'error'
+  | 'validateOn'
+  | 'validators'
+  | 'presets'
+  | 'debounce'
+  | 'commitOn'
+  | 'warn'
+  | 'warnMessage'
+  | 'warnSuggestion'
+  | 'warnConfirmable'
+  | 'link'
+  | 'total'
+  | 'linkLocked'
+  | 'busy'
+  | 'onSubmit'
+  | 'persistKey'
+  | 'persistStorage'
+  | 'persistTtl'
+  | 'persistVersion'
   | 'onSliderZoneChange'
   | 'onSliderClamp'
+  | 'onSliderInvalid'
+  | 'onSliderPresetSelect'
+  | 'onSliderWarningConfirm'
+  | 'onSliderLinkUpdate'
+  | 'onSliderSubmit'
+  | 'onSliderSubmitSuccess'
+  | 'onSliderSubmitError'
+  | 'onSliderSubmitCancel'
+  | 'onSliderRestore'
+  | 'onSliderInteraction'
   | 'onSliderSyncError'
   | 'onSliderRetry'
   | 'onSliderPopoverOpen'
   | 'onSliderPopoverClose'
   | 'onSliderPopoverApply'
+  | 'onSliderFocus'
+  | 'onSliderBlur'
   | 'onSliderInputStart'
   | 'onSliderInput'
   | 'onSliderInputEnd'
@@ -394,13 +477,74 @@ export interface WarSliderProps extends Omit<
   popoverOpen?: boolean;
   popoverLabel?: string;
   popoverPlacement?: 'bottom' | 'top' | 'start' | 'end';
+  submitAs?: 'string' | 'number' | 'percentage' | 'json';
+  required?: boolean;
+  invalid?: boolean;
+  error?: string;
+  validateOn?: 'blur' | 'change' | 'input' | 'submit' | 'always';
+  validators?:
+    | readonly ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)[]
+    | null;
+  presets?:
+    | readonly {
+        label: string;
+        value: number | string | Date;
+        description?: string;
+        disabled?: boolean;
+      }[]
+    | null;
+  debounce?: number;
+  commitOn?: 'change' | 'release' | 'immediate';
+  warn?:
+    | boolean
+    | number
+    | { min?: number; max?: number }
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+      ) => boolean | string | null | undefined)
+    | null;
+  warnMessage?: string;
+  warnSuggestion?: string;
+  warnConfirmable?: boolean;
+  link?: string;
+  total?: number | null;
+  linkLocked?: boolean;
+  busy?: boolean;
+  onSubmit?:
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)
+    | null;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session' | 'none';
+  persistTtl?: number | null;
+  persistVersion?: number;
   onSliderZoneChange?: (event: CustomEvent) => void;
   onSliderClamp?: (event: CustomEvent) => void;
+  onSliderInvalid?: (event: CustomEvent) => void;
+  onSliderPresetSelect?: (event: CustomEvent) => void;
+  onSliderWarningConfirm?: (event: CustomEvent) => void;
+  onSliderLinkUpdate?: (event: CustomEvent) => void;
+  onSliderSubmit?: (event: CustomEvent) => void;
+  onSliderSubmitSuccess?: (event: CustomEvent) => void;
+  onSliderSubmitError?: (event: CustomEvent) => void;
+  onSliderSubmitCancel?: (event: CustomEvent) => void;
+  onSliderRestore?: (event: CustomEvent) => void;
+  onSliderInteraction?: (event: CustomEvent) => void;
   onSliderSyncError?: (event: CustomEvent) => void;
   onSliderRetry?: (event: CustomEvent) => void;
   onSliderPopoverOpen?: (event: CustomEvent) => void;
   onSliderPopoverClose?: (event: CustomEvent) => void;
   onSliderPopoverApply?: (event: CustomEvent) => void;
+  onSliderFocus?: (event: CustomEvent) => void;
+  onSliderBlur?: (event: CustomEvent) => void;
   onSliderInputStart?: (event: CustomEvent<unknown>) => void;
   onSliderInput?: (event: CustomEvent<unknown>) => void;
   onSliderInputEnd?: (event: CustomEvent<unknown>) => void;
@@ -517,13 +661,47 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       popoverOpen,
       popoverLabel,
       popoverPlacement,
+      submitAs,
+      required,
+      invalid,
+      error,
+      validateOn,
+      validators,
+      presets,
+      debounce,
+      commitOn,
+      warn,
+      warnMessage,
+      warnSuggestion,
+      warnConfirmable,
+      link,
+      total,
+      linkLocked,
+      busy,
+      onSubmit,
+      persistKey,
+      persistStorage,
+      persistTtl,
+      persistVersion,
       onSliderZoneChange,
       onSliderClamp,
+      onSliderInvalid,
+      onSliderPresetSelect,
+      onSliderWarningConfirm,
+      onSliderLinkUpdate,
+      onSliderSubmit,
+      onSliderSubmitSuccess,
+      onSliderSubmitError,
+      onSliderSubmitCancel,
+      onSliderRestore,
+      onSliderInteraction,
       onSliderSyncError,
       onSliderRetry,
       onSliderPopoverOpen,
       onSliderPopoverClose,
       onSliderPopoverApply,
+      onSliderFocus,
+      onSliderBlur,
       onSliderInputStart,
       onSliderInput,
       onSliderInputEnd,
@@ -650,6 +828,28 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (popoverLabel !== undefined) node.popoverLabel = popoverLabel;
       if (popoverPlacement !== undefined)
         node.popoverPlacement = popoverPlacement;
+      if (submitAs !== undefined) node.submitAs = submitAs;
+      if (required !== undefined) node.required = required;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (error !== undefined) node.error = error;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (validators !== undefined) node.validators = validators;
+      if (presets !== undefined) node.presets = presets;
+      if (debounce !== undefined) node.debounce = debounce;
+      if (commitOn !== undefined) node.commitOn = commitOn;
+      if (warn !== undefined) node.warn = warn;
+      if (warnMessage !== undefined) node.warnMessage = warnMessage;
+      if (warnSuggestion !== undefined) node.warnSuggestion = warnSuggestion;
+      if (warnConfirmable !== undefined) node.warnConfirmable = warnConfirmable;
+      if (link !== undefined) node.link = link;
+      if (total !== undefined) node.total = total;
+      if (linkLocked !== undefined) node.linkLocked = linkLocked;
+      if (busy !== undefined) node.busy = busy;
+      if (onSubmit !== undefined) node.onSubmit = onSubmit;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistStorage !== undefined) node.persistStorage = persistStorage;
+      if (persistTtl !== undefined) node.persistTtl = persistTtl;
+      if (persistVersion !== undefined) node.persistVersion = persistVersion;
       const handleonSliderZoneChange = (event: Event) => {
         onSliderZoneChange?.(event as CustomEvent);
       };
@@ -658,6 +858,64 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         onSliderClamp?.(event as CustomEvent);
       };
       node.addEventListener('war-slider-clamp', handleonSliderClamp);
+      const handleonSliderInvalid = (event: Event) => {
+        onSliderInvalid?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-invalid', handleonSliderInvalid);
+      const handleonSliderPresetSelect = (event: Event) => {
+        onSliderPresetSelect?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-preset-select',
+        handleonSliderPresetSelect,
+      );
+      const handleonSliderWarningConfirm = (event: Event) => {
+        onSliderWarningConfirm?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-warning-confirm',
+        handleonSliderWarningConfirm,
+      );
+      const handleonSliderLinkUpdate = (event: Event) => {
+        onSliderLinkUpdate?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-link-update', handleonSliderLinkUpdate);
+      const handleonSliderSubmit = (event: Event) => {
+        onSliderSubmit?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-submit', handleonSliderSubmit);
+      const handleonSliderSubmitSuccess = (event: Event) => {
+        onSliderSubmitSuccess?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-submit-success',
+        handleonSliderSubmitSuccess,
+      );
+      const handleonSliderSubmitError = (event: Event) => {
+        onSliderSubmitError?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-submit-error',
+        handleonSliderSubmitError,
+      );
+      const handleonSliderSubmitCancel = (event: Event) => {
+        onSliderSubmitCancel?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-submit-cancel',
+        handleonSliderSubmitCancel,
+      );
+      const handleonSliderRestore = (event: Event) => {
+        onSliderRestore?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-restore', handleonSliderRestore);
+      const handleonSliderInteraction = (event: Event) => {
+        onSliderInteraction?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-interaction',
+        handleonSliderInteraction,
+      );
       const handleonSliderSyncError = (event: Event) => {
         onSliderSyncError?.(event as CustomEvent);
       };
@@ -687,6 +945,14 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         'war-slider-popover-apply',
         handleonSliderPopoverApply,
       );
+      const handleonSliderFocus = (event: Event) => {
+        onSliderFocus?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-focus', handleonSliderFocus);
+      const handleonSliderBlur = (event: Event) => {
+        onSliderBlur?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-blur', handleonSliderBlur);
       const handleonSliderInputStart = (event: Event) => {
         onSliderInputStart?.(event as CustomEvent<unknown>);
       };
@@ -720,6 +986,37 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
           handleonSliderZoneChange,
         );
         node.removeEventListener('war-slider-clamp', handleonSliderClamp);
+        node.removeEventListener('war-slider-invalid', handleonSliderInvalid);
+        node.removeEventListener(
+          'war-slider-preset-select',
+          handleonSliderPresetSelect,
+        );
+        node.removeEventListener(
+          'war-slider-warning-confirm',
+          handleonSliderWarningConfirm,
+        );
+        node.removeEventListener(
+          'war-slider-link-update',
+          handleonSliderLinkUpdate,
+        );
+        node.removeEventListener('war-slider-submit', handleonSliderSubmit);
+        node.removeEventListener(
+          'war-slider-submit-success',
+          handleonSliderSubmitSuccess,
+        );
+        node.removeEventListener(
+          'war-slider-submit-error',
+          handleonSliderSubmitError,
+        );
+        node.removeEventListener(
+          'war-slider-submit-cancel',
+          handleonSliderSubmitCancel,
+        );
+        node.removeEventListener('war-slider-restore', handleonSliderRestore);
+        node.removeEventListener(
+          'war-slider-interaction',
+          handleonSliderInteraction,
+        );
         node.removeEventListener(
           'war-slider-sync-error',
           handleonSliderSyncError,
@@ -737,6 +1034,8 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
           'war-slider-popover-apply',
           handleonSliderPopoverApply,
         );
+        node.removeEventListener('war-slider-focus', handleonSliderFocus);
+        node.removeEventListener('war-slider-blur', handleonSliderBlur);
         node.removeEventListener(
           'war-slider-input-start',
           handleonSliderInputStart,

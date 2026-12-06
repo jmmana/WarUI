@@ -139,6 +139,55 @@ type NativeElement = HTMLElement & {
   popoverOpen?: boolean;
   popoverLabel?: string;
   popoverPlacement?: 'bottom' | 'top' | 'start' | 'end';
+  submitAs?: 'string' | 'number' | 'percentage' | 'json';
+  required?: boolean;
+  invalid?: boolean;
+  error?: string;
+  validateOn?: 'blur' | 'change' | 'input' | 'submit' | 'always';
+  validators?:
+    | readonly ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)[]
+    | null;
+  presets?:
+    | readonly {
+        label: string;
+        value: number | string | Date;
+        description?: string;
+        disabled?: boolean;
+      }[]
+    | null;
+  debounce?: number;
+  commitOn?: 'change' | 'release' | 'immediate';
+  warn?:
+    | boolean
+    | number
+    | { min?: number; max?: number }
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+      ) => boolean | string | null | undefined)
+    | null;
+  warnMessage?: string;
+  warnSuggestion?: string;
+  warnConfirmable?: boolean;
+  link?: string;
+  total?: number | null;
+  linkLocked?: boolean;
+  busy?: boolean;
+  onSubmit?:
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => unknown)
+    | null;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session' | 'none';
+  persistTtl?: number | null;
+  persistVersion?: number;
 };
 
 export const WarSlider = defineComponent({
@@ -364,10 +413,97 @@ export const WarSlider = defineComponent({
     popoverPlacement: {
       type: null as unknown as PropType<'bottom' | 'top' | 'start' | 'end'>,
     },
+    submitAs: {
+      type: null as unknown as PropType<
+        'string' | 'number' | 'percentage' | 'json'
+      >,
+    },
+    required: { type: Boolean, default: undefined },
+    invalid: { type: Boolean, default: undefined },
+    error: String,
+    validateOn: {
+      type: null as unknown as PropType<
+        'blur' | 'change' | 'input' | 'submit' | 'always'
+      >,
+    },
+    validators: {
+      type: null as unknown as PropType<
+        | readonly ((
+            value: number | string | Date,
+            rawValue: number,
+            element: HTMLElement,
+          ) => unknown)[]
+        | null
+      >,
+    },
+    presets: {
+      type: null as unknown as PropType<
+        | readonly {
+            label: string;
+            value: number | string | Date;
+            description?: string;
+            disabled?: boolean;
+          }[]
+        | null
+      >,
+    },
+    debounce: Number,
+    commitOn: {
+      type: null as unknown as PropType<'change' | 'release' | 'immediate'>,
+    },
+    warn: {
+      type: null as unknown as PropType<
+        | boolean
+        | number
+        | { min?: number; max?: number }
+        | ((
+            value: number | string | Date,
+            rawValue: number,
+          ) => boolean | string | null | undefined)
+        | null
+      >,
+    },
+    warnMessage: String,
+    warnSuggestion: String,
+    warnConfirmable: { type: Boolean, default: undefined },
+    link: String,
+    total: { type: null as unknown as PropType<number | null> },
+    linkLocked: { type: Boolean, default: undefined },
+    busy: { type: Boolean, default: undefined },
+    onSubmit: {
+      type: null as unknown as PropType<
+        | ((
+            value: number | string | Date,
+            rawValue: number,
+            element: HTMLElement,
+          ) => unknown)
+        | null
+      >,
+    },
+    persistKey: String,
+    persistStorage: {
+      type: null as unknown as PropType<'local' | 'session' | 'none'>,
+    },
+    persistTtl: { type: null as unknown as PropType<number | null> },
+    persistVersion: Number,
   },
   emits: {
     'slider-zone-change': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-clamp': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-invalid': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-preset-select': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-warning-confirm': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-link-update': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-submit': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-submit-success': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-submit-error': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-submit-cancel': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'slider-restore': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-interaction': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-sync-error': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-retry': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-popover-open': (event: CustomEvent) => event instanceof CustomEvent,
@@ -375,6 +511,8 @@ export const WarSlider = defineComponent({
       event instanceof CustomEvent,
     'slider-popover-apply': (event: CustomEvent) =>
       event instanceof CustomEvent,
+    'slider-focus': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-blur': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-input-start': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'slider-input': (event: CustomEvent<unknown>) =>
@@ -534,6 +672,33 @@ export const WarSlider = defineComponent({
           node.popoverLabel = props.popoverLabel;
         if (props.popoverPlacement !== undefined)
           node.popoverPlacement = props.popoverPlacement;
+        if (props.submitAs !== undefined) node.submitAs = props.submitAs;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.presets !== undefined) node.presets = props.presets;
+        if (props.debounce !== undefined) node.debounce = props.debounce;
+        if (props.commitOn !== undefined) node.commitOn = props.commitOn;
+        if (props.warn !== undefined) node.warn = props.warn;
+        if (props.warnMessage !== undefined)
+          node.warnMessage = props.warnMessage;
+        if (props.warnSuggestion !== undefined)
+          node.warnSuggestion = props.warnSuggestion;
+        if (props.warnConfirmable !== undefined)
+          node.warnConfirmable = props.warnConfirmable;
+        if (props.link !== undefined) node.link = props.link;
+        if (props.total !== undefined) node.total = props.total;
+        if (props.linkLocked !== undefined) node.linkLocked = props.linkLocked;
+        if (props.busy !== undefined) node.busy = props.busy;
+        if (props.onSubmit !== undefined) node.onSubmit = props.onSubmit;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistStorage !== undefined)
+          node.persistStorage = props.persistStorage;
+        if (props.persistTtl !== undefined) node.persistTtl = props.persistTtl;
+        if (props.persistVersion !== undefined)
+          node.persistVersion = props.persistVersion;
       },
       { flush: 'post' },
     );
@@ -550,6 +715,36 @@ export const WarSlider = defineComponent({
           'on:war-slider-clamp': (event: CustomEvent) => {
             emit('slider-clamp', event);
           },
+          'on:war-slider-invalid': (event: CustomEvent) => {
+            emit('slider-invalid', event);
+          },
+          'on:war-slider-preset-select': (event: CustomEvent) => {
+            emit('slider-preset-select', event);
+          },
+          'on:war-slider-warning-confirm': (event: CustomEvent) => {
+            emit('slider-warning-confirm', event);
+          },
+          'on:war-slider-link-update': (event: CustomEvent) => {
+            emit('slider-link-update', event);
+          },
+          'on:war-slider-submit': (event: CustomEvent) => {
+            emit('slider-submit', event);
+          },
+          'on:war-slider-submit-success': (event: CustomEvent) => {
+            emit('slider-submit-success', event);
+          },
+          'on:war-slider-submit-error': (event: CustomEvent) => {
+            emit('slider-submit-error', event);
+          },
+          'on:war-slider-submit-cancel': (event: CustomEvent) => {
+            emit('slider-submit-cancel', event);
+          },
+          'on:war-slider-restore': (event: CustomEvent) => {
+            emit('slider-restore', event);
+          },
+          'on:war-slider-interaction': (event: CustomEvent) => {
+            emit('slider-interaction', event);
+          },
           'on:war-slider-sync-error': (event: CustomEvent) => {
             emit('slider-sync-error', event);
           },
@@ -564,6 +759,12 @@ export const WarSlider = defineComponent({
           },
           'on:war-slider-popover-apply': (event: CustomEvent) => {
             emit('slider-popover-apply', event);
+          },
+          'on:war-slider-focus': (event: CustomEvent) => {
+            emit('slider-focus', event);
+          },
+          'on:war-slider-blur': (event: CustomEvent) => {
+            emit('slider-blur', event);
           },
           'on:war-slider-input-start': (event: CustomEvent<unknown>) => {
             emit('slider-input-start', event);
