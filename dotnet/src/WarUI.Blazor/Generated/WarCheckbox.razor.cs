@@ -33,6 +33,18 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public string? Layout { get; set; }
     [Parameter] public string? HelperText { get; set; }
     [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? CheckedIcon { get; set; }
+    [Parameter] public string? IndeterminateIcon { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public bool? FocusRing { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public double? AnimationDuration { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? Persist { get; set; }
@@ -66,6 +78,18 @@ public partial class WarCheckbox : IAsyncDisposable
         ["layout"] = Layout,
         ["helper-text"] = HelperText,
         ["error"] = Error,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["color"] = Color,
+        ["density"] = Density,
+        ["checked-icon"] = CheckedIcon,
+        ["indeterminate-icon"] = IndeterminateIcon,
+        ["variant"] = Variant,
+        ["focus-ring"] = FocusRing,
+        ["animated"] = Animated,
+        ["animation-duration"] = AnimationDuration,
+        ["invalid"] = Invalid,
+        ["loading"] = Loading,
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
         ["persist"] = Persist,
@@ -108,6 +132,18 @@ public partial class WarCheckbox : IAsyncDisposable
             ["layout"] = Layout,
             ["helperText"] = HelperText,
             ["error"] = Error,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["color"] = Color,
+            ["density"] = Density,
+            ["checkedIcon"] = CheckedIcon,
+            ["indeterminateIcon"] = IndeterminateIcon,
+            ["variant"] = Variant,
+            ["focusRing"] = FocusRing,
+            ["animated"] = Animated,
+            ["animationDuration"] = AnimationDuration,
+            ["invalid"] = Invalid,
+            ["loading"] = Loading,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["persist"] = Persist,

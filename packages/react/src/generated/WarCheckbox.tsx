@@ -26,6 +26,18 @@ type NativeElement = HTMLElement & {
   layout?: 'inline' | 'stacked';
   helperText?: string;
   error?: string;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'square' | 'rounded' | 'circle';
+  color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  checkedIcon?: string;
+  indeterminateIcon?: string;
+  variant?: 'outlined' | 'filled';
+  focusRing?: boolean;
+  animated?: boolean;
+  animationDuration?: number;
+  invalid?: boolean;
+  loading?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -54,6 +66,18 @@ export interface WarCheckboxProps extends Omit<
   | 'layout'
   | 'helperText'
   | 'error'
+  | 'size'
+  | 'shape'
+  | 'color'
+  | 'density'
+  | 'checkedIcon'
+  | 'indeterminateIcon'
+  | 'variant'
+  | 'focusRing'
+  | 'animated'
+  | 'animationDuration'
+  | 'invalid'
+  | 'loading'
   | 'disabled'
   | 'readOnly'
   | 'persist'
@@ -81,6 +105,18 @@ export interface WarCheckboxProps extends Omit<
   layout?: 'inline' | 'stacked';
   helperText?: string;
   error?: string;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'square' | 'rounded' | 'circle';
+  color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  checkedIcon?: string;
+  indeterminateIcon?: string;
+  variant?: 'outlined' | 'filled';
+  focusRing?: boolean;
+  animated?: boolean;
+  animationDuration?: number;
+  invalid?: boolean;
+  loading?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -112,6 +148,18 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       layout,
       helperText,
       error,
+      size,
+      shape,
+      color,
+      density,
+      checkedIcon,
+      indeterminateIcon,
+      variant,
+      focusRing,
+      animated,
+      animationDuration,
+      invalid,
+      loading,
       disabled,
       readOnly,
       persist,
@@ -148,6 +196,20 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       if (layout !== undefined) node.layout = layout;
       if (helperText !== undefined) node.helperText = helperText;
       if (error !== undefined) node.error = error;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (color !== undefined) node.color = color;
+      if (density !== undefined) node.density = density;
+      if (checkedIcon !== undefined) node.checkedIcon = checkedIcon;
+      if (indeterminateIcon !== undefined)
+        node.indeterminateIcon = indeterminateIcon;
+      if (variant !== undefined) node.variant = variant;
+      if (focusRing !== undefined) node.focusRing = focusRing;
+      if (animated !== undefined) node.animated = animated;
+      if (animationDuration !== undefined)
+        node.animationDuration = animationDuration;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (loading !== undefined) node.loading = loading;
       if (disabled !== undefined) node.disabled = disabled;
       if (readOnly !== undefined) node.readOnly = readOnly;
       if (persist !== undefined) node.persist = persist;
