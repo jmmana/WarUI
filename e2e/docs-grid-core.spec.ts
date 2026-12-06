@@ -11,9 +11,10 @@ test('creates the same grid in the page and in a worker', async ({ page }) => {
   await page.getByLabel('Environment').selectOption('worker');
   await page.getByRole('button', { name: 'Create instance' }).click();
   await expect(status).toHaveText('50 rows');
-  await expect(
-    page.getByRole('region', { name: 'Headless grid output' }),
-  ).toContainText('Product 50');
+  await expect(page.getByRole('grid', { name: 'People' })).toHaveAttribute(
+    'aria-rowcount',
+    '51',
+  );
   await page.getByRole('button', { name: 'Dispose instance' }).click();
   await expect(status).toHaveText('GridDisposedError');
 });
@@ -23,9 +24,9 @@ test('rejects duplicate columns and preserves the last good model', async ({
 }) => {
   await page.goto('/components/grid/GRID-A01-F02/');
   const editor = page.getByLabel('Column definitions (JSON)');
-  const table = page.getByRole('table', { name: 'Orders' });
+  const table = page.getByRole('grid', { name: 'People' });
   await expect(
-    table.getByRole('columnheader', { name: 'Customer' }),
+    table.getByRole('columnheader', { name: 'Company' }),
   ).toBeVisible();
   await editor.fill(
     '[{"id":"Order","field":"id"},{"id":"Order","field":"id"}]',
@@ -35,11 +36,11 @@ test('rejects duplicate columns and preserves the last good model', async ({
     'columns[1].id: duplicate',
   );
   await expect(
-    table.getByRole('columnheader', { name: 'Customer' }),
+    table.getByRole('columnheader', { name: 'Company' }),
   ).toBeVisible();
-  await editor.fill('[{"id":"Quantity","field":"quantity"}]');
+  await editor.fill('[{"id":"Age","field":"age"}]');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
-  await expect(table.getByRole('columnheader')).toHaveText('Quantity');
+  await expect(table.getByRole('columnheader')).toHaveText('Age');
 });
 
 test('inspects state references and rejects direct mutation', async ({
@@ -50,7 +51,7 @@ test('inspects state references and rejects direct mutation', async ({
   const tree = page.getByRole('tree', { name: 'State references' });
   const columns = tree.getByRole('treeitem', { name: /columns/ });
   const original = await columns.textContent();
-  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await page.getByRole('button', { name: 'Sort by age' }).click();
   await expect(status).toHaveText('Version 1. Changed: query.');
   await expect(columns).toHaveText(original ?? '');
   await columns.focus();
@@ -69,11 +70,11 @@ test('updates subscribed widgets selectively and unsubscribes', async ({
   await page.getByRole('checkbox', { name: 'Select row 3' }).check();
   await expect(selection).toContainText('1 (2 updates)');
   await expect(sort).toContainText('none (1 updates)');
-  await page.getByRole('button', { name: 'Sort by price' }).click();
-  await expect(sort).toContainText('price asc (2 updates)');
+  await page.getByRole('button', { name: 'Sort by age' }).click();
+  await expect(sort).toContainText('age asc (2 updates)');
   await page.getByRole('button', { name: 'Unsubscribe sort widget' }).click();
   await page.getByRole('button', { name: 'Sort by name' }).click();
-  await expect(sort).toContainText('price asc (2 updates)');
+  await expect(sort).toContainText('age asc (2 updates)');
 });
 
 test('recomputes only the row model stages affected by an input', async ({
