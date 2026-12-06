@@ -64,6 +64,36 @@ type NativeElement = HTMLElement & {
   value?: number;
   format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
+  numberingSystem?: string;
+  unitSystem?: string;
+  calendar?: string;
+  timeZone?: string;
+  relativeDate?: boolean;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxChars?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean> | undefined;
+  dateFormat?: Record<string, string | number | boolean> | undefined;
+  collator?: Record<string, string | number | boolean> | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  messages?: Record<string, Record<string, unknown>> | undefined;
   currency?: string;
   unit?: string;
   rules?: string;
@@ -135,6 +165,7 @@ type NativeElement = HTMLElement & {
       (war-before-hide)="handleonBeforeHide($event)"
       (war-hide)="handleonHide($event)"
       (war-open-request)="handleonOpenRequest($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='content']"></ng-content>
@@ -202,6 +233,46 @@ export class WarTooltip {
   readonly value = input<number>();
   readonly format = input<'number' | 'currency' | 'percent' | 'date'>();
   readonly locale = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly unitSystem = input<string>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly relativeDate = input<boolean>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly isolate = input<boolean>();
+  readonly maxChars = input<number>();
+  readonly abbreviate = input<boolean>();
+  readonly pseudoLocale = input<'off' | 'expand' | 'mirror' | 'full'>();
+  readonly writingMode = input<
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr'
+  >();
+  readonly lineHeight = input<number>();
+  readonly numberFormat = input<
+    Record<string, string | number | boolean> | undefined
+  >();
+  readonly dateFormat = input<
+    Record<string, string | number | boolean> | undefined
+  >();
+  readonly collator = input<
+    Record<string, string | number | boolean> | undefined
+  >();
+  readonly pluralRules = input<Intl.PluralRulesOptions | undefined>();
+  readonly messageFormat = input<
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined
+  >();
+  readonly messages = input<
+    Record<string, Record<string, unknown>> | undefined
+  >();
   readonly currency = input<string>();
   readonly unit = input<string>();
   readonly rules = input<string>();
@@ -295,6 +366,14 @@ export class WarTooltip {
   readonly openRequest =
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
+    >();
+  readonly localeChange =
+    output<
+      CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>
     >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -407,6 +486,43 @@ export class WarTooltip {
       if (format !== undefined) control.format = format;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const relativeDate = this.relativeDate();
+      if (relativeDate !== undefined) control.relativeDate = relativeDate;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const maxChars = this.maxChars();
+      if (maxChars !== undefined) control.maxChars = maxChars;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const pluralRules = this.pluralRules();
+      if (pluralRules !== undefined) control.pluralRules = pluralRules;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
       const currency = this.currency();
       if (currency !== undefined) control.currency = currency;
       const unit = this.unit();
@@ -576,5 +692,15 @@ export class WarTooltip {
     }>;
 
     this.openRequest.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>;
+
+    this.localeChange.emit(customEvent);
   }
 }

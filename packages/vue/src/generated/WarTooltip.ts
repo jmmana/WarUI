@@ -62,6 +62,36 @@ type NativeElement = HTMLElement & {
   value?: number;
   format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
+  numberingSystem?: string;
+  unitSystem?: string;
+  calendar?: string;
+  timeZone?: string;
+  relativeDate?: boolean;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxChars?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean> | undefined;
+  dateFormat?: Record<string, string | number | boolean> | undefined;
+  collator?: Record<string, string | number | boolean> | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  messages?: Record<string, Record<string, unknown>> | undefined;
   currency?: string;
   unit?: string;
   rules?: string;
@@ -196,6 +226,62 @@ export const WarTooltip = defineComponent({
       >,
     },
     locale: String,
+    numberingSystem: String,
+    unitSystem: String,
+    calendar: String,
+    timeZone: String,
+    relativeDate: { type: Boolean, default: undefined },
+    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
+    isolate: { type: Boolean, default: undefined },
+    maxChars: Number,
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: {
+      type: null as unknown as PropType<'off' | 'expand' | 'mirror' | 'full'>,
+    },
+    writingMode: {
+      type: null as unknown as PropType<
+        | 'horizontal-tb'
+        | 'vertical-rl'
+        | 'vertical-lr'
+        | 'sideways-rl'
+        | 'sideways-lr'
+      >,
+    },
+    lineHeight: Number,
+    numberFormat: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean> | undefined
+      >,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean> | undefined
+      >,
+    },
+    collator: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean> | undefined
+      >,
+    },
+    pluralRules: {
+      type: null as unknown as PropType<Intl.PluralRulesOptions | undefined>,
+    },
+    messageFormat: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: Record<string, unknown>;
+          }
+        | undefined
+      >,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Record<string, Record<string, unknown>> | undefined
+      >,
+    },
     currency: String,
     unit: String,
     rules: String,
@@ -345,6 +431,13 @@ export const WarTooltip = defineComponent({
         target: HTMLElement | null;
       }>,
     ) => event instanceof CustomEvent,
+    'locale-change': (
+      event: CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
+      }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -412,6 +505,31 @@ export const WarTooltip = defineComponent({
         if (props.value !== undefined) node.value = props.value;
         if (props.format !== undefined) node.format = props.format;
         if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.relativeDate !== undefined)
+          node.relativeDate = props.relativeDate;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.maxChars !== undefined) node.maxChars = props.maxChars;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.pluralRules !== undefined)
+          node.pluralRules = props.pluralRules;
+        if (props.messageFormat !== undefined)
+          node.messageFormat = props.messageFormat;
+        if (props.messages !== undefined) node.messages = props.messages;
         if (props.currency !== undefined) node.currency = props.currency;
         if (props.unit !== undefined) node.unit = props.unit;
         if (props.rules !== undefined) node.rules = props.rules;
@@ -540,6 +658,15 @@ export const WarTooltip = defineComponent({
             }>,
           ) => {
             emit('open-request', event);
+          },
+          'on:war-locale-change': (
+            event: CustomEvent<{
+              locale: string;
+              previous: string;
+              direction: 'ltr' | 'rtl';
+            }>,
+          ) => {
+            emit('locale-change', event);
           },
         },
         [

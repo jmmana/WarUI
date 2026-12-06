@@ -344,7 +344,12 @@ export class TooltipPosition {
       const view = doc.defaultView,
         style = view?.getComputedStyle(context ?? host);
       const place = (name: string) =>
-        placementFor(name, host.logical, style?.direction, style?.writingMode);
+        placementFor(
+          name,
+          host.logical,
+          host.directionHint() ?? style?.direction,
+          style?.writingMode,
+        );
       const preferred = follow
         ? (this.locked ?? place(host.placement))
         : place(host.placement);

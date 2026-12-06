@@ -63,6 +63,36 @@ type NativeElement = HTMLElement & {
   value?: number;
   format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
+  numberingSystem?: string;
+  unitSystem?: string;
+  calendar?: string;
+  timeZone?: string;
+  relativeDate?: boolean;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxChars?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean> | undefined;
+  dateFormat?: Record<string, string | number | boolean> | undefined;
+  collator?: Record<string, string | number | boolean> | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  messages?: Record<string, Record<string, unknown>> | undefined;
   currency?: string;
   unit?: string;
   rules?: string;
@@ -170,6 +200,24 @@ export interface WarTooltipProps extends Omit<
   | 'value'
   | 'format'
   | 'locale'
+  | 'numberingSystem'
+  | 'unitSystem'
+  | 'calendar'
+  | 'timeZone'
+  | 'relativeDate'
+  | 'bidi'
+  | 'isolate'
+  | 'maxChars'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'collator'
+  | 'pluralRules'
+  | 'messageFormat'
+  | 'messages'
   | 'currency'
   | 'unit'
   | 'rules'
@@ -222,6 +270,7 @@ export interface WarTooltipProps extends Omit<
   | 'onBeforeHide'
   | 'onHide'
   | 'onOpenRequest'
+  | 'onLocaleChange'
 > {
   trigger?: string;
   content?: string;
@@ -277,6 +326,36 @@ export interface WarTooltipProps extends Omit<
   value?: number;
   format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
+  numberingSystem?: string;
+  unitSystem?: string;
+  calendar?: string;
+  timeZone?: string;
+  relativeDate?: boolean;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxChars?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean> | undefined;
+  dateFormat?: Record<string, string | number | boolean> | undefined;
+  collator?: Record<string, string | number | boolean> | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  messages?: Record<string, Record<string, unknown>> | undefined;
   currency?: string;
   unit?: string;
   rules?: string;
@@ -379,6 +458,13 @@ export interface WarTooltipProps extends Omit<
       target: HTMLElement | null;
     }>,
   ) => void;
+  onLocaleChange?: (
+    event: CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>,
+  ) => void;
 }
 
 export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
@@ -434,6 +520,24 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       value,
       format,
       locale,
+      numberingSystem,
+      unitSystem,
+      calendar,
+      timeZone,
+      relativeDate,
+      bidi,
+      isolate,
+      maxChars,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      numberFormat,
+      dateFormat,
+      collator,
+      pluralRules,
+      messageFormat,
+      messages,
       currency,
       unit,
       rules,
@@ -486,6 +590,7 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       onBeforeHide,
       onHide,
       onOpenRequest,
+      onLocaleChange,
       ...attributes
     },
     ref,
@@ -549,6 +654,24 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (value !== undefined) node.value = value;
       if (format !== undefined) node.format = format;
       if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (relativeDate !== undefined) node.relativeDate = relativeDate;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (maxChars !== undefined) node.maxChars = maxChars;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (collator !== undefined) node.collator = collator;
+      if (pluralRules !== undefined) node.pluralRules = pluralRules;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
+      if (messages !== undefined) node.messages = messages;
       if (currency !== undefined) node.currency = currency;
       if (unit !== undefined) node.unit = unit;
       if (rules !== undefined) node.rules = rules;
@@ -666,6 +789,16 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
         );
       };
       node.addEventListener('war-open-request', handleonOpenRequest);
+      const handleonLocaleChange = (event: Event) => {
+        onLocaleChange?.(
+          event as CustomEvent<{
+            locale: string;
+            previous: string;
+            direction: 'ltr' | 'rtl';
+          }>,
+        );
+      };
+      node.addEventListener('war-locale-change', handleonLocaleChange);
       return () => {
         node.removeEventListener('war-before-show', handleonBeforeShow);
         node.removeEventListener('war-position', handleonPosition);
@@ -675,6 +808,7 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
         node.removeEventListener('war-before-hide', handleonBeforeHide);
         node.removeEventListener('war-hide', handleonHide);
         node.removeEventListener('war-open-request', handleonOpenRequest);
+        node.removeEventListener('war-locale-change', handleonLocaleChange);
       };
     });
 

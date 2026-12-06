@@ -69,6 +69,24 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public double? Value { get; set; }
     [Parameter] public string? Format { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public bool? RelativeDate { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public double? MaxChars { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public string? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public JsonElement? MessageFormat { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Currency { get; set; }
     [Parameter] public string? Unit { get; set; }
     [Parameter] public string? Rules { get; set; }
@@ -121,6 +139,7 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnBeforeHide { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHide { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenRequest { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ContentContent { get; set; }
     [Parameter] public RenderFragment? ActionsContent { get; set; }
@@ -173,6 +192,18 @@ public partial class WarTooltip : IAsyncDisposable
         ["value"] = Value,
         ["format"] = Format,
         ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["unit-system"] = UnitSystem,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["relative-date"] = RelativeDate,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["max-chars"] = MaxChars,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
         ["currency"] = Currency,
         ["unit"] = Unit,
         ["rules"] = Rules,
@@ -221,6 +252,7 @@ public partial class WarTooltip : IAsyncDisposable
                 ["war-before-hide"] = nameof(ReceiveOnBeforeHide),
                 ["war-hide"] = nameof(ReceiveOnHide),
                 ["war-open-request"] = nameof(ReceiveOnOpenRequest),
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
             });
         }
 
@@ -277,6 +309,24 @@ public partial class WarTooltip : IAsyncDisposable
             ["value"] = Value,
             ["format"] = Format,
             ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["unitSystem"] = UnitSystem,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["relativeDate"] = RelativeDate,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["maxChars"] = MaxChars,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["collator"] = Collator,
+            ["pluralRules"] = PluralRules,
+            ["messageFormat"] = MessageFormat,
+            ["messages"] = Messages,
             ["currency"] = Currency,
             ["unit"] = Unit,
             ["rules"] = Rules,
@@ -370,6 +420,12 @@ public partial class WarTooltip : IAsyncDisposable
     public async Task ReceiveOnOpenRequest(JsonElement detail)
     {
         await OnOpenRequest.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(JsonElement detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
