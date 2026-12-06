@@ -371,6 +371,20 @@ type NativeElement = HTMLElement & {
   fontScale?: number | null;
   emptyText?: string;
   nonce?: string;
+  adapter?: {
+    name?: string;
+    fromModel(model: unknown): number | string | Date | null | undefined;
+    toModel(value: number | string | Date, previousModel?: unknown): unknown;
+    extractStops?(
+      model: unknown,
+    ): readonly (string | number | Record<string, unknown>)[] | null;
+    extractBounds?(
+      model: unknown,
+    ): { min?: number; max?: number; step?: number } | null;
+  } | null;
+  model?: unknown;
+  container?: HTMLElement | string | null;
+  tagPrefix?: string;
 };
 
 export interface WarSliderProps extends Omit<
@@ -559,6 +573,10 @@ export interface WarSliderProps extends Omit<
   | 'fontScale'
   | 'emptyText'
   | 'nonce'
+  | 'adapter'
+  | 'model'
+  | 'container'
+  | 'tagPrefix'
   | 'onSliderLocaleChange'
   | 'onSliderZoneChange'
   | 'onSliderClamp'
@@ -963,6 +981,20 @@ export interface WarSliderProps extends Omit<
   fontScale?: number | null;
   emptyText?: string;
   nonce?: string;
+  adapter?: {
+    name?: string;
+    fromModel(model: unknown): number | string | Date | null | undefined;
+    toModel(value: number | string | Date, previousModel?: unknown): unknown;
+    extractStops?(
+      model: unknown,
+    ): readonly (string | number | Record<string, unknown>)[] | null;
+    extractBounds?(
+      model: unknown,
+    ): { min?: number; max?: number; step?: number } | null;
+  } | null;
+  model?: unknown;
+  container?: HTMLElement | string | null;
+  tagPrefix?: string;
   onSliderLocaleChange?: (event: CustomEvent) => void;
   onSliderZoneChange?: (event: CustomEvent) => void;
   onSliderClamp?: (event: CustomEvent) => void;
@@ -1193,6 +1225,10 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       fontScale,
       emptyText,
       nonce,
+      adapter,
+      model,
+      container,
+      tagPrefix,
       onSliderLocaleChange,
       onSliderZoneChange,
       onSliderClamp,
@@ -1435,6 +1471,10 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (fontScale !== undefined) node.fontScale = fontScale;
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (nonce !== undefined) node.nonce = nonce;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (model !== undefined) node.model = model;
+      if (container !== undefined) node.container = container;
+      if (tagPrefix !== undefined) node.tagPrefix = tagPrefix;
       const handleonSliderLocaleChange = (event: Event) => {
         onSliderLocaleChange?.(event as CustomEvent);
       };

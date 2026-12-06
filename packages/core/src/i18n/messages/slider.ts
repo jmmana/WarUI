@@ -114,6 +114,9 @@ export const en = {
     },
   },
   sliderUnitConverted: '{converted} ({original})',
+  sliderPortalTitle: 'Slider dialog',
+  sliderAdapterError: 'Could not convert model value.',
+  sliderHydrated: 'Synchronized with server view.',
 } as const;
 
 export const es = {
@@ -233,4 +236,7 @@ export const es = {
     },
   },
   sliderUnitConverted: '{converted} ({original})',
+  sliderPortalTitle: 'Diálogo del control deslizante',
+  sliderAdapterError: 'No se pudo convertir el valor del modelo.',
+  sliderHydrated: 'Sincronizado con la vista del servidor.',
 } as const;

@@ -1,16 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { themes } from '@warlockcode/warui-themes';
 import { setDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import {
   WarSlider,
   registerWarSlider,
+  registerWarSliderAs,
   type WarSliderAnnounceDetail,
   type WarSliderChangeSummaryDetail,
   type WarSliderClampDetail,
   type WarSliderDeviceConfirmDetail,
   type WarSliderDeviceErrorDetail,
   type WarSliderEventDetail,
+  type WarSliderEventMap,
   type WarSliderHoldDetail,
   type WarSliderHydrateDetail,
   type WarSliderKeymapActionDetail,
@@ -24,12 +26,27 @@ import {
   type WarSliderZoomDetail,
 } from './war-slider.js';
 import {
+  SLIDER_FEATURE_MODULES,
   computeTicks,
+  createWarSliderApiAdapter,
+  createWarSliderFlatRowAdapter,
+  createWarSliderNestedAdapter,
+  createWarSliderScaleAdapter,
+  estimateSliderBundleSize,
   extractSliderSsrState,
   renderSliderSsrMarkup,
   sliderRatioToVolume,
   volumeToSliderRatio,
+  type WarSliderAdapter,
+  type WarSliderEventName,
+  type WarSliderSlotName,
 } from './slider-model.js';
+import {
+  bindWarSliderFormControl,
+  bindWarSliderStore,
+  createWarSliderHookFormBinding,
+  loadWarSlider,
+} from './slider-integrations.js';
 import {
   abbreviateSliderLabel,
   compareSliderLabels,
@@ -42,7 +59,11 @@ import {
   truncateBidiMiddle,
   validateSliderMessage,
 } from './slider-i18n.js';
-import { WarSliderTesting } from './slider-testing.js';
+import {
+  WarSliderTesting,
+  createWarSliderTestUtils,
+  warSliderTestUtils,
+} from './slider-testing.js';
 import {
   SLIDER_PARTS,
   SLIDER_STATES,
@@ -135,10 +156,10 @@ describe('WarSlider (SLIDER-A01)', () => {
       const inputs: WarSliderEventDetail[] = [];
       const changes: WarSliderEventDetail[] = [];
       el.addEventListener('war-slider-input', (e) =>
-        inputs.push((e as CustomEvent<WarSliderEventDetail>).detail),
+        inputs.push((e).detail),
       );
       el.addEventListener('war-slider-change', (e) =>
-        changes.push((e as CustomEvent<WarSliderEventDetail>).detail),
+        changes.push((e).detail),
       );
 
       track.dispatchEvent(
@@ -187,7 +208,7 @@ describe('WarSlider (SLIDER-A01)', () => {
       const el = await mount({ min: '-50', max: '50', value: '0' });
       const clamps: WarSliderClampDetail[] = [];
       el.addEventListener('war-slider-clamp', (e) =>
-        clamps.push((e as CustomEvent<WarSliderClampDetail>).detail),
+        clamps.push((e).detail),
       );
 
       el.setValue(120);
@@ -250,7 +271,7 @@ describe('WarSlider (SLIDER-A01)', () => {
 
       const changes: WarSliderEventDetail[] = [];
       el.addEventListener('war-slider-change', (e) =>
-        changes.push((e as CustomEvent<WarSliderEventDetail>).detail),
+        changes.push((e).detail),
       );
 
       expect(el.reset()).toBe(true);
@@ -352,7 +373,7 @@ describe('WarSlider (SLIDER-A01)', () => {
 
       const events: WarSliderEventDetail[] = [];
       detached.addEventListener('war-slider-change', (e) =>
-        events.push((e as CustomEvent<WarSliderEventDetail>).detail),
+        events.push((e).detail),
       );
       detached.stepUp(3);
       detached.stepDown(1);
@@ -400,7 +421,7 @@ describe('WarSlider (SLIDER-A01)', () => {
       const requested: number[] = [];
       el.addEventListener('war-slider-input', (e) => {
         requested.push(
-          (e as CustomEvent<WarSliderEventDetail>).detail.rawValue,
+          (e).detail.rawValue,
         );
       });
 
@@ -489,7 +510,7 @@ describe('WarSlider (SLIDER-A01)', () => {
       // Invalid text triggers war-slider-sync-error and aria-invalid
       const errors: WarSliderSyncErrorDetail[] = [];
       el.addEventListener('war-slider-sync-error', (e) =>
-        errors.push((e as CustomEvent<WarSliderSyncErrorDetail>).detail),
+        errors.push((e).detail),
       );
       input.value = 'oops';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -569,7 +590,7 @@ describe('WarSlider (SLIDER-A02)', () => {
       // Leaving window / lostpointercapture finishes drag cleanly
       const changes: WarSliderEventDetail[] = [];
       el.addEventListener('war-slider-change', (e) =>
-        changes.push((e as CustomEvent<WarSliderEventDetail>).detail),
+        changes.push((e).detail),
       );
       track.dispatchEvent(
         new PointerEvent('lostpointercapture', {
@@ -673,10 +694,10 @@ describe('WarSlider (SLIDER-A02)', () => {
       const inputs: number[] = [];
       const changes: number[] = [];
       el.addEventListener('war-slider-input', (e) =>
-        inputs.push((e as CustomEvent<WarSliderEventDetail>).detail.rawValue),
+        inputs.push((e).detail.rawValue),
       );
       el.addEventListener('war-slider-change', (e) =>
-        changes.push((e as CustomEvent<WarSliderEventDetail>).detail.rawValue),
+        changes.push((e).detail.rawValue),
       );
       thumbOf(el).dispatchEvent(
         new KeyboardEvent('keydown', {
@@ -1018,7 +1039,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
       // Guard cancels war-slider-change when value > 41
       el.addEventListener('war-slider-change', (e) => {
-        const detail = (e as CustomEvent<WarSliderEventDetail>).detail;
+        const detail = (e).detail;
         if (detail.rawValue > 41) e.preventDefault();
       });
       press(el, 'ArrowRight');
@@ -1047,10 +1068,10 @@ describe('WarSlider (SLIDER-A02)', () => {
       const cancels: WarSliderHoldDetail[] = [];
       const completes: WarSliderHoldDetail[] = [];
       el.addEventListener('war-slider-hold-cancel', (e) =>
-        cancels.push((e as CustomEvent<WarSliderHoldDetail>).detail),
+        cancels.push((e).detail),
       );
       el.addEventListener('war-slider-hold-complete', (e) =>
-        completes.push((e as CustomEvent<WarSliderHoldDetail>).detail),
+        completes.push((e).detail),
       );
 
       // Hold halfway and release early -> cancels & resets to 0
@@ -1298,7 +1319,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
       const transitions: WarSliderZoneChangeDetail[] = [];
       el.addEventListener('war-slider-zone-change', (e) => {
-        transitions.push((e as CustomEvent<WarSliderZoneChangeDetail>).detail);
+        transitions.push((e).detail);
       });
 
       el.setValue(90);
@@ -2094,7 +2115,7 @@ describe('WarSlider (SLIDER-A02)', () => {
           });
           const changes: number[] = [];
           el.addEventListener('war-slider-change', (e) => {
-            changes.push((e as CustomEvent<WarSliderEventDetail>).detail.rawValue);
+            changes.push((e).detail.rawValue);
           });
 
           press(el, 'ArrowRight');
@@ -2507,7 +2528,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
         const muteEvents: WarSliderMuteDetail[] = [];
         el.addEventListener('war-slider-mute-change', (e) =>
-          muteEvents.push((e as CustomEvent<WarSliderMuteDetail>).detail),
+          muteEvents.push((e).detail),
         );
 
         muteBtn?.click();
@@ -2589,7 +2610,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
         const seeks: WarSliderSeekDetail[] = [];
         el.addEventListener('war-slider-seek', (e) =>
-          seeks.push((e as CustomEvent<WarSliderSeekDetail>).detail),
+          seeks.push((e).detail),
         );
 
         // Begin dragging to 60s.
@@ -2705,10 +2726,10 @@ describe('WarSlider (SLIDER-A02)', () => {
 
         const zoomEvents: WarSliderZoomDetail[] = [];
         el.addEventListener('war-slider-zoom-fit', (e) =>
-          zoomEvents.push((e as CustomEvent<WarSliderZoomDetail>).detail),
+          zoomEvents.push((e).detail),
         );
         el.addEventListener('war-slider-zoom-reset', (e) =>
-          zoomEvents.push((e as CustomEvent<WarSliderZoomDetail>).detail),
+          zoomEvents.push((e).detail),
         );
 
         const track = trackOf(el);
@@ -2776,7 +2797,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
         const streamEvents: WarSliderStreamDetail[] = [];
         el.addEventListener('war-slider-stream-update', (e) =>
-          streamEvents.push((e as CustomEvent<WarSliderStreamDetail>).detail),
+          streamEvents.push((e).detail),
         );
 
         // First push applies immediately; subsequent burst pushes batch until throttle expires.
@@ -2856,10 +2877,10 @@ describe('WarSlider (SLIDER-A02)', () => {
         const confirms: WarSliderDeviceConfirmDetail[] = [];
         const errors: WarSliderDeviceErrorDetail[] = [];
         el.addEventListener('war-slider-device-confirm', (e) =>
-          confirms.push((e as CustomEvent<WarSliderDeviceConfirmDetail>).detail),
+          confirms.push((e).detail),
         );
         el.addEventListener('war-slider-device-error', (e) =>
-          errors.push((e as CustomEvent<WarSliderDeviceErrorDetail>).detail),
+          errors.push((e).detail),
         );
 
         // Step up to 41 -> enters pending state with local pending marker.
@@ -3053,7 +3074,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
           const speedEvents: WarSliderSpeedDetail[] = [];
           el.addEventListener('war-slider-speed-change', (e) =>
-            speedEvents.push((e as CustomEvent<WarSliderSpeedDetail>).detail),
+            speedEvents.push((e).detail),
           );
 
           const preview = el.shadowRoot?.querySelector<HTMLElement>(
@@ -3110,7 +3131,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
         const hydratedEvents: WarSliderHydrateDetail[] = [];
         el.addEventListener('war-slider-hydrate', (e) =>
-          hydratedEvents.push((e as CustomEvent<WarSliderHydrateDetail>).detail),
+          hydratedEvents.push((e).detail),
         );
         await el.updateComplete;
 
@@ -3264,7 +3285,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
         const actions: WarSliderKeymapActionDetail[] = [];
         el.addEventListener('war-slider-keymap-action', (e) =>
-          actions.push((e as CustomEvent<WarSliderKeymapActionDetail>).detail),
+          actions.push((e).detail),
         );
 
         press(el, 'k');
@@ -3376,7 +3397,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
           const announced: WarSliderAnnounceDetail[] = [];
           el.addEventListener('war-slider-announce', (e) =>
-            announced.push((e as CustomEvent<WarSliderAnnounceDetail>).detail),
+            announced.push((e).detail),
           );
 
           // Burst of rapid changes should coalesce into one grouped announcement.
@@ -3753,7 +3774,7 @@ describe('WarSlider (SLIDER-A02)', () => {
 
           const summaries: WarSliderChangeSummaryDetail[] = [];
           el.addEventListener('war-slider-change-summary', (e) =>
-            summaries.push((e as CustomEvent<WarSliderChangeSummaryDetail>).detail),
+            summaries.push((e).detail),
           );
 
           el.setValue(45);
@@ -4607,7 +4628,7 @@ describe('WarSlider (SLIDER-A09)', () => {
 
         const events: number[] = [];
         el.addEventListener('war-slider-change', (e) => {
-          events.push((e as CustomEvent<WarSliderEventDetail>).detail.rawValue);
+          events.push((e).detail.rawValue);
         });
 
         // Mixed/native digits normalize in setValue and linked inputs.
@@ -4722,12 +4743,12 @@ describe('WarSlider (SLIDER-A09)', () => {
           const announcements: WarSliderAnnounceDetail[] = [];
           el.addEventListener('war-slider-locale-change', (e) => {
             changes.push(
-              (e as CustomEvent<WarSliderLocaleChangeDetail>).detail,
+              (e).detail,
             );
           });
           el.addEventListener('war-slider-announce', (e) => {
             announcements.push(
-              (e as CustomEvent<WarSliderAnnounceDetail>).detail,
+              (e).detail,
             );
           });
 
@@ -4916,6 +4937,483 @@ describe('WarSlider (SLIDER-A09)', () => {
         await el.updateComplete;
         expect(base?.getAttribute('data-writing-mode')).toBe('horizontal-tb');
         expect(base?.hasAttribute('data-has-line-height')).toBe(false);
+      });
+    });
+
+    describe('Area 10: Framework integration (React, Angular, Vue, Blazor, plain JS)', () => {
+      it('SLID-A10-F01 supports plain JS late property upgrade, cloneNode, and DOM moves', async () => {
+        const lateTag = registerWarSliderAs('late-upgrade-a10', {
+          asPrefix: true,
+        });
+        // Simulate pre-upgrade own properties set before element upgrade.
+        const el = document.createElement('war-slider') as WarSlider;
+        Object.defineProperty(el, 'value', {
+          value: 62,
+          configurable: true,
+          writable: true,
+          enumerable: true,
+        });
+        Object.defineProperty(el, 'min', {
+          value: 10,
+          configurable: true,
+          writable: true,
+          enumerable: true,
+        });
+        Object.defineProperty(el, 'max', {
+          value: 90,
+          configurable: true,
+          writable: true,
+          enumerable: true,
+        });
+        el.setAttribute('label', 'Late slider');
+        document.body.append(el);
+        await el.updateComplete;
+
+        expect(el.getRawValue()).toBe(62);
+        expect(el.min).toBe(10);
+        expect(el.max).toBe(90);
+        expect(thumbOf(el).getAttribute('role')).toBe('slider');
+        expect(thumbOf(el).getAttribute('aria-valuenow')).toBe('62');
+
+        // Cloned nodes retain attributes and run with independent internal state.
+        const sourceForClone = await mount({
+          label: 'Clone source',
+          min: '10',
+          max: '90',
+          value: '45',
+        });
+        const cloned = sourceForClone.cloneNode(true) as WarSlider;
+        document.body.append(cloned);
+        await cloned.updateComplete;
+        expect(cloned.getRawValue()).toBe(45);
+        expect(cloned).not.toBe(sourceForClone);
+
+        // Moving node across containers re-binds lifecycle cleanly without throwing.
+        const containerA = document.createElement('div');
+        const containerB = document.createElement('div');
+        document.body.append(containerA, containerB);
+        containerA.append(el);
+        await el.updateComplete;
+        containerB.append(el);
+        await el.updateComplete;
+        expect(el.isConnected).toBe(true);
+        expect(thumbOf(el).getAttribute('aria-valuenow')).toBe('62');
+        expect(lateTag).toBe('late-upgrade-a10-slider');
+      });
+
+      it('SLID-A10-F02 supports React-style controlled/uncontrolled updates, rapid updates, and unmount', async () => {
+        const el = await mount({
+          label: 'React slider',
+          min: '0',
+          max: '100',
+          value: '20',
+          controlled: true,
+        });
+        const seen: number[] = [];
+        el.addEventListener('war-slider-input', (e) => {
+          seen.push(e.detail.rawValue);
+        });
+
+        // Controlled mode emits requested value without mutating until parent updates prop.
+        await WarSliderTesting.pressKey(el, 'ArrowRight');
+        expect(seen).toEqual([21]);
+        expect(el.getRawValue()).toBe(20);
+
+        // Rapid parent updates settle cleanly to latest value.
+        el.value = 30;
+        el.value = 55;
+        el.value = 72;
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(72);
+
+        // Unmount cleans up without throwing.
+        el.remove();
+        expect(el.isConnected).toBe(false);
+      });
+
+      it('SLID-A10-F03 supports Angular-style bindings, disabled state, reset, and dynamic slot content', async () => {
+        const el = await mount({
+          label: 'Angular slider',
+          min: '0',
+          max: '100',
+          'default-value': '40',
+          value: '40',
+        });
+        const slotEl = document.createElement('span');
+        slotEl.setAttribute('slot', 'label');
+        slotEl.textContent = 'Dynamic label';
+        el.append(slotEl);
+        await el.updateComplete;
+        expect(thumbOf(el).getAttribute('aria-labelledby')).toBeTruthy();
+
+        el.disabled = true;
+        await el.updateComplete;
+        expect(thumbOf(el).getAttribute('aria-disabled')).toBe('true');
+
+        el.disabled = false;
+        await WarSliderTesting.pressKey(el, 'ArrowRight');
+        expect(el.getRawValue()).toBe(41);
+        expect(el.dirty).toBe(true);
+
+        el.reset();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(40);
+        expect(el.dirty).toBe(false);
+      });
+
+      it('SLID-A10-F04 prevents v-model update loops and handles async updates + slot changes', async () => {
+        const el = await mount({
+          label: 'Vue slider',
+          min: '0',
+          max: '100',
+          value: '50',
+        });
+        let emittedChanges = 0;
+        el.addEventListener('war-slider-change', () => {
+          emittedChanges += 1;
+        });
+
+        // Programmatic prop sync (e.g., v-model update) must never emit change loops.
+        el.value = 50;
+        el.value = 65;
+        await el.updateComplete;
+        expect(emittedChanges).toBe(0);
+        expect(el.getRawValue()).toBe(65);
+
+        // Dynamic empty slot updates host state cleanly.
+        const emptySlot = document.createElement('span');
+        emptySlot.setAttribute('slot', 'empty');
+        emptySlot.textContent = 'Custom empty';
+        el.append(emptySlot);
+        await el.updateComplete;
+        expect(el.textContent).toContain('Custom empty');
+      });
+
+      it('SLID-A10-F05 supports Blazor-style culture formatting, form reset/disable, and validation linkage', async () => {
+        const el = await mount({
+          label: 'Blazor slider',
+          min: '0',
+          max: '100',
+          'default-value': '25',
+          value: '25',
+          locale: 'es-ES',
+        });
+        el.validators = [(val) => (Number(val) < 30 ? 'Valor mínimo 30' : null)];
+        const valid = await el.validate({ show: true });
+        await el.updateComplete;
+        expect(valid).toBe(false);
+        expect(el.validationErrors).toEqual(['Valor mínimo 30']);
+        expect(thumbOf(el).getAttribute('aria-invalid')).toBe('true');
+
+        el.formDisabledCallback(true);
+        await el.updateComplete;
+        expect(el.disabled).toBe(true);
+        el.formDisabledCallback(false);
+        el.formResetCallback();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(25);
+      });
+
+      it('SLID-A10-F06 integrates with form controls and stores without fighting active user drag', async () => {
+        const el = await mount({
+          label: 'Form bound',
+          name: 'gain',
+          min: '0',
+          max: '100',
+          'default-value': '30',
+          value: '30',
+        });
+        const dirtyEvents: boolean[] = [];
+        const binding = bindWarSliderFormControl(el, {
+          onDirtyChange: (d) => dirtyEvents.push(d),
+        });
+
+        expect(binding.getSnapshot().dirty).toBe(false);
+        await WarSliderTesting.pressKey(el, 'ArrowRight');
+        expect(binding.getSnapshot().dirty).toBe(true);
+        expect(dirtyEvents).toEqual([true]);
+
+        // Simulate active drag: external setValue defers until pointerup / input-end.
+        const track = trackOf(el);
+        track.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            pointerId: 1,
+            button: 0,
+            clientX: 30,
+            clientY: 10,
+            bubbles: true,
+            composed: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(binding.setValue(90)).toBe(false);
+        track.dispatchEvent(
+          new PointerEvent('pointerup', {
+            pointerId: 1,
+            button: 0,
+            clientX: 30,
+            clientY: 10,
+            bubbles: true,
+            composed: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(90);
+
+        binding.reset();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(30);
+        expect(binding.getSnapshot().dirty).toBe(false);
+        binding.destroy();
+
+        // Store two-way sync without update loops.
+        let storeState = { level: 50, writes: 0 };
+        const listeners = new Set<(s: typeof storeState) => void>();
+        const store = {
+          getState: () => storeState,
+          subscribe: (fn: (s: typeof storeState) => void) => {
+            listeners.add(fn);
+            return () => listeners.delete(fn);
+          },
+          setState: (
+            partial:
+              | Partial<typeof storeState>
+              | ((p: typeof storeState) => Partial<typeof storeState>),
+          ) => {
+            const next =
+              typeof partial === 'function' ? partial(storeState) : partial;
+            storeState = { ...storeState, ...next, writes: storeState.writes + 1 };
+            for (const fn of listeners) fn(storeState);
+          },
+        };
+        const unbindStore = bindWarSliderStore(
+          el,
+          store,
+          (s) => s.level,
+          (v) => ({ level: Number(v) }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(50);
+        store.setState({ level: 75 });
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(75);
+        expect(store.getState().writes).toBe(1);
+        unbindStore();
+
+        const rhf = createWarSliderHookFormBinding({
+          name: 'gain',
+          defaultValue: 20,
+        });
+        const detachRhf = rhf.register(el);
+        await WarSliderTesting.pressKey(el, 'ArrowRight');
+        expect(rhf.value).toBe(76);
+        detachRhf();
+      });
+
+      it('SLID-A10-F07 renders locale-consistent SSR markup and hydrates without mismatch', async () => {
+        const ssrHtml = renderSliderSsrMarkup({
+          label: 'Budget',
+          value: 42.5,
+          min: 0,
+          max: 100,
+          step: 0.5,
+          locale: 'de-DE',
+          timeZone: 'Europe/Berlin',
+          currency: 'EUR',
+        });
+        expect(ssrHtml).toContain('data-ssr-locale="de-DE"');
+        expect(ssrHtml).toContain('data-ssr-timezone="Europe/Berlin"');
+        expect(ssrHtml).toContain('role="slider"');
+
+        const hostWrap = document.createElement('div');
+        hostWrap.innerHTML = ssrHtml;
+        const el = hostWrap.querySelector('war-slider') as WarSlider;
+        const extracted = extractSliderSsrState(el);
+        expect(extracted?.locale).toBe('de-DE');
+        expect(extracted?.timeZone).toBe('Europe/Berlin');
+
+        const hydrateDetails: WarSliderHydrateDetail[] = [];
+        el.addEventListener('war-slider-hydrate', (e) => {
+          hydrateDetails.push(e.detail);
+        });
+        document.body.append(el);
+        await el.updateComplete;
+        expect(el.hydrate(false)).toBe(true);
+        expect(el.locale).toBe('de-DE');
+        expect(el.timeZone).toBe('Europe/Berlin');
+        expect(el.getRawValue()).toBe(42.5);
+        expect(el.hasAttribute('data-hydrated')).toBe(true);
+        expect(el.querySelector('[data-ssr-fallback]')).toBeNull();
+        expect(hydrateDetails[0]?.matched).toBe(true);
+      });
+
+      it('SLID-A10-F08 provides complete TypeScript types for events, slots, tokens, a11y props, and generic adapters', () => {
+        expectTypeOf<WarSliderEventMap['war-slider-change']>().toEqualTypeOf<
+          CustomEvent<WarSliderEventDetail>
+        >();
+        expectTypeOf<
+          HTMLElementEventMap['war-slider-hydrate']
+        >().toEqualTypeOf<CustomEvent<WarSliderHydrateDetail>>();
+        expectTypeOf<WarSliderSlotName>().toEqualTypeOf<
+          | ''
+          | 'thumb'
+          | 'label'
+          | 'header'
+          | 'tooltip'
+          | 'empty'
+          | 'before'
+          | 'after'
+        >();
+        expectTypeOf<WarSliderAdapter<{ gain: number }, number>>().toMatchTypeOf<{
+          fromModel(model: { gain: number }): number | null | undefined;
+          toModel(value: number, previousModel?: { gain: number }): { gain: number };
+        }>();
+        expectTypeOf<WarSlider['ariaLabel']>().toEqualTypeOf<string | null>();
+        const eventName: WarSliderEventName = 'war-slider-change';
+        expect(eventName).toBe('war-slider-change');
+      });
+
+      it('SLID-A10-F09 supports flat, nested, API, and scale data adapters including null/lossy values', async () => {
+        const el = await mount({ label: 'Adapter slider', min: '0', max: '100' });
+
+        const flat = createWarSliderFlatRowAdapter<{ id: string; level: number }>(
+          'level',
+        );
+        el.adapter = flat;
+        const originalRow = { id: 'row-1', level: 42 };
+        expect(el.fromModel(originalRow)).toBe(42);
+        expect(el.getRawValue()).toBe(42);
+        await WarSliderTesting.pressKey(el, 'ArrowRight');
+        expect(el.toModel()).toEqual({ id: 'row-1', level: 43 });
+
+        // Null model is safe and does not throw or corrupt display.
+        expect(el.fromModel(null)).toBeNull();
+        expect(el.getRawValue()).toBe(43);
+
+        const nested = createWarSliderNestedAdapter<{
+          audio: { output: { gain: number } };
+        }>('audio.output.gain');
+        el.adapter = nested;
+        el.fromModel({ audio: { output: { gain: 70 } } });
+        expect(el.getRawValue()).toBe(70);
+        expect(el.toModel()).toEqual({ audio: { output: { gain: 70 } } });
+
+        const api = createWarSliderApiAdapter({
+          dataPath: 'data.attributes',
+          valueKey: 'ratio',
+          minKey: 'minRatio',
+          maxKey: 'maxRatio',
+          scaleFactor: 100,
+          precision: 2,
+        });
+        el.adapter = api;
+        el.fromModel({
+          data: { attributes: { ratio: 0.35, minRatio: 0, maxRatio: 1 } },
+        });
+        expect(el.getRawValue()).toBe(35);
+        expect(el.toModel()).toEqual({
+          data: { attributes: { ratio: 0.35, minRatio: 0, maxRatio: 1 } },
+        });
+
+        const scale = createWarSliderScaleAdapter({
+          scale: 100,
+          precision: 2,
+          min: 0,
+          max: 100,
+        });
+        expect(scale.fromModel(0.1234)).toBe(12.34);
+        expect(scale.toModel(12.34)).toBe(0.12);
+      });
+
+      it('SLID-A10-F10 portals floating popovers with scoped styles, cleans up on removal, and registers prefixes idempotently', async () => {
+        const tag1 = registerWarSliderAs('mfe-alpha', { asPrefix: true });
+        const tag2 = registerWarSliderAs('mfe-alpha', { asPrefix: true });
+        expect(tag1).toBe('mfe-alpha-slider');
+        expect(tag2).toBe('mfe-alpha-slider');
+
+        const portalTarget = document.createElement('div');
+        document.body.append(portalTarget);
+
+        const el = document.createElement(tag1) as WarSlider;
+        el.setAttribute('label', 'Portal slider');
+        el.setAttribute('tag-prefix', 'mfe-alpha');
+        el.setAttribute('floating', '');
+        el.setAttribute('min', '0');
+        el.setAttribute('max', '100');
+        el.setAttribute('value', '55');
+        el.container = portalTarget;
+        document.body.append(el);
+        await el.updateComplete;
+
+        expect(el.getAttribute('data-tag-prefix')).toBe('mfe-alpha');
+
+        el.openPopover();
+        await el.updateComplete;
+        const portalHost = portalTarget.querySelector('[data-war-slider-portal]');
+        expect(portalHost).not.toBeNull();
+        expect(el.getPortalContainer()).toBe(portalTarget);
+        const portalRoot = el.getPortalRoot();
+        expect(portalRoot?.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(portalRoot?.querySelector('[role="slider"]')?.getAttribute('aria-valuenow')).toBe('55');
+        expect(portalRoot?.querySelector('[data-war-slider-portal-styles]')).not.toBeNull();
+
+        // Closing or removing host cleans up portal DOM nodes completely.
+        el.remove();
+        expect(portalTarget.querySelector('[data-war-slider-portal]')).toBeNull();
+        expect(el.getPortalRoot()).toBeNull();
+      });
+
+      it('SLID-A10-F11 supports lazy loading, tree-shaken bundle estimation, and keeps label visible while loading', async () => {
+        const coreOnly = estimateSliderBundleSize(['core']);
+        const full = estimateSliderBundleSize(
+          SLIDER_FEATURE_MODULES.map((m) => m.key),
+        );
+        expect(coreOnly.totalBytes).toBeLessThan(full.totalBytes);
+        expect(coreOnly.treeShakenPercent).toBeGreaterThan(0);
+
+        const ctor = await loadWarSlider({ prefix: 'lazy-a10' });
+        expect(ctor).toBe(WarSlider);
+        expect(customElements.get('lazy-a10-slider')).toBeDefined();
+
+        const el = await mount({
+          label: 'Still accessible while loading',
+          loading: true,
+        });
+        const labelEl = el.shadowRoot?.querySelector('[part="label"]');
+        expect(labelEl?.textContent?.trim()).toBe('Still accessible while loading');
+        expect(thumbOf(el).getAttribute('aria-busy')).toBe('true');
+      });
+
+      it('SLID-A10-F12 provides framework-agnostic testing utilities working headlessly and with fake timers', async () => {
+        vi.useFakeTimers();
+        try {
+          const el = await mount({
+            label: 'Test target',
+            min: '0',
+            max: '100',
+            'default-value': '20',
+            value: '20',
+            step: '5',
+          });
+          const reactUtils = createWarSliderTestUtils('react');
+          expect(reactUtils.framework).toBe('react');
+
+          await warSliderTestUtils.setData(el, { value: 40 });
+          await warSliderTestUtils.interact(el, {
+            type: 'key',
+            key: 'ArrowRight',
+            repeat: 2,
+          });
+          const snap = warSliderTestUtils.readState(el);
+          expect(snap.rawValue).toBe(50);
+          expect(snap.role).toBe('slider');
+          expect(snap.ariaValueNow).toBe('50');
+
+          await warSliderTestUtils.interact(el, { type: 'reset' });
+          expect(warSliderTestUtils.readState(el).rawValue).toBe(20);
+        } finally {
+          vi.useRealTimers();
+        }
       });
     });
 });

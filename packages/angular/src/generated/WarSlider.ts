@@ -372,6 +372,20 @@ type NativeElement = HTMLElement & {
   fontScale?: number | null;
   emptyText?: string;
   nonce?: string;
+  adapter?: {
+    name?: string;
+    fromModel(model: unknown): number | string | Date | null | undefined;
+    toModel(value: number | string | Date, previousModel?: unknown): unknown;
+    extractStops?(
+      model: unknown,
+    ): readonly (string | number | Record<string, unknown>)[] | null;
+    extractBounds?(
+      model: unknown,
+    ): { min?: number; max?: number; step?: number } | null;
+  } | null;
+  model?: unknown;
+  container?: HTMLElement | string | null;
+  tagPrefix?: string;
 };
 
 @Component({
@@ -839,6 +853,20 @@ export class WarSlider {
   readonly fontScale = input<number | null>();
   readonly emptyText = input<string>();
   readonly nonce = input<string>();
+  readonly adapter = input<{
+    name?: string;
+    fromModel(model: unknown): number | string | Date | null | undefined;
+    toModel(value: number | string | Date, previousModel?: unknown): unknown;
+    extractStops?(
+      model: unknown,
+    ): readonly (string | number | Record<string, unknown>)[] | null;
+    extractBounds?(
+      model: unknown,
+    ): { min?: number; max?: number; step?: number } | null;
+  } | null>();
+  readonly model = input<unknown>();
+  readonly container = input<HTMLElement | string | null>();
+  readonly tagPrefix = input<string>();
   readonly sliderLocaleChange = output<CustomEvent>();
   readonly sliderZoneChange = output<CustomEvent>();
   readonly sliderClamp = output<CustomEvent>();
@@ -1268,6 +1296,14 @@ export class WarSlider {
       if (emptyText !== undefined) control.emptyText = emptyText;
       const nonce = this.nonce();
       if (nonce !== undefined) control.nonce = nonce;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const model = this.model();
+      if (model !== undefined) control.model = model;
+      const container = this.container();
+      if (container !== undefined) control.container = container;
+      const tagPrefix = this.tagPrefix();
+      if (tagPrefix !== undefined) control.tagPrefix = tagPrefix;
     });
   }
 

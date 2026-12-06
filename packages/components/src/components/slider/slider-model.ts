@@ -2671,6 +2671,11 @@ export interface WarSliderSsrOptions {
   max?: number;
   step?: number;
   unit?: string;
+  locale?: string;
+  timeZone?: string;
+  type?: WarSliderValueType;
+  currency?: string;
+  notation?: WarSliderNotation;
   disabled?: boolean;
   readOnly?: boolean;
   selected?: boolean;
@@ -2687,6 +2692,8 @@ export interface WarSliderSsrState {
   min: number | null;
   max: number | null;
   step: number | null;
+  locale?: string | null;
+  timeZone?: string | null;
 }
 
 function escapeHtmlAttr(value: string): string {
@@ -2733,7 +2740,37 @@ export function renderSliderSsrMarkup(
   const pct = max === min ? 0 : ((clamped - min) / (max - min)) * 100;
   const label = options.label ?? 'Slider';
   const unit = options.unit ?? '';
-  const valueText = `${clamped}${unit}`;
+  const locale = options.locale ?? '';
+  const timeZone = options.timeZone ?? '';
+  const valueType = options.type ?? 'number';
+  const useIntlFormat = Boolean(
+    locale ||
+      timeZone ||
+      options.currency ||
+      valueType !== 'number' ||
+      (options.notation && options.notation !== 'standard'),
+  );
+  const precision = resolvePrecision(null, step, min, valueType);
+  const valueText = options.empty
+    ? ''
+    : useIntlFormat
+      ? formatSliderValue({
+          rawValue: clamped,
+          min,
+          max,
+          type: valueType,
+          displayAs: 'value',
+          relativeBase: min,
+          precision,
+          locale: locale || 'en-US',
+          timeZone: timeZone || 'UTC',
+          format: null,
+          unit,
+          currency: options.currency ?? '',
+          notation: options.notation ?? 'standard',
+          stops: [],
+        })
+      : `${clamped}${unit}`;
   const orientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal';
 
   const attrs: string[] = [
@@ -2754,6 +2791,24 @@ export function renderSliderSsrMarkup(
     attrs.push(`default-value="${escapeHtmlAttr(String(options.defaultValue))}"`);
   }
   if (options.unit) attrs.push(`unit="${escapeHtmlAttr(options.unit)}"`);
+  if (locale) {
+    attrs.push(`locale="${escapeHtmlAttr(locale)}"`);
+    attrs.push(`data-ssr-locale="${escapeHtmlAttr(locale)}"`);
+  }
+  if (timeZone) {
+    attrs.push(`time-zone="${escapeHtmlAttr(timeZone)}"`);
+    attrs.push(`data-ssr-timezone="${escapeHtmlAttr(timeZone)}"`);
+  }
+  if (valueType !== 'number') {
+    attrs.push(`type="${escapeHtmlAttr(valueType)}"`);
+  }
+  if (options.currency) {
+    attrs.push(`currency="${escapeHtmlAttr(options.currency)}"`);
+  }
+  if (options.notation && options.notation !== 'standard') {
+    attrs.push(`notation="${escapeHtmlAttr(options.notation)}"`);
+  }
+  if (options.empty) attrs.push('data-ssr-empty="true"');
   if (options.disabled) attrs.push('disabled');
   if (options.readOnly) attrs.push('readonly');
   if (options.selected) attrs.push('selected');
@@ -2799,6 +2854,9 @@ export function extractSliderSsrState(el: {
   const rawMin = el.getAttribute('data-ssr-min') ?? el.getAttribute('min');
   const rawMax = el.getAttribute('data-ssr-max') ?? el.getAttribute('max');
   const rawStep = el.getAttribute('data-ssr-step') ?? el.getAttribute('step');
+  const rawLocale = el.getAttribute('data-ssr-locale') ?? el.getAttribute('locale');
+  const rawTimeZone =
+    el.getAttribute('data-ssr-timezone') ?? el.getAttribute('time-zone');
   const toNum = (s: string | null): number | null => {
     if (s === null || s.trim() === '') return null;
     const n = Number(s);
@@ -2810,11 +2868,19 @@ export function extractSliderSsrState(el: {
     max: toNum(rawMax),
     step: toNum(rawStep),
   };
+  if (rawLocale && rawLocale.trim() !== '') {
+    state.locale = rawLocale.trim();
+  }
+  if (rawTimeZone && rawTimeZone.trim() !== '') {
+    state.timeZone = rawTimeZone.trim();
+  }
   if (
     state.value === null &&
     state.min === null &&
     state.max === null &&
-    state.step === null
+    state.step === null &&
+    !state.locale &&
+    !state.timeZone
   ) {
     return null;
   }
@@ -3030,4 +3096,380 @@ export function groupAnnouncementMessages(
     if (msg !== latestValue) combined.push(msg);
   }
   return combined.join('. ');
+}
+
+// --- Area 10: Data adapters, typed surface, and bundler metadata ---
+
+export type WarSliderSlotName =
+  | ''
+  | 'thumb'
+  | 'label'
+  | 'header'
+  | 'tooltip'
+  | 'empty'
+  | 'before'
+  | 'after';
+
+export type WarSliderEventName =
+  | 'war-slider-input-start'
+  | 'war-slider-input'
+  | 'war-slider-input-end'
+  | 'war-slider-change'
+  | 'war-slider-clamp'
+  | 'war-slider-sync-error'
+  | 'war-slider-hold-complete'
+  | 'war-slider-hold-cancel'
+  | 'war-slider-zone-change'
+  | 'war-slider-retry'
+  | 'war-slider-popover-open'
+  | 'war-slider-popover-close'
+  | 'war-slider-popover-apply'
+  | 'war-slider-focus'
+  | 'war-slider-blur'
+  | 'war-slider-invalid'
+  | 'war-slider-preset-select'
+  | 'war-slider-warning-confirm'
+  | 'war-slider-link-update'
+  | 'war-slider-submit'
+  | 'war-slider-submit-success'
+  | 'war-slider-submit-error'
+  | 'war-slider-submit-cancel'
+  | 'war-slider-restore'
+  | 'war-slider-interaction'
+  | 'war-slider-mute-change'
+  | 'war-slider-seek'
+  | 'war-slider-zoom-fit'
+  | 'war-slider-zoom-reset'
+  | 'war-slider-stream-update'
+  | 'war-slider-device-confirm'
+  | 'war-slider-device-error'
+  | 'war-slider-schedule-start'
+  | 'war-slider-schedule-end'
+  | 'war-slider-schedule-cancel'
+  | 'war-slider-speed-change'
+  | 'war-slider-hydrate'
+  | 'war-slider-announce'
+  | 'war-slider-change-summary'
+  | 'war-slider-keymap-action'
+  | 'war-slider-locale-change';
+
+/**
+ * Bidirectional adapter converting between an external domain/API data shape
+ * (`TModel`) and WarSlider's internal value (`TValue`).
+ */
+export interface WarSliderAdapter<
+  TModel = unknown,
+  TValue = number | string | Date,
+> {
+  readonly name?: string;
+  fromModel(model: TModel): TValue | null | undefined;
+  toModel(value: TValue, previousModel?: TModel): TModel;
+  extractBounds?(
+    model: TModel,
+  ): { min?: number; max?: number; step?: number } | null;
+  extractStops?(
+    model: TModel,
+  ): readonly (string | number | Record<string, unknown>)[] | null;
+}
+
+function toSliderScalar(raw: unknown): number | string | Date | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (raw instanceof Date) {
+    return Number.isFinite(raw.getTime()) ? raw : null;
+  }
+  if (typeof raw === 'string') return raw;
+  return null;
+}
+
+/** Creates a reusable adapter for flat record/row objects (e.g. `{ id, volume }`). */
+export function createWarSliderFlatRowAdapter<
+  T extends Record<string, unknown> = Record<string, unknown>,
+>(
+  valueKey: keyof T & string,
+  boundsKeys?: {
+    minKey?: keyof T & string;
+    maxKey?: keyof T & string;
+    stepKey?: keyof T & string;
+  },
+): WarSliderAdapter<T, number | string | Date> {
+  return {
+    name: `flat:${valueKey}`,
+    fromModel(model) {
+      if (!model || typeof model !== 'object') return null;
+      return toSliderScalar(model[valueKey]);
+    },
+    toModel(value, previousModel) {
+      const base =
+        previousModel && typeof previousModel === 'object'
+          ? { ...previousModel }
+          : ({} as T);
+      (base as Record<string, unknown>)[valueKey] = value;
+      return base;
+    },
+    extractBounds(model) {
+      if (!model || typeof model !== 'object' || !boundsKeys) return null;
+      const out: { min?: number; max?: number; step?: number } = {};
+      if (boundsKeys.minKey && typeof model[boundsKeys.minKey] === 'number') {
+        out.min = model[boundsKeys.minKey] as number;
+      }
+      if (boundsKeys.maxKey && typeof model[boundsKeys.maxKey] === 'number') {
+        out.max = model[boundsKeys.maxKey] as number;
+      }
+      if (boundsKeys.stepKey && typeof model[boundsKeys.stepKey] === 'number') {
+        out.step = model[boundsKeys.stepKey] as number;
+      }
+      return Object.keys(out).length > 0 ? out : null;
+    },
+  };
+}
+
+function readNestedPath(obj: unknown, parts: readonly string[]): unknown {
+  let curr: unknown = obj;
+  for (const part of parts) {
+    if (!curr || typeof curr !== 'object') return undefined;
+    curr = (curr as Record<string, unknown>)[part];
+  }
+  return curr;
+}
+
+function writeNestedPath<T extends Record<string, unknown>>(
+  obj: T | undefined,
+  parts: readonly string[],
+  value: unknown,
+): T {
+  const root: Record<string, unknown> =
+    obj && typeof obj === 'object' ? { ...obj } : {};
+  let curr: Record<string, unknown> = root;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    const key = parts[i];
+    if (!key) continue;
+    const next = curr[key];
+    const cloned =
+      next && typeof next === 'object' && !Array.isArray(next)
+        ? { ...(next as Record<string, unknown>) }
+        : {};
+    curr[key] = cloned;
+    curr = cloned;
+  }
+  const leaf = parts[parts.length - 1];
+  if (leaf) curr[leaf] = value;
+  return root as T;
+}
+
+/** Creates a reusable adapter for nested object dot-paths (e.g. `'audio.output.gain'`). */
+export function createWarSliderNestedAdapter<
+  T extends Record<string, unknown> = Record<string, unknown>,
+>(path: string): WarSliderAdapter<T, number | string | Date> {
+  const parts = path
+    .split('.')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return {
+    name: `nested:${path}`,
+    fromModel(model) {
+      if (!model || typeof model !== 'object' || parts.length === 0) return null;
+      return toSliderScalar(readNestedPath(model, parts));
+    },
+    toModel(value, previousModel) {
+      if (parts.length === 0) {
+        return (previousModel ?? {}) as T;
+      }
+      return writeNestedPath(previousModel, parts, value);
+    },
+  };
+}
+
+export interface WarSliderApiAdapterOptions {
+  dataPath?: string;
+  valueKey?: string;
+  minKey?: string;
+  maxKey?: string;
+  stepKey?: string;
+  scaleFactor?: number;
+  precision?: number;
+}
+
+/** Creates a reusable adapter for API payloads (supports nested `dataPath` and `scaleFactor`). */
+export function createWarSliderApiAdapter<
+  T extends Record<string, unknown> = Record<string, unknown>,
+>(options: WarSliderApiAdapterOptions = {}): WarSliderAdapter<T, number> {
+  const valueKey = options.valueKey ?? 'value';
+  const dataParts = (options.dataPath ?? 'data')
+    .split('.')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const fullParts = [...dataParts, valueKey];
+  const factor =
+    typeof options.scaleFactor === 'number' &&
+    Number.isFinite(options.scaleFactor) &&
+    options.scaleFactor !== 0
+      ? options.scaleFactor
+      : 1;
+  const roundVal = (n: number): number =>
+    typeof options.precision === 'number' && options.precision >= 0
+      ? Number(n.toFixed(options.precision))
+      : n;
+
+  return {
+    name: `api:${fullParts.join('.')}`,
+    fromModel(model) {
+      if (!model || typeof model !== 'object') return null;
+      const direct = readNestedPath(model, fullParts);
+      const fallback = model[valueKey];
+      const raw =
+        typeof direct === 'number'
+          ? direct
+          : typeof fallback === 'number'
+            ? fallback
+            : Number.NaN;
+      if (!Number.isFinite(raw)) return null;
+      return roundVal(raw * factor);
+    },
+    toModel(value, previousModel) {
+      const numeric = typeof value === 'number' ? value : Number(value);
+      const converted = Number.isFinite(numeric)
+        ? roundVal(numeric / factor)
+        : 0;
+      return writeNestedPath(previousModel, fullParts, converted);
+    },
+    extractBounds(model) {
+      if (!model || typeof model !== 'object') return null;
+      const container =
+        (dataParts.length > 0
+          ? (readNestedPath(model, dataParts) as Record<string, unknown> | undefined)
+          : model) ?? model;
+      if (!container || typeof container !== 'object') return null;
+      const out: { min?: number; max?: number; step?: number } = {};
+      if (options.minKey && typeof container[options.minKey] === 'number') {
+        out.min = roundVal((container[options.minKey] as number) * factor);
+      }
+      if (options.maxKey && typeof container[options.maxKey] === 'number') {
+        out.max = roundVal((container[options.maxKey] as number) * factor);
+      }
+      if (options.stepKey && typeof container[options.stepKey] === 'number') {
+        out.step = roundVal((container[options.stepKey] as number) * factor);
+      }
+      return Object.keys(out).length > 0 ? out : null;
+    },
+  };
+}
+
+/** Creates a lossy-safe numeric scale adapter (e.g. `0..1` backend ratio <-> `0..100` UI). */
+export function createWarSliderScaleAdapter(options: {
+  scale: number;
+  offset?: number;
+  precision?: number;
+  min?: number;
+  max?: number;
+}): WarSliderAdapter<number, number> {
+  const scale =
+    Number.isFinite(options.scale) && options.scale !== 0 ? options.scale : 1;
+  const offset = Number.isFinite(options.offset) ? (options.offset ?? 0) : 0;
+  const clamp = (n: number): number => {
+    let v = n;
+    if (typeof options.min === 'number') v = Math.max(options.min, v);
+    if (typeof options.max === 'number') v = Math.min(options.max, v);
+    if (typeof options.precision === 'number' && options.precision >= 0) {
+      v = Number(v.toFixed(options.precision));
+    }
+    return v;
+  };
+  return {
+    name: `scale:${scale}`,
+    fromModel(model) {
+      if (typeof model !== 'number' || !Number.isFinite(model)) return null;
+      return clamp((model - offset) * scale);
+    },
+    toModel(value) {
+      const n = typeof value === 'number' ? value : Number(value);
+      if (!Number.isFinite(n)) return offset;
+      const out = n / scale + offset;
+      return typeof options.precision === 'number' && options.precision >= 0
+        ? Number(out.toFixed(options.precision))
+        : out;
+    },
+  };
+}
+
+export type WarSliderFeatureKey =
+  | 'core'
+  | 'model'
+  | 'i18n'
+  | 'theme'
+  | 'integrations'
+  | 'testing';
+
+export interface WarSliderFeatureModuleInfo {
+  readonly key: WarSliderFeatureKey;
+  readonly entrypoint: string;
+  readonly sideEffects: boolean;
+  readonly approxBytes: number;
+  readonly description: string;
+}
+
+/** Per-feature entrypoint metadata supporting tree-shaking and CDN/bundler splitting. */
+export const SLIDER_FEATURE_MODULES: readonly WarSliderFeatureModuleInfo[] = [
+  {
+    key: 'core',
+    entrypoint: '@warlockcode/warui/components/slider/war-slider',
+    sideEffects: true,
+    approxBytes: 18400,
+    description: 'Core <war-slider> custom element and shadow DOM template.',
+  },
+  {
+    key: 'model',
+    entrypoint: '@warlockcode/warui/components/slider/slider-model',
+    sideEffects: false,
+    approxBytes: 6200,
+    description: 'Value parsing, scaling, bounds, SSR markup, and data adapters.',
+  },
+  {
+    key: 'i18n',
+    entrypoint: '@warlockcode/warui/components/slider/slider-i18n',
+    sideEffects: false,
+    approxBytes: 3800,
+    description: 'ICU formatting, unit conversion, collation, and locale loaders.',
+  },
+  {
+    key: 'theme',
+    entrypoint: '@warlockcode/warui/components/slider/slider-theme',
+    sideEffects: false,
+    approxBytes: 4100,
+    description: 'Design tokens, contrast checks, and scoped theme provider.',
+  },
+  {
+    key: 'integrations',
+    entrypoint: '@warlockcode/warui/components/slider/slider-integrations',
+    sideEffects: false,
+    approxBytes: 2400,
+    description: 'Form library bindings, store sync, and lazy loader.',
+  },
+  {
+    key: 'testing',
+    entrypoint: '@warlockcode/warui/components/slider/slider-testing',
+    sideEffects: false,
+    approxBytes: 2600,
+    description: 'Framework-agnostic and accessible DOM test utilities.',
+  },
+] as const;
+
+/** Estimates tree-shaken bundle footprint for the selected slider feature modules. */
+export function estimateSliderBundleSize(
+  features: readonly WarSliderFeatureKey[],
+): {
+  totalBytes: number;
+  modules: readonly WarSliderFeatureModuleInfo[];
+  treeShakenPercent: number;
+} {
+  const wanted = new Set<WarSliderFeatureKey>(['core', ...features]);
+  const modules = SLIDER_FEATURE_MODULES.filter((m) => wanted.has(m.key));
+  const fullTotal = SLIDER_FEATURE_MODULES.reduce(
+    (sum, m) => sum + m.approxBytes,
+    0,
+  );
+  const totalBytes = modules.reduce((sum, m) => sum + m.approxBytes, 0);
+  const treeShakenPercent =
+    fullTotal > 0 ? Math.round(((fullTotal - totalBytes) / fullTotal) * 100) : 0;
+  return { totalBytes, modules, treeShakenPercent };
 }

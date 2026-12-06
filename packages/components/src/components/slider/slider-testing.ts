@@ -1,12 +1,38 @@
 import type { WarSliderDebugState } from './slider-model.js';
 
+export type WarSliderTestFramework =
+  | 'vanilla'
+  | 'react'
+  | 'angular'
+  | 'vue'
+  | 'blazor';
+
 export interface WarSliderTestableElement extends HTMLElement {
+  value?: number | string | Date | null;
+  defaultValue?: number | string | Date | null;
+  min?: number | string | Date | null;
+  max?: number | string | Date | null;
+  step?: number | null;
+  label?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  floating?: boolean;
+  popoverOpen?: boolean;
+  stops?: readonly (string | number | Record<string, unknown>)[] | null;
+  marks?: readonly (number | { value: number | string | Date; label?: string })[] | null;
+  adapter?: {
+    fromModel: (model: unknown) => number | string | Date | null | undefined;
+    toModel: (value: number | string | Date, previousModel?: unknown) => unknown;
+  } | null;
+  model?: unknown;
   updateComplete: Promise<boolean>;
   getValue(): number | string | Date;
   getRawValue(): number;
   getState(): WarSliderDebugState;
+  getPortalRoot?(): ShadowRoot | null;
+  openPopover?(): void;
+  closePopover?(restoreFocus?: boolean): void;
+  reset?(): void;
 }
 
 export interface DragWarSliderOptions {
@@ -27,16 +53,32 @@ export interface PressWarSliderKeyOptions {
   verifyA11y?: boolean;
 }
 
+function getQueryRoot(el: WarSliderTestableElement): ShadowRoot | HTMLElement {
+  const portalRoot = el.getPortalRoot?.();
+  if (portalRoot?.querySelector('[role="slider"]')) {
+    return portalRoot;
+  }
+  return el.shadowRoot ?? el;
+}
+
 function getThumbElement(el: WarSliderTestableElement): HTMLElement {
-  const thumb = el.shadowRoot?.querySelector<HTMLElement>('.thumb');
+  const root = getQueryRoot(el);
+  const thumb =
+    root.querySelector<HTMLElement>('[role="slider"]') ??
+    el.shadowRoot?.querySelector<HTMLElement>('[role="slider"]');
   if (!thumb) {
-    throw new Error('WarSlider thumb element not rendered.');
+    throw new Error('WarSlider accessible role="slider" thumb element not rendered.');
   }
   return thumb;
 }
 
 function getTrackElement(el: WarSliderTestableElement): HTMLElement {
-  const track = el.shadowRoot?.querySelector<HTMLElement>('.track');
+  const root = getQueryRoot(el);
+  const thumb = getThumbElement(el);
+  const track =
+    thumb.closest<HTMLElement>('[part~="track"]') ??
+    root.querySelector<HTMLElement>('[part~="track"]') ??
+    root.querySelector<HTMLElement>('.track');
   if (!track) {
     throw new Error('WarSlider track element not rendered.');
   }
@@ -238,9 +280,228 @@ export function assertWarSliderState(
 }
 
 /** Bundled testing helpers for `WarSlider`. */
+export interface WarSliderTestData {
+  value?: number | string | Date | null;
+  defaultValue?: number | string | Date | null;
+  min?: number | string | Date | null;
+  max?: number | string | Date | null;
+  step?: number | null;
+  label?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  stops?: readonly (string | number | Record<string, unknown>)[] | null;
+  marks?: readonly (number | { value: number | string | Date; label?: string })[] | null;
+  model?: unknown;
+}
+
+export type WarSliderTestAction =
+  | { type: 'drag'; value: number; steps?: number; verifyA11y?: boolean }
+  | { type: 'key'; key: string; shiftKey?: boolean; altKey?: boolean; repeat?: number; verifyA11y?: boolean }
+  | { type: 'track'; ratio: number }
+  | { type: 'increment'; steps?: number }
+  | { type: 'decrement'; steps?: number }
+  | { type: 'open-popover' }
+  | { type: 'close-popover' }
+  | { type: 'apply-popover' }
+  | { type: 'preset'; label?: string; index?: number }
+  | { type: 'reset' };
+
+export interface WarSliderAccessibleSnapshot extends WarSliderDebugState {
+  role: string | null;
+  ariaValueNow: string | null;
+  ariaValueText: string | null;
+  ariaValueMin: string | null;
+  ariaValueMax: string | null;
+  ariaLabel: string | null;
+  ariaInvalid: string | null;
+  portalOpen: boolean;
+}
+
+/** Sets data/properties on a `<war-slider>` element and awaits Lit update completion (fake-timer safe). */
+export async function setWarSliderData(
+  el: WarSliderTestableElement,
+  data: WarSliderTestData,
+): Promise<WarSliderDebugState> {
+  await el.updateComplete;
+  if (data.label !== undefined) el.label = data.label;
+  if (data.min !== undefined) el.min = data.min;
+  if (data.max !== undefined) el.max = data.max;
+  if (data.step !== undefined) el.step = data.step;
+  if (data.stops !== undefined) el.stops = data.stops;
+  if (data.marks !== undefined) el.marks = data.marks;
+  if (data.disabled !== undefined) el.disabled = data.disabled;
+  if (data.readOnly !== undefined) el.readOnly = data.readOnly;
+  if (data.defaultValue !== undefined) el.defaultValue = data.defaultValue;
+  if (data.model !== undefined) el.model = data.model;
+  if (data.value !== undefined) el.value = data.value;
+  await el.updateComplete;
+  return el.getState();
+}
+
+/** Triggers a user interaction via accessible controls/queries without relying on internal DOM selectors. */
+export async function interactWarSlider(
+  el: WarSliderTestableElement,
+  action: WarSliderTestAction,
+): Promise<number> {
+  await el.updateComplete;
+  switch (action.type) {
+    case 'drag':
+      return dragWarSliderTo(el, action.value, {
+        steps: action.steps,
+        verifyA11y: action.verifyA11y,
+      });
+    case 'key':
+      return pressWarSliderKey(el, action.key, {
+        shiftKey: action.shiftKey,
+        altKey: action.altKey,
+        repeat: action.repeat,
+        verifyA11y: action.verifyA11y,
+      });
+    case 'track':
+      return clickWarSliderTrack(el, action.ratio);
+    case 'increment':
+      return pressWarSliderKey(el, 'ArrowRight', { repeat: action.steps ?? 1 });
+    case 'decrement':
+      return pressWarSliderKey(el, 'ArrowLeft', { repeat: action.steps ?? 1 });
+    case 'open-popover': {
+      const trigger = el.shadowRoot?.querySelector<HTMLButtonElement>(
+        'button[aria-haspopup="dialog"]',
+      );
+      if (trigger) {
+        trigger.click();
+      } else {
+        el.openPopover?.();
+      }
+      await el.updateComplete;
+      return el.getRawValue();
+    }
+    case 'close-popover': {
+      const root = getQueryRoot(el);
+      const dialog = root.querySelector<HTMLElement>('[role="dialog"]');
+      const closeBtn = dialog?.querySelector<HTMLButtonElement>(
+        '[part="popover-close"]',
+      );
+      if (closeBtn) {
+        closeBtn.click();
+      } else {
+        el.closePopover?.(true);
+      }
+      await el.updateComplete;
+      return el.getRawValue();
+    }
+    case 'apply-popover': {
+      const root = getQueryRoot(el);
+      const dialog = root.querySelector<HTMLElement>('[role="dialog"]');
+      const applyBtn = dialog?.querySelector<HTMLButtonElement>(
+        '[part="popover-apply"]',
+      );
+      applyBtn?.click();
+      await el.updateComplete;
+      return el.getRawValue();
+    }
+    case 'preset': {
+      const buttons = [
+        ...(el.shadowRoot?.querySelectorAll<HTMLButtonElement>(
+          '[part="preset"]',
+        ) ?? []),
+      ];
+      const targetBtn =
+        action.label !== undefined
+          ? buttons.find((b) => b.textContent?.trim() === action.label)
+          : buttons[action.index ?? 0];
+      if (!targetBtn) {
+        throw new Error('Matching preset button not found.');
+      }
+      targetBtn.click();
+      await el.updateComplete;
+      return el.getRawValue();
+    }
+    case 'reset': {
+      el.reset?.();
+      await el.updateComplete;
+      return el.getRawValue();
+    }
+  }
+}
+
+/** Reads both the model state and accessible ARIA attributes from a `<war-slider>`. */
+export function readWarSliderState(
+  el: WarSliderTestableElement,
+): WarSliderAccessibleSnapshot {
+  const state = el.getState();
+  const root = getQueryRoot(el);
+  const thumb = root.querySelector<HTMLElement>('[role="slider"]');
+  const dialog = root.querySelector<HTMLElement>('[role="dialog"]');
+  return {
+    ...state,
+    role: thumb?.getAttribute('role') ?? null,
+    ariaValueNow: thumb?.getAttribute('aria-valuenow') ?? null,
+    ariaValueText: thumb?.getAttribute('aria-valuetext') ?? null,
+    ariaValueMin: thumb?.getAttribute('aria-valuemin') ?? null,
+    ariaValueMax: thumb?.getAttribute('aria-valuemax') ?? null,
+    ariaLabel:
+      thumb?.getAttribute('aria-label') ??
+      thumb?.getAttribute('aria-labelledby') ??
+      null,
+    ariaInvalid: thumb?.getAttribute('aria-invalid') ?? null,
+    portalOpen: Boolean(dialog),
+  };
+}
+
+export interface WarSliderTestUtils {
+  readonly framework: WarSliderTestFramework;
+  setData: typeof setWarSliderData;
+  interact: typeof interactWarSlider;
+  readState: typeof readWarSliderState;
+  dragTo: typeof dragWarSliderTo;
+  pressKey: typeof pressWarSliderKey;
+  clickTrack: typeof clickWarSliderTrack;
+  assertState: typeof assertWarSliderState;
+  /** Resolves a `<war-slider>` host from a rendered framework wrapper container using accessible queries. */
+  findSlider: (container: ParentNode) => WarSliderTestableElement;
+}
+
+/** Creates framework-scoped WarSlider testing helpers (for React, Angular, Vue, Blazor, or plain JS). */
+export function createWarSliderTestUtils(
+  framework: WarSliderTestFramework = 'vanilla',
+): WarSliderTestUtils {
+  return {
+    framework,
+    setData: setWarSliderData,
+    interact: interactWarSlider,
+    readState: readWarSliderState,
+    dragTo: dragWarSliderTo,
+    pressKey: pressWarSliderKey,
+    clickTrack: clickWarSliderTrack,
+    assertState: assertWarSliderState,
+    findSlider(container: ParentNode): WarSliderTestableElement {
+      const candidate =
+        container.querySelector<WarSliderTestableElement>('war-slider') ??
+        Array.from(container.querySelectorAll<HTMLElement>('*')).find((node) =>
+          Boolean(node.shadowRoot?.querySelector('[role="slider"]')),
+        );
+      if (!candidate) {
+        throw new Error(
+          `Could not locate WarSlider element in ${framework} test container.`,
+        );
+      }
+      return candidate as WarSliderTestableElement;
+    },
+  };
+}
+
+/** Default framework-agnostic WarSlider testing utility bundle. */
+export const warSliderTestUtils: WarSliderTestUtils =
+  createWarSliderTestUtils('vanilla');
+
+/** Bundled testing helpers for `WarSlider`. */
 export const WarSliderTesting = {
   dragTo: dragWarSliderTo,
   pressKey: pressWarSliderKey,
   clickTrack: clickWarSliderTrack,
   assertState: assertWarSliderState,
+  setData: setWarSliderData,
+  interact: interactWarSlider,
+  readState: readWarSliderState,
+  forFramework: createWarSliderTestUtils,
 } as const;
