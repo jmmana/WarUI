@@ -52,6 +52,11 @@ import {
   slottedIn,
   touchTarget,
 } from './card-a11y.js';
+import {
+  CardValidation,
+  uniqueMessages,
+} from './card-integration.js';
+import type { WarCardEventMap } from './card-events.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { CardActions, actionStyles } from './card-actions.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -169,6 +174,10 @@ function trackList(
  * @attr {boolean} show-divider - Per-card switch for the rules; `show-divider="false"` turns them off.
  * @attr {boolean} collapsible - Adds a header control that shows and hides the body.
  * @attr {boolean} expanded - Open state of a collapsible card.
+ * @attr {boolean} default-expanded - Initial `expanded` of an uncontrolled card; read once on the first render and ignored when `expanded` is set before it.
+ * @attr {boolean} ssr-expanded - `expanded` state of the server markup (`ssr-expanded="false"` is a collapsed server render). The first client render adopts it when `expanded` is not set; a different `expanded` wins and `war-hydrate` reports the mismatch. Layout shift during hydration stays under 0.1 CLS.
+ * @attr {string} validation-for - Ids (space separated) of a form or controls in the same tree. The card lists their constraint validation messages while they are invalid.
+ * @attr {boolean} hide-when-valid - Hides a validation card while it has no messages.
  * @attr {boolean} controlled - The application owns `expanded`: a user toggle only fires `war-expand-change` with the requested state and the card changes when `expanded` is set.
  * @attr {boolean} visible - `visible="false"` hides the card from view and from the accessibility tree. `visible=false` sets the native `hidden` property and overrides the author's `hidden=false`; setting `visible` back restores it.
  * @attr {boolean} live-updates - Announces changes of `heading`, `subtitle` or `body` in a live region and flashes the card once.
@@ -310,6 +319,8 @@ function trackList(
  * @fires {CustomEvent<{id:string;open:boolean}>} war-action-confirm-change - The confirmation of a destructive action opened or closed.
  * @fires {CustomEvent<{open:boolean;owner:string}>} war-action-menu-change - The overflow or split menu opened or closed.
  * @fires {CustomEvent<{status:'success'|'error'|'none'}>} war-action-result-change - The action result appeared, changed or reverted.
+ * @fires {CustomEvent<{valid:boolean;messages:string[]}>} war-validation-change - The messages of the linked controls or of `validationErrors` changed.
+ * @fires {CustomEvent<{expanded:boolean;mismatch:boolean}>} war-hydrate - The first client render adopted `ssr-expanded` or `default-expanded`; `mismatch` is true when `expanded` disagreed with the server markup.
  * @fires {CustomEvent<{src:string}>} war-media-load - Generated media finished loading.
  * @fires {CustomEvent<{src:string}>} war-media-error - Generated media failed to load.
  * @fires {CustomEvent<{reason:'blocked'|'reduced-motion'}>} war-autoplay-blocked - The browser refused to start video.
@@ -479,6 +490,17 @@ export class WarCard extends WarElement {
     collapsible: { type: Boolean, reflect: true },
     expanded: { type: Boolean, reflect: true },
     controlled: { type: Boolean, reflect: true },
+    defaultExpanded: { type: Boolean, attribute: 'default-expanded' },
+    ssrExpanded: {
+      attribute: 'ssr-expanded',
+      converter: {
+        fromAttribute: (v: string | null) => v !== null && v !== 'false',
+      },
+    },
+    validationFor: { attribute: 'validation-for' },
+    validationErrors: { attribute: false },
+    hideWhenValid: { type: Boolean, attribute: 'hide-when-valid', reflect: true },
+    validationNative: { state: true },
     focusOnExpand: { type: Boolean, attribute: 'focus-on-expand' },
     restoreFocus: {
       attribute: 'restore-focus',
@@ -598,6 +620,19 @@ export class WarCard extends WarElement {
     actionStyles,
     accessibilityStyles,
     css`
+      :host([data-validation='valid'][hide-when-valid]) {
+        display: none !important;
+      }
+      [part~='validation'] {
+        color: var(--war-color-danger, currentColor);
+      }
+      [part~='validation'] ul {
+        margin: 0;
+        padding-inline-start: 1.25em;
+      }
+      :host(:not([data-hydrated])) {
+        --war-card-duration: 0s;
+      }
       :host([hidden]) {
         display: none !important;
       }
@@ -1057,6 +1092,17 @@ export class WarCard extends WarElement {
   declare minTouchTarget: number;
   declare reorderInstructions: string;
   declare controlled: boolean;
+  /** Initial `expanded` of an uncontrolled card; read once on the first render. */
+  declare defaultExpanded: boolean;
+  /** `expanded` state of the server markup, adopted by the first client render. */
+  declare ssrExpanded: boolean;
+  /** Ids of the form or controls whose validation messages the card shows. */
+  declare validationFor: string;
+  /** Messages from a form library; shown together with the native ones. */
+  declare validationErrors: string[];
+  /** Hides the card while it has no validation messages. */
+  declare hideWhenValid: boolean;
+  declare private validationNative: string[];
   declare visible: boolean;
   declare liveUpdates: boolean;
   declare loading: boolean;
@@ -1219,6 +1265,96 @@ export class WarCard extends WarElement {
   private readonly onActionKey = (event: KeyboardEvent): void =>
     this.actions.onShortcut(event);
   private observer?: MutationObserver;
+  private lastValidity = '';
+  private readonly validation = new CardValidation(
+    this,
+    () => this.ensureId(),
+    () => this.i18n.message('cardValidationInvalid'),
+    () => this.syncValidationMessages(),
+  );
+  private hydration: { expanded: boolean; mismatch: boolean } | undefined;
+
+  private ensureId(): string {
+    if (!this.id) this.id = this.uid;
+    return this.id;
+  }
+
+  private syncValidationMessages(): void {
+    this.validationNative = this.validation.entries.map(
+      (entry) => entry.message,
+    );
+    const messages = this.validationMessages;
+    const signature = JSON.stringify(messages);
+    if (signature === this.lastValidity) return;
+    this.lastValidity = signature;
+    if (this.hasUpdated)
+      this.emit('validation-change', {
+        valid: messages.length === 0,
+        messages,
+      });
+  }
+
+  /** First render: `default-expanded` and `ssr-expanded` give `expanded` its initial value. */
+  private adoptInitialExpanded(): void {
+    const supplied = this.expanded === true || this.hasAttribute('expanded');
+    const served = this.hasAttribute('ssr-expanded') || this.ssrExpanded;
+    const initial = this.defaultExpanded;
+    if (!supplied && initial) this.expanded = true;
+    else if (!supplied && this.ssrExpanded) this.expanded = true;
+    if (served)
+      this.hydration = {
+        expanded: this.expanded,
+        mismatch: this.expanded !== this.ssrExpanded,
+      };
+    if (supplied && initial)
+      devWarn(
+        'war-card',
+        '`expanded` and `default-expanded` are both set; `expanded` wins and `default-expanded` is ignored.',
+      );
+  }
+
+  private syncValidationHost(): void {
+    const on = !!this.validationFor || this.validationMessages.length > 0;
+    const state = !on
+      ? undefined
+      : this.validationMessages.length > 0
+        ? 'invalid'
+        : 'valid';
+    if (state) this.setAttribute('data-validation', state);
+    else this.removeAttribute('data-validation');
+  }
+
+  private syncValidationBinding(): void {
+    if (this.validationFor) this.validation.bind(this.validationFor);
+    else {
+      this.validation.unbind();
+      this.validation.entries = [];
+      this.syncValidationMessages();
+    }
+  }
+
+  override addEventListener<K extends keyof WarCardEventMap>(
+    type: K,
+    listener: (this: WarCard, event: WarCardEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void {
+    super.addEventListener(type, listener, options);
+  }
 
   constructor() {
     super();
@@ -1290,6 +1426,12 @@ export class WarCard extends WarElement {
     this.collapsible = false;
     this.expanded = false;
     this.controlled = false;
+    this.defaultExpanded = false;
+    this.ssrExpanded = false;
+    this.validationFor = '';
+    this.validationErrors = [];
+    this.hideWhenValid = false;
+    this.validationNative = [];
     this.focusOnExpand = false;
     this.restoreFocus = true;
     this.announceChanges = false;
@@ -1642,6 +1784,56 @@ export class WarCard extends WarElement {
     return report;
   }
 
+  /** How `expanded` is owned: `controlled` (the application, see `controlled`) or `uncontrolled` (the card). */
+  get controlMode(): 'controlled' | 'uncontrolled' {
+    return this.controlled ? 'controlled' : 'uncontrolled';
+  }
+
+  /** Whether the first client render has finished (the server markup was adopted). */
+  get hydrated(): boolean {
+    return this.hasAttribute('data-hydrated');
+  }
+
+  /** Opens the body of a collapsible card, in either control mode. Fires `war-expand-change` when the state changes. */
+  expand(): void {
+    this.setExpanded(true);
+  }
+
+  /** Closes the body of a collapsible card, in either control mode. Fires `war-expand-change` when the state changes. */
+  collapse(): void {
+    this.setExpanded(false);
+  }
+
+  /** Flips the body of a collapsible card and returns the new state. */
+  toggleExpanded(): boolean {
+    this.setExpanded(!this.expanded);
+    return this.expanded;
+  }
+
+  private setExpanded(next: boolean): void {
+    if (!this.collapsible || this.expanded === next) return;
+    this.expanded = next;
+    this.emit('expand-change', { expanded: next });
+  }
+
+  /** Messages shown by a validation card: those of the linked controls, then `validationErrors`. */
+  get validationMessages(): string[] {
+    return uniqueMessages([
+      ...this.validationNative,
+      ...(Array.isArray(this.validationErrors) ? this.validationErrors : []),
+    ]);
+  }
+
+  /** The messages as one text; empty when valid (like the native `validationMessage`). */
+  get validationMessage(): string {
+    return this.validationMessages.join(' ');
+  }
+
+  /** Reads the linked controls again and shows their messages, for example after a library validated them. */
+  refreshValidation(): void {
+    this.validation.show();
+  }
+
   /** Removes the brand package; every token falls back to its default. */
   clearBrandTokens(): void {
     this.brand = new Map();
@@ -1664,6 +1856,10 @@ export class WarCard extends WarElement {
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    if (!this.hasUpdated) this.adoptInitialExpanded();
+    else if (changed.has('expanded') && typeof this.expanded !== 'boolean')
+      this.expanded = this.expanded === undefined || this.expanded === null ? false : !!this.expanded;
+    if (changed.has('validationErrors')) this.syncValidationMessages();
     if (changed.has('theme')) this.syncTheme();
     if (changed.has('tokenMap')) {
       const { entries, report } = planTokenMap(this.tokenMap);
@@ -1706,6 +1902,15 @@ export class WarCard extends WarElement {
   }
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
+    if (changed.has('validationFor')) this.syncValidationBinding();
+    this.syncValidationHost();
+    if (!this.hasAttribute('data-hydrated')) {
+      this.setAttribute('data-hydrated', '');
+      if (this.hydration) {
+        this.emit('hydrate', this.hydration);
+        this.hydration = undefined;
+      }
+    }
     this.syncLazy();
     this.syncVideos();
     this.syncHost();
@@ -2397,6 +2602,7 @@ export class WarCard extends WarElement {
     this.addEventListener('drop', this.onDrop);
     this.addEventListener('dragend', this.onDragEnd);
     this.scan();
+    if (this.validationFor) queueMicrotask(() => this.syncValidationBinding());
     this.nested = !!this.parentElement?.closest('war-card');
     this.observer = new MutationObserver(() => this.scan());
     this.observer.observe(this, { childList: true });
@@ -2419,6 +2625,7 @@ export class WarCard extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.validation.unbind();
     this.unwatchTheme?.();
     this.unwatchTheme = undefined;
     this.unwatchConfig?.();
@@ -2725,6 +2932,27 @@ export class WarCard extends WarElement {
       @load=${() => this.mediaSettled('loaded', src)}
       @error=${() => url && this.mediaSettled('error', src)}
     />`;
+  }
+
+  private renderValidation(): TemplateResult | typeof nothing {
+    if (!this.validationFor && this.validationErrors.length === 0)
+      return nothing;
+    const messages = this.validationMessages;
+    return html`<div
+      class="region"
+      part="validation"
+      role="alert"
+      aria-label=${this.i18n.message('cardValidationLabel')}
+      ?hidden=${messages.length === 0}
+    >
+      ${
+        messages.length > 1
+          ? html`<ul>
+              ${messages.map((message) => html`<li>${message}</li>`)}
+            </ul>`
+          : messages[0]
+      }
+    </div>`;
   }
 
   private toggle(): void {
@@ -3284,7 +3512,7 @@ export class WarCard extends WarElement {
     const content = html`<div class="content" part="content">
       ${header}${this.renderFormatted()}${isEmpty ? nothing : body}
       <div role="status">${emptyState}</div>
-      ${footer}${actions}
+      ${this.renderValidation()}${footer}${actions}
     </div>`;
     const mediaFirst =
       effectivePosition === 'top' || effectivePosition === 'start';

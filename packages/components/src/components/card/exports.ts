@@ -11,3 +11,13 @@ export {
   type WarCardTheme,
 } from './war-card.js';
 export { WarCardGroup, type WarCardBatch } from './war-card-group.js';
+export type {
+  WarCardEventDetail,
+  WarCardEventMap,
+  WarCardGroupEventMap,
+} from './card-events.js';
+export {
+  cardServerMarkup,
+  SSR_LAYOUT_SHIFT_BUDGET,
+  type CardServerOptions,
+} from './card-integration.js';

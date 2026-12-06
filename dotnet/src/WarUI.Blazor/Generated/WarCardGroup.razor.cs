@@ -41,6 +41,8 @@ public partial class WarCardGroup : IAsyncDisposable
     [Parameter] public bool? AnimateSort { get; set; }
     [Parameter] public JsonElement? Stagger { get; set; }
     [Parameter] public double? StaggerDelay { get; set; }
+    [Parameter] public double? Columns { get; set; }
+    [Parameter] public JsonElement? ColumnBreakpoints { get; set; }
     [Parameter] public bool? Virtual { get; set; }
     [Parameter] public double? Overscan { get; set; }
     [Parameter] public double? EstimateSize { get; set; }
@@ -86,6 +88,7 @@ public partial class WarCardGroup : IAsyncDisposable
         ["sort-direction"] = SortDirection,
         ["animate-sort"] = AnimateSort,
         ["stagger-delay"] = StaggerDelay,
+        ["columns"] = Columns,
         ["virtual"] = Virtual,
         ["overscan"] = Overscan,
         ["estimate-size"] = EstimateSize,
@@ -141,6 +144,8 @@ public partial class WarCardGroup : IAsyncDisposable
             ["animateSort"] = AnimateSort,
             ["stagger"] = Stagger,
             ["staggerDelay"] = StaggerDelay,
+            ["columns"] = Columns,
+            ["columnBreakpoints"] = ColumnBreakpoints,
             ["virtual"] = Virtual,
             ["overscan"] = Overscan,
             ["estimateSize"] = EstimateSize,
