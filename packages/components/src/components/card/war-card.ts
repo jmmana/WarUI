@@ -10,7 +10,15 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr, WAR_SHAPES } from '../../base/variants.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
+import { CardLocalize, isRtl } from './card-i18n.js';
+import {
+  CompositionGuard,
+  dateText,
+  numberText,
+  resolveActionOrder,
+  toDate,
+  type DateOptions,
+} from './card-format.js';
 import { parseRatio, scanSlots, type CardSlotName } from './card-regions.js';
 import {
   FLEX_ALIGN,
@@ -232,6 +240,14 @@ function trackList(
  * @attr {number} line-clamp - Default line limit of heading, subtitle and body when no specific limit is set.
  * @attr {boolean} clamp-title - Adds a `title` attribute with the full text to clamped text.
  * @attr {boolean} clamp-expandable - Adds a control that reveals the full clamped text.
+ * @attr {string} action-order - `primary-first`, `primary-last` or empty/`auto` (default): follow the convention of the language.
+ * @attr {number} amount - Number shown formatted for the active language (Intl.NumberFormat); empty shows nothing.
+ * @attr {string} currency - ISO 4217 code that makes `amount` a price.
+ * @attr {string} published - Date or ISO timestamp shown formatted for the active language; invalid values show nothing.
+ * @attr {string} time-zone - IANA time zone of `published`; invalid values fall back to the runtime zone.
+ * @attr {string} calendar - Calendar of `published` (`gregory`, `islamic`, `buddhist`...); invalid values fall back to the default.
+ * @attr {string} date-style - `full`, `long`, `medium` (default) or `short`.
+ * @attr {string} time-style - `full`, `long`, `medium` or `short`; adds the time of day.
  * @attr {number} max-visible-actions - Declared actions beyond this number (primary first) move into a "More" menu; 0 shows all.
  * @attr {boolean} confirm-destructive - Destructive actions ask for confirmation before they run.
  * @attr {number} confirm-timeout - Milliseconds after which an open confirmation cancels itself (0 = never).
@@ -533,6 +549,14 @@ export class WarCard extends WarElement {
     contextActions: { attribute: false },
     primaryAction: { attribute: false },
     secondaryActions: { attribute: false },
+    actionOrder: { attribute: 'action-order' },
+    amount: {},
+    currency: {},
+    published: {},
+    timeZone: { attribute: 'time-zone' },
+    calendar: {},
+    dateStyle: { attribute: 'date-style' },
+    timeStyle: { attribute: 'time-style' },
     maxVisibleActions: { type: Number, attribute: 'max-visible-actions' },
     confirmDestructive: { type: Boolean, attribute: 'confirm-destructive' },
     confirmTimeout: { type: Number, attribute: 'confirm-timeout' },
@@ -720,6 +744,14 @@ export class WarCard extends WarElement {
       }
       .head[data-leading] {
         align-items: center;
+      }
+      [part~='title'],
+      [part~='subtitle'],
+      [part~='meta'],
+      [part~='header'],
+      [part~='body'],
+      [part~='footer'] {
+        unicode-bidi: isolate;
       }
       [part~='header'] {
         text-align: var(--_ta-header, start);
@@ -1103,6 +1135,14 @@ export class WarCard extends WarElement {
     successMessage?: string;
     errorMessage?: string;
   }>;
+  declare actionOrder: string;
+  declare amount: string;
+  declare currency: string;
+  declare published: string;
+  declare timeZone: string;
+  declare calendar: string;
+  declare dateStyle: string;
+  declare timeStyle: string;
   declare maxVisibleActions: number;
   declare confirmDestructive: boolean;
   declare confirmTimeout: number;
@@ -1141,7 +1181,8 @@ export class WarCard extends WarElement {
   declare private present: ReadonlySet<CardSlotName>;
   declare private nested: boolean;
 
-  private readonly i18n = new LocalizeController(this);
+  private readonly i18n = new CardLocalize(this);
+  private readonly composition = new CompositionGuard(this);
   private readonly uid = `war-card-${++counter}`;
   /** Prints the accessibility warnings of this class in the console (also on with `setDevMode(true)`). */
   static development = false;
@@ -1165,6 +1206,9 @@ export class WarCard extends WarElement {
     emit: (name, detail, options) => this.emit(name, detail, options),
     message: (key, values) => this.i18n.message(key, values),
     navigate: (url, newTab) => this.navigate(url, newTab),
+    rtl: () => this.rtl(),
+    primaryLast: () =>
+      resolveActionOrder(this.actionOrder, this.i18n.locale) === 'primary-last',
     announce: (text) => {
       this.announcement = text;
     },
@@ -1293,6 +1337,14 @@ export class WarCard extends WarElement {
     this.contextActions = [];
     this.primaryAction = undefined;
     this.secondaryActions = [];
+    this.actionOrder = '';
+    this.amount = '';
+    this.currency = '';
+    this.published = '';
+    this.timeZone = '';
+    this.calendar = '';
+    this.dateStyle = '';
+    this.timeStyle = '';
     this.maxVisibleActions = 0;
     this.confirmDestructive = false;
     this.confirmTimeout = 0;
@@ -1762,7 +1814,7 @@ export class WarCard extends WarElement {
   private rove(event: KeyboardEvent): void {
     if (!this.rovingTabindex || event.ctrlKey || event.metaKey || event.altKey)
       return;
-    const rtl = this.direction === 'rtl';
+    const rtl = this.rtl();
     const horizontal = this.orientation !== 'vertical';
     const vertical = this.orientation !== 'horizontal';
     let step = 0;
@@ -1799,7 +1851,7 @@ export class WarCard extends WarElement {
           ? list[list.length - 1]
           : list[(index + step + list.length) % list.length];
     if (!next || next === this) return;
-    next.focus();
+    this.composition.defer(() => next.focus());
     if (next.selectable && next.name) next.userSelect(true);
   }
 
@@ -1982,14 +2034,16 @@ export class WarCard extends WarElement {
     const body = this.shadowRoot?.querySelector<HTMLElement>('[part~="body"]');
     if (!body || body.hidden) return;
     const target = focusablesIn([body, ...slottedIn(body)])[0] ?? body;
-    target.focus();
+    this.composition.defer(() => target.focus());
   }
 
   /** After a collapse: focus that sat in the hidden body goes to the expand control, else to the card. */
   private rescueFocus(): void {
     const toggle = this.shadowRoot?.querySelector<HTMLElement>('[part~="toggle"]');
-    if (this.restoreFocus && toggle) toggle.focus();
-    else if (this.hasAttribute('tabindex')) this.focus();
+    this.composition.defer(() => {
+      if (this.restoreFocus && toggle) toggle.focus();
+      else if (this.hasAttribute('tabindex')) this.focus();
+    });
   }
 
   private syncFocusAfterExpand(): void {
@@ -2130,7 +2184,7 @@ export class WarCard extends WarElement {
     const rect = this.getBoundingClientRect();
     const first =
       this.orientation === 'horizontal'
-        ? this.direction === 'rtl'
+        ? this.rtl()
           ? event.clientX >= rect.left + rect.width / 2
           : event.clientX < rect.left + rect.width / 2
         : event.clientY < rect.top + rect.height / 2;
@@ -2143,7 +2197,7 @@ export class WarCard extends WarElement {
     for (const card of this.siblings()) card.dropEdge = '';
   }
   private reorderKey(event: KeyboardEvent): boolean {
-    const rtl = this.direction === 'rtl';
+    const rtl = this.rtl();
     const steps: Record<string, number> = {
       ArrowUp: -1,
       ArrowDown: 1,
@@ -2177,13 +2231,60 @@ export class WarCard extends WarElement {
   }
 
   // Context menu
+  /** Formats a number for the active language (Intl.NumberFormat). */
+  formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
+    return numberText(value, this.i18n.locale, options);
+  }
+  /** Formats a date for the active language, time zone and calendar (Intl.DateTimeFormat). */
+  formatDate(value: Date | number | string, options?: DateOptions): string {
+    return dateText(value, this.i18n.locale, {
+      timeZone: this.timeZone,
+      calendar: this.calendar,
+      dateStyle: this.dateStyle,
+      timeStyle: this.timeStyle,
+      ...options,
+    });
+  }
+  private renderFormatted(): TemplateResult | typeof nothing {
+    const money = this.currency.trim().toUpperCase();
+    const amount = numberText(
+      this.amount,
+      this.i18n.locale,
+      money ? { style: 'currency', currency: money } : {},
+    );
+    const date = toDate(this.published);
+    const published = date ? this.formatDate(date) : '';
+    if (!amount && !published) return nothing;
+    return html`<div part="formatted">
+      ${amount
+        ? html`<data part="amount" value=${String(Number(this.amount))}
+            >${amount}</data
+          >`
+        : nothing}
+      ${published && date
+        ? html`<time part="date" datetime=${date.toISOString()}
+            >${published}</time
+          >`
+        : nothing}
+    </div>`;
+  }
+  /** Right-to-left layout: an explicit `dir`/`lang` of the card first, then the inherited direction. */
+  private rtl(): boolean {
+    return isRtl(this, this.i18n, this.direction);
+  }
   private hasContext(): boolean {
     return this.contextActions.length > 0 || this.present.has('context-menu');
   }
   private openMenu(x: number | undefined, y: number | undefined): void {
     const rect = this.getBoundingClientRect();
     this.menu = {
-      left: x === undefined ? 16 : Math.max(0, x - rect.left),
+      left:
+        x === undefined
+          ? 16
+          : Math.max(
+              0,
+              this.rtl() ? rect.right - x : x - rect.left,
+            ),
       top: y === undefined ? 16 : Math.max(0, y - rect.top),
     };
     this.outside = (event: Event): void => {
@@ -2251,7 +2352,7 @@ export class WarCard extends WarElement {
         return;
     }
     event.preventDefault();
-    next?.focus();
+    next?.focus(); // menu navigation is a direct user key press
   }
   private onMenuClick(event: MouseEvent): void {
     const menu = event.currentTarget as HTMLElement;
@@ -2981,6 +3082,7 @@ export class WarCard extends WarElement {
                       title
                         ? html`<div
                             part="title"
+                            dir="auto"
                             id=${`${this.uid}-title`}
                             role="heading"
                             aria-level=${level}
@@ -3000,6 +3102,7 @@ export class WarCard extends WarElement {
                       subtitle
                         ? html`<div
                             part="subtitle"
+                            dir="auto"
                             class=${clampOn(sLines) ? 'clamp' : ''}
                             style=${ifDefined(clampStyle(sLines))}
                             title=${ifDefined(
@@ -3179,7 +3282,7 @@ export class WarCard extends WarElement {
         : nothing;
 
     const content = html`<div class="content" part="content">
-      ${header}${isEmpty ? nothing : body}
+      ${header}${this.renderFormatted()}${isEmpty ? nothing : body}
       <div role="status">${emptyState}</div>
       ${footer}${actions}
     </div>`;
@@ -3203,6 +3306,8 @@ export class WarCard extends WarElement {
         ?data-selected=${this.selected || this.checked}
         data-accent=${ifDefined(accentTone || undefined)}
         data-accent-position=${enumOr(this.accentPosition, ACCENT_POSITIONS, 'start')}
+        lang=${this.i18n.locale}
+        data-action-order=${ifDefined(declared ? resolveActionOrder(this.actionOrder, this.i18n.locale) : undefined)}
         data-read-only=${ifDefined(this.readOnly ? '' : undefined)}
         style=${ifDefined(styles || undefined)}
         role=${ifDefined(hostRole ? 'none' : undefined)}
@@ -3250,7 +3355,7 @@ export class WarCard extends WarElement {
               part="context-menu"
               role="menu"
               aria-label=${this.i18n.message('cardContextMenu')}
-              style=${`left:${this.menu.left}px;top:${this.menu.top}px`}
+              style=${`inset-inline-start:${this.menu.left}px;inset-block-start:${this.menu.top}px`}
               @keydown=${(event: KeyboardEvent) => this.onMenuKey(event)}
               @click=${(event: MouseEvent) => this.onMenuClick(event)}
             >

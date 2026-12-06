@@ -10,7 +10,8 @@ import {
   syncHostTheme,
   type WarCardDensity,
 } from './card-theme.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
+import { CardLocalize, isRtl } from './card-i18n.js';
+import { CompositionGuard } from './card-format.js';
 import {
   AutoProps,
   BatchGate,
@@ -292,7 +293,11 @@ export class WarCardGroup extends WarElement {
   declare private isEmpty: boolean;
   declare private scrollOffset: number;
 
-  private readonly i18n = new LocalizeController(this);
+  private readonly i18n = new CardLocalize(this);
+  /** Filter, sort and visibility changes wait while an IME composition is active. */
+  private readonly composition = new CompositionGuard(this, () =>
+    this.requestUpdate(),
+  );
   private readonly gate = new BatchGate();
   private readonly auto = new AutoProps();
   private readonly autoName = `war-card-group-${++counter}`;
@@ -460,7 +465,7 @@ export class WarCardGroup extends WarElement {
     };
     if (!target.emit('group-move', detail, { cancelable: true })) return false;
     placeBefore(target, card, ref);
-    if (via === 'keyboard') card.focus();
+    if (via === 'keyboard') this.composition.defer(() => card.focus());
     target.say(
       this.i18n.message('cardGroupMoved', {
         title: card.label || card.heading || card.id,
@@ -550,7 +555,7 @@ export class WarCardGroup extends WarElement {
     this.syncAria();
     const relevant = this.force || RECONCILE.some((name) => changed.has(name));
     this.force = false;
-    if (this.gate.depth > 0) {
+    if (this.gate.depth > 0 || this.composition.active) {
       if (relevant) this.dirty = true;
     } else if (relevant || this.dirty) {
       this.dirty = false;
@@ -1338,7 +1343,9 @@ export class WarCardGroup extends WarElement {
     const rect = over.getBoundingClientRect();
     const before =
       this.orientation === 'horizontal'
-        ? event.clientX < rect.left + rect.width / 2
+        ? isRtl(this, this.i18n, this.direction)
+          ? event.clientX >= rect.left + rect.width / 2
+          : event.clientX < rect.left + rect.width / 2
         : event.clientY < rect.top + rect.height / 2;
     return before ? index : index + 1;
   }
@@ -1353,7 +1360,7 @@ export class WarCardGroup extends WarElement {
       !this.dragGroup
     )
       return;
-    const rtl = this.direction === 'rtl';
+    const rtl = isRtl(this, this.i18n, this.direction);
     const steps: Record<string, number> = {
       ArrowRight: rtl ? -1 : 1,
       ArrowLeft: rtl ? 1 : -1,
