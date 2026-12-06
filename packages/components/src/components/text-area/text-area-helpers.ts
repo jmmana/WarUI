@@ -16,6 +16,7 @@ export type WarTextAreaEventSource =
   | 'user'
   | 'programmatic'
   | 'reset'
+  | 'clear'
   | 'undo'
   | 'redo'
   | 'mention'

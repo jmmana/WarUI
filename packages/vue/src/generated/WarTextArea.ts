@@ -223,6 +223,159 @@ type NativeElement = HTMLElement & {
   typographyLocale?: string;
   dictation?: boolean;
   readAloud?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'comfortable' | 'compact';
+  variant?: 'outlined' | 'filled' | 'underline' | 'borderless';
+  toolbar?:
+    | readonly {
+        id: string;
+        label: string;
+        icon?: string;
+        text?: string;
+        kind?: 'button' | 'toggle' | 'divider' | 'label';
+        pressed?: boolean;
+        disabled?: boolean;
+        shortcut?: string;
+        action?:
+          | 'bold'
+          | 'italic'
+          | 'code'
+          | 'link'
+          | 'clear'
+          | 'copy'
+          | 'fullscreen'
+          | 'undo'
+          | 'redo'
+          | 'find'
+          | 'custom';
+        onClick?: (area: unknown) => void;
+      }[]
+    | {
+        position?: 'header' | 'footer' | 'both';
+        items?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+        footerItems?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+      }
+    | boolean
+    | 'header'
+    | 'footer'
+    | 'both'
+    | undefined;
+  toolbarPosition?: 'header' | 'footer' | 'both';
+  clearable?: boolean;
+  copyButton?: boolean;
+  scrollbar?: 'auto' | 'styled' | 'native' | 'hidden';
+  fullscreen?: boolean;
+  fullscreenOpen?: boolean;
+  lineNumbers?: boolean;
+  gutterMarkers?:
+    | Readonly<
+        Record<
+          number,
+          {
+            label?: string;
+            tone?: 'info' | 'warning' | 'error' | 'success';
+            symbol?: string;
+          }
+        >
+      >
+    | undefined;
+  highlight?:
+    | readonly {
+        id?: string;
+        pattern: string | RegExp;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[]
+    | ((text: string) => readonly {
+        start: number;
+        end: number;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[])
+    | boolean
+    | string
+    | undefined;
+  sendOnEnter?:
+    | boolean
+    | 'enter'
+    | 'mod-enter'
+    | 'ctrl-enter'
+    | 'meta-enter'
+    | 'shift-enter'
+    | 'none'
+    | undefined;
+  attachments?: readonly {
+    id: string;
+    name: string;
+    size: number;
+    type?: string;
+    file?: File;
+  }[];
+  clearOnSend?: boolean;
 };
 
 export const WarTextArea = defineComponent({
@@ -488,8 +641,199 @@ export const WarTextArea = defineComponent({
     typographyLocale: String,
     dictation: { type: Boolean, default: undefined },
     readAloud: { type: Boolean, default: undefined },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    density: { type: null as unknown as PropType<'comfortable' | 'compact'> },
+    variant: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'underline' | 'borderless'
+      >,
+    },
+    toolbar: {
+      type: null as unknown as PropType<
+        | readonly {
+            id: string;
+            label: string;
+            icon?: string;
+            text?: string;
+            kind?: 'button' | 'toggle' | 'divider' | 'label';
+            pressed?: boolean;
+            disabled?: boolean;
+            shortcut?: string;
+            action?:
+              | 'bold'
+              | 'italic'
+              | 'code'
+              | 'link'
+              | 'clear'
+              | 'copy'
+              | 'fullscreen'
+              | 'undo'
+              | 'redo'
+              | 'find'
+              | 'custom';
+            onClick?: (area: unknown) => void;
+          }[]
+        | {
+            position?: 'header' | 'footer' | 'both';
+            items?: readonly {
+              id: string;
+              label: string;
+              icon?: string;
+              text?: string;
+              kind?: 'button' | 'toggle' | 'divider' | 'label';
+              pressed?: boolean;
+              disabled?: boolean;
+              shortcut?: string;
+              action?:
+                | 'bold'
+                | 'italic'
+                | 'code'
+                | 'link'
+                | 'clear'
+                | 'copy'
+                | 'fullscreen'
+                | 'undo'
+                | 'redo'
+                | 'find'
+                | 'custom';
+              onClick?: (area: unknown) => void;
+            }[];
+            footerItems?: readonly {
+              id: string;
+              label: string;
+              icon?: string;
+              text?: string;
+              kind?: 'button' | 'toggle' | 'divider' | 'label';
+              pressed?: boolean;
+              disabled?: boolean;
+              shortcut?: string;
+              action?:
+                | 'bold'
+                | 'italic'
+                | 'code'
+                | 'link'
+                | 'clear'
+                | 'copy'
+                | 'fullscreen'
+                | 'undo'
+                | 'redo'
+                | 'find'
+                | 'custom';
+              onClick?: (area: unknown) => void;
+            }[];
+          }
+        | boolean
+        | 'header'
+        | 'footer'
+        | 'both'
+        | undefined
+      >,
+    },
+    toolbarPosition: {
+      type: null as unknown as PropType<'header' | 'footer' | 'both'>,
+    },
+    clearable: { type: Boolean, default: undefined },
+    copyButton: { type: Boolean, default: undefined },
+    scrollbar: {
+      type: null as unknown as PropType<
+        'auto' | 'styled' | 'native' | 'hidden'
+      >,
+    },
+    fullscreen: { type: Boolean, default: undefined },
+    fullscreenOpen: { type: Boolean, default: undefined },
+    lineNumbers: { type: Boolean, default: undefined },
+    gutterMarkers: {
+      type: null as unknown as PropType<
+        | Readonly<
+            Record<
+              number,
+              {
+                label?: string;
+                tone?: 'info' | 'warning' | 'error' | 'success';
+                symbol?: string;
+              }
+            >
+          >
+        | undefined
+      >,
+    },
+    highlight: {
+      type: null as unknown as PropType<
+        | readonly {
+            id?: string;
+            pattern: string | RegExp;
+            token?:
+              | 'keyword'
+              | 'mention'
+              | 'hashtag'
+              | 'string'
+              | 'number'
+              | 'operator'
+              | 'comment'
+              | 'url'
+              | 'accent';
+            label?: string;
+            decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+          }[]
+        | ((text: string) => readonly {
+            start: number;
+            end: number;
+            token?:
+              | 'keyword'
+              | 'mention'
+              | 'hashtag'
+              | 'string'
+              | 'number'
+              | 'operator'
+              | 'comment'
+              | 'url'
+              | 'accent';
+            label?: string;
+            decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+          }[])
+        | boolean
+        | string
+        | undefined
+      >,
+    },
+    sendOnEnter: {
+      type: null as unknown as PropType<
+        | boolean
+        | 'enter'
+        | 'mod-enter'
+        | 'ctrl-enter'
+        | 'meta-enter'
+        | 'shift-enter'
+        | 'none'
+        | undefined
+      >,
+    },
+    attachments: {
+      type: null as unknown as PropType<
+        readonly {
+          id: string;
+          name: string;
+          size: number;
+          type?: string;
+          file?: File;
+        }[]
+      >,
+    },
+    clearOnSend: { type: Boolean, default: undefined },
   },
   emits: {
+    'text-area-clear': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-copy': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-fullscreen': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-toolbar-action': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-send': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-attachments-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'text-area-input': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-change': (event: CustomEvent<unknown>) =>
@@ -653,6 +997,29 @@ export const WarTextArea = defineComponent({
           node.typographyLocale = props.typographyLocale;
         if (props.dictation !== undefined) node.dictation = props.dictation;
         if (props.readAloud !== undefined) node.readAloud = props.readAloud;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
+        if (props.toolbarPosition !== undefined)
+          node.toolbarPosition = props.toolbarPosition;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.copyButton !== undefined) node.copyButton = props.copyButton;
+        if (props.scrollbar !== undefined) node.scrollbar = props.scrollbar;
+        if (props.fullscreen !== undefined) node.fullscreen = props.fullscreen;
+        if (props.fullscreenOpen !== undefined)
+          node.fullscreenOpen = props.fullscreenOpen;
+        if (props.lineNumbers !== undefined)
+          node.lineNumbers = props.lineNumbers;
+        if (props.gutterMarkers !== undefined)
+          node.gutterMarkers = props.gutterMarkers;
+        if (props.highlight !== undefined) node.highlight = props.highlight;
+        if (props.sendOnEnter !== undefined)
+          node.sendOnEnter = props.sendOnEnter;
+        if (props.attachments !== undefined)
+          node.attachments = props.attachments;
+        if (props.clearOnSend !== undefined)
+          node.clearOnSend = props.clearOnSend;
       },
       { flush: 'post' },
     );
@@ -663,6 +1030,26 @@ export const WarTextArea = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-text-area-clear': (event: CustomEvent<unknown>) => {
+            emit('text-area-clear', event);
+          },
+          'on:war-text-area-copy': (event: CustomEvent<unknown>) => {
+            emit('text-area-copy', event);
+          },
+          'on:war-text-area-fullscreen': (event: CustomEvent<unknown>) => {
+            emit('text-area-fullscreen', event);
+          },
+          'on:war-text-area-toolbar-action': (event: CustomEvent<unknown>) => {
+            emit('text-area-toolbar-action', event);
+          },
+          'on:war-text-area-send': (event: CustomEvent<unknown>) => {
+            emit('text-area-send', event);
+          },
+          'on:war-text-area-attachments-change': (
+            event: CustomEvent<unknown>,
+          ) => {
+            emit('text-area-attachments-change', event);
+          },
           'on:war-text-area-input': (event: CustomEvent<unknown>) => {
             emit('text-area-input', event);
           },
@@ -721,7 +1108,44 @@ export const WarTextArea = defineComponent({
             emit('text-area-speak', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['prefix']
+            ? h(
+                'span',
+                { slot: 'prefix', style: 'display: contents' },
+                slots['prefix']?.(),
+              )
+            : null,
+          slots['suffix']
+            ? h(
+                'span',
+                { slot: 'suffix', style: 'display: contents' },
+                slots['suffix']?.(),
+              )
+            : null,
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
+          slots['footer']
+            ? h(
+                'span',
+                { slot: 'footer', style: 'display: contents' },
+                slots['footer']?.(),
+              )
+            : null,
+          slots['actions']
+            ? h(
+                'span',
+                { slot: 'actions', style: 'display: contents' },
+                slots['actions']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

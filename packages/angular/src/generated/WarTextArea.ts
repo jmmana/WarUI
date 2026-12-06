@@ -228,6 +228,159 @@ type NativeElement = HTMLElement & {
   typographyLocale?: string;
   dictation?: boolean;
   readAloud?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'comfortable' | 'compact';
+  variant?: 'outlined' | 'filled' | 'underline' | 'borderless';
+  toolbar?:
+    | readonly {
+        id: string;
+        label: string;
+        icon?: string;
+        text?: string;
+        kind?: 'button' | 'toggle' | 'divider' | 'label';
+        pressed?: boolean;
+        disabled?: boolean;
+        shortcut?: string;
+        action?:
+          | 'bold'
+          | 'italic'
+          | 'code'
+          | 'link'
+          | 'clear'
+          | 'copy'
+          | 'fullscreen'
+          | 'undo'
+          | 'redo'
+          | 'find'
+          | 'custom';
+        onClick?: (area: unknown) => void;
+      }[]
+    | {
+        position?: 'header' | 'footer' | 'both';
+        items?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+        footerItems?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+      }
+    | boolean
+    | 'header'
+    | 'footer'
+    | 'both'
+    | undefined;
+  toolbarPosition?: 'header' | 'footer' | 'both';
+  clearable?: boolean;
+  copyButton?: boolean;
+  scrollbar?: 'auto' | 'styled' | 'native' | 'hidden';
+  fullscreen?: boolean;
+  fullscreenOpen?: boolean;
+  lineNumbers?: boolean;
+  gutterMarkers?:
+    | Readonly<
+        Record<
+          number,
+          {
+            label?: string;
+            tone?: 'info' | 'warning' | 'error' | 'success';
+            symbol?: string;
+          }
+        >
+      >
+    | undefined;
+  highlight?:
+    | readonly {
+        id?: string;
+        pattern: string | RegExp;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[]
+    | ((text: string) => readonly {
+        start: number;
+        end: number;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[])
+    | boolean
+    | string
+    | undefined;
+  sendOnEnter?:
+    | boolean
+    | 'enter'
+    | 'mod-enter'
+    | 'ctrl-enter'
+    | 'meta-enter'
+    | 'shift-enter'
+    | 'none'
+    | undefined;
+  attachments?: readonly {
+    id: string;
+    name: string;
+    size: number;
+    type?: string;
+    file?: File;
+  }[];
+  clearOnSend?: boolean;
 };
 
 @Component({
@@ -244,6 +397,14 @@ type NativeElement = HTMLElement & {
   template: `
     <war-text-area
       #control
+      (war-text-area-clear)="handleonTextAreaClear($event)"
+      (war-text-area-copy)="handleonTextAreaCopy($event)"
+      (war-text-area-fullscreen)="handleonTextAreaFullscreen($event)"
+      (war-text-area-toolbar-action)="handleonTextAreaToolbarAction($event)"
+      (war-text-area-send)="handleonTextAreaSend($event)"
+      (war-text-area-attachments-change)="
+        handleonTextAreaAttachmentsChange($event)
+      "
       (war-text-area-input)="handleonTextAreaInput($event)"
       (war-text-area-change)="handleonTextAreaChange($event)"
       (war-text-area-focus)="handleonTextAreaFocus($event)"
@@ -265,6 +426,11 @@ type NativeElement = HTMLElement & {
       (war-text-area-speak)="handleonTextAreaSpeak($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='prefix']"></ng-content>
+      <ng-content select="[slot='suffix']"></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='footer']"></ng-content>
+      <ng-content select="[slot='actions']"></ng-content>
     </war-text-area>
   `,
 })
@@ -496,6 +662,173 @@ export class WarTextArea implements ControlValueAccessor {
   readonly typographyLocale = input<string>();
   readonly dictation = input<boolean>();
   readonly readAloud = input<boolean>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly density = input<'comfortable' | 'compact'>();
+  readonly variant = input<
+    'outlined' | 'filled' | 'underline' | 'borderless'
+  >();
+  readonly toolbar = input<
+    | readonly {
+        id: string;
+        label: string;
+        icon?: string;
+        text?: string;
+        kind?: 'button' | 'toggle' | 'divider' | 'label';
+        pressed?: boolean;
+        disabled?: boolean;
+        shortcut?: string;
+        action?:
+          | 'bold'
+          | 'italic'
+          | 'code'
+          | 'link'
+          | 'clear'
+          | 'copy'
+          | 'fullscreen'
+          | 'undo'
+          | 'redo'
+          | 'find'
+          | 'custom';
+        onClick?: (area: unknown) => void;
+      }[]
+    | {
+        position?: 'header' | 'footer' | 'both';
+        items?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+        footerItems?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+      }
+    | boolean
+    | 'header'
+    | 'footer'
+    | 'both'
+    | undefined
+  >();
+  readonly toolbarPosition = input<'header' | 'footer' | 'both'>();
+  readonly clearable = input<boolean>();
+  readonly copyButton = input<boolean>();
+  readonly scrollbar = input<'auto' | 'styled' | 'native' | 'hidden'>();
+  readonly fullscreen = input<boolean>();
+  readonly fullscreenOpen = input<boolean>();
+  readonly lineNumbers = input<boolean>();
+  readonly gutterMarkers = input<
+    | Readonly<
+        Record<
+          number,
+          {
+            label?: string;
+            tone?: 'info' | 'warning' | 'error' | 'success';
+            symbol?: string;
+          }
+        >
+      >
+    | undefined
+  >();
+  readonly highlight = input<
+    | readonly {
+        id?: string;
+        pattern: string | RegExp;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[]
+    | ((text: string) => readonly {
+        start: number;
+        end: number;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[])
+    | boolean
+    | string
+    | undefined
+  >();
+  readonly sendOnEnter = input<
+    | boolean
+    | 'enter'
+    | 'mod-enter'
+    | 'ctrl-enter'
+    | 'meta-enter'
+    | 'shift-enter'
+    | 'none'
+    | undefined
+  >();
+  readonly attachments = input<
+    readonly {
+      id: string;
+      name: string;
+      size: number;
+      type?: string;
+      file?: File;
+    }[]
+  >();
+  readonly clearOnSend = input<boolean>();
+  readonly textAreaClear = output<CustomEvent<unknown>>();
+  readonly textAreaCopy = output<CustomEvent<unknown>>();
+  readonly textAreaFullscreen = output<CustomEvent<unknown>>();
+  readonly textAreaToolbarAction = output<CustomEvent<unknown>>();
+  readonly textAreaSend = output<CustomEvent<unknown>>();
+  readonly textAreaAttachmentsChange = output<CustomEvent<unknown>>();
   readonly textAreaInput = output<CustomEvent<unknown>>();
   readonly textAreaChange = output<CustomEvent<unknown>>();
   readonly textAreaFocus = output<CustomEvent<unknown>>();
@@ -702,6 +1035,39 @@ export class WarTextArea implements ControlValueAccessor {
       if (dictation !== undefined) control.dictation = dictation;
       const readAloud = this.readAloud();
       if (readAloud !== undefined) control.readAloud = readAloud;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const toolbarPosition = this.toolbarPosition();
+      if (toolbarPosition !== undefined)
+        control.toolbarPosition = toolbarPosition;
+      const clearable = this.clearable();
+      if (clearable !== undefined) control.clearable = clearable;
+      const copyButton = this.copyButton();
+      if (copyButton !== undefined) control.copyButton = copyButton;
+      const scrollbar = this.scrollbar();
+      if (scrollbar !== undefined) control.scrollbar = scrollbar;
+      const fullscreen = this.fullscreen();
+      if (fullscreen !== undefined) control.fullscreen = fullscreen;
+      const fullscreenOpen = this.fullscreenOpen();
+      if (fullscreenOpen !== undefined) control.fullscreenOpen = fullscreenOpen;
+      const lineNumbers = this.lineNumbers();
+      if (lineNumbers !== undefined) control.lineNumbers = lineNumbers;
+      const gutterMarkers = this.gutterMarkers();
+      if (gutterMarkers !== undefined) control.gutterMarkers = gutterMarkers;
+      const highlight = this.highlight();
+      if (highlight !== undefined) control.highlight = highlight;
+      const sendOnEnter = this.sendOnEnter();
+      if (sendOnEnter !== undefined) control.sendOnEnter = sendOnEnter;
+      const attachments = this.attachments();
+      if (attachments !== undefined) control.attachments = attachments;
+      const clearOnSend = this.clearOnSend();
+      if (clearOnSend !== undefined) control.clearOnSend = clearOnSend;
     });
   }
 
@@ -725,6 +1091,42 @@ export class WarTextArea implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonTextAreaClear(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaClear.emit(customEvent);
+  }
+
+  protected handleonTextAreaCopy(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaCopy.emit(customEvent);
+  }
+
+  protected handleonTextAreaFullscreen(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaFullscreen.emit(customEvent);
+  }
+
+  protected handleonTextAreaToolbarAction(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaToolbarAction.emit(customEvent);
+  }
+
+  protected handleonTextAreaSend(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaSend.emit(customEvent);
+  }
+
+  protected handleonTextAreaAttachmentsChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaAttachmentsChange.emit(customEvent);
+  }
+
   protected handleonTextAreaInput(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 

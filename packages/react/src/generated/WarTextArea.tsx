@@ -224,6 +224,159 @@ type NativeElement = HTMLElement & {
   typographyLocale?: string;
   dictation?: boolean;
   readAloud?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'comfortable' | 'compact';
+  variant?: 'outlined' | 'filled' | 'underline' | 'borderless';
+  toolbar?:
+    | readonly {
+        id: string;
+        label: string;
+        icon?: string;
+        text?: string;
+        kind?: 'button' | 'toggle' | 'divider' | 'label';
+        pressed?: boolean;
+        disabled?: boolean;
+        shortcut?: string;
+        action?:
+          | 'bold'
+          | 'italic'
+          | 'code'
+          | 'link'
+          | 'clear'
+          | 'copy'
+          | 'fullscreen'
+          | 'undo'
+          | 'redo'
+          | 'find'
+          | 'custom';
+        onClick?: (area: unknown) => void;
+      }[]
+    | {
+        position?: 'header' | 'footer' | 'both';
+        items?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+        footerItems?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+      }
+    | boolean
+    | 'header'
+    | 'footer'
+    | 'both'
+    | undefined;
+  toolbarPosition?: 'header' | 'footer' | 'both';
+  clearable?: boolean;
+  copyButton?: boolean;
+  scrollbar?: 'auto' | 'styled' | 'native' | 'hidden';
+  fullscreen?: boolean;
+  fullscreenOpen?: boolean;
+  lineNumbers?: boolean;
+  gutterMarkers?:
+    | Readonly<
+        Record<
+          number,
+          {
+            label?: string;
+            tone?: 'info' | 'warning' | 'error' | 'success';
+            symbol?: string;
+          }
+        >
+      >
+    | undefined;
+  highlight?:
+    | readonly {
+        id?: string;
+        pattern: string | RegExp;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[]
+    | ((text: string) => readonly {
+        start: number;
+        end: number;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[])
+    | boolean
+    | string
+    | undefined;
+  sendOnEnter?:
+    | boolean
+    | 'enter'
+    | 'mod-enter'
+    | 'ctrl-enter'
+    | 'meta-enter'
+    | 'shift-enter'
+    | 'none'
+    | undefined;
+  attachments?: readonly {
+    id: string;
+    name: string;
+    size: number;
+    type?: string;
+    file?: File;
+  }[];
+  clearOnSend?: boolean;
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -315,6 +468,28 @@ export interface WarTextAreaProps extends Omit<
   | 'typographyLocale'
   | 'dictation'
   | 'readAloud'
+  | 'size'
+  | 'density'
+  | 'variant'
+  | 'toolbar'
+  | 'toolbarPosition'
+  | 'clearable'
+  | 'copyButton'
+  | 'scrollbar'
+  | 'fullscreen'
+  | 'fullscreenOpen'
+  | 'lineNumbers'
+  | 'gutterMarkers'
+  | 'highlight'
+  | 'sendOnEnter'
+  | 'attachments'
+  | 'clearOnSend'
+  | 'onTextAreaClear'
+  | 'onTextAreaCopy'
+  | 'onTextAreaFullscreen'
+  | 'onTextAreaToolbarAction'
+  | 'onTextAreaSend'
+  | 'onTextAreaAttachmentsChange'
   | 'onTextAreaInput'
   | 'onTextAreaChange'
   | 'onTextAreaFocus'
@@ -549,6 +724,165 @@ export interface WarTextAreaProps extends Omit<
   typographyLocale?: string;
   dictation?: boolean;
   readAloud?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'comfortable' | 'compact';
+  variant?: 'outlined' | 'filled' | 'underline' | 'borderless';
+  toolbar?:
+    | readonly {
+        id: string;
+        label: string;
+        icon?: string;
+        text?: string;
+        kind?: 'button' | 'toggle' | 'divider' | 'label';
+        pressed?: boolean;
+        disabled?: boolean;
+        shortcut?: string;
+        action?:
+          | 'bold'
+          | 'italic'
+          | 'code'
+          | 'link'
+          | 'clear'
+          | 'copy'
+          | 'fullscreen'
+          | 'undo'
+          | 'redo'
+          | 'find'
+          | 'custom';
+        onClick?: (area: unknown) => void;
+      }[]
+    | {
+        position?: 'header' | 'footer' | 'both';
+        items?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+        footerItems?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+      }
+    | boolean
+    | 'header'
+    | 'footer'
+    | 'both'
+    | undefined;
+  toolbarPosition?: 'header' | 'footer' | 'both';
+  clearable?: boolean;
+  copyButton?: boolean;
+  scrollbar?: 'auto' | 'styled' | 'native' | 'hidden';
+  fullscreen?: boolean;
+  fullscreenOpen?: boolean;
+  lineNumbers?: boolean;
+  gutterMarkers?:
+    | Readonly<
+        Record<
+          number,
+          {
+            label?: string;
+            tone?: 'info' | 'warning' | 'error' | 'success';
+            symbol?: string;
+          }
+        >
+      >
+    | undefined;
+  highlight?:
+    | readonly {
+        id?: string;
+        pattern: string | RegExp;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[]
+    | ((text: string) => readonly {
+        start: number;
+        end: number;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[])
+    | boolean
+    | string
+    | undefined;
+  sendOnEnter?:
+    | boolean
+    | 'enter'
+    | 'mod-enter'
+    | 'ctrl-enter'
+    | 'meta-enter'
+    | 'shift-enter'
+    | 'none'
+    | undefined;
+  attachments?: readonly {
+    id: string;
+    name: string;
+    size: number;
+    type?: string;
+    file?: File;
+  }[];
+  clearOnSend?: boolean;
+  onTextAreaClear?: (event: CustomEvent<unknown>) => void;
+  onTextAreaCopy?: (event: CustomEvent<unknown>) => void;
+  onTextAreaFullscreen?: (event: CustomEvent<unknown>) => void;
+  onTextAreaToolbarAction?: (event: CustomEvent<unknown>) => void;
+  onTextAreaSend?: (event: CustomEvent<unknown>) => void;
+  onTextAreaAttachmentsChange?: (event: CustomEvent<unknown>) => void;
   onTextAreaInput?: (event: CustomEvent<unknown>) => void;
   onTextAreaChange?: (event: CustomEvent<unknown>) => void;
   onTextAreaFocus?: (event: CustomEvent<unknown>) => void;
@@ -660,6 +994,28 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       typographyLocale,
       dictation,
       readAloud,
+      size,
+      density,
+      variant,
+      toolbar,
+      toolbarPosition,
+      clearable,
+      copyButton,
+      scrollbar,
+      fullscreen,
+      fullscreenOpen,
+      lineNumbers,
+      gutterMarkers,
+      highlight,
+      sendOnEnter,
+      attachments,
+      clearOnSend,
+      onTextAreaClear,
+      onTextAreaCopy,
+      onTextAreaFullscreen,
+      onTextAreaToolbarAction,
+      onTextAreaSend,
+      onTextAreaAttachmentsChange,
       onTextAreaInput,
       onTextAreaChange,
       onTextAreaFocus,
@@ -780,6 +1136,55 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         node.typographyLocale = typographyLocale;
       if (dictation !== undefined) node.dictation = dictation;
       if (readAloud !== undefined) node.readAloud = readAloud;
+      if (size !== undefined) node.size = size;
+      if (density !== undefined) node.density = density;
+      if (variant !== undefined) node.variant = variant;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (toolbarPosition !== undefined) node.toolbarPosition = toolbarPosition;
+      if (clearable !== undefined) node.clearable = clearable;
+      if (copyButton !== undefined) node.copyButton = copyButton;
+      if (scrollbar !== undefined) node.scrollbar = scrollbar;
+      if (fullscreen !== undefined) node.fullscreen = fullscreen;
+      if (fullscreenOpen !== undefined) node.fullscreenOpen = fullscreenOpen;
+      if (lineNumbers !== undefined) node.lineNumbers = lineNumbers;
+      if (gutterMarkers !== undefined) node.gutterMarkers = gutterMarkers;
+      if (highlight !== undefined) node.highlight = highlight;
+      if (sendOnEnter !== undefined) node.sendOnEnter = sendOnEnter;
+      if (attachments !== undefined) node.attachments = attachments;
+      if (clearOnSend !== undefined) node.clearOnSend = clearOnSend;
+      const handleonTextAreaClear = (event: Event) => {
+        onTextAreaClear?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-clear', handleonTextAreaClear);
+      const handleonTextAreaCopy = (event: Event) => {
+        onTextAreaCopy?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-copy', handleonTextAreaCopy);
+      const handleonTextAreaFullscreen = (event: Event) => {
+        onTextAreaFullscreen?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-fullscreen',
+        handleonTextAreaFullscreen,
+      );
+      const handleonTextAreaToolbarAction = (event: Event) => {
+        onTextAreaToolbarAction?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-toolbar-action',
+        handleonTextAreaToolbarAction,
+      );
+      const handleonTextAreaSend = (event: Event) => {
+        onTextAreaSend?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-send', handleonTextAreaSend);
+      const handleonTextAreaAttachmentsChange = (event: Event) => {
+        onTextAreaAttachmentsChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-attachments-change',
+        handleonTextAreaAttachmentsChange,
+      );
       const handleonTextAreaInput = (event: Event) => {
         onTextAreaInput?.(event as CustomEvent<unknown>);
       };
@@ -872,6 +1277,21 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       };
       node.addEventListener('war-text-area-speak', handleonTextAreaSpeak);
       return () => {
+        node.removeEventListener('war-text-area-clear', handleonTextAreaClear);
+        node.removeEventListener('war-text-area-copy', handleonTextAreaCopy);
+        node.removeEventListener(
+          'war-text-area-fullscreen',
+          handleonTextAreaFullscreen,
+        );
+        node.removeEventListener(
+          'war-text-area-toolbar-action',
+          handleonTextAreaToolbarAction,
+        );
+        node.removeEventListener('war-text-area-send', handleonTextAreaSend);
+        node.removeEventListener(
+          'war-text-area-attachments-change',
+          handleonTextAreaAttachmentsChange,
+        );
         node.removeEventListener('war-text-area-input', handleonTextAreaInput);
         node.removeEventListener(
           'war-text-area-change',
