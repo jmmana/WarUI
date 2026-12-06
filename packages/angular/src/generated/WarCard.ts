@@ -190,6 +190,10 @@ type NativeElement = HTMLElement & {
   surfaceTone?: string;
   lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
   printVariant?: 'simplified' | 'preserve';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  tokenMap?: Record<string, string> | null;
 };
 
 @Component({
@@ -436,6 +440,12 @@ export class WarCard {
     'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end'
   >();
   readonly printVariant = input<'simplified' | 'preserve'>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly unstyled = input<boolean>();
+  readonly tokenMap = input<Record<string, string> | null>();
   readonly expandChange = output<CustomEvent<{ expanded: boolean }>>();
   readonly activate =
     output<CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>>();
@@ -748,6 +758,14 @@ export class WarCard {
       if (lightDirection !== undefined) control.lightDirection = lightDirection;
       const printVariant = this.printVariant();
       if (printVariant !== undefined) control.printVariant = printVariant;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const tokenMap = this.tokenMap();
+      if (tokenMap !== undefined) control.tokenMap = tokenMap;
     });
   }
 

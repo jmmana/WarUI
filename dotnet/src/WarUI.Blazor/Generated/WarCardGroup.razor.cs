@@ -24,6 +24,9 @@ public partial class WarCardGroup : IAsyncDisposable
     [Parameter] public string? SelectionMode { get; set; }
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public bool? ExclusiveExpand { get; set; }
     [Parameter] public string? ExpandedId { get; set; }
     [Parameter] public bool? Controlled { get; set; }
@@ -69,6 +72,9 @@ public partial class WarCardGroup : IAsyncDisposable
         ["selection-mode"] = SelectionMode,
         ["orientation"] = Orientation,
         ["respect-reduced-motion"] = RespectReducedMotion,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["unstyled"] = Unstyled,
         ["exclusive-expand"] = ExclusiveExpand,
         ["expanded-id"] = ExpandedId,
         ["controlled"] = Controlled,
@@ -118,6 +124,9 @@ public partial class WarCardGroup : IAsyncDisposable
             ["selectionMode"] = SelectionMode,
             ["orientation"] = Orientation,
             ["respectReducedMotion"] = RespectReducedMotion,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
             ["exclusiveExpand"] = ExclusiveExpand,
             ["expandedId"] = ExpandedId,
             ["controlled"] = Controlled,

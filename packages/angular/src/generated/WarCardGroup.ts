@@ -15,6 +15,9 @@ type NativeElement = HTMLElement & {
   selectionMode?: 'none' | 'single' | 'multiple';
   orientation?: 'both' | 'horizontal' | 'vertical';
   respectReducedMotion?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
   exclusiveExpand?: boolean;
   expandedId?: string;
   controlled?: boolean;
@@ -79,6 +82,11 @@ export class WarCardGroup {
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly orientation = input<'both' | 'horizontal' | 'vertical'>();
   readonly respectReducedMotion = input<boolean>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly unstyled = input<boolean>();
   readonly exclusiveExpand = input<boolean>();
   readonly expandedId = input<string>();
   readonly controlled = input<boolean>();
@@ -189,6 +197,12 @@ export class WarCardGroup {
       const respectReducedMotion = this.respectReducedMotion();
       if (respectReducedMotion !== undefined)
         control.respectReducedMotion = respectReducedMotion;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
       const exclusiveExpand = this.exclusiveExpand();
       if (exclusiveExpand !== undefined)
         control.exclusiveExpand = exclusiveExpand;

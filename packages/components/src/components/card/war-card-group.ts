@@ -3,6 +3,13 @@ import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
+import { watchTheme } from '../spinner/spinner-theme.js';
+import {
+  CARD_DENSITIES,
+  regionValue,
+  syncHostTheme,
+  type WarCardDensity,
+} from './card-theme.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   AutoProps,
@@ -97,9 +104,13 @@ function count(value: unknown, fallback: number, min = 0): number {
  * @attr {string} storage-key - Storage key of the persisted state.
  * @attr {boolean} loading - Marks the group busy and hides the empty state.
  * @attr {string} empty-label - Text of the default empty state.
+ * @attr {string} theme - `auto` (default), `light`, `dark` or `high-contrast`; cards inside follow it unless they set their own `theme`.
+ * @attr {string} density - `compact`, `comfortable` or `spacious`; cards inside inherit it unless they set their own `density`.
+ * @attr {boolean} unstyled - Drops the default gap and empty-state skin of the group; behaviour stays.
  * @slot - The `war-card` children.
  * @slot empty - Replaces the default empty state; it can hold actions that restore content.
  * @csspart base - Layout container.
+ * @csspart container - Same element as `base`.
  * @csspart empty - Empty state container.
  * @csspart clear - Default "Clear filter" button.
  * @csspart viewport - Scrolling viewport of a virtual list.
@@ -121,6 +132,9 @@ export class WarCardGroup extends WarElement {
     gap: { reflect: true },
     selectionMode: { attribute: 'selection-mode', reflect: true },
     orientation: { reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    unstyled: { type: Boolean, reflect: true },
     respectReducedMotion: {
       attribute: 'respect-reduced-motion',
       reflect: true,
@@ -196,6 +210,12 @@ export class WarCardGroup extends WarElement {
       ::slotted([data-war-dimmed]) {
         opacity: 0.4;
       }
+      :host([unstyled]) .base {
+        gap: var(--war-card-group-gap, 0);
+      }
+      :host([unstyled]) [part~='empty'] {
+        padding: 0;
+      }
       [part~='empty'] {
         flex: 1 1 100%;
         display: flex;
@@ -228,6 +248,12 @@ export class WarCardGroup extends WarElement {
   declare orientation: 'both' | 'horizontal' | 'vertical';
   /** Honours `prefers-reduced-motion` for sort and stagger animations (default true); `false` forces full motion. */
   declare respectReducedMotion: boolean;
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
+  declare density: 'compact' | 'comfortable' | 'spacious' | undefined;
+  declare unstyled: boolean;
+  private unwatchTheme: (() => void) | undefined;
+  private themeApplied = false;
+  private densityApplied = false;
   declare exclusiveExpand: boolean;
   declare expandedId: string;
   declare controlled: boolean;
@@ -304,6 +330,9 @@ export class WarCardGroup extends WarElement {
     this.selectionMode = 'none';
     this.orientation = 'vertical';
     this.respectReducedMotion = true;
+    this.theme = 'auto';
+    this.density = undefined;
+    this.unstyled = false;
     this.exclusiveExpand = false;
     this.expandedId = '';
     this.controlled = false;
@@ -445,6 +474,10 @@ export class WarCardGroup extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.unwatchTheme?.();
+    this.unwatchTheme = watchTheme(this.ownerDocument, () => this.syncTheme());
+    this.syncTheme();
+    this.syncDensity();
     this.addEventListener('war-expand-change', this.onExpand);
     this.addEventListener('war-select-change', this.onSelect);
     this.addEventListener('war-drag-start', this.onDragStart);
@@ -457,6 +490,8 @@ export class WarCardGroup extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.unwatchTheme?.();
+    this.unwatchTheme = undefined;
     this.removeEventListener('war-expand-change', this.onExpand);
     this.removeEventListener('war-select-change', this.onSelect);
     this.removeEventListener('war-drag-start', this.onDragStart);
@@ -471,7 +506,28 @@ export class WarCardGroup extends WarElement {
     super.disconnectedCallback();
   }
 
+  /** Sets `data-war-theme` so that cards inside follow `theme`; no render work. */
+  private syncTheme(): void {
+    this.themeApplied = syncHostTheme(this, this.theme, this.themeApplied);
+  }
+
+  /** Writes the density as the `data-war-density` region the cards inherit from. */
+  private syncDensity(): void {
+    const density = (CARD_DENSITIES as readonly unknown[]).includes(this.density)
+      ? (this.density as WarCardDensity)
+      : undefined;
+    if (density) {
+      this.setAttribute('data-war-density', regionValue(density));
+      this.densityApplied = true;
+    } else if (this.densityApplied) {
+      this.removeAttribute('data-war-density');
+      this.densityApplied = false;
+    }
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('theme')) this.syncTheme();
+    if (changed.has('density')) this.syncDensity();
     if (changed.has('expandedId')) {
       this.expandedId =
         typeof this.expandedId === 'string' ? this.expandedId : '';
@@ -585,7 +641,7 @@ export class WarCardGroup extends WarElement {
     const gap = gapOf(this.gap);
     const orientation = enumOr(this.orientation, ORIENTATIONS, 'vertical');
     return html`<div
-        part="base"
+        part="base container"
         class="base"
         data-orientation=${orientation}
         style=${`--_gap:${gap}`}
