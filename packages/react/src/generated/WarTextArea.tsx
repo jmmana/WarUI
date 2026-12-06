@@ -158,6 +158,72 @@ type NativeElement = HTMLElement & {
   ariaLabelledby?: string | null;
   locale?: string;
   i18n?: WarTextAreaStrings | undefined;
+  historyLimit?: number;
+  historyControls?: boolean;
+  historyProgrammatic?: 'record' | 'preserve' | 'reset';
+  triggers?:
+    | readonly (
+        | string
+        | {
+            trigger: string;
+            items?: readonly {
+              id: string;
+              label: string;
+              value?: string;
+              description?: string;
+              trigger?: string;
+              data?: Record<string, unknown>;
+            }[];
+            allowSpaces?: boolean;
+            minQueryLength?: number;
+          }
+      )[]
+    | string;
+  mentions?: readonly {
+    id: string;
+    label: string;
+    value?: string;
+    description?: string;
+    trigger?: string;
+    data?: Record<string, unknown>;
+  }[];
+  emojiPicker?: boolean;
+  emojiSkinTone?: number;
+  snippets?: readonly {
+    id: string;
+    label: string;
+    body: string;
+    shortcut?: string;
+    description?: string;
+  }[];
+  findEnabled?: boolean;
+  shortcuts?: boolean;
+  continueLists?: boolean;
+  tabBehavior?: 'focus' | 'indent';
+  spellcheck?: boolean;
+  autocorrect?: boolean;
+  autocapitalize?: 'off' | 'none' | 'sentences' | 'words' | 'characters';
+  autocomplete?: string;
+  codeMode?: boolean;
+  pasteRules?:
+    | {
+        trim?: boolean;
+        normalizeLineEndings?: 'lf' | 'crlf' | boolean;
+        stripControlChars?: boolean;
+        collapseWhitespace?: boolean;
+        stripHtml?: boolean;
+        smartQuotesToPlain?: boolean;
+        maxLength?: number;
+        notice?: string;
+      }
+    | undefined;
+  dropText?: boolean;
+  acceptFiles?: string;
+  maxDropFileSize?: number;
+  typography?: boolean;
+  typographyLocale?: string;
+  dictation?: boolean;
+  readAloud?: boolean;
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -224,6 +290,31 @@ export interface WarTextAreaProps extends Omit<
   | 'ariaLabelledby'
   | 'locale'
   | 'i18n'
+  | 'historyLimit'
+  | 'historyControls'
+  | 'historyProgrammatic'
+  | 'triggers'
+  | 'mentions'
+  | 'emojiPicker'
+  | 'emojiSkinTone'
+  | 'snippets'
+  | 'findEnabled'
+  | 'shortcuts'
+  | 'continueLists'
+  | 'tabBehavior'
+  | 'spellcheck'
+  | 'autocorrect'
+  | 'autocapitalize'
+  | 'autocomplete'
+  | 'codeMode'
+  | 'pasteRules'
+  | 'dropText'
+  | 'acceptFiles'
+  | 'maxDropFileSize'
+  | 'typography'
+  | 'typographyLocale'
+  | 'dictation'
+  | 'readAloud'
   | 'onTextAreaInput'
   | 'onTextAreaChange'
   | 'onTextAreaFocus'
@@ -232,6 +323,17 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaReset'
   | 'onTextAreaResize'
   | 'onTextAreaValidate'
+  | 'onTextAreaHistory'
+  | 'onTextAreaMentionQuery'
+  | 'onTextAreaMentionSelect'
+  | 'onTextAreaEmojiSelect'
+  | 'onTextAreaSnippetInsert'
+  | 'onTextAreaFind'
+  | 'onTextAreaReplace'
+  | 'onTextAreaPaste'
+  | 'onTextAreaDrop'
+  | 'onTextAreaDictation'
+  | 'onTextAreaSpeak'
 > {
   value?: string;
   defaultValue?: string;
@@ -381,6 +483,72 @@ export interface WarTextAreaProps extends Omit<
   ariaLabelledby?: string | null;
   locale?: string;
   i18n?: WarTextAreaStrings | undefined;
+  historyLimit?: number;
+  historyControls?: boolean;
+  historyProgrammatic?: 'record' | 'preserve' | 'reset';
+  triggers?:
+    | readonly (
+        | string
+        | {
+            trigger: string;
+            items?: readonly {
+              id: string;
+              label: string;
+              value?: string;
+              description?: string;
+              trigger?: string;
+              data?: Record<string, unknown>;
+            }[];
+            allowSpaces?: boolean;
+            minQueryLength?: number;
+          }
+      )[]
+    | string;
+  mentions?: readonly {
+    id: string;
+    label: string;
+    value?: string;
+    description?: string;
+    trigger?: string;
+    data?: Record<string, unknown>;
+  }[];
+  emojiPicker?: boolean;
+  emojiSkinTone?: number;
+  snippets?: readonly {
+    id: string;
+    label: string;
+    body: string;
+    shortcut?: string;
+    description?: string;
+  }[];
+  findEnabled?: boolean;
+  shortcuts?: boolean;
+  continueLists?: boolean;
+  tabBehavior?: 'focus' | 'indent';
+  spellcheck?: boolean;
+  autocorrect?: boolean;
+  autocapitalize?: 'off' | 'none' | 'sentences' | 'words' | 'characters';
+  autocomplete?: string;
+  codeMode?: boolean;
+  pasteRules?:
+    | {
+        trim?: boolean;
+        normalizeLineEndings?: 'lf' | 'crlf' | boolean;
+        stripControlChars?: boolean;
+        collapseWhitespace?: boolean;
+        stripHtml?: boolean;
+        smartQuotesToPlain?: boolean;
+        maxLength?: number;
+        notice?: string;
+      }
+    | undefined;
+  dropText?: boolean;
+  acceptFiles?: string;
+  maxDropFileSize?: number;
+  typography?: boolean;
+  typographyLocale?: string;
+  dictation?: boolean;
+  readAloud?: boolean;
   onTextAreaInput?: (event: CustomEvent<unknown>) => void;
   onTextAreaChange?: (event: CustomEvent<unknown>) => void;
   onTextAreaFocus?: (event: CustomEvent<unknown>) => void;
@@ -389,6 +557,17 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaReset?: (event: CustomEvent<unknown>) => void;
   onTextAreaResize?: (event: CustomEvent<unknown>) => void;
   onTextAreaValidate?: (event: CustomEvent<unknown>) => void;
+  onTextAreaHistory?: (event: CustomEvent<unknown>) => void;
+  onTextAreaMentionQuery?: (event: CustomEvent<unknown>) => void;
+  onTextAreaMentionSelect?: (event: CustomEvent<unknown>) => void;
+  onTextAreaEmojiSelect?: (event: CustomEvent<unknown>) => void;
+  onTextAreaSnippetInsert?: (event: CustomEvent<unknown>) => void;
+  onTextAreaFind?: (event: CustomEvent<unknown>) => void;
+  onTextAreaReplace?: (event: CustomEvent<unknown>) => void;
+  onTextAreaPaste?: (event: CustomEvent<unknown>) => void;
+  onTextAreaDrop?: (event: CustomEvent<unknown>) => void;
+  onTextAreaDictation?: (event: CustomEvent<unknown>) => void;
+  onTextAreaSpeak?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
@@ -456,6 +635,31 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       ariaLabelledby,
       locale,
       i18n,
+      historyLimit,
+      historyControls,
+      historyProgrammatic,
+      triggers,
+      mentions,
+      emojiPicker,
+      emojiSkinTone,
+      snippets,
+      findEnabled,
+      shortcuts,
+      continueLists,
+      tabBehavior,
+      spellcheck,
+      autocorrect,
+      autocapitalize,
+      autocomplete,
+      codeMode,
+      pasteRules,
+      dropText,
+      acceptFiles,
+      maxDropFileSize,
+      typography,
+      typographyLocale,
+      dictation,
+      readAloud,
       onTextAreaInput,
       onTextAreaChange,
       onTextAreaFocus,
@@ -464,6 +668,17 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaReset,
       onTextAreaResize,
       onTextAreaValidate,
+      onTextAreaHistory,
+      onTextAreaMentionQuery,
+      onTextAreaMentionSelect,
+      onTextAreaEmojiSelect,
+      onTextAreaSnippetInsert,
+      onTextAreaFind,
+      onTextAreaReplace,
+      onTextAreaPaste,
+      onTextAreaDrop,
+      onTextAreaDictation,
+      onTextAreaSpeak,
       ...attributes
     },
     ref,
@@ -538,6 +753,33 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
       if (locale !== undefined) node.locale = locale;
       if (i18n !== undefined) node.i18n = i18n;
+      if (historyLimit !== undefined) node.historyLimit = historyLimit;
+      if (historyControls !== undefined) node.historyControls = historyControls;
+      if (historyProgrammatic !== undefined)
+        node.historyProgrammatic = historyProgrammatic;
+      if (triggers !== undefined) node.triggers = triggers;
+      if (mentions !== undefined) node.mentions = mentions;
+      if (emojiPicker !== undefined) node.emojiPicker = emojiPicker;
+      if (emojiSkinTone !== undefined) node.emojiSkinTone = emojiSkinTone;
+      if (snippets !== undefined) node.snippets = snippets;
+      if (findEnabled !== undefined) node.findEnabled = findEnabled;
+      if (shortcuts !== undefined) node.shortcuts = shortcuts;
+      if (continueLists !== undefined) node.continueLists = continueLists;
+      if (tabBehavior !== undefined) node.tabBehavior = tabBehavior;
+      if (spellcheck !== undefined) node.spellcheck = spellcheck;
+      if (autocorrect !== undefined) node.autocorrect = autocorrect;
+      if (autocapitalize !== undefined) node.autocapitalize = autocapitalize;
+      if (autocomplete !== undefined) node.autocomplete = autocomplete;
+      if (codeMode !== undefined) node.codeMode = codeMode;
+      if (pasteRules !== undefined) node.pasteRules = pasteRules;
+      if (dropText !== undefined) node.dropText = dropText;
+      if (acceptFiles !== undefined) node.acceptFiles = acceptFiles;
+      if (maxDropFileSize !== undefined) node.maxDropFileSize = maxDropFileSize;
+      if (typography !== undefined) node.typography = typography;
+      if (typographyLocale !== undefined)
+        node.typographyLocale = typographyLocale;
+      if (dictation !== undefined) node.dictation = dictation;
+      if (readAloud !== undefined) node.readAloud = readAloud;
       const handleonTextAreaInput = (event: Event) => {
         onTextAreaInput?.(event as CustomEvent<unknown>);
       };
@@ -570,6 +812,65 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         onTextAreaValidate?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-text-area-validate', handleonTextAreaValidate);
+      const handleonTextAreaHistory = (event: Event) => {
+        onTextAreaHistory?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-history', handleonTextAreaHistory);
+      const handleonTextAreaMentionQuery = (event: Event) => {
+        onTextAreaMentionQuery?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-mention-query',
+        handleonTextAreaMentionQuery,
+      );
+      const handleonTextAreaMentionSelect = (event: Event) => {
+        onTextAreaMentionSelect?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-mention-select',
+        handleonTextAreaMentionSelect,
+      );
+      const handleonTextAreaEmojiSelect = (event: Event) => {
+        onTextAreaEmojiSelect?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-emoji-select',
+        handleonTextAreaEmojiSelect,
+      );
+      const handleonTextAreaSnippetInsert = (event: Event) => {
+        onTextAreaSnippetInsert?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-snippet-insert',
+        handleonTextAreaSnippetInsert,
+      );
+      const handleonTextAreaFind = (event: Event) => {
+        onTextAreaFind?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-find', handleonTextAreaFind);
+      const handleonTextAreaReplace = (event: Event) => {
+        onTextAreaReplace?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-replace', handleonTextAreaReplace);
+      const handleonTextAreaPaste = (event: Event) => {
+        onTextAreaPaste?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-paste', handleonTextAreaPaste);
+      const handleonTextAreaDrop = (event: Event) => {
+        onTextAreaDrop?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-drop', handleonTextAreaDrop);
+      const handleonTextAreaDictation = (event: Event) => {
+        onTextAreaDictation?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-dictation',
+        handleonTextAreaDictation,
+      );
+      const handleonTextAreaSpeak = (event: Event) => {
+        onTextAreaSpeak?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-speak', handleonTextAreaSpeak);
       return () => {
         node.removeEventListener('war-text-area-input', handleonTextAreaInput);
         node.removeEventListener(
@@ -591,6 +892,38 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
           'war-text-area-validate',
           handleonTextAreaValidate,
         );
+        node.removeEventListener(
+          'war-text-area-history',
+          handleonTextAreaHistory,
+        );
+        node.removeEventListener(
+          'war-text-area-mention-query',
+          handleonTextAreaMentionQuery,
+        );
+        node.removeEventListener(
+          'war-text-area-mention-select',
+          handleonTextAreaMentionSelect,
+        );
+        node.removeEventListener(
+          'war-text-area-emoji-select',
+          handleonTextAreaEmojiSelect,
+        );
+        node.removeEventListener(
+          'war-text-area-snippet-insert',
+          handleonTextAreaSnippetInsert,
+        );
+        node.removeEventListener('war-text-area-find', handleonTextAreaFind);
+        node.removeEventListener(
+          'war-text-area-replace',
+          handleonTextAreaReplace,
+        );
+        node.removeEventListener('war-text-area-paste', handleonTextAreaPaste);
+        node.removeEventListener('war-text-area-drop', handleonTextAreaDrop);
+        node.removeEventListener(
+          'war-text-area-dictation',
+          handleonTextAreaDictation,
+        );
+        node.removeEventListener('war-text-area-speak', handleonTextAreaSpeak);
       };
     });
 

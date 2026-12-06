@@ -79,6 +79,31 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public JsonElement? AriaLabelledby { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? I18n { get; set; }
+    [Parameter] public double? HistoryLimit { get; set; }
+    [Parameter] public bool? HistoryControls { get; set; }
+    [Parameter] public string? HistoryProgrammatic { get; set; }
+    [Parameter] public JsonElement? Triggers { get; set; }
+    [Parameter] public JsonElement? Mentions { get; set; }
+    [Parameter] public bool? EmojiPicker { get; set; }
+    [Parameter] public double? EmojiSkinTone { get; set; }
+    [Parameter] public JsonElement? Snippets { get; set; }
+    [Parameter] public bool? FindEnabled { get; set; }
+    [Parameter] public bool? Shortcuts { get; set; }
+    [Parameter] public bool? ContinueLists { get; set; }
+    [Parameter] public string? TabBehavior { get; set; }
+    [Parameter] public bool? Spellcheck { get; set; }
+    [Parameter] public bool? Autocorrect { get; set; }
+    [Parameter] public JsonElement? Autocapitalize { get; set; }
+    [Parameter] public string? Autocomplete { get; set; }
+    [Parameter] public bool? CodeMode { get; set; }
+    [Parameter] public JsonElement? PasteRules { get; set; }
+    [Parameter] public bool? DropText { get; set; }
+    [Parameter] public string? AcceptFiles { get; set; }
+    [Parameter] public double? MaxDropFileSize { get; set; }
+    [Parameter] public bool? Typography { get; set; }
+    [Parameter] public string? TypographyLocale { get; set; }
+    [Parameter] public bool? Dictation { get; set; }
+    [Parameter] public bool? ReadAloud { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaFocus { get; set; }
@@ -87,6 +112,17 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaReset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaValidate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaHistory { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaMentionQuery { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaMentionSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaEmojiSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaSnippetInsert { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaFind { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaReplace { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaPaste { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaDrop { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaDictation { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaSpeak { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
@@ -138,6 +174,26 @@ public partial class WarTextArea : IAsyncDisposable
         ["debounce"] = Debounce,
         ["touched"] = Touched,
         ["locale"] = Locale,
+        ["history-limit"] = HistoryLimit,
+        ["history-controls"] = HistoryControls,
+        ["history-programmatic"] = HistoryProgrammatic,
+        ["emoji-picker"] = EmojiPicker,
+        ["emoji-skin-tone"] = EmojiSkinTone,
+        ["find-enabled"] = FindEnabled,
+        ["shortcuts"] = Shortcuts,
+        ["continue-lists"] = ContinueLists,
+        ["tab-behavior"] = TabBehavior,
+        ["spellcheck"] = Spellcheck,
+        ["autocorrect"] = Autocorrect,
+        ["autocomplete"] = Autocomplete,
+        ["code-mode"] = CodeMode,
+        ["drop-text"] = DropText,
+        ["accept-files"] = AcceptFiles,
+        ["max-drop-file-size"] = MaxDropFileSize,
+        ["typography"] = Typography,
+        ["typography-locale"] = TypographyLocale,
+        ["dictation"] = Dictation,
+        ["read-aloud"] = ReadAloud,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -156,6 +212,17 @@ public partial class WarTextArea : IAsyncDisposable
                 ["war-text-area-reset"] = nameof(ReceiveOnTextAreaReset),
                 ["war-text-area-resize"] = nameof(ReceiveOnTextAreaResize),
                 ["war-text-area-validate"] = nameof(ReceiveOnTextAreaValidate),
+                ["war-text-area-history"] = nameof(ReceiveOnTextAreaHistory),
+                ["war-text-area-mention-query"] = nameof(ReceiveOnTextAreaMentionQuery),
+                ["war-text-area-mention-select"] = nameof(ReceiveOnTextAreaMentionSelect),
+                ["war-text-area-emoji-select"] = nameof(ReceiveOnTextAreaEmojiSelect),
+                ["war-text-area-snippet-insert"] = nameof(ReceiveOnTextAreaSnippetInsert),
+                ["war-text-area-find"] = nameof(ReceiveOnTextAreaFind),
+                ["war-text-area-replace"] = nameof(ReceiveOnTextAreaReplace),
+                ["war-text-area-paste"] = nameof(ReceiveOnTextAreaPaste),
+                ["war-text-area-drop"] = nameof(ReceiveOnTextAreaDrop),
+                ["war-text-area-dictation"] = nameof(ReceiveOnTextAreaDictation),
+                ["war-text-area-speak"] = nameof(ReceiveOnTextAreaSpeak),
             });
         }
 
@@ -224,6 +291,31 @@ public partial class WarTextArea : IAsyncDisposable
             ["ariaLabelledby"] = AriaLabelledby,
             ["locale"] = Locale,
             ["i18n"] = I18n,
+            ["historyLimit"] = HistoryLimit,
+            ["historyControls"] = HistoryControls,
+            ["historyProgrammatic"] = HistoryProgrammatic,
+            ["triggers"] = Triggers,
+            ["mentions"] = Mentions,
+            ["emojiPicker"] = EmojiPicker,
+            ["emojiSkinTone"] = EmojiSkinTone,
+            ["snippets"] = Snippets,
+            ["findEnabled"] = FindEnabled,
+            ["shortcuts"] = Shortcuts,
+            ["continueLists"] = ContinueLists,
+            ["tabBehavior"] = TabBehavior,
+            ["spellcheck"] = Spellcheck,
+            ["autocorrect"] = Autocorrect,
+            ["autocapitalize"] = Autocapitalize,
+            ["autocomplete"] = Autocomplete,
+            ["codeMode"] = CodeMode,
+            ["pasteRules"] = PasteRules,
+            ["dropText"] = DropText,
+            ["acceptFiles"] = AcceptFiles,
+            ["maxDropFileSize"] = MaxDropFileSize,
+            ["typography"] = Typography,
+            ["typographyLocale"] = TypographyLocale,
+            ["dictation"] = Dictation,
+            ["readAloud"] = ReadAloud,
         });
     }
 
@@ -273,6 +365,72 @@ public partial class WarTextArea : IAsyncDisposable
     public async Task ReceiveOnTextAreaValidate(JsonElement detail)
     {
         await OnTextAreaValidate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaHistory(JsonElement detail)
+    {
+        await OnTextAreaHistory.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaMentionQuery(JsonElement detail)
+    {
+        await OnTextAreaMentionQuery.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaMentionSelect(JsonElement detail)
+    {
+        await OnTextAreaMentionSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaEmojiSelect(JsonElement detail)
+    {
+        await OnTextAreaEmojiSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaSnippetInsert(JsonElement detail)
+    {
+        await OnTextAreaSnippetInsert.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaFind(JsonElement detail)
+    {
+        await OnTextAreaFind.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaReplace(JsonElement detail)
+    {
+        await OnTextAreaReplace.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaPaste(JsonElement detail)
+    {
+        await OnTextAreaPaste.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaDrop(JsonElement detail)
+    {
+        await OnTextAreaDrop.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaDictation(JsonElement detail)
+    {
+        await OnTextAreaDictation.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaSpeak(JsonElement detail)
+    {
+        await OnTextAreaSpeak.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

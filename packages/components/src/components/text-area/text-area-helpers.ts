@@ -12,11 +12,30 @@ const MAX_HIGHLIGHT_MATCHES = 200;
 export type WarTextAreaResize = 'vertical' | 'horizontal' | 'both' | 'none';
 export type WarTextAreaWrap = 'soft' | 'hard' | 'off';
 export type WarTextAreaLabelPlacement = 'above' | 'inside' | 'floating';
-export type WarTextAreaEventSource = 'user' | 'programmatic' | 'reset';
+export type WarTextAreaEventSource =
+  | 'user'
+  | 'programmatic'
+  | 'reset'
+  | 'undo'
+  | 'redo'
+  | 'mention'
+  | 'emoji'
+  | 'snippet'
+  | 'find-replace'
+  | 'shortcut'
+  | 'paste'
+  | 'drop'
+  | 'typography'
+  | 'dictation';
 export type WarTextAreaCountMode = 'grapheme' | 'codepoint' | 'utf16' | 'byte';
 export type WarTextAreaLineLimitMode = 'block' | 'flag';
 export type WarTextAreaValidateOn = 'input' | 'blur' | 'submit' | 'always';
-export type WarTextAreaHighlightKind = 'overflow' | 'error' | 'blocklist';
+export type WarTextAreaHighlightKind =
+  | 'overflow'
+  | 'error'
+  | 'blocklist'
+  | 'find'
+  | 'find-current';
 
 export interface WarTextAreaHighlightRange {
   start: number;

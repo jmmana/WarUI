@@ -49,6 +49,48 @@ import {
   type WarTextAreaHighlightKind,
   type WarTextAreaHighlightRange,
 } from './text-area-helpers.js';
+import {
+  applySkinTone,
+  applySmartTypography,
+  applyWrapShortcut,
+  cleanPastedText,
+  continueListOnEnter,
+  DEFAULT_DROP_MAX_BYTES,
+  DEFAULT_HISTORY_LIMIT,
+  detectMentionTrigger,
+  EMOJI_SKIN_TONES,
+  expandSnippetBody,
+  filterEmojis,
+  filterMentionItems,
+  findTextMatches,
+  formatByteSize,
+  getFormattingShortcutDocs,
+  indentSelectedLines,
+  isAcceptedDropFile,
+  matchSnippetShortcut,
+  MAX_EMOJI_RECENTS,
+  normalizeHistoryLimit,
+  normalizeHistoryProgrammatic,
+  normalizeMentionTriggers,
+  normalizeTabBehavior,
+  reconcileMentionTokens,
+  replaceAllTextMatches,
+  replaceShortcodeAtCaret,
+  type ActiveMentionMatch,
+  type TypographyReplacement,
+  type WarTextAreaDictationState,
+  type WarTextAreaEmojiEntry,
+  type WarTextAreaFindMatch,
+  type WarTextAreaFindOptions,
+  type WarTextAreaFindResult,
+  type WarTextAreaHistoryEntry,
+  type WarTextAreaMentionItem,
+  type WarTextAreaMentionToken,
+  type WarTextAreaShortcutDoc,
+  type WarTextAreaSnippet,
+  type WarTextAreaSnippetPlaceholder,
+  type WarTextAreaSpeakingState,
+} from './text-area-editing-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -94,6 +136,74 @@ export interface WarTextAreaValidateDetail {
   validating: boolean;
 }
 
+export interface WarTextAreaHistoryDetail {
+  action: 'undo' | 'redo';
+  value: string;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+export interface WarTextAreaMentionQueryDetail {
+  trigger: string;
+  query: string;
+}
+
+export interface WarTextAreaMentionSelectDetail {
+  trigger: string;
+  item: WarTextAreaMentionItem;
+  insertedText: string;
+  start: number;
+  end: number;
+  data?: Record<string, unknown>;
+}
+
+export interface WarTextAreaEmojiSelectDetail {
+  emoji: string;
+  name: string;
+  shortcode: string;
+}
+
+export interface WarTextAreaSnippetInsertDetail {
+  snippet: WarTextAreaSnippet;
+  placeholderCount: number;
+}
+
+export interface WarTextAreaFindDetail {
+  query: string;
+  count: number;
+  currentIndex: number;
+}
+
+export interface WarTextAreaReplaceDetail {
+  query: string;
+  replacement: string;
+  count: number;
+}
+
+export interface WarTextAreaPasteDetail {
+  rawLength: number;
+  cleanedLength: number;
+  changed: boolean;
+  truncated: boolean;
+}
+
+export interface WarTextAreaDropDetail {
+  kind: 'text' | 'file';
+  text: string;
+  fileName?: string;
+  size?: number;
+}
+
+export interface WarTextAreaDictationDetail {
+  state: WarTextAreaDictationState;
+  transcript?: string;
+  error?: string;
+}
+
+export interface WarTextAreaSpeakDetail {
+  state: WarTextAreaSpeakingState;
+}
+
 export interface WarTextAreaStrings {
   textAreaField?: string;
   textAreaResizeHandle?: string;
@@ -128,6 +238,59 @@ export interface WarTextAreaStrings {
   textAreaBlocklistRemoved?: string;
   textAreaValidating?: string;
   textAreaValidationFailed?: string;
+  textAreaUndo?: string;
+  textAreaRedo?: string;
+  textAreaUndone?: string;
+  textAreaRedone?: string;
+  textAreaSuggestionsLabel?: string;
+  textAreaSuggestionsAvailable?: string;
+  textAreaMentionInserted?: string;
+  textAreaEmojiButton?: string;
+  textAreaEmojiPickerLabel?: string;
+  textAreaEmojiSearchPlaceholder?: string;
+  textAreaEmojiRecents?: string;
+  textAreaEmojiSkinTone?: string;
+  textAreaEmojiSkinToneDefault?: string;
+  textAreaEmojiEmpty?: string;
+  textAreaEmojiInserted?: string;
+  textAreaSnippetsButton?: string;
+  textAreaSnippetsMenuLabel?: string;
+  textAreaSnippetPlaceholderHint?: string;
+  textAreaSnippetInserted?: string;
+  textAreaFindButton?: string;
+  textAreaFindPlaceholder?: string;
+  textAreaReplacePlaceholder?: string;
+  textAreaFindPrevious?: string;
+  textAreaFindNext?: string;
+  textAreaFindCaseSensitive?: string;
+  textAreaFindWholeWord?: string;
+  textAreaReplaceOne?: string;
+  textAreaReplaceAll?: string;
+  textAreaFindClose?: string;
+  textAreaFindCount?: string;
+  textAreaFindNoMatches?: string;
+  textAreaReplacedCount?: string;
+  textAreaTabIndentHint?: string;
+  textAreaTabEscapedHint?: string;
+  textAreaPasteCleaned?: string;
+  textAreaPasteTruncated?: string;
+  textAreaDropHint?: string;
+  textAreaDropFileButton?: string;
+  textAreaDropUnsupportedType?: string;
+  textAreaDropTooLarge?: string;
+  textAreaDropInserted?: string;
+  textAreaDropReadFailed?: string;
+  textAreaDictationStart?: string;
+  textAreaDictationStop?: string;
+  textAreaDictationListening?: string;
+  textAreaDictationPermissionDenied?: string;
+  textAreaDictationNoSpeech?: string;
+  textAreaDictationNoMic?: string;
+  textAreaDictationError?: string;
+  textAreaSpeakStart?: string;
+  textAreaSpeakStop?: string;
+  textAreaSpeakSpeaking?: string;
+  textAreaSpeakError?: string;
 }
 
 interface ValidationSnapshot {
@@ -217,6 +380,28 @@ let nextId = 0;
  * @attr {string} aria-label - Accessible name when no visible label is provided.
  * @attr {string} aria-labelledby - ID reference(s) for accessible name.
  * @attr {string} locale - BCP 47 locale tag for built-in strings.
+ * @attr {number} history-limit - Maximum undo steps retained (default `100`).
+ * @attr {boolean} history-controls - Renders undo and redo toolbar buttons.
+ * @attr {'record' | 'preserve' | 'reset'} history-programmatic - How programmatic `setValue()` interacts with undo history.
+ * @attr {string} triggers - Trigger characters or configs for mentions and tags.
+ * @attr {boolean} emoji-picker - Enables the emoji/symbol picker and `:shortcode:` replacement.
+ * @attr {number} emoji-skin-tone - Fitzpatrick skin tone index (`0`..`5`).
+ * @attr {boolean} find-enabled - Enables the find and replace toolbar toggle and `Ctrl/Cmd+F` shortcut.
+ * @attr {boolean} shortcuts - Enables quick markdown/plain-text formatting shortcuts (`Ctrl/Cmd+B`, `I`, `E`, `K`, `]`, `[`).
+ * @attr {boolean} continue-lists - Continues markdown lists and blockquotes on `Enter`.
+ * @attr {'focus' | 'indent'} tab-behavior - Whether `Tab` moves focus (`focus`, default) or inserts a tab (`indent`).
+ * @attr {boolean} spellcheck - Browser spellcheck toggle (`true` or `false`).
+ * @attr {boolean} autocorrect - Browser autocorrect setting (`on`/`true` or `off`/`false`).
+ * @attr {'off' | 'none' | 'sentences' | 'words' | 'characters'} autocapitalize - Browser autocapitalize setting.
+ * @attr {string} autocomplete - Browser autocomplete hint.
+ * @attr {boolean} code-mode - Applies code-friendly defaults (`spellcheck=false`, `autocorrect="off"`, `autocapitalize="off"`, `autocomplete="off"`).
+ * @attr {boolean} drop-text - Accepts dragged plain text dropped into the field.
+ * @attr {string} accept-files - Comma-separated extensions or MIME types accepted on drop or file pick.
+ * @attr {number} max-drop-file-size - Maximum dropped file size in bytes (default `1048576`).
+ * @attr {boolean} typography - Converts straight quotes, `--`, and `...` into typographic characters.
+ * @attr {string} typography-locale - Optional locale override for smart quote characters.
+ * @attr {boolean} dictation - Enables voice dictation control when supported by the browser.
+ * @attr {boolean} read-aloud - Enables read-aloud control when supported by the browser.
  * @fires war-text-area-input - Fired on every text edit. Detail: `{ value, previousValue, programmatic, source }`.
  * @fires war-text-area-change - Fired on commit, programmatic `setValue()`, or `reset()`. Detail: `{ value, previousValue, programmatic, source }`.
  * @fires war-text-area-focus - Fired when the textarea receives focus. Detail: `{ value }`.
@@ -225,11 +410,47 @@ let nextId = 0;
  * @fires war-text-area-reset - Fired when `reset()` is called. Detail: `{ value, previousValue }`.
  * @fires war-text-area-resize - Fired when resized via the handle. Detail: `{ width, height }`.
  * @fires war-text-area-validate - Fired when validation status changes. Detail: `{ valid, errors, warnings, dirty, touched, pristine, validating }`.
+ * @fires war-text-area-history - Fired when undo or redo executes. Detail: `{ action, value, canUndo, canRedo }`.
+ * @fires war-text-area-mention-query - Fired when a mention trigger query updates. Detail: `{ trigger, query }`.
+ * @fires war-text-area-mention-select - Fired when a mention suggestion is inserted. Detail: `{ trigger, item, insertedText, start, end, data }`.
+ * @fires war-text-area-emoji-select - Fired when an emoji or symbol is inserted. Detail: `{ emoji, name, shortcode }`.
+ * @fires war-text-area-snippet-insert - Fired when a snippet template is inserted. Detail: `{ snippet, placeholderCount }`.
+ * @fires war-text-area-find - Fired when find matches update. Detail: `{ query, count, currentIndex }`.
+ * @fires war-text-area-replace - Fired when find-and-replace modifies text. Detail: `{ query, replacement, count }`.
+ * @fires war-text-area-paste - Fired when `pasteRules` processes pasted text. Detail: `{ rawLength, cleanedLength, changed, truncated }`.
+ * @fires war-text-area-drop - Fired when text or a file is dropped or picked. Detail: `{ kind, text, fileName, size }`.
+ * @fires war-text-area-dictation - Fired when dictation state or transcript updates. Detail: `{ state, transcript, error }`.
+ * @fires war-text-area-speak - Fired when read-aloud state changes. Detail: `{ state }`.
  * @csspart base - Outer field wrapper.
  * @csspart label - Linked `<label>` element.
  * @csspart container - Box wrapping the textarea and resize handle.
+ * @csspart toolbar - Optional editing tools bar (undo/redo, emoji, snippets, find, file, speech).
+ * @csspart undo-button - Undo action button.
+ * @csspart redo-button - Redo action button.
+ * @csspart emoji-button - Toggle button for emoji and symbol picker.
+ * @csspart emoji-picker - Popover panel for emojis, recents, and skin tones.
+ * @csspart emoji-search - Search input inside the emoji picker.
+ * @csspart emoji-recents - Recent emojis strip inside the emoji picker.
+ * @csspart emoji-option - Individual emoji or symbol button.
+ * @csspart snippets-button - Toggle button for templates and snippets menu.
+ * @csspart snippets-menu - Popover menu listing templates and snippets.
+ * @csspart snippet-option - Individual snippet menu item.
+ * @csspart find-button - Toggle button for find and replace bar.
+ * @csspart find-bar - Find and replace bar.
+ * @csspart find-input - Search query input in the find bar.
+ * @csspart replace-input - Replacement input in the find bar.
+ * @csspart find-count - Match counter readout in the find bar.
+ * @csspart find-prev - Previous match button.
+ * @csspart find-next - Next match button.
+ * @csspart replace-one - Replace current match button.
+ * @csspart replace-all - Replace all matches button.
+ * @csspart file-button - Accessible file-picker alternative for dropped files.
+ * @csspart dictation-button - Dictation toggle button when supported.
+ * @csspart speak-button - Read-aloud toggle button when supported.
+ * @csspart mention-list - Combobox listbox popup for mention/tag suggestions.
+ * @csspart mention-option - Individual mention/tag option.
  * @csspart textarea-wrapper - Relative wrapper around the highlight backdrop and native textarea.
- * @csspart backdrop - Highlight overlay behind the textarea for overflow, pattern, and blocklist markers.
+ * @csspart backdrop - Highlight overlay behind the textarea for overflow, pattern, blocklist, and find markers.
  * @csspart textarea - Native `<textarea>` element.
  * @csspart resize-handle - Interactive pointer and keyboard resize handle.
  * @csspart footer - Container below the box holding messages and counters.
@@ -238,6 +459,7 @@ let nextId = 0;
  * @csspart warning - Non-blocking warning message text.
  * @csspart success - Success message text.
  * @csspart hint - Helper text.
+ * @csspart tab-hint - Visible keyboard hint when `tab-behavior="indent"` or snippet placeholders are active.
  * @csspart busy - Busy indicator during async validation.
  * @csspart counter - Character, word, line, and reading-time counters.
  * @csspart reason - Disabled or read-only reason text.
@@ -331,6 +553,83 @@ export class WarTextArea extends WarElement {
     ariaLabelledby: { type: String, attribute: 'aria-labelledby' },
     locale: { type: String },
     i18n: { attribute: false },
+    historyLimit: { type: Number, attribute: 'history-limit' },
+    historyControls: {
+      type: Boolean,
+      attribute: 'history-controls',
+      reflect: true,
+    },
+    historyProgrammatic: {
+      type: String,
+      attribute: 'history-programmatic',
+      reflect: true,
+    },
+    triggers: {
+      converter: {
+        fromAttribute(value: string | null): readonly string[] {
+          if (!value) return [];
+          const trimmed = value.trim();
+          if (trimmed.startsWith('[')) {
+            try {
+              const parsed: unknown = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) return parsed.map(String);
+            } catch {
+              // Fall back to comma-separated parsing.
+            }
+          }
+          return trimmed
+            .split(',')
+            .map((part) => part.trim())
+            .filter(Boolean);
+        },
+      },
+    },
+    mentions: { attribute: false },
+    emojiPicker: { type: Boolean, attribute: 'emoji-picker', reflect: true },
+    emojiSkinTone: { type: Number, attribute: 'emoji-skin-tone' },
+    snippets: { attribute: false },
+    findEnabled: { type: Boolean, attribute: 'find-enabled', reflect: true },
+    shortcuts: { type: Boolean, reflect: true },
+    continueLists: {
+      type: Boolean,
+      attribute: 'continue-lists',
+      reflect: true,
+    },
+    tabBehavior: { type: String, attribute: 'tab-behavior', reflect: true },
+    spellcheck: {
+      converter: {
+        fromAttribute(value: string | null): boolean {
+          if (value === null) return true;
+          return value.toLowerCase() !== 'false';
+        },
+        toAttribute(value: boolean): string {
+          return value ? 'true' : 'false';
+        },
+      },
+    },
+    autocorrect: {
+      converter: {
+        fromAttribute(value: string | null): boolean {
+          if (value === null) return true;
+          const norm = value.trim().toLowerCase();
+          return norm !== 'off' && norm !== 'false';
+        },
+        toAttribute(value: boolean): string {
+          return value ? 'on' : 'off';
+        },
+      },
+    },
+    autocapitalize: { type: String, reflect: true },
+    autocomplete: { type: String },
+    codeMode: { type: Boolean, attribute: 'code-mode', reflect: true },
+    pasteRules: { attribute: false },
+    dropText: { type: Boolean, attribute: 'drop-text', reflect: true },
+    acceptFiles: { type: String, attribute: 'accept-files' },
+    maxDropFileSize: { type: Number, attribute: 'max-drop-file-size' },
+    typography: { type: Boolean, reflect: true },
+    typographyLocale: { type: String, attribute: 'typography-locale' },
+    dictation: { type: Boolean, reflect: true },
+    readAloud: { type: Boolean, attribute: 'read-aloud', reflect: true },
     focused: { state: true },
     manualHeight: { state: true },
     manualWidth: { state: true },
@@ -338,6 +637,24 @@ export class WarTextArea extends WarElement {
     reported: { state: true },
     transientNotice: { state: true },
     asyncResult: { state: true },
+    mentionOpen: { state: true },
+    mentionActiveIndex: { state: true },
+    emojiPickerOpen: { state: true },
+    emojiSearchQuery: { state: true },
+    recentEmojis: { state: true },
+    snippetsMenuOpen: { state: true },
+    findOpen: { state: true },
+    findQuery: { state: true },
+    findReplaceText: { state: true },
+    findCaseSensitive: { state: true },
+    findWholeWord: { state: true },
+    findCurrentIndex: { state: true },
+    dragActive: { state: true },
+    tabEscaped: { state: true },
+    dictationState: { state: true },
+    speakingState: { state: true },
+    speechStatusMessage: { state: true },
+    activePlaceholderIndex: { state: true },
   };
 
   static override styles = [
@@ -513,6 +830,230 @@ export class WarTextArea extends WarElement {
       .backdrop mark.hl-blocklist {
         background: var(--war-color-danger-container);
         border-block-end: 2px solid var(--war-color-danger);
+      }
+
+      .backdrop mark.hl-find {
+        background: var(--war-color-primary-container);
+        border-block-end: 1px solid var(--war-color-primary);
+      }
+
+      .backdrop mark.hl-find-current {
+        background: var(--war-color-warning-container);
+        border-block-end: 2px solid var(--war-color-warning);
+      }
+
+      .container.drag-over {
+        border-style: dashed;
+        border-color: var(--war-color-primary, Highlight);
+        background: var(
+          --war-color-primary-container,
+          var(--war-color-surface-subtle, var(--war-color-surface))
+        );
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.125rem);
+        padding-block: var(--war-space-2xs, 0.125rem);
+        padding-inline: var(--war-space-xs, 0.375rem);
+        border-block-end: var(--war-border-width, 1px) solid
+          var(--war-color-border-subtle, var(--war-color-border));
+        background: var(
+          --war-color-surface-subtle,
+          var(--war-color-surface)
+        );
+      }
+
+      .tool-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.125rem);
+        padding-block: var(--war-space-2xs, 0.125rem);
+        padding-inline: var(--war-space-xs, 0.375rem);
+        border: var(--war-border-width, 1px) solid transparent;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: transparent;
+        color: var(--war-color-on-surface);
+        font: inherit;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        line-height: 1.25;
+        cursor: pointer;
+      }
+
+      .tool-btn:hover:not(:disabled) {
+        background: var(--war-color-surface);
+        border-color: var(--war-color-border-subtle, var(--war-color-border));
+      }
+
+      .tool-btn[aria-pressed='true'],
+      .tool-btn[aria-expanded='true'] {
+        background: var(--war-color-primary-container);
+        color: var(--war-color-on-primary-container, var(--war-color-primary));
+        border-color: var(--war-color-primary);
+      }
+
+      .tool-btn:disabled {
+        opacity: var(--war-opacity-disabled, 0.5);
+        cursor: not-allowed;
+      }
+
+      .tool-btn:focus-visible {
+        outline: 2px solid var(--war-color-primary, Highlight);
+        outline-offset: 1px;
+      }
+
+      .find-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-xs, 0.25rem);
+        padding: var(--war-space-xs, 0.375rem);
+        border-block-end: var(--war-border-width, 1px) solid
+          var(--war-color-border-subtle, var(--war-color-border));
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+
+      .find-input {
+        flex: 1 1 8rem;
+        min-inline-size: 6rem;
+        padding-block: var(--war-space-2xs, 0.15rem);
+        padding-inline: var(--war-space-xs, 0.375rem);
+        border: var(--war-border-width, 1px) solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font: inherit;
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .find-count {
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-on-surface-muted, GrayText);
+        font-variant-numeric: tabular-nums;
+        padding-inline: var(--war-space-2xs, 0.125rem);
+      }
+
+      .popover-panel {
+        position: relative;
+        z-index: 5;
+        margin-inline: var(--war-space-xs, 0.375rem);
+        margin-block-end: var(--war-space-xs, 0.375rem);
+        padding: var(--war-space-xs, 0.375rem);
+        border: var(--war-border-width, 1px) solid var(--war-color-border);
+        border-radius: var(--war-radius-md, 0.375rem);
+        background: var(--war-color-surface-elevated, var(--war-color-surface));
+        box-shadow: var(--war-shadow-md, none);
+      }
+
+      .mention-list,
+      .snippets-menu {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-block-size: 12rem;
+        overflow-y: auto;
+      }
+
+      .mention-option,
+      .snippet-option {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--war-space-sm, 0.5rem);
+        inline-size: 100%;
+        padding-block: var(--war-space-xs, 0.25rem);
+        padding-inline: var(--war-space-xs, 0.375rem);
+        border: 0;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: transparent;
+        color: var(--war-color-on-surface);
+        font: inherit;
+        font-size: var(--war-font-size-sm, 0.875rem);
+        text-align: start;
+        cursor: pointer;
+      }
+
+      .mention-option[aria-selected='true'],
+      .mention-option:hover,
+      .snippet-option:hover,
+      .snippet-option:focus-visible {
+        background: var(--war-color-primary-container);
+        color: var(--war-color-on-primary-container, var(--war-color-on-surface));
+        outline: none;
+      }
+
+      .option-meta {
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-on-surface-muted, GrayText);
+      }
+
+      .emoji-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-xs, 0.25rem);
+        margin-block-end: var(--war-space-xs, 0.25rem);
+      }
+
+      .emoji-tones {
+        display: inline-flex;
+        gap: var(--war-space-2xs, 0.125rem);
+      }
+
+      .emoji-section-label {
+        margin: var(--war-space-2xs, 0.125rem) 0;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-on-surface-muted, GrayText);
+      }
+
+      .emoji-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
+        gap: var(--war-space-2xs, 0.125rem);
+        max-block-size: 10rem;
+        overflow-y: auto;
+      }
+
+      .emoji-option {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-block-size: 2rem;
+        padding: 0;
+        border: var(--war-border-width, 1px) solid transparent;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: transparent;
+        font-size: 1.125rem;
+        cursor: pointer;
+      }
+
+      .emoji-option:hover,
+      .emoji-option:focus-visible {
+        background: var(--war-color-primary-container);
+        border-color: var(--war-color-primary);
+        outline: none;
+      }
+
+      .speech-status {
+        margin: 0;
+        padding-block: var(--war-space-2xs, 0.125rem);
+        padding-inline: var(--war-space-xs, 0.375rem);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-primary);
+      }
+
+      .speech-status.is-error {
+        color: var(--war-color-danger);
+      }
+
+      .hidden-file-input {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        opacity: 0;
+        pointer-events: none;
       }
 
       .textarea {
@@ -852,6 +1393,77 @@ export class WarTextArea extends WarElement {
   declare ariaLabelledby: string | null;
   declare locale: string;
   declare i18n: WarTextAreaStrings | undefined;
+  declare historyLimit: number;
+  declare historyControls: boolean;
+  declare historyProgrammatic: 'record' | 'preserve' | 'reset';
+  declare triggers:
+    | readonly (
+        | string
+        | {
+            trigger: string;
+            items?: readonly {
+              id: string;
+              label: string;
+              value?: string;
+              description?: string;
+              trigger?: string;
+              data?: Record<string, unknown>;
+            }[];
+            allowSpaces?: boolean;
+            minQueryLength?: number;
+          }
+      )[]
+    | string;
+  declare mentions: readonly {
+    id: string;
+    label: string;
+    value?: string;
+    description?: string;
+    trigger?: string;
+    data?: Record<string, unknown>;
+  }[];
+  declare emojiPicker: boolean;
+  declare emojiSkinTone: number;
+  declare snippets: readonly {
+    id: string;
+    label: string;
+    body: string;
+    shortcut?: string;
+    description?: string;
+  }[];
+  declare findEnabled: boolean;
+  declare shortcuts: boolean;
+  declare continueLists: boolean;
+  declare tabBehavior: 'focus' | 'indent';
+  declare spellcheck: boolean;
+  declare autocorrect: boolean;
+  declare autocapitalize:
+    | 'off'
+    | 'none'
+    | 'sentences'
+    | 'words'
+    | 'characters';
+  declare autocomplete: string;
+  declare codeMode: boolean;
+  declare pasteRules:
+    | {
+        trim?: boolean;
+        normalizeLineEndings?: 'lf' | 'crlf' | boolean;
+        stripControlChars?: boolean;
+        collapseWhitespace?: boolean;
+        stripHtml?: boolean;
+        smartQuotesToPlain?: boolean;
+        maxLength?: number;
+        notice?: string;
+      }
+    | undefined;
+  declare dropText: boolean;
+  declare acceptFiles: string;
+  declare maxDropFileSize: number;
+  declare typography: boolean;
+  declare typographyLocale: string;
+  declare dictation: boolean;
+  declare readAloud: boolean;
 
   private declare focused: boolean;
   private declare manualHeight: number | undefined;
@@ -867,6 +1479,24 @@ export class WarTextArea extends WarElement {
         highlights?: readonly WarTextAreaHighlightRange[];
       }
     | undefined;
+  private declare mentionOpen: boolean;
+  private declare mentionActiveIndex: number;
+  private declare emojiPickerOpen: boolean;
+  private declare emojiSearchQuery: string;
+  private declare recentEmojis: readonly string[];
+  private declare snippetsMenuOpen: boolean;
+  private declare findOpen: boolean;
+  private declare findQuery: string;
+  private declare findReplaceText: string;
+  private declare findCaseSensitive: boolean;
+  private declare findWholeWord: boolean;
+  private declare findCurrentIndex: number;
+  private declare dragActive: boolean;
+  private declare tabEscaped: boolean;
+  private declare dictationState: WarTextAreaDictationState;
+  private declare speakingState: WarTextAreaSpeakingState;
+  private declare speechStatusMessage: string;
+  private declare activePlaceholderIndex: number;
 
   private readonly textareaId = `war-text-area-${++nextId}`;
   private readonly reasonId = `${this.textareaId}-reason`;
@@ -874,13 +1504,39 @@ export class WarTextArea extends WarElement {
   private readonly warningId = `${this.textareaId}-warning`;
   private readonly successId = `${this.textareaId}-success`;
   private readonly hintId = `${this.textareaId}-hint`;
+  private readonly tabHintId = `${this.textareaId}-tab-hint`;
   private readonly busyId = `${this.textareaId}-busy`;
   private readonly counterId = `${this.textareaId}-counter`;
+  private readonly mentionListId = `${this.textareaId}-mentions`;
   private readonly internals: ElementInternals | undefined;
   private readonly live: LiveRegionController;
   private committedValue = '';
   private initializedDefault = false;
   private isComposing = false;
+  private pendingInternalValue: string | undefined;
+  private spellcheckSet = false;
+  private autocorrectSet = false;
+  private autocapitalizeSet = false;
+  private autocompleteSet = false;
+  private historyEntries: WarTextAreaHistoryEntry[] = [
+    {
+      value: '',
+      selectionStart: 0,
+      selectionEnd: 0,
+      timestamp: 0,
+      groupKind: 'discrete',
+    },
+  ];
+  private historyIndex = 0;
+  private activeMention: ActiveMentionMatch | undefined;
+  private mentionResults: WarTextAreaMentionItem[] = [];
+  private mentionTokens: WarTextAreaMentionToken[] = [];
+  private lastMentionQueryKey = '';
+  private activePlaceholders: WarTextAreaSnippetPlaceholder[] = [];
+  private findMatches: WarTextAreaFindMatch[] = [];
+  private findRegex = false;
+  private pendingTypographyRevert: TypographyReplacement | undefined;
+  private activeRecognition: { stop?: () => void; abort?: () => void } | undefined;
   private pendingFocus: FocusOptions | undefined;
   private savedSelection: { start: number; end: number } | undefined;
   private lastReportedSelection: { start: number; end: number } | undefined;
@@ -966,6 +1622,31 @@ export class WarTextArea extends WarElement {
     this.ariaLabelledby = null;
     this.locale = '';
     this.i18n = undefined;
+    this.historyLimit = DEFAULT_HISTORY_LIMIT;
+    this.historyControls = false;
+    this.historyProgrammatic = 'record';
+    this.triggers = [];
+    this.mentions = [];
+    this.emojiPicker = false;
+    this.emojiSkinTone = 0;
+    this.snippets = [];
+    this.findEnabled = false;
+    this.shortcuts = false;
+    this.continueLists = false;
+    this.tabBehavior = 'focus';
+    this.spellcheck = true;
+    this.autocorrect = true;
+    this.autocapitalize = 'sentences';
+    this.autocomplete = '';
+    this.codeMode = false;
+    this.pasteRules = undefined;
+    this.dropText = false;
+    this.acceptFiles = '';
+    this.maxDropFileSize = DEFAULT_DROP_MAX_BYTES;
+    this.typography = false;
+    this.typographyLocale = '';
+    this.dictation = false;
+    this.readAloud = false;
     this.focused = false;
     this.manualHeight = undefined;
     this.manualWidth = undefined;
@@ -973,6 +1654,24 @@ export class WarTextArea extends WarElement {
     this.reported = false;
     this.transientNotice = '';
     this.asyncResult = undefined;
+    this.mentionOpen = false;
+    this.mentionActiveIndex = 0;
+    this.emojiPickerOpen = false;
+    this.emojiSearchQuery = '';
+    this.recentEmojis = [];
+    this.snippetsMenuOpen = false;
+    this.findOpen = false;
+    this.findQuery = '';
+    this.findReplaceText = '';
+    this.findCaseSensitive = false;
+    this.findWholeWord = false;
+    this.findCurrentIndex = -1;
+    this.dragActive = false;
+    this.tabEscaped = false;
+    this.dictationState = 'idle';
+    this.speakingState = 'idle';
+    this.speechStatusMessage = '';
+    this.activePlaceholderIndex = -1;
     this.internals =
       typeof this.attachInternals === 'function'
         ? this.attachInternals()
@@ -998,6 +1697,41 @@ export class WarTextArea extends WarElement {
   /** Current validation message exposed through ElementInternals. */
   get validationMessage(): string {
     return this.internals?.validationMessage ?? '';
+  }
+
+  /** Whether an undo step is currently available. */
+  get canUndo(): boolean {
+    return this.historyIndex > 0;
+  }
+
+  /** Whether a redo step is currently available. */
+  get canRedo(): boolean {
+    return this.historyIndex < this.historyEntries.length - 1;
+  }
+
+  /** Returns currently tracked mention/tag tokens still intact in the text. */
+  getMentionTokens(): readonly WarTextAreaMentionToken[] {
+    return [...this.mentionTokens];
+  }
+
+  /** Returns recently used emoji characters. */
+  getRecentEmojis(): readonly string[] {
+    return [...this.recentEmojis];
+  }
+
+  /** Returns documented quick formatting shortcuts. */
+  getShortcutReference(): readonly WarTextAreaShortcutDoc[] {
+    return getFormattingShortcutDocs();
+  }
+
+  /** Current dictation state (`idle`, `listening`, or `error`). */
+  getDictationState(): WarTextAreaDictationState {
+    return this.dictationState;
+  }
+
+  /** Current read-aloud state (`idle`, `speaking`, or `error`). */
+  getSpeakingState(): WarTextAreaSpeakingState {
+    return this.speakingState;
   }
 
   private get textareaElement(): HTMLTextAreaElement | null {
@@ -1038,6 +1772,18 @@ export class WarTextArea extends WarElement {
     return this.t('textAreaField');
   }
 
+  override attributeChangedCallback(
+    name: string,
+    oldValue: string | null,
+    newValue: string | null,
+  ): void {
+    if (name === 'spellcheck') this.spellcheckSet = newValue !== null;
+    if (name === 'autocorrect') this.autocorrectSet = newValue !== null;
+    if (name === 'autocapitalize') this.autocapitalizeSet = newValue !== null;
+    if (name === 'autocomplete') this.autocompleteSet = newValue !== null;
+    super.attributeChangedCallback(name, oldValue, newValue);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.initializedDefault) {
@@ -1047,7 +1793,18 @@ export class WarTextArea extends WarElement {
         this.value = initialDefault;
       }
       this.committedValue = this.value;
+      this.historyEntries = [
+        {
+          value: this.value,
+          selectionStart: 0,
+          selectionEnd: 0,
+          timestamp: Date.now(),
+          groupKind: 'discrete',
+        },
+      ];
+      this.historyIndex = 0;
     }
+    this.loadEmojiPreferences();
     this.syncFormValue();
     this.syncHostFlags();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
@@ -1073,6 +1830,8 @@ export class WarTextArea extends WarElement {
 
   override disconnectedCallback(): void {
     this.cancelAsyncValidation();
+    this.stopDictation();
+    this.stopSpeaking();
     super.disconnectedCallback();
   }
 
@@ -1109,6 +1868,44 @@ export class WarTextArea extends WarElement {
         start: textarea.selectionStart,
         end: textarea.selectionEnd,
       };
+    }
+    if (this.hasUpdated) {
+      if (changed.has('spellcheck')) this.spellcheckSet = true;
+      if (changed.has('autocorrect')) this.autocorrectSet = true;
+      if (changed.has('autocapitalize')) this.autocapitalizeSet = true;
+      if (changed.has('autocomplete')) this.autocompleteSet = true;
+    }
+    if (changed.has('codeMode') || changed.has('fontFamily')) {
+      const isCode =
+        this.codeMode ||
+        this.fontFamily === 'mono' ||
+        this.fontFamily === 'monospace';
+      if (!this.spellcheckSet) this.spellcheck = !isCode;
+      if (!this.autocorrectSet) this.autocorrect = !isCode;
+      if (!this.autocapitalizeSet) {
+        this.autocapitalize = isCode ? 'off' : 'sentences';
+      }
+      if (!this.autocompleteSet) {
+        this.autocomplete = isCode ? 'off' : '';
+      }
+    }
+    if (changed.has('value') && this.hasUpdated) {
+      if (this.pendingInternalValue === this.value) {
+        this.pendingInternalValue = undefined;
+      } else {
+        this.pendingInternalValue = undefined;
+        this.applyProgrammaticHistoryRule(this.value);
+        this.mentionTokens = reconcileMentionTokens(this.mentionTokens, this.value);
+        if (this.findOpen && this.findQuery) {
+          this.refreshFindMatches(false);
+        }
+      }
+    }
+    if (changed.has('historyLimit')) {
+      this.trimHistoryToLimit();
+    }
+    if (changed.has('mentions') && this.mentionOpen && this.activeMention) {
+      this.refreshActiveMentionItems();
     }
     if (changed.has('value') || changed.has('disabled')) {
       this.syncFormValue();
@@ -1215,8 +2012,26 @@ export class WarTextArea extends WarElement {
     this.lastLimitState = 'ok';
     this.lastAnnouncedError = '';
     this.lastAnnouncedWarning = '';
+    this.mentionTokens = [];
+    this.activeMention = undefined;
+    this.mentionResults = [];
+    this.mentionOpen = false;
+    this.activePlaceholders = [];
+    this.activePlaceholderIndex = -1;
+    this.pendingTypographyRevert = undefined;
+    this.pendingInternalValue = next;
     this.value = next;
     this.committedValue = next;
+    this.historyEntries = [
+      {
+        value: next,
+        selectionStart: 0,
+        selectionEnd: 0,
+        timestamp: Date.now(),
+        groupKind: 'discrete',
+      },
+    ];
+    this.historyIndex = 0;
 
     const textarea = this.textareaElement;
     if (textarea) textarea.value = next;
@@ -1265,8 +2080,18 @@ export class WarTextArea extends WarElement {
     }
 
     this.transientNotice = '';
+    this.pendingTypographyRevert = undefined;
+    this.activePlaceholders = [];
+    this.activePlaceholderIndex = -1;
+    this.pendingInternalValue = valid;
     this.value = valid;
     this.committedValue = valid;
+    this.applyProgrammaticHistoryRule(valid);
+    this.mentionTokens = reconcileMentionTokens(this.mentionTokens, valid);
+    if (this.findOpen && this.findQuery) {
+      this.refreshFindMatches(false);
+    }
+
     const textarea = this.textareaElement;
     if (textarea) textarea.value = valid;
     this.syncFormValue();
@@ -1336,6 +2161,406 @@ export class WarTextArea extends WarElement {
     if (Number.isFinite(top)) textarea.scrollTop = Math.max(0, top);
     if (Number.isFinite(left)) textarea.scrollLeft = Math.max(0, left);
     this.syncBackdropScroll();
+  }
+
+  /** Reverts to the previous edit in the undo history stack. */
+  undo(): boolean {
+    if (this.disabled || this.readOnly || !this.canUndo) return false;
+    this.historyIndex -= 1;
+    const entry = this.historyEntries[this.historyIndex];
+    if (!entry) return false;
+    this.applyHistoryEntry(entry, 'undo');
+    return true;
+  }
+
+  /** Reapplies a previously undone edit from the history stack. */
+  redo(): boolean {
+    if (this.disabled || this.readOnly || !this.canRedo) return false;
+    this.historyIndex += 1;
+    const entry = this.historyEntries[this.historyIndex];
+    if (!entry) return false;
+    this.applyHistoryEntry(entry, 'redo');
+    return true;
+  }
+
+  /** Opens the find and replace bar and optionally focuses its search input. */
+  openFind(focusInput = true): void {
+    this.findOpen = true;
+    this.emojiPickerOpen = false;
+    this.snippetsMenuOpen = false;
+    if (this.findQuery) {
+      this.refreshFindMatches(false);
+    }
+    if (focusInput) {
+      void this.updateComplete.then(() => {
+        const input = this.shadowRoot?.querySelector<HTMLInputElement>(
+          '[part="find-input"]',
+        );
+        input?.focus();
+        input?.select();
+      });
+    }
+  }
+
+  /** Closes the find and replace bar and clears find highlights. */
+  closeFind(): void {
+    if (!this.findOpen) return;
+    this.findOpen = false;
+    this.findMatches = [];
+    this.findCurrentIndex = -1;
+    this.focusTextarea(undefined, false);
+  }
+
+  /** Searches inside the text, highlights matches, and returns match summary. */
+  find(
+    query?: string,
+    options?: WarTextAreaFindOptions,
+  ): WarTextAreaFindResult {
+    if (query !== undefined) {
+      this.findQuery = query;
+      this.findOpen = true;
+    }
+    if (options) {
+      if (options.caseSensitive !== undefined) {
+        this.findCaseSensitive = options.caseSensitive;
+      }
+      if (options.wholeWord !== undefined) {
+        this.findWholeWord = options.wholeWord;
+      }
+      if (options.regex !== undefined) {
+        this.findRegex = options.regex;
+      }
+    }
+    return this.refreshFindMatches(true);
+  }
+
+  /** Moves to the next search match. */
+  findNext(): WarTextAreaFindResult {
+    if (this.findMatches.length === 0) {
+      return this.refreshFindMatches(true);
+    }
+    this.findCurrentIndex =
+      (this.findCurrentIndex + 1) % this.findMatches.length;
+    return this.reportCurrentFindResult(true);
+  }
+
+  /** Moves to the previous search match. */
+  findPrevious(): WarTextAreaFindResult {
+    if (this.findMatches.length === 0) {
+      return this.refreshFindMatches(true);
+    }
+    this.findCurrentIndex =
+      (this.findCurrentIndex - 1 + this.findMatches.length) %
+      this.findMatches.length;
+    return this.reportCurrentFindResult(true);
+  }
+
+  /** Replaces the currently active match and advances to the next one. */
+  replaceNext(replacement?: string): boolean {
+    if (this.disabled || this.readOnly) return false;
+    if (replacement !== undefined) this.findReplaceText = replacement;
+    if (!this.findQuery || this.findMatches.length === 0) return false;
+    const index = Math.max(0, this.findCurrentIndex);
+    const match = this.findMatches[index];
+    if (!match) return false;
+
+    const nextText =
+      this.value.slice(0, match.start) +
+      this.findReplaceText +
+      this.value.slice(match.end);
+    const caret = match.start + this.findReplaceText.length;
+
+    this.commitEditedValue(nextText, caret, caret, 'find-replace', {
+      groupKind: 'discrete',
+    });
+    this.emit<WarTextAreaReplaceDetail>('text-area-replace', {
+      query: this.findQuery,
+      replacement: this.findReplaceText,
+      count: 1,
+    });
+    this.live.announce(this.t('textAreaReplacedCount', { count: 1 }));
+    this.refreshFindMatches(false);
+    return true;
+  }
+
+  /** Replaces all matches of `query` with `replacement` and returns replacement count. */
+  replaceAll(
+    query?: string,
+    replacement?: string,
+    options?: WarTextAreaFindOptions,
+  ): number {
+    if (this.disabled || this.readOnly) return 0;
+    const targetQuery = query ?? this.findQuery;
+    const targetReplacement = replacement ?? this.findReplaceText;
+    if (query !== undefined) this.findQuery = query;
+    if (replacement !== undefined) this.findReplaceText = replacement;
+    if (options) {
+      if (options.caseSensitive !== undefined) {
+        this.findCaseSensitive = options.caseSensitive;
+      }
+      if (options.wholeWord !== undefined) {
+        this.findWholeWord = options.wholeWord;
+      }
+      if (options.regex !== undefined) {
+        this.findRegex = options.regex;
+      }
+    }
+    if (!targetQuery) return 0;
+
+    const result = replaceAllTextMatches(
+      this.value,
+      targetQuery,
+      targetReplacement,
+      {
+        caseSensitive: this.findCaseSensitive,
+        wholeWord: this.findWholeWord,
+        regex: this.findRegex,
+      },
+    );
+    if (result.count === 0) return 0;
+
+    const caret = Math.min(result.text.length, this.selectionEnd ?? result.text.length);
+    this.commitEditedValue(result.text, caret, caret, 'find-replace', {
+      groupKind: 'discrete',
+    });
+    this.emit<WarTextAreaReplaceDetail>('text-area-replace', {
+      query: targetQuery,
+      replacement: targetReplacement,
+      count: result.count,
+    });
+    this.live.announce(
+      this.t('textAreaReplacedCount', { count: result.count }),
+    );
+    this.refreshFindMatches(false);
+    return result.count;
+  }
+
+  /** Inserts a snippet by ID or object at the current selection and activates placeholders. */
+  insertSnippet(snippetOrId: string | WarTextAreaSnippet): boolean {
+    if (this.disabled || this.readOnly) return false;
+    const snippet =
+      typeof snippetOrId === 'string'
+        ? this.snippets.find((item) => item.id === snippetOrId)
+        : snippetOrId;
+    if (!snippet) return false;
+
+    const range = this.getActiveSelectionRange();
+    this.insertExpandedSnippet(snippet, range.start, range.end);
+    return true;
+  }
+
+  /** Reads the field text (or provided text) aloud via browser speech synthesis when supported. */
+  speak(text?: string): boolean {
+    const synth = this.getSpeechSynthesis();
+    const UtteranceCtor = this.getSpeechSynthesisUtteranceCtor();
+    const target = (text ?? this.value).trim();
+    if (!synth || !UtteranceCtor) {
+      this.speakingState = 'error';
+      this.speechStatusMessage = this.t('textAreaSpeakError');
+      this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
+        state: 'error',
+      });
+      return false;
+    }
+    if (!target) {
+      this.stopSpeaking();
+      return false;
+    }
+
+    try {
+      synth.cancel();
+      const utterance = new UtteranceCtor(target);
+      utterance.lang = this.activeLocale();
+      utterance.onstart = () => {
+        this.speakingState = 'speaking';
+        this.speechStatusMessage = this.t('textAreaSpeakSpeaking');
+        this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
+          state: 'speaking',
+        });
+      };
+      utterance.onend = () => {
+        this.speakingState = 'idle';
+        if (this.dictationState === 'idle') this.speechStatusMessage = '';
+        this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
+          state: 'idle',
+        });
+      };
+      utterance.onerror = () => {
+        this.speakingState = 'error';
+        this.speechStatusMessage = this.t('textAreaSpeakError');
+        this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
+          state: 'error',
+        });
+      };
+      this.speakingState = 'speaking';
+      this.speechStatusMessage = this.t('textAreaSpeakSpeaking');
+      synth.speak(utterance);
+      this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
+        state: 'speaking',
+      });
+      return true;
+    } catch {
+      this.speakingState = 'error';
+      this.speechStatusMessage = this.t('textAreaSpeakError');
+      return false;
+    }
+  }
+
+  /** Stops active speech synthesis playback. */
+  stopSpeaking(): void {
+    const synth = this.getSpeechSynthesis();
+    if (synth) {
+      try {
+        synth.cancel();
+      } catch {
+        // Ignore cancellation errors in mocked environments.
+      }
+    }
+    if (this.speakingState !== 'idle') {
+      this.speakingState = 'idle';
+      if (this.dictationState === 'idle') this.speechStatusMessage = '';
+      this.emit<WarTextAreaSpeakDetail>('text-area-speak', { state: 'idle' });
+    }
+  }
+
+  /** Starts browser speech recognition dictation when supported. */
+  startDictation(): boolean {
+    if (this.disabled || this.readOnly) return false;
+    const RecognitionCtor = this.getSpeechRecognitionCtor();
+    if (!RecognitionCtor) {
+      this.dictationState = 'error';
+      this.speechStatusMessage = this.t('textAreaDictationError');
+      this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
+        state: 'error',
+        error: 'unsupported',
+      });
+      return false;
+    }
+
+    this.stopDictation();
+
+    try {
+      const recognition = new RecognitionCtor();
+      recognition.lang = this.activeLocale();
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        this.dictationState = 'listening';
+        this.speechStatusMessage = this.t('textAreaDictationListening');
+        this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
+          state: 'listening',
+        });
+      };
+
+      recognition.onresult = (event: {
+        results?: ArrayLike<ArrayLike<{ transcript?: string }>>;
+      }) => {
+        const chunks: string[] = [];
+        const results = event.results;
+        if (results) {
+          for (let i = 0; i < results.length; i += 1) {
+            const item = results[i]?.[0]?.transcript?.trim();
+            if (item) chunks.push(item);
+          }
+        }
+        const transcript = chunks.join(' ').trim();
+        if (transcript) {
+          const range = this.getActiveSelectionRange();
+          const before = this.value.slice(0, range.start);
+          const after = this.value.slice(range.end);
+          const spacer = before && !/\s$/.test(before) ? ' ' : '';
+          const inserted = `${spacer}${transcript}`;
+          const nextValue = `${before}${inserted}${after}`;
+          const caret = before.length + inserted.length;
+          this.commitEditedValue(nextValue, caret, caret, 'dictation', {
+            groupKind: 'discrete',
+          });
+          this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
+            state: this.dictationState,
+            transcript,
+          });
+        }
+      };
+
+      recognition.onerror = (event: { error?: string }) => {
+        const code = event.error ?? 'unknown';
+        const messageKey =
+          code === 'not-allowed' || code === 'service-not-allowed'
+            ? 'textAreaDictationPermissionDenied'
+            : code === 'no-speech'
+              ? 'textAreaDictationNoSpeech'
+              : code === 'audio-capture'
+                ? 'textAreaDictationNoMic'
+                : 'textAreaDictationError';
+        const message = this.t(messageKey);
+        this.dictationState = 'error';
+        this.speechStatusMessage = message;
+        this.activeRecognition = undefined;
+        this.live.announce(message);
+        this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
+          state: 'error',
+          error: code,
+        });
+      };
+
+      recognition.onend = () => {
+        this.activeRecognition = undefined;
+        if (this.dictationState === 'listening') {
+          this.dictationState = 'idle';
+          this.speechStatusMessage = '';
+          this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
+            state: 'idle',
+          });
+        }
+      };
+
+      this.activeRecognition = recognition;
+      this.dictationState = 'listening';
+      this.speechStatusMessage = this.t('textAreaDictationListening');
+      recognition.start();
+      this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
+        state: 'listening',
+      });
+      return true;
+    } catch {
+      this.dictationState = 'error';
+      this.speechStatusMessage = this.t('textAreaDictationError');
+      this.activeRecognition = undefined;
+      return false;
+    }
+  }
+
+  /** Stops active speech recognition dictation. */
+  stopDictation(): void {
+    if (this.activeRecognition) {
+      try {
+        this.activeRecognition.stop?.();
+      } catch {
+        try {
+          this.activeRecognition.abort?.();
+        } catch {
+          // Ignore cleanup errors.
+        }
+      }
+      this.activeRecognition = undefined;
+    }
+    if (this.dictationState === 'listening') {
+      this.dictationState = 'idle';
+      this.speechStatusMessage = '';
+      this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
+        state: 'idle',
+      });
+    }
+  }
+
+  /** Toggles dictation between listening and idle. */
+  toggleDictation(): boolean {
+    if (this.dictationState === 'listening') {
+      this.stopDictation();
+      return false;
+    }
+    return this.startDictation();
   }
 
   private focusTextarea(
@@ -1631,6 +2856,18 @@ export class WarTextArea extends WarElement {
 
     if (this.transientNotice) {
       warnings.push(this.transientNotice);
+    }
+
+    if (this.findOpen && this.findQuery && this.findMatches.length > 0) {
+      const capped = this.findMatches.slice(0, 200);
+      for (let i = 0; i < capped.length; i += 1) {
+        const match = capped[i]!;
+        highlights.push({
+          start: match.start,
+          end: match.end,
+          kind: i === this.findCurrentIndex ? 'find-current' : 'find',
+        });
+      }
     }
 
     const timing = normalizeValidateOn(this.validateOn);
@@ -1929,78 +3166,293 @@ export class WarTextArea extends WarElement {
     this.syncBackdropScroll();
   };
 
-  private processUserInput(textarea: HTMLTextAreaElement): void {
+  private getActiveSelectionRange(): { start: number; end: number } {
+    const textarea = this.textareaElement;
+    if (textarea) {
+      return {
+        start: clampSelectionIndex(textarea.selectionStart, this.value.length),
+        end: clampSelectionIndex(textarea.selectionEnd, this.value.length),
+      };
+    }
+    const start = clampSelectionIndex(
+      this.selectionStart ?? this.value.length,
+      this.value.length,
+    );
+    const end = clampSelectionIndex(
+      this.selectionEnd ?? start,
+      this.value.length,
+    );
+    return { start, end: Math.max(start, end) };
+  }
+
+  private trimHistoryToLimit(): void {
+    const limit = normalizeHistoryLimit(this.historyLimit);
+    if (limit === 0) {
+      const current = this.historyEntries[this.historyIndex] ?? {
+        value: this.value,
+        selectionStart: 0,
+        selectionEnd: 0,
+        timestamp: Date.now(),
+        groupKind: 'discrete' as const,
+      };
+      this.historyEntries = [current];
+      this.historyIndex = 0;
+      return;
+    }
+    const maxEntries = limit + 1;
+    if (this.historyEntries.length > maxEntries) {
+      const drop = this.historyEntries.length - maxEntries;
+      this.historyEntries = this.historyEntries.slice(drop);
+      this.historyIndex = Math.max(0, this.historyIndex - drop);
+    }
+  }
+
+  private recordHistoryStep(
+    value: string,
+    selectionStart: number,
+    selectionEnd: number,
+    groupKind: 'insert' | 'delete' | 'discrete',
+  ): void {
+    const limit = normalizeHistoryLimit(this.historyLimit);
+    const now = Date.now();
+    if (limit === 0) {
+      this.historyEntries = [
+        { value, selectionStart, selectionEnd, timestamp: now, groupKind: 'discrete' },
+      ];
+      this.historyIndex = 0;
+      return;
+    }
+
+    if (this.historyIndex < this.historyEntries.length - 1) {
+      this.historyEntries = this.historyEntries.slice(0, this.historyIndex + 1);
+    }
+
+    const prev = this.historyEntries[this.historyIndex];
+    if (prev && prev.value === value) {
+      this.historyEntries[this.historyIndex] = {
+        ...prev,
+        selectionStart,
+        selectionEnd,
+      };
+      return;
+    }
+
+    const insertedLen = Math.abs(value.length - (prev?.value.length ?? 0));
+    const prevEndedWithSpace =
+      prev !== undefined &&
+      prev.selectionEnd > 0 &&
+      /\s/.test(prev.value.slice(prev.selectionEnd - 1, prev.selectionEnd));
+    const coalesce =
+      groupKind !== 'discrete' &&
+      prev !== undefined &&
+      prev.groupKind === groupKind &&
+      now - prev.timestamp <= 600 &&
+      insertedLen === 1 &&
+      (groupKind === 'insert'
+        ? !prevEndedWithSpace &&
+          !/\s/.test(value.slice(Math.max(0, selectionEnd - 1), selectionEnd)) &&
+          selectionEnd === prev.selectionEnd + 1
+        : selectionEnd === prev.selectionStart - 1 ||
+          selectionEnd === prev.selectionStart);
+
+    if (coalesce) {
+      this.historyEntries[this.historyIndex] = {
+        value,
+        selectionStart,
+        selectionEnd,
+        timestamp: now,
+        groupKind,
+      };
+    } else {
+      this.historyEntries.push({
+        value,
+        selectionStart,
+        selectionEnd,
+        timestamp: now,
+        groupKind,
+      });
+      this.historyIndex = this.historyEntries.length - 1;
+      this.trimHistoryToLimit();
+    }
+  }
+
+  private applyProgrammaticHistoryRule(nextValue: string): void {
+    const rule = normalizeHistoryProgrammatic(this.historyProgrammatic);
+    if (rule === 'reset') {
+      this.historyEntries = [
+        {
+          value: nextValue,
+          selectionStart: nextValue.length,
+          selectionEnd: nextValue.length,
+          timestamp: Date.now(),
+          groupKind: 'discrete',
+        },
+      ];
+      this.historyIndex = 0;
+      return;
+    }
+    if (rule === 'preserve') {
+      if (this.historyEntries.length === 0) {
+        this.historyEntries = [
+          {
+            value: nextValue,
+            selectionStart: nextValue.length,
+            selectionEnd: nextValue.length,
+            timestamp: Date.now(),
+            groupKind: 'discrete',
+          },
+        ];
+        this.historyIndex = 0;
+      } else {
+        this.historyEntries[this.historyIndex] = {
+          value: nextValue,
+          selectionStart: nextValue.length,
+          selectionEnd: nextValue.length,
+          timestamp: Date.now(),
+          groupKind: 'discrete',
+        };
+      }
+      return;
+    }
+    this.recordHistoryStep(
+      nextValue,
+      nextValue.length,
+      nextValue.length,
+      'discrete',
+    );
+  }
+
+  private applyHistoryEntry(
+    entry: WarTextAreaHistoryEntry,
+    action: 'undo' | 'redo',
+  ): void {
+    const previous = this.value;
+    this.pendingTypographyRevert = undefined;
+    this.activePlaceholders = [];
+    this.activePlaceholderIndex = -1;
+    this.pendingInternalValue = entry.value;
+    this.value = entry.value;
+    this.transientNotice = '';
+    this.mentionTokens = reconcileMentionTokens(this.mentionTokens, entry.value);
+    if (this.findOpen && this.findQuery) {
+      this.refreshFindMatches(false);
+    }
+
+    const textarea = this.textareaElement;
+    if (textarea) textarea.value = entry.value;
+    const s = clampSelectionIndex(entry.selectionStart, entry.value.length);
+    const e = clampSelectionIndex(entry.selectionEnd, entry.value.length);
+    this.savedSelection = { start: s, end: e };
+    this.applySelectionToElement(s, e);
+    this.selectionStart = s;
+    this.selectionEnd = e;
+    this.syncFormValue();
+    this.syncHostFlags();
+    if (this.autoGrow) this.syncAutoGrow();
+    if (this.asyncValidator) this.scheduleAsyncValidation(entry.value);
+
+    this.emit<WarTextAreaInputDetail>(
+      'text-area-input',
+      {
+        value: entry.value,
+        previousValue: previous,
+        programmatic: false,
+        source: action,
+      },
+      { cancelable: true },
+    );
+    this.emit<WarTextAreaHistoryDetail>('text-area-history', {
+      action,
+      value: entry.value,
+      canUndo: this.canUndo,
+      canRedo: this.canRedo,
+    });
+    this.live.announce(
+      this.t(action === 'undo' ? 'textAreaUndone' : 'textAreaRedone'),
+    );
+  }
+
+  private commitEditedValue(
+    rawNext: string,
+    rawStart: number,
+    rawEnd: number,
+    source: WarTextAreaEventSource,
+    options: {
+      groupKind?: 'insert' | 'delete' | 'discrete';
+      notice?: string;
+      skipEnforce?: boolean;
+    } = {},
+  ): { applied: boolean; value: string; caretStart: number; caretEnd: number } {
     const locale = this.activeLocale();
     const mode = normalizeCountMode(this.countMode);
-    let proposed = textarea.value;
+    let proposed = rawNext;
     const previous = this.value;
-    let caretStart = textarea.selectionStart;
-    let caretEnd = textarea.selectionEnd;
-    let notice = '';
+    let caretStart = rawStart;
+    let caretEnd = rawEnd;
+    let notice = options.notice ?? '';
 
-    // 1. Line limits (block mode)
-    const maxLinesLim = normalizePositiveLimit(this.maxLines);
-    const maxLineLenLim = normalizePositiveLimit(this.maxLineLength);
-    if (
-      normalizeLineLimitMode(this.lineLimitMode) === 'block' &&
-      (maxLinesLim !== undefined || maxLineLenLim !== undefined)
-    ) {
-      const enforced = enforceLineLimitsOnText(
-        proposed,
-        maxLinesLim,
-        maxLineLenLim,
-        mode,
-        locale,
-      );
-      if (enforced.linesTruncated && maxLinesLim !== undefined) {
-        proposed = enforced.text;
-        notice = this.t('textAreaMaxLines', { max: maxLinesLim });
-      } else if (enforced.lineLengthTruncated && maxLineLenLim !== undefined) {
-        proposed = enforced.text;
-        notice = this.t('textAreaMaxLineLength', { max: maxLineLenLim });
-      }
-    }
-
-    // 2. Blocklist sanitisation
-    const blockTerms = normalizeBlocklist(this.blocklist);
-    if (this.sanitizeBlocklist && blockTerms.length > 0) {
-      const matches = findBlocklistMatches(proposed, blockTerms, locale);
-      if (matches.length > 0) {
-        proposed = sanitizeBlocklistMatches(proposed, matches);
-        let removedBeforeStart = 0;
-        let removedBeforeEnd = 0;
-        for (const m of matches) {
-          if (m.end <= caretStart) removedBeforeStart += m.end - m.start;
-          else if (m.start < caretStart)
-            removedBeforeStart += caretStart - m.start;
-          if (m.end <= caretEnd) removedBeforeEnd += m.end - m.start;
-          else if (m.start < caretEnd) removedBeforeEnd += caretEnd - m.start;
+    if (!options.skipEnforce) {
+      const maxLinesLim = normalizePositiveLimit(this.maxLines);
+      const maxLineLenLim = normalizePositiveLimit(this.maxLineLength);
+      if (
+        normalizeLineLimitMode(this.lineLimitMode) === 'block' &&
+        (maxLinesLim !== undefined || maxLineLenLim !== undefined)
+      ) {
+        const enforced = enforceLineLimitsOnText(
+          proposed,
+          maxLinesLim,
+          maxLineLenLim,
+          mode,
+          locale,
+        );
+        if (enforced.linesTruncated && maxLinesLim !== undefined) {
+          proposed = enforced.text;
+          notice = this.t('textAreaMaxLines', { max: maxLinesLim });
+        } else if (enforced.lineLengthTruncated && maxLineLenLim !== undefined) {
+          proposed = enforced.text;
+          notice = this.t('textAreaMaxLineLength', { max: maxLineLenLim });
         }
-        caretStart = Math.max(0, caretStart - removedBeforeStart);
-        caretEnd = Math.max(caretStart, caretEnd - removedBeforeEnd);
-        notice = this.t('textAreaBlocklistRemoved', { count: matches.length });
       }
-    }
 
-    // 3. Hard character limit (hardLimit takes precedence over maxLength)
-    const effectiveHardLimit =
-      normalizeNonNegativeLimit(this.hardLimit) ??
-      normalizeNonNegativeLimit(this.maxLength);
-    if (
-      effectiveHardLimit !== undefined &&
-      countText(proposed, mode, locale) > effectiveHardLimit
-    ) {
-      proposed = sliceTextByUnits(
-        proposed,
-        effectiveHardLimit,
-        mode,
-        locale,
-      ).sliced;
-      caretStart = clampSelectionIndex(caretStart, proposed.length);
-      caretEnd = clampSelectionIndex(caretEnd, proposed.length);
-      this.live.announce(
-        this.t('textAreaLimitReached', { max: effectiveHardLimit }),
-      );
+      const blockTerms = normalizeBlocklist(this.blocklist);
+      if (this.sanitizeBlocklist && blockTerms.length > 0) {
+        const matches = findBlocklistMatches(proposed, blockTerms, locale);
+        if (matches.length > 0) {
+          proposed = sanitizeBlocklistMatches(proposed, matches);
+          let removedBeforeStart = 0;
+          let removedBeforeEnd = 0;
+          for (const m of matches) {
+            if (m.end <= caretStart) removedBeforeStart += m.end - m.start;
+            else if (m.start < caretStart)
+              removedBeforeStart += caretStart - m.start;
+            if (m.end <= caretEnd) removedBeforeEnd += m.end - m.start;
+            else if (m.start < caretEnd) removedBeforeEnd += caretEnd - m.start;
+          }
+          caretStart = Math.max(0, caretStart - removedBeforeStart);
+          caretEnd = Math.max(caretStart, caretEnd - removedBeforeEnd);
+          notice = this.t('textAreaBlocklistRemoved', { count: matches.length });
+        }
+      }
+
+      const effectiveHardLimit =
+        normalizeNonNegativeLimit(this.hardLimit) ??
+        normalizeNonNegativeLimit(this.maxLength);
+      if (
+        effectiveHardLimit !== undefined &&
+        countText(proposed, mode, locale) > effectiveHardLimit
+      ) {
+        proposed = sliceTextByUnits(
+          proposed,
+          effectiveHardLimit,
+          mode,
+          locale,
+        ).sliced;
+        caretStart = clampSelectionIndex(caretStart, proposed.length);
+        caretEnd = clampSelectionIndex(caretEnd, proposed.length);
+        this.live.announce(
+          this.t('textAreaLimitReached', { max: effectiveHardLimit }),
+        );
+      }
     }
 
     caretStart = clampSelectionIndex(caretStart, proposed.length);
@@ -2012,31 +3464,45 @@ export class WarTextArea extends WarElement {
         {
           value: proposed,
           previousValue: previous,
-          programmatic: false,
-          source: 'user',
+          programmatic: source === 'programmatic',
+          source,
         },
         { cancelable: true },
       );
 
-      // Reconcile native textarea with host-owned value without losing caret.
-      if (this.value === proposed) {
-        if (textarea.value !== proposed) textarea.value = proposed;
-        this.savedSelection = { start: caretStart, end: caretEnd };
-        this.applySelectionToElement(caretStart, caretEnd);
-      } else {
-        textarea.value = this.value;
-        const clampedStart = clampSelectionIndex(caretStart, this.value.length);
-        const clampedEnd = clampSelectionIndex(caretEnd, this.value.length);
-        this.savedSelection = { start: clampedStart, end: clampedEnd };
-        this.applySelectionToElement(clampedStart, clampedEnd);
+      const textarea = this.textareaElement;
+      if (textarea) {
+        if (this.value === proposed) {
+          if (textarea.value !== proposed) textarea.value = proposed;
+          this.savedSelection = { start: caretStart, end: caretEnd };
+          this.applySelectionToElement(caretStart, caretEnd);
+        } else {
+          textarea.value = this.value;
+          const cs = clampSelectionIndex(caretStart, this.value.length);
+          const ce = clampSelectionIndex(caretEnd, this.value.length);
+          this.savedSelection = { start: cs, end: ce };
+          this.applySelectionToElement(cs, ce);
+        }
       }
       if (this.autoGrow) this.syncAutoGrow();
-      return;
+      return { applied: this.value === proposed, value: this.value, caretStart, caretEnd };
     }
 
     this.transientNotice = notice;
+    this.pendingInternalValue = proposed;
     this.value = proposed;
-    if (textarea.value !== proposed) {
+    this.selectionStart = caretStart;
+    this.selectionEnd = caretEnd;
+    this.recordHistoryStep(
+      proposed,
+      caretStart,
+      caretEnd,
+      options.groupKind ?? 'discrete',
+    );
+    this.mentionTokens = reconcileMentionTokens(this.mentionTokens, proposed);
+
+    const textarea = this.textareaElement;
+    if (textarea && textarea.value !== proposed) {
       textarea.value = proposed;
     }
     this.savedSelection = { start: caretStart, end: caretEnd };
@@ -2045,17 +3511,894 @@ export class WarTextArea extends WarElement {
     this.syncHostFlags();
     if (this.autoGrow) this.syncAutoGrow();
     if (this.asyncValidator) this.scheduleAsyncValidation(proposed);
+    if (this.findOpen && this.findQuery) {
+      this.refreshFindMatches(false);
+    }
 
     this.emit<WarTextAreaInputDetail>(
       'text-area-input',
       {
         value: proposed,
         previousValue: previous,
-        programmatic: false,
-        source: 'user',
+        programmatic: source === 'programmatic',
+        source,
       },
       { cancelable: true },
     );
+
+    return { applied: true, value: proposed, caretStart, caretEnd };
+  }
+
+  private updateMentionState(caret: number): void {
+    const activeTriggers = normalizeMentionTriggers(
+      this.triggers,
+      this.mentions.length > 0,
+    );
+    if (activeTriggers.length === 0) {
+      this.activeMention = undefined;
+      this.mentionResults = [];
+      this.mentionOpen = false;
+      return;
+    }
+
+    const match = detectMentionTrigger(this.value, caret, activeTriggers);
+    if (!match) {
+      this.activeMention = undefined;
+      this.mentionResults = [];
+      this.mentionOpen = false;
+      this.lastMentionQueryKey = '';
+      return;
+    }
+
+    this.activeMention = match;
+    const queryKey = `${match.triggerConfig.trigger}:${match.query}`;
+    if (queryKey !== this.lastMentionQueryKey) {
+      this.lastMentionQueryKey = queryKey;
+      this.emit<WarTextAreaMentionQueryDetail>('text-area-mention-query', {
+        trigger: match.triggerConfig.trigger,
+        query: match.query,
+      });
+    }
+    this.refreshActiveMentionItems();
+  }
+
+  private refreshActiveMentionItems(): void {
+    const match = this.activeMention;
+    if (!match) {
+      this.mentionResults = [];
+      this.mentionOpen = false;
+      return;
+    }
+    const pool = match.triggerConfig.items ?? this.mentions;
+    const filtered = filterMentionItems(
+      pool,
+      match.query,
+      match.triggerConfig.trigger,
+    );
+    const wasOpen = this.mentionOpen;
+    const prevCount = this.mentionResults.length;
+    this.mentionResults = filtered;
+    this.mentionOpen = filtered.length > 0;
+    this.mentionActiveIndex =
+      filtered.length > 0
+        ? Math.max(0, Math.min(this.mentionActiveIndex, filtered.length - 1))
+        : 0;
+    if (filtered.length > 0 && (!wasOpen || prevCount !== filtered.length)) {
+      this.live.announce(
+        this.t('textAreaSuggestionsAvailable', { count: filtered.length }),
+      );
+    }
+  }
+
+  private selectMentionItem(item: WarTextAreaMentionItem): void {
+    const match = this.activeMention;
+    if (!match || this.disabled || this.readOnly) return;
+    const trigger = match.triggerConfig.trigger;
+    const rawToken = item.value ?? item.label;
+    const tokenCore = rawToken.startsWith(trigger)
+      ? rawToken
+      : `${trigger}${rawToken}`;
+    const insertedText = `${tokenCore} `;
+    const nextValue =
+      this.value.slice(0, match.startIndex) +
+      insertedText +
+      this.value.slice(match.endIndex);
+    const caret = match.startIndex + insertedText.length;
+
+    const token: WarTextAreaMentionToken = {
+      id: item.id,
+      label: item.label,
+      trigger,
+      text: tokenCore,
+      start: match.startIndex,
+      end: match.startIndex + tokenCore.length,
+      data: item.data,
+    };
+
+    this.activeMention = undefined;
+    this.mentionResults = [];
+    this.mentionOpen = false;
+    this.lastMentionQueryKey = '';
+    this.mentionTokens = [...this.mentionTokens, token];
+
+    this.commitEditedValue(nextValue, caret, caret, 'mention', {
+      groupKind: 'discrete',
+    });
+
+    this.emit<WarTextAreaMentionSelectDetail>('text-area-mention-select', {
+      trigger,
+      item,
+      insertedText: tokenCore,
+      start: token.start,
+      end: token.end,
+      data: item.data ?? { id: item.id, label: item.label },
+    });
+    this.live.announce(
+      this.t('textAreaMentionInserted', { label: item.label }),
+    );
+    this.focusTextarea(undefined, false);
+  }
+
+  private loadEmojiPreferences(): void {
+    try {
+      const storage = this.ownerDocument.defaultView?.localStorage;
+      if (!storage) return;
+      const savedRecents = storage.getItem('war-ta-emoji-recents');
+      if (savedRecents) {
+        const parsed: unknown = JSON.parse(savedRecents);
+        if (Array.isArray(parsed)) {
+          this.recentEmojis = parsed
+            .filter((item): item is string => typeof item === 'string')
+            .slice(0, MAX_EMOJI_RECENTS);
+        }
+      }
+      const savedTone = storage.getItem('war-ta-emoji-skin-tone');
+      if (savedTone !== null && !this.hasAttribute('emoji-skin-tone')) {
+        const num = Number.parseInt(savedTone, 10);
+        if (Number.isFinite(num) && num >= 0 && num < EMOJI_SKIN_TONES.length) {
+          this.emojiSkinTone = num;
+        }
+      }
+    } catch {
+      // Ignore storage access failures in private browsing or restricted contexts.
+    }
+  }
+
+  private saveEmojiPreferences(): void {
+    try {
+      const storage = this.ownerDocument.defaultView?.localStorage;
+      if (!storage) return;
+      storage.setItem(
+        'war-ta-emoji-recents',
+        JSON.stringify(this.recentEmojis.slice(0, MAX_EMOJI_RECENTS)),
+      );
+      storage.setItem('war-ta-emoji-skin-tone', String(this.emojiSkinTone));
+    } catch {
+      // Ignore storage errors safely.
+    }
+  }
+
+  private recordRecentEmoji(char: string): void {
+    this.recentEmojis = [
+      char,
+      ...this.recentEmojis.filter((item) => item !== char),
+    ].slice(0, MAX_EMOJI_RECENTS);
+    this.saveEmojiPreferences();
+  }
+
+  private insertEmojiCharacter(
+    char: string,
+    name: string,
+    shortcode: string,
+  ): void {
+    if (this.disabled || this.readOnly) return;
+    const range = this.getActiveSelectionRange();
+    const nextValue =
+      this.value.slice(0, range.start) + char + this.value.slice(range.end);
+    const caret = range.start + char.length;
+    this.recordRecentEmoji(char);
+    this.emojiPickerOpen = false;
+    this.commitEditedValue(nextValue, caret, caret, 'emoji', {
+      groupKind: 'discrete',
+    });
+    this.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
+      emoji: char,
+      name,
+      shortcode,
+    });
+    this.live.announce(this.t('textAreaEmojiInserted', { name }));
+    this.focusTextarea(undefined, false);
+  }
+
+  private insertExpandedSnippet(
+    snippet: WarTextAreaSnippet,
+    replaceStart: number,
+    replaceEnd: number,
+  ): void {
+    const expanded = expandSnippetBody(snippet.body, replaceStart);
+    const nextValue =
+      this.value.slice(0, replaceStart) +
+      expanded.text +
+      this.value.slice(replaceEnd);
+
+    this.snippetsMenuOpen = false;
+    this.activePlaceholders = expanded.placeholders;
+    this.activePlaceholderIndex = expanded.placeholders.length > 0 ? 0 : -1;
+
+    const firstPh = expanded.placeholders[0];
+    const selStart = firstPh ? firstPh.start : replaceStart + expanded.text.length;
+    const selEnd = firstPh ? firstPh.end : selStart;
+
+    this.commitEditedValue(nextValue, selStart, selEnd, 'snippet', {
+      groupKind: 'discrete',
+    });
+    this.emit<WarTextAreaSnippetInsertDetail>('text-area-snippet-insert', {
+      snippet,
+      placeholderCount: expanded.placeholders.length,
+    });
+    this.live.announce(
+      this.t('textAreaSnippetInserted', { label: snippet.label }),
+    );
+    this.focusTextarea(undefined, false);
+  }
+
+  private navigatePlaceholder(direction: 1 | -1): boolean {
+    if (this.activePlaceholders.length === 0) return false;
+    const nextIdx = this.activePlaceholderIndex + direction;
+    if (nextIdx >= this.activePlaceholders.length) {
+      const last = this.activePlaceholders.at(-1);
+      const endPos = clampSelectionIndex(
+        last ? last.end : this.value.length,
+        this.value.length,
+      );
+      this.activePlaceholders = [];
+      this.activePlaceholderIndex = -1;
+      this.setSelectionRange(endPos, endPos);
+      return true;
+    }
+    if (nextIdx < 0) {
+      this.activePlaceholderIndex = 0;
+    } else {
+      this.activePlaceholderIndex = nextIdx;
+    }
+    const ph = this.activePlaceholders[this.activePlaceholderIndex];
+    if (!ph) return false;
+    this.setSelectionRange(ph.start, ph.end);
+    return true;
+  }
+
+  private refreshFindMatches(announce: boolean): WarTextAreaFindResult {
+    this.findMatches = this.findQuery
+      ? findTextMatches(this.value, this.findQuery, {
+          caseSensitive: this.findCaseSensitive,
+          wholeWord: this.findWholeWord,
+          regex: this.findRegex,
+        })
+      : [];
+    if (this.findMatches.length === 0) {
+      this.findCurrentIndex = -1;
+    } else if (
+      this.findCurrentIndex < 0 ||
+      this.findCurrentIndex >= this.findMatches.length
+    ) {
+      this.findCurrentIndex = 0;
+    }
+    return this.reportCurrentFindResult(announce);
+  }
+
+  private reportCurrentFindResult(announce: boolean): WarTextAreaFindResult {
+    const result: WarTextAreaFindResult = {
+      query: this.findQuery,
+      count: this.findMatches.length,
+      currentIndex: this.findCurrentIndex,
+      matches: this.findMatches,
+    };
+    this.emit<WarTextAreaFindDetail>('text-area-find', {
+      query: this.findQuery,
+      count: result.count,
+      currentIndex: result.currentIndex,
+    });
+    if (announce && this.findQuery) {
+      this.live.announce(
+        result.count > 0
+          ? this.t('textAreaFindCount', {
+              current: result.currentIndex + 1,
+              total: result.count,
+            })
+          : this.t('textAreaFindNoMatches'),
+      );
+    }
+    return result;
+  }
+
+  private getSpeechRecognitionCtor():
+    | (new () => {
+        lang: string;
+        interimResults: boolean;
+        continuous: boolean;
+        onstart: (() => void) | null;
+        onresult:
+          | ((event: {
+              results?: ArrayLike<ArrayLike<{ transcript?: string }>>;
+            }) => void)
+          | null;
+        onerror: ((event: { error?: string }) => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+        abort: () => void;
+      })
+    | undefined {
+    const view = (this.ownerDocument.defaultView ?? globalThis) as unknown as {
+      SpeechRecognition?: unknown;
+      webkitSpeechRecognition?: unknown;
+    };
+    const ctor = view.SpeechRecognition ?? view.webkitSpeechRecognition;
+    return typeof ctor === 'function'
+      ? (ctor as ReturnType<WarTextArea['getSpeechRecognitionCtor']>)
+      : undefined;
+  }
+
+  private getSpeechSynthesis():
+    | { speak: (u: unknown) => void; cancel: () => void }
+    | undefined {
+    const view = (this.ownerDocument.defaultView ?? globalThis) as unknown as {
+      speechSynthesis?: { speak?: (u: unknown) => void; cancel?: () => void };
+    };
+    if (
+      view.speechSynthesis &&
+      typeof view.speechSynthesis.speak === 'function' &&
+      typeof view.speechSynthesis.cancel === 'function'
+    ) {
+      return view.speechSynthesis as {
+        speak: (u: unknown) => void;
+        cancel: () => void;
+      };
+    }
+    return undefined;
+  }
+
+  private getSpeechSynthesisUtteranceCtor():
+    | (new (text: string) => {
+        lang: string;
+        onstart: (() => void) | null;
+        onend: (() => void) | null;
+        onerror: (() => void) | null;
+      })
+    | undefined {
+    const view = (this.ownerDocument.defaultView ?? globalThis) as unknown as {
+      SpeechSynthesisUtterance?: unknown;
+    };
+    return typeof view.SpeechSynthesisUtterance === 'function'
+      ? (view.SpeechSynthesisUtterance as ReturnType<
+          WarTextArea['getSpeechSynthesisUtteranceCtor']
+        >)
+      : undefined;
+  }
+
+  private processUserInput(textarea: HTMLTextAreaElement): void {
+    const locale = this.activeLocale();
+    let proposed = textarea.value;
+    const previous = this.value;
+    let caretStart = textarea.selectionStart;
+    let caretEnd = textarea.selectionEnd;
+    let source: WarTextAreaEventSource = 'user';
+    let groupKind: 'insert' | 'delete' | 'discrete' =
+      proposed.length < previous.length ? 'delete' : 'insert';
+
+    this.pendingTypographyRevert = undefined;
+
+    // Smart quotes and typographic replacements
+    if (this.typography && caretStart === caretEnd) {
+      const typoLocale = this.typographyLocale || locale;
+      const typo = applySmartTypography(
+        previous,
+        proposed,
+        caretStart,
+        typoLocale,
+      );
+      if (typo) {
+        proposed = typo.text;
+        caretStart = typo.caret;
+        caretEnd = typo.caret;
+        this.pendingTypographyRevert = typo;
+        source = 'typography';
+        groupKind = 'discrete';
+      }
+    }
+
+    // Emoji shortcode replacement (:name:)
+    if (this.emojiPicker && caretStart === caretEnd) {
+      const replaced = replaceShortcodeAtCaret(
+        proposed,
+        caretStart,
+        this.emojiSkinTone,
+      );
+      if (replaced) {
+        proposed = replaced.text;
+        caretStart = replaced.caret;
+        caretEnd = replaced.caret;
+        this.recordRecentEmoji(replaced.inserted);
+        source = 'emoji';
+        groupKind = 'discrete';
+        this.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
+          emoji: replaced.inserted,
+          name: replaced.entry.name,
+          shortcode: replaced.entry.shortcodes[0] ?? '',
+        });
+      }
+    }
+
+    // Adjust active snippet placeholders if user edits inside current placeholder
+    if (this.activePlaceholders.length > 0 && this.activePlaceholderIndex >= 0) {
+      const delta = proposed.length - previous.length;
+      const currentPh = this.activePlaceholders[this.activePlaceholderIndex];
+      if (
+        currentPh &&
+        caretStart >= currentPh.start &&
+        caretStart <= currentPh.end + Math.max(0, delta)
+      ) {
+        this.activePlaceholders = this.activePlaceholders.map((ph, idx) => {
+          if (idx === this.activePlaceholderIndex) {
+            return { ...ph, end: Math.max(ph.start, ph.end + delta) };
+          }
+          if (idx > this.activePlaceholderIndex) {
+            return { ...ph, start: ph.start + delta, end: ph.end + delta };
+          }
+          return ph;
+        });
+      } else {
+        this.activePlaceholders = [];
+        this.activePlaceholderIndex = -1;
+      }
+    }
+
+    const result = this.commitEditedValue(proposed, caretStart, caretEnd, source, {
+      groupKind,
+    });
+    this.updateMentionState(result.caretEnd);
+  }
+
+  private handleTextareaKeyDown = (event: KeyboardEvent): void => {
+    if (this.isComposing || event.isComposing) return;
+    const textarea = event.target as HTMLTextAreaElement;
+    const mod = event.ctrlKey || event.metaKey;
+
+    // 1. Undo / Redo keyboard shortcuts
+    if (mod && !event.altKey && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) this.redo();
+      else this.undo();
+      return;
+    }
+    if (event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      this.redo();
+      return;
+    }
+
+    // 2. Find shortcut when findEnabled
+    if (this.findEnabled && mod && !event.altKey && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      this.openFind(true);
+      return;
+    }
+    if (this.findEnabled && mod && !event.altKey && event.key.toLowerCase() === 'h') {
+      event.preventDefault();
+      this.openFind(true);
+      return;
+    }
+
+    // 3. Mentions listbox keyboard navigation
+    if (this.mentionOpen && this.mentionResults.length > 0) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.mentionActiveIndex =
+          (this.mentionActiveIndex + 1) % this.mentionResults.length;
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        this.mentionActiveIndex =
+          (this.mentionActiveIndex - 1 + this.mentionResults.length) %
+          this.mentionResults.length;
+        return;
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault();
+        const selected = this.mentionResults[this.mentionActiveIndex];
+        if (selected) this.selectMentionItem(selected);
+        return;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.mentionOpen = false;
+        this.mentionResults = [];
+        this.activeMention = undefined;
+        return;
+      }
+    }
+
+    if (this.disabled || this.readOnly) return;
+
+    // 4. First-keypress Backspace revert for smart typography
+    if (
+      event.key === 'Backspace' &&
+      !mod &&
+      !event.altKey &&
+      this.pendingTypographyRevert
+    ) {
+      const rev = this.pendingTypographyRevert;
+      const expectedEnd = rev.start + rev.replaced.length;
+      if (
+        textarea.selectionStart === expectedEnd &&
+        textarea.selectionEnd === expectedEnd &&
+        this.value.slice(rev.start, expectedEnd) === rev.replaced
+      ) {
+        event.preventDefault();
+        this.pendingTypographyRevert = undefined;
+        const nextText =
+          this.value.slice(0, rev.start) +
+          rev.original +
+          this.value.slice(expectedEnd);
+        const caret = rev.start + rev.original.length;
+        this.commitEditedValue(nextText, caret, caret, 'typography', {
+          groupKind: 'discrete',
+        });
+        return;
+      }
+      this.pendingTypographyRevert = undefined;
+    }
+
+    // 5. Snippet placeholder navigation and inline shortcut expansion
+    if (this.activePlaceholders.length > 0) {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        this.navigatePlaceholder(event.shiftKey ? -1 : 1);
+        return;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.activePlaceholders = [];
+        this.activePlaceholderIndex = -1;
+        return;
+      }
+    }
+
+    if (this.snippets.length > 0) {
+      // Key-combo shortcut on snippet (e.g. Alt+1, Ctrl+Shift+1)
+      const comboMatch = this.snippets.find((sn) => {
+        const sc = sn.shortcut?.trim();
+        if (!sc || !/^(?:ctrl|alt|meta|shift)\+/i.test(sc)) return false;
+        const parts = sc.toLowerCase().split('+');
+        const keyPart = parts.at(-1);
+        if (!keyPart || event.key.toLowerCase() !== keyPart) return false;
+        return (
+          parts.includes('ctrl') === event.ctrlKey &&
+          parts.includes('alt') === event.altKey &&
+          parts.includes('meta') === event.metaKey &&
+          parts.includes('shift') === event.shiftKey
+        );
+      });
+      if (comboMatch) {
+        event.preventDefault();
+        this.insertExpandedSnippet(
+          comboMatch,
+          textarea.selectionStart,
+          textarea.selectionEnd,
+        );
+        return;
+      }
+
+      // Inline shortcut expansion (e.g. /reply + Tab or Space)
+      if (
+        !mod &&
+        !event.altKey &&
+        (event.key === 'Tab' || event.key === ' ') &&
+        textarea.selectionStart === textarea.selectionEnd
+      ) {
+        const inlineMatch = matchSnippetShortcut(
+          this.value,
+          textarea.selectionStart,
+          this.snippets,
+        );
+        if (inlineMatch) {
+          event.preventDefault();
+          this.insertExpandedSnippet(
+            inlineMatch.snippet,
+            inlineMatch.start,
+            inlineMatch.end,
+          );
+          return;
+        }
+      }
+    }
+
+    // 6. Tab behavior (`focus` vs `indent`) with Escape to leave
+    if (normalizeTabBehavior(this.tabBehavior) === 'indent') {
+      if (event.key === 'Escape' && !this.tabEscaped) {
+        event.preventDefault();
+        this.tabEscaped = true;
+        this.live.announce(this.t('textAreaTabEscapedHint'));
+        return;
+      }
+      if (event.key === 'Tab' && !this.tabEscaped) {
+        event.preventDefault();
+        const indented = indentSelectedLines(
+          this.value,
+          textarea.selectionStart,
+          textarea.selectionEnd,
+          '\t',
+          event.shiftKey,
+        );
+        this.commitEditedValue(
+          indented.text,
+          indented.selectionStart,
+          indented.selectionEnd,
+          'shortcut',
+          { groupKind: 'discrete' },
+        );
+        return;
+      }
+    }
+
+    // 7. Quick formatting shortcuts (optional)
+    if (this.shortcuts && mod && !event.altKey) {
+      const lower = event.key.toLowerCase();
+      let wrapped:
+        | { text: string; selectionStart: number; selectionEnd: number }
+        | undefined;
+      if (lower === 'b' && !event.shiftKey) {
+        wrapped = applyWrapShortcut(
+          this.value,
+          textarea.selectionStart,
+          textarea.selectionEnd,
+          '**',
+          '**',
+        );
+      } else if (lower === 'i' && !event.shiftKey) {
+        wrapped = applyWrapShortcut(
+          this.value,
+          textarea.selectionStart,
+          textarea.selectionEnd,
+          '*',
+          '*',
+        );
+      } else if ((lower === 'e' || event.key === '`') && !event.shiftKey) {
+        wrapped = applyWrapShortcut(
+          this.value,
+          textarea.selectionStart,
+          textarea.selectionEnd,
+          '`',
+          '`',
+        );
+      } else if (lower === 's' && event.shiftKey) {
+        wrapped = applyWrapShortcut(
+          this.value,
+          textarea.selectionStart,
+          textarea.selectionEnd,
+          '~~',
+          '~~',
+        );
+      } else if (lower === 'k' && !event.shiftKey) {
+        const s = textarea.selectionStart;
+        const e = textarea.selectionEnd;
+        const selected = this.value.slice(s, e) || 'link';
+        const nextText = `${this.value.slice(0, s)}[${selected}](url)${this.value.slice(e)}`;
+        const urlStart = s + selected.length + 3;
+        wrapped = {
+          text: nextText,
+          selectionStart: urlStart,
+          selectionEnd: urlStart + 3,
+        };
+      } else if (event.key === ']' || event.key === '[') {
+        wrapped = indentSelectedLines(
+          this.value,
+          textarea.selectionStart,
+          textarea.selectionEnd,
+          '  ',
+          event.key === '[',
+        );
+      }
+      if (wrapped) {
+        event.preventDefault();
+        this.commitEditedValue(
+          wrapped.text,
+          wrapped.selectionStart,
+          wrapped.selectionEnd,
+          'shortcut',
+          { groupKind: 'discrete' },
+        );
+        return;
+      }
+    }
+
+    // 8. List continuation on Enter
+    if (
+      (this.continueLists || this.shortcuts) &&
+      event.key === 'Enter' &&
+      !mod &&
+      !event.altKey &&
+      !event.shiftKey
+    ) {
+      const continued = continueListOnEnter(
+        this.value,
+        textarea.selectionStart,
+        textarea.selectionEnd,
+      );
+      if (continued) {
+        event.preventDefault();
+        this.commitEditedValue(
+          continued.text,
+          continued.caret,
+          continued.caret,
+          'shortcut',
+          { groupKind: 'discrete' },
+        );
+      }
+    }
+  };
+
+  private handlePaste = (event: ClipboardEvent): void => {
+    if (this.disabled || this.readOnly) {
+      event.preventDefault();
+      return;
+    }
+    if (!this.pasteRules) return;
+    const raw = event.clipboardData?.getData('text/plain');
+    if (typeof raw !== 'string' || raw.length === 0) return;
+
+    event.preventDefault();
+    const cleaned = cleanPastedText(raw, this.pasteRules);
+    const range = this.getActiveSelectionRange();
+    const nextText =
+      this.value.slice(0, range.start) +
+      cleaned.text +
+      this.value.slice(range.end);
+    const caret = range.start + cleaned.text.length;
+
+    const notice = cleaned.changed
+      ? cleaned.truncated
+        ? this.t('textAreaPasteTruncated')
+        : this.pasteRules.notice || this.t('textAreaPasteCleaned')
+      : '';
+
+    this.commitEditedValue(nextText, caret, caret, 'paste', {
+      groupKind: 'discrete',
+      notice,
+    });
+    if (notice) {
+      this.live.announce(notice);
+    }
+    this.emit<WarTextAreaPasteDetail>('text-area-paste', {
+      rawLength: raw.length,
+      cleanedLength: cleaned.text.length,
+      changed: cleaned.changed,
+      truncated: cleaned.truncated,
+    });
+  };
+
+  private isDropEnabled(): boolean {
+    return (
+      !this.disabled &&
+      !this.readOnly &&
+      (this.dropText || Boolean(this.acceptFiles.trim()))
+    );
+  }
+
+  private handleDragEnter = (event: DragEvent): void => {
+    if (!this.isDropEnabled()) return;
+    event.preventDefault();
+    this.dragActive = true;
+  };
+
+  private handleDragOver = (event: DragEvent): void => {
+    if (!this.isDropEnabled()) return;
+    event.preventDefault();
+    if (!this.dragActive) this.dragActive = true;
+  };
+
+  private handleDragLeave = (event: DragEvent): void => {
+    if (!this.dragActive) return;
+    const current = event.currentTarget as HTMLElement | null;
+    const related = event.relatedTarget as Node | null;
+    if (current && related && current.contains(related)) return;
+    this.dragActive = false;
+  };
+
+  private handleDrop = (event: DragEvent): void => {
+    if (!this.isDropEnabled()) return;
+    event.preventDefault();
+    this.dragActive = false;
+
+    const dt = event.dataTransfer;
+    if (!dt) return;
+
+    if (dt.files && dt.files.length > 0) {
+      void this.processDroppedFile(dt.files[0]!);
+      return;
+    }
+
+    if (this.dropText) {
+      const droppedText = dt.getData('text/plain');
+      if (droppedText) {
+        this.insertDroppedContent(droppedText, 'text');
+      }
+    }
+  };
+
+  private handleFileInputChange = (event: Event): void => {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
+      void this.processDroppedFile(file);
+    }
+  };
+
+  private async processDroppedFile(file: File): Promise<void> {
+    if (!this.acceptFiles.trim() || !isAcceptedDropFile(file, this.acceptFiles)) {
+      const msg = this.t('textAreaDropUnsupportedType');
+      this.transientNotice = msg;
+      this.live.announce(msg);
+      return;
+    }
+    const maxBytes =
+      normalizeNonNegativeLimit(this.maxDropFileSize) ?? DEFAULT_DROP_MAX_BYTES;
+    if (file.size > maxBytes) {
+      const msg = this.t('textAreaDropTooLarge', {
+        max: formatByteSize(maxBytes),
+      });
+      this.transientNotice = msg;
+      this.live.announce(msg);
+      return;
+    }
+
+    try {
+      const rawText =
+        typeof file.text === 'function'
+          ? await file.text()
+          : await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () =>
+                resolve(typeof reader.result === 'string' ? reader.result : '');
+              reader.onerror = () =>
+                reject(reader.error ?? new Error('File read failed'));
+              reader.readAsText(file);
+            });
+      const clean = rawText.replace(/^\uFEFF/, '');
+      this.insertDroppedContent(clean, 'file', file.name, file.size);
+    } catch {
+      const msg = this.t('textAreaDropReadFailed');
+      this.transientNotice = msg;
+      this.live.announce(msg);
+    }
+  }
+
+  private insertDroppedContent(
+    rawText: string,
+    kind: 'text' | 'file',
+    fileName?: string,
+    size?: number,
+  ): void {
+    const cleaned = this.pasteRules
+      ? cleanPastedText(rawText, this.pasteRules).text
+      : rawText;
+    const range = this.getActiveSelectionRange();
+    const nextValue =
+      this.value.slice(0, range.start) + cleaned + this.value.slice(range.end);
+    const caret = range.start + cleaned.length;
+
+    this.commitEditedValue(nextValue, caret, caret, 'drop', {
+      groupKind: 'discrete',
+    });
+    this.emit<WarTextAreaDropDetail>('text-area-drop', {
+      kind,
+      text: cleaned,
+      fileName,
+      size,
+    });
+    this.live.announce(this.t('textAreaDropInserted'));
   }
 
   private handleChange = (): void => {
@@ -2083,6 +4426,9 @@ export class WarTextArea extends WarElement {
   private handleBlur = (): void => {
     this.focused = false;
     this.touched = true;
+    this.tabEscaped = false;
+    this.pendingTypographyRevert = undefined;
+    this.mentionOpen = false;
     this.syncHostFlags();
     this.emit<WarTextAreaFocusDetail>('text-area-blur', {
       value: this.value,
@@ -2336,6 +4682,464 @@ export class WarTextArea extends WarElement {
     </div>`;
   }
 
+  private renderToolbar() {
+    const canDictate =
+      this.dictation && Boolean(this.getSpeechRecognitionCtor());
+    const canSpeak =
+      this.readAloud &&
+      Boolean(this.getSpeechSynthesis() && this.getSpeechSynthesisUtteranceCtor());
+    const hasFileButton = Boolean(this.acceptFiles.trim());
+    const hasSnippets = Array.isArray(this.snippets) && this.snippets.length > 0;
+    const hasAny =
+      this.historyControls ||
+      this.emojiPicker ||
+      hasSnippets ||
+      this.findEnabled ||
+      hasFileButton ||
+      canDictate ||
+      canSpeak;
+    if (!hasAny) return nothing;
+
+    const roOrDis = this.disabled || this.readOnly;
+
+    return html`<div part="toolbar" class="toolbar">
+      ${this.historyControls
+        ? html`<button
+              type="button"
+              part="undo-button"
+              class="tool-btn"
+              aria-label=${this.t('textAreaUndo')}
+              ?disabled=${roOrDis || !this.canUndo}
+              @mousedown=${(e: MouseEvent) => e.preventDefault()}
+              @click=${() => this.undo()}
+            >
+              ↶ ${this.t('textAreaUndo')}
+            </button>
+            <button
+              type="button"
+              part="redo-button"
+              class="tool-btn"
+              aria-label=${this.t('textAreaRedo')}
+              ?disabled=${roOrDis || !this.canRedo}
+              @mousedown=${(e: MouseEvent) => e.preventDefault()}
+              @click=${() => this.redo()}
+            >
+              ↷ ${this.t('textAreaRedo')}
+            </button>`
+        : nothing}
+      ${this.emojiPicker
+        ? html`<button
+            type="button"
+            part="emoji-button"
+            class="tool-btn"
+            aria-label=${this.t('textAreaEmojiButton')}
+            aria-expanded=${this.emojiPickerOpen ? 'true' : 'false'}
+            aria-haspopup="dialog"
+            ?disabled=${roOrDis}
+            @mousedown=${(e: MouseEvent) => e.preventDefault()}
+            @click=${() => {
+              this.emojiPickerOpen = !this.emojiPickerOpen;
+              this.snippetsMenuOpen = false;
+            }}
+          >
+            😀
+          </button>`
+        : nothing}
+      ${hasSnippets
+        ? html`<button
+            type="button"
+            part="snippets-button"
+            class="tool-btn"
+            aria-label=${this.t('textAreaSnippetsButton')}
+            aria-expanded=${this.snippetsMenuOpen ? 'true' : 'false'}
+            aria-haspopup="menu"
+            ?disabled=${roOrDis}
+            @mousedown=${(e: MouseEvent) => e.preventDefault()}
+            @click=${() => {
+              this.snippetsMenuOpen = !this.snippetsMenuOpen;
+              this.emojiPickerOpen = false;
+            }}
+          >
+            ${this.t('textAreaSnippetsButton')}
+          </button>`
+        : nothing}
+      ${this.findEnabled
+        ? html`<button
+            type="button"
+            part="find-button"
+            class="tool-btn"
+            aria-label=${this.t('textAreaFindButton')}
+            aria-expanded=${this.findOpen ? 'true' : 'false'}
+            ?disabled=${this.disabled}
+            @click=${() => {
+              if (this.findOpen) this.closeFind();
+              else this.openFind(true);
+            }}
+          >
+            ${this.t('textAreaFindButton')}
+          </button>`
+        : nothing}
+      ${hasFileButton
+        ? html`<button
+              type="button"
+              part="file-button"
+              class="tool-btn"
+              aria-label=${this.t('textAreaDropFileButton')}
+              ?disabled=${roOrDis}
+              @click=${() => {
+                const input = this.shadowRoot?.querySelector<HTMLInputElement>(
+                  'input.hidden-file-input',
+                );
+                input?.click();
+              }}
+            >
+              ${this.t('textAreaDropFileButton')}
+            </button>
+            <input
+              type="file"
+              class="hidden-file-input"
+              accept=${this.acceptFiles}
+              tabindex="-1"
+              aria-hidden="true"
+              ?disabled=${roOrDis}
+              @change=${this.handleFileInputChange}
+            />`
+        : nothing}
+      ${canDictate
+        ? html`<button
+            type="button"
+            part="dictation-button"
+            class="tool-btn"
+            aria-label=${this.dictationState === 'listening'
+              ? this.t('textAreaDictationStop')
+              : this.t('textAreaDictationStart')}
+            aria-pressed=${this.dictationState === 'listening' ? 'true' : 'false'}
+            ?disabled=${roOrDis}
+            @click=${() => this.toggleDictation()}
+          >
+            ${this.dictationState === 'listening'
+              ? this.t('textAreaDictationStop')
+              : this.t('textAreaDictationStart')}
+          </button>`
+        : nothing}
+      ${canSpeak
+        ? html`<button
+            type="button"
+            part="speak-button"
+            class="tool-btn"
+            aria-label=${this.speakingState === 'speaking'
+              ? this.t('textAreaSpeakStop')
+              : this.t('textAreaSpeakStart')}
+            aria-pressed=${this.speakingState === 'speaking' ? 'true' : 'false'}
+            ?disabled=${this.disabled}
+            @click=${() => {
+              if (this.speakingState === 'speaking') this.stopSpeaking();
+              else this.speak();
+            }}
+          >
+            ${this.speakingState === 'speaking'
+              ? this.t('textAreaSpeakStop')
+              : this.t('textAreaSpeakStart')}
+          </button>`
+        : nothing}
+    </div>`;
+  }
+
+  private renderFindBar() {
+    if (!this.findOpen) return nothing;
+    const countLabel = this.findQuery
+      ? this.findMatches.length > 0
+        ? this.t('textAreaFindCount', {
+            current: this.findCurrentIndex + 1,
+            total: this.findMatches.length,
+          })
+        : this.t('textAreaFindNoMatches')
+      : '';
+
+    return html`<div part="find-bar" class="find-bar" role="search">
+      <input
+        type="search"
+        part="find-input"
+        class="find-input"
+        .value=${this.findQuery}
+        placeholder=${this.t('textAreaFindPlaceholder')}
+        aria-label=${this.t('textAreaFindPlaceholder')}
+        @input=${(e: Event) => {
+          this.find((e.target as HTMLInputElement).value);
+        }}
+        @keydown=${(e: KeyboardEvent) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (e.shiftKey) this.findPrevious();
+            else this.findNext();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            this.closeFind();
+          }
+        }}
+      />
+      ${countLabel
+        ? html`<span part="find-count" class="find-count" aria-live="polite"
+            >${countLabel}</span
+          >`
+        : nothing}
+      <button
+        type="button"
+        part="find-prev"
+        class="tool-btn"
+        aria-label=${this.t('textAreaFindPrevious')}
+        ?disabled=${this.findMatches.length === 0}
+        @click=${() => this.findPrevious()}
+      >
+        ↑
+      </button>
+      <button
+        type="button"
+        part="find-next"
+        class="tool-btn"
+        aria-label=${this.t('textAreaFindNext')}
+        ?disabled=${this.findMatches.length === 0}
+        @click=${() => this.findNext()}
+      >
+        ↓
+      </button>
+      <button
+        type="button"
+        class="tool-btn"
+        aria-label=${this.t('textAreaFindCaseSensitive')}
+        aria-pressed=${this.findCaseSensitive ? 'true' : 'false'}
+        @click=${() => {
+          this.findCaseSensitive = !this.findCaseSensitive;
+          this.refreshFindMatches(true);
+        }}
+      >
+        Aa
+      </button>
+      <button
+        type="button"
+        class="tool-btn"
+        aria-label=${this.t('textAreaFindWholeWord')}
+        aria-pressed=${this.findWholeWord ? 'true' : 'false'}
+        @click=${() => {
+          this.findWholeWord = !this.findWholeWord;
+          this.refreshFindMatches(true);
+        }}
+      >
+        \\b
+      </button>
+      ${!this.readOnly
+        ? html`<input
+              type="text"
+              part="replace-input"
+              class="find-input"
+              .value=${this.findReplaceText}
+              placeholder=${this.t('textAreaReplacePlaceholder')}
+              aria-label=${this.t('textAreaReplacePlaceholder')}
+              @input=${(e: Event) => {
+                this.findReplaceText = (e.target as HTMLInputElement).value;
+              }}
+              @keydown=${(e: KeyboardEvent) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  this.closeFind();
+                }
+              }}
+            />
+            <button
+              type="button"
+              part="replace-one"
+              class="tool-btn"
+              ?disabled=${this.disabled || this.findMatches.length === 0}
+              @click=${() => this.replaceNext()}
+            >
+              ${this.t('textAreaReplaceOne')}
+            </button>
+            <button
+              type="button"
+              part="replace-all"
+              class="tool-btn"
+              ?disabled=${this.disabled || this.findMatches.length === 0}
+              @click=${() => this.replaceAll()}
+            >
+              ${this.t('textAreaReplaceAll')}
+            </button>`
+        : nothing}
+      <button
+        type="button"
+        class="tool-btn"
+        aria-label=${this.t('textAreaFindClose')}
+        @click=${() => this.closeFind()}
+      >
+        ×
+      </button>
+    </div>`;
+  }
+
+  private renderMentionList() {
+    if (!this.mentionOpen || this.mentionResults.length === 0) return nothing;
+    return html`<div class="popover-panel">
+      <ul
+        part="mention-list"
+        id=${this.mentionListId}
+        class="mention-list"
+        role="listbox"
+        aria-label=${this.t('textAreaSuggestionsLabel')}
+      >
+        ${this.mentionResults.map((item, idx) => {
+          const active = idx === this.mentionActiveIndex;
+          return html`<li
+            part="mention-option"
+            id=${`${this.mentionListId}-opt-${idx}`}
+            class="mention-option"
+            role="option"
+            aria-selected=${active ? 'true' : 'false'}
+            @mousedown=${(e: MouseEvent) => e.preventDefault()}
+            @click=${() => this.selectMentionItem(item)}
+          >
+            <span>${item.label}</span>
+            ${item.description
+              ? html`<span class="option-meta">${item.description}</span>`
+              : nothing}
+          </li>`;
+        })}
+      </ul>
+    </div>`;
+  }
+
+  private renderEmojiPicker() {
+    if (!this.emojiPicker || !this.emojiPickerOpen) return nothing;
+    const filtered = filterEmojis(this.emojiSearchQuery);
+    const toneLabels = [
+      this.t('textAreaEmojiSkinToneDefault'),
+      this.t('textAreaEmojiSkinTone', { tone: 1 }),
+      this.t('textAreaEmojiSkinTone', { tone: 2 }),
+      this.t('textAreaEmojiSkinTone', { tone: 3 }),
+      this.t('textAreaEmojiSkinTone', { tone: 4 }),
+      this.t('textAreaEmojiSkinTone', { tone: 5 }),
+    ];
+
+    return html`<div
+      part="emoji-picker"
+      class="popover-panel"
+      role="dialog"
+      aria-label=${this.t('textAreaEmojiPickerLabel')}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.emojiPickerOpen = false;
+          this.focusTextarea(undefined, false);
+        }
+      }}
+    >
+      <div class="emoji-header">
+        <input
+          type="search"
+          part="emoji-search"
+          class="find-input"
+          .value=${this.emojiSearchQuery}
+          placeholder=${this.t('textAreaEmojiSearchPlaceholder')}
+          aria-label=${this.t('textAreaEmojiSearchPlaceholder')}
+          @input=${(e: Event) => {
+            this.emojiSearchQuery = (e.target as HTMLInputElement).value;
+          }}
+        />
+        <div class="emoji-tones" role="group">
+          ${EMOJI_SKIN_TONES.map(
+            (mod, idx) => html`<button
+              type="button"
+              class="tool-btn"
+              aria-label=${toneLabels[idx]!}
+              aria-pressed=${this.emojiSkinTone === idx ? 'true' : 'false'}
+              @click=${() => {
+                this.emojiSkinTone = idx;
+                this.saveEmojiPreferences();
+              }}
+            >
+              ${`👋${mod}`}
+            </button>`,
+          )}
+        </div>
+      </div>
+      ${this.recentEmojis.length > 0 && !this.emojiSearchQuery.trim()
+        ? html`<div part="emoji-recents">
+            <p class="emoji-section-label">${this.t('textAreaEmojiRecents')}</p>
+            <div class="emoji-grid">
+              ${this.recentEmojis.map(
+                (char) => html`<button
+                  type="button"
+                  part="emoji-option"
+                  class="emoji-option"
+                  aria-label=${char}
+                  @click=${() =>
+                    this.insertEmojiCharacter(char, char, 'recent')}
+                >
+                  ${char}
+                </button>`,
+              )}
+            </div>
+          </div>`
+        : nothing}
+      ${filtered.length > 0
+        ? html`<div class="emoji-grid">
+            ${filtered.map((entry: WarTextAreaEmojiEntry) => {
+              const glyph = applySkinTone(entry, this.emojiSkinTone);
+              return html`<button
+                type="button"
+                part="emoji-option"
+                class="emoji-option"
+                aria-label=${`${entry.name} (${entry.shortcodes[0] ?? ''})`}
+                title=${`:${entry.shortcodes[0] ?? ''}:`}
+                @click=${() =>
+                  this.insertEmojiCharacter(
+                    glyph,
+                    entry.name,
+                    entry.shortcodes[0] ?? '',
+                  )}
+              >
+                ${glyph}
+              </button>`;
+            })}
+          </div>`
+        : html`<p class="emoji-section-label">
+            ${this.t('textAreaEmojiEmpty')}
+          </p>`}
+    </div>`;
+  }
+
+  private renderSnippetsMenu() {
+    if (!this.snippetsMenuOpen || this.snippets.length === 0) return nothing;
+    return html`<div
+      part="snippets-menu"
+      class="popover-panel"
+      role="menu"
+      aria-label=${this.t('textAreaSnippetsMenuLabel')}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.snippetsMenuOpen = false;
+          this.focusTextarea(undefined, false);
+        }
+      }}
+    >
+      <div class="snippets-menu">
+        ${this.snippets.map(
+          (snippet) => html`<button
+            type="button"
+            part="snippet-option"
+            class="snippet-option"
+            role="menuitem"
+            @click=${() => this.insertSnippet(snippet)}
+          >
+            <span>${snippet.label}</span>
+            ${snippet.shortcut
+              ? html`<span class="option-meta">${snippet.shortcut}</span>`
+              : nothing}
+          </button>`,
+        )}
+      </div>
+    </div>`;
+  }
+
   override render() {
     const visibleRows = resolveVisibleRows(this.rows, this.minRows);
     const cols = normalizeCols(this.cols);
@@ -2354,6 +5158,47 @@ export class WarTextArea extends WarElement {
         ? this.readOnlyReason
         : '';
 
+    const isCodeDefaults =
+      this.codeMode ||
+      this.fontFamily === 'mono' ||
+      this.fontFamily === 'monospace';
+    const effectiveSpellcheck = this.spellcheckSet
+      ? this.spellcheck
+      : isCodeDefaults
+        ? false
+        : this.spellcheck;
+    const effectiveAutocorrect = this.autocorrectSet
+      ? this.autocorrect
+      : isCodeDefaults
+        ? false
+        : this.autocorrect;
+    const effectiveAutocapitalize = this.autocapitalizeSet
+      ? this.autocapitalize
+      : isCodeDefaults
+        ? 'off'
+        : this.autocapitalize;
+    const effectiveAutocomplete = this.autocompleteSet
+      ? this.autocomplete
+      : isCodeDefaults
+        ? 'off'
+        : this.autocomplete;
+
+    const tabIndentActive = normalizeTabBehavior(this.tabBehavior) === 'indent';
+    const placeholderHintText =
+      this.activePlaceholders.length > 0 && this.activePlaceholderIndex >= 0
+        ? this.t('textAreaSnippetPlaceholderHint', {
+            current: this.activePlaceholderIndex + 1,
+            total: this.activePlaceholders.length,
+          })
+        : '';
+    const tabHintText = placeholderHintText
+      ? placeholderHintText
+      : tabIndentActive
+        ? this.t(
+            this.tabEscaped ? 'textAreaTabEscapedHint' : 'textAreaTabIndentHint',
+          )
+        : '';
+
     const validation = this.computeValidationState();
     const hasVisibleError = validation.visibleErrors.length > 0;
     const hasWarning = validation.warnings.length > 0;
@@ -2365,6 +5210,7 @@ export class WarTextArea extends WarElement {
       hasWarning ||
       Boolean(successText) ||
       Boolean(hintText) ||
+      Boolean(tabHintText) ||
       this.validating;
 
     const containerStateClass = hasVisibleError
@@ -2433,6 +5279,7 @@ export class WarTextArea extends WarElement {
       hasWarning ? this.warningId : '',
       successText ? this.successId : '',
       hintText ? this.hintId : '',
+      tabHintText ? this.tabHintId : '',
       this.validating ? this.busyId : '',
       hasCounter ? this.counterId : '',
     ]
@@ -2443,6 +5290,14 @@ export class WarTextArea extends WarElement {
       validation.highlights.length > 0
         ? buildHighlightSegments(this.value, validation.highlights)
         : [];
+
+    const hasMentionFeature =
+      normalizeMentionTriggers(this.triggers, this.mentions.length > 0)
+        .length > 0;
+    const activeDescendantId =
+      this.mentionOpen && this.mentionResults.length > 0
+        ? `${this.mentionListId}-opt-${this.mentionActiveIndex}`
+        : undefined;
 
     return html`
       <div
@@ -2459,13 +5314,32 @@ export class WarTextArea extends WarElement {
             this.focused ? 'focused' : '',
             this.disabled ? 'disabled' : '',
             this.readOnly ? 'readonly' : '',
+            this.dragActive ? 'drag-over' : '',
             containerStateClass,
           ]
             .filter(Boolean)
             .join(' ')}
           style=${containerStyles}
+          @dragenter=${this.handleDragEnter}
+          @dragover=${this.handleDragOver}
+          @dragleave=${this.handleDragLeave}
+          @drop=${this.handleDrop}
         >
           ${placement !== 'above' ? labelTemplate : nothing}
+          ${this.renderToolbar()}
+          ${this.renderFindBar()}
+          ${this.speechStatusMessage
+            ? html`<p
+                class=${`speech-status ${
+                  this.dictationState === 'error' ||
+                  this.speakingState === 'error'
+                    ? 'is-error'
+                    : ''
+                }`}
+              >
+                ${this.speechStatusMessage}
+              </p>`
+            : nothing}
           <div part="textarea-wrapper" class="textarea-wrapper">
             ${highlightSegments.length > 0
               ? html`<div
@@ -2497,6 +5371,21 @@ export class WarTextArea extends WarElement {
               cols=${cols ?? nothing}
               wrap=${wrapMode}
               placeholder=${this.placeholder || nothing}
+              spellcheck=${effectiveSpellcheck ? 'true' : 'false'}
+              .spellcheck=${effectiveSpellcheck}
+              autocorrect=${effectiveAutocorrect ? 'on' : 'off'}
+              .autocorrect=${effectiveAutocorrect}
+              autocapitalize=${effectiveAutocapitalize}
+              autocomplete=${effectiveAutocomplete || nothing}
+              role=${hasMentionFeature ? 'combobox' : nothing}
+              aria-autocomplete=${hasMentionFeature ? 'list' : nothing}
+              aria-expanded=${hasMentionFeature
+                ? this.mentionOpen
+                  ? 'true'
+                  : 'false'
+                : nothing}
+              aria-controls=${hasMentionFeature ? this.mentionListId : nothing}
+              aria-activedescendant=${activeDescendantId ?? nothing}
               ?disabled=${this.disabled}
               ?readonly=${this.readOnly}
               ?required=${this.required}
@@ -2512,6 +5401,8 @@ export class WarTextArea extends WarElement {
               @change=${this.handleChange}
               @focus=${this.handleFocus}
               @blur=${this.handleBlur}
+              @keydown=${this.handleTextareaKeyDown}
+              @paste=${this.handlePaste}
               @scroll=${this.handleTextareaScroll}
               @select=${this.handleSelectionActivity}
               @keyup=${this.handleSelectionActivity}
@@ -2520,6 +5411,9 @@ export class WarTextArea extends WarElement {
               @compositionend=${this.handleCompositionEnd}
             ></textarea>
           </div>
+          ${this.renderMentionList()}
+          ${this.renderEmojiPicker()}
+          ${this.renderSnippetsMenu()}
           ${resizeMode !== 'none' && !this.disabled
             ? html`<button
                 type="button"
@@ -2590,6 +5484,15 @@ export class WarTextArea extends WarElement {
                           class="message message-hint"
                         >
                           ${hintText}
+                        </p>`
+                      : nothing}
+                    ${tabHintText
+                      ? html`<p
+                          part="tab-hint"
+                          id=${this.tabHintId}
+                          class="message message-hint"
+                        >
+                          ${tabHintText}
                         </p>`
                       : nothing}
                   </div>`
