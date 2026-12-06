@@ -325,16 +325,16 @@ test('keeps the grid and the query descriptor JSON in sync', async ({
   const status = page.getByRole('status', { name: 'Query result' });
   const editor = page.getByLabel('Query descriptor (JSON)');
   await expect(status).toHaveText('10 rows');
-  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await page.getByRole('button', { name: 'Sort by age' }).click();
   await expect(
-    page.getByRole('columnheader', { name: /price/i }),
+    page.getByRole('columnheader', { name: /age/i }),
   ).toHaveAttribute('aria-sort', 'ascending');
   await expect(editor).toHaveValue(/"direction": "asc"/);
   await editor.fill(
     JSON.stringify({
       version: 1,
       sort: [],
-      filter: { columnId: 'name', text: 'pen' },
+      filter: { columnId: 'name', text: 'rosales' },
     }),
   );
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -350,7 +350,7 @@ test('keeps the grid and the query descriptor JSON in sync', async ({
   await page.getByLabel('Evaluation').selectOption('server');
   await expect(
     page.getByRole('region', { name: 'Server request' }),
-  ).toContainText('"text": "pen"');
+  ).toContainText('"text": "rosales"');
   await page.getByRole('button', { name: 'Copy as URL' }).click();
   await expect(page.getByRole('status', { name: 'Query URL' })).toContainText(
     '?q=',
