@@ -93,8 +93,10 @@ export default {
     const status = doc.createElement('p');
     status.setAttribute('role', 'status');
     const timings = doc.createElement('pre');
+    timings.tabIndex = 0;
     timings.setAttribute('aria-label', 'Stage timings');
     const exported = doc.createElement('pre');
+    exported.tabIndex = 0;
     exported.setAttribute('aria-label', 'Exported diagnostics');
     const show = () => {
       const t = api.getStageTimings();
