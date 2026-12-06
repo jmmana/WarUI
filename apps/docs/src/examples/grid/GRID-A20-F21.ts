@@ -17,8 +17,11 @@ let uploaded: { name: string; bytes: Uint8Array } | undefined;
 
 function show(value: ImportCell): string {
   if (value === null) return '';
-  if (value instanceof Date)
-    return `${value.toISOString().replace('T', ' ').replace(/:00\.000Z$|\.000Z$/u, '')} (Date)`;
+  if (value instanceof Date) {
+    const [day, time = ''] = value.toISOString().split('T');
+    const clock = time.slice(0, 5);
+    return `${day}${clock === '00:00' ? '' : ` ${clock}`} (Date)`;
+  }
   return typeof value === 'number' ? `${value} (number)` : String(value);
 }
 

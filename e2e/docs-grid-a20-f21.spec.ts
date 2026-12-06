@@ -6,7 +6,7 @@ test('lists sheets, reads typed cells under a title block and switches formula m
   page,
 }) => {
   await page.goto('/components/grid/GRID-A20-F21/');
-  const sheet = page.getByLabel('Sheet', { exact: true });
+  const sheet = page.getByRole('combobox', { name: 'Sheet', exact: true });
   await expect(sheet.locator('option')).toHaveText(['Cover', 'Q1', 'Q2', 'Lookup (hidden)']);
   await expect(sheet).toHaveValue('Q2');
   const status = page.getByRole('status');
