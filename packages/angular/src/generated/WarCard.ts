@@ -207,6 +207,41 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   unstyled?: boolean;
   tokenMap?: Record<string, string> | null;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  animateExpand?: boolean;
+  observeSize?: boolean;
+  fallbackText?: string;
+  errorHandler?:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  collectMetrics?: boolean;
+  metricsHandler?:
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined;
+  deterministic?: boolean;
+  testId?: string | undefined;
+  testIds?:
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined;
 };
 
 @Component({
@@ -237,6 +272,10 @@ type NativeElement = HTMLElement & {
       (war-media-load)="handleonMediaLoad($event)"
       (war-media-error)="handleonMediaError($event)"
       (war-autoplay-blocked)="handleonAutoplayBlocked($event)"
+      (war-size-change)="handleonSizeChange($event)"
+      (war-content-state-change)="handleonContentStateChange($event)"
+      (war-content-error)="handleonContentError($event)"
+      (war-metrics-report)="handleonMetricsReport($event)"
     >
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='media']"></ng-content>
@@ -474,6 +513,44 @@ export class WarCard {
   >();
   readonly unstyled = input<boolean>();
   readonly tokenMap = input<Record<string, string> | null>();
+  readonly lazyContent = input<boolean>();
+  readonly releaseContent = input<boolean>();
+  readonly animateExpand = input<boolean>();
+  readonly observeSize = input<boolean>();
+  readonly fallbackText = input<string>();
+  readonly errorHandler = input<
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined
+  >();
+  readonly collectMetrics = input<boolean>();
+  readonly metricsHandler = input<
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined
+  >();
+  readonly deterministic = input<boolean>();
+  readonly testId = input<string | undefined>();
+  readonly testIds = input<
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined
+  >();
   readonly expandChange = output<CustomEvent<{ expanded: boolean }>>();
   readonly activate =
     output<CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>>();
@@ -515,6 +592,32 @@ export class WarCard {
   readonly mediaError = output<CustomEvent<{ src: string }>>();
   readonly autoplayBlocked =
     output<CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>>();
+  readonly sizeChange =
+    output<CustomEvent<{ width: number; height: number }>>();
+  readonly contentStateChange =
+    output<CustomEvent<{ state: 'ready' | 'deferred' }>>();
+  readonly contentError =
+    output<
+      CustomEvent<{
+        source: 'render' | 'content' | 'media' | 'animation';
+        message: string;
+        count: number;
+        recoverable: boolean;
+      }>
+    >();
+  readonly metricsReport =
+    output<
+      CustomEvent<{
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }>
+    >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -826,6 +929,28 @@ export class WarCard {
       if (unstyled !== undefined) control.unstyled = unstyled;
       const tokenMap = this.tokenMap();
       if (tokenMap !== undefined) control.tokenMap = tokenMap;
+      const lazyContent = this.lazyContent();
+      if (lazyContent !== undefined) control.lazyContent = lazyContent;
+      const releaseContent = this.releaseContent();
+      if (releaseContent !== undefined) control.releaseContent = releaseContent;
+      const animateExpand = this.animateExpand();
+      if (animateExpand !== undefined) control.animateExpand = animateExpand;
+      const observeSize = this.observeSize();
+      if (observeSize !== undefined) control.observeSize = observeSize;
+      const fallbackText = this.fallbackText();
+      if (fallbackText !== undefined) control.fallbackText = fallbackText;
+      const errorHandler = this.errorHandler();
+      if (errorHandler !== undefined) control.errorHandler = errorHandler;
+      const collectMetrics = this.collectMetrics();
+      if (collectMetrics !== undefined) control.collectMetrics = collectMetrics;
+      const metricsHandler = this.metricsHandler();
+      if (metricsHandler !== undefined) control.metricsHandler = metricsHandler;
+      const deterministic = this.deterministic();
+      if (deterministic !== undefined) control.deterministic = deterministic;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const testIds = this.testIds();
+      if (testIds !== undefined) control.testIds = testIds;
     });
   }
 
@@ -974,5 +1099,43 @@ export class WarCard {
     }>;
 
     this.autoplayBlocked.emit(customEvent);
+  }
+
+  protected handleonSizeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ width: number; height: number }>;
+
+    this.sizeChange.emit(customEvent);
+  }
+
+  protected handleonContentStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ state: 'ready' | 'deferred' }>;
+
+    this.contentStateChange.emit(customEvent);
+  }
+
+  protected handleonContentError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: 'render' | 'content' | 'media' | 'animation';
+      message: string;
+      count: number;
+      recoverable: boolean;
+    }>;
+
+    this.contentError.emit(customEvent);
+  }
+
+  protected handleonMetricsReport(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      type: 'expand' | 'collapse';
+      renderMs: number;
+      animationMs: number;
+      queuedMs: number;
+      totalMs: number;
+      contentHeight: number;
+      animated: boolean;
+      reducedMotion: boolean;
+    }>;
+
+    this.metricsReport.emit(customEvent);
   }
 }

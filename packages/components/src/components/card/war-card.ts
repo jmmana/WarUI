@@ -59,6 +59,24 @@ import {
 import type { WarCardEventMap } from './card-events.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { CardActions, actionStyles } from './card-actions.js';
+import {
+  CARD_TEST_PARTS,
+  cardClock,
+  cardScheduler,
+  findByTestId,
+  missingApis,
+  nextDeterministicId,
+  noteMissing,
+  resetCapabilities,
+  resetCardIds,
+  swapLazy,
+  tryObserve,
+  tryObserver,
+  type CardMetrics,
+  type CardPerf,
+  type CardResourceReport,
+  type CardTestPart,
+} from './card-reliability.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { watchTheme } from '../spinner/spinner-theme.js';
 import {
@@ -128,6 +146,12 @@ const OVERLAY_POSITIONS = [
 ] as const;
 const META_POSITIONS = ['header', 'footer'] as const;
 let counter = 0;
+const WATCHED_ATTRIBUTES = [
+  'role',
+  'aria-label',
+  'aria-labelledby',
+  'data-testid',
+];
 const TRACK_KINDS = [
   'subtitles',
   'captions',
@@ -173,6 +197,14 @@ function trackList(
  * @attr {boolean} divided - Draws rules between consecutive present regions.
  * @attr {boolean} show-divider - Per-card switch for the rules; `show-divider="false"` turns them off.
  * @attr {boolean} collapsible - Adds a header control that shows and hides the body.
+ * @attr {boolean} lazy-content - Defers the body and `data-lazy-src` / `data-lazy-srcset` media until the card is expanded or within 200px of the viewport.
+ * @attr {boolean} release-content - With `lazy-content`: collapsing an off-screen card releases the realised content again.
+ * @attr {boolean} animate-expand - Animates the body height on expand and collapse (never with reduced motion or `deterministic`).
+ * @attr {boolean} observe-size - Fires `war-size-change` when the size of the card changes.
+ * @attr {string} fallback-text - Message shown instead of content that failed (built-in text when empty).
+ * @attr {boolean} collect-metrics - Reports expand and collapse timings through `war-metrics-report` and `metricsHandler`.
+ * @attr {boolean} deterministic - Snapshot mode: no animation, sequential ids, frozen time.
+ * @attr {string} data-testid - Test id; the internal parts get `<id>-<part>`.
  * @attr {boolean} expanded - Open state of a collapsible card.
  * @attr {boolean} default-expanded - Initial `expanded` of an uncontrolled card; read once on the first render and ignored when `expanded` is set before it.
  * @attr {boolean} ssr-expanded - `expanded` state of the server markup (`ssr-expanded="false"` is a collapsed server render). The first client render adopts it when `expanded` is not set; a different `expanded` wins and `war-hydrate` reports the mismatch. Layout shift during hydration stays under 0.1 CLS.
@@ -324,6 +356,10 @@ function trackList(
  * @fires {CustomEvent<{src:string}>} war-media-load - Generated media finished loading.
  * @fires {CustomEvent<{src:string}>} war-media-error - Generated media failed to load.
  * @fires {CustomEvent<{reason:'blocked'|'reduced-motion'}>} war-autoplay-blocked - The browser refused to start video.
+ * @fires {CustomEvent<{width:number;height:number}>} war-size-change - With `observe-size`: the observed size of the card changed (coalesced, once per turn).
+ * @fires {CustomEvent<{state:'ready'|'deferred'}>} war-content-state-change - `lazy-content` realised or released the body.
+ * @fires {CustomEvent<{source:'render'|'content'|'media'|'animation';message:string;count:number;recoverable:boolean}>} war-content-error - A fault was caught; `render` and `content` faults show the fallback.
+ * @fires {CustomEvent<{type:'expand'|'collapse';renderMs:number;animationMs:number;queuedMs:number;totalMs:number;contentHeight:number;animated:boolean;reducedMotion:boolean}>} war-metrics-report - With `collect-metrics`: timings of one expand or collapse.
  * @csspart base - Card surface.
  * @csspart container - Same element as `base`.
  * @csspart content - Wrapper of header, body, footer and actions.
@@ -369,6 +405,9 @@ function trackList(
  * @csspart result - Outcome message of an action.
  * @csspart context-menu - Context menu.
  * @csspart context-item - Item of the context menu.
+ * @csspart deferred - Placeholder of a body that waits for `lazy-content`.
+ * @csspart fallback - Message shown instead of content that failed.
+ * @csspart retry - Button of the fallback that shows the content again.
  * @cssprop --war-card-foreground - Text colour.
  * @cssprop --war-card-border-width - Border width.
  * @cssprop --war-card-font-family - Font family of the card.
@@ -611,6 +650,20 @@ export class WarCard extends WarElement {
     tokenMap: { attribute: false },
     present: { state: true },
     nested: { state: true },
+    lazyContent: { type: Boolean, attribute: 'lazy-content', reflect: true },
+    releaseContent: { type: Boolean, attribute: 'release-content' },
+    animateExpand: { type: Boolean, attribute: 'animate-expand' },
+    observeSize: { type: Boolean, attribute: 'observe-size' },
+    fallbackText: { attribute: 'fallback-text' },
+    errorHandler: { attribute: false },
+    collectMetrics: { type: Boolean, attribute: 'collect-metrics' },
+    metricsHandler: { attribute: false },
+    deterministic: { type: Boolean, reflect: true },
+    testId: { attribute: 'data-testid', reflect: true },
+    testIds: { attribute: false },
+    contentPhase: { state: true },
+    fault: { state: true },
+    closing: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -955,6 +1008,27 @@ export class WarCard extends WarElement {
         inset-block-end: 0;
         inset-inline-end: 0;
       }
+      :host([data-deterministic]),
+      :host([data-deterministic]) *,
+      :host([data-deterministic]) *::before,
+      :host([data-deterministic]) *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      [part~='deferred'] {
+        min-block-size: 3rem;
+      }
+      [part~='fallback'] {
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-sm);
+        padding: var(--war-space-sm);
+        color: var(--war-color-danger);
+      }
+      [part~='retry'] {
+        font: inherit;
+        cursor: pointer;
+      }
       .badge-text {
         padding: 0 var(--war-space-sm);
         border-radius: var(--war-radius-full);
@@ -1226,10 +1300,61 @@ export class WarCard extends WarElement {
   declare tokenMap: Record<string, string> | null;
   declare private present: ReadonlySet<CardSlotName>;
   declare private nested: boolean;
+  /** Defers the body (and `data-lazy-src` media) until the card is expanded or near the viewport. */
+  declare lazyContent: boolean;
+  /** With `lazyContent`: collapsing a card that is off-screen releases the deferred content again. */
+  declare releaseContent: boolean;
+  /** Animates the body height on expand and collapse (off by default; never with reduced motion or `deterministic`). */
+  declare animateExpand: boolean;
+  /** Fires `war-size-change` when the size of the card changes. */
+  declare observeSize: boolean;
+  /** Message shown instead of content that failed; the built-in text when empty. */
+  declare fallbackText: string;
+  /** Called with `(error, info)` when the card catches a fault. */
+  declare errorHandler:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  /** Reports timings of this card through `metricsHandler` and `war-metrics`. */
+  declare collectMetrics: boolean;
+  /** Called with the metrics of every expand and collapse while metrics are on. */
+  declare metricsHandler:
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined;
+  /** Snapshot mode: no animations, sequential ids, frozen time. */
+  declare deterministic: boolean;
+  /** Stable test id, reflected as `data-testid`; internal parts get `<id>-<part>`. */
+  declare testId: string | undefined;
+  /** Test ids of internal parts, by part name, replacing the generated ones. */
+  declare testIds:
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined;
+  declare private contentPhase: 'ready' | 'deferred';
+  declare private fault:
+    | { source: 'render' | 'content'; message: string; recoverable: boolean }
+    | undefined;
+  declare private closing: boolean;
 
   private readonly i18n = new CardLocalize(this);
   private readonly composition = new CompositionGuard(this);
-  private readonly uid = `war-card-${++counter}`;
+  private uid: string;
   /** Prints the accessibility warnings of this class in the console (also on with `setDevMode(true)`). */
   static development = false;
   private hostA11y: {
@@ -1241,7 +1366,6 @@ export class WarCard extends WarElement {
   } = { name: '' };
   /** Host attributes this card wrote itself, with the value written; an author's own value is never touched. */
   private readonly autoAttrs = new Map<string, string>();
-  private attrObserver?: MutationObserver;
   private focusIntent: boolean | undefined;
   private focusWasInBody = false;
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1260,7 +1384,7 @@ export class WarCard extends WarElement {
     },
     name: () => this.displayName(),
     blocked: () => this.working,
-    uid: this.uid,
+    uid: () => this.uid,
   });
   private readonly onActionKey = (event: KeyboardEvent): void =>
     this.actions.onShortcut(event);
@@ -1280,9 +1404,13 @@ export class WarCard extends WarElement {
   }
 
   private syncValidationMessages(): void {
-    this.validationNative = this.validation.entries.map(
-      (entry) => entry.message,
-    );
+    const native = this.validation.entries.map((entry) => entry.message);
+    // An unchanged list must not cause another render.
+    if (
+      native.length !== this.validationNative.length ||
+      native.some((message, index) => message !== this.validationNative[index])
+    )
+      this.validationNative = native;
     const messages = this.validationMessages;
     const signature = JSON.stringify(messages);
     if (signature === this.lastValidity) return;
@@ -1358,6 +1486,7 @@ export class WarCard extends WarElement {
 
   constructor() {
     super();
+    this.uid = WarCard.testMode ? nextDeterministicId() : `war-card-${++counter}`;
     this.heading = '';
     this.subtitle = '';
     this.meta = '';
@@ -1515,6 +1644,15 @@ export class WarCard extends WarElement {
     this.tokenMap = null;
     this.present = new Set();
     this.nested = false;
+    this.lazyContent = false;
+    this.releaseContent = false;
+    this.animateExpand = false;
+    this.observeSize = false;
+    this.fallbackText = '';
+    this.collectMetrics = false;
+    this.deterministic = false;
+    this.contentPhase = 'ready';
+    this.closing = false;
   }
 
   private static dragSource: WarCard | undefined;
@@ -1726,6 +1864,238 @@ export class WarCard extends WarElement {
 
   /** Switches the token inspector off (for example in production builds): `inspectTokens()` then returns an empty list. */
   static inspectorEnabled = true;
+
+  // ---- performance, testing and reliability (CARD-A11) ----
+
+  /**
+   * Test-only: every card of the page is deterministic (no animation, sequential ids, frozen time).
+   * Do not enable it in production.
+   */
+  static testMode = false;
+  /** Leaves out the test ids the card generates on its internal parts and actions, for production builds. The author's own host `data-testid` is never touched. */
+  static stripTestIds = false;
+  /** Reports metrics for every card, not only those with `metrics`. */
+  static metricsEnabled = false;
+  private static readonly errorListeners = new Set<
+    (error: unknown, info: { source: string; count: number }) => void
+  >();
+  private static singleListener:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  /** Adds a listener called with `(error, info)` for a fault of any card. */
+  static addErrorListener(
+    listener: (error: unknown, info: { source: string; count: number }) => void,
+  ): void {
+    WarCard.errorListeners.add(listener);
+  }
+  /** Removes a listener added with `addErrorListener`. */
+  static removeErrorListener(
+    listener: (error: unknown, info: { source: string; count: number }) => void,
+  ): void {
+    WarCard.errorListeners.delete(listener);
+  }
+  /** Convenience for a single listener: setting it replaces the previous one set here and adds the new one; `undefined` removes it. */
+  static get onError():
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined {
+    return WarCard.singleListener;
+  }
+  static set onError(
+    listener:
+      | ((error: unknown, info: { source: string; count: number }) => void)
+      | undefined,
+  ) {
+    if (WarCard.singleListener) WarCard.errorListeners.delete(WarCard.singleListener);
+    WarCard.singleListener = listener;
+    if (listener) WarCard.errorListeners.add(listener);
+  }
+  private static readonly connectedCards = new Set<WarCard>();
+
+  /** Cards that may expand at the same time; the rest wait in `expandQueue`. 0 turns the limit off (default). */
+  static get maxConcurrentExpand(): number {
+    return cardScheduler.limit;
+  }
+  static set maxConcurrentExpand(value: number) {
+    cardScheduler.limit = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  }
+  /** Cards waiting for an expand slot, in order. */
+  static get expandQueue(): readonly WarCard[] {
+    return cardScheduler.waiting as readonly WarCard[];
+  }
+  /** Test-only: the scheduler shared by all cards (statistics, `frame` hook for tests). */
+  static get scheduling(): typeof cardScheduler {
+    return cardScheduler;
+  }
+  /** Test-only: the clock behind metrics and double-activate; `freeze()` it in tests. */
+  static get clock(): typeof cardClock {
+    return cardClock;
+  }
+  /** Browser APIs found missing or unusable so far. */
+  static get degraded(): string[] {
+    return missingApis();
+  }
+  /** Checks the browser APIs again, for example after a polyfill loaded; cards use what is now available. */
+  static refreshCapabilities(): void {
+    resetCapabilities();
+    for (const card of WarCard.connectedCards) card.recheckApis();
+  }
+  /** Restarts the sequence of deterministic ids. */
+  static resetIds(): void {
+    resetCardIds();
+  }
+  /** Puts every global switch of this area back to its default (for test suites). */
+  static resetReliability(): void {
+    WarCard.testMode = false;
+    WarCard.stripTestIds = false;
+    WarCard.metricsEnabled = false;
+    WarCard.onError = undefined;
+    WarCard.errorListeners.clear();
+    for (const card of WarCard.connectedCards) {
+      card.holding = false;
+      card.requeueExpand = false;
+      card.toggleAttribute('data-queued', false);
+    }
+    cardScheduler.reset();
+    cardClock.reset();
+    resetCapabilities();
+    resetCardIds();
+  }
+  /** Every card with the test id `id` below `root`, including those inside open shadow roots. */
+  static findAll(id: string, root: ParentNode = document): WarCard[] {
+    return findByTestId(root, id).filter(
+      (element): element is WarCard => element instanceof WarCard,
+    );
+  }
+  /** The first card with the test id `id`; warns in development when the id is not unique. */
+  static find(id: string, root: ParentNode = document): WarCard | undefined {
+    const all = WarCard.findAll(id, root);
+    if (all.length > 1)
+      devWarn('war-card', `test id "${id}" is used by ${all.length} cards.`, WarCard.development || isDevMode());
+    return all[0];
+  }
+
+  private readonly bound = new Set<() => void>();
+  private readonly stats = {
+    renders: 0,
+    updates: 0,
+    layoutReads: 0,
+    resizeEvents: 0,
+    resizeHandled: 0,
+  };
+  private measureQueued = false;
+  private sizeQueued = false;
+  private pendingSize: { width: number; height: number } | undefined;
+  private sizeNow: { width: number; height: number } | undefined;
+  private sizeFallback: (() => void) | undefined;
+  private sizeRetry = false;
+  private slotFallback: (() => void) | undefined;
+  private viewObserver: IntersectionObserver | undefined;
+  private near = false;
+  private realised = false;
+  private appliedPhase: 'ready' | 'deferred' | undefined;
+  private releaseCancel: (() => void) | undefined;
+  private releaseDue = false;
+  private animation: Animation | undefined;
+  private animationToken = 0;
+  private holding = false;
+  private requeueExpand = false;
+  private readonly logged = new Set<string>();
+  private work:
+    | { type: 'expand' | 'collapse'; start: number; queuedMs: number; rendered?: number; animStart?: number; height: number }
+    | undefined;
+  private queuedMs = 0;
+  private faultCount = 0;
+  private readonly retriesByError = new Map<string, number>();
+  private lastMetrics: CardMetrics | undefined;
+
+  private get loud(): boolean {
+    return WarCard.development || isDevMode();
+  }
+
+  /** Adds a listener that `disconnectedCallback` removes again; returns its remover. */
+  private listen(
+    target: EventTarget,
+    type: string,
+    handler: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): () => void {
+    target.addEventListener(type, handler, options);
+    const off = (): void => {
+      target.removeEventListener(type, handler, options);
+      this.bound.delete(off);
+    };
+    this.bound.add(off);
+    return off;
+  }
+
+  /** Snapshot mode: this card or the page is in test mode. */
+  get isDeterministic(): boolean {
+    return this.deterministic || WarCard.testMode;
+  }
+
+  private time(): number {
+    return this.isDeterministic ? cardClock.fixed() : cardClock.now();
+  }
+
+  private get metricsOn(): boolean {
+    return this.collectMetrics || WarCard.metricsEnabled;
+  }
+
+  /** Counters of the work this card did: renders, update cycles and layout reads. */
+  get perf(): CardPerf {
+    return { ...this.stats };
+  }
+
+  /** What the card holds right now: timers, observers, listeners, scheduled work and cached geometry. `0` everywhere after it left the document. */
+  get resources(): CardResourceReport {
+    return {
+      timers: [this.announceTimer, this.flashTimer, this.pressTimer].filter(
+        (timer) => timer !== undefined,
+      ).length + (this.releaseCancel ? 1 : 0),
+      observers: [
+        this.observer,
+        this.resizer,
+        this.lazyObserver,
+        this.viewObserver,
+      ].filter(Boolean).length,
+      listeners: this.bound.size,
+      scheduled:
+        (cardScheduler.has(this) ? 1 : 0) + (this.animation ? 1 : 0),
+      cached:
+        (this.lastWidth > 0 ? 1 : 0) +
+        (this.sizeNow ? 1 : 0) +
+        (this.pendingSize ? 1 : 0) +
+        (this.near ? 1 : 0) +
+        (this.realised ? 1 : 0),
+    };
+  }
+
+  /** Whether the card waits in the expand queue. */
+  get queued(): boolean {
+    return cardScheduler.isQueued(this);
+  }
+
+  /** Size of the card as last observed; `undefined` before the first observation. */
+  get size(): { width: number; height: number } | undefined {
+    return this.sizeNow ? { ...this.sizeNow } : undefined;
+  }
+
+  /** `deferred` while a lazy body waits for expansion or the viewport, otherwise `ready`. */
+  get contentState(): 'ready' | 'deferred' {
+    return this.contentPhase;
+  }
+
+  /** The metrics of the last expand or collapse, when metrics were on. */
+  get lastMetricsReport(): CardMetrics | undefined {
+    return this.lastMetrics ? { ...this.lastMetrics } : undefined;
+  }
+
+  /** An internal element by test part (`toggle`, `body`, `header`, `footer`, `actions`, `media`, `fallback`, `retry`). */
+  testPart(part: CardTestPart): HTMLElement | null {
+    return (
+      this.shadowRoot?.querySelector<HTMLElement>(`[part~="${part}"]`) ?? null
+    );
+  }
   private unwatchTheme: (() => void) | undefined;
   private unwatchConfig: (() => void) | undefined;
   private themeApplied = false;
@@ -1795,8 +2165,8 @@ export class WarCard extends WarElement {
   }
 
   /** Opens the body of a collapsible card, in either control mode. Fires `war-expand-change` when the state changes. */
-  expand(): void {
-    this.setExpanded(true);
+  expand(options: { immediate?: boolean } = {}): void {
+    this.setExpanded(true, options.immediate === true);
   }
 
   /** Closes the body of a collapsible card, in either control mode. Fires `war-expand-change` when the state changes. */
@@ -1806,14 +2176,45 @@ export class WarCard extends WarElement {
 
   /** Flips the body of a collapsible card and returns the new state. */
   toggleExpanded(): boolean {
-    this.setExpanded(!this.expanded);
-    return this.expanded;
+    const next = !(this.expanded || this.queued);
+    this.setExpanded(next);
+    return next;
   }
 
-  private setExpanded(next: boolean): void {
-    if (!this.collapsible || this.expanded === next) return;
+  /**
+   * Asks for `expanded`. While `WarCard.maxConcurrentExpand` slots are taken an
+   * expand waits in the queue (collapsing a queued card removes it);
+   * `immediate` skips the queue.
+   */
+  private setExpanded(next: boolean, immediate = false): void {
+    if (!this.collapsible) return;
+    if (!next && cardScheduler.dequeue(this)) this.syncQueued();
+    if (this.expanded === next) return;
+    if (next && !immediate && cardScheduler.limit > 0) {
+      const since = this.metricsOn ? this.time() : 0;
+      cardScheduler.request(this, () => this.applyExpanded(true, since), {
+        now: since,
+      });
+      this.syncQueued();
+      return;
+    }
+    this.applyExpanded(next);
+  }
+
+  private applyExpanded(next: boolean, since?: number): void {
+    this.syncQueued();
+    if (!this.isConnected || !this.collapsible || this.expanded === next) {
+      cardScheduler.settle(this);
+      return;
+    }
+    this.queuedMs = since !== undefined && this.metricsOn ? Math.max(0, this.time() - since) : 0;
+    this.holding = cardScheduler.limit > 0 && next;
     this.expanded = next;
     this.emit('expand-change', { expanded: next });
+  }
+
+  private syncQueued(): void {
+    this.toggleAttribute('data-queued', this.queued);
   }
 
   /** Messages shown by a validation card: those of the linked controls, then `validationErrors`. */
@@ -1856,6 +2257,38 @@ export class WarCard extends WarElement {
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    try {
+      this.prepare(changed);
+      this.prepareReliability(changed);
+    } catch (error) {
+      this.fail('render', error);
+    }
+  }
+
+  protected override update(changed: Map<PropertyKey, unknown>): void {
+    this.stats.updates += 1;
+    try {
+      super.update(changed);
+    } catch (error) {
+      this.fail('render', error);
+    }
+  }
+
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    if (this.fault?.source === 'render') {
+      cardScheduler.settle(this);
+      return;
+    }
+    try {
+      this.afterUpdate(changed);
+      this.updateReliability(changed);
+    } catch (error) {
+      this.fail('render', error);
+      cardScheduler.settle(this);
+    }
+  }
+
+  private prepare(changed: Map<PropertyKey, unknown>): void {
     if (!this.hasUpdated) this.adoptInitialExpanded();
     else if (changed.has('expanded') && typeof this.expanded !== 'boolean')
       this.expanded = this.expanded === undefined || this.expanded === null ? false : !!this.expanded;
@@ -1901,7 +2334,7 @@ export class WarCard extends WarElement {
     this.syncDimensions();
   }
 
-  protected override updated(changed: Map<PropertyKey, unknown>): void {
+  private afterUpdate(changed: Map<PropertyKey, unknown>): void {
     if (changed.has('validationFor')) this.syncValidationBinding();
     this.syncValidationHost();
     if (!this.hasAttribute('data-hydrated')) {
@@ -1976,6 +2409,374 @@ export class WarCard extends WarElement {
       this.autoDrag = false;
     }
     this.initialized = true;
+  }
+
+  // ---- reliability internals (CARD-A11) ----
+
+  private prepareReliability(changed: Map<PropertyKey, unknown>): void {
+    if (changed.has('expanded') && this.hasUpdated && this.collapsible) {
+      if (this.metricsOn) {
+        this.work = {
+          type: this.expanded ? 'expand' : 'collapse',
+          start: this.time(),
+          queuedMs: this.queuedMs,
+          height: 0,
+        };
+        this.queuedMs = 0;
+      }
+      // The body stays visible until the collapse animation has finished.
+      if (this.expanded) this.closing = false;
+      else if (this.canAnimate()) this.closing = true;
+    }
+    this.syncContentPhase();
+  }
+
+  private updateReliability(changed: Map<PropertyKey, unknown>): void {
+    this.toggleAttribute('data-deterministic', this.isDeterministic);
+    if (this.lazyContent) this.setAttribute('data-content', this.contentPhase);
+    else this.removeAttribute('data-content');
+    this.syncSize();
+    this.syncView();
+    this.syncContent(changed);
+    if (changed.has('expanded') && changed.get('expanded') !== undefined)
+      this.expandRendered();
+  }
+
+  private canAnimate(): boolean {
+    if (!this.animateExpand || this.isDeterministic || prefersReducedMotion())
+      return false;
+    if (
+      typeof Element === 'undefined' ||
+      typeof Element.prototype.animate !== 'function'
+    ) {
+      noteMissing('animate', 'absent', this.loud);
+      return false;
+    }
+    return true;
+  }
+
+  /** The new `expanded` is rendered: animate the body in the next frame (batched with other cards) or finish at once. */
+  private expandRendered(): void {
+    const body = this.testPart('body');
+    if (this.work) this.work.rendered = this.time();
+    if (body && this.canAnimate()) {
+      const expanding = this.expanded;
+      cardScheduler.schedule(this, {
+        read: () => {
+          this.stats.layoutReads += 2;
+          return { current: body.offsetHeight, full: body.scrollHeight };
+        },
+        write: (measured) =>
+          this.animateBody(
+            body,
+            expanding,
+            measured as { current: number; full: number },
+          ),
+        fail: (error) => {
+          this.report('animation', error);
+          if (this.closing) this.closing = false;
+          this.finishWork(false);
+        },
+      });
+      return;
+    }
+    if (this.closing) this.closing = false;
+    if (this.work && body && this.metricsOn) {
+      this.stats.layoutReads += 1;
+      this.work.height = body.scrollHeight;
+    }
+    this.finishWork(false);
+  }
+
+  private animateBody(
+    body: HTMLElement,
+    expanding: boolean,
+    measured: { current: number; full: number },
+  ): void {
+    const interrupted = this.animation !== undefined;
+    this.cancelAnimation();
+    const from = expanding ? (interrupted ? measured.current : 0) : measured.current;
+    const to = expanding ? measured.full : 0;
+    if (this.work) this.work.height = measured.full;
+    const finish = (): void => {
+      this.animation = undefined;
+      if (this.closing) this.closing = false;
+      this.finishWork(true);
+    };
+    if (from === to || typeof body.animate !== 'function') {
+      finish();
+      return;
+    }
+    if (this.work) this.work.animStart = this.time();
+    const token = this.animationToken;
+    const animation = body.animate(
+      [
+        { height: `${from}px`, overflow: 'hidden' },
+        { height: `${to}px`, overflow: 'hidden' },
+      ],
+      { duration: 200, easing: 'ease' },
+    );
+    this.animation = animation;
+    const done = (): void => {
+      if (token === this.animationToken) finish();
+    };
+    animation.onfinish = done;
+    animation.oncancel = done;
+  }
+
+  /** Stops a running body animation without leaving callbacks behind. */
+  private cancelAnimation(): void {
+    this.animationToken += 1;
+    const animation = this.animation;
+    this.animation = undefined;
+    if (!animation) return;
+    animation.onfinish = null;
+    animation.oncancel = null;
+    try {
+      animation.cancel();
+    } catch {
+      /* already finished */
+    }
+  }
+
+  /** The expand or collapse is over: free the queue slot and report the metrics. */
+  private finishWork(animated: boolean): void {
+    if (animated) cardScheduler.settle(this);
+    else cardScheduler.settleLater(this);
+    const work = this.work;
+    this.work = undefined;
+    if (!work || !this.metricsOn) return;
+    const end = this.time();
+    const metrics: CardMetrics = {
+      type: work.type,
+      renderMs: Math.max(0, (work.rendered ?? end) - work.start),
+      animationMs:
+        animated && work.animStart !== undefined
+          ? Math.max(0, end - work.animStart)
+          : 0,
+      queuedMs: work.queuedMs,
+      totalMs: Math.max(0, end - work.start),
+      contentHeight: work.height,
+      animated,
+      reducedMotion: prefersReducedMotion(),
+    };
+    this.lastMetrics = metrics;
+    try {
+      this.metricsHandler?.(metrics);
+    } catch (error) {
+      devWarn('war-card', `metricsHandler threw: ${String(error)}`, this.loud);
+    }
+    this.emit('metrics-report', metrics);
+  }
+
+  // Lazy content
+
+  private syncContentPhase(): void {
+    const wanted =
+      !this.lazyContent ||
+      this.printing ||
+      this.near ||
+      (this.collapsible && this.expanded);
+    if (wanted) {
+      this.releaseCancel?.();
+      this.releaseCancel = undefined;
+      this.releaseDue = false;
+      if (this.lazyContent) this.realised = true;
+      this.setPhase('ready');
+    } else if (!this.realised) this.setPhase('deferred');
+    else if (!this.releaseContent) this.setPhase('ready');
+    else if (this.releaseDue) {
+      this.releaseDue = false;
+      this.realised = false;
+      this.setPhase('deferred');
+    } else {
+      // Release one frame later, so a quick collapse and expand does not reload.
+      this.setPhase('ready');
+      this.releaseCancel ??= cardScheduler.frame(() => {
+        this.releaseCancel = undefined;
+        this.releaseDue = true;
+        this.requestUpdate();
+      });
+    }
+  }
+
+  private setPhase(phase: 'ready' | 'deferred'): void {
+    if (this.contentPhase !== phase) this.contentPhase = phase;
+  }
+
+  /** Watches the viewport while lazy content waits (or may be released again). */
+  private syncView(): void {
+    const watch =
+      this.lazyContent && (this.contentPhase === 'deferred' || this.releaseContent);
+    if (!watch) {
+      this.viewObserver?.disconnect();
+      this.viewObserver = undefined;
+      return;
+    }
+    if (this.viewObserver || (this.near && !this.releaseContent)) return;
+    const observer = tryObserver(
+      'intersectionObserver',
+      typeof IntersectionObserver === 'function',
+      () =>
+        new IntersectionObserver(
+          (entries) => {
+            const next = !!entries[entries.length - 1]?.isIntersecting;
+            if (next === this.near) return;
+            this.near = next;
+            if (next && !this.releaseContent) {
+              this.viewObserver?.disconnect();
+              this.viewObserver = undefined;
+            }
+            this.requestUpdate();
+          },
+          { rootMargin: '200px' },
+        ),
+      ['observe', 'disconnect'],
+      this.loud,
+    );
+    if (
+      observer &&
+      tryObserve('intersectionObserver', observer, () => observer.observe(this), this.loud)
+    ) {
+      this.viewObserver = observer;
+      return;
+    }
+    // Without an observer the content is simply realised: it stays available to everyone.
+    if (!this.near) {
+      this.near = true;
+      this.requestUpdate();
+    }
+  }
+
+  private syncContent(changed: Map<PropertyKey, unknown>): void {
+    if (this.appliedPhase === this.contentPhase) return;
+    const previous = this.appliedPhase;
+    this.appliedPhase = this.contentPhase;
+    swapLazy(this, this.contentPhase === 'ready');
+    if (previous === undefined && this.contentPhase === 'ready') return;
+    this.emit('content-state-change', { state: this.contentPhase });
+    if (
+      previous === 'deferred' &&
+      this.contentPhase === 'ready' &&
+      !changed.has('expanded') &&
+      (!this.collapsible || this.expanded)
+    )
+      this.announce(
+        this.i18n.message('cardContentReady', { title: this.displayName() }),
+      );
+  }
+
+  private readonly onContentLoad = (event: Event): void => {
+    const target = event.target;
+    if (target instanceof Element && target.hasAttribute('data-lazy-state'))
+      target.setAttribute('data-lazy-state', 'loaded');
+  };
+
+  private readonly onContentError = (event: Event): void => {
+    const target = event.target;
+    if (target === this || !(target instanceof Element)) return;
+    if (typeof ErrorEvent === 'function' && event instanceof ErrorEvent) {
+      this.fail('content', event.error ?? event.message);
+      return;
+    }
+    if (target.hasAttribute('data-lazy-state')) {
+      target.setAttribute('data-lazy-state', 'failed');
+      this.report('media', new Error(`Media failed to load: ${target.localName}`));
+    }
+  };
+
+  // Faults
+
+  /** Tells the handlers and listeners about a fault; never throws. */
+  private report(
+    source: 'render' | 'content' | 'media' | 'animation',
+    error: unknown,
+  ): void {
+    this.faultCount += 1;
+    const info = { source, count: this.faultCount };
+    const handlers = [this.errorHandler, ...WarCard.errorListeners].filter(
+      (handler) => typeof handler === 'function',
+    );
+    for (const handler of handlers) {
+      try {
+        handler(error, info);
+      } catch (thrown) {
+        devWarn('war-card', `error handler threw: ${String(thrown)}`, this.loud);
+      }
+    }
+    if (handlers.length === 0) {
+      // Nobody listens: a fault must not vanish, even outside development mode (once per message).
+      const key = `${source}:${this.messageOf(error)}`;
+      if (!this.logged.has(key)) {
+        this.logged.add(key);
+        console.error(`[war-card] ${source} fault: ${this.messageOf(error)}`);
+      }
+    }
+    devWarn('war-card', `${source} fault: ${this.messageOf(error)}`, this.loud);
+    this.emit('content-error', {
+      source,
+      message: this.messageOf(error),
+      count: this.faultCount,
+      recoverable: this.retriesFor(error) < 3,
+    });
+  }
+
+  /** Retries used so far by this error; a repeating error is never retryable again after three, whatever succeeded in between. */
+  private retriesFor(error: unknown): number {
+    return this.retriesByError.get(this.messageOf(error)) ?? 0;
+  }
+
+  private messageOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  /** A fault that replaces content: reported once, repeated faults while it is shown are only counted. */
+  private fail(source: 'render' | 'content', error: unknown): void {
+    if (this.fault) {
+      this.faultCount += 1;
+      return;
+    }
+    this.report(source, error);
+    this.fault = {
+      source,
+      message: this.messageOf(error),
+      recoverable: this.retriesFor(error) < 3,
+    };
+  }
+
+  /** Shows the content again after a fault. Gives up on an error that has failed three retries, even if updates succeeded in between. */
+  retry(): void {
+    if (!this.fault?.recoverable) return;
+    const key = this.fault.message;
+    this.retriesByError.set(key, (this.retriesByError.get(key) ?? 0) + 1);
+    this.fault = undefined;
+  }
+
+  /** Lets slotted components report a failure: the body shows the fallback and the handlers are told. */
+  reportContentError(error: unknown): void {
+    this.fail('content', error);
+  }
+
+  /** Whether the card currently shows the error fallback. */
+  get failed(): boolean {
+    return this.fault !== undefined;
+  }
+
+  private fallbackRegion(): TemplateResult {
+    let text = '';
+    try {
+      text = this.fallbackText.trim() || this.i18n.message('cardContentError');
+    } catch {
+      text = 'Content unavailable';
+    }
+    const recoverable = this.fault?.recoverable === true;
+    return html`<div part="fallback" role="alert">
+      <span>${text}</span>${recoverable
+        ? html`<button type="button" part="retry" @click=${() => this.retry()}>
+            ${this.i18n.message('cardContentRetry')}
+          </button>`
+        : nothing}
+    </div>`;
   }
 
   private applyTab(): void {
@@ -2061,7 +2862,7 @@ export class WarCard extends WarElement {
   }
 
   private activateCard(source: 'pointer' | 'keyboard', newTab: boolean): void {
-    const now = Date.now();
+    const now = this.isDeterministic ? cardClock.fixed() : Date.now();
     if (
       this.doubleActivateDelay > 0 &&
       now - this.lastActivate <= this.doubleActivateDelay
@@ -2141,6 +2942,7 @@ export class WarCard extends WarElement {
   }
 
   private flash(replay: boolean): void {
+    if (this.isDeterministic) return;
     if (replay) {
       this.removeAttribute('data-updated');
       void this.offsetWidth;
@@ -2325,11 +3127,20 @@ export class WarCard extends WarElement {
     }
   }
 
+  /** Test ids: `<id>-<part>` on the internal parts and `<id>-<action>` on the actions; none on those when `WarCard.stripTestIds` is on (the host's own id stays). */
   private tagActions(): void {
-    const id = this.getAttribute('data-testid');
+    const strip = WarCard.stripTestIds;
+    const id = strip ? null : this.getAttribute('data-testid');
     for (const node of this.shadowRoot?.querySelectorAll<HTMLElement>('[data-action]') ?? [])
       if (id) node.setAttribute('data-testid', `${id}-${node.dataset['action']}`);
       else node.removeAttribute('data-testid');
+    for (const part of CARD_TEST_PARTS) {
+      const node = this.testPart(part);
+      if (!node) continue;
+      const value = strip ? undefined : this.testIds?.[part] || (id ? `${id}-${part}` : undefined);
+      if (value) node.setAttribute('data-testid', value);
+      else node.removeAttribute('data-testid');
+    }
   }
 
   /** A serialisable description of what assistive technology sees: role, name, state and focusable children. */
@@ -2578,6 +3389,9 @@ export class WarCard extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    WarCard.connectedCards.add(this);
+    if (this.isDeterministic && !this.uid.startsWith('war-card-t'))
+      this.uid = nextDeterministicId();
     this.unwatchTheme?.();
     this.unwatchTheme = watchTheme(this.ownerDocument, () => this.syncTheme());
     this.unwatchConfig?.();
@@ -2585,43 +3399,104 @@ export class WarCard extends WarElement {
     this.syncTheme();
     this.syncOwnTokens();
     for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
-      this.addEventListener(type, this.guard, true);
-    this.addEventListener('keydown', this.onKey);
-    this.addEventListener('keydown', this.onActionKey);
-    this.addEventListener('click', this.onClick);
-    this.addEventListener('auxclick', this.onAuxClick);
-    this.addEventListener('focus', this.onFocus);
-    this.addEventListener('pointerdown', this.onPointerDown);
-    this.addEventListener('pointermove', this.onPointerMove);
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
-      this.addEventListener(type, this.cancelPress);
-    this.addEventListener('contextmenu', this.onContextMenu);
-    this.addEventListener('dragstart', this.onDragStart);
-    this.addEventListener('dragover', this.onDragOver);
-    this.addEventListener('dragleave', this.onDragLeave);
-    this.addEventListener('drop', this.onDrop);
-    this.addEventListener('dragend', this.onDragEnd);
+      this.listen(this, type, this.guard, true);
+    const handlers: Array<[string, EventListener]> = [
+      ['keydown', this.onKey as EventListener],
+      ['keydown', this.onActionKey as EventListener],
+      ['click', this.onClick as EventListener],
+      ['auxclick', this.onAuxClick as EventListener],
+      ['focus', this.onFocus],
+      ['pointerdown', this.onPointerDown as EventListener],
+      ['pointermove', this.onPointerMove as EventListener],
+      ['pointerup', this.cancelPress],
+      ['pointercancel', this.cancelPress],
+      ['pointerleave', this.cancelPress],
+      ['contextmenu', this.onContextMenu as EventListener],
+      ['dragstart', this.onDragStart as EventListener],
+      ['dragover', this.onDragOver as EventListener],
+      ['dragleave', this.onDragLeave],
+      ['drop', this.onDrop as EventListener],
+      ['dragend', this.onDragEnd],
+      ['pointerenter', this.onHoverStart],
+      ['pointerleave', this.onHoverEnd],
+      ['focusin', this.onFocusStart],
+      ['focusout', this.onFocusEnd as EventListener],
+    ];
+    for (const [type, handler] of handlers) this.listen(this, type, handler);
+    this.listen(this, 'play', this.onMediaPlay, true);
+    this.listen(this, 'error', this.onContentError, true);
+    this.listen(this, 'load', this.onContentLoad, true);
+    this.listen(window, 'beforeprint', this.onBeforePrint);
+    this.listen(window, 'afterprint', this.onAfterPrint);
     this.scan();
     if (this.validationFor) queueMicrotask(() => this.syncValidationBinding());
     this.nested = !!this.parentElement?.closest('war-card');
-    this.observer = new MutationObserver(() => this.scan());
-    this.observer.observe(this, { childList: true });
-    this.attrObserver = new MutationObserver(() => this.requestUpdate());
-    this.attrObserver.observe(this, {
-      attributes: true,
-      attributeFilter: ['role', 'aria-label', 'aria-labelledby', 'data-testid'],
-    });
-    this.addEventListener('pointerenter', this.onHoverStart);
-    this.addEventListener('pointerleave', this.onHoverEnd);
-    this.addEventListener('focusin', this.onFocusStart);
-    this.addEventListener('focusout', this.onFocusEnd);
-    this.addEventListener('play', this.onMediaPlay, true);
-    window.addEventListener('beforeprint', this.onBeforePrint);
-    window.addEventListener('afterprint', this.onAfterPrint);
-    if (typeof ResizeObserver === 'function') {
-      this.resizer = new ResizeObserver((entries) => this.onResize(entries));
-      this.resizer.observe(this);
+    this.bindMutations();
+    // A card moved in the DOM sets up its observers again (size, viewport) and its content phase.
+    this.requestUpdate();
+    if (this.requeueExpand) {
+      this.requeueExpand = false;
+      this.setExpanded(true);
     }
+  }
+
+  /** Watches children and the authored accessibility attributes; falls back to `slotchange` without MutationObserver. */
+  private bindMutations(): void {
+    if (this.observer) return;
+    const observer = tryObserver(
+      'mutationObserver',
+      typeof MutationObserver === 'function',
+      () =>
+        new MutationObserver((records) => {
+          if (records.some((record) => record.type === 'childList')) this.scan();
+          // The card's own writes (its auto role and label) are not news.
+          if (
+            records.some(
+              (record) =>
+                record.type === 'attributes' &&
+                WATCHED_ATTRIBUTES.includes(record.attributeName ?? '') &&
+                !(
+                  record.attributeName &&
+                  this.autoAttrs.has(record.attributeName) &&
+                  this.autoAttrs.get(record.attributeName) ===
+                    this.getAttribute(record.attributeName)
+                ),
+            )
+          )
+            this.requestUpdate();
+        }),
+      ['observe', 'disconnect'],
+      this.loud,
+    );
+    if (
+      observer &&
+      tryObserve(
+        'mutationObserver',
+        observer,
+        () =>
+          observer.observe(this, {
+            childList: true,
+            attributes: true,
+            attributeFilter: [...WATCHED_ATTRIBUTES],
+          }),
+        this.loud,
+      )
+    ) {
+      this.observer = observer;
+      this.slotFallback?.();
+      this.slotFallback = undefined;
+      return;
+    }
+    this.slotFallback ??= this.renderRoot
+      ? this.listen(this.renderRoot, 'slotchange', () => this.scan())
+      : undefined;
+  }
+
+  /** Looks at the browser APIs again (see `WarCard.refreshCapabilities`). */
+  private recheckApis(): void {
+    this.sizeRetry = true;
+    this.bindMutations();
+    this.requestUpdate();
   }
 
   override disconnectedCallback(): void {
@@ -2632,45 +3507,41 @@ export class WarCard extends WarElement {
     this.unwatchConfig = undefined;
     this.observer?.disconnect();
     this.observer = undefined;
-    this.attrObserver?.disconnect();
-    this.attrObserver = undefined;
+    this.slotFallback = undefined;
     clearTimeout(this.flashTimer);
+    this.flashTimer = undefined;
     clearTimeout(this.announceTimer);
     this.announceTimer = undefined;
     this.pendingAnnouncement = undefined;
-    this.resizer?.disconnect();
-    this.resizer = undefined;
+    this.stopSize();
     this.lazyObserver?.disconnect();
     this.lazyObserver = undefined;
     this.lazyTarget = undefined;
-    this.removeEventListener('pointerenter', this.onHoverStart);
-    this.removeEventListener('pointerleave', this.onHoverEnd);
-    this.removeEventListener('focusin', this.onFocusStart);
-    this.removeEventListener('focusout', this.onFocusEnd);
-    this.removeEventListener('play', this.onMediaPlay, true);
-    window.removeEventListener('beforeprint', this.onBeforePrint);
-    window.removeEventListener('afterprint', this.onAfterPrint);
+    this.viewObserver?.disconnect();
+    this.viewObserver = undefined;
+    this.releaseCancel?.();
+    this.releaseCancel = undefined;
+    this.releaseDue = false;
+    this.cancelAnimation();
+    // A card that waited for an expand slot asks again when it comes back.
+    if (cardScheduler.isQueued(this)) this.requeueExpand = true;
+    cardScheduler.forget(this);
+    this.holding = false;
+    this.work = undefined;
+    this.near = false;
+    // `realised` and `appliedPhase` survive a move: the media stays as it is unless `release-content` gives it up.
+    this.pendingSize = undefined;
+    this.sizeNow = undefined;
+    this.lastWidth = 0;
+    this.measureQueued = false;
+    this.toggleAttribute('data-queued', false);
+    WarCard.connectedCards.delete(this);
     if (WarCard.playing === this) WarCard.playing = undefined;
     this.cancelPress();
     if (this.menu) this.closeMenu(false);
-    for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
-      this.removeEventListener(type, this.guard, true);
-    this.removeEventListener('keydown', this.onKey);
-    this.removeEventListener('keydown', this.onActionKey);
     this.actions.dispose();
-    this.removeEventListener('click', this.onClick);
-    this.removeEventListener('auxclick', this.onAuxClick);
-    this.removeEventListener('focus', this.onFocus);
-    this.removeEventListener('pointerdown', this.onPointerDown);
-    this.removeEventListener('pointermove', this.onPointerMove);
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
-      this.removeEventListener(type, this.cancelPress);
-    this.removeEventListener('contextmenu', this.onContextMenu);
-    this.removeEventListener('dragstart', this.onDragStart);
-    this.removeEventListener('dragover', this.onDragOver);
-    this.removeEventListener('dragleave', this.onDragLeave);
-    this.removeEventListener('drop', this.onDrop);
-    this.removeEventListener('dragend', this.onDragEnd);
+    for (const off of [...this.bound]) off();
+    this.bound.clear();
     const peers = this.peers.filter(
       (peer) => peer !== this && peer.isConnected,
     );
@@ -2699,11 +3570,96 @@ export class WarCard extends WarElement {
   }
 
   private onResize(entries: ResizeObserverEntry[]): void {
-    const before = JSON.stringify(this.responsive());
     const entry = entries[entries.length - 1];
-    this.lastWidth = entry?.contentRect.width ?? this.lastWidth;
+    if (!entry) return;
+    this.noteSize(entry.contentRect.width, entry.contentRect.height ?? 0);
+  }
+
+  /**
+   * The first notification of a turn is applied at once; the rest of the turn
+   * is collapsed into one trailing pass with the latest size.
+   */
+  private noteSize(width: number, height: number): void {
+    this.stats.resizeEvents += 1;
+    this.pendingSize = { width, height };
+    if (this.sizeQueued) return;
+    this.sizeQueued = true;
+    this.applySize();
+    queueMicrotask(() => {
+      this.sizeQueued = false;
+      this.applySize();
+    });
+  }
+
+  private applySize(): void {
+    const next = this.pendingSize;
+    this.pendingSize = undefined;
+    if (!next || !this.isConnected) return;
+    const last = this.sizeNow;
+    if (
+      last &&
+      Math.abs(last.width - next.width) < 1 &&
+      Math.abs(last.height - next.height) < 1
+    )
+      return;
+    this.stats.resizeHandled += 1;
+    const before = JSON.stringify(this.responsive());
+    this.sizeNow = next;
+    this.lastWidth = next.width;
+    if (this.observeSize) this.emit('size-change', { ...next });
     if (before !== JSON.stringify(this.responsive())) this.requestUpdate();
     else this.scheduleMeasure();
+  }
+
+  /** Whether anything of the card depends on its size right now. A collapsed card does not observe. */
+  private wantsSize(): boolean {
+    if (!this.isConnected || (this.collapsible && !this.expanded)) return false;
+    return (
+      this.observeSize ||
+      thresholdOf(this.mediaHideBelow) > 0 ||
+      thresholdOf(this.mediaReplaceBelow) > 0 ||
+      thresholdOf(this.stackBelow) > 0 ||
+      !!this.shadowRoot?.querySelector('.clamp,[data-scroll]')
+    );
+  }
+
+  /** Starts or stops size observation: a ResizeObserver, or a window `resize` listener without one. */
+  private syncSize(): void {
+    if (!this.wantsSize()) {
+      this.stopSize();
+      return;
+    }
+    if (this.resizer || this.sizeFallback) {
+      // Progressive enhancement: the fallback gives way to the real observer after `refreshCapabilities()`.
+      if (!this.sizeFallback || !this.sizeRetry) return;
+      this.sizeRetry = false;
+      this.stopSize();
+    }
+    const observer = tryObserver(
+      'resizeObserver',
+      typeof ResizeObserver === 'function',
+      () => new ResizeObserver((entries) => this.onResize(entries)),
+      ['observe', 'disconnect'],
+      this.loud,
+    );
+    if (
+      observer &&
+      tryObserve('resizeObserver', observer, () => observer.observe(this), this.loud)
+    ) {
+      this.resizer = observer;
+      return;
+    }
+    this.sizeFallback = this.listen(window, 'resize', () => {
+      this.stats.layoutReads += 1;
+      this.noteSize(this.offsetWidth, this.offsetHeight);
+    });
+  }
+
+  private stopSize(): void {
+    this.resizer?.disconnect();
+    this.resizer = undefined;
+    this.sizeFallback?.();
+    this.sizeFallback = undefined;
   }
 
   private readonly onBeforePrint = (): void => {
@@ -2811,16 +3767,28 @@ export class WarCard extends WarElement {
     if (this.lazyTarget === target) return;
     this.lazyObserver?.disconnect();
     this.lazyTarget = target;
-    this.lazyObserver = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        this.mediaReady = true;
-        this.lazyObserver?.disconnect();
-        this.lazyObserver = undefined;
-      },
-      { rootMargin: '200px' },
+    const observer = tryObserver(
+      'intersectionObserver',
+      true,
+      () =>
+        new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            this.mediaReady = true;
+            this.lazyObserver?.disconnect();
+            this.lazyObserver = undefined;
+          },
+          { rootMargin: '200px' },
+        ),
+      ['observe', 'disconnect'],
+      this.loud,
     );
-    this.lazyObserver.observe(target);
+    if (
+      observer &&
+      tryObserve('intersectionObserver', observer, () => observer.observe(target), this.loud)
+    )
+      this.lazyObserver = observer;
+    else this.mediaReady = true;
   }
 
   private syncDimensions(): void {
@@ -2841,23 +3809,31 @@ export class WarCard extends WarElement {
   }
 
   private scheduleMeasure(): void {
-    queueMicrotask(() => this.measure());
+    if (this.measureQueued) return;
+    this.measureQueued = true;
+    queueMicrotask(() => {
+      this.measureQueued = false;
+      this.measure();
+    });
   }
 
   /** Unmeasurable layouts (no layout engine, hidden cards) count as overflowing. */
   private measure(): void {
     const root = this.shadowRoot;
-    if (!root) return;
+    // A collapsed body is not laid out: measuring it would only read zeros.
+    if (!root || !this.isConnected || (this.collapsible && !this.expanded)) return;
     const overflows = (element: Element): boolean =>
       element.clientHeight === 0 ||
       element.scrollHeight > element.clientHeight + 1;
     const clamped = [...root.querySelectorAll('.clamp')];
     if (clamped.length > 0) {
+      this.stats.layoutReads += clamped.length;
       const next = clamped.some(overflows);
       if (next !== this.clampOverflow) this.clampOverflow = next;
     }
     const scroller = root.querySelector('[data-scroll]');
     if (scroller) {
+      this.stats.layoutReads += 1;
       const next = overflows(scroller);
       if (next !== this.scrollOverflow) this.scrollOverflow = next;
     }
@@ -2959,8 +3935,12 @@ export class WarCard extends WarElement {
     const next = !this.expanded;
     // A controlled card only asks; the application sets `expanded`.
     this.focusIntent = next;
-    if (!this.controlled) this.expanded = next;
-    this.emit('expand-change', { expanded: next });
+    if (this.controlled) {
+      this.emit('expand-change', { expanded: next });
+      return;
+    }
+    if (this.queued && next) return;
+    this.setExpanded(next);
   }
 
   private region(
@@ -2980,6 +3960,18 @@ export class WarCard extends WarElement {
   }
 
   protected override render(): TemplateResult {
+    this.stats.renders += 1;
+    if (this.fault?.source === 'render')
+      return html`<article part="base">${this.fallbackRegion()}</article>`;
+    try {
+      return this.renderCard();
+    } catch (error) {
+      this.fail('render', error);
+      return html`<article part="base">${this.fallbackRegion()}</article>`;
+    }
+  }
+
+  private renderCard(): TemplateResult {
     const has = (name: CardSlotName): boolean => this.present.has(name);
     const loading = this.loading;
     const level = Math.min(6, Math.max(1, Math.round(this.headingLevel) || 3));
@@ -3402,7 +4394,12 @@ export class WarCard extends WarElement {
         )}`;
 
     let bodyContent: TemplateResult;
-    if (loading)
+    const deferred = this.contentPhase === 'deferred' && hasBodyContent;
+    if (this.fault?.source === 'content' && hasBodyContent)
+      bodyContent = this.fallbackRegion();
+    else if (deferred && !loading)
+      bodyContent = html`<div part="deferred" aria-hidden="true"></div>`;
+    else if (loading)
       bodyContent = html`<div part="skeleton" aria-hidden="true">
         ${skeleton}
       </div>`;
@@ -3438,7 +4435,7 @@ export class WarCard extends WarElement {
             class="region"
             part="body"
             id=${`${this.uid}-body`}
-            ?hidden=${!loading && !bodyOpen}
+            ?hidden=${!loading && !bodyOpen && !this.closing}
             ?data-divider=${dividers.has('body')}
             ?data-scroll=${scrollable && !loading}
             data-valign=${ifDefined(valign ?? undefined)}

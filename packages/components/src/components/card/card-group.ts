@@ -271,20 +271,30 @@ export function virtualWindow(input: VirtualInput): VirtualRange {
   const sizeOf = (index: number): number => sizes.get(index) ?? estimate;
   const top = Math.max(0, scrollTop);
   const bottom = top + Math.max(0, viewport);
-  let total = 0;
+  // Walk only as far as the bottom of the viewport; the rest of the list is
+  // the estimate for every unmeasured item plus the measured differences.
+  let walked = 0;
   let first = -1;
   let last = 0;
-  for (let index = 0; index < count; index++) {
+  let index = 0;
+  for (; index < count; index++) {
     const size = sizeOf(index);
-    if (first < 0 && total + size > top) first = index;
-    if (total < bottom || index === 0) last = index;
-    total += size;
+    if (first < 0 && walked + size > top) first = index;
+    if (walked < bottom || index === 0) last = index;
+    walked += size;
+    if (first >= 0 && walked >= bottom) {
+      index++;
+      break;
+    }
   }
+  let total = walked + (count - index) * estimate;
+  for (const [measured, size] of sizes)
+    if (measured >= index && measured < count) total += size - estimate;
   if (first < 0) first = count - 1;
   const start = Math.max(0, first - overscan);
   const end = Math.min(count, Math.max(last, first) + 1 + overscan);
   let offset = 0;
-  for (let index = 0; index < start; index++) offset += sizeOf(index);
+  for (let i = 0; i < start; i++) offset += sizeOf(i);
   return { start, end, offset, total };
 }
 

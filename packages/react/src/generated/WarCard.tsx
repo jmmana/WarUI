@@ -206,6 +206,41 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   unstyled?: boolean;
   tokenMap?: Record<string, string> | null;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  animateExpand?: boolean;
+  observeSize?: boolean;
+  fallbackText?: string;
+  errorHandler?:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  collectMetrics?: boolean;
+  metricsHandler?:
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined;
+  deterministic?: boolean;
+  testId?: string | undefined;
+  testIds?:
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined;
 };
 
 export interface WarCardProps extends Omit<
@@ -354,6 +389,17 @@ export interface WarCardProps extends Omit<
   | 'density'
   | 'unstyled'
   | 'tokenMap'
+  | 'lazyContent'
+  | 'releaseContent'
+  | 'animateExpand'
+  | 'observeSize'
+  | 'fallbackText'
+  | 'errorHandler'
+  | 'collectMetrics'
+  | 'metricsHandler'
+  | 'deterministic'
+  | 'testId'
+  | 'testIds'
   | 'onExpandChange'
   | 'onActivate'
   | 'onDoubleActivate'
@@ -374,6 +420,10 @@ export interface WarCardProps extends Omit<
   | 'onMediaLoad'
   | 'onMediaError'
   | 'onAutoplayBlocked'
+  | 'onSizeChange'
+  | 'onContentStateChange'
+  | 'onContentError'
+  | 'onMetricsReport'
 > {
   heading?: string;
   subtitle?: string;
@@ -572,6 +622,41 @@ export interface WarCardProps extends Omit<
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   unstyled?: boolean;
   tokenMap?: Record<string, string> | null;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  animateExpand?: boolean;
+  observeSize?: boolean;
+  fallbackText?: string;
+  errorHandler?:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  collectMetrics?: boolean;
+  metricsHandler?:
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined;
+  deterministic?: boolean;
+  testId?: string | undefined;
+  testIds?:
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined;
   onExpandChange?: (event: CustomEvent<{ expanded: boolean }>) => void;
   onActivate?: (
     event: CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>,
@@ -624,6 +709,32 @@ export interface WarCardProps extends Omit<
   onMediaError?: (event: CustomEvent<{ src: string }>) => void;
   onAutoplayBlocked?: (
     event: CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
+  ) => void;
+  onSizeChange?: (
+    event: CustomEvent<{ width: number; height: number }>,
+  ) => void;
+  onContentStateChange?: (
+    event: CustomEvent<{ state: 'ready' | 'deferred' }>,
+  ) => void;
+  onContentError?: (
+    event: CustomEvent<{
+      source: 'render' | 'content' | 'media' | 'animation';
+      message: string;
+      count: number;
+      recoverable: boolean;
+    }>,
+  ) => void;
+  onMetricsReport?: (
+    event: CustomEvent<{
+      type: 'expand' | 'collapse';
+      renderMs: number;
+      animationMs: number;
+      queuedMs: number;
+      totalMs: number;
+      contentHeight: number;
+      animated: boolean;
+      reducedMotion: boolean;
+    }>,
   ) => void;
 }
 
@@ -773,6 +884,17 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     density,
     unstyled,
     tokenMap,
+    lazyContent,
+    releaseContent,
+    animateExpand,
+    observeSize,
+    fallbackText,
+    errorHandler,
+    collectMetrics,
+    metricsHandler,
+    deterministic,
+    testId,
+    testIds,
     onExpandChange,
     onActivate,
     onDoubleActivate,
@@ -793,6 +915,10 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     onMediaLoad,
     onMediaError,
     onAutoplayBlocked,
+    onSizeChange,
+    onContentStateChange,
+    onContentError,
+    onMetricsReport,
     ...attributes
   },
   ref,
@@ -956,6 +1082,17 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (density !== undefined) node.density = density;
     if (unstyled !== undefined) node.unstyled = unstyled;
     if (tokenMap !== undefined) node.tokenMap = tokenMap;
+    if (lazyContent !== undefined) node.lazyContent = lazyContent;
+    if (releaseContent !== undefined) node.releaseContent = releaseContent;
+    if (animateExpand !== undefined) node.animateExpand = animateExpand;
+    if (observeSize !== undefined) node.observeSize = observeSize;
+    if (fallbackText !== undefined) node.fallbackText = fallbackText;
+    if (errorHandler !== undefined) node.errorHandler = errorHandler;
+    if (collectMetrics !== undefined) node.collectMetrics = collectMetrics;
+    if (metricsHandler !== undefined) node.metricsHandler = metricsHandler;
+    if (deterministic !== undefined) node.deterministic = deterministic;
+    if (testId !== undefined) node.testId = testId;
+    if (testIds !== undefined) node.testIds = testIds;
     const handleonExpandChange = (event: Event) => {
       onExpandChange?.(event as CustomEvent<{ expanded: boolean }>);
     };
@@ -1073,6 +1210,45 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
       );
     };
     node.addEventListener('war-autoplay-blocked', handleonAutoplayBlocked);
+    const handleonSizeChange = (event: Event) => {
+      onSizeChange?.(event as CustomEvent<{ width: number; height: number }>);
+    };
+    node.addEventListener('war-size-change', handleonSizeChange);
+    const handleonContentStateChange = (event: Event) => {
+      onContentStateChange?.(
+        event as CustomEvent<{ state: 'ready' | 'deferred' }>,
+      );
+    };
+    node.addEventListener(
+      'war-content-state-change',
+      handleonContentStateChange,
+    );
+    const handleonContentError = (event: Event) => {
+      onContentError?.(
+        event as CustomEvent<{
+          source: 'render' | 'content' | 'media' | 'animation';
+          message: string;
+          count: number;
+          recoverable: boolean;
+        }>,
+      );
+    };
+    node.addEventListener('war-content-error', handleonContentError);
+    const handleonMetricsReport = (event: Event) => {
+      onMetricsReport?.(
+        event as CustomEvent<{
+          type: 'expand' | 'collapse';
+          renderMs: number;
+          animationMs: number;
+          queuedMs: number;
+          totalMs: number;
+          contentHeight: number;
+          animated: boolean;
+          reducedMotion: boolean;
+        }>,
+      );
+    };
+    node.addEventListener('war-metrics-report', handleonMetricsReport);
     return () => {
       node.removeEventListener('war-expand-change', handleonExpandChange);
       node.removeEventListener('war-activate', handleonActivate);
@@ -1109,6 +1285,13 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
       node.removeEventListener('war-media-load', handleonMediaLoad);
       node.removeEventListener('war-media-error', handleonMediaError);
       node.removeEventListener('war-autoplay-blocked', handleonAutoplayBlocked);
+      node.removeEventListener('war-size-change', handleonSizeChange);
+      node.removeEventListener(
+        'war-content-state-change',
+        handleonContentStateChange,
+      );
+      node.removeEventListener('war-content-error', handleonContentError);
+      node.removeEventListener('war-metrics-report', handleonMetricsReport);
     };
   });
 

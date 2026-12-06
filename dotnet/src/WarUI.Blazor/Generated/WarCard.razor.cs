@@ -21,6 +21,7 @@ public sealed record WarCardActionMenuChangeDetail([property: JsonPropertyName("
 public sealed record WarCardHydrateDetail([property: JsonPropertyName("expanded")] bool Expanded, [property: JsonPropertyName("mismatch")] bool Mismatch);
 public sealed record WarCardMediaLoadDetail([property: JsonPropertyName("src")] string Src);
 public sealed record WarCardMediaErrorDetail([property: JsonPropertyName("src")] string Src);
+public sealed record WarCardSizeChangeDetail([property: JsonPropertyName("width")] double Width, [property: JsonPropertyName("height")] double Height);
 
 public partial class WarCard : IAsyncDisposable
 {
@@ -174,6 +175,17 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public string? Density { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public JsonElement? TokenMap { get; set; }
+    [Parameter] public bool? LazyContent { get; set; }
+    [Parameter] public bool? ReleaseContent { get; set; }
+    [Parameter] public bool? AnimateExpand { get; set; }
+    [Parameter] public bool? ObserveSize { get; set; }
+    [Parameter] public string? FallbackText { get; set; }
+    [Parameter] public JsonElement? ErrorHandler { get; set; }
+    [Parameter] public bool? CollectMetrics { get; set; }
+    [Parameter] public JsonElement? MetricsHandler { get; set; }
+    [Parameter] public bool? Deterministic { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? TestIds { get; set; }
     [Parameter] public EventCallback<WarCardExpandChangeDetail> OnExpandChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActivate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDoubleActivate { get; set; }
@@ -194,6 +206,10 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public EventCallback<WarCardMediaLoadDetail> OnMediaLoad { get; set; }
     [Parameter] public EventCallback<WarCardMediaErrorDetail> OnMediaError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAutoplayBlocked { get; set; }
+    [Parameter] public EventCallback<WarCardSizeChangeDetail> OnSizeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContentStateChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContentError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMetricsReport { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? MediaContent { get; set; }
     [Parameter] public RenderFragment? MediaReplacementContent { get; set; }
@@ -340,6 +356,14 @@ public partial class WarCard : IAsyncDisposable
         ["theme"] = Theme,
         ["density"] = Density,
         ["unstyled"] = Unstyled,
+        ["lazy-content"] = LazyContent,
+        ["release-content"] = ReleaseContent,
+        ["animate-expand"] = AnimateExpand,
+        ["observe-size"] = ObserveSize,
+        ["fallback-text"] = FallbackText,
+        ["collect-metrics"] = CollectMetrics,
+        ["deterministic"] = Deterministic,
+        ["data-testid"] = TestId,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -370,6 +394,10 @@ public partial class WarCard : IAsyncDisposable
                 ["war-media-load"] = nameof(ReceiveOnMediaLoad),
                 ["war-media-error"] = nameof(ReceiveOnMediaError),
                 ["war-autoplay-blocked"] = nameof(ReceiveOnAutoplayBlocked),
+                ["war-size-change"] = nameof(ReceiveOnSizeChange),
+                ["war-content-state-change"] = nameof(ReceiveOnContentStateChange),
+                ["war-content-error"] = nameof(ReceiveOnContentError),
+                ["war-metrics-report"] = nameof(ReceiveOnMetricsReport),
             });
         }
 
@@ -520,6 +548,17 @@ public partial class WarCard : IAsyncDisposable
             ["density"] = Density,
             ["unstyled"] = Unstyled,
             ["tokenMap"] = TokenMap,
+            ["lazyContent"] = LazyContent,
+            ["releaseContent"] = ReleaseContent,
+            ["animateExpand"] = AnimateExpand,
+            ["observeSize"] = ObserveSize,
+            ["fallbackText"] = FallbackText,
+            ["errorHandler"] = ErrorHandler,
+            ["collectMetrics"] = CollectMetrics,
+            ["metricsHandler"] = MetricsHandler,
+            ["deterministic"] = Deterministic,
+            ["testId"] = TestId,
+            ["testIds"] = TestIds,
         });
     }
 
@@ -641,6 +680,30 @@ public partial class WarCard : IAsyncDisposable
     public async Task ReceiveOnAutoplayBlocked(JsonElement detail)
     {
         await OnAutoplayBlocked.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSizeChange(WarCardSizeChangeDetail detail)
+    {
+        await OnSizeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentStateChange(JsonElement detail)
+    {
+        await OnContentStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentError(JsonElement detail)
+    {
+        await OnContentError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMetricsReport(JsonElement detail)
+    {
+        await OnMetricsReport.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -238,7 +238,16 @@ export function escapeHtml(value: string): string {
  * Every value is escaped.
  */
 export function cardServerMarkup(options: CardServerOptions = {}): string {
-  const level = Math.min(6, Math.max(1, Math.round(options.headingLevel ?? 3)));
+  const requested = options.headingLevel;
+  const level = Math.min(
+    6,
+    Math.max(
+      1,
+      typeof requested === 'number' && Number.isFinite(requested)
+        ? Math.round(requested)
+        : 3,
+    ),
+  );
   const attributes: string[] = [];
   const add = (name: string, value: string | number | boolean | undefined) => {
     if (value === undefined || value === false) return;

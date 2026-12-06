@@ -205,6 +205,41 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   unstyled?: boolean;
   tokenMap?: Record<string, string> | null;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  animateExpand?: boolean;
+  observeSize?: boolean;
+  fallbackText?: string;
+  errorHandler?:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  collectMetrics?: boolean;
+  metricsHandler?:
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined;
+  deterministic?: boolean;
+  testId?: string | undefined;
+  testIds?:
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined;
 };
 
 export const WarCard = defineComponent({
@@ -487,6 +522,50 @@ export const WarCard = defineComponent({
     tokenMap: {
       type: null as unknown as PropType<Record<string, string> | null>,
     },
+    lazyContent: { type: Boolean, default: undefined },
+    releaseContent: { type: Boolean, default: undefined },
+    animateExpand: { type: Boolean, default: undefined },
+    observeSize: { type: Boolean, default: undefined },
+    fallbackText: String,
+    errorHandler: {
+      type: null as unknown as PropType<
+        | ((error: unknown, info: { source: string; count: number }) => void)
+        | undefined
+      >,
+    },
+    collectMetrics: { type: Boolean, default: undefined },
+    metricsHandler: {
+      type: null as unknown as PropType<
+        | ((metrics: {
+            type: 'expand' | 'collapse';
+            renderMs: number;
+            animationMs: number;
+            queuedMs: number;
+            totalMs: number;
+            contentHeight: number;
+            animated: boolean;
+            reducedMotion: boolean;
+          }) => void)
+        | undefined
+      >,
+    },
+    deterministic: { type: Boolean, default: undefined },
+    testId: { type: null as unknown as PropType<string | undefined> },
+    testIds: {
+      type: null as unknown as PropType<
+        | {
+            toggle?: string;
+            header?: string;
+            body?: string;
+            footer?: string;
+            actions?: string;
+            media?: string;
+            fallback?: string;
+            retry?: string;
+          }
+        | undefined
+      >,
+    },
   },
   emits: {
     'expand-change': (event: CustomEvent<{ expanded: boolean }>) =>
@@ -547,6 +626,31 @@ export const WarCard = defineComponent({
       event instanceof CustomEvent,
     'autoplay-blocked': (
       event: CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
+    ) => event instanceof CustomEvent,
+    'size-change': (event: CustomEvent<{ width: number; height: number }>) =>
+      event instanceof CustomEvent,
+    'content-state-change': (
+      event: CustomEvent<{ state: 'ready' | 'deferred' }>,
+    ) => event instanceof CustomEvent,
+    'content-error': (
+      event: CustomEvent<{
+        source: 'render' | 'content' | 'media' | 'animation';
+        message: string;
+        count: number;
+        recoverable: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'metrics-report': (
+      event: CustomEvent<{
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }>,
     ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -765,6 +869,26 @@ export const WarCard = defineComponent({
         if (props.density !== undefined) node.density = props.density;
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.tokenMap !== undefined) node.tokenMap = props.tokenMap;
+        if (props.lazyContent !== undefined)
+          node.lazyContent = props.lazyContent;
+        if (props.releaseContent !== undefined)
+          node.releaseContent = props.releaseContent;
+        if (props.animateExpand !== undefined)
+          node.animateExpand = props.animateExpand;
+        if (props.observeSize !== undefined)
+          node.observeSize = props.observeSize;
+        if (props.fallbackText !== undefined)
+          node.fallbackText = props.fallbackText;
+        if (props.errorHandler !== undefined)
+          node.errorHandler = props.errorHandler;
+        if (props.collectMetrics !== undefined)
+          node.collectMetrics = props.collectMetrics;
+        if (props.metricsHandler !== undefined)
+          node.metricsHandler = props.metricsHandler;
+        if (props.deterministic !== undefined)
+          node.deterministic = props.deterministic;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.testIds !== undefined) node.testIds = props.testIds;
       },
       { flush: 'post' },
     );
@@ -878,6 +1002,40 @@ export const WarCard = defineComponent({
             event: CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
           ) => {
             emit('autoplay-blocked', event);
+          },
+          'on:war-size-change': (
+            event: CustomEvent<{ width: number; height: number }>,
+          ) => {
+            emit('size-change', event);
+          },
+          'on:war-content-state-change': (
+            event: CustomEvent<{ state: 'ready' | 'deferred' }>,
+          ) => {
+            emit('content-state-change', event);
+          },
+          'on:war-content-error': (
+            event: CustomEvent<{
+              source: 'render' | 'content' | 'media' | 'animation';
+              message: string;
+              count: number;
+              recoverable: boolean;
+            }>,
+          ) => {
+            emit('content-error', event);
+          },
+          'on:war-metrics-report': (
+            event: CustomEvent<{
+              type: 'expand' | 'collapse';
+              renderMs: number;
+              animationMs: number;
+              queuedMs: number;
+              totalMs: number;
+              contentHeight: number;
+              animated: boolean;
+              reducedMotion: boolean;
+            }>,
+          ) => {
+            emit('metrics-report', event);
           },
         },
         [

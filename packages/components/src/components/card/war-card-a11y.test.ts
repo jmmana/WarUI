@@ -730,7 +730,7 @@ test('CARD-A07-F12: the snapshot reports role, name, state and focusable childre
     child.testId,
   ]);
   expect(names).toEqual([
-    ['button', 'Toggle FAQ', null],
+    ['button', 'Toggle FAQ', 'faq-toggle'],
     ['a', 'Read', 'link'],
   ]);
   el.expanded = false;
