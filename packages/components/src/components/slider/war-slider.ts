@@ -96,6 +96,28 @@ import {
   type WarSliderValidationResult,
   type WarSliderVolumeCurve,
 } from './slider-model.js';
+import {
+  buildSliderThemeStyles,
+  createSliderTheme,
+  exportSliderTokens,
+  inheritedSliderDensity,
+  isValidSliderTokenName,
+  isValidSliderTokenValue,
+  pickReadableOnColor,
+  resolveSliderTheme,
+  SLIDER_DENSITIES,
+  SLIDER_STATES,
+  SLIDER_THEMES,
+  sliderColorScale,
+  sliderFontScale,
+  sliderTokens,
+  type WarSliderBrandInput,
+  type WarSliderColorPalette,
+  type WarSliderContrastCheck,
+  type WarSliderExportOptions,
+  type WarSliderResolvedTheme,
+  type WarSliderState,
+} from './slider-theme.js';
 
 export type WarSliderChangeSource = 'user' | 'programmatic' | 'reset' | 'sync';
 
@@ -458,6 +480,10 @@ function formatTimeString(seconds: number): string {
  * @fires war-slider-change-summary - Fired when `describeChanges()` produces a change summary.
  * @fires war-slider-keymap-action - Fired when a mapped key executes a slider action.
  * @slot thumb - Optional custom content rendered inside the slider thumb.
+ * @slot label - Optional custom label markup replacing the default `label` text while preserving the accessible name.
+ * @slot header - Optional custom header markup replacing the default header row.
+ * @slot tooltip - Optional custom tooltip markup replacing the default floating value bubble content.
+ * @slot empty - Optional custom empty-state markup displayed when the slider has no selected value.
  * @slot before - Optional before layer for `compareImages` mode.
  * @slot after - Optional after layer for `compareImages` mode.
  * @csspart base - Outer wrapper of the slider.
@@ -495,6 +521,8 @@ function formatTimeString(seconds: number): string {
  * @csspart max-label - Maximum end label.
  * @csspart thumb - Focusable `role="slider"` handle.
  * @csspart bubble - Floating value tooltip/bubble shown during interaction.
+ * @csspart tooltip - Alias part on the floating tooltip bubble for `::part(tooltip)`.
+ * @csspart empty - Container for the `empty` slot when no value is selected.
  * @csspart step-hint - Active fine/coarse step indicator badge.
  * @csspart stops - Container for named stop ticks and labels.
  * @csspart stop - Individual named stop marker.
@@ -586,6 +614,12 @@ export class WarSlider extends WarElement {
 
   /** Enables development warnings for `<war-slider>` instances when true. */
   static development = false;
+
+  /** Documented `--war-slider-*` design token contract. */
+  static readonly tokens = sliderTokens;
+
+  /** Exports base and slider design tokens as plain CSS text. */
+  static readonly exportTokens = exportSliderTokens;
 
   static override properties = {
     value: {},
@@ -799,6 +833,32 @@ export class WarSlider extends WarElement {
     speed: { converter: speedConverter },
     ssr: { type: Boolean, reflect: true },
     debug: { type: Boolean, reflect: true },
+    theme: { reflect: true },
+    selected: { type: Boolean, reflect: true },
+    tokens: { attribute: false },
+    brand: { attribute: false },
+    palette: {
+      converter: {
+        fromAttribute: (raw: string | null) => {
+          if (raw === null) return null;
+          const trimmed = raw.trim();
+          if (!trimmed) return null;
+          if (trimmed.startsWith('{')) {
+            try {
+              return JSON.parse(trimmed) as WarSliderColorPalette;
+            } catch {
+              return trimmed;
+            }
+          }
+          return trimmed;
+        },
+        toAttribute: (val: unknown) =>
+          typeof val === 'string' ? val : null,
+      },
+    },
+    fontScale: { type: Number, attribute: 'font-scale' },
+    emptyText: { attribute: 'empty-text' },
+    nonce: { reflect: true },
     dragging: { state: true },
     hovering: { state: true },
     pressed: { state: true },
@@ -835,28 +895,51 @@ export class WarSlider extends WarElement {
     tooltipPinnedByKey: { state: true },
     hoveringTooltip: { state: true },
     forcedColorsMedia: { state: true },
+    slottedLabel: { state: true },
+    slottedLabelText: { state: true },
+    slottedHeader: { state: true },
+    slottedHeaderText: { state: true },
+    slottedTooltip: { state: true },
+    slottedEmpty: { state: true },
+    focusVisible: { state: true },
   };
 
   static override styles = [
     WarElement.styles,
+    buildSliderThemeStyles(),
     css`
       :host {
         display: block;
         inline-size: 100%;
-        font-family: var(--war-font-family, system-ui, sans-serif);
-        color: var(--war-color-text, currentColor);
+        font-family: var(
+          --war-slider-font-family,
+          var(--war-font-family, system-ui, sans-serif)
+        );
+        color: var(
+          --war-slider-label-color,
+          var(--war-color-text, var(--war-color-on-surface, var(--_theme-text, currentColor)))
+        );
         --_track-size: var(--war-slider-track-size, 6px);
         --_thumb-size: var(--war-slider-thumb-size, 20px);
-        --_track-bg: var(--war-slider-track-color, var(--war-color-border));
-        --_fill-bg: var(--war-slider-fill-color, var(--war-color-primary));
-        --_thumb-bg: var(--war-slider-thumb-color, var(--war-color-surface));
+        --_track-bg: var(
+          --war-slider-track-color,
+          var(--war-color-border, var(--_theme-border))
+        );
+        --_fill-bg: var(
+          --war-slider-fill-color,
+          var(--war-color-primary, var(--_theme-primary))
+        );
+        --_thumb-bg: var(
+          --war-slider-thumb-color,
+          var(--war-color-surface, var(--_theme-surface))
+        );
         --_thumb-border: var(
           --war-slider-thumb-border,
-          var(--war-color-primary)
+          var(--war-color-primary, var(--_theme-primary))
         );
         --_focus-ring: var(
           --war-slider-focus-ring,
-          var(--war-color-focus, var(--war-color-primary))
+          var(--war-color-focus-ring, var(--war-color-focus, var(--war-color-primary, var(--_theme-focus-ring))))
         );
         --_hover-ring: var(
           --war-slider-hover-ring,
@@ -864,19 +947,19 @@ export class WarSlider extends WarElement {
         );
         --_bubble-bg: var(
           --war-slider-bubble-bg,
-          var(--war-color-surface-elevated, var(--war-color-surface))
+          var(--war-color-surface-elevated, var(--war-color-surface, var(--_theme-surface)))
         );
         --_bubble-text: var(
           --war-slider-bubble-text,
-          var(--war-color-text, currentColor)
+          var(--war-color-text, var(--war-color-on-surface, var(--_theme-text, currentColor)))
         );
         --_bubble-border: var(
           --war-slider-bubble-border,
-          var(--war-color-border)
+          var(--war-color-border, var(--_theme-border))
         );
         --_mark-color: var(
           --war-slider-mark-color,
-          var(--war-color-text-muted, currentColor)
+          var(--war-color-text-muted, var(--war-color-neutral, var(--_theme-text-muted, currentColor)))
         );
       }
       :host([hidden]) {
@@ -890,10 +973,20 @@ export class WarSlider extends WarElement {
       :host([data-war-test-mode]) * {
         transition-duration: 0ms !important;
       }
+      :host([data-focus-visible]) {
+        outline: var(--war-focus-ring-width, var(--war-focus-width, 2px)) solid
+          var(--_focus-ring);
+        outline-offset: var(--war-focus-ring-offset, 2px);
+        border-radius: var(--war-radius-sm, 4px);
+      }
       .base {
         display: flex;
         flex-direction: column;
-        gap: var(--war-space-xs, 4px);
+        gap: var(
+          --war-slider-gap,
+          var(--war-slider-density-gap, var(--war-space-xs, 4px))
+        );
+        padding-inline: var(--war-slider-padding-inline, 0);
         inline-size: 100%;
         block-size: 100%;
       }
@@ -902,20 +995,40 @@ export class WarSlider extends WarElement {
         align-items: baseline;
         justify-content: space-between;
         gap: var(--war-space-sm, 8px);
-        font-size: var(--war-font-size-sm, 0.875rem);
+        font-size: var(
+          --war-slider-font-size,
+          var(--war-slider-density-font, var(--war-font-size-sm, 0.875rem))
+        );
       }
       .header-meta {
         display: inline-flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: var(--war-space-xs, 6px);
+        min-inline-size: 0;
       }
       .label {
-        font-weight: 500;
-        color: var(--war-color-text, currentColor);
+        font-weight: var(
+          --war-slider-label-font-weight,
+          var(--war-font-weight-semibold, 600)
+        );
+        color: var(
+          --war-slider-label-color,
+          var(--war-color-text, var(--war-color-on-surface, var(--_theme-text, currentColor)))
+        );
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
       }
       .value {
-        font-variant-numeric: tabular-nums;
-        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+        font-size: var(
+          --war-slider-value-font-size,
+          var(--war-slider-font-size, var(--war-font-size-sm, 0.875rem))
+        );
+        font-variant-numeric: var(--war-slider-numeric, tabular-nums);
+        color: var(
+          --war-slider-value-color,
+          var(--war-color-text-muted, var(--war-color-secondary, var(--_theme-text-muted, currentColor)))
+        );
       }
       .step-hint {
         display: inline-flex;
@@ -1097,9 +1210,10 @@ export class WarSlider extends WarElement {
         block-size: var(--_thumb-size);
         min-inline-size: var(--_thumb-size);
         min-block-size: var(--_thumb-size);
-        border-radius: var(--war-radius-full, 9999px);
+        border-radius: var(--war-slider-thumb-radius, var(--war-radius-full, 9999px));
         background: var(--_thumb-bg);
-        border: 2px solid var(--_thumb-border);
+        border: var(--war-slider-thumb-border-width, 2px) solid var(--_thumb-border);
+        box-shadow: var(--war-slider-thumb-shadow, none);
         box-sizing: border-box;
         transform: translate(-50%, -50%);
         top: 50%;
@@ -1200,7 +1314,8 @@ export class WarSlider extends WarElement {
       }
       .thumb:focus-visible,
       .base[data-focused] .thumb:focus {
-        outline: 2px solid var(--_focus-ring);
+        outline: var(--war-focus-ring-width, var(--war-focus-width, 2px)) solid
+          var(--_focus-ring);
         outline-offset: 2px;
       }
       .thumb:focus:not(:focus-visible) {
@@ -1212,19 +1327,20 @@ export class WarSlider extends WarElement {
         left: 50%;
         transform: translateX(-50%);
         padding: 2px 6px;
-        border-radius: var(--war-radius-sm, 4px);
-        border: 1px solid var(--_bubble-border);
+        border-radius: var(--war-slider-bubble-radius, var(--war-radius-sm, 4px));
+        border: var(--war-slider-border-width, var(--war-border-width, 1px))
+          solid var(--_bubble-border);
         background: var(--_bubble-bg);
         color: var(--_bubble-text);
         font-size: var(--war-font-size-xs, 0.75rem);
-        font-variant-numeric: tabular-nums;
+        font-variant-numeric: var(--war-slider-numeric, tabular-nums);
         inline-size: max-content;
         max-inline-size: min(18rem, 80vw);
         white-space: normal;
         overflow-wrap: anywhere;
         text-align: center;
         pointer-events: auto;
-        box-shadow: var(--war-shadow-sm, none);
+        box-shadow: var(--war-slider-bubble-shadow, var(--war-elevation-sm, var(--war-shadow-sm, none)));
         z-index: 3;
       }
       .bubble[data-edge='start'] {
@@ -1409,7 +1525,7 @@ export class WarSlider extends WarElement {
         position: relative;
         display: block;
         inline-size: 100%;
-        min-block-size: 1.5rem;
+        min-block-size: calc(var(--war-font-size-xs, 0.75rem) * 1.6 + 8px);
         pointer-events: none;
         user-select: none;
       }
@@ -1642,32 +1758,138 @@ export class WarSlider extends WarElement {
         font-size: var(--war-font-size-xs, 0.75rem);
         color: var(--war-color-text-muted, var(--war-color-text, currentColor));
       }
-      /* SLID-A04-F02: Sizes and densities */
+      /* SLID-A04-F02 / SLID-A08-F04: Sizes and densities */
       :host([size='sm']) {
         --_track-size: var(--war-slider-track-size, 4px);
         --_thumb-size: var(--war-slider-thumb-size, 16px);
+        --war-slider-density-font: var(--war-font-size-xs, 0.75rem);
       }
       :host([size='lg']) {
         --_track-size: var(--war-slider-track-size, 10px);
         --_thumb-size: var(--war-slider-thumb-size, 26px);
+        --war-slider-density-font: var(--war-font-size-md, 1rem);
       }
       :host([density='compact']) .base,
+      :host([data-density='compact']) .base,
       .base[data-compact] {
-        gap: 2px;
+        --war-slider-density-gap: var(--war-space-2xs, 2px);
+        --war-slider-density-font: var(--war-font-size-xs, 0.75rem);
       }
       :host([density='compact']) .track,
+      :host([data-density='compact']) .track,
       .base[data-compact] .track {
+        min-block-size: max(var(--_thumb-size), 24px);
         block-size: max(var(--_thumb-size), 24px);
       }
       :host([density='compact']) .header,
+      :host([data-density='compact']) .header,
       .base[data-compact] .header {
-        font-size: var(--war-font-size-xs, 0.75rem);
+        font-size: var(--war-slider-font-size, var(--war-font-size-xs, 0.75rem));
       }
-      :host([density='comfortable']) .base {
-        gap: var(--war-space-sm, 8px);
+      :host([density='comfortable']) .base,
+      :host([data-density='comfortable']) .base {
+        --war-slider-density-gap: var(--war-space-sm, 8px);
       }
-      :host([density='comfortable']) .track {
+      :host([density='comfortable']) .track,
+      :host([data-density='comfortable']) .track {
+        min-block-size: max(var(--_thumb-size), 40px);
         block-size: max(var(--_thumb-size), 40px);
+      }
+      :host([density='spacious']) .base,
+      :host([data-density='spacious']) .base {
+        --war-slider-density-gap: var(--war-space-md, 12px);
+        --war-slider-density-font: var(--war-font-size-md, 1rem);
+      }
+      :host([density='spacious']) .track,
+      :host([data-density='spacious']) .track {
+        min-block-size: max(var(--_thumb-size), 48px);
+        block-size: max(var(--_thumb-size), 48px);
+      }
+
+      /* SLID-A08-F03: High-contrast theme (independent of system mode) */
+      :host([data-war-theme='high-contrast']),
+      :host([data-theme='high-contrast']),
+      .base[data-theme='high-contrast'] {
+        --war-slider-border-width: calc(var(--war-border-width, 1px) * 2);
+        --war-slider-thumb-border-width: calc(var(--war-border-width, 1px) * 3);
+        --war-slider-track-border: calc(var(--war-border-width, 1px) * 2) solid
+          var(--war-color-border, var(--_theme-border));
+        --war-focus-ring-width: calc(var(--war-focus-width, 2px) * 2);
+      }
+      :host([data-war-theme='high-contrast']) .fill,
+      :host([data-theme='high-contrast']) .fill,
+      .base[data-theme='high-contrast'] .fill {
+        box-shadow: inset 0 0 0 1px var(--war-color-border, var(--_theme-border));
+      }
+      :host([data-war-theme='high-contrast']) .zone,
+      :host([data-theme='high-contrast']) .zone,
+      .base[data-theme='high-contrast'] .zone {
+        border-inline: 2px solid var(--war-color-border, var(--_theme-border));
+      }
+      :host([data-war-theme='high-contrast']) .zone[data-tone='warning'],
+      :host([data-theme='high-contrast']) .zone[data-tone='warning'],
+      .base[data-theme='high-contrast'] .zone[data-tone='warning'] {
+        background-image: repeating-linear-gradient(
+          45deg,
+          transparent 0 4px,
+          var(--war-color-warning, var(--_theme-warning)) 4px 6px
+        );
+      }
+      :host([data-war-theme='high-contrast']) .zone[data-tone='danger'],
+      :host([data-theme='high-contrast']) .zone[data-tone='danger'],
+      .base[data-theme='high-contrast'] .zone[data-tone='danger'] {
+        background-image: repeating-linear-gradient(
+          -45deg,
+          transparent 0 3px,
+          var(--war-color-danger, var(--_theme-danger)) 3px 6px
+        );
+      }
+      :host([data-war-theme='high-contrast']) .zone[data-tone='success'],
+      :host([data-theme='high-contrast']) .zone[data-tone='success'],
+      .base[data-theme='high-contrast'] .zone[data-tone='success'] {
+        background-image: repeating-linear-gradient(
+          90deg,
+          transparent 0 5px,
+          var(--war-color-success, var(--_theme-success)) 5px 7px
+        );
+      }
+      :host([data-war-theme='high-contrast']) .base[data-disabled],
+      :host([data-theme='high-contrast']) .base[data-disabled],
+      .base[data-theme='high-contrast'][data-disabled] {
+        opacity: 1;
+      }
+      :host([data-war-theme='high-contrast']) .base[data-disabled] .thumb,
+      :host([data-theme='high-contrast']) .base[data-disabled] .thumb,
+      .base[data-theme='high-contrast'][data-disabled] .thumb {
+        border-style: dashed;
+        border-color: var(--war-color-on-disabled, var(--_theme-on-disabled));
+        background: var(--war-color-disabled, var(--_theme-disabled));
+      }
+
+      /* SLID-A08-F06: Host data-state styling hooks */
+      :host([data-state~='selected']) .thumb {
+        box-shadow: 0 0 0 3px var(--_hover-ring);
+      }
+      :host([data-state~='hovered']:not([data-state~='disabled'])) .thumb {
+        box-shadow: 0 0 0 4px var(--_hover-ring);
+      }
+      :host([data-state~='loading']) .track,
+      :host([data-state~='loading']) .thumb {
+        cursor: progress;
+      }
+      :host([data-state~='empty']) .fill {
+        opacity: 0.45;
+      }
+      .empty-state {
+        display: block;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(
+          --war-color-text-muted,
+          var(--war-color-secondary, var(--_theme-text-muted, currentColor))
+        );
+      }
+      .empty-state[hidden] {
+        display: none;
       }
 
       /* SLID-A04-F05: Variants (filled, outlined, minimal) */
@@ -1951,7 +2173,10 @@ export class WarSlider extends WarElement {
         border-radius: var(--war-radius-md, 8px);
         border: 1px solid var(--war-color-border);
         background: var(--war-color-surface-elevated, var(--war-color-surface));
-        box-shadow: var(--war-shadow-md, 0 4px 12px color-mix(in srgb, currentColor 15%, transparent));
+        box-shadow: var(
+          --war-slider-popover-shadow,
+          var(--war-elevation-md, var(--war-shadow-md, none))
+        );
       }
       .popover-panel[data-placement='top'] {
         top: auto;
@@ -2810,7 +3035,7 @@ export class WarSlider extends WarElement {
   declare readout: 'none' | 'start' | 'end' | 'top' | 'bottom';
   declare readoutTemplate: string;
   declare size: 'sm' | 'md' | 'lg';
-  declare density: 'default' | 'compact' | 'comfortable';
+  declare density: 'default' | 'compact' | 'comfortable' | 'spacious';
   declare variant: 'filled' | 'outlined' | 'minimal';
   declare thumbShape: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
   declare thumbTemplate:
@@ -2966,6 +3191,29 @@ export class WarSlider extends WarElement {
     | null;
   declare ssr: boolean;
   declare debug: boolean;
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare selected: boolean;
+  declare tokens: Record<string, string> | null;
+  declare brand:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | null;
+  declare palette:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | null;
+  declare fontScale: number | null;
+  declare emptyText: string;
+  declare nonce: string;
   declare private dragging: boolean;
   declare private hovering: boolean;
   declare private pressed: boolean;
@@ -3002,6 +3250,13 @@ export class WarSlider extends WarElement {
   declare private tooltipPinnedByKey: boolean;
   declare private hoveringTooltip: boolean;
   declare private forcedColorsMedia: boolean;
+  declare private slottedLabel: boolean;
+  declare private slottedLabelText: string;
+  declare private slottedHeader: boolean;
+  declare private slottedHeaderText: string;
+  declare private slottedTooltip: boolean;
+  declare private slottedEmpty: boolean;
+  declare private focusVisible: boolean;
 
   readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === 'function'
@@ -3111,6 +3366,61 @@ export class WarSlider extends WarElement {
   private readonly textAlternativeId = `war-slider-alt-${this.uid}`;
   private readonly tooltipId = `war-slider-tooltip-${this.uid}`;
   private readonly keymapId = `war-slider-keymap-${this.uid}`;
+  private readonly headerId = `war-slider-header-${this.uid}`;
+  private readonly emptyId = `war-slider-empty-${this.uid}`;
+  private themeApplied = false;
+  private hostAppliedVars = new Set<string>();
+  private brandContrastCache: readonly WarSliderContrastCheck[] | null = null;
+  private pendingShadowStyles: {
+    trackTouchAction: string;
+    compareRatio: string;
+    arcSizePx: number;
+    thumbStyle: Record<string, string>;
+    arcThumbStyle: Record<string, string>;
+    fillStyle: Record<string, string>;
+    railMediaImage: string;
+    bufferedStyles: Record<string, string>[];
+    zoneStyles: Record<string, string>[];
+    chapterLefts: string[];
+    markStyles: Record<string, string>[];
+    markerStyles: Record<string, string>[];
+    pendingMarkerLeft: string;
+    tickLefts: string[];
+    zoneLabelLefts: string[];
+    stopLefts: string[];
+    compareClip: string;
+    compareDividerLeft: string;
+    effectFilter: string;
+    effectOpacity: string;
+    speedDur: string;
+  } | null = null;
+  private readonly onHostPointerEnter = (): void => {
+    if (!this.hovering) {
+      this.hovering = true;
+      this.syncHostAttrs();
+    }
+  };
+  private readonly onHostPointerLeave = (): void => {
+    if (this.hovering) {
+      this.hovering = false;
+      this.syncHostAttrs();
+    }
+  };
+  private readonly onHostFocusIn = (): void => {
+    if (!this.focused) {
+      this.focused = true;
+      this.syncHostAttrs();
+    }
+  };
+  private readonly onHostFocusOut = (e: FocusEvent): void => {
+    const next = e.relatedTarget as Node | null;
+    if (next && (this.contains(next) || this.shadowRoot?.contains(next))) {
+      return;
+    }
+    this.focused = false;
+    this.focusVisible = false;
+    this.syncHostAttrs();
+  };
   private missingLabelWarned = false;
   private hadShadowFocusBeforeUpdate = false;
   private announceQueue: WarSliderAnnouncementEntry[] = [];
@@ -3321,6 +3631,14 @@ export class WarSlider extends WarElement {
     this.speed = false;
     this.ssr = false;
     this.debug = false;
+    this.theme = 'auto';
+    this.selected = false;
+    this.tokens = null;
+    this.brand = null;
+    this.palette = null;
+    this.fontScale = null;
+    this.emptyText = '';
+    this.nonce = '';
     this.internalPending = false;
     this.pendingTargetRaw = null;
     this.confirmedRaw = null;
@@ -3339,6 +3657,13 @@ export class WarSlider extends WarElement {
     this.tooltipPinnedByKey = false;
     this.hoveringTooltip = false;
     this.forcedColorsMedia = false;
+    this.slottedLabel = false;
+    this.slottedLabelText = '';
+    this.slottedHeader = false;
+    this.slottedHeaderText = '';
+    this.slottedTooltip = false;
+    this.slottedEmpty = false;
+    this.focusVisible = false;
   }
 
   /** True after the value has changed away from its initial/default state. */
@@ -3792,10 +4117,29 @@ export class WarSlider extends WarElement {
     return this.size === 'sm' || this.size === 'lg' ? this.size : 'md';
   }
 
-  private get effectiveDensity(): 'default' | 'compact' | 'comfortable' {
-    return this.density === 'compact' || this.density === 'comfortable'
-      ? this.density
-      : 'default';
+  private get effectiveDensity():
+    | 'default'
+    | 'compact'
+    | 'comfortable'
+    | 'spacious' {
+    if (
+      this.density === 'compact' ||
+      this.density === 'comfortable' ||
+      this.density === 'spacious'
+    ) {
+      return this.density;
+    }
+    const inherited = this.isConnected ? inheritedSliderDensity(this) : undefined;
+    if (inherited) return inherited;
+    const configured = WarUIConfig.get().density;
+    if (
+      configured === 'compact' ||
+      configured === 'comfortable' ||
+      configured === 'spacious'
+    ) {
+      return configured;
+    }
+    return 'default';
   }
 
   private get effectiveVariant(): 'filled' | 'outlined' | 'minimal' {
@@ -4508,8 +4852,13 @@ export class WarSlider extends WarElement {
       this.requestUpdate();
     });
     this.addEventListener('wheel', this.onHostWheel, { passive: false });
+    this.addEventListener('pointerenter', this.onHostPointerEnter);
+    this.addEventListener('pointerleave', this.onHostPointerLeave);
+    this.addEventListener('focusin', this.onHostFocusIn);
+    this.addEventListener('focusout', this.onHostFocusOut);
     this.syncReducedMotionPreference();
     this.syncForcedColorsPreference();
+    this.syncInitialLightDomSlots();
     this.hydrateFromSsr(false);
     this.reconcileModel(false);
     this.confirmedRaw = this.internalRaw;
@@ -4531,6 +4880,10 @@ export class WarSlider extends WarElement {
   override disconnectedCallback(): void {
     try {
       this.removeEventListener('wheel', this.onHostWheel);
+      this.removeEventListener('pointerenter', this.onHostPointerEnter);
+      this.removeEventListener('pointerleave', this.onHostPointerLeave);
+      this.removeEventListener('focusin', this.onHostFocusIn);
+      this.removeEventListener('focusout', this.onHostFocusOut);
       this.unbindPopoverOutside();
       this.unregisterLinkGroup();
       this.cancelAllInteractions();
@@ -4596,6 +4949,8 @@ export class WarSlider extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    this.syncShadowStyles();
+    this.syncNonce();
     // Recover focus if a focused sub-control (preset, warning confirm, etc.) was removed.
     if (
       this.hadShadowFocusBeforeUpdate &&
@@ -4620,6 +4975,8 @@ export class WarSlider extends WarElement {
 
     const hasExplicitName = Boolean(
       this.label ||
+        this.slottedLabel ||
+        this.slottedHeader ||
         this.ariaLabel ||
         this.ariaLabelledby ||
         this.getAttribute('title'),
@@ -4637,6 +4994,14 @@ export class WarSlider extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('theme') && this.theme != null) {
+      const valid = SLIDER_THEMES.includes(this.theme);
+      if (!valid) this.theme = 'auto';
+    }
+    if (changed.has('density') && this.density != null) {
+      const valid = SLIDER_DENSITIES.includes(this.density);
+      if (!valid) this.density = 'default';
+    }
     this.hadShadowFocusBeforeUpdate = this.hasUpdated
       ? Boolean(this.getShadowActiveElement())
       : false;
@@ -5128,8 +5493,534 @@ export class WarSlider extends WarElement {
     toggle('data-muted', this.muted);
     toggle('data-untouched', this.isNeutralUntouched);
     toggle('data-hydrated', this.hydrated);
+    toggle('data-focus-visible', this.focusVisible);
     if (WarUITestMode.instantTransitions) set('data-war-test-mode', '');
     else this.removeAttribute('data-war-test-mode');
+    this.syncTheme();
+    this.syncStates();
+    this.syncCustomVars();
+  }
+
+  private get isEmptyState(): boolean {
+    return (
+      this.isNeutralUntouched ||
+      this.isValueMissing ||
+      (Array.isArray(this.stops) && this.normalizedStops.length === 0) ||
+      (!this.hasExplicitValue &&
+        this.value === '' &&
+        this.defaultValue === null &&
+        !this.isDirty)
+    );
+  }
+
+  /** Active visual/interaction states reflected on `:state()` and `data-state`. */
+  get activeStates(): readonly WarSliderState[] {
+    const active: Record<WarSliderState, boolean> = {
+      hovered: this.hovering,
+      focused: this.focused,
+      selected: this.selected,
+      disabled: this.disabled,
+      loading: this.loading || this.busy || this.submitting || this.validating,
+      empty: this.isEmptyState,
+      pressed: this.pressed,
+      dragging: this.dragging,
+      readonly: this.readOnly,
+      invalid: this.isCurrentlyInvalid,
+    };
+    return SLIDER_STATES.filter((name) => active[name]);
+  }
+
+  /** Resolved theme (`light`, `dark`, or `high-contrast`), following ancestor regions and system mode when `theme="auto"`. */
+  get resolvedTheme(): WarSliderResolvedTheme {
+    const view = this.ownerDocument.defaultView;
+    const prefersDark =
+      view?.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? false;
+    return resolveSliderTheme(this, this.theme ?? 'auto', prefersDark);
+  }
+
+  /** Reflects `activeStates` onto `:host` as `data-state` and `:state()` via `ElementInternals`. */
+  private syncStates(): void {
+    const active = this.activeStates;
+    const joined = active.join(' ');
+    if (joined) {
+      if (this.getAttribute('data-state') !== joined) {
+        this.setAttribute('data-state', joined);
+      }
+    } else if (this.hasAttribute('data-state')) {
+      this.removeAttribute('data-state');
+    }
+    const set = this.internals?.states;
+    if (!set) return;
+    for (const name of SLIDER_STATES) {
+      try {
+        if (active.includes(name)) set.add(name);
+        else set.delete(name);
+      } catch {
+        // Older engines only accept dashed identifiers; `data-state` still applies.
+      }
+    }
+  }
+
+  /** Mirrors explicit `theme` and effective `density` onto the host for pure-CSS styling. */
+  private syncTheme(): void {
+    if (this.theme && this.theme !== 'auto') {
+      if (this.getAttribute('data-war-theme') !== this.theme) {
+        this.setAttribute('data-war-theme', this.theme);
+      }
+      this.themeApplied = true;
+    } else if (this.themeApplied) {
+      this.removeAttribute('data-war-theme');
+      this.themeApplied = false;
+    }
+    const density = this.effectiveDensity;
+    if (density && density !== 'default') {
+      if (this.getAttribute('data-density') !== density) {
+        this.setAttribute('data-density', density);
+      }
+    } else if (this.hasAttribute('data-density')) {
+      this.removeAttribute('data-density');
+    }
+  }
+
+  private resolveActiveBrandInput(): WarSliderBrandInput | null {
+    if (!this.brand) return null;
+    if (typeof this.brand === 'string') {
+      const trimmed = this.brand.trim();
+      if (!trimmed) return null;
+      if (trimmed.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(trimmed) as WarSliderBrandInput;
+          return parsed && typeof parsed.color === 'string' ? parsed : null;
+        } catch {
+          return null;
+        }
+      }
+      return {
+        color: trimmed,
+        scheme: this.resolvedTheme === 'dark' ? 'dark' : 'light',
+      };
+    }
+    return this.brand;
+  }
+
+  /** Returns contrast audit rows for the active `brand` prop, or `null` when unset/invalid. */
+  getBrandContrast(): readonly WarSliderContrastCheck[] | null {
+    return this.brandContrastCache;
+  }
+
+  /** Returns the resolved colour scale for the active `palette` prop. */
+  getPaletteColors(count = 5): string[] {
+    if (!this.palette) return [];
+    try {
+      return sliderColorScale(
+        this.palette as Parameters<typeof sliderColorScale>[0],
+        count,
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  /** Exports all base and `--war-slider-*` tokens (including active overrides & contrast audit) as CSS text. */
+  exportTokens(options: WarSliderExportOptions = {}): string {
+    const extra: Record<string, string> = {};
+    for (const name of this.hostAppliedVars) {
+      const val = this.style.getPropertyValue(name);
+      if (val) extra[name] = val;
+    }
+    return exportSliderTokens(this.resolvedTheme, ':root', {
+      ...options,
+      extraTokens: { ...extra, ...options.extraTokens },
+      extraContrast: options.extraContrast ?? this.brandContrastCache ?? undefined,
+    });
+  }
+
+  /** Propagates the active scoped theme and custom tokens to a portalled element outside this subtree. */
+  inheritThemeTo(target: HTMLElement): () => void {
+    const resolved = this.resolvedTheme;
+    const prevTheme = target.getAttribute('data-war-theme');
+    const prevDataTheme = target.getAttribute('data-theme');
+    const prevDensity = target.getAttribute('data-war-density');
+    const applied = new Map<string, string>();
+    target.setAttribute('data-war-theme', resolved);
+    target.setAttribute('data-theme', resolved);
+    const density = this.effectiveDensity;
+    if (density !== 'default') {
+      target.setAttribute('data-war-density', density);
+    }
+    for (const name of this.hostAppliedVars) {
+      const val = this.style.getPropertyValue(name);
+      if (val) {
+        target.style.setProperty(name, val);
+        applied.set(name, val);
+      }
+    }
+    return () => {
+      for (const name of applied.keys()) {
+        target.style.removeProperty(name);
+      }
+      if (prevTheme === null) target.removeAttribute('data-war-theme');
+      else target.setAttribute('data-war-theme', prevTheme);
+      if (prevDataTheme === null) target.removeAttribute('data-theme');
+      else target.setAttribute('data-theme', prevDataTheme);
+      if (prevDensity === null) target.removeAttribute('data-war-density');
+      else target.setAttribute('data-war-density', prevDensity);
+    };
+  }
+
+  /** Applies `fontScale`, `brand`, `palette`, and `tokens` via CSSOM without inline style templates. */
+  private syncCustomVars(): void {
+    const nextVars: Record<string, string> = {};
+    this.brandContrastCache = null;
+
+    if (
+      typeof this.fontScale === 'number' &&
+      Number.isFinite(this.fontScale) &&
+      this.fontScale > 0
+    ) {
+      try {
+        Object.assign(nextVars, sliderFontScale(this.fontScale));
+      } catch {
+        // Ignore out-of-range font scale.
+      }
+    }
+
+    const brandInput = this.resolveActiveBrandInput();
+    if (brandInput) {
+      try {
+        const built = createSliderTheme(brandInput);
+        this.brandContrastCache = built.contrast;
+        Object.assign(nextVars, built.tokens);
+      } catch {
+        this.brandContrastCache = null;
+      }
+    }
+
+    if (this.palette) {
+      try {
+        const stopsCount = Math.max(
+          5,
+          this.normalizedStops.length,
+          this.normalizedMarks.length,
+        );
+        const colors = sliderColorScale(
+          this.palette as Parameters<typeof sliderColorScale>[0],
+          stopsCount,
+        );
+        colors.forEach((c, idx) => {
+          if (c) nextVars[`--war-palette-${idx + 1}`] = c;
+        });
+        if (colors.length > 0) {
+          const { min, max } = this.bounds;
+          const ratio =
+            max > min
+              ? Math.min(1, Math.max(0, (this.internalRaw - min) / (max - min)))
+              : 0;
+          const activeIdx = Math.min(
+            colors.length - 1,
+            Math.floor(ratio * colors.length),
+          );
+          const activeColor = colors[activeIdx] ?? colors[0] ?? '';
+          if (activeColor) {
+            nextVars['--war-slider-fill-color'] = activeColor;
+            nextVars['--war-slider-thumb-border'] = activeColor;
+            nextVars['--war-slider-bubble-bg'] = activeColor;
+            nextVars['--war-slider-bubble-border'] = activeColor;
+            nextVars['--war-slider-bubble-text'] = pickReadableOnColor(
+              activeColor,
+              this.resolvedTheme,
+            );
+          }
+          if (colors.length > 1) {
+            const stopsExpr = colors
+              .map((_, idx) => `var(--war-palette-${idx + 1})`)
+              .join(', ');
+            const dir =
+              this.effectiveOrientation === 'vertical' ? 'to top' : 'to right';
+            nextVars['--war-slider-fill-gradient'] =
+              `linear-gradient(${dir}, ${stopsExpr})`;
+          }
+        }
+      } catch {
+        // Ignore unknown or invalid palettes.
+      }
+    }
+
+    if (this.tokens && typeof this.tokens === 'object') {
+      for (const [name, raw] of Object.entries(this.tokens)) {
+        if (
+          typeof raw === 'string' &&
+          isValidSliderTokenName(name) &&
+          isValidSliderTokenValue(raw)
+        ) {
+          nextVars[name.trim()] = raw.trim();
+        }
+      }
+    }
+
+    for (const oldName of [...this.hostAppliedVars]) {
+      if (!(oldName in nextVars)) {
+        this.style.removeProperty(oldName);
+        this.hostAppliedVars.delete(oldName);
+      }
+    }
+    for (const [name, value] of Object.entries(nextVars)) {
+      if (this.style.getPropertyValue(name) !== value) {
+        this.style.setProperty(name, value);
+      }
+      this.hostAppliedVars.add(name);
+    }
+  }
+
+  private syncInitialLightDomSlots(): void {
+    const labelNode = this.querySelector('[slot="label"]');
+    if (labelNode) {
+      this.slottedLabel = true;
+      this.slottedLabelText = (labelNode.textContent ?? '').replace(/\s+/g, ' ').trim();
+    }
+    const headerNode = this.querySelector('[slot="header"]');
+    if (headerNode) {
+      this.slottedHeader = true;
+      this.slottedHeaderText = (headerNode.textContent ?? '').replace(/\s+/g, ' ').trim();
+    }
+    const tooltipNode = this.querySelector('[slot="tooltip"]');
+    if (tooltipNode) {
+      this.slottedTooltip = true;
+    }
+    const emptyNode = this.querySelector('[slot="empty"]');
+    if (emptyNode) {
+      this.slottedEmpty = true;
+    }
+  }
+
+  private onSlotChange(event: Event): void {
+    const slot = event.target as HTMLSlotElement;
+    const nodes = slot.assignedNodes({ flatten: true });
+    const text = nodes
+      .map((n) => n.textContent ?? '')
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const hasNodes = nodes.some(
+      (n) => n.nodeType === 1 || (n.textContent?.trim() ?? '') !== '',
+    );
+    if (slot.name === 'label') {
+      this.slottedLabel = hasNodes;
+      this.slottedLabelText = text;
+    } else if (slot.name === 'header') {
+      this.slottedHeader = hasNodes;
+      this.slottedHeaderText = text;
+    } else if (slot.name === 'tooltip') {
+      this.slottedTooltip = hasNodes;
+    } else if (slot.name === 'empty') {
+      this.slottedEmpty = hasNodes;
+    }
+  }
+
+  private applyCssomMap(
+    el: HTMLElement | null | undefined,
+    props: Record<string, string>,
+    clearKeys: readonly string[],
+  ): void {
+    if (!el) return;
+    for (const key of clearKeys) {
+      if (!(key in props) && el.style.getPropertyValue(key)) {
+        el.style.removeProperty(key);
+      }
+    }
+    for (const [key, val] of Object.entries(props)) {
+      if (el.style.getPropertyValue(key) !== val) {
+        el.style.setProperty(key, val);
+      }
+    }
+  }
+
+  /** Applies dynamic positions/custom properties inside shadow DOM via CSSOM instead of inline `style` attributes. */
+  private syncShadowStyles(): void {
+    const data = this.pendingShadowStyles;
+    const root = this.shadowRoot;
+    if (!data || !root) return;
+
+    const track = root.querySelector<HTMLElement>('.track');
+    this.applyCssomMap(
+      track,
+      { 'touch-action': data.trackTouchAction },
+      ['touch-action'],
+    );
+
+    const compareStage = root.querySelector<HTMLElement>('.compare-stage');
+    if (compareStage) {
+      const cProps: Record<string, string> = {
+        'touch-action': data.trackTouchAction,
+      };
+      if (data.compareRatio) cProps['--_compare-ratio'] = data.compareRatio;
+      this.applyCssomMap(compareStage, cProps, [
+        'touch-action',
+        '--_compare-ratio',
+      ]);
+    }
+
+    const compareAfter = root.querySelector<HTMLElement>(
+      '[part="compare-after"]',
+    );
+    this.applyCssomMap(
+      compareAfter,
+      data.compareClip ? { 'clip-path': data.compareClip } : {},
+      ['clip-path'],
+    );
+
+    const compareDivider = root.querySelector<HTMLElement>(
+      '[part="compare-divider"]',
+    );
+    this.applyCssomMap(
+      compareDivider,
+      data.compareDividerLeft ? { left: data.compareDividerLeft } : {},
+      ['left'],
+    );
+
+    const arcWrap = root.querySelector<HTMLElement>('.arc-wrap');
+    if (arcWrap) {
+      this.applyCssomMap(
+        arcWrap,
+        {
+          '--_arc-size': `${data.arcSizePx}px`,
+          'touch-action': data.trackTouchAction,
+        },
+        ['--_arc-size', 'touch-action'],
+      );
+    }
+
+    const linearThumb = root.querySelector<HTMLElement>('.track > .thumb');
+    this.applyCssomMap(linearThumb, data.thumbStyle, [
+      'left',
+      'top',
+      'bottom',
+      'transform',
+    ]);
+
+    const arcThumb = root.querySelector<HTMLElement>('.arc-wrap > .thumb');
+    this.applyCssomMap(arcThumb, data.arcThumbStyle, ['left', 'top']);
+
+    const fill = root.querySelector<HTMLElement>('.fill');
+    this.applyCssomMap(fill, data.fillStyle, [
+      'left',
+      'right',
+      'top',
+      'bottom',
+      'width',
+      'height',
+    ]);
+
+    const railMedia = root.querySelector<HTMLElement>('.rail-media');
+    this.applyCssomMap(
+      railMedia,
+      data.railMediaImage
+        ? { 'background-image': data.railMediaImage }
+        : {},
+      ['background-image'],
+    );
+
+    root
+      .querySelectorAll<HTMLElement>('.buffered-range')
+      .forEach((node, idx) => {
+        this.applyCssomMap(node, data.bufferedStyles[idx] ?? {}, [
+          'left',
+          'right',
+          'top',
+          'bottom',
+          'width',
+          'height',
+        ]);
+      });
+
+    root.querySelectorAll<HTMLElement>('.zone').forEach((node, idx) => {
+      this.applyCssomMap(node, data.zoneStyles[idx] ?? {}, [
+        'left',
+        'right',
+        'top',
+        'bottom',
+        'width',
+        'height',
+      ]);
+    });
+
+    root.querySelectorAll<HTMLElement>('.chapter').forEach((node, idx) => {
+      const left = data.chapterLefts[idx];
+      this.applyCssomMap(node, left ? { left } : {}, ['left']);
+    });
+
+    root.querySelectorAll<HTMLElement>('.mark').forEach((node, idx) => {
+      this.applyCssomMap(node, data.markStyles[idx] ?? {}, [
+        'left',
+        'top',
+        'bottom',
+        'transform',
+      ]);
+    });
+
+    root.querySelectorAll<HTMLElement>('.marker').forEach((node, idx) => {
+      this.applyCssomMap(node, data.markerStyles[idx] ?? {}, [
+        'left',
+        'top',
+        'bottom',
+        'transform',
+      ]);
+    });
+
+    const pendingMarker = root.querySelector<HTMLElement>('.pending-marker');
+    this.applyCssomMap(
+      pendingMarker,
+      data.pendingMarkerLeft ? { left: data.pendingMarkerLeft } : {},
+      ['left'],
+    );
+
+    root.querySelectorAll<HTMLElement>('.tick').forEach((node, idx) => {
+      const left = data.tickLefts[idx];
+      this.applyCssomMap(node, left ? { left } : {}, ['left']);
+    });
+
+    root.querySelectorAll<HTMLElement>('.zone-label').forEach((node, idx) => {
+      const left = data.zoneLabelLefts[idx];
+      this.applyCssomMap(node, left ? { left } : {}, ['left']);
+    });
+
+    root.querySelectorAll<HTMLElement>('.stop').forEach((node, idx) => {
+      const left = data.stopLefts[idx];
+      this.applyCssomMap(node, left ? { left } : {}, ['left']);
+    });
+
+    const effectPreview = root.querySelector<HTMLElement>('.effect-preview');
+    if (effectPreview) {
+      const eProps: Record<string, string> = {};
+      if (data.effectFilter) eProps.filter = data.effectFilter;
+      if (data.effectOpacity) eProps.opacity = data.effectOpacity;
+      this.applyCssomMap(effectPreview, eProps, ['filter', 'opacity']);
+    }
+
+    const speedPreview = root.querySelector<HTMLElement>('.speed-preview');
+    this.applyCssomMap(
+      speedPreview,
+      data.speedDur ? { '--_speed-dur': data.speedDur } : {},
+      ['--_speed-dur'],
+    );
+  }
+
+  /** Forwards `nonce` to any fallback `<style>` elements in legacy shadow DOM environments. */
+  private syncNonce(): void {
+    const effectiveNonce =
+      this.nonce?.trim() ||
+      (
+        globalThis as unknown as {
+          litNonce?: string;
+        }
+      ).litNonce?.trim() ||
+      '';
+    if (!effectiveNonce || !this.shadowRoot) return;
+    for (const styleEl of this.shadowRoot.querySelectorAll('style')) {
+      if (styleEl.getAttribute('nonce') !== effectiveNonce) {
+        styleEl.setAttribute('nonce', effectiveNonce);
+      }
+    }
   }
 
   // --- Area 05: Validation, presets, debounce, warnings, links, submit, persistence, stats ---
@@ -7626,6 +8517,15 @@ export class WarSlider extends WarElement {
   private onThumbFocus(): void {
     this.focused = true;
     this.tooltipDismissed = false;
+    const thumb = this.shadowRoot?.querySelector<HTMLElement>('.thumb');
+    let fv = false;
+    try {
+      fv = Boolean(thumb?.matches(':focus-visible'));
+    } catch {
+      fv = true;
+    }
+    this.focusVisible = fv;
+    this.syncHostAttrs();
     this.dispatchEvent(
       new CustomEvent<WarSliderFocusDetail>('war-slider-focus', {
         detail: { value: this.getValue(), rawValue: this.internalRaw },
@@ -7637,6 +8537,7 @@ export class WarSlider extends WarElement {
 
   private onThumbBlur(): void {
     this.focused = false;
+    this.focusVisible = false;
     this.tooltipDismissed = false;
     this.tooltipPinnedByKey = false;
     this.activeStepMode = 'normal';
@@ -7646,6 +8547,7 @@ export class WarSlider extends WarElement {
       this.cancelHold(true);
     }
     this.markTouched();
+    this.syncHostAttrs();
     this.dispatchEvent(
       new CustomEvent<WarSliderFocusDetail>('war-slider-blur', {
         detail: { value: this.getValue(), rawValue: this.internalRaw },
@@ -8708,6 +9610,11 @@ export class WarSlider extends WarElement {
       unit: this.unit || undefined,
       disabled: this.disabled,
       readOnly: this.readOnly,
+      selected: this.selected,
+      loading: this.loading || this.busy,
+      empty: this.isEmptyState,
+      theme: this.theme,
+      density: this.effectiveDensity,
       orientation: this.effectiveOrientation,
       reverse: this.reverse,
     });
@@ -8935,7 +9842,9 @@ export class WarSlider extends WarElement {
     if (this.ariaLabel?.trim()) return this.ariaLabel.trim();
     const externalLabel = this.resolveExternalAriaText(this.ariaLabelledby);
     if (externalLabel) return externalLabel;
+    if (this.slottedLabelText) return this.slottedLabelText;
     if (this.label?.trim()) return this.label.trim();
+    if (this.slottedHeaderText) return this.slottedHeaderText;
     const titleAttr = this.getAttribute('title')?.trim();
     if (titleAttr) return titleAttr;
     return this.message('sliderField');
@@ -9370,28 +10279,28 @@ export class WarSlider extends WarElement {
       fillEndPct = Math.max(originPct, pct);
     }
     const fillSpanPct = Math.max(0, fillEndPct - fillStartPct);
-    const fillStyle =
+    const fillStyleMap: Record<string, string> =
       orientation === 'vertical'
         ? reversed
-          ? `top: ${fillStartPct}%; height: ${fillSpanPct}%;`
-          : `bottom: ${fillStartPct}%; height: ${fillSpanPct}%;`
+          ? { top: `${fillStartPct}%`, height: `${fillSpanPct}%` }
+          : { bottom: `${fillStartPct}%`, height: `${fillSpanPct}%` }
         : reversed
-          ? `right: ${fillStartPct}%; width: ${fillSpanPct}%;`
-          : `left: ${fillStartPct}%; width: ${fillSpanPct}%;`;
+          ? { right: `${fillStartPct}%`, width: `${fillSpanPct}%` }
+          : { left: `${fillStartPct}%`, width: `${fillSpanPct}%` };
 
     const gradientAttr =
       this.effectiveGradient !== 'none' ? this.effectiveGradient : nothing;
 
-    const thumbStyle =
+    const thumbStyleMap: Record<string, string> =
       orientation === 'vertical'
         ? reversed
-          ? `top: ${pct}%; transform: translate(-50%, -50%);`
-          : `bottom: ${pct}%;`
+          ? { top: `${pct}%`, transform: 'translate(-50%, -50%)' }
+          : { bottom: `${pct}%` }
         : reversed
-          ? `left: ${100 - pct}%;`
-          : `left: ${pct}%;`;
+          ? { left: `${100 - pct}%` }
+          : { left: `${pct}%` };
 
-    const trackTouchStyle = `touch-action: ${this.effectiveTouchAction};`;
+    const trackTouchAction = this.effectiveTouchAction;
     const atMin = this.internalRaw <= min;
     const atMax = this.internalRaw >= max;
 
@@ -9416,8 +10325,23 @@ export class WarSlider extends WarElement {
       thumbInner.hasInner || this.showThumbValue || Boolean(this.thumbTemplate);
     const resolvedLoadingLabel =
       this.loadingLabel || this.message('sliderLoading');
+    const hasLabelSlotOrText = Boolean(this.label || this.slottedLabel);
     const thumbLabelledBy =
-      this.ariaLabelledby || (this.label ? this.labelId : nothing);
+      this.ariaLabelledby ||
+      (hasLabelSlotOrText && !this.slottedHeader
+        ? this.labelId
+        : this.slottedHeader
+          ? this.headerId
+          : nothing);
+    const resolvedTheme = this.resolvedTheme;
+    const hasEmptyVisible =
+      this.isEmptyState && (this.slottedEmpty || Boolean(this.emptyText));
+    const paletteAttr =
+      typeof this.palette === 'string'
+        ? this.palette
+        : this.palette
+          ? 'custom'
+          : nothing;
 
     const previewEffect = this.effectivePreviewEffect;
     const previewEffectCss = previewEffect
@@ -9526,6 +10450,7 @@ export class WarSlider extends WarElement {
     if (resolvedPreviewSummary) describedByIds.push(this.previewSummaryId);
     if (showEndLabels) describedByIds.push(this.endLabelsId);
     if (showBubble) describedByIds.push(this.tooltipId);
+    if (hasEmptyVisible) describedByIds.push(this.emptyId);
     if (textAlternativeContent) describedByIds.push(this.textAlternativeId);
     if (this.showKeymap) describedByIds.push(this.keymapId);
     if (this.ariaDescribedby && !externalDescText) {
@@ -9594,6 +10519,7 @@ export class WarSlider extends WarElement {
         </div>`
       : nothing;
 
+    const tickLefts: string[] = [];
     const ticksNode =
       ticks.length > 0 && orientation === 'horizontal'
         ? html`<div
@@ -9604,10 +10530,10 @@ export class WarSlider extends WarElement {
           >
             ${ticks.map((tick) => {
               const pos = reversed ? 100 - tick.percent : tick.percent;
+              tickLefts.push(`${pos}%`);
               return html`<span
                 class="tick"
                 part="tick"
-                style=${`left: ${pos}%;`}
                 ?data-minor=${!tick.major}
               >
                 <span class="tick-line"></span>
@@ -9621,6 +10547,7 @@ export class WarSlider extends WarElement {
           </div>`
         : nothing;
 
+    const zoneLabelLefts: string[] = [];
     const zoneLabelsNode =
       zones.some((z) => z.label) && orientation === 'horizontal'
         ? html`<div class="zone-labels" part="zone-labels" aria-hidden="true">
@@ -9645,10 +10572,10 @@ export class WarSlider extends WarElement {
               const midPct = (fromPct + toPct) / 2;
               const pos = reversed ? 100 - midPct : midPct;
               const active = currentZone === z;
+              zoneLabelLefts.push(`${pos}%`);
               return html`<span
                 class="zone-label"
                 part="zone-label"
-                style=${`left: ${pos}%;`}
                 ?data-active=${active}
                 >${z.label}</span
               >`;
@@ -9700,9 +10627,9 @@ export class WarSlider extends WarElement {
           this.scaleFn,
         )
       : 0;
-    const pendingMarkerStyle = reversed
-      ? `left: ${100 - confirmedMarkerPct}%;`
-      : `left: ${confirmedMarkerPct}%;`;
+    const pendingMarkerLeft = showPendingMarker
+      ? `${reversed ? 100 - confirmedMarkerPct : confirmedMarkerPct}%`
+      : '';
 
     const isCompare = Boolean(this.compareImages);
     const compareCfg: WarSliderCompareConfig =
@@ -9711,8 +10638,8 @@ export class WarSlider extends WarElement {
         : {};
     const compareDividerPos = reversed ? 100 - pct : pct;
     const compareAfterClip = reversed
-      ? `clip-path: inset(0 ${100 - compareDividerPos}% 0 0);`
-      : `clip-path: inset(0 0 0 ${compareDividerPos}%);`;
+      ? `inset(0 ${100 - compareDividerPos}% 0 0)`
+      : `inset(0 0 0 ${compareDividerPos}%)`;
     const compareBeforeAlt =
       compareCfg.beforeAlt ||
       compareCfg.beforeLabel ||
@@ -9732,7 +10659,6 @@ export class WarSlider extends WarElement {
       role="slider"
       data-shape=${thumbShape}
       ?data-has-content=${thumbHasContent}
-      style=${isCompare ? '' : thumbStyle}
       tabindex=${this.disabled || this.print ? -1 : 0}
       aria-label=${this.ariaLabelledby ? nothing : accessibleName}
       aria-labelledby=${thumbLabelledBy}
@@ -9759,7 +10685,7 @@ export class WarSlider extends WarElement {
       ${showBubble
         ? html`<span
             class="bubble"
-            part="bubble"
+            part="bubble tooltip"
             id=${this.tooltipId}
             role="tooltip"
             data-edge=${bubbleEdge || nothing}
@@ -9769,17 +10695,26 @@ export class WarSlider extends WarElement {
             @pointerleave=${() => {
               this.hoveringTooltip = false;
             }}
-            >${bubbleDisplay}</span
+            ><slot name="tooltip" @slotchange=${(e: Event) => this.onSlotChange(e)}
+              >${bubbleDisplay}</slot
+            ></span
           >`
         : nothing}
     </div>`;
+
+    const bufferedStyles: Record<string, string>[] = [];
+    const zoneStyles: Record<string, string>[] = [];
+    const chapterLefts: string[] = [];
+    const markStyles: Record<string, string>[] = [];
+    const markerStyles: Record<string, string>[] = [];
+    const railMediaImage =
+      trackMedia.kind === 'url' ? `url("${trackMedia.url}")` : '';
 
     const trackNode = isCompare
       ? html`<div class="track-column">
           <div
             class="compare-stage"
             part="compare"
-            style=${`${trackTouchStyle}${compareCfg.aspectRatio ? ` --_compare-ratio: ${compareCfg.aspectRatio};` : ''}`}
             @pointerenter=${() => {
               this.hovering = true;
             }}
@@ -9809,7 +10744,6 @@ export class WarSlider extends WarElement {
             <div
               class="compare-layer"
               part="compare-after"
-              style=${compareAfterClip}
             >
               <slot name="after">
                 ${compareCfg.afterSrc
@@ -9835,7 +10769,6 @@ export class WarSlider extends WarElement {
             <div
               class="compare-divider"
               part="compare-divider"
-              style=${`left: ${compareDividerPos}%;`}
             >
               ${thumbElementNode}
             </div>
@@ -9849,7 +10782,6 @@ export class WarSlider extends WarElement {
         <div
           class="track"
           part="track"
-          style=${trackTouchStyle}
           @pointerenter=${() => {
             this.hovering = true;
           }}
@@ -9876,9 +10808,6 @@ export class WarSlider extends WarElement {
               ? html`<div
                   class="rail-media"
                   data-kind=${trackMedia.kind}
-                  style=${trackMedia.kind === 'url'
-                    ? `background-image: url("${trackMedia.url}");`
-                    : ''}
                   aria-hidden="true"
                 ></div>`
               : nothing}
@@ -9902,18 +10831,18 @@ export class WarSlider extends WarElement {
                       this.scaleFn,
                     );
                     const spanPct = Math.max(0, endPct - startPct);
-                    const bStyle =
+                    const bStyleMap: Record<string, string> =
                       orientation === 'vertical'
                         ? reversed
-                          ? `top: ${startPct}%; height: ${spanPct}%;`
-                          : `bottom: ${startPct}%; height: ${spanPct}%;`
+                          ? { top: `${startPct}%`, height: `${spanPct}%` }
+                          : { bottom: `${startPct}%`, height: `${spanPct}%` }
                         : reversed
-                          ? `right: ${startPct}%; width: ${spanPct}%;`
-                          : `left: ${startPct}%; width: ${spanPct}%;`;
+                          ? { right: `${startPct}%`, width: `${spanPct}%` }
+                          : { left: `${startPct}%`, width: `${spanPct}%` };
+                    bufferedStyles.push(bStyleMap);
                     return html`<span
                       class="buffered-range"
                       part="buffered-range"
-                      style=${bStyle}
                     ></span>`;
                   })}
                 </div>`
@@ -9938,19 +10867,19 @@ export class WarSlider extends WarElement {
                       this.scaleFn,
                     );
                     const spanPct = Math.max(0, toPct - fromPct);
-                    const zStyle =
+                    const zStyleMap: Record<string, string> =
                       orientation === 'vertical'
                         ? reversed
-                          ? `top: ${fromPct}%; height: ${spanPct}%;`
-                          : `bottom: ${fromPct}%; height: ${spanPct}%;`
+                          ? { top: `${fromPct}%`, height: `${spanPct}%` }
+                          : { bottom: `${fromPct}%`, height: `${spanPct}%` }
                         : reversed
-                          ? `right: ${fromPct}%; width: ${spanPct}%;`
-                          : `left: ${fromPct}%; width: ${spanPct}%;`;
+                          ? { right: `${fromPct}%`, width: `${spanPct}%` }
+                          : { left: `${fromPct}%`, width: `${spanPct}%` };
+                    zoneStyles.push(zStyleMap);
                     return html`<span
                       class="zone"
                       part="zone"
                       data-tone=${z.tone}
-                      style=${zStyle}
                       title=${z.label}
                     ></span>`;
                   })}
@@ -9961,7 +10890,6 @@ export class WarSlider extends WarElement {
                   class="fill"
                   part="fill"
                   data-gradient=${gradientAttr}
-                  style=${fillStyle}
                 ></div>`
               : nothing}
           </div>
@@ -9977,10 +10905,10 @@ export class WarSlider extends WarElement {
                     this.scaleFn,
                   );
                   const pos = reversed ? 100 - cPct : cPct;
+                  chapterLefts.push(`${pos}%`);
                   return html`<span
                     class="chapter"
                     part="chapter"
-                    style=${`left: ${pos}%;`}
                     title=${ch.label}
                   ></span>`;
                 })}
@@ -9997,18 +10925,18 @@ export class WarSlider extends WarElement {
                     this.scaleExponent,
                     this.scaleFn,
                   );
-                  const markStyle =
+                  const markStyleMap: Record<string, string> =
                     orientation === 'vertical'
                       ? reversed
-                        ? `top: ${mPct}%; transform: translate(-50%, -50%);`
-                        : `bottom: ${mPct}%;`
+                        ? { top: `${mPct}%`, transform: 'translate(-50%, -50%)' }
+                        : { bottom: `${mPct}%` }
                       : reversed
-                        ? `left: ${100 - mPct}%;`
-                        : `left: ${mPct}%;`;
+                        ? { left: `${100 - mPct}%` }
+                        : { left: `${mPct}%` };
+                  markStyles.push(markStyleMap);
                   return html`<span
                     class="mark"
                     part="mark"
-                    style=${markStyle}
                     title=${mark.label || String(mark.rawValue)}
                   ></span>`;
                 })}
@@ -10025,19 +10953,19 @@ export class WarSlider extends WarElement {
                     this.scaleExponent,
                     this.scaleFn,
                   );
-                  const markerStyle =
+                  const markerStyleMap: Record<string, string> =
                     orientation === 'vertical'
                       ? reversed
-                        ? `top: ${mPct}%; transform: translate(-50%, -50%);`
-                        : `bottom: ${mPct}%;`
+                        ? { top: `${mPct}%`, transform: 'translate(-50%, -50%)' }
+                        : { bottom: `${mPct}%` }
                       : reversed
-                        ? `left: ${100 - mPct}%;`
-                        : `left: ${mPct}%;`;
+                        ? { left: `${100 - mPct}%` }
+                        : { left: `${mPct}%` };
+                  markerStyles.push(markerStyleMap);
                   return html`<span
                     class="marker"
                     part="marker"
                     data-kind=${marker.kind}
-                    style=${markerStyle}
                     title=${marker.label || String(marker.rawValue)}
                   >
                     <span class="marker-pin"></span>
@@ -10054,7 +10982,6 @@ export class WarSlider extends WarElement {
             ? html`<span
                 class="pending-marker"
                 part="pending-marker"
-                style=${pendingMarkerStyle}
                 aria-hidden="true"
               ></span>`
             : nothing}
@@ -10068,6 +10995,8 @@ export class WarSlider extends WarElement {
 
     // Arc / circular slider node (SLID-A04-F09).
     let arcNode: unknown = nothing;
+    let arcSizePx = 160;
+    let arcThumbStyleMap: Record<string, string> = {};
     if (isArc) {
       const angles = resolveArcAngles(shape, this.startAngle, this.endAngle);
       const ratio = pct / 100;
@@ -10090,15 +11019,15 @@ export class WarSlider extends WarElement {
           ? describeArcPath(cx, cy, radius, fillStartDeg, fillEndDeg)
           : '';
       const thumbPt = polarToCartesian(cx, cy, radius, activeDeg);
-      const arcSizePx =
+      arcSizePx =
         Number.isFinite(this.arcSize) && this.arcSize > 0 ? this.arcSize : 160;
       const strokeW = size === 'sm' ? 5 : size === 'lg' ? 10 : 7;
+      arcThumbStyleMap = { left: `${thumbPt.x}%`, top: `${thumbPt.y}%` };
 
       arcNode = html`
         <div
           class="arc-wrap"
           part="arc"
-          style=${`--_arc-size: ${arcSizePx}px; ${trackTouchStyle}`}
           @pointerenter=${() => {
             this.hovering = true;
           }}
@@ -10147,7 +11076,6 @@ export class WarSlider extends WarElement {
             role="slider"
             data-shape=${thumbShape}
             ?data-has-content=${thumbHasContent}
-            style=${`left: ${thumbPt.x}%; top: ${thumbPt.y}%;`}
             tabindex=${this.disabled || this.print ? -1 : 0}
             aria-label=${this.ariaLabelledby ? nothing : accessibleName}
             aria-labelledby=${thumbLabelledBy}
@@ -10176,33 +11104,43 @@ export class WarSlider extends WarElement {
     }
 
     const headerNode =
-      this.label || this.showValue || showHint || showTimeZone
-        ? html`<div class="header" part="header">
-            ${this.label
-              ? html`<span class="label" part="label" id=${this.labelId}
-                  >${this.label}</span
-                >`
-              : html`<span></span>`}
-            <span class="header-meta">
-              ${showTimeZone
-                ? html`<span
-                    class="timezone"
-                    part="timezone"
-                    title=${this.message('sliderTimeZone', {
-                      timeZone: resolvedTz,
-                    })}
-                    >${resolvedTz}</span
+      hasLabelSlotOrText ||
+      this.slottedHeader ||
+      this.showValue ||
+      showHint ||
+      showTimeZone
+        ? html`<div class="header" part="header" id=${this.headerId}>
+            <slot name="header" @slotchange=${(e: Event) => this.onSlotChange(e)}>
+              ${hasLabelSlotOrText
+                ? html`<span class="label" part="label" id=${this.labelId}
+                    ><slot
+                      name="label"
+                      @slotchange=${(e: Event) => this.onSlotChange(e)}
+                      >${this.label}</slot
+                    ></span
                   >`
-                : nothing}
-              ${showHint
-                ? html`<span class="step-hint" part="step-hint"
-                    >${hintText}</span
-                  >`
-                : nothing}
-              ${this.showValue
-                ? html`<span class="value" part="value">${formatted}</span>`
-                : nothing}
-            </span>
+                : html`<span></span>`}
+              <span class="header-meta">
+                ${showTimeZone
+                  ? html`<span
+                      class="timezone"
+                      part="timezone"
+                      title=${this.message('sliderTimeZone', {
+                        timeZone: resolvedTz,
+                      })}
+                      >${resolvedTz}</span
+                    >`
+                  : nothing}
+                ${showHint
+                  ? html`<span class="step-hint" part="step-hint"
+                      >${hintText}</span
+                    >`
+                  : nothing}
+                ${this.showValue
+                  ? html`<span class="value" part="value">${formatted}</span>`
+                  : nothing}
+              </span>
+            </slot>
           </div>`
         : nothing;
 
@@ -10313,6 +11251,8 @@ export class WarSlider extends WarElement {
         data-variant=${variant}
         data-label-position=${labelPos}
         data-shape=${shape}
+        data-theme=${resolvedTheme}
+        data-palette=${paletteAttr}
         ?data-reverse=${this.reverse}
         ?data-disabled=${this.disabled}
         ?data-readonly=${this.readOnly}
@@ -10347,7 +11287,6 @@ export class WarSlider extends WarElement {
           ? html`<div
               class="effect-preview"
               part="effect-preview"
-              style=${`filter: ${previewEffectCss.filter}; opacity: ${previewEffectCss.opacity};`}
             >
               <span
                 >${previewEffect.label ||
@@ -10365,200 +11304,233 @@ export class WarSlider extends WarElement {
 
         ${readoutPos === 'bottom' ? readoutNode : nothing}
 
-        ${stops.length > 0 && orientation === 'horizontal' && !isArc
-          ? html`<div class="stops" part="stops" aria-hidden="true">
-              ${stops.map((stop) => {
-                const stopPct = scaledValueToPercent(
-                  stop.index,
-                  min,
-                  max,
-                  scale,
-                  this.scaleExponent,
-                  this.scaleFn,
-                );
-                const pos = reversed ? 100 - stopPct : stopPct;
-                const active = Math.round(this.internalRaw) === stop.index;
-                return html`<span
-                  class="stop"
-                  part="stop"
-                  style=${`left: ${pos}%;`}
-                  title=${stop.label}
-                  ?data-active=${active}
-                  >${stop.label}</span
-                >`;
-              })}
-            </div>`
-          : nothing}
+        ${(() => {
+          const stopLefts: string[] = [];
+          const speedDurations: string[] = [];
+          const stopsBlock =
+            stops.length > 0 && orientation === 'horizontal' && !isArc
+              ? html`<div class="stops" part="stops" aria-hidden="true">
+                  ${stops.map((stop) => {
+                    const stopPct = scaledValueToPercent(
+                      stop.index,
+                      min,
+                      max,
+                      scale,
+                      this.scaleExponent,
+                      this.scaleFn,
+                    );
+                    const pos = reversed ? 100 - stopPct : stopPct;
+                    const active = Math.round(this.internalRaw) === stop.index;
+                    stopLefts.push(`${pos}%`);
+                    return html`<span
+                      class="stop"
+                      part="stop"
+                      title=${stop.label}
+                      ?data-active=${active}
+                      >${stop.label}</span
+                    >`;
+                  })}
+                </div>`
+              : nothing;
 
-        ${labelPos === 'bottom' ? headerNode : nothing}
-
-        ${this.rating
-          ? (() => {
-              const rStops = this.normalizedRatingStops;
-              return html`<div
-                class="rating-stops"
-                part="rating-stops"
-                role="group"
-                aria-label=${accessibleName}
-              >
-                ${rStops.map((stop, idx) => {
-                  const active =
-                    !this.isNeutralUntouched &&
-                    Math.abs(stop.value - this.internalRaw) < 1e-6;
-                  return html`<button
-                    type="button"
-                    class="rating-stop"
-                    part="rating-stop"
-                    aria-pressed=${active ? 'true' : 'false'}
-                    aria-posinset=${idx + 1}
-                    aria-setsize=${rStops.length}
-                    ?data-active=${active}
-                    ?disabled=${this.isInteractionLocked}
-                    @click=${() => this.selectRatingStop(stop.value)}
-                  >
-                    ${stop.emoji
-                      ? html`<span aria-hidden="true">${stop.emoji} </span>`
-                      : nothing}
-                    <span>${stop.label}</span>
-                  </button>`;
-                })}
-                ${this.neutralStart && !this.isNeutralUntouched
-                  ? html`<button
-                      type="button"
-                      class="action-btn"
-                      part="rating-clear"
-                      ?disabled=${this.isInteractionLocked}
-                      @click=${() => this.clearRating()}
-                    >
-                      ${this.message('sliderRatingClear')}
-                    </button>`
-                  : nothing}
-              </div>`;
-            })()
-          : nothing}
-
-        ${this.zoom
-          ? (() => {
-              const zCfg = resolveZoomConfig(
-                this.zoom,
-                min,
-                max,
-                this.resolveDefaultRaw(),
-              );
-              return html`<div class="zoom-controls" part="zoom-controls">
-                ${zCfg.showFit
-                  ? html`<button
-                      type="button"
-                      class="action-btn"
-                      part="zoom-fit"
-                      ?disabled=${this.isInteractionLocked}
-                      @click=${() => this.fitZoom()}
-                    >
-                      ${this.message('sliderZoomFit')}
-                    </button>`
-                  : nothing}
-                ${zCfg.showReset
-                  ? html`<button
-                      type="button"
-                      class="action-btn"
-                      part="zoom-reset"
-                      ?disabled=${this.isInteractionLocked}
-                      @click=${() => this.resetZoom()}
-                    >
-                      ${this.message('sliderZoomReset')}
-                    </button>`
-                  : nothing}
-              </div>`;
-            })()
-          : nothing}
-
-        ${this.speed
-          ? (() => {
-              const sCfg = this.effectiveSpeedConfig;
-              const currentSpeed = this.speedPaused ? 0 : this.internalRaw;
-              const isPaused = this.speedPaused || currentSpeed <= 0;
-              const isReduced =
-                this.motion === 'reduce' ||
-                (this.motion !== 'full' &&
-                  sCfg.respectReducedMotion &&
-                  this.reducedMotion);
-              const animDur =
-                !isPaused && currentSpeed > 0
-                  ? `${Math.max(0.15, 1 / currentSpeed).toFixed(2)}s`
-                  : '1s';
-              return html`<div
-                class="speed-controls"
-                part="speed-presets"
-                role="group"
-                aria-label=${accessibleName}
-              >
-                ${sCfg.presets.map((p) => {
-                  const active =
-                    !isPaused && Math.abs(p.value - this.internalRaw) < 1e-6;
-                  return html`<button
-                    type="button"
-                    class="speed-btn"
-                    part="speed-preset"
-                    aria-pressed=${active ? 'true' : 'false'}
-                    ?data-active=${active}
-                    ?disabled=${this.isInteractionLocked}
-                    @click=${() => {
-                      this.speedPaused = false;
-                      this.applyRawChange(p.value, {
-                        programmatic: false,
-                        source: 'user',
-                        cause: 'preset',
-                        emitInput: true,
-                        emitChange: true,
-                      });
-                    }}
-                  >
-                    ${p.label}
-                  </button>`;
-                })}
-                ${sCfg.allowPause
-                  ? html`<button
-                      type="button"
-                      class="action-btn"
-                      part="speed-pause"
-                      aria-pressed=${isPaused ? 'true' : 'false'}
-                      ?disabled=${this.isInteractionLocked}
-                      @click=${() => this.togglePause()}
-                    >
-                      ${isPaused
-                        ? this.message('sliderSpeedResume')
-                        : this.message('sliderSpeedPause')}
-                    </button>`
-                  : nothing}
-                <button
-                  type="button"
-                  class="action-btn"
-                  part="speed-reset"
-                  ?disabled=${this.isInteractionLocked}
-                  @click=${() => this.resetSpeed()}
+          const speedBlock = this.speed
+            ? (() => {
+                const sCfg = this.effectiveSpeedConfig;
+                const currentSpeed = this.speedPaused ? 0 : this.internalRaw;
+                const isPaused = this.speedPaused || currentSpeed <= 0;
+                const isReduced =
+                  this.motion === 'reduce' ||
+                  (this.motion !== 'full' &&
+                    sCfg.respectReducedMotion &&
+                    this.reducedMotion);
+                const animDur =
+                  !isPaused && currentSpeed > 0
+                    ? `${Math.max(0.15, 1 / currentSpeed).toFixed(2)}s`
+                    : '1s';
+                speedDurations.push(animDur);
+                return html`<div
+                  class="speed-controls"
+                  part="speed-presets"
+                  role="group"
+                  aria-label=${accessibleName}
                 >
-                  ${this.message('sliderResetButton')}
-                </button>
-                <span
-                  class="speed-preview"
-                  part="speed-preview"
-                  style=${`--_speed-dur: ${animDur};`}
-                  ?data-paused=${isPaused}
-                  ?data-reduced-motion=${isReduced}
-                >
-                  <span class="speed-dot" aria-hidden="true"></span>
+                  ${sCfg.presets.map((p) => {
+                    const active =
+                      !isPaused && Math.abs(p.value - this.internalRaw) < 1e-6;
+                    return html`<button
+                      type="button"
+                      class="speed-btn"
+                      part="speed-preset"
+                      aria-pressed=${active ? 'true' : 'false'}
+                      ?data-active=${active}
+                      ?disabled=${this.isInteractionLocked}
+                      @click=${() => {
+                        this.speedPaused = false;
+                        this.applyRawChange(p.value, {
+                          programmatic: false,
+                          source: 'user',
+                          cause: 'preset',
+                          emitInput: true,
+                          emitChange: true,
+                        });
+                      }}
+                    >
+                      ${p.label}
+                    </button>`;
+                  })}
+                  ${sCfg.allowPause
+                    ? html`<button
+                        type="button"
+                        class="action-btn"
+                        part="speed-pause"
+                        aria-pressed=${isPaused ? 'true' : 'false'}
+                        ?disabled=${this.isInteractionLocked}
+                        @click=${() => this.togglePause()}
+                      >
+                        ${isPaused
+                          ? this.message('sliderSpeedResume')
+                          : this.message('sliderSpeedPause')}
+                      </button>`
+                    : nothing}
+                  <button
+                    type="button"
+                    class="action-btn"
+                    part="speed-reset"
+                    ?disabled=${this.isInteractionLocked}
+                    @click=${() => this.resetSpeed()}
+                  >
+                    ${this.message('sliderResetButton')}
+                  </button>
                   <span
-                    >${isReduced
-                      ? this.message('sliderReducedMotion')
-                      : formatSpeedValue(
-                          currentSpeed,
-                          this.message('sliderSpeedPaused'),
-                        )}</span
+                    class="speed-preview"
+                    part="speed-preview"
+                    ?data-paused=${isPaused}
+                    ?data-reduced-motion=${isReduced}
                   >
-                </span>
-              </div>`;
-            })()
-          : nothing}
+                    <span class="speed-dot" aria-hidden="true"></span>
+                    <span
+                      >${isReduced
+                        ? this.message('sliderReducedMotion')
+                        : formatSpeedValue(
+                            currentSpeed,
+                            this.message('sliderSpeedPaused'),
+                          )}</span
+                    >
+                  </span>
+                </div>`;
+              })()
+            : nothing;
+
+          this.pendingShadowStyles = {
+            trackTouchAction,
+            compareRatio: compareCfg.aspectRatio ?? '',
+            arcSizePx,
+            thumbStyle: isCompare ? {} : thumbStyleMap,
+            arcThumbStyle: arcThumbStyleMap,
+            fillStyle: fillStyleMap,
+            railMediaImage,
+            bufferedStyles,
+            zoneStyles,
+            chapterLefts,
+            markStyles,
+            markerStyles,
+            pendingMarkerLeft,
+            tickLefts,
+            zoneLabelLefts,
+            stopLefts,
+            compareClip: isCompare ? compareAfterClip : '',
+            compareDividerLeft: isCompare ? `${compareDividerPos}%` : '',
+            effectFilter: previewEffectCss?.filter ?? '',
+            effectOpacity: previewEffectCss?.opacity ?? '',
+            speedDur: speedDurations[0] ?? '',
+          };
+
+          return html`
+            ${stopsBlock}
+            ${labelPos === 'bottom' ? headerNode : nothing}
+            ${this.rating
+              ? (() => {
+                  const rStops = this.normalizedRatingStops;
+                  return html`<div
+                    class="rating-stops"
+                    part="rating-stops"
+                    role="group"
+                    aria-label=${accessibleName}
+                  >
+                    ${rStops.map((stop, idx) => {
+                      const active =
+                        !this.isNeutralUntouched &&
+                        Math.abs(stop.value - this.internalRaw) < 1e-6;
+                      return html`<button
+                        type="button"
+                        class="rating-stop"
+                        part="rating-stop"
+                        aria-pressed=${active ? 'true' : 'false'}
+                        aria-posinset=${idx + 1}
+                        aria-setsize=${rStops.length}
+                        ?data-active=${active}
+                        ?disabled=${this.isInteractionLocked}
+                        @click=${() => this.selectRatingStop(stop.value)}
+                      >
+                        ${stop.emoji
+                          ? html`<span aria-hidden="true">${stop.emoji} </span>`
+                          : nothing}
+                        <span>${stop.label}</span>
+                      </button>`;
+                    })}
+                    ${this.neutralStart && !this.isNeutralUntouched
+                      ? html`<button
+                          type="button"
+                          class="action-btn"
+                          part="rating-clear"
+                          ?disabled=${this.isInteractionLocked}
+                          @click=${() => this.clearRating()}
+                        >
+                          ${this.message('sliderRatingClear')}
+                        </button>`
+                      : nothing}
+                  </div>`;
+                })()
+              : nothing}
+
+            ${this.zoom
+              ? (() => {
+                  const zCfg = resolveZoomConfig(
+                    this.zoom,
+                    min,
+                    max,
+                    this.resolveDefaultRaw(),
+                  );
+                  return html`<div class="zoom-controls" part="zoom-controls">
+                    ${zCfg.showFit
+                      ? html`<button
+                          type="button"
+                          class="action-btn"
+                          part="zoom-fit"
+                          ?disabled=${this.isInteractionLocked}
+                          @click=${() => this.fitZoom()}
+                        >
+                          ${this.message('sliderZoomFit')}
+                        </button>`
+                      : nothing}
+                    ${zCfg.showReset
+                      ? html`<button
+                          type="button"
+                          class="action-btn"
+                          part="zoom-reset"
+                          ?disabled=${this.isInteractionLocked}
+                          @click=${() => this.resetZoom()}
+                        >
+                          ${this.message('sliderZoomReset')}
+                        </button>`
+                      : nothing}
+                  </div>`;
+                })()
+              : nothing}
+
+            ${speedBlock}
+          `;
+        })()}
 
         ${this.resetButton && !this.zoom && !this.speed
           ? html`<div class="utility-row">
@@ -10949,17 +11921,20 @@ export class WarSlider extends WarElement {
             >${JSON.stringify(this.getState(), null, 2)}</pre>`
           : nothing}
 
+        <div
+          class="empty-state"
+          part="empty"
+          id=${this.emptyId}
+          ?hidden=${!hasEmptyVisible}
+        >
+          <slot name="empty" @slotchange=${(e: Event) => this.onSlotChange(e)}>
+            ${this.emptyText ? html`<span>${this.emptyText}</span>` : nothing}
+          </slot>
+        </div>
+
         ${activeReason
           ? html`<p class="reason" part="reason" id=${this.reasonId}>
-              ${this.debug
-          ? html`<pre
-              class="debug-panel"
-              part="debug"
-              aria-label=${this.message('sliderDebugTitle')}
-            >${JSON.stringify(this.getState(), null, 2)}</pre>`
-          : nothing}
-
-        ${activeReason}
+              ${activeReason}
             </p>`
           : nothing}
       </div>

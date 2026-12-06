@@ -101,6 +101,8 @@ export const en = {
   sliderChangeDecreased: '{label} decreased by {delta}, from {from} to {to}.',
   sliderChangeUpdatesCount: '{summary} ({count} updates)',
   sliderTooltipDismissed: 'Tooltip dismissed',
+  sliderEmpty: 'No value selected',
+  sliderSelected: 'Selected',
 } as const;
 
 export const es = {
@@ -207,4 +209,6 @@ export const es = {
   sliderChangeDecreased: '{label} disminuyó en {delta}, de {from} a {to}.',
   sliderChangeUpdatesCount: '{summary} ({count} actualizaciones)',
   sliderTooltipDismissed: 'Información emergente oculta',
+  sliderEmpty: 'Sin valor seleccionado',
+  sliderSelected: 'Seleccionado',
 } as const;

@@ -142,7 +142,7 @@ type NativeElement = HTMLElement & {
   readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
   readoutTemplate?: string;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'default' | 'compact' | 'comfortable';
+  density?: 'default' | 'compact' | 'comfortable' | 'spacious';
   variant?: 'filled' | 'outlined' | 'minimal';
   thumbShape?: 'circle' | 'square' | 'pill' | 'diamond' | 'bar';
   thumbTemplate?:
@@ -297,6 +297,29 @@ type NativeElement = HTMLElement & {
     | null;
   ssr?: boolean;
   debug?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  selected?: boolean;
+  tokens?: Record<string, string> | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | null;
+  palette?:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | null;
+  fontScale?: number | null;
+  emptyText?: string;
+  nonce?: string;
 };
 
 @Component({
@@ -349,6 +372,10 @@ type NativeElement = HTMLElement & {
       (war-slider-hold-cancel)="handleonSliderHoldCancel($event)"
     >
       <ng-content select="[slot='thumb']"></ng-content>
+      <ng-content select="[slot='label']"></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
       <ng-content select="[slot='before']"></ng-content>
       <ng-content select="[slot='after']"></ng-content>
     </war-slider>
@@ -502,7 +529,9 @@ export class WarSlider {
   readonly readout = input<'none' | 'start' | 'end' | 'top' | 'bottom'>();
   readonly readoutTemplate = input<string>();
   readonly size = input<'sm' | 'md' | 'lg'>();
-  readonly density = input<'default' | 'compact' | 'comfortable'>();
+  readonly density = input<
+    'default' | 'compact' | 'comfortable' | 'spacious'
+  >();
   readonly variant = input<'filled' | 'outlined' | 'minimal'>();
   readonly thumbShape = input<
     'circle' | 'square' | 'pill' | 'diamond' | 'bar'
@@ -673,6 +702,31 @@ export class WarSlider {
   >();
   readonly ssr = input<boolean>();
   readonly debug = input<boolean>();
+  readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly selected = input<boolean>();
+  readonly tokens = input<Record<string, string> | null>();
+  readonly brand = input<
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | null
+  >();
+  readonly palette = input<
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | null
+  >();
+  readonly fontScale = input<number | null>();
+  readonly emptyText = input<string>();
+  readonly nonce = input<string>();
   readonly sliderZoneChange = output<CustomEvent>();
   readonly sliderClamp = output<CustomEvent>();
   readonly sliderInvalid = output<CustomEvent>();
@@ -1052,6 +1106,22 @@ export class WarSlider {
       if (ssr !== undefined) control.ssr = ssr;
       const debug = this.debug();
       if (debug !== undefined) control.debug = debug;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const selected = this.selected();
+      if (selected !== undefined) control.selected = selected;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
     });
   }
 
