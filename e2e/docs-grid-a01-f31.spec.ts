@@ -9,7 +9,7 @@ test('an atom update re-sorts the grid and the filter does not re-render the sor
 }) => {
   await page.goto('/components/grid/GRID-A01-F31/');
   await page.getByRole('button', { name: 'Sort descending (atom)' }).click();
-  await expect(page.getByRole('status')).toContainText(
+  await expect(page.getByRole('status', { name: 'Row order' })).toContainText(
     'Rows: r6 r5 r4 r3 r2 r1',
   );
   await expect(page.getByText('Sort indicator: qty desc')).toBeVisible();
@@ -17,7 +17,9 @@ test('an atom update re-sorts the grid and the filter does not re-render the sor
     page.getByText('Sort renders: 1; filter renders: 0'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Filter odd rows (atom)' }).click();
-  await expect(page.getByRole('status')).toContainText('Rows: r6 r4 r2');
+  await expect(page.getByRole('status', { name: 'Row order' })).toContainText(
+    'Rows: r6 r4 r2',
+  );
   await expect(
     page.getByText('Sort renders: 1; filter renders: 1'),
   ).toBeVisible();
