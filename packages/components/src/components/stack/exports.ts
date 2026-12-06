@@ -1,4 +1,9 @@
-export { WarStack, type WarStackItemsChangeDetail } from './war-stack.js';
+export {
+  WarStack,
+  type WarStackDividerInset,
+  type WarStackItemsChangeDetail,
+  type WarStackVariant,
+} from './war-stack.js';
 export type {
   WarStackAlign,
   WarStackAlignContent,
