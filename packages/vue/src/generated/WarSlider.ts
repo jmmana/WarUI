@@ -61,6 +61,58 @@ type NativeElement = HTMLElement & {
   holdToFill?: boolean;
   holdDuration?: number;
   holdResetOnRelease?: boolean;
+  ticks?: number | boolean | null;
+  minorTicks?: number;
+  tickPosition?: 'below' | 'above';
+  tickFormat?: ((value: number | Date, locale: string) => string) | null;
+  tooltip?: 'auto' | 'always' | 'never' | null;
+  tooltipFormat?:
+    string | ((value: number | Date, locale: string) => string) | null;
+  unit?: string;
+  currency?: string;
+  notation?: 'standard' | 'compact' | 'scientific' | 'engineering';
+  scale?: 'linear' | 'log' | 'power' | 'custom';
+  scaleExponent?: number;
+  scaleFn?: {
+    toPosition: (value: number, min: number, max: number) => number;
+    fromPosition: (position: number, min: number, max: number) => number;
+  } | null;
+  fill?: 'start' | 'origin' | 'none';
+  fillOrigin?: number | null;
+  gradient?: 'none' | 'temperature' | 'spectrum' | 'semantic' | 'accent';
+  zones?:
+    | readonly {
+        from: number | string | Date;
+        to: number | string | Date;
+        label?: string;
+        tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+      }[]
+    | null;
+  markers?:
+    | readonly {
+        value: number | string | Date;
+        label?: string;
+        snap?: boolean;
+        kind?: 'default' | 'recommended' | 'reference';
+      }[]
+    | null;
+  startIcon?: string;
+  endIcon?: string;
+  startIconLabel?: string;
+  endIconLabel?: string;
+  mirrorIcons?: boolean;
+  axis?: 'none' | 'number' | 'date' | 'time' | 'datetime';
+  histogram?: readonly number[] | null;
+  preview?:
+    | readonly { label?: string; value?: number; image?: string }[]
+    | string
+    | null;
+  previewSummary?: string;
+  endLabels?: boolean;
+  minLabel?: string;
+  maxLabel?: string;
+  readout?: 'none' | 'start' | 'end' | 'top' | 'bottom';
+  readoutTemplate?: string;
 };
 
 export const WarSlider = defineComponent({
@@ -155,8 +207,99 @@ export const WarSlider = defineComponent({
     holdToFill: { type: Boolean, default: undefined },
     holdDuration: Number,
     holdResetOnRelease: { type: Boolean, default: undefined },
+    ticks: { type: null as unknown as PropType<number | boolean | null> },
+    minorTicks: Number,
+    tickPosition: { type: null as unknown as PropType<'below' | 'above'> },
+    tickFormat: {
+      type: null as unknown as PropType<
+        ((value: number | Date, locale: string) => string) | null
+      >,
+    },
+    tooltip: {
+      type: null as unknown as PropType<'auto' | 'always' | 'never' | null>,
+    },
+    tooltipFormat: {
+      type: null as unknown as PropType<
+        string | ((value: number | Date, locale: string) => string) | null
+      >,
+    },
+    unit: String,
+    currency: String,
+    notation: {
+      type: null as unknown as PropType<
+        'standard' | 'compact' | 'scientific' | 'engineering'
+      >,
+    },
+    scale: {
+      type: null as unknown as PropType<'linear' | 'log' | 'power' | 'custom'>,
+    },
+    scaleExponent: Number,
+    scaleFn: {
+      type: null as unknown as PropType<{
+        toPosition: (value: number, min: number, max: number) => number;
+        fromPosition: (position: number, min: number, max: number) => number;
+      } | null>,
+    },
+    fill: { type: null as unknown as PropType<'start' | 'origin' | 'none'> },
+    fillOrigin: { type: null as unknown as PropType<number | null> },
+    gradient: {
+      type: null as unknown as PropType<
+        'none' | 'temperature' | 'spectrum' | 'semantic' | 'accent'
+      >,
+    },
+    zones: {
+      type: null as unknown as PropType<
+        | readonly {
+            from: number | string | Date;
+            to: number | string | Date;
+            label?: string;
+            tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+          }[]
+        | null
+      >,
+    },
+    markers: {
+      type: null as unknown as PropType<
+        | readonly {
+            value: number | string | Date;
+            label?: string;
+            snap?: boolean;
+            kind?: 'default' | 'recommended' | 'reference';
+          }[]
+        | null
+      >,
+    },
+    startIcon: String,
+    endIcon: String,
+    startIconLabel: String,
+    endIconLabel: String,
+    mirrorIcons: { type: Boolean, default: undefined },
+    axis: {
+      type: null as unknown as PropType<
+        'none' | 'number' | 'date' | 'time' | 'datetime'
+      >,
+    },
+    histogram: { type: null as unknown as PropType<readonly number[] | null> },
+    preview: {
+      type: null as unknown as PropType<
+        | readonly { label?: string; value?: number; image?: string }[]
+        | string
+        | null
+      >,
+    },
+    previewSummary: String,
+    endLabels: { type: Boolean, default: undefined },
+    minLabel: String,
+    maxLabel: String,
+    readout: {
+      type: null as unknown as PropType<
+        'none' | 'start' | 'end' | 'top' | 'bottom'
+      >,
+    },
+    readoutTemplate: String,
   },
   emits: {
+    'slider-zone-change': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-clamp': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-sync-error': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-input-start': (event: CustomEvent<unknown>) =>
@@ -246,6 +389,45 @@ export const WarSlider = defineComponent({
           node.holdDuration = props.holdDuration;
         if (props.holdResetOnRelease !== undefined)
           node.holdResetOnRelease = props.holdResetOnRelease;
+        if (props.ticks !== undefined) node.ticks = props.ticks;
+        if (props.minorTicks !== undefined) node.minorTicks = props.minorTicks;
+        if (props.tickPosition !== undefined)
+          node.tickPosition = props.tickPosition;
+        if (props.tickFormat !== undefined) node.tickFormat = props.tickFormat;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.tooltipFormat !== undefined)
+          node.tooltipFormat = props.tooltipFormat;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.notation !== undefined) node.notation = props.notation;
+        if (props.scale !== undefined) node.scale = props.scale;
+        if (props.scaleExponent !== undefined)
+          node.scaleExponent = props.scaleExponent;
+        if (props.scaleFn !== undefined) node.scaleFn = props.scaleFn;
+        if (props.fill !== undefined) node.fill = props.fill;
+        if (props.fillOrigin !== undefined) node.fillOrigin = props.fillOrigin;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.zones !== undefined) node.zones = props.zones;
+        if (props.markers !== undefined) node.markers = props.markers;
+        if (props.startIcon !== undefined) node.startIcon = props.startIcon;
+        if (props.endIcon !== undefined) node.endIcon = props.endIcon;
+        if (props.startIconLabel !== undefined)
+          node.startIconLabel = props.startIconLabel;
+        if (props.endIconLabel !== undefined)
+          node.endIconLabel = props.endIconLabel;
+        if (props.mirrorIcons !== undefined)
+          node.mirrorIcons = props.mirrorIcons;
+        if (props.axis !== undefined) node.axis = props.axis;
+        if (props.histogram !== undefined) node.histogram = props.histogram;
+        if (props.preview !== undefined) node.preview = props.preview;
+        if (props.previewSummary !== undefined)
+          node.previewSummary = props.previewSummary;
+        if (props.endLabels !== undefined) node.endLabels = props.endLabels;
+        if (props.minLabel !== undefined) node.minLabel = props.minLabel;
+        if (props.maxLabel !== undefined) node.maxLabel = props.maxLabel;
+        if (props.readout !== undefined) node.readout = props.readout;
+        if (props.readoutTemplate !== undefined)
+          node.readoutTemplate = props.readoutTemplate;
       },
       { flush: 'post' },
     );
@@ -256,6 +438,9 @@ export const WarSlider = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-slider-zone-change': (event: CustomEvent) => {
+            emit('slider-zone-change', event);
+          },
           'on:war-slider-clamp': (event: CustomEvent) => {
             emit('slider-clamp', event);
           },

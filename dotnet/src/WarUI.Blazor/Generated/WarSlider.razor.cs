@@ -68,6 +68,38 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public bool? HoldToFill { get; set; }
     [Parameter] public double? HoldDuration { get; set; }
     [Parameter] public bool? HoldResetOnRelease { get; set; }
+    [Parameter] public JsonElement? Ticks { get; set; }
+    [Parameter] public double? MinorTicks { get; set; }
+    [Parameter] public string? TickPosition { get; set; }
+    [Parameter] public JsonElement? TickFormat { get; set; }
+    [Parameter] public JsonElement? Tooltip { get; set; }
+    [Parameter] public JsonElement? TooltipFormat { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Notation { get; set; }
+    [Parameter] public string? Scale { get; set; }
+    [Parameter] public double? ScaleExponent { get; set; }
+    [Parameter] public JsonElement? ScaleFn { get; set; }
+    [Parameter] public string? Fill { get; set; }
+    [Parameter] public JsonElement? FillOrigin { get; set; }
+    [Parameter] public string? Gradient { get; set; }
+    [Parameter] public JsonElement? Zones { get; set; }
+    [Parameter] public JsonElement? Markers { get; set; }
+    [Parameter] public string? StartIcon { get; set; }
+    [Parameter] public string? EndIcon { get; set; }
+    [Parameter] public string? StartIconLabel { get; set; }
+    [Parameter] public string? EndIconLabel { get; set; }
+    [Parameter] public bool? MirrorIcons { get; set; }
+    [Parameter] public string? Axis { get; set; }
+    [Parameter] public JsonElement? Histogram { get; set; }
+    [Parameter] public JsonElement? Preview { get; set; }
+    [Parameter] public string? PreviewSummary { get; set; }
+    [Parameter] public bool? EndLabels { get; set; }
+    [Parameter] public string? MinLabel { get; set; }
+    [Parameter] public string? MaxLabel { get; set; }
+    [Parameter] public string? Readout { get; set; }
+    [Parameter] public string? ReadoutTemplate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderZoneChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderClamp { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSyncError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputStart { get; set; }
@@ -114,6 +146,27 @@ public partial class WarSlider : IAsyncDisposable
         ["hold-to-fill"] = HoldToFill,
         ["hold-duration"] = HoldDuration,
         ["hold-reset-on-release"] = HoldResetOnRelease,
+        ["minor-ticks"] = MinorTicks,
+        ["tick-position"] = TickPosition,
+        ["unit"] = Unit,
+        ["currency"] = Currency,
+        ["notation"] = Notation,
+        ["scale"] = Scale,
+        ["scale-exponent"] = ScaleExponent,
+        ["fill"] = Fill,
+        ["gradient"] = Gradient,
+        ["start-icon"] = StartIcon,
+        ["end-icon"] = EndIcon,
+        ["start-icon-label"] = StartIconLabel,
+        ["end-icon-label"] = EndIconLabel,
+        ["mirror-icons"] = MirrorIcons,
+        ["axis"] = Axis,
+        ["preview-summary"] = PreviewSummary,
+        ["end-labels"] = EndLabels,
+        ["min-label"] = MinLabel,
+        ["max-label"] = MaxLabel,
+        ["readout"] = Readout,
+        ["readout-template"] = ReadoutTemplate,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -124,6 +177,7 @@ public partial class WarSlider : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-slider-zone-change"] = nameof(ReceiveOnSliderZoneChange),
                 ["war-slider-clamp"] = nameof(ReceiveOnSliderClamp),
                 ["war-slider-sync-error"] = nameof(ReceiveOnSliderSyncError),
                 ["war-slider-input-start"] = nameof(ReceiveOnSliderInputStart),
@@ -189,7 +243,44 @@ public partial class WarSlider : IAsyncDisposable
             ["holdToFill"] = HoldToFill,
             ["holdDuration"] = HoldDuration,
             ["holdResetOnRelease"] = HoldResetOnRelease,
+            ["ticks"] = Ticks,
+            ["minorTicks"] = MinorTicks,
+            ["tickPosition"] = TickPosition,
+            ["tickFormat"] = TickFormat,
+            ["tooltip"] = Tooltip,
+            ["tooltipFormat"] = TooltipFormat,
+            ["unit"] = Unit,
+            ["currency"] = Currency,
+            ["notation"] = Notation,
+            ["scale"] = Scale,
+            ["scaleExponent"] = ScaleExponent,
+            ["scaleFn"] = ScaleFn,
+            ["fill"] = Fill,
+            ["fillOrigin"] = FillOrigin,
+            ["gradient"] = Gradient,
+            ["zones"] = Zones,
+            ["markers"] = Markers,
+            ["startIcon"] = StartIcon,
+            ["endIcon"] = EndIcon,
+            ["startIconLabel"] = StartIconLabel,
+            ["endIconLabel"] = EndIconLabel,
+            ["mirrorIcons"] = MirrorIcons,
+            ["axis"] = Axis,
+            ["histogram"] = Histogram,
+            ["preview"] = Preview,
+            ["previewSummary"] = PreviewSummary,
+            ["endLabels"] = EndLabels,
+            ["minLabel"] = MinLabel,
+            ["maxLabel"] = MaxLabel,
+            ["readout"] = Readout,
+            ["readoutTemplate"] = ReadoutTemplate,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderZoneChange(JsonElement detail)
+    {
+        await OnSliderZoneChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

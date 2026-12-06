@@ -7,6 +7,34 @@ export type WarSliderTouchAction = 'auto' | 'pan-y' | 'pan-x' | 'none';
 export type WarSliderWheelModifier = 'none' | 'shift' | 'alt' | 'ctrl' | 'meta';
 export type WarSliderValueBubble = 'auto' | 'always' | 'never';
 export type WarSliderStepMode = 'normal' | 'fine' | 'coarse';
+export type WarSliderScale = 'linear' | 'log' | 'power' | 'custom';
+export type WarSliderGradient =
+  | 'none'
+  | 'temperature'
+  | 'spectrum'
+  | 'semantic'
+  | 'accent';
+export type WarSliderFillMode = 'start' | 'origin' | 'none';
+export type WarSliderZoneTone =
+  | 'neutral'
+  | 'info'
+  | 'success'
+  | 'warning'
+  | 'danger';
+export type WarSliderMarkerKind = 'default' | 'recommended' | 'reference';
+export type WarSliderAxis = 'none' | 'number' | 'date' | 'time' | 'datetime';
+export type WarSliderReadoutPosition =
+  | 'none'
+  | 'start'
+  | 'end'
+  | 'top'
+  | 'bottom';
+export type WarSliderTickPosition = 'below' | 'above';
+export type WarSliderNotation =
+  | 'standard'
+  | 'compact'
+  | 'scientific'
+  | 'engineering';
 export type WarSliderKeyAction =
   | 'increment'
   | 'decrement'
@@ -15,6 +43,70 @@ export type WarSliderKeyAction =
   | 'min'
   | 'max';
 export type WarSliderKeymap = Partial<Record<string, WarSliderKeyAction>>;
+
+export interface WarSliderScaleFn {
+  toPosition: (value: number, min: number, max: number) => number;
+  fromPosition: (position: number, min: number, max: number) => number;
+}
+
+export interface WarSliderZone {
+  from: number | string | Date;
+  to: number | string | Date;
+  label?: string;
+  tone?: WarSliderZoneTone;
+}
+
+export interface NormalizedSliderZone {
+  from: number;
+  to: number;
+  label: string;
+  tone: WarSliderZoneTone;
+}
+
+export interface WarSliderMarker {
+  value: number | string | Date;
+  label?: string;
+  snap?: boolean;
+  kind?: WarSliderMarkerKind;
+}
+
+export interface NormalizedSliderMarker {
+  rawValue: number;
+  label: string;
+  snap: boolean;
+  kind: WarSliderMarkerKind;
+}
+
+export interface WarSliderTick {
+  rawValue: number;
+  percent: number;
+  major: boolean;
+  label: string;
+  showLabel: boolean;
+}
+
+export interface WarSliderPreviewItem {
+  label?: string;
+  value?: number;
+  image?: string;
+}
+
+/** Lit attribute converter for `ticks` (boolean or numeric interval). */
+export const ticksConverter = {
+  fromAttribute: (value: string | null): number | boolean | null => {
+    if (value === null) return null;
+    const trimmed = value.trim().toLowerCase();
+    if (trimmed === '' || trimmed === 'true') return true;
+    if (trimmed === 'false') return false;
+    const num = Number(trimmed);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  },
+  toAttribute: (value: number | boolean | null): string | null => {
+    if (value === null || value === false) return null;
+    if (value === true) return '';
+    return String(value);
+  },
+};
 
 export interface WarSliderMark {
   value: number | string | Date;
@@ -359,6 +451,102 @@ export function valueToPercent(value: number, min: number, max: number): number 
   return Math.min(100, Math.max(0, pct));
 }
 
+/** Converts a numeric value to its normalized position (0..1) using linear, log, power, or custom scale. */
+export function valueToRatio(
+  value: number,
+  min: number,
+  max: number,
+  scale: WarSliderScale = 'linear',
+  exponent = 2,
+  scaleFn?: WarSliderScaleFn | null,
+): number {
+  const span = max - min;
+  if (span <= 0) return 0;
+  const clamped = Math.min(max, Math.max(min, value));
+
+  if (scale === 'custom' && scaleFn && typeof scaleFn.toPosition === 'function') {
+    try {
+      const r = scaleFn.toPosition(clamped, min, max);
+      if (Number.isFinite(r)) return Math.min(1, Math.max(0, r));
+    } catch {
+      // Fall back to linear.
+    }
+  }
+
+  if (scale === 'log') {
+    if (min > 0 && max > min) {
+      const ratio = Math.log(clamped / min) / Math.log(max / min);
+      return Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
+    }
+    // Safe shifted-log when min <= 0 so zero/negative ranges stay valid.
+    const denom = Math.log10(1 + span);
+    if (denom <= 0) return 0;
+    const ratio = Math.log10(1 + (clamped - min)) / denom;
+    return Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
+  }
+
+  if (scale === 'power') {
+    const exp = Number.isFinite(exponent) && exponent > 0 ? exponent : 2;
+    const norm = (clamped - min) / span;
+    const ratio = Math.pow(norm, 1 / exp);
+    return Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
+  }
+
+  return Math.min(1, Math.max(0, (clamped - min) / span));
+}
+
+/** Converts a normalized position (0..1) back to a numeric value using linear, log, power, or custom scale. */
+export function ratioToValue(
+  ratio: number,
+  min: number,
+  max: number,
+  scale: WarSliderScale = 'linear',
+  exponent = 2,
+  scaleFn?: WarSliderScaleFn | null,
+): number {
+  const span = max - min;
+  if (span <= 0) return min;
+  const r = Math.min(1, Math.max(0, ratio));
+
+  if (scale === 'custom' && scaleFn && typeof scaleFn.fromPosition === 'function') {
+    try {
+      const v = scaleFn.fromPosition(r, min, max);
+      if (Number.isFinite(v)) return Math.min(max, Math.max(min, v));
+    } catch {
+      // Fall back to linear.
+    }
+  }
+
+  if (scale === 'log') {
+    if (min > 0 && max > min) {
+      const val = min * Math.pow(max / min, r);
+      return Number.isFinite(val) ? Math.min(max, Math.max(min, val)) : min;
+    }
+    const val = min + (Math.pow(10, r * Math.log10(1 + span)) - 1);
+    return Number.isFinite(val) ? Math.min(max, Math.max(min, val)) : min;
+  }
+
+  if (scale === 'power') {
+    const exp = Number.isFinite(exponent) && exponent > 0 ? exponent : 2;
+    const val = min + Math.pow(r, exp) * span;
+    return Number.isFinite(val) ? Math.min(max, Math.max(min, val)) : min;
+  }
+
+  return min + r * span;
+}
+
+/** Converts a numeric value to its percentage (0..100) using the active scale. */
+export function scaledValueToPercent(
+  value: number,
+  min: number,
+  max: number,
+  scale: WarSliderScale = 'linear',
+  exponent = 2,
+  scaleFn?: WarSliderScaleFn | null,
+): number {
+  return valueToRatio(value, min, max, scale, exponent, scaleFn) * 100;
+}
+
 export interface FormatValueOptions {
   rawValue: number;
   min: number;
@@ -370,9 +558,21 @@ export interface FormatValueOptions {
   locale: string;
   timeZone: string;
   format: string | ((value: number | Date, locale: string) => string) | null;
+  unit?: string;
+  currency?: string;
+  notation?: WarSliderNotation;
+  axis?: WarSliderAxis;
   stops: readonly NormalizedSliderStop[];
   spoken?: boolean;
   durationUnit?: (unit: 'hour' | 'minute' | 'second', count: number) => string;
+}
+
+function appendUnitSymbol(formattedNumber: string, unit: string): string {
+  if (!unit) return formattedNumber;
+  if (unit.startsWith('%') || unit.startsWith('°')) {
+    return `${formattedNumber}${unit}`;
+  }
+  return `${formattedNumber} ${unit}`;
 }
 
 /** Formats the slider's current value for visual display or screen-reader announcement. */
@@ -388,6 +588,10 @@ export function formatSliderValue(options: FormatValueOptions): string {
     locale,
     timeZone,
     format,
+    unit = '',
+    currency = 'USD',
+    notation = 'standard',
+    axis = 'none',
     stops,
     spoken = false,
     durationUnit,
@@ -415,13 +619,15 @@ export function formatSliderValue(options: FormatValueOptions): string {
     const delta = Number((rawValue - relativeBase).toFixed(precision));
     const normalized = Object.is(delta, -0) ? 0 : delta;
     try {
-      return new Intl.NumberFormat(locale, {
+      const formattedDelta = new Intl.NumberFormat(locale, {
         signDisplay: normalized === 0 ? 'auto' : 'always',
         minimumFractionDigits: precision,
         maximumFractionDigits: precision,
       }).format(normalized);
+      return unit ? appendUnitSymbol(formattedDelta, unit) : formattedDelta;
     } catch {
-      return normalized > 0 ? `+${normalized}` : String(normalized);
+      const fallback = normalized > 0 ? `+${normalized}` : String(normalized);
+      return unit ? appendUnitSymbol(fallback, unit) : fallback;
     }
   }
 
@@ -437,10 +643,25 @@ export function formatSliderValue(options: FormatValueOptions): string {
 
   if (type === 'date') {
     const date = new Date(rawValue);
+    const tz = timeZone || 'UTC';
     try {
+      if (axis === 'datetime') {
+        return new Intl.DateTimeFormat(locale, {
+          dateStyle: spoken ? 'full' : 'medium',
+          timeStyle: spoken ? 'long' : 'short',
+          timeZone: tz,
+        }).format(date);
+      }
+      if (spoken && axis === 'date') {
+        const dateStr = new Intl.DateTimeFormat(locale, {
+          dateStyle: 'full',
+          timeZone: tz,
+        }).format(date);
+        return `${dateStr} (${tz})`;
+      }
       return new Intl.DateTimeFormat(locale, {
         dateStyle: spoken ? 'long' : 'medium',
-        timeZone: timeZone || 'UTC',
+        timeZone: tz,
       }).format(date);
     } catch {
       return date.toISOString().slice(0, 10);
@@ -450,11 +671,13 @@ export function formatSliderValue(options: FormatValueOptions): string {
   if (type === 'time') {
     const totalSec = Math.max(0, Math.round(rawValue));
     const date = new Date(Date.UTC(2000, 0, 1, 0, 0, totalSec));
+    const tz = timeZone || 'UTC';
     try {
-      return new Intl.DateTimeFormat(locale, {
+      const timeStr = new Intl.DateTimeFormat(locale, {
         timeStyle: totalSec % 60 !== 0 ? 'medium' : 'short',
-        timeZone: timeZone || 'UTC',
+        timeZone: tz,
       }).format(date);
+      return spoken && axis === 'time' ? `${timeStr} (${tz})` : timeStr;
     } catch {
       const h = Math.floor(totalSec / 3600) % 24;
       const m = Math.floor((totalSec % 3600) / 60);
@@ -488,6 +711,86 @@ export function formatSliderValue(options: FormatValueOptions): string {
     if (m > 0) parts.push(`${m}m`);
     if (s > 0 || parts.length === 0) parts.push(`${s}s`);
     return parts.join(' ');
+  }
+
+  // Numeric formatting: currency, percent, compact, unit, or decimal.
+  const formatStr = typeof format === 'string' ? format.trim() : '';
+  const effectiveNotation: WarSliderNotation =
+    formatStr === 'compact' ? 'compact' : notation;
+
+  if (formatStr === 'currency' || formatStr.startsWith('currency:')) {
+    const currCode = formatStr.includes(':')
+      ? formatStr.split(':')[1]?.trim().toUpperCase() || currency || 'USD'
+      : currency || 'USD';
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: currCode,
+        currencyDisplay: spoken ? 'name' : 'symbol',
+        notation: effectiveNotation,
+        minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
+        maximumFractionDigits:
+          effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
+      }).format(rawValue);
+    } catch {
+      return `${currCode} ${rawValue.toFixed(precision)}`;
+    }
+  }
+
+  if (formatStr === 'percent') {
+    const ratio = max > 1 || min < 0 ? rawValue / 100 : rawValue;
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: 'percent',
+        notation: effectiveNotation,
+        minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
+        maximumFractionDigits:
+          effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
+      }).format(ratio);
+    } catch {
+      return `${(ratio * 100).toFixed(precision)}%`;
+    }
+  }
+
+  const trimmedUnit = unit.trim();
+  if (trimmedUnit) {
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit: trimmedUnit,
+        unitDisplay: spoken ? 'long' : 'short',
+        notation: effectiveNotation,
+        minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
+        maximumFractionDigits:
+          effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
+      }).format(rawValue);
+    } catch {
+      // Custom unit symbol not in Intl unit list (e.g. "dB", "Hz", "px").
+      try {
+        const numText = new Intl.NumberFormat(locale, {
+          notation: effectiveNotation,
+          minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
+          maximumFractionDigits:
+            effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
+        }).format(rawValue);
+        return appendUnitSymbol(numText, trimmedUnit);
+      } catch {
+        return appendUnitSymbol(rawValue.toFixed(precision), trimmedUnit);
+      }
+    }
+  }
+
+  if (effectiveNotation !== 'standard') {
+    try {
+      return new Intl.NumberFormat(locale, {
+        notation: effectiveNotation,
+        minimumFractionDigits: effectiveNotation === 'compact' ? 0 : precision,
+        maximumFractionDigits:
+          effectiveNotation === 'compact' ? Math.max(precision, 1) : precision,
+      }).format(rawValue);
+    } catch {
+      return rawValue.toFixed(precision);
+    }
   }
 
   try {
@@ -664,4 +967,468 @@ export function normalizeWheelDelta(
   const dy = -event.deltaY * scale;
   const dx = (visuallyReversed ? -event.deltaX : event.deltaX) * scale;
   return Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+}
+
+/** Interpolates `{value}`, `{raw}`, `{percent}`, `{min}`, `{max}`, and `{zone}` placeholders in a template. */
+export function applyValueTemplate(
+  template: string,
+  vars: {
+    value: string;
+    raw?: number;
+    percent?: string;
+    min?: string;
+    max?: string;
+    zone?: string;
+  },
+): string {
+  return template
+    .replace(/\{value\}/g, vars.value)
+    .replace(/\{raw\}/g, vars.raw !== undefined ? String(vars.raw) : vars.value)
+    .replace(/\{percent\}/g, vars.percent ?? '')
+    .replace(/\{min\}/g, vars.min ?? '')
+    .replace(/\{max\}/g, vars.max ?? '')
+    .replace(/\{zone\}/g, vars.zone ?? '');
+}
+
+export interface ComputeTicksOptions {
+  ticks: number | boolean | null;
+  minorTicks: number;
+  min: number;
+  max: number;
+  step: number;
+  scale: WarSliderScale;
+  scaleExponent: number;
+  scaleFn?: WarSliderScaleFn | null;
+  axis: WarSliderAxis;
+  type: WarSliderValueType;
+  locale: string;
+  timeZone: string;
+  trackWidth: number;
+  formatTick: (raw: number) => string;
+  tickFormat?: ((value: number | Date, locale: string) => string) | null;
+}
+
+function formatAxisTick(
+  raw: number,
+  axis: WarSliderAxis,
+  span: number,
+  locale: string,
+  timeZone: string,
+): string {
+  const tz = timeZone || 'UTC';
+  if (axis === 'time') {
+    const totalSec = Math.max(0, Math.round(raw));
+    const d = new Date(Date.UTC(2000, 0, 1, 0, 0, totalSec));
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: tz,
+      }).format(d);
+    } catch {
+      const h = Math.floor(totalSec / 3600) % 24;
+      const m = Math.floor((totalSec % 3600) / 60);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+  }
+
+  const d = new Date(raw);
+  try {
+    if (axis === 'datetime' && span <= MS_PER_DAY * 2) {
+      return new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: tz,
+      }).format(d);
+    }
+    if (span >= MS_PER_DAY * 365 * 2) {
+      return new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        timeZone: tz,
+      }).format(d);
+    }
+    if (span >= MS_PER_DAY * 60) {
+      return new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        year: span >= MS_PER_DAY * 300 ? 'numeric' : undefined,
+        timeZone: tz,
+      }).format(d);
+    }
+    return new Intl.DateTimeFormat(locale, {
+      month: 'short',
+      day: 'numeric',
+      timeZone: tz,
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
+function generateDateAxisValues(min: number, max: number): number[] {
+  const span = max - min;
+  if (span <= 0) return [min];
+
+  // Multi-year spans: Jan 1 of each year.
+  if (span >= MS_PER_DAY * 365 * 2) {
+    const startYear = new Date(min).getUTCFullYear();
+    const endYear = new Date(max).getUTCFullYear();
+    const yearSpan = Math.max(1, endYear - startYear);
+    const stride = yearSpan > 10 ? Math.ceil(yearSpan / 6) : 1;
+    const out: number[] = [];
+    for (let y = startYear; y <= endYear; y += stride) {
+      const ts = Date.UTC(y, 0, 1);
+      if (ts >= min && ts <= max) out.push(ts);
+    }
+    if (out.length === 0 || out[0]! > min) out.unshift(min);
+    if (out[out.length - 1]! < max) out.push(max);
+    return out;
+  }
+
+  // Multi-month spans (>= 60 days): 1st of each month (respects leap days & month lengths).
+  if (span >= MS_PER_DAY * 60) {
+    const start = new Date(min);
+    let year = start.getUTCFullYear();
+    let month = start.getUTCMonth();
+    const out: number[] = [];
+    let guard = 0;
+    while (guard < 48) {
+      guard += 1;
+      const ts = Date.UTC(year, month, 1);
+      if (ts > max) break;
+      if (ts >= min) out.push(ts);
+      month += 1;
+      if (month >= 12) {
+        month = 0;
+        year += 1;
+      }
+    }
+    if (out.length === 0 || out[0]! > min) out.unshift(min);
+    if (out[out.length - 1]! < max) out.push(max);
+    return out;
+  }
+
+  // Multi-week spans (>= 14 days): weekly marks (7 days).
+  if (span >= MS_PER_DAY * 14) {
+    const out: number[] = [];
+    const weekMs = MS_PER_DAY * 7;
+    for (let ts = min; ts <= max + 1; ts += weekMs) {
+      out.push(Math.min(max, ts));
+      if (ts >= max) break;
+    }
+    if (out[out.length - 1]! < max) out.push(max);
+    return out;
+  }
+
+  // Day-level spans (>= 2 days): daily marks.
+  if (span >= MS_PER_DAY * 2) {
+    const out: number[] = [];
+    for (let ts = min; ts <= max + 1; ts += MS_PER_DAY) {
+      out.push(Math.min(max, ts));
+      if (ts >= max) break;
+    }
+    if (out[out.length - 1]! < max) out.push(max);
+    return out;
+  }
+
+  // Sub-2-day spans: 4-hour or 6-hour marks.
+  const hourMs = 3_600_000;
+  const interval = span > MS_PER_DAY ? hourMs * 6 : hourMs * 4;
+  const out: number[] = [];
+  for (let ts = min; ts <= max + 1; ts += interval) {
+    out.push(Math.min(max, ts));
+    if (ts >= max) break;
+  }
+  if (out[out.length - 1]! < max) out.push(max);
+  return out;
+}
+
+function generateTimeAxisValues(min: number, max: number): number[] {
+  const span = max - min;
+  if (span <= 0) return [min];
+  let interval = 3600 * 6; // 6h
+  if (span <= 3600) interval = 900; // 15m
+  else if (span <= 3600 * 3) interval = 1800; // 30m
+  else if (span <= 3600 * 8) interval = 3600; // 1h
+  else if (span <= 3600 * 16) interval = 3600 * 2; // 2h
+  else if (span <= 3600 * 24) interval = 3600 * 4; // 4h
+
+  const out: number[] = [];
+  const first = Math.ceil(min / interval) * interval;
+  if (first > min) out.push(min);
+  for (let v = first; v <= max; v += interval) {
+    out.push(v);
+    if (out.length > 60) break;
+  }
+  if (out[out.length - 1]! < max) out.push(max);
+  return out;
+}
+
+/** Generates major and minor ticks with automatic label thinning on narrow tracks. */
+export function computeTicks(options: ComputeTicksOptions): WarSliderTick[] {
+  const {
+    ticks,
+    minorTicks,
+    min,
+    max,
+    step,
+    scale,
+    scaleExponent,
+    scaleFn,
+    axis,
+    type,
+    locale,
+    timeZone,
+    trackWidth,
+    formatTick,
+    tickFormat,
+  } = options;
+
+  const isDateTimeAxis =
+    axis === 'date' || axis === 'time' || axis === 'datetime';
+  const enabled =
+    (ticks !== null && ticks !== false && ticks !== 0) || isDateTimeAxis;
+  if (!enabled || max <= min) return [];
+
+  const span = max - min;
+  let majorValues: number[] = [];
+
+  if (typeof ticks === 'number' && Number.isFinite(ticks) && ticks > 0) {
+    const maxCount = 200;
+    const count = Math.min(maxCount, Math.floor(span / ticks));
+    for (let i = 0; i <= count; i += 1) {
+      const val = Number((min + i * ticks).toFixed(8));
+      if (val <= max + 1e-9) majorValues.push(Math.min(max, val));
+    }
+    if (
+      majorValues.length === 0 ||
+      Math.abs(majorValues[majorValues.length - 1]! - max) > 1e-6
+    ) {
+      majorValues.push(max);
+    }
+  } else if (isDateTimeAxis) {
+    majorValues =
+      axis === 'time'
+        ? generateTimeAxisValues(min, max)
+        : generateDateAxisValues(min, max);
+  } else if (scale === 'log' && min > 0 && max > min) {
+    const minExp = Math.floor(Math.log10(min));
+    const maxExp = Math.ceil(Math.log10(max));
+    const set = new Set<number>();
+    set.add(min);
+    for (let exp = minExp; exp <= maxExp; exp += 1) {
+      const val = Math.pow(10, exp);
+      if (val > min && val < max) set.add(val);
+    }
+    set.add(max);
+    majorValues = Array.from(set).sort((a, b) => a - b);
+  } else if (scale !== 'linear') {
+    const count = 4;
+    for (let i = 0; i <= count; i += 1) {
+      const r = i / count;
+      majorValues.push(
+        ratioToValue(r, min, max, scale, scaleExponent, scaleFn),
+      );
+    }
+  } else {
+    // Auto interval: target ~5 major ticks aligned to nice steps.
+    const rawInterval = span / 5;
+    const effective =
+      step > 0 && span / step <= 10 ? step : Math.max(step, rawInterval);
+    const count = Math.min(20, Math.max(1, Math.round(span / effective)));
+    for (let i = 0; i <= count; i += 1) {
+      const val = i === count ? max : Number((min + (span * i) / count).toFixed(8));
+      majorValues.push(val);
+    }
+  }
+
+  // Deduplicate closely spaced major values.
+  const dedupedMajor: number[] = [];
+  for (const val of majorValues) {
+    const prev = dedupedMajor[dedupedMajor.length - 1];
+    if (prev === undefined || Math.abs(val - prev) > 1e-9) {
+      dedupedMajor.push(val);
+    }
+  }
+
+  const effectiveWidth = trackWidth > 0 ? trackWidth : 320;
+  const maxVisibleLabels = Math.max(2, Math.floor(effectiveWidth / 56));
+  const labelStride =
+    dedupedMajor.length > maxVisibleLabels
+      ? Math.ceil((dedupedMajor.length - 1) / (maxVisibleLabels - 1))
+      : 1;
+
+  const formatOne = (raw: number): string => {
+    if (typeof tickFormat === 'function') {
+      try {
+        const arg = type === 'date' || axis === 'date' || axis === 'datetime' ? new Date(raw) : raw;
+        const custom = tickFormat(arg, locale);
+        if (typeof custom === 'string') return custom;
+      } catch {
+        // Fallback below.
+      }
+    }
+    if (isDateTimeAxis) {
+      return formatAxisTick(raw, axis, span, locale, timeZone);
+    }
+    return formatTick(raw);
+  };
+
+  const result: WarSliderTick[] = [];
+  const minorCount =
+    Number.isInteger(minorTicks) && minorTicks > 0 ? Math.min(minorTicks, 10) : 0;
+
+  for (let i = 0; i < dedupedMajor.length; i += 1) {
+    const raw = dedupedMajor[i]!;
+    const pct = scaledValueToPercent(raw, min, max, scale, scaleExponent, scaleFn);
+    const isLast = i === dedupedMajor.length - 1;
+    const showLabel = i % labelStride === 0 || isLast;
+    result.push({
+      rawValue: raw,
+      percent: pct,
+      major: true,
+      label: formatOne(raw),
+      showLabel,
+    });
+
+    if (minorCount > 0 && i < dedupedMajor.length - 1) {
+      const nextRaw = dedupedMajor[i + 1]!;
+      const nextPct = scaledValueToPercent(
+        nextRaw,
+        min,
+        max,
+        scale,
+        scaleExponent,
+        scaleFn,
+      );
+      for (let m = 1; m <= minorCount; m += 1) {
+        const frac = m / (minorCount + 1);
+        const mPct = pct + (nextPct - pct) * frac;
+        const mRaw = ratioToValue(
+          mPct / 100,
+          min,
+          max,
+          scale,
+          scaleExponent,
+          scaleFn,
+        );
+        result.push({
+          rawValue: mRaw,
+          percent: mPct,
+          major: false,
+          label: '',
+          showLabel: false,
+        });
+      }
+    }
+  }
+
+  return result;
+}
+
+/** Normalizes threshold zones, clamping to `[min, max]` and sorting by start value. */
+export function normalizeZones(
+  zones: ReadonlyArray<WarSliderZone> | null | undefined,
+  parseInput: (input: number | string | Date) => number | null,
+  min: number,
+  max: number,
+): NormalizedSliderZone[] {
+  if (!Array.isArray(zones) || zones.length === 0 || max <= min) return [];
+  const validTones = new Set<WarSliderZoneTone>([
+    'neutral',
+    'info',
+    'success',
+    'warning',
+    'danger',
+  ]);
+  const out: NormalizedSliderZone[] = [];
+  for (const item of zones as readonly WarSliderZone[]) {
+    if (!item || typeof item !== 'object') continue;
+    const rawFrom = parseInput(item.from);
+    const rawTo = parseInput(item.to);
+    if (rawFrom === null || rawTo === null) continue;
+    const lo = Math.min(rawFrom, rawTo);
+    const hi = Math.max(rawFrom, rawTo);
+    const clampedFrom = Math.min(max, Math.max(min, lo));
+    const clampedTo = Math.min(max, Math.max(min, hi));
+    if (clampedTo <= clampedFrom) continue;
+    const tone: WarSliderZoneTone =
+      item.tone && validTones.has(item.tone) ? item.tone : 'neutral';
+    out.push({
+      from: clampedFrom,
+      to: clampedTo,
+      label: typeof item.label === 'string' ? item.label : '',
+      tone,
+    });
+  }
+  out.sort((a, b) => a.from - b.from || a.to - b.to);
+  return out;
+}
+
+/** Returns the zone containing `rawValue`, or `null` if none match. */
+export function findActiveZone(
+  rawValue: number,
+  zones: readonly NormalizedSliderZone[],
+): NormalizedSliderZone | null {
+  let match: NormalizedSliderZone | null = null;
+  for (const z of zones) {
+    if (rawValue >= z.from && rawValue <= z.to) {
+      match = z;
+    }
+  }
+  return match;
+}
+
+/** Normalizes reference markers within `[min, max]`. */
+export function normalizeMarkers(
+  markers: ReadonlyArray<WarSliderMarker> | null | undefined,
+  parseInput: (input: number | string | Date) => number | null,
+  min: number,
+  max: number,
+): NormalizedSliderMarker[] {
+  if (!Array.isArray(markers) || markers.length === 0) return [];
+  const out: NormalizedSliderMarker[] = [];
+  for (const item of markers as readonly WarSliderMarker[]) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = parseInput(item.value);
+    if (raw === null || !Number.isFinite(raw)) continue;
+    if (raw < min || raw > max) continue;
+    const kind: WarSliderMarkerKind =
+      item.kind === 'default' ||
+      item.kind === 'recommended' ||
+      item.kind === 'reference'
+        ? item.kind
+        : 'reference';
+    out.push({
+      rawValue: raw,
+      label: typeof item.label === 'string' ? item.label : '',
+      snap: Boolean(item.snap),
+      kind,
+    });
+  }
+  out.sort((a, b) => a.rawValue - b.rawValue);
+  return out;
+}
+
+/** Normalizes histogram bins into 0..1 heights with peak index metadata. */
+export function normalizeHistogram(
+  data: ReadonlyArray<number> | null | undefined,
+): { heights: number[]; maxVal: number; peakIndex: number } {
+  if (!Array.isArray(data) || data.length === 0) {
+    return { heights: [], maxVal: 0, peakIndex: -1 };
+  }
+  const clean = (data as readonly number[]).map((n) =>
+    Number.isFinite(n) && n > 0 ? n : 0,
+  );
+  let maxVal = 0;
+  let peakIndex = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    if (clean[i]! > maxVal) {
+      maxVal = clean[i]!;
+      peakIndex = i;
+    }
+  }
+  const heights = clean.map((v) => (maxVal > 0 ? v / maxVal : 0));
+  return { heights, maxVal, peakIndex };
 }
