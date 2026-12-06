@@ -87,6 +87,7 @@ export class WarCheckbox extends WarElement {
     indeterminateIcon: { type: String, attribute: 'indeterminate-icon' },
     variant: { type: String, reflect: true },
     focusRing: { type: Boolean, attribute: 'focus-ring', reflect: true },
+    announceChanges: { type: Boolean, attribute: 'announce-changes', reflect: true },
     animated: { type: Boolean, reflect: true },
     animationDuration: {
       type: Number,
@@ -423,6 +424,7 @@ export class WarCheckbox extends WarElement {
   declare indeterminateIcon: string;
   declare variant: 'outlined' | 'filled';
   declare focusRing: boolean;
+  declare announceChanges: boolean;
   declare animated: boolean;
   declare animationDuration: number;
   declare invalid: boolean;
@@ -466,6 +468,7 @@ export class WarCheckbox extends WarElement {
   private lastUserActivation = Number.NEGATIVE_INFINITY;
   private pointerOrigin: { x: number; y: number } | null = null;
   private pointerMoved = false;
+  private announcement = '';
   private autoFocusAttempted = false;
   private groupConstraintError = false;
   private pendingGroupSnapshot: Array<{
@@ -517,6 +520,7 @@ export class WarCheckbox extends WarElement {
     this.indeterminateIcon = '';
     this.variant = 'filled';
     this.focusRing = true;
+    this.announceChanges = false;
     this.animated = true;
     this.animationDuration = 120;
     this.invalid = false;
@@ -730,6 +734,24 @@ export class WarCheckbox extends WarElement {
     this.touched = true;
     if (this.validateOn === 'blur') this.runValidation();
   }
+
+  private onControlKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.activateWithCause('keyboard');
+      return;
+    }
+    const members = this.getGroupMembers().filter((member) => !member.isDisabled());
+    if (members.length < 2) return;
+    const direction = getComputedStyle(this).direction;
+    const nextKey = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const previousKey = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    if (![nextKey, previousKey, 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    const current = members.indexOf(this);
+    const forward = event.key === nextKey || event.key === 'ArrowDown';
+    members[(current + (forward ? 1 : -1) + members.length) % members.length]?.focus();
+  }
   focus(options?: FocusOptions): void {
     this.renderRoot
       .querySelector<HTMLButtonElement>('[part="control"]')
@@ -887,6 +909,13 @@ export class WarCheckbox extends WarElement {
     this.checked = checked;
     this.indeterminate = indeterminate;
     this.emit('change', detail);
+    if (this.announceChanges) {
+      this.announcement = indeterminate
+        ? this.localize.message('checkboxIndeterminate')
+        : checked
+          ? this.localize.message('checkboxChecked')
+          : this.localize.message('checkboxUnchecked');
+    }
     if (this.name || this.parentId || this.childIds) this.emitGroupChange();
   }
 
@@ -1008,6 +1037,13 @@ export class WarCheckbox extends WarElement {
       this.indeterminate = indeterminate;
     }
     this.emit('change', detail);
+    if (this.announceChanges) {
+      this.announcement = indeterminate
+        ? this.localize.message('checkboxIndeterminate')
+        : checked
+          ? this.localize.message('checkboxChecked')
+          : this.localize.message('checkboxUnchecked');
+    }
     if (user) {
       this.dirty = true;
       this.serverError = '';
@@ -1188,19 +1224,21 @@ export class WarCheckbox extends WarElement {
         aria-invalid=${String(this.invalid || Boolean(this.error || this.errorMessage || this.serverError))}
         aria-readonly=${String(this.readOnly)}
         aria-busy=${this.loading ? 'true' : nothing}
+        aria-disabled=${String(this.isDisabled())}
+        data-war-checkbox-state=${state}
+        data-war-checkbox-disabled=${String(this.isDisabled())}
+        data-war-checkbox-invalid=${String(this.invalid || Boolean(this.error || this.errorMessage || this.serverError))}
         ?disabled=${this.isDisabled() || this.loading}
         @click=${(event: MouseEvent) => this.onControlClick(event)}
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            this.activateWithCause('keyboard');
-          }
-        }}
+        @keydown=${(event: KeyboardEvent) => this.onControlKeyDown(event)}
         @blur=${() => this.onBlur()}
       >
         <span part="indicator" aria-hidden="true">${indicatorContent}</span>
       </button>
       <div part="content">
+        ${this.announceChanges
+          ? html`<span part="announcement" class="visually-hidden" aria-live="polite" aria-atomic="true">${this.announcement}</span>`
+          : nothing}
         <span
           id=${this.labelId}
           part="label"
