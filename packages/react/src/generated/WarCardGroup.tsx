@@ -31,6 +31,8 @@ type NativeElement = HTMLElement & {
   animateSort?: boolean;
   stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
   staggerDelay?: number;
+  columns?: number;
+  columnBreakpoints?: Array<{ minWidth: number; columns: number }>;
   virtual?: boolean;
   overscan?: number;
   estimateSize?: number;
@@ -77,6 +79,8 @@ export interface WarCardGroupProps extends Omit<
   | 'animateSort'
   | 'stagger'
   | 'staggerDelay'
+  | 'columns'
+  | 'columnBreakpoints'
   | 'virtual'
   | 'overscan'
   | 'estimateSize'
@@ -121,6 +125,8 @@ export interface WarCardGroupProps extends Omit<
   animateSort?: boolean;
   stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
   staggerDelay?: number;
+  columns?: number;
+  columnBreakpoints?: Array<{ minWidth: number; columns: number }>;
   virtual?: boolean;
   overscan?: number;
   estimateSize?: number;
@@ -219,6 +225,8 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       animateSort,
       stagger,
       staggerDelay,
+      columns,
+      columnBreakpoints,
       virtual,
       overscan,
       estimateSize,
@@ -273,6 +281,9 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       if (animateSort !== undefined) node.animateSort = animateSort;
       if (stagger !== undefined) node.stagger = stagger;
       if (staggerDelay !== undefined) node.staggerDelay = staggerDelay;
+      if (columns !== undefined) node.columns = columns;
+      if (columnBreakpoints !== undefined)
+        node.columnBreakpoints = columnBreakpoints;
       if (virtual !== undefined) node.virtual = virtual;
       if (overscan !== undefined) node.overscan = overscan;
       if (estimateSize !== undefined) node.estimateSize = estimateSize;

@@ -32,6 +32,8 @@ type NativeElement = HTMLElement & {
   animateSort?: boolean;
   stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
   staggerDelay?: number;
+  columns?: number;
+  columnBreakpoints?: Array<{ minWidth: number; columns: number }>;
   virtual?: boolean;
   overscan?: number;
   estimateSize?: number;
@@ -103,6 +105,9 @@ export class WarCardGroup {
   readonly animateSort = input<boolean>();
   readonly stagger = input<'none' | 'enter' | 'exit' | 'both' | ''>();
   readonly staggerDelay = input<number>();
+  readonly columns = input<number>();
+  readonly columnBreakpoints =
+    input<Array<{ minWidth: number; columns: number }>>();
   readonly virtual = input<boolean>();
   readonly overscan = input<number>();
   readonly estimateSize = input<number>();
@@ -233,6 +238,11 @@ export class WarCardGroup {
       if (stagger !== undefined) control.stagger = stagger;
       const staggerDelay = this.staggerDelay();
       if (staggerDelay !== undefined) control.staggerDelay = staggerDelay;
+      const columns = this.columns();
+      if (columns !== undefined) control.columns = columns;
+      const columnBreakpoints = this.columnBreakpoints();
+      if (columnBreakpoints !== undefined)
+        control.columnBreakpoints = columnBreakpoints;
       const virtual = this.virtual();
       if (virtual !== undefined) control.virtual = virtual;
       const overscan = this.overscan();

@@ -39,6 +39,7 @@ import {
   type GroupCard,
   type VirtualRange,
 } from './card-group.js';
+import type { WarCardGroupEventMap } from './card-events.js';
 import { prefersReducedMotion } from './card-layout.js';
 
 let counter = 0;
@@ -96,6 +97,7 @@ function count(value: unknown, fallback: number, min = 0): number {
  * @attr {boolean} animate-sort - Animates cards to their new position.
  * @attr {string} stagger - `enter`, `exit`, `both` (also the bare attribute) or `none`: cascades the animations of the cards.
  * @attr {number} stagger-delay - Milliseconds between cards (default 60); the whole cascade never exceeds 400 ms.
+ * @attr {number} columns - Columns of the layout (default 1 keeps the flow layout). Cards fill a grid of equal columns; a virtual list windows whole rows.
  * @attr {boolean} virtual - Renders only the part of `items` near the viewport.
  * @attr {number} overscan - Items rendered beyond each edge of the viewport (default 3).
  * @attr {number} estimate-size - Height in pixels assumed for items not measured yet (default 120).
@@ -162,6 +164,9 @@ export class WarCardGroup extends WarElement {
     animateSort: { type: Boolean, attribute: 'animate-sort' },
     stagger: { reflect: true },
     staggerDelay: { type: Number, attribute: 'stagger-delay' },
+    columns: { type: Number, reflect: true },
+    columnBreakpoints: { attribute: false },
+    inlineWidth: { state: true },
     virtual: { type: Boolean, reflect: true },
     overscan: { type: Number },
     estimateSize: { type: Number, attribute: 'estimate-size' },
@@ -194,9 +199,17 @@ export class WarCardGroup extends WarElement {
         flex-wrap: wrap;
         gap: var(--war-card-group-gap, var(--_gap));
       }
+      .base[data-columns] {
+        display: grid;
+        grid-template-columns: repeat(var(--_columns), minmax(0, 1fr));
+        flex-wrap: nowrap;
+      }
       .base[data-orientation='vertical'] {
         flex-direction: column;
         flex-wrap: nowrap;
+      }
+      .base[data-columns][data-orientation] {
+        display: grid;
       }
       :host([data-drop-target='valid']) {
         outline: 2px dashed
@@ -269,6 +282,11 @@ export class WarCardGroup extends WarElement {
   declare animateSort: boolean;
   declare stagger: 'none' | 'enter' | 'exit' | 'both' | '';
   declare staggerDelay: number;
+  /** Columns of the grid layout; 1 keeps the flow layout. */
+  declare columns: number;
+  /** Responsive columns: the last entry whose `minWidth` (px, of the group) fits wins over `columns`. */
+  declare columnBreakpoints: Array<{ minWidth: number; columns: number }>;
+  declare private inlineWidth: number;
   declare virtual: boolean;
   declare overscan: number;
   declare estimateSize: number;
@@ -327,6 +345,8 @@ export class WarCardGroup extends WarElement {
   private range: VirtualRange = { start: 0, end: 0, offset: 0, total: 0 };
   private viewportPx = 0;
   private resizer?: ResizeObserver;
+  private widthObserver?: ResizeObserver;
+  private lastColumns = 1;
 
   constructor() {
     super();
@@ -352,6 +372,9 @@ export class WarCardGroup extends WarElement {
     this.animateSort = false;
     this.stagger = 'none';
     this.staggerDelay = 60;
+    this.columns = 1;
+    this.columnBreakpoints = [];
+    this.inlineWidth = 0;
     this.virtual = false;
     this.overscan = 3;
     this.estimateSize = 120;
@@ -368,6 +391,29 @@ export class WarCardGroup extends WarElement {
     this.announcement = '';
     this.isEmpty = false;
     this.scrollOffset = 0;
+  }
+
+  override addEventListener<K extends keyof WarCardGroupEventMap>(
+    type: K,
+    listener: (this: WarCardGroup, event: WarCardGroupEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void {
+    super.addEventListener(type, listener, options);
   }
 
   // Public API
@@ -424,12 +470,40 @@ export class WarCardGroup extends WarElement {
     return this.play('exit', this.visibleCards());
   }
 
+  /** Columns in use: the matching breakpoint, else `columns`. */
+  get effectiveColumns(): number {
+    const base = Math.min(12, count(this.columns, 1, 1));
+    const list = Array.isArray(this.columnBreakpoints)
+      ? this.columnBreakpoints
+      : [];
+    let result = base;
+    let at = -1;
+    for (const entry of list) {
+      const min = Number(entry?.minWidth);
+      const cols = Math.floor(Number(entry?.columns));
+      if (
+        Number.isFinite(min) &&
+        cols >= 1 &&
+        min <= this.inlineWidth &&
+        min >= at
+      ) {
+        result = Math.min(12, cols);
+        at = min;
+      }
+    }
+    return result;
+  }
+
   /** Scrolls a virtual list to the item at `index`. */
   scrollToIndex(index: number): void {
     const total = this.itemList().length;
     if (total === 0) return;
     const target = Math.min(total - 1, Math.max(0, Math.floor(index)));
-    const top = offsetOf(target, this.estimate(), this.sizes);
+    const top = offsetOf(
+      Math.floor(target / this.effectiveColumns),
+      this.estimate(),
+      this.sizes,
+    );
     const viewport =
       this.renderRoot.querySelector<HTMLElement>('[part~="viewport"]');
     if (viewport) viewport.scrollTop = top;
@@ -483,6 +557,14 @@ export class WarCardGroup extends WarElement {
     this.unwatchTheme = watchTheme(this.ownerDocument, () => this.syncTheme());
     this.syncTheme();
     this.syncDensity();
+    if (typeof ResizeObserver === 'function') {
+      this.widthObserver = new ResizeObserver((entries) => {
+        const width = entries[0]?.contentRect.width ?? this.clientWidth;
+        if (Math.abs(width - this.inlineWidth) >= 1) this.inlineWidth = width;
+      });
+      this.widthObserver.observe(this);
+    }
+    this.inlineWidth = this.clientWidth;
     this.addEventListener('war-expand-change', this.onExpand);
     this.addEventListener('war-select-change', this.onSelect);
     this.addEventListener('war-drag-start', this.onDragStart);
@@ -495,6 +577,8 @@ export class WarCardGroup extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.widthObserver?.disconnect();
+    this.widthObserver = undefined;
     this.unwatchTheme?.();
     this.unwatchTheme = undefined;
     this.removeEventListener('war-expand-change', this.onExpand);
@@ -649,7 +733,8 @@ export class WarCardGroup extends WarElement {
         part="base container"
         class="base"
         data-orientation=${orientation}
-        style=${`--_gap:${gap}`}
+        ?data-columns=${this.effectiveColumns > 1}
+        style=${`--_gap:${gap};--_columns:${this.effectiveColumns}`}
       >
         ${
           this.virtual
@@ -681,8 +766,10 @@ export class WarCardGroup extends WarElement {
     const items = this.itemList();
     const height = cssLengthOr(this.virtualHeight, '480px');
     const viewport = this.viewportPx || parseFloat(height) || 480;
+    const cols = this.effectiveColumns;
+    const rows = Math.ceil(items.length / cols);
     const range = virtualWindow({
-      count: items.length,
+      count: rows,
       estimate: this.estimate(),
       sizes: this.sizes,
       scrollTop: this.scrollOffset,
@@ -691,10 +778,12 @@ export class WarCardGroup extends WarElement {
     });
     this.range = range;
     for (const key of [...this.cache.keys()])
-      if (key < range.start || key >= range.end) this.cache.delete(key);
+      if (key < range.start * cols || key >= range.end * cols)
+        this.cache.delete(key);
+    const first = range.start * cols;
     const indexes = Array.from(
-      { length: range.end - range.start },
-      (_, i) => range.start + i,
+      { length: Math.min(items.length, range.end * cols) - first },
+      (_, i) => first + i,
     );
     return html`<div
       part="viewport"
@@ -708,7 +797,11 @@ export class WarCardGroup extends WarElement {
       <div part="spacer" style=${`position:relative;height:${range.total}px`}>
         <div
           part="window"
-          style=${`position:absolute;inset-inline:0;top:0;transform:translateY(${range.offset}px)`}
+          style=${`position:absolute;inset-inline:0;top:0;transform:translateY(${range.offset}px)${
+            cols > 1
+              ? `;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:var(--_gap)`
+              : ''
+          }`}
         >
           ${repeat(
             indexes,
@@ -748,16 +841,26 @@ export class WarCardGroup extends WarElement {
   /** Measures rendered items; real heights replace the estimates and the window is recomputed. */
   private measure(): void {
     let changed = false;
+    const cols = this.effectiveColumns;
+    if (cols !== this.lastColumns) {
+      this.lastColumns = cols;
+      this.sizes.clear();
+    }
+    const rowHeights = new Map<number, number>();
     for (const element of this.renderRoot.querySelectorAll<HTMLElement>(
       '[data-index]',
     )) {
-      const index = Number(element.dataset['index']);
-      const height = element.offsetHeight;
-      if (height > 0 && Math.abs((this.sizes.get(index) ?? -1) - height) >= 1) {
-        this.sizes.set(index, height);
+      const row = Math.floor(Number(element.dataset['index']) / cols);
+      rowHeights.set(
+        row,
+        Math.max(rowHeights.get(row) ?? 0, element.offsetHeight),
+      );
+    }
+    for (const [row, height] of rowHeights)
+      if (height > 0 && Math.abs((this.sizes.get(row) ?? -1) - height) >= 1) {
+        this.sizes.set(row, height);
         changed = true;
       }
-    }
     const viewport =
       this.renderRoot.querySelector<HTMLElement>('[part~="viewport"]');
     if (

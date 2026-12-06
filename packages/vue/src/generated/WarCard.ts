@@ -86,6 +86,11 @@ type NativeElement = HTMLElement & {
   minTouchTarget?: number;
   reorderInstructions?: string;
   controlled?: boolean;
+  defaultExpanded?: boolean;
+  ssrExpanded?: boolean;
+  validationFor?: string;
+  validationErrors?: string[];
+  hideWhenValid?: boolean;
   visible?: boolean;
   liveUpdates?: boolean;
   loading?: boolean;
@@ -313,6 +318,11 @@ export const WarCard = defineComponent({
     minTouchTarget: Number,
     reorderInstructions: String,
     controlled: { type: Boolean, default: undefined },
+    defaultExpanded: { type: Boolean, default: undefined },
+    ssrExpanded: { type: Boolean, default: undefined },
+    validationFor: String,
+    validationErrors: { type: null as unknown as PropType<string[]> },
+    hideWhenValid: { type: Boolean, default: undefined },
     visible: { type: Boolean, default: undefined },
     liveUpdates: { type: Boolean, default: undefined },
     loading: { type: Boolean, default: undefined },
@@ -526,6 +536,11 @@ export const WarCard = defineComponent({
     'action-result-change': (
       event: CustomEvent<{ status: 'success' | 'error' | 'none' }>,
     ) => event instanceof CustomEvent,
+    'validation-change': (
+      event: CustomEvent<{ valid: boolean; messages: string[] }>,
+    ) => event instanceof CustomEvent,
+    hydrate: (event: CustomEvent<{ expanded: boolean; mismatch: boolean }>) =>
+      event instanceof CustomEvent,
     'media-load': (event: CustomEvent<{ src: string }>) =>
       event instanceof CustomEvent,
     'media-error': (event: CustomEvent<{ src: string }>) =>
@@ -644,6 +659,16 @@ export const WarCard = defineComponent({
         if (props.reorderInstructions !== undefined)
           node.reorderInstructions = props.reorderInstructions;
         if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.defaultExpanded !== undefined)
+          node.defaultExpanded = props.defaultExpanded;
+        if (props.ssrExpanded !== undefined)
+          node.ssrExpanded = props.ssrExpanded;
+        if (props.validationFor !== undefined)
+          node.validationFor = props.validationFor;
+        if (props.validationErrors !== undefined)
+          node.validationErrors = props.validationErrors;
+        if (props.hideWhenValid !== undefined)
+          node.hideWhenValid = props.hideWhenValid;
         if (props.visible !== undefined) node.visible = props.visible;
         if (props.liveUpdates !== undefined)
           node.liveUpdates = props.liveUpdates;
@@ -832,6 +857,16 @@ export const WarCard = defineComponent({
             event: CustomEvent<{ status: 'success' | 'error' | 'none' }>,
           ) => {
             emit('action-result-change', event);
+          },
+          'on:war-validation-change': (
+            event: CustomEvent<{ valid: boolean; messages: string[] }>,
+          ) => {
+            emit('validation-change', event);
+          },
+          'on:war-hydrate': (
+            event: CustomEvent<{ expanded: boolean; mismatch: boolean }>,
+          ) => {
+            emit('hydrate', event);
           },
           'on:war-media-load': (event: CustomEvent<{ src: string }>) => {
             emit('media-load', event);

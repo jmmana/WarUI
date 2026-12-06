@@ -87,6 +87,11 @@ type NativeElement = HTMLElement & {
   minTouchTarget?: number;
   reorderInstructions?: string;
   controlled?: boolean;
+  defaultExpanded?: boolean;
+  ssrExpanded?: boolean;
+  validationFor?: string;
+  validationErrors?: string[];
+  hideWhenValid?: boolean;
   visible?: boolean;
   liveUpdates?: boolean;
   loading?: boolean;
@@ -277,6 +282,11 @@ export interface WarCardProps extends Omit<
   | 'minTouchTarget'
   | 'reorderInstructions'
   | 'controlled'
+  | 'defaultExpanded'
+  | 'ssrExpanded'
+  | 'validationFor'
+  | 'validationErrors'
+  | 'hideWhenValid'
   | 'visible'
   | 'liveUpdates'
   | 'loading'
@@ -359,6 +369,8 @@ export interface WarCardProps extends Omit<
   | 'onActionConfirmChange'
   | 'onActionMenuChange'
   | 'onActionResultChange'
+  | 'onValidationChange'
+  | 'onHydrate'
   | 'onMediaLoad'
   | 'onMediaError'
   | 'onAutoplayBlocked'
@@ -441,6 +453,11 @@ export interface WarCardProps extends Omit<
   minTouchTarget?: number;
   reorderInstructions?: string;
   controlled?: boolean;
+  defaultExpanded?: boolean;
+  ssrExpanded?: boolean;
+  validationFor?: string;
+  validationErrors?: string[];
+  hideWhenValid?: boolean;
   visible?: boolean;
   liveUpdates?: boolean;
   loading?: boolean;
@@ -597,6 +614,12 @@ export interface WarCardProps extends Omit<
   onActionResultChange?: (
     event: CustomEvent<{ status: 'success' | 'error' | 'none' }>,
   ) => void;
+  onValidationChange?: (
+    event: CustomEvent<{ valid: boolean; messages: string[] }>,
+  ) => void;
+  onHydrate?: (
+    event: CustomEvent<{ expanded: boolean; mismatch: boolean }>,
+  ) => void;
   onMediaLoad?: (event: CustomEvent<{ src: string }>) => void;
   onMediaError?: (event: CustomEvent<{ src: string }>) => void;
   onAutoplayBlocked?: (
@@ -678,6 +701,11 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     minTouchTarget,
     reorderInstructions,
     controlled,
+    defaultExpanded,
+    ssrExpanded,
+    validationFor,
+    validationErrors,
+    hideWhenValid,
     visible,
     liveUpdates,
     loading,
@@ -760,6 +788,8 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     onActionConfirmChange,
     onActionMenuChange,
     onActionResultChange,
+    onValidationChange,
+    onHydrate,
     onMediaLoad,
     onMediaError,
     onAutoplayBlocked,
@@ -849,6 +879,12 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (reorderInstructions !== undefined)
       node.reorderInstructions = reorderInstructions;
     if (controlled !== undefined) node.controlled = controlled;
+    if (defaultExpanded !== undefined) node.defaultExpanded = defaultExpanded;
+    if (ssrExpanded !== undefined) node.ssrExpanded = ssrExpanded;
+    if (validationFor !== undefined) node.validationFor = validationFor;
+    if (validationErrors !== undefined)
+      node.validationErrors = validationErrors;
+    if (hideWhenValid !== undefined) node.hideWhenValid = hideWhenValid;
     if (visible !== undefined) node.visible = visible;
     if (liveUpdates !== undefined) node.liveUpdates = liveUpdates;
     if (loading !== undefined) node.loading = loading;
@@ -1011,6 +1047,18 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
       'war-action-result-change',
       handleonActionResultChange,
     );
+    const handleonValidationChange = (event: Event) => {
+      onValidationChange?.(
+        event as CustomEvent<{ valid: boolean; messages: string[] }>,
+      );
+    };
+    node.addEventListener('war-validation-change', handleonValidationChange);
+    const handleonHydrate = (event: Event) => {
+      onHydrate?.(
+        event as CustomEvent<{ expanded: boolean; mismatch: boolean }>,
+      );
+    };
+    node.addEventListener('war-hydrate', handleonHydrate);
     const handleonMediaLoad = (event: Event) => {
       onMediaLoad?.(event as CustomEvent<{ src: string }>);
     };
@@ -1053,6 +1101,11 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
         'war-action-result-change',
         handleonActionResultChange,
       );
+      node.removeEventListener(
+        'war-validation-change',
+        handleonValidationChange,
+      );
+      node.removeEventListener('war-hydrate', handleonHydrate);
       node.removeEventListener('war-media-load', handleonMediaLoad);
       node.removeEventListener('war-media-error', handleonMediaError);
       node.removeEventListener('war-autoplay-blocked', handleonAutoplayBlocked);

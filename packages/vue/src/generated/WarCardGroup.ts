@@ -30,6 +30,8 @@ type NativeElement = HTMLElement & {
   animateSort?: boolean;
   stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
   staggerDelay?: number;
+  columns?: number;
+  columnBreakpoints?: Array<{ minWidth: number; columns: number }>;
   virtual?: boolean;
   overscan?: number;
   estimateSize?: number;
@@ -102,6 +104,12 @@ export const WarCardGroup = defineComponent({
       >,
     },
     staggerDelay: Number,
+    columns: Number,
+    columnBreakpoints: {
+      type: null as unknown as PropType<
+        Array<{ minWidth: number; columns: number }>
+      >,
+    },
     virtual: { type: Boolean, default: undefined },
     overscan: Number,
     estimateSize: Number,
@@ -223,6 +231,9 @@ export const WarCardGroup = defineComponent({
         if (props.stagger !== undefined) node.stagger = props.stagger;
         if (props.staggerDelay !== undefined)
           node.staggerDelay = props.staggerDelay;
+        if (props.columns !== undefined) node.columns = props.columns;
+        if (props.columnBreakpoints !== undefined)
+          node.columnBreakpoints = props.columnBreakpoints;
         if (props.virtual !== undefined) node.virtual = props.virtual;
         if (props.overscan !== undefined) node.overscan = props.overscan;
         if (props.estimateSize !== undefined)

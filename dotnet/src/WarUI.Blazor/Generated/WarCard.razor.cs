@@ -18,6 +18,7 @@ public sealed record WarCardContextActionDetail([property: JsonPropertyName("id"
 public sealed record WarCardActionToggleDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("pressed")] bool Pressed);
 public sealed record WarCardActionConfirmChangeDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("open")] bool Open);
 public sealed record WarCardActionMenuChangeDetail([property: JsonPropertyName("open")] bool Open, [property: JsonPropertyName("owner")] string Owner);
+public sealed record WarCardHydrateDetail([property: JsonPropertyName("expanded")] bool Expanded, [property: JsonPropertyName("mismatch")] bool Mismatch);
 public sealed record WarCardMediaLoadDetail([property: JsonPropertyName("src")] string Src);
 public sealed record WarCardMediaErrorDetail([property: JsonPropertyName("src")] string Src);
 
@@ -101,6 +102,11 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public double? MinTouchTarget { get; set; }
     [Parameter] public string? ReorderInstructions { get; set; }
     [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? DefaultExpanded { get; set; }
+    [Parameter] public bool? SsrExpanded { get; set; }
+    [Parameter] public string? ValidationFor { get; set; }
+    [Parameter] public JsonElement? ValidationErrors { get; set; }
+    [Parameter] public bool? HideWhenValid { get; set; }
     [Parameter] public bool? Visible { get; set; }
     [Parameter] public bool? LiveUpdates { get; set; }
     [Parameter] public bool? Loading { get; set; }
@@ -183,6 +189,8 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public EventCallback<WarCardActionConfirmChangeDetail> OnActionConfirmChange { get; set; }
     [Parameter] public EventCallback<WarCardActionMenuChangeDetail> OnActionMenuChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActionResultChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
+    [Parameter] public EventCallback<WarCardHydrateDetail> OnHydrate { get; set; }
     [Parameter] public EventCallback<WarCardMediaLoadDetail> OnMediaLoad { get; set; }
     [Parameter] public EventCallback<WarCardMediaErrorDetail> OnMediaError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAutoplayBlocked { get; set; }
@@ -269,6 +277,10 @@ public partial class WarCard : IAsyncDisposable
         ["min-touch-target"] = MinTouchTarget,
         ["reorder-instructions"] = ReorderInstructions,
         ["controlled"] = Controlled,
+        ["default-expanded"] = DefaultExpanded,
+        ["ssr-expanded"] = SsrExpanded,
+        ["validation-for"] = ValidationFor,
+        ["hide-when-valid"] = HideWhenValid,
         ["visible"] = Visible,
         ["live-updates"] = LiveUpdates,
         ["loading"] = Loading,
@@ -353,6 +365,8 @@ public partial class WarCard : IAsyncDisposable
                 ["war-action-confirm-change"] = nameof(ReceiveOnActionConfirmChange),
                 ["war-action-menu-change"] = nameof(ReceiveOnActionMenuChange),
                 ["war-action-result-change"] = nameof(ReceiveOnActionResultChange),
+                ["war-validation-change"] = nameof(ReceiveOnValidationChange),
+                ["war-hydrate"] = nameof(ReceiveOnHydrate),
                 ["war-media-load"] = nameof(ReceiveOnMediaLoad),
                 ["war-media-error"] = nameof(ReceiveOnMediaError),
                 ["war-autoplay-blocked"] = nameof(ReceiveOnAutoplayBlocked),
@@ -434,6 +448,11 @@ public partial class WarCard : IAsyncDisposable
             ["minTouchTarget"] = MinTouchTarget,
             ["reorderInstructions"] = ReorderInstructions,
             ["controlled"] = Controlled,
+            ["defaultExpanded"] = DefaultExpanded,
+            ["ssrExpanded"] = SsrExpanded,
+            ["validationFor"] = ValidationFor,
+            ["validationErrors"] = ValidationErrors,
+            ["hideWhenValid"] = HideWhenValid,
             ["visible"] = Visible,
             ["liveUpdates"] = LiveUpdates,
             ["loading"] = Loading,
@@ -592,6 +611,18 @@ public partial class WarCard : IAsyncDisposable
     public async Task ReceiveOnActionResultChange(JsonElement detail)
     {
         await OnActionResultChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationChange(JsonElement detail)
+    {
+        await OnValidationChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHydrate(WarCardHydrateDetail detail)
+    {
+        await OnHydrate.InvokeAsync(detail);
     }
 
     [JSInvokable]

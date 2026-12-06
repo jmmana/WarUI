@@ -88,6 +88,11 @@ type NativeElement = HTMLElement & {
   minTouchTarget?: number;
   reorderInstructions?: string;
   controlled?: boolean;
+  defaultExpanded?: boolean;
+  ssrExpanded?: boolean;
+  validationFor?: string;
+  validationErrors?: string[];
+  hideWhenValid?: boolean;
   visible?: boolean;
   liveUpdates?: boolean;
   loading?: boolean;
@@ -227,6 +232,8 @@ type NativeElement = HTMLElement & {
       (war-action-confirm-change)="handleonActionConfirmChange($event)"
       (war-action-menu-change)="handleonActionMenuChange($event)"
       (war-action-result-change)="handleonActionResultChange($event)"
+      (war-validation-change)="handleonValidationChange($event)"
+      (war-hydrate)="handleonHydrate($event)"
       (war-media-load)="handleonMediaLoad($event)"
       (war-media-error)="handleonMediaError($event)"
       (war-autoplay-blocked)="handleonAutoplayBlocked($event)"
@@ -336,6 +343,11 @@ export class WarCard {
   readonly minTouchTarget = input<number>();
   readonly reorderInstructions = input<string>();
   readonly controlled = input<boolean>();
+  readonly defaultExpanded = input<boolean>();
+  readonly ssrExpanded = input<boolean>();
+  readonly validationFor = input<string>();
+  readonly validationErrors = input<string[]>();
+  readonly hideWhenValid = input<boolean>();
   readonly visible = input<boolean>();
   readonly liveUpdates = input<boolean>();
   readonly loading = input<boolean>();
@@ -495,6 +507,10 @@ export class WarCard {
     output<CustomEvent<{ open: boolean; owner: string }>>();
   readonly actionResultChange =
     output<CustomEvent<{ status: 'success' | 'error' | 'none' }>>();
+  readonly validationChange =
+    output<CustomEvent<{ valid: boolean; messages: string[] }>>();
+  readonly hydrate =
+    output<CustomEvent<{ expanded: boolean; mismatch: boolean }>>();
   readonly mediaLoad = output<CustomEvent<{ src: string }>>();
   readonly mediaError = output<CustomEvent<{ src: string }>>();
   readonly autoplayBlocked =
@@ -658,6 +674,18 @@ export class WarCard {
         control.reorderInstructions = reorderInstructions;
       const controlled = this.controlled();
       if (controlled !== undefined) control.controlled = controlled;
+      const defaultExpanded = this.defaultExpanded();
+      if (defaultExpanded !== undefined)
+        control.defaultExpanded = defaultExpanded;
+      const ssrExpanded = this.ssrExpanded();
+      if (ssrExpanded !== undefined) control.ssrExpanded = ssrExpanded;
+      const validationFor = this.validationFor();
+      if (validationFor !== undefined) control.validationFor = validationFor;
+      const validationErrors = this.validationErrors();
+      if (validationErrors !== undefined)
+        control.validationErrors = validationErrors;
+      const hideWhenValid = this.hideWhenValid();
+      if (hideWhenValid !== undefined) control.hideWhenValid = hideWhenValid;
       const visible = this.visible();
       if (visible !== undefined) control.visible = visible;
       const liveUpdates = this.liveUpdates();
@@ -908,6 +936,24 @@ export class WarCard {
     }>;
 
     this.actionResultChange.emit(customEvent);
+  }
+
+  protected handleonValidationChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      valid: boolean;
+      messages: string[];
+    }>;
+
+    this.validationChange.emit(customEvent);
+  }
+
+  protected handleonHydrate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      expanded: boolean;
+      mismatch: boolean;
+    }>;
+
+    this.hydrate.emit(customEvent);
   }
 
   protected handleonMediaLoad(event: Event): void {
