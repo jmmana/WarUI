@@ -4,7 +4,11 @@ import type {
   RendererAdapter,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action, productGrid } from '../../lib/grid-demo.js';
+import {
+  createPeopleGrid,
+  mountGridDemo,
+  peopleColumns,
+} from './_demo/index.js';
 
 const source = `const renderer = {
   role: 'grid',
@@ -37,6 +41,8 @@ function tableAdapter(host: HTMLElement, list: boolean): RendererAdapter {
       const focused = host.contains(doc.activeElement);
       const root = doc.createElement(list ? 'div' : 'table');
       root.setAttribute('role', 'grid');
+      root.style.cssText =
+        'inline-size:100%;border-collapse:collapse;font-size:13px';
       root.setAttribute(
         'aria-label',
         list ? 'List renderer' : 'Table renderer',
@@ -48,6 +54,9 @@ function tableAdapter(host: HTMLElement, list: boolean): RendererAdapter {
         const label = doc.createElement(list ? 'span' : 'th');
         label.setAttribute('role', 'columnheader');
         label.textContent = column.id;
+        label.style.cssText = list
+          ? 'display:inline-block;min-inline-size:6rem;padding:4px 8px;font-weight:600'
+          : 'padding:4px 8px;text-align:start;font-weight:600';
         header.append(label);
       }
       const headers = doc.createElement(list ? 'div' : 'thead');
@@ -69,6 +78,9 @@ function tableAdapter(host: HTMLElement, list: boolean): RendererAdapter {
           const cell = doc.createElement(list ? 'span' : 'td');
           cell.setAttribute('role', 'gridcell');
           cell.textContent = String(row.cells[index] ?? '');
+          cell.style.cssText = list
+            ? 'display:inline-block;min-inline-size:6rem;padding:2px 8px'
+            : 'padding:2px 8px';
           cell.tabIndex = -1;
           cell.addEventListener('focus', () =>
             dispatch?.({ type: 'focus', rowId: row.id, columnId: column.id }),
@@ -148,7 +160,8 @@ function tableAdapter(host: HTMLElement, list: boolean): RendererAdapter {
 export default {
   featureId: 'GRID-A01-F11',
   title: 'Multiple renderer adapters',
-  description: 'Render the same state as a compact grid and plain text.',
+  description:
+    'Render the same state as the demo grid, a compact DOM grid and plain text.',
   expectedBehavior:
     'Both panes receive the same frames. Switching a renderer keeps the current sort, selected rows and scroll position.',
   controls: [],
@@ -185,13 +198,19 @@ export default {
   },
   async render(target) {
     const doc = target.ownerDocument;
-    const grid = productGrid(20);
+    const grid = createPeopleGrid(20, { columns: peopleColumns.slice(0, 4) });
+    const demo = mountGridDemo(target, { grid, height: 280 });
     const tablePane = doc.createElement('div');
     tablePane.style.maxBlockSize = '12rem';
     tablePane.style.overflow = 'auto';
+    tablePane.style.border =
+      '1px solid color-mix(in srgb, currentColor 25%, transparent)';
+    tablePane.style.borderRadius = '6px';
+    demo.box('DOM renderer').append(tablePane);
     const debugPane = doc.createElement('pre');
     debugPane.setAttribute('aria-label', 'Text renderer');
     debugPane.tabIndex = 0;
+    demo.box('Text renderer output').append(debugPane);
     const debug: RendererAdapter = {
       role: 'grid',
       render(frame) {
@@ -203,63 +222,41 @@ export default {
         debugPane.textContent = '';
       },
     };
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Renderer status');
-    const checkbox = (
-      name: string,
-      change: (enabled: boolean) => Promise<void>,
-    ) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = true;
-      const label = doc.createElement('label');
-      label.append(input, ' ' + name);
-      input.addEventListener('change', () => {
-        void change(input.checked).catch(showError);
-      });
-      return { input, label };
-    };
+    const status = demo.output('Renderer status', '', 'Renderers');
     const showError = (error: unknown) => {
       status.value = error instanceof Error ? error.message : 'Renderer failed';
     };
     let list = false;
     let table = tableAdapter(tablePane, list);
-    const dom = checkbox('Show DOM renderer', async (enabled) => {
-      if (enabled) await grid.attachRenderer(table);
-      else grid.detachRenderer(table);
+    const setRenderer = (adapter: RendererAdapter, enabled: boolean) => {
+      if (enabled) return grid.attachRenderer(adapter);
+      grid.detachRenderer(adapter);
+      return Promise.resolve();
+    };
+    const domToggle = demo.toggle('Show DOM renderer', true, (enabled) => {
+      void setRenderer(table, enabled).catch(showError);
     });
-    const text = checkbox('Show text renderer', async (enabled) => {
-      if (enabled) await grid.attachRenderer(debug);
-      else grid.detachRenderer(debug);
+    demo.toggle('Show text renderer', true, (enabled) => {
+      void setRenderer(debug, enabled).catch(showError);
     });
-    const filter = doc.createElement('input');
-    const filterLabel = doc.createElement('label');
-    filterLabel.append('Filter names ', filter);
-    filter.addEventListener('input', () => {
-      const query = filter.value.toLowerCase();
+    demo.input('Filter names', { type: 'search' }, (text) => {
+      const query = text.toLowerCase();
       grid.setPipeline(
         query
           ? { filter: (row) => row.name.toLowerCase().includes(query) }
           : {},
       );
     });
-    target.append(
-      dom.label,
-      text.label,
-      filterLabel,
-      action(doc, 'Sort by price', () =>
-        grid.setSort([{ columnId: 'price', direction: 'desc' }]),
-      ),
-      action(doc, 'Swap DOM renderer', () => {
-        if (dom.input.checked) grid.detachRenderer(table);
-        list = !list;
-        table = tableAdapter(tablePane, list);
-        if (dom.input.checked) void grid.attachRenderer(table).catch(showError);
-      }),
-      tablePane,
-      debugPane,
-      status,
+    demo.button('Sort by id', () =>
+      grid.setSort([{ columnId: 'id', direction: 'desc' }]),
     );
+    demo.button('Swap DOM renderer', () => {
+      const shown = domToggle.checked;
+      if (shown) grid.detachRenderer(table);
+      list = !list;
+      table = tableAdapter(tablePane, list);
+      if (shown) void grid.attachRenderer(table).catch(showError);
+    });
     await grid.attachRenderer(table);
     await grid.attachRenderer(debug);
   },
