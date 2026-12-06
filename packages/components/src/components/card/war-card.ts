@@ -35,12 +35,44 @@ import {
   safeHref,
 } from './card-interaction.js';
 import { applyContent, contentSummary } from './card-group.js';
+import {
+  accessibilityStyles,
+  containsFocus,
+  focusablesIn,
+  nameOf,
+  POLITENESS,
+  slottedIn,
+  touchTarget,
+} from './card-a11y.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { CardActions, actionStyles } from './card-actions.js';
 export type {
   CardAction,
   CardActionItem,
   CardActionResult,
 } from './card-actions.js';
+
+
+/** Result of `getAccessibilitySnapshot()`; plain data that survives `JSON.stringify`. */
+export interface CardAccessibilitySnapshot {
+  testId: string | null;
+  role: string;
+  name: string;
+  disabled: boolean;
+  selected: boolean | null;
+  checked: boolean | null;
+  expanded: boolean | null;
+  busy: boolean;
+  focusable: boolean;
+  tabIndex: number | null;
+  focusableChildren: Array<{
+    tag: string;
+    role: string | null;
+    name: string;
+    testId: string | null;
+    tabIndex: number;
+  }>;
+}
 import {
   ACCENT_POSITIONS,
   APPEARANCES,
@@ -142,6 +174,16 @@ function trackList(
  * @attr {string} focus-ring - `auto` (default, keyboard focus only) or `always`.
  * @attr {boolean} checked - Checked state (exposed as `aria-checked`).
  * @attr {boolean} checkable - Exposes the card as a checkbox so an unchecked card reports `aria-checked="false"`.
+ * @attr {boolean} focus-on-expand - Moves focus into the body (first focusable element, else the body) when the user expands the card.
+ * @attr {boolean} restore-focus - On collapse, focus that sat in the hidden body returns to the expand control (default true); `false` falls back to the card itself.
+ * @attr {boolean} announce-changes - Announces expansion and selection changes in the live region.
+ * @attr {string} politeness - Live region politeness: `polite` (default), `assertive` or `off`.
+ * @attr {string} live-region - Id of an element in the same root that receives the announcements instead of the built-in region.
+ * @attr {number} announce-delay - Milliseconds during which a burst of announcements collapses to its last message (default 250).
+ * @attr {string} forced-colors - `auto` follows the system, `on` simulates forced colours, `off` opts out.
+ * @attr {boolean} respect-reduced-motion - Honours `prefers-reduced-motion` (default true); `false` forces full motion for testing.
+ * @attr {number} min-touch-target - Minimum size in CSS pixels of the card surface and its controls (default 44, 0 disables).
+ * @attr {string} reorder-instructions - Description announced for reorderable cards (default: a localized hint).
  * @attr {boolean} disabled - Dims the card, ignores activation and removes it from the tab order.
  * @attr {boolean} read-only - Marks the card read-only; navigation stays possible.
  * @attr {string} surface - `solid` (default) or `glass` (translucent with backdrop blur).
@@ -379,6 +421,29 @@ export class WarCard extends WarElement {
     collapsible: { type: Boolean, reflect: true },
     expanded: { type: Boolean, reflect: true },
     controlled: { type: Boolean, reflect: true },
+    focusOnExpand: { type: Boolean, attribute: 'focus-on-expand' },
+    restoreFocus: {
+      attribute: 'restore-focus',
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? '' : 'false'),
+      },
+    },
+    announceChanges: { type: Boolean, attribute: 'announce-changes' },
+    politeness: { reflect: true },
+    liveRegion: { attribute: 'live-region' },
+    announceDelay: { type: Number, attribute: 'announce-delay' },
+    forcedColors: { attribute: 'forced-colors', reflect: true },
+    respectReducedMotion: {
+      attribute: 'respect-reduced-motion',
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? null : 'false'),
+      },
+    },
+    minTouchTarget: { type: Number, attribute: 'min-touch-target' },
+    reorderInstructions: { attribute: 'reorder-instructions' },
     visible: {
       reflect: true,
       converter: {
@@ -461,6 +526,7 @@ export class WarCard extends WarElement {
     surfaceStyles,
     interactionStyles,
     actionStyles,
+    accessibilityStyles,
     css`
       :host([hidden]) {
         display: none !important;
@@ -475,11 +541,6 @@ export class WarCard extends WarElement {
         }
         to {
           box-shadow: 0 0 0 3px transparent;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        :host([data-updated]) {
-          animation: none;
         }
       }
       :host {
@@ -770,7 +831,7 @@ export class WarCard extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .bar {
+        :host(:not([respect-reduced-motion='false'])) .bar {
           animation: none;
         }
       }
@@ -866,6 +927,20 @@ export class WarCard extends WarElement {
   declare showDivider: boolean;
   declare collapsible: boolean;
   declare expanded: boolean;
+  /** Moves focus into the body when the user expands the card. */
+  declare focusOnExpand: boolean;
+  /** Returns focus to the expand control when the user collapses the card (default true). */
+  declare restoreFocus: boolean;
+  /** Announces expansion and named selection changes. */
+  declare announceChanges: boolean;
+  declare politeness: 'polite' | 'assertive' | 'off';
+  /** Id of an element in the same root that receives the announcements instead of the built-in region. */
+  declare liveRegion: string;
+  declare announceDelay: number;
+  declare forcedColors: 'auto' | 'on' | 'off';
+  declare respectReducedMotion: boolean;
+  declare minTouchTarget: number;
+  declare reorderInstructions: string;
   declare controlled: boolean;
   declare visible: boolean;
   declare liveUpdates: boolean;
@@ -980,6 +1055,24 @@ export class WarCard extends WarElement {
 
   private readonly i18n = new LocalizeController(this);
   private readonly uid = `war-card-${++counter}`;
+  /** Prints the accessibility warnings of this class in the console (also on with `setDevMode(true)`). */
+  static development = false;
+  private hostA11y: {
+    role?: string;
+    pressed?: string;
+    checked?: string;
+    popup?: string;
+    name: string;
+  } = { name: '' };
+  /** Host attributes this card wrote itself, with the value written; an author's own value is never touched. */
+  private readonly autoAttrs = new Map<string, string>();
+  private attrObserver?: MutationObserver;
+  private focusIntent: boolean | undefined;
+  private focusWasInBody = false;
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  private pendingAnnouncement: string | undefined;
+  private selectedByUser = false;
+  private warnedName = false;
   private readonly actions = new CardActions(this, {
     emit: (name, detail, options) => this.emit(name, detail, options),
     message: (key, values) => this.i18n.message(key, values),
@@ -1065,6 +1158,16 @@ export class WarCard extends WarElement {
     this.collapsible = false;
     this.expanded = false;
     this.controlled = false;
+    this.focusOnExpand = false;
+    this.restoreFocus = true;
+    this.announceChanges = false;
+    this.politeness = 'polite';
+    this.liveRegion = '';
+    this.announceDelay = 250;
+    this.forcedColors = 'auto';
+    this.respectReducedMotion = true;
+    this.minTouchTarget = 44;
+    this.reorderInstructions = '';
     this.visible = true;
     this.liveUpdates = false;
     this.loading = false;
@@ -1343,6 +1446,10 @@ export class WarCard extends WarElement {
     )
       this.mediaState = 'idle';
     if (changed.has('avatar')) this.avatarFailed = false;
+    if (changed.has('expanded') && !this.expanded && this.hasUpdated) {
+      const body = this.shadowRoot?.querySelector('[part~="body"]');
+      this.focusWasInBody = !!body && this.focusInside(body);
+    }
     if (
       this.liveUpdates &&
       this.initialized &&
@@ -1369,6 +1476,11 @@ export class WarCard extends WarElement {
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     this.syncLazy();
     this.syncVideos();
+    this.syncHost();
+    this.tagActions();
+    if (changed.has('expanded') && changed.get('expanded') !== undefined)
+      this.syncFocusAfterExpand();
+    this.announceChange(changed);
     if (changed.has('primaryAction') || changed.has('secondaryActions'))
       this.actions.resetToggles();
     if (this.actions.list().length === 0) this.actions.closePopup(false);
@@ -1555,10 +1667,13 @@ export class WarCard extends WarElement {
     }
     if (!this.name) {
       const group = groupOf(this).filter((peer) => peer.selectable);
-      this.announcement = this.i18n.message('cardSelectedCount', {
-        count: group.filter((peer) => peer.selected).length,
-        total: group.length,
-      });
+      this.selectedByUser = true;
+      this.announce(
+        this.i18n.message('cardSelectedCount', {
+          count: group.filter((peer) => peer.selected).length,
+          total: group.length,
+        }),
+      );
     }
   }
 
@@ -1609,6 +1724,207 @@ export class WarCard extends WarElement {
     } finally {
       this.pending = false;
     }
+  }
+
+  /** Writes a host attribute unless the author set their own; `undefined` removes what this card wrote. */
+  private setHostAttr(name: string, value: string | undefined): void {
+    const mine = this.autoAttrs.get(name);
+    const current = this.getAttribute(name);
+    if (current !== null && current !== mine) return;
+    if (value === undefined) {
+      if (mine !== undefined) this.removeAttribute(name);
+      this.autoAttrs.delete(name);
+      return;
+    }
+    if (current !== value) this.setAttribute(name, value);
+    this.autoAttrs.set(name, value);
+  }
+
+  /** Puts role, state and name on the focusable host so focus announces the right control. */
+  private syncHost(): void {
+    const a = this.hostA11y;
+    this.setHostAttr('role', a.role);
+    const role = this.getAttribute('role');
+    const own = !this.autoAttrs.has('role') ? null : role;
+    this.setHostAttr('aria-pressed', own ? a.pressed : undefined);
+    this.setHostAttr('aria-checked', own ? a.checked : undefined);
+    this.setHostAttr('aria-haspopup', own ? a.popup : undefined);
+    const named = !!role && role !== 'presentation' && role !== 'none';
+    this.setHostAttr('aria-disabled', named && this.disabled ? 'true' : undefined);
+    this.setHostAttr(
+      'aria-description',
+      named && this.reorderable
+        ? this.reorderInstructions || this.i18n.message('cardReorderInstructions')
+        : undefined,
+    );
+    const ref = this.getAttribute('aria-labelledby');
+    const refFound = ref
+      ? ref
+          .split(/\s+/)
+          .some((id) => (this.getRootNode() as Document).getElementById?.(id))
+      : false;
+    const nameless = named && !a.name && !refFound && !this.hasOwnLabel();
+    this.setHostAttr('aria-label', named && a.name && !refFound ? a.name : undefined);
+    const enabled = WarCard.development || isDevMode();
+    if (named && ref && !refFound && enabled)
+      devWarn('war-card', `aria-labelledby points to a missing id: ${ref}.`, enabled);
+    if (nameless && !this.warnedName)
+      devWarn(
+        'war-card',
+        'the card has a role but no accessible name: set label, heading, a header slot or aria-label.',
+        enabled,
+      );
+    this.warnedName = nameless;
+  }
+
+  private hasOwnLabel(): boolean {
+    return (
+      this.hasAttribute('aria-label') &&
+      this.getAttribute('aria-label') !== this.autoAttrs.get('aria-label')
+    );
+  }
+
+  private focusInside(root: Element): boolean {
+    let inside: Element | null | undefined;
+    try {
+      inside = this.shadowRoot?.activeElement;
+    } catch {
+      // Some DOM implementations throw while focus sits in a nested shadow tree.
+    }
+    return (
+      containsFocus(root, inside) ||
+      containsFocus(root, this.ownerDocument.activeElement)
+    );
+  }
+
+  /** Moves focus into the freshly opened body: the first focusable element, else the body itself. */
+  private focusBody(): void {
+    const body = this.shadowRoot?.querySelector<HTMLElement>('[part~="body"]');
+    if (!body || body.hidden) return;
+    const target = focusablesIn([body, ...slottedIn(body)])[0] ?? body;
+    target.focus();
+  }
+
+  /** After a collapse: focus that sat in the hidden body goes to the expand control, else to the card. */
+  private rescueFocus(): void {
+    const toggle = this.shadowRoot?.querySelector<HTMLElement>('[part~="toggle"]');
+    if (this.restoreFocus && toggle) toggle.focus();
+    else if (this.hasAttribute('tabindex')) this.focus();
+  }
+
+  private syncFocusAfterExpand(): void {
+    const intent = this.focusIntent;
+    if (this.expanded) {
+      if (intent === true) {
+        this.focusIntent = undefined;
+        if (this.focusOnExpand) this.focusBody();
+      }
+      return;
+    }
+    if (intent === false) this.focusIntent = undefined;
+    if (this.focusWasInBody) {
+      this.focusWasInBody = false;
+      this.rescueFocus();
+    }
+  }
+
+  /** Announces `text` in the live region; the first change is immediate, a burst keeps only its last message. */
+  private announce(text: string): void {
+    if (this.politeness === 'off') return;
+    const delay = Math.max(0, Number(this.announceDelay) || 0);
+    if (this.announceTimer === undefined || delay === 0) {
+      this.writeAnnouncement(text);
+      if (delay > 0) this.announceTimer = setTimeout(() => this.drain(), delay);
+    } else this.pendingAnnouncement = text;
+  }
+
+  private drain(): void {
+    const text = this.pendingAnnouncement;
+    this.pendingAnnouncement = undefined;
+    if (text === undefined) {
+      this.announceTimer = undefined;
+      return;
+    }
+    this.writeAnnouncement(text);
+    this.announceTimer = setTimeout(
+      () => this.drain(),
+      Math.max(0, Number(this.announceDelay) || 0),
+    );
+  }
+
+  private writeAnnouncement(text: string): void {
+    const target = this.liveRegion
+      ? (this.getRootNode() as Document).getElementById?.(this.liveRegion)
+      : null;
+    if (target) {
+      target.textContent = text === target.textContent ? `${text}\u200b` : text;
+      return;
+    }
+    this.announcement = text === this.announcement ? `${text}\u200b` : text;
+  }
+
+  private announceChange(changed: Map<PropertyKey, unknown>): void {
+    if (!this.announceChanges || !this.initialized) return;
+    const title = this.displayName();
+    if (changed.get('expanded') !== undefined && changed.has('expanded') && this.collapsible)
+      this.announce(
+        this.i18n.message(this.expanded ? 'cardExpanded' : 'cardCollapsed', { title }),
+      );
+    if (changed.get('selected') !== undefined && changed.has('selected')) {
+      const byUser = this.selectedByUser;
+      this.selectedByUser = false;
+      if (byUser) return;
+      const group = groupOf(this).filter((peer) => peer.selectable);
+      this.announce(
+        this.name || !this.selectable
+          ? this.i18n.message(this.selected ? 'cardSelectedState' : 'cardUnselectedState', { title })
+          : this.i18n.message('cardSelectedCount', {
+              count: group.filter((peer) => peer.selected).length,
+              total: group.length,
+            }),
+      );
+    }
+  }
+
+  private tagActions(): void {
+    const id = this.getAttribute('data-testid');
+    for (const node of this.shadowRoot?.querySelectorAll<HTMLElement>('[data-action]') ?? [])
+      if (id) node.setAttribute('data-testid', `${id}-${node.dataset['action']}`);
+      else node.removeAttribute('data-testid');
+  }
+
+  /** A serialisable description of what assistive technology sees: role, name, state and focusable children. */
+  getAccessibilitySnapshot(): CardAccessibilitySnapshot {
+    const role = this.getAttribute('role') ?? 'article';
+    const roots: Element[] = [];
+    const slots = [...(this.shadowRoot?.querySelectorAll('slot') ?? [])].filter(
+      (slot) => !slot.closest('[hidden],[inert]'),
+    );
+    for (const slot of slots) roots.push(...slot.assignedElements({ flatten: true }));
+    const base = this.shadowRoot?.querySelector('[part~="base"]');
+    const children = [...(base ? focusablesIn([base]) : []), ...focusablesIn(roots)];
+    return {
+      testId: this.getAttribute('data-testid'),
+      role,
+      name: this.getAttribute('aria-label') ?? this.hostA11y.name,
+      disabled: this.disabled,
+      selected: this.selectable || this.selected ? this.selected : null,
+      checked: this.checkable || this.checked ? this.checked : null,
+      expanded: this.collapsible ? this.expanded : null,
+      busy: this.working,
+      focusable:
+        this.hasAttribute('tabindex') &&
+        this.tabIndex >= 0 &&
+        !this.disabled,
+      tabIndex: this.hasAttribute('tabindex') ? this.tabIndex : null,
+      focusableChildren: [...new Set(children)].map((node) => ({
+        tag: node.localName,
+        role: node.getAttribute('role'),
+        name: nameOf(node),
+        testId: node.getAttribute('data-testid'),
+        tabIndex: node.tabIndex,
+      })),
+    };
   }
 
   private displayName(): string {
@@ -1797,6 +2113,11 @@ export class WarCard extends WarElement {
     this.nested = !!this.parentElement?.closest('war-card');
     this.observer = new MutationObserver(() => this.scan());
     this.observer.observe(this, { childList: true });
+    this.attrObserver = new MutationObserver(() => this.requestUpdate());
+    this.attrObserver.observe(this, {
+      attributes: true,
+      attributeFilter: ['role', 'aria-label', 'aria-labelledby', 'data-testid'],
+    });
     this.addEventListener('pointerenter', this.onHoverStart);
     this.addEventListener('pointerleave', this.onHoverEnd);
     this.addEventListener('focusin', this.onFocusStart);
@@ -1813,7 +2134,12 @@ export class WarCard extends WarElement {
   override disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    this.attrObserver?.disconnect();
+    this.attrObserver = undefined;
     clearTimeout(this.flashTimer);
+    clearTimeout(this.announceTimer);
+    this.announceTimer = undefined;
+    this.pendingAnnouncement = undefined;
     this.resizer?.disconnect();
     this.resizer = undefined;
     this.lazyObserver?.disconnect();
@@ -2113,6 +2439,7 @@ export class WarCard extends WarElement {
   private toggle(): void {
     const next = !this.expanded;
     // A controlled card only asks; the application sets `expanded`.
+    this.focusIntent = next;
     if (!this.controlled) this.expanded = next;
     this.emit('expand-change', { expanded: next });
   }
@@ -2222,6 +2549,7 @@ export class WarCard extends WarElement {
     const maxHeight = cssLength(this.maxHeight);
     const maxBody = cssLength(this.maxBodyHeight);
     const scrollable = this.bodyScroll || !!maxBody || !!maxHeight;
+    const touch = touchTarget(this.minTouchTarget);
     const styles = [
       headerAlign && `--_ta-header:${headerAlign}`,
       bodyAlign && `--_ta-body:${bodyAlign}`,
@@ -2233,6 +2561,7 @@ export class WarCard extends WarElement {
       `--_on-tone:var(--war-color-on-${tone}-container)`,
       accentTone && `--_accent:var(--war-color-${accentTone})`,
       blur && `--_blur:${blur}`,
+      touch > 0 && `--_touch:${touch}px`,
     ]
       .filter(Boolean)
       .join(';');
@@ -2255,6 +2584,26 @@ export class WarCard extends WarElement {
                 ? 'button'
                 : undefined;
     const hasContext = this.hasContext();
+    const authoredRole = this.autoAttrs.has('role') ? null : this.getAttribute('role');
+    const slottedHeader = has('header')
+      ? this.querySelector<HTMLElement>(':scope > [slot="header"]')
+      : null;
+    this.hostA11y = {
+      role: role ?? (hasActions && this.actionable ? 'group' : undefined),
+      pressed: role === 'button' && selection ? String(this.selected) : undefined,
+      checked:
+        role === 'checkbox'
+          ? String(this.checked)
+          : role === 'radio'
+            ? String(this.selected)
+            : undefined,
+      popup:
+        hasContext && (role === 'button' || role === 'link')
+          ? 'menu'
+          : undefined,
+      name: this.label || title || (slottedHeader ? nameOf(slottedHeader) : ''),
+    };
+    const hostRole = this.hostA11y.role ?? authoredRole;
     const bodyOpen = !this.collapsible || this.expanded;
 
     // Regions in visual order; dividers sit between consecutive present regions.
@@ -2581,7 +2930,11 @@ export class WarCard extends WarElement {
                 .join(';') || undefined,
             )}
             tabindex=${ifDefined(
-              scrollable && !loading && this.scrollOverflow ? '0' : undefined,
+              scrollable && !loading && this.scrollOverflow
+                ? '0'
+                : this.focusOnExpand && this.collapsible
+                  ? '-1'
+                  : undefined,
             )}
             role=${ifDefined(
               scrollable && !loading && this.scrollOverflow
@@ -2660,22 +3013,7 @@ export class WarCard extends WarElement {
         data-accent-position=${enumOr(this.accentPosition, ACCENT_POSITIONS, 'start')}
         data-read-only=${ifDefined(this.readOnly ? '' : undefined)}
         style=${ifDefined(styles || undefined)}
-        role=${ifDefined(role)}
-        aria-pressed=${ifDefined(
-          role === 'button' && selection ? String(this.selected) : undefined,
-        )}
-        aria-checked=${ifDefined(
-          role === 'checkbox'
-            ? String(this.checked)
-            : role === 'radio'
-              ? String(this.selected)
-              : undefined,
-        )}
-        aria-haspopup=${ifDefined(
-          hasContext && (role === 'button' || role === 'link')
-            ? 'menu'
-            : undefined,
-        )}
+        role=${ifDefined(hostRole ? 'none' : undefined)}
         aria-grabbed=${ifDefined(
           this.reorderable ? String(this.dragging) : undefined,
         )}
@@ -2740,7 +3078,10 @@ export class WarCard extends WarElement {
             </div>`
           : nothing
       }
-      <span class="sr-only" role="status"
+      <span
+        class="sr-only"
+        role=${this.politeness === 'assertive' ? 'alert' : 'status'}
+        aria-live=${enumOr(this.politeness, POLITENESS, 'polite')}
         >${
           loading || this.pending
             ? this.i18n.message('cardLoading')

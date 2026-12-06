@@ -23,6 +23,7 @@ public partial class WarCardGroup : IAsyncDisposable
     [Parameter] public string? Gap { get; set; }
     [Parameter] public string? SelectionMode { get; set; }
     [Parameter] public string? Orientation { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
     [Parameter] public bool? ExclusiveExpand { get; set; }
     [Parameter] public string? ExpandedId { get; set; }
     [Parameter] public bool? Controlled { get; set; }
@@ -67,6 +68,7 @@ public partial class WarCardGroup : IAsyncDisposable
         ["gap"] = Gap,
         ["selection-mode"] = SelectionMode,
         ["orientation"] = Orientation,
+        ["respect-reduced-motion"] = RespectReducedMotion,
         ["exclusive-expand"] = ExclusiveExpand,
         ["expanded-id"] = ExpandedId,
         ["controlled"] = Controlled,
@@ -115,6 +117,7 @@ public partial class WarCardGroup : IAsyncDisposable
             ["gap"] = Gap,
             ["selectionMode"] = SelectionMode,
             ["orientation"] = Orientation,
+            ["respectReducedMotion"] = RespectReducedMotion,
             ["exclusiveExpand"] = ExclusiveExpand,
             ["expandedId"] = ExpandedId,
             ["controlled"] = Controlled,

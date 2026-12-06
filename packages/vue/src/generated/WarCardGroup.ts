@@ -12,6 +12,7 @@ type NativeElement = HTMLElement & {
   gap?: string;
   selectionMode?: 'none' | 'single' | 'multiple';
   orientation?: 'both' | 'horizontal' | 'vertical';
+  respectReducedMotion?: boolean;
   exclusiveExpand?: boolean;
   expandedId?: string;
   controlled?: boolean;
@@ -60,6 +61,7 @@ export const WarCardGroup = defineComponent({
     orientation: {
       type: null as unknown as PropType<'both' | 'horizontal' | 'vertical'>,
     },
+    respectReducedMotion: { type: Boolean, default: undefined },
     exclusiveExpand: { type: Boolean, default: undefined },
     expandedId: String,
     controlled: { type: Boolean, default: undefined },
@@ -182,6 +184,8 @@ export const WarCardGroup = defineComponent({
           node.selectionMode = props.selectionMode;
         if (props.orientation !== undefined)
           node.orientation = props.orientation;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
         if (props.exclusiveExpand !== undefined)
           node.exclusiveExpand = props.exclusiveExpand;
         if (props.expandedId !== undefined) node.expandedId = props.expandedId;

@@ -75,6 +75,16 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  focusOnExpand?: boolean;
+  restoreFocus?: boolean;
+  announceChanges?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off';
+  liveRegion?: string;
+  announceDelay?: number;
+  forcedColors?: 'auto' | 'on' | 'off';
+  respectReducedMotion?: boolean;
+  minTouchTarget?: number;
+  reorderInstructions?: string;
   controlled?: boolean;
   visible?: boolean;
   liveUpdates?: boolean;
@@ -278,6 +288,18 @@ export const WarCard = defineComponent({
     showDivider: { type: Boolean, default: undefined },
     collapsible: { type: Boolean, default: undefined },
     expanded: { type: Boolean, default: undefined },
+    focusOnExpand: { type: Boolean, default: undefined },
+    restoreFocus: { type: Boolean, default: undefined },
+    announceChanges: { type: Boolean, default: undefined },
+    politeness: {
+      type: null as unknown as PropType<'polite' | 'assertive' | 'off'>,
+    },
+    liveRegion: String,
+    announceDelay: Number,
+    forcedColors: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
+    respectReducedMotion: { type: Boolean, default: undefined },
+    minTouchTarget: Number,
+    reorderInstructions: String,
     controlled: { type: Boolean, default: undefined },
     visible: { type: Boolean, default: undefined },
     liveUpdates: { type: Boolean, default: undefined },
@@ -569,6 +591,24 @@ export const WarCard = defineComponent({
         if (props.collapsible !== undefined)
           node.collapsible = props.collapsible;
         if (props.expanded !== undefined) node.expanded = props.expanded;
+        if (props.focusOnExpand !== undefined)
+          node.focusOnExpand = props.focusOnExpand;
+        if (props.restoreFocus !== undefined)
+          node.restoreFocus = props.restoreFocus;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.politeness !== undefined) node.politeness = props.politeness;
+        if (props.liveRegion !== undefined) node.liveRegion = props.liveRegion;
+        if (props.announceDelay !== undefined)
+          node.announceDelay = props.announceDelay;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.minTouchTarget !== undefined)
+          node.minTouchTarget = props.minTouchTarget;
+        if (props.reorderInstructions !== undefined)
+          node.reorderInstructions = props.reorderInstructions;
         if (props.controlled !== undefined) node.controlled = props.controlled;
         if (props.visible !== undefined) node.visible = props.visible;
         if (props.liveUpdates !== undefined)

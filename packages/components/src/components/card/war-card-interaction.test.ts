@@ -138,7 +138,7 @@ test('CARD-A03-F01: click and Enter/Space both activate the card', async () => {
 test('CARD-A03-F01: when href is supplied the card behaves like a link', async () => {
   const el = await add({ href: '/p/1', heading: 'Product' });
   const navigate = spyNavigate(el);
-  expect(base(el).getAttribute('role')).toBe('link');
+  expect(el.getAttribute('role')).toBe('link');
   click(el);
   expect(navigate).toHaveBeenLastCalledWith('/p/1', false);
   key(el, 'Enter');
@@ -155,15 +155,15 @@ test('CARD-A03-F01: when href is supplied the card behaves like a link', async (
   const badNavigate = spyNavigate(bad);
   click(bad);
   expect(badNavigate).not.toHaveBeenCalled();
-  expect(base(bad).hasAttribute('role')).toBe(false);
+  expect(bad.hasAttribute('role')).toBe(false);
 });
 test('CARD-A03-F01: a plain clickable card is a named button and ignores clicks on nested controls', async () => {
   const el = await add(
     { interactive: '', heading: 'Plan' },
     '<a href="#x" id="a">more</a>',
   );
-  expect(base(el).getAttribute('role')).toBe('button');
-  expect(base(el).getAttribute('aria-labelledby')).toContain('title');
+  expect(el.getAttribute('role')).toBe('button');
+  expect(el.getAttribute('aria-label')).toBe('Plan');
   const seen = record(el, 'war-activate');
   click(el.querySelector('#a')!);
   expect(seen).toHaveLength(0);
@@ -171,7 +171,7 @@ test('CARD-A03-F01: a plain clickable card is a named button and ignores clicks 
     { interactive: '' },
     '<button slot="actions">Buy</button>',
   );
-  expect(base(withActions).hasAttribute('role')).toBe(false);
+  expect(withActions.getAttribute('role')).toBe('group');
 });
 test('CARD-A03-F01: activation is cancelable and ignored when disabled', async () => {
   const el = await add({ href: '/x' });
@@ -233,11 +233,11 @@ test('CARD-A03-F02: grouped cards are radios with aria-checked, standalone ones 
   const [a, b] = await group(2, { selectable: '', name: 'plan' });
   a!.selected = true;
   await a!.updateComplete;
-  expect(base(a!).getAttribute('role')).toBe('radio');
-  expect(base(a!).getAttribute('aria-checked')).toBe('true');
-  expect(base(b!).getAttribute('aria-checked')).toBe('false');
+  expect(a!.getAttribute('role')).toBe('radio');
+  expect(a!.getAttribute('aria-checked')).toBe('true');
+  expect(b!.getAttribute('aria-checked')).toBe('false');
   const alone = await add({ selectable: '' });
-  expect(base(alone).getAttribute('role')).not.toBe('option');
+  expect(alone.getAttribute('role')).not.toBe('option');
   expect(base(alone).hasAttribute('aria-selected')).toBe(false);
 });
 
@@ -270,12 +270,12 @@ test('CARD-A03-F03: selected cards show the selected treatment', async () => {
 });
 test('CARD-A03-F03: each card exposes aria-pressed and the selected count is announced', async () => {
   const [a, b] = await group(3, { selectable: '' });
-  expect(base(a!).getAttribute('role')).toBe('button');
-  expect(base(a!).getAttribute('aria-pressed')).toBe('false');
+  expect(a!.getAttribute('role')).toBe('button');
+  expect(a!.getAttribute('aria-pressed')).toBe('false');
   click(a!);
   click(b!);
   await b!.updateComplete;
-  expect(base(a!).getAttribute('aria-pressed')).toBe('true');
+  expect(a!.getAttribute('aria-pressed')).toBe('true');
   expect(b!.shadowRoot!.querySelector('.sr-only')!.textContent).toBe(
     '2 of 3 selected',
   );
@@ -498,7 +498,7 @@ test('CARD-A03-F07: context actions can be supplied as data or as a slot and are
   const menu = part(el, 'context-menu')!;
   expect(menu.getAttribute('role')).toBe('menu');
   expect(menu.querySelectorAll('[role="menuitem"]')).toHaveLength(2);
-  expect(base(el).getAttribute('aria-haspopup')).toBe('menu');
+  expect(el.getAttribute('aria-haspopup')).toBe('menu');
   (part(el, 'context-item') as HTMLElement).click();
   await el.updateComplete;
   expect(chosen[0]!.detail).toEqual({ id: 'share' });

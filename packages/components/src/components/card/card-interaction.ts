@@ -117,7 +117,7 @@ export const interactionStyles: CSSResult = css`
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [part~='spinner'] {
+    :host(:not([respect-reduced-motion='false'])) [part~='spinner'] {
       animation: none;
       border-style: dotted;
     }

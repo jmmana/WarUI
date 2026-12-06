@@ -90,6 +90,16 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public bool? ShowDivider { get; set; }
     [Parameter] public bool? Collapsible { get; set; }
     [Parameter] public bool? Expanded { get; set; }
+    [Parameter] public bool? FocusOnExpand { get; set; }
+    [Parameter] public bool? RestoreFocus { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
+    [Parameter] public string? Politeness { get; set; }
+    [Parameter] public string? LiveRegion { get; set; }
+    [Parameter] public double? AnnounceDelay { get; set; }
+    [Parameter] public string? ForcedColors { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public double? MinTouchTarget { get; set; }
+    [Parameter] public string? ReorderInstructions { get; set; }
     [Parameter] public bool? Controlled { get; set; }
     [Parameter] public bool? Visible { get; set; }
     [Parameter] public bool? LiveUpdates { get; set; }
@@ -236,6 +246,16 @@ public partial class WarCard : IAsyncDisposable
         ["show-divider"] = ShowDivider,
         ["collapsible"] = Collapsible,
         ["expanded"] = Expanded,
+        ["focus-on-expand"] = FocusOnExpand,
+        ["restore-focus"] = RestoreFocus,
+        ["announce-changes"] = AnnounceChanges,
+        ["politeness"] = Politeness,
+        ["live-region"] = LiveRegion,
+        ["announce-delay"] = AnnounceDelay,
+        ["forced-colors"] = ForcedColors,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["min-touch-target"] = MinTouchTarget,
+        ["reorder-instructions"] = ReorderInstructions,
         ["controlled"] = Controlled,
         ["visible"] = Visible,
         ["live-updates"] = LiveUpdates,
@@ -380,6 +400,16 @@ public partial class WarCard : IAsyncDisposable
             ["showDivider"] = ShowDivider,
             ["collapsible"] = Collapsible,
             ["expanded"] = Expanded,
+            ["focusOnExpand"] = FocusOnExpand,
+            ["restoreFocus"] = RestoreFocus,
+            ["announceChanges"] = AnnounceChanges,
+            ["politeness"] = Politeness,
+            ["liveRegion"] = LiveRegion,
+            ["announceDelay"] = AnnounceDelay,
+            ["forcedColors"] = ForcedColors,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["minTouchTarget"] = MinTouchTarget,
+            ["reorderInstructions"] = ReorderInstructions,
             ["controlled"] = Controlled,
             ["visible"] = Visible,
             ["liveUpdates"] = LiveUpdates,

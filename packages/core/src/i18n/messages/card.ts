@@ -32,6 +32,11 @@ export const en = {
   cardGroupDescending: 'descending',
   cardGroupMoved: 'Moved {title} to {group}',
   cardGroupAnother: 'another group',
+  cardExpanded: '{title} expanded',
+  cardCollapsed: '{title} collapsed',
+  cardSelectedState: '{title} selected',
+  cardUnselectedState: '{title} not selected',
+  cardReorderInstructions: 'Press Alt with an arrow key to move this card',
 };
 
 export const es = {
@@ -68,4 +73,9 @@ export const es = {
   cardGroupDescending: 'descendente',
   cardGroupMoved: '{title} movida a {group}',
   cardGroupAnother: 'otro grupo',
+  cardExpanded: '{title} expandida',
+  cardCollapsed: '{title} contraída',
+  cardSelectedState: '{title} seleccionada',
+  cardUnselectedState: '{title} no seleccionada',
+  cardReorderInstructions: 'Pulsa Alt con una flecha para mover esta tarjeta',
 };

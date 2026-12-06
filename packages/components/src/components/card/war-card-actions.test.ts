@@ -119,12 +119,13 @@ test('CARD-A05-F01: only one kind of action and a slot keep the card without a r
     c.secondaryActions = [wish];
   });
   expect(names(only)).toEqual(['wish']);
-  expect(one(only, '[part~="base"]')!.hasAttribute('role')).toBe(false);
+  expect(only.hasAttribute('role')).toBe(false);
   const primary = await add({ interactive: '' }, (c) => {
     c.primaryAction = buy;
   });
   expect(names(primary)).toEqual(['buy']);
-  expect(one(primary, '[part~="base"]')!.hasAttribute('role')).toBe(false);
+  // A focusable card with actions is a named group on the focusable host, never a button.
+  expect(primary.getAttribute('role')).toBe('group');
 });
 
 test('CARD-A05-F01: activating an action never activates the card', async () => {
