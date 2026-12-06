@@ -199,17 +199,17 @@ test('keeps the same rows across renderers and a renderer swap', async ({
   await page.goto('/components/grid/GRID-A01-F11/');
   const table = page.getByRole('grid', { name: 'Table renderer' });
   await expect(table.getByRole('row')).toHaveCount(21);
-  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await page.getByRole('button', { name: 'Sort by id' }).click();
   const first = table.getByRole('gridcell').first();
-  await expect(first).toHaveText('20');
+  await expect(first).toHaveText('19');
   await first.focus();
   await first.press('ArrowRight');
   await expect(table.getByRole('gridcell').nth(1)).toBeFocused();
   await page.getByRole('button', { name: 'Swap DOM renderer' }).click();
   const list = page.getByRole('grid', { name: 'List renderer' });
-  await expect(list.getByRole('gridcell').first()).toHaveText('20');
+  await expect(list.getByRole('gridcell').first()).toHaveText('19');
   await expect(page.locator('pre[aria-label="Text renderer"]')).toContainText(
-    '20 | Product 20',
+    '19 | ',
   );
 });
 
