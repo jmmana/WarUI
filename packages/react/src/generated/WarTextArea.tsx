@@ -551,6 +551,20 @@ type NativeElement = HTMLElement & {
   editing?: boolean;
   emptyText?: string;
   testing?: boolean;
+  ariaDescribedby?: string | null;
+  hideLabel?: boolean;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'assistive' | 'visible';
+  lineSemantics?: boolean;
+  pointerDisabled?: boolean;
+  tooltip?: string;
+  tooltipDelay?: number;
+  showOnFocus?: boolean;
+  showOnHover?: boolean;
+  forcedColors?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: string;
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -705,6 +719,20 @@ export interface WarTextAreaProps extends Omit<
   | 'editing'
   | 'emptyText'
   | 'testing'
+  | 'ariaDescribedby'
+  | 'hideLabel'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'lineSemantics'
+  | 'pointerDisabled'
+  | 'tooltip'
+  | 'tooltipDelay'
+  | 'showOnFocus'
+  | 'showOnHover'
+  | 'forcedColors'
+  | 'motion'
+  | 'touchTargets'
+  | 'changeSummary'
   | 'onTextAreaClear'
   | 'onTextAreaCopy'
   | 'onTextAreaFullscreen'
@@ -758,6 +786,9 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaTranslationsChange'
   | 'onTextAreaInlineSave'
   | 'onTextAreaInlineCancel'
+  | 'onTextAreaKeydown'
+  | 'onTextAreaAnnounce'
+  | 'onTextAreaChangeSummary'
 > {
   value?: string;
   defaultValue?: string;
@@ -1300,6 +1331,20 @@ export interface WarTextAreaProps extends Omit<
   editing?: boolean;
   emptyText?: string;
   testing?: boolean;
+  ariaDescribedby?: string | null;
+  hideLabel?: boolean;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'assistive' | 'visible';
+  lineSemantics?: boolean;
+  pointerDisabled?: boolean;
+  tooltip?: string;
+  tooltipDelay?: number;
+  showOnFocus?: boolean;
+  showOnHover?: boolean;
+  forcedColors?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: string;
   onTextAreaClear?: (event: CustomEvent<unknown>) => void;
   onTextAreaCopy?: (event: CustomEvent<unknown>) => void;
   onTextAreaFullscreen?: (event: CustomEvent<unknown>) => void;
@@ -1353,6 +1398,9 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaTranslationsChange?: (event: CustomEvent<unknown>) => void;
   onTextAreaInlineSave?: (event: CustomEvent<unknown>) => void;
   onTextAreaInlineCancel?: (event: CustomEvent<unknown>) => void;
+  onTextAreaKeydown?: (event: CustomEvent<unknown>) => void;
+  onTextAreaAnnounce?: (event: CustomEvent<unknown>) => void;
+  onTextAreaChangeSummary?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
@@ -1508,6 +1556,20 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       editing,
       emptyText,
       testing,
+      ariaDescribedby,
+      hideLabel,
+      announceLevel,
+      textAlternative,
+      lineSemantics,
+      pointerDisabled,
+      tooltip,
+      tooltipDelay,
+      showOnFocus,
+      showOnHover,
+      forcedColors,
+      motion,
+      touchTargets,
+      changeSummary,
       onTextAreaClear,
       onTextAreaCopy,
       onTextAreaFullscreen,
@@ -1561,6 +1623,9 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaTranslationsChange,
       onTextAreaInlineSave,
       onTextAreaInlineCancel,
+      onTextAreaKeydown,
+      onTextAreaAnnounce,
+      onTextAreaChangeSummary,
       ...attributes
     },
     ref,
@@ -1729,6 +1794,20 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (editing !== undefined) node.editing = editing;
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (testing !== undefined) node.testing = testing;
+      if (ariaDescribedby !== undefined) node.ariaDescribedby = ariaDescribedby;
+      if (hideLabel !== undefined) node.hideLabel = hideLabel;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (lineSemantics !== undefined) node.lineSemantics = lineSemantics;
+      if (pointerDisabled !== undefined) node.pointerDisabled = pointerDisabled;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (showOnHover !== undefined) node.showOnHover = showOnHover;
+      if (forcedColors !== undefined) node.forcedColors = forcedColors;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (changeSummary !== undefined) node.changeSummary = changeSummary;
       const handleonTextAreaClear = (event: Event) => {
         onTextAreaClear?.(event as CustomEvent<unknown>);
       };
@@ -2040,6 +2119,21 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         'war-text-area-inline-cancel',
         handleonTextAreaInlineCancel,
       );
+      const handleonTextAreaKeydown = (event: Event) => {
+        onTextAreaKeydown?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-keydown', handleonTextAreaKeydown);
+      const handleonTextAreaAnnounce = (event: Event) => {
+        onTextAreaAnnounce?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-announce', handleonTextAreaAnnounce);
+      const handleonTextAreaChangeSummary = (event: Event) => {
+        onTextAreaChangeSummary?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-change-summary',
+        handleonTextAreaChangeSummary,
+      );
       return () => {
         node.removeEventListener('war-text-area-clear', handleonTextAreaClear);
         node.removeEventListener('war-text-area-copy', handleonTextAreaCopy);
@@ -2219,6 +2313,18 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         node.removeEventListener(
           'war-text-area-inline-cancel',
           handleonTextAreaInlineCancel,
+        );
+        node.removeEventListener(
+          'war-text-area-keydown',
+          handleonTextAreaKeydown,
+        );
+        node.removeEventListener(
+          'war-text-area-announce',
+          handleonTextAreaAnnounce,
+        );
+        node.removeEventListener(
+          'war-text-area-change-summary',
+          handleonTextAreaChangeSummary,
         );
       };
     });

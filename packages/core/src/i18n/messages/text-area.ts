@@ -281,6 +281,14 @@ export const en = {
   textAreaInlineSavedAnnounce: 'Changes saved',
   textAreaInlineCanceledAnnounce: 'Editing canceled',
   textAreaDebugLabel: 'Debug state',
+  textAreaLinesLabel: 'Lines',
+  textAreaTextAlternativeLabel: 'Text alternative',
+  textAreaNoChanges: 'No changes.',
+  textAreaResizeDimensions: 'Width {width} pixels, height {height} pixels',
+  textAreaResizeCancelled: 'Resize cancelled',
+  textAreaErrorPrefix: 'Error:',
+  textAreaWarningPrefix: 'Warning:',
+  textAreaSuccessPrefix: 'Success:',
 } as const;
 
 export const es = {
@@ -568,4 +576,12 @@ export const es = {
   textAreaInlineSavedAnnounce: 'Cambios guardados',
   textAreaInlineCanceledAnnounce: 'Edición cancelada',
   textAreaDebugLabel: 'Estado de depuración',
+  textAreaLinesLabel: 'Líneas',
+  textAreaTextAlternativeLabel: 'Alternativa de texto',
+  textAreaNoChanges: 'Sin cambios.',
+  textAreaResizeDimensions: 'Ancho {width} píxeles, alto {height} píxeles',
+  textAreaResizeCancelled: 'Redimensionamiento cancelado',
+  textAreaErrorPrefix: 'Error:',
+  textAreaWarningPrefix: 'Advertencia:',
+  textAreaSuccessPrefix: 'Correcto:',
 } as const;

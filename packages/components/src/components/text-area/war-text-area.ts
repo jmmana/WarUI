@@ -4,6 +4,7 @@ import {
   Messages,
   resolveLocale,
 } from '@warlockcode/warui-core';
+import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -161,6 +162,28 @@ import {
   type WarTextAreaReviewValue,
   type WarTextAreaSmsAnalysis,
 } from './text-area-patterns-helpers.js';
+import {
+  ANNOUNCE_GROUP_MS,
+  buildKeyboardAlternatives,
+  buildKeymap,
+  buildLineItems,
+  buildTextAreaDescription,
+  computeActiveLineIndex,
+  computeLineStartOffset,
+  createChangeSnapshot,
+  normalizeAnnounceLevel,
+  normalizeMotionMode,
+  normalizeTextAlternativeMode,
+  resolveComputedAccessibleName,
+  resolveElementTextByIds,
+  summarizeChangesOverTime,
+  windowLineItems,
+  type WarTextAreaAnnounceLevel,
+  type WarTextAreaChangeSnapshot,
+  type WarTextAreaKeyboardAlternative,
+  type WarTextAreaKeyBinding,
+  type WarTextAreaLineItem,
+} from './text-area-a11y-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -447,6 +470,29 @@ export interface WarTextAreaInlineCancelDetail {
   value: string;
 }
 
+export interface WarTextAreaKeydownDetail {
+  key: string;
+  code: string;
+  action: string | null;
+  ctrlKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  metaKey: boolean;
+  repeat: boolean;
+  isComposing: boolean;
+  prevented: boolean;
+}
+
+export interface WarTextAreaAnnounceDetail {
+  message: string;
+  level: WarTextAreaAnnounceLevel;
+}
+
+export interface WarTextAreaChangeSummaryDetail {
+  summary: string;
+  changed: boolean;
+}
+
 export interface WarTextAreaInvalidDetail {
   valid: false;
   errors: readonly string[];
@@ -682,6 +728,14 @@ export interface WarTextAreaStrings {
   textAreaInlineSavedAnnounce?: string;
   textAreaInlineCanceledAnnounce?: string;
   textAreaDebugLabel?: string;
+  textAreaLinesLabel?: string;
+  textAreaTextAlternativeLabel?: string;
+  textAreaNoChanges?: string;
+  textAreaResizeDimensions?: string;
+  textAreaResizeCancelled?: string;
+  textAreaErrorPrefix?: string;
+  textAreaWarningPrefix?: string;
+  textAreaSuccessPrefix?: string;
 }
 
 interface ValidationSnapshot {
@@ -707,6 +761,17 @@ interface ValidationSnapshot {
 
 const catalog = new Messages();
 let nextId = 0;
+
+const booleanDefaultTrue = {
+  fromAttribute(value: string | null): boolean {
+    if (value === null) return true;
+    const norm = value.trim().toLowerCase();
+    return norm !== 'false' && norm !== '0' && norm !== 'no';
+  },
+  toAttribute(value: boolean): string | null {
+    return value ? null : 'false';
+  },
+};
 
 /**
  * Multi-line text input with configurable rows, auto-grow, resize handle,
@@ -844,6 +909,19 @@ let nextId = 0;
  * @attr {boolean} editing - Active edit state when using `pattern="inline"`.
  * @attr {string} empty-text - Placeholder text shown in inline display mode when empty.
  * @attr {boolean} testing - Enables optional live debug state panel for testing and diagnostics.
+ * @attr {string} aria-describedby - ID reference(s) for external accessible description.
+ * @attr {boolean} hide-label - Visually hides the linked label while keeping it accessible to screen readers.
+ * @attr {'off' | 'brief' | 'verbose'} announce-level - Screen-reader announcement verbosity (`off`, `brief`, or `verbose`).
+ * @attr {'hidden' | 'assistive' | 'visible'} text-alternative - Visibility of the readable text alternative (`hidden`, `assistive`, or `visible`).
+ * @attr {boolean} line-semantics - Exposes semantic line items with `aria-posinset` and `aria-setsize`.
+ * @attr {boolean} pointer-disabled - Disables pointer-only drag/hover interactions to test keyboard/button parity.
+ * @attr {string} tooltip - Tooltip details shown on focus, hover, and `F1`/`Alt+H` key press.
+ * @attr {number} tooltip-delay - Delay in milliseconds before showing hover tooltip.
+ * @attr {boolean} show-on-focus - Whether tooltip appears on keyboard focus (defaults to `true`).
+ * @attr {boolean} show-on-hover - Whether tooltip appears on pointer hover (defaults to `true`).
+ * @attr {boolean} forced-colors - Previews high-contrast forced-colours styling.
+ * @attr {'auto' | 'reduce' | 'full'} motion - Motion preference (`auto`, `reduce`, or `full`).
+ * @attr {boolean} touch-targets - Enlarges interactive targets to at least 44px for touch and magnification.
  * @slot prefix - Leading icon, text, or control placed before the textarea.
  * @slot suffix - Trailing icon, text, or action button placed after the textarea.
  * @slot header - Optional custom content rendered in the header toolbar area.
@@ -902,6 +980,9 @@ let nextId = 0;
  * @fires war-text-area-translations-change - Fired when multi-language translations map updates. Detail: `{ activeLanguage, translations, completedCount, totalCount }`.
  * @fires war-text-area-inline-save - Fired when inline edit saves. Detail: `{ value, previousValue }`.
  * @fires war-text-area-inline-cancel - Fired when inline edit cancels. Detail: `{ value }`.
+ * @fires war-text-area-keydown - Fired on keydown with matched keymap action metadata.
+ * @fires war-text-area-announce - Fired when grouped announcements flush to the live region.
+ * @fires war-text-area-change-summary - Fired when `describeChanges()` produces a change summary.
  * @csspart base - Outer field wrapper.
  * @csspart label - Linked `<label>` element.
  * @csspart container - Box wrapping the textarea and resize handle.
@@ -1009,9 +1090,13 @@ let nextId = 0;
  * @csspart bio-preview - Live profile bio preview with detected links.
  * @csspart inline-display - Clickable/focusable plain-text view in inline edit mode.
  * @csspart debug-panel - Optional live state debug inspector shown when `testing` is enabled.
+ * @csspart tooltip - Accessible tooltip shown on focus, hover, or key toggle.
+ * @csspart text-alternative - Readable text alternative summary block.
+ * @csspart line-items - Semantic line-item list exposing `aria-posinset` and `aria-setsize`.
  */
 export class WarTextArea extends WarElement {
   static formAssociated = true;
+  static development = false;
 
   static override properties = {
     value: { type: String },
@@ -1454,7 +1539,24 @@ export class WarTextArea extends WarElement {
     editing: { type: Boolean, reflect: true },
     emptyText: { type: String, attribute: 'empty-text' },
     testing: { type: Boolean, reflect: true },
+    ariaDescribedby: { type: String, attribute: 'aria-describedby' },
+    hideLabel: { type: Boolean, attribute: 'hide-label', reflect: true },
+    announceLevel: { type: String, attribute: 'announce-level', reflect: true },
+    textAlternative: { type: String, attribute: 'text-alternative', reflect: true },
+    lineSemantics: { type: Boolean, attribute: 'line-semantics', reflect: true },
+    pointerDisabled: { type: Boolean, attribute: 'pointer-disabled', reflect: true },
+    tooltip: { type: String, reflect: true },
+    tooltipDelay: { type: Number, attribute: 'tooltip-delay', reflect: true },
+    showOnFocus: { attribute: 'show-on-focus', converter: booleanDefaultTrue },
+    showOnHover: { attribute: 'show-on-hover', converter: booleanDefaultTrue },
+    forcedColors: { type: Boolean, attribute: 'forced-colors', reflect: true },
+    motion: { type: String, reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
     focused: { state: true },
+    focusVisible: { state: true },
+    tooltipOpen: { state: true },
+    changeSummary: { state: true },
+    systemReducedMotion: { state: true },
     manualHeight: { state: true },
     manualWidth: { state: true },
     validating: { state: true },
@@ -1524,6 +1626,24 @@ export class WarTextArea extends WarElement {
       :host([hidden]),
       [hidden] {
         display: none;
+      }
+
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      :host([touch-targets]) .base,
+      .base.touch-targets {
+        --_control-min: 44px;
+        --_field-gap: var(--war-space-sm, 0.5rem);
       }
 
       .base {
@@ -1704,7 +1824,8 @@ export class WarTextArea extends WarElement {
         );
       }
 
-      .container.focused {
+      .container.focused,
+      .container.focus-visible {
         border-color: var(
           --war-textarea-focus-border-color,
           var(
@@ -2304,11 +2425,16 @@ export class WarTextArea extends WarElement {
 
       .mention-option[aria-selected='true'],
       .mention-option:hover,
-      .snippet-option:hover,
+      .snippet-option:hover {
+        background: var(--war-color-primary-container);
+        color: var(--war-color-on-primary-container, var(--war-color-on-surface));
+      }
+
       .snippet-option:focus-visible {
         background: var(--war-color-primary-container);
         color: var(--war-color-on-primary-container, var(--war-color-on-surface));
-        outline: none;
+        outline: 2px solid var(--war-color-primary, Highlight);
+        outline-offset: 1px;
       }
 
       .option-meta {
@@ -2356,11 +2482,16 @@ export class WarTextArea extends WarElement {
         cursor: pointer;
       }
 
-      .emoji-option:hover,
+      .emoji-option:hover {
+        background: var(--war-color-primary-container);
+        border-color: var(--war-color-primary);
+      }
+
       .emoji-option:focus-visible {
         background: var(--war-color-primary-container);
         border-color: var(--war-color-primary);
-        outline: none;
+        outline: 2px solid var(--war-color-primary, Highlight);
+        outline-offset: 1px;
       }
 
       .speech-status {
@@ -2500,14 +2631,19 @@ export class WarTextArea extends WarElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        inline-size: 1.25rem;
-        block-size: 1.25rem;
+        inline-size: max(1.25rem, var(--_control-min, 24px));
+        block-size: max(1.25rem, var(--_control-min, 24px));
         padding: 0;
         border: 0;
         background: transparent;
         color: var(--war-color-on-surface-muted, GrayText);
         touch-action: none;
         user-select: none;
+      }
+
+      .resize-handle:focus-visible {
+        outline: 2px solid var(--war-color-primary, Highlight);
+        outline-offset: -2px;
       }
 
       .resize-handle.dir-vertical {
@@ -2636,15 +2772,81 @@ export class WarTextArea extends WarElement {
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .label,
-        .container,
-        .textarea,
-        .scroll-fade {
+        .base:not(.motion-full) *,
+        .base:not(.motion-full) .label,
+        .base:not(.motion-full) .container,
+        .base:not(.motion-full) .textarea,
+        .base:not(.motion-full) .scroll-fade {
           transition: none;
+          scroll-behavior: auto;
         }
-        .busy-spinner {
+        .base:not(.motion-full) .busy-spinner {
           animation: none;
+          border-color: currentColor;
         }
+      }
+
+      .base.motion-reduced *,
+      .base.motion-reduced .label,
+      .base.motion-reduced .container,
+      .base.motion-reduced .textarea,
+      .base.motion-reduced .scroll-fade {
+        transition: none;
+        scroll-behavior: auto;
+      }
+
+      .base.motion-reduced .busy-spinner {
+        animation: none;
+        border-color: currentColor;
+      }
+
+      .tooltip {
+        position: relative;
+        align-self: flex-start;
+        max-inline-size: min(24rem, 100%);
+        padding-block: var(--war-space-xs, 0.25rem);
+        padding-inline: var(--war-space-sm, 0.5rem);
+        border: 1px solid var(--war-color-border, CanvasText);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface-elevated, var(--war-color-surface, Canvas));
+        color: var(--war-color-on-surface, CanvasText);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        line-height: var(--war-line-height-normal, 1.4);
+        overflow-wrap: anywhere;
+        white-space: normal;
+        box-shadow: var(--war-shadow-sm, none);
+        z-index: var(--war-z-tooltip, 20);
+      }
+
+      .text-alternative {
+        margin: 0;
+        padding-block: var(--war-space-xs, 0.25rem);
+        padding-inline: var(--war-space-sm, 0.5rem);
+        border: 1px dashed var(--war-color-border-subtle, var(--war-color-border));
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        color: var(--war-color-on-surface, CanvasText);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        line-height: var(--war-line-height-normal, 1.4);
+        overflow-wrap: anywhere;
+      }
+
+      .message-prefix {
+        font-weight: var(--war-font-weight-semibold, 600);
+        margin-inline-end: var(--war-space-2xs, 0.125rem);
+      }
+
+      .hl-error,
+      .hl-blocklist {
+        text-decoration: underline wavy currentColor;
+      }
+
+      .hl-warning {
+        text-decoration: underline dashed currentColor;
+      }
+
+      .hl-match {
+        text-decoration: underline solid currentColor;
       }
 
       @media (forced-colors: active) {
@@ -2661,20 +2863,156 @@ export class WarTextArea extends WarElement {
           border-block-end: 2px solid CanvasText;
         }
 
-        .container.focused {
+        .container.focused,
+        .container.focus-visible {
           outline: 2px solid Highlight;
           border-color: Highlight;
         }
 
+        .container.disabled,
+        .textarea:disabled {
+          border-style: dashed;
+          border-color: GrayText;
+          color: GrayText;
+        }
+
         .container.state-error {
-          border-color: LinkText;
+          border-color: Highlight;
+        }
+
+        .textarea::selection {
+          background: Highlight;
+          color: HighlightText;
         }
 
         .action-btn,
-        .tool-btn {
-          border-color: ButtonText;
+        .tool-btn,
+        .review-star,
+        .review-tag,
+        .pattern-tab,
+        .prompt-chip {
+          border: 1px solid ButtonText;
           color: ButtonText;
+          background: ButtonFace;
         }
+
+        .action-btn:focus-visible,
+        .tool-btn:focus-visible,
+        .resize-handle:focus-visible,
+        .emoji-option:focus-visible,
+        .snippet-option:focus-visible {
+          outline: 2px solid Highlight;
+        }
+
+        .attachment-thumb,
+        .tooltip,
+        .text-alternative {
+          border: 1px solid CanvasText;
+          background: Canvas;
+          color: CanvasText;
+        }
+
+        .hl-error,
+        .hl-warning,
+        .hl-match,
+        .hl-blocklist {
+          background: Mark;
+          color: MarkText;
+        }
+      }
+
+      :host([forced-colors]) {
+        forced-color-adjust: none;
+      }
+
+      :host([forced-colors]) .base,
+      :host([forced-colors]) .label,
+      :host([forced-colors]) .reason,
+      :host([forced-colors]) .counter,
+      :host([forced-colors]) .message {
+        color: CanvasText;
+      }
+
+      :host([forced-colors]) .container,
+      :host([forced-colors]) .container.variant-filled,
+      :host([forced-colors]) .container.variant-borderless {
+        border: 1px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+      }
+
+      :host([forced-colors]) .container.variant-underline {
+        border: 0;
+        border-block-end: 2px solid CanvasText;
+      }
+
+      :host([forced-colors]) .container.focused,
+      :host([forced-colors]) .container.focus-visible {
+        outline: 2px solid Highlight;
+        border-color: Highlight;
+      }
+
+      :host([forced-colors]) .container.disabled,
+      :host([forced-colors]) .textarea:disabled {
+        border-style: dashed;
+        border-color: GrayText;
+        color: GrayText;
+      }
+
+      :host([forced-colors]) .textarea {
+        color: CanvasText;
+        caret-color: CanvasText;
+      }
+
+      :host([forced-colors]) .textarea::selection {
+        background: Highlight;
+        color: HighlightText;
+      }
+
+        :host([forced-colors]) .action-btn,
+      :host([forced-colors]) .tool-btn,
+      :host([forced-colors]) .review-star,
+      :host([forced-colors]) .review-tag,
+      :host([forced-colors]) .pattern-tab,
+      :host([forced-colors]) .prompt-chip {
+        border: 1px solid ButtonText;
+        color: ButtonText;
+        background: ButtonFace;
+      }
+
+      :host([forced-colors]) .attachment-thumb,
+      :host([forced-colors]) .tooltip,
+      :host([forced-colors]) .text-alternative {
+        border: 1px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+      }
+
+      :host([forced-colors]) .hl-error,
+      :host([forced-colors]) .hl-warning,
+      :host([forced-colors]) .hl-match,
+      :host([forced-colors]) .hl-blocklist {
+        background: Mark;
+        color: MarkText;
+      }
+
+      :host([touch-targets]) .action-btn,
+      :host([touch-targets]) .tool-btn,
+      :host([touch-targets]) .review-star,
+      :host([touch-targets]) .review-tag,
+      :host([touch-targets]) .pattern-tab,
+      :host([touch-targets]) .prompt-chip,
+      :host([touch-targets]) .emoji-option,
+      :host([touch-targets]) .snippet-option,
+      :host([touch-targets]) .recent-value-option {
+        min-inline-size: var(--_control-min, 44px);
+        min-block-size: var(--_control-min, 44px);
+      }
+
+      :host([touch-targets]) .toolbar,
+      :host([touch-targets]) .corner-actions,
+      :host([touch-targets]) .inline-actions {
+        gap: var(--war-space-sm, 0.5rem);
       }
 
       @media print {
@@ -3968,6 +4306,23 @@ export class WarTextArea extends WarElement {
   private declare includeQuotedReply: boolean;
   private declare emailGuardError: string;
   private declare fieldsetDisabled: boolean;
+  declare ariaDescribedby: string | null;
+  declare hideLabel: boolean;
+  declare announceLevel: 'off' | 'brief' | 'verbose';
+  declare textAlternative: 'hidden' | 'assistive' | 'visible';
+  declare lineSemantics: boolean;
+  declare pointerDisabled: boolean;
+  declare tooltip: string;
+  declare tooltipDelay: number;
+  declare showOnFocus: boolean;
+  declare showOnHover: boolean;
+  declare forcedColors: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare changeSummary: string;
+  private declare focusVisible: boolean;
+  private declare tooltipOpen: boolean;
+  private declare systemReducedMotion: boolean;
 
   private readonly textareaId = `war-text-area-${++nextId}`;
   private readonly reasonId = `${this.textareaId}-reason`;
@@ -3978,6 +4333,11 @@ export class WarTextArea extends WarElement {
   private readonly tabHintId = `${this.textareaId}-tab-hint`;
   private readonly busyId = `${this.textareaId}-busy`;
   private readonly counterId = `${this.textareaId}-counter`;
+  private readonly a11ySummaryId = `${this.textareaId}-a11y-summary`;
+  private readonly externalLabelId = `${this.textareaId}-ext-label`;
+  private readonly externalDescId = `${this.textareaId}-ext-desc`;
+  private readonly textAlternativeId = `${this.textareaId}-text-alt`;
+  private readonly tooltipId = `${this.textareaId}-tooltip`;
   private readonly mentionListId = `${this.textareaId}-mentions`;
   private readonly chatHintId = `${this.textareaId}-chat-hint`;
   private readonly promptsId = `${this.textareaId}-prompts`;
@@ -4066,6 +4426,18 @@ export class WarTextArea extends WarElement {
   private transformRequestId = 0;
   private lastResolvedMentionsKey = '';
   private lastRemoteAnnounceAt = 0;
+  private announceQueue: string[] = [];
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipShowTimer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipHideTimer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipDismissed = false;
+  private tooltipHovered = false;
+  private lastInputMethodKeyboard = false;
+  private warnedMissingLabel = false;
+  private changeBaseline: WarTextAreaChangeSnapshot | undefined;
+  private lastAnnouncedLineCount: number | undefined;
+  private lastFocusedPopupId: 'emoji' | 'snippets' | 'find' | 'versions' | 'recent' | 'annotation' | null = null;
+  private motionMediaQuery: MediaQueryList | undefined;
   private activePointerDrag:
     | {
         pointerId: number;
@@ -4284,11 +4656,28 @@ export class WarTextArea extends WarElement {
     this.includeQuotedReply = true;
     this.emailGuardError = '';
     this.fieldsetDisabled = false;
+    this.ariaDescribedby = null;
+    this.hideLabel = false;
+    this.announceLevel = 'brief';
+    this.textAlternative = 'hidden';
+    this.lineSemantics = true;
+    this.pointerDisabled = false;
+    this.tooltip = '';
+    this.tooltipDelay = 200;
+    this.showOnFocus = true;
+    this.showOnHover = true;
+    this.forcedColors = false;
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.changeSummary = '';
+    this.focusVisible = false;
+    this.tooltipOpen = false;
+    this.systemReducedMotion = false;
     this.internals =
       typeof this.attachInternals === 'function'
         ? this.attachInternals()
         : undefined;
-    this.live = new LiveRegionController(this);
+    this.live = new LiveRegionController(this, { debounce: 0 });
   }
 
   /** Whether the current value differs from `defaultValue`. */
@@ -4384,6 +4773,239 @@ export class WarTextArea extends WarElement {
   /** Current read-aloud state (`idle`, `speaking`, or `error`). */
   getSpeakingState(): WarTextAreaSpeakingState {
     return this.speakingState;
+  }
+
+  /** Computed accessible name from `aria-labelledby`, `label`, `aria-label`, or `title`. */
+  get accessibleName(): string {
+    const labelledbyText = resolveElementTextByIds(
+      this.getRootNode(),
+      this.ariaLabelledby,
+      this.ownerDocument,
+    );
+    return resolveComputedAccessibleName({
+      label: this.label,
+      ariaLabel: this.ariaLabel,
+      ariaLabelledbyText: labelledbyText,
+      title: this.getAttribute('title'),
+      fallback: this.t('textAreaField'),
+    });
+  }
+
+  /** Computed accessible description summarising purpose, text, limits, and validation state. */
+  get accessibleDescription(): string {
+    const mode = normalizeCountMode(this.countMode);
+    const snapshot = this.computeValidationState();
+    const externalDesc = resolveElementTextByIds(
+      this.getRootNode(),
+      this.ariaDescribedby,
+      this.ownerDocument,
+    );
+    return buildTextAreaDescription({
+      name: this.accessibleName,
+      value: this.value,
+      charCount: countText(this.value, mode),
+      lineCount: countLines(this.value),
+      minLength: this.minLength,
+      maxLength: this.maxLength,
+      softLimit: this.softLimit,
+      hardLimit: this.hardLimit,
+      maxLines: this.maxLines,
+      maxLineLength: this.maxLineLength,
+      required: this.required,
+      disabled: this.isEffectivelyDisabled,
+      readOnly: this.readOnly,
+      error: snapshot.visibleErrors[0] ?? '',
+      warning: snapshot.warnings[0] ?? '',
+      success: !snapshot.visibleErrors.length ? this.success.trim() : '',
+      hint: this.hint.trim(),
+      externalDescription: externalDesc,
+    });
+  }
+
+  /** Complete keyboard binding map for the current configuration. */
+  get keymap(): readonly WarTextAreaKeyBinding[] {
+    const box = this.resolveEffectiveBoxConfig();
+    return buildKeymap({
+      historyEnabled: this.historyLimit > 0,
+      findEnabled: this.findEnabled,
+      shortcutsEnabled: this.shortcuts,
+      tabBehavior: box.tabBehavior,
+      sendMode: box.sendMode,
+      resizeEnabled: normalizeResize(this.resize) !== 'none',
+      emojiPicker: this.emojiPicker,
+      snippetsEnabled: this.snippets.length > 0,
+      fullscreenEnabled: this.fullscreen,
+      hasTooltip: Boolean(this.tooltip.trim()),
+      inlineEditing: this.pattern === 'inline' && this.editing,
+    });
+  }
+
+  /** Formatted help text listing every active keyboard binding. */
+  get keyHelp(): string {
+    return this.keymap
+      .map((entry) => `${entry.keys.join(' / ')}: ${entry.action} — ${entry.description}`)
+      .join('. ');
+  }
+
+  /** Keyboard and button alternatives for every pointer-only interaction. */
+  get keyboardAlternatives(): readonly WarTextAreaKeyboardAlternative[] {
+    const box = this.resolveEffectiveBoxConfig();
+    const toolbarItems = resolveToolbarItems(this.toolbar, this.toolbarPosition);
+    return buildKeyboardAlternatives({
+      resizeEnabled: normalizeResize(this.resize) !== 'none',
+      attachable: box.attachable,
+      dropText: this.dropText,
+      hasTooltip: Boolean(this.tooltip.trim()),
+      clearable: this.clearable,
+      copyButton: box.copyButton,
+      fullscreenEnabled: this.fullscreen,
+      hasToolbar:
+        toolbarItems.headerItems.length > 0 ||
+        toolbarItems.footerItems.length > 0 ||
+        this.historyControls ||
+        this.emojiPicker ||
+        this.snippets.length > 0 ||
+        this.findEnabled,
+      hasSnippets: this.snippets.length > 0,
+    });
+  }
+
+  /** True when animations and transitions are disabled by `motion="reduce"`, test mode, or OS preference. */
+  get isMotionReduced(): boolean {
+    if (WarUITestMode.instantTransitions) return true;
+    const mode = normalizeMotionMode(this.motion);
+    if (mode === 'reduce') return true;
+    if (mode === 'full') return false;
+    return this.systemReducedMotion || this.checkSystemReducedMotion();
+  }
+
+  /** Item-level semantic state for the host and active line. */
+  get itemState(): {
+    name: string;
+    value: string;
+    role: string;
+    position: number | undefined;
+    size: number | undefined;
+    activeLine: number;
+    lineCount: number;
+    disabled: boolean;
+    readonly: boolean;
+    invalid: boolean;
+  } {
+    const parsePos = (attr: string): number | undefined => {
+      const raw = Number(this.getAttribute(attr));
+      return Number.isInteger(raw) && raw > 0 ? raw : undefined;
+    };
+    const items = this.getLineItems();
+    const active = items.find((it) => it.active);
+    const hasMention =
+      normalizeMentionTriggers(this.triggers, this.mentions.length > 0).length >
+      0;
+    return {
+      name: this.accessibleName,
+      value: this.value,
+      role: hasMention ? 'combobox' : 'textbox',
+      position: parsePos('aria-posinset') ?? active?.position,
+      size: parsePos('aria-setsize') ?? items.length,
+      activeLine: active?.lineNumber ?? 1,
+      lineCount: items.length,
+      disabled: this.isEffectivelyDisabled,
+      readonly: this.readOnly,
+      invalid: this.computeValidationState().visibleErrors.length > 0,
+    };
+  }
+
+  /** Returns semantic line items (`name`, `value`, `position`, `setSize`, `level`, `state`). */
+  getLineItems(): readonly WarTextAreaLineItem[] {
+    const start = this.selectionStart ?? this.savedSelection?.start ?? 0;
+    const activeLineIndex = computeActiveLineIndex(this.value, start);
+    return buildLineItems({
+      value: this.value,
+      activeLineIndex,
+      maxLineLength: this.maxLineLength,
+      maxLines: this.maxLines,
+      gutterMarkers: this.gutterMarkers,
+    });
+  }
+
+  /** Moves selection/caret to the start of the 1-based `lineNumber`. */
+  selectLine(lineNumber: number): boolean {
+    if (!Number.isInteger(lineNumber) || lineNumber < 1) return false;
+    const lines = this.value.split('\n');
+    if (lineNumber > lines.length) return false;
+    const offset = computeLineStartOffset(this.value, lineNumber - 1);
+    this.setSelectionRange(offset, offset);
+    if (this.isConnected && !this.isEffectivelyDisabled) {
+      this.focusTextarea(undefined, false);
+    }
+    const item = this.getLineItems()[lineNumber - 1];
+    if (item && this.announceLevel !== 'off') {
+      this.announce(
+        `${item.name} of ${item.setSize}: ${item.value || 'empty'}`,
+      );
+    }
+    return true;
+  }
+
+  /** Returns a full readable text alternative matching the visual state and limits. */
+  describe(): string {
+    return this.accessibleDescription;
+  }
+
+  /** Summarises what changed since the last update in concise words and announces politely. */
+  describeChanges(options: { announce?: boolean } = {}): string {
+    const current = this.captureChangeSnapshot();
+    const baseline = this.changeBaseline ?? current;
+    const { summary, changed } = summarizeChangesOverTime(
+      baseline,
+      current,
+      this.accessibleName,
+    );
+    const resolvedSummary = changed ? summary : this.t('textAreaNoChanges');
+    this.changeBaseline = current;
+    this.changeSummary = resolvedSummary;
+    this.emit<WarTextAreaChangeSummaryDetail>('text-area-change-summary', {
+      summary: resolvedSummary,
+      changed,
+    });
+    if (options.announce !== false && this.announceLevel !== 'off') {
+      this.announce(resolvedSummary);
+    }
+    return resolvedSummary;
+  }
+
+  /**
+   * Queues a polite screen-reader announcement. Rapid bursts within 150 ms
+   * are grouped into a single message. Does nothing when `announce-level="off"`.
+   */
+  announce(message: string): void {
+    const text = message.trim().replace(/\.$/, '');
+    if (!text || this.announceLevel === 'off') return;
+    this.announceQueue.push(text);
+    if (this.announceTimer !== undefined) {
+      clearTimeout(this.announceTimer);
+    }
+    this.announceTimer = setTimeout(() => {
+      this.flushAnnouncements();
+    }, ANNOUNCE_GROUP_MS);
+  }
+
+  /** Opens the tooltip if `tooltip` text is configured. */
+  showTooltip(): void {
+    if (!this.tooltip.trim() || this.isEffectivelyDisabled) return;
+    this.clearTooltipTimers();
+    this.tooltipDismissed = false;
+    this.tooltipOpen = true;
+    this.ownerDocument.dispatchEvent(
+      new CustomEvent('war-text-area-tooltip-open', { detail: { source: this } }),
+    );
+  }
+
+  /** Dismisses the tooltip without moving focus away from the text area. */
+  hideTooltip(markDismissed = true): void {
+    this.clearTooltipTimers();
+    if (markDismissed) this.tooltipDismissed = true;
+    this.tooltipOpen = false;
   }
 
   protected override emit<T>(
@@ -4532,11 +5154,142 @@ export class WarTextArea extends WarElement {
     return catalog.format(key, locale, values);
   }
 
-  private resolvedAccessibleName(): string {
-    if (this.label) return this.label;
-    if (this.ariaLabel) return this.ariaLabel;
-    return this.t('textAreaField');
+  private getShadowActiveElement(): Element | null {
+    if (!this.hasUpdated || !this.isConnected) return null;
+    try {
+      return this.shadowRoot?.activeElement ?? null;
+    } catch {
+      return null;
+    }
   }
+
+  private resolvedAccessibleName(): string {
+    return this.accessibleName;
+  }
+
+  private checkSystemReducedMotion(): boolean {
+    const win = this.ownerDocument.defaultView;
+    return (
+      typeof win?.matchMedia === 'function' &&
+      win.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  private captureChangeSnapshot(): WarTextAreaChangeSnapshot {
+    return createChangeSnapshot({
+      value: this.value,
+      countMode: normalizeCountMode(this.countMode),
+      error: this.computeValidationState().visibleErrors[0] ?? '',
+      disabled: this.isEffectivelyDisabled,
+      readOnly: this.readOnly,
+      attachmentsCount: this.attachments.length,
+    });
+  }
+
+  private flushAnnouncements(): void {
+    if (this.announceTimer !== undefined) {
+      clearTimeout(this.announceTimer);
+      this.announceTimer = undefined;
+    }
+    const grouped = [...new Set(this.announceQueue)].join('. ');
+    this.announceQueue = [];
+    if (!grouped || this.announceLevel === 'off') return;
+    if (this.isConnected) {
+      this.live.announce(grouped);
+    }
+    this.emit<WarTextAreaAnnounceDetail>('text-area-announce', {
+      message: grouped,
+      level: this.announceLevel,
+    });
+  }
+
+  private clearTooltipTimers(): void {
+    if (this.tooltipShowTimer !== undefined) {
+      clearTimeout(this.tooltipShowTimer);
+      this.tooltipShowTimer = undefined;
+    }
+    if (this.tooltipHideTimer !== undefined) {
+      clearTimeout(this.tooltipHideTimer);
+      this.tooltipHideTimer = undefined;
+    }
+  }
+
+  private scheduleTooltipShow(): void {
+    if (!this.tooltip.trim() || this.tooltipDismissed) return;
+    this.clearTooltipTimers();
+    const delay =
+      typeof this.tooltipDelay === 'number' && Number.isFinite(this.tooltipDelay)
+        ? Math.max(0, this.tooltipDelay)
+        : 200;
+    if (delay === 0) {
+      this.showTooltip();
+      return;
+    }
+    this.tooltipShowTimer = setTimeout(() => {
+      this.tooltipShowTimer = undefined;
+      this.showTooltip();
+    }, delay);
+  }
+
+  private scheduleTooltipHide(): void {
+    if (this.tooltipShowTimer !== undefined) {
+      clearTimeout(this.tooltipShowTimer);
+      this.tooltipShowTimer = undefined;
+    }
+    if (!this.tooltipOpen || this.tooltipHovered) return;
+    if (this.tooltipHideTimer !== undefined) {
+      clearTimeout(this.tooltipHideTimer);
+    }
+    this.tooltipHideTimer = setTimeout(() => {
+      this.tooltipHideTimer = undefined;
+      if (!this.tooltipHovered && (!this.focused || !this.showOnFocus)) {
+        this.tooltipOpen = false;
+      }
+    }, 100);
+  }
+
+  private handleHostPointerEnter = (): void => {
+    if (this.pointerDisabled || !this.showOnHover || !this.tooltip.trim()) return;
+    this.tooltipDismissed = false;
+    this.scheduleTooltipShow();
+  };
+
+  private handleHostPointerLeave = (): void => {
+    if (this.pointerDisabled) return;
+    this.tooltipDismissed = false;
+    this.scheduleTooltipHide();
+  };
+
+  private handleTooltipPointerEnter = (): void => {
+    if (this.pointerDisabled) return;
+    this.tooltipHovered = true;
+    this.clearTooltipTimers();
+  };
+
+  private handleTooltipPointerLeave = (): void => {
+    this.tooltipHovered = false;
+    this.scheduleTooltipHide();
+  };
+
+  private handleGlobalTooltipOpen = (event: Event): void => {
+    const custom = event as CustomEvent<{ source?: unknown }>;
+    if (custom.detail?.source !== this && this.tooltipOpen) {
+      this.hideTooltip(false);
+    }
+  };
+
+  private handleMotionMediaChange = (event: MediaQueryListEvent): void => {
+    this.systemReducedMotion = event.matches;
+  };
+
+  private handleHostKeyDownCapture = (): void => {
+    this.lastInputMethodKeyboard = true;
+    if (this.focused) this.focusVisible = true;
+  };
+
+  private handleHostPointerDownCapture = (): void => {
+    this.lastInputMethodKeyboard = false;
+  };
 
   override attributeChangedCallback(
     name: string,
@@ -4597,6 +5350,26 @@ export class WarTextArea extends WarElement {
     this.syncFormFallbackBinding();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
 
+    this.ownerDocument.addEventListener(
+      'war-text-area-tooltip-open',
+      this.handleGlobalTooltipOpen,
+    );
+    this.addEventListener('keydown', this.handleHostKeyDownCapture, true);
+    this.addEventListener(
+      'pointerdown',
+      this.handleHostPointerDownCapture,
+      true,
+    );
+    const win = this.ownerDocument.defaultView;
+    if (typeof win?.matchMedia === 'function') {
+      this.motionMediaQuery = win.matchMedia('(prefers-reduced-motion: reduce)');
+      this.systemReducedMotion = this.motionMediaQuery.matches;
+      this.motionMediaQuery.addEventListener?.(
+        'change',
+        this.handleMotionMediaChange,
+      );
+    }
+
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => {
         if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
@@ -4635,6 +5408,27 @@ export class WarTextArea extends WarElement {
       clearTimeout(this.copyResetTimer);
       this.copyResetTimer = undefined;
     }
+    if (this.announceTimer !== undefined) {
+      clearTimeout(this.announceTimer);
+      this.announceTimer = undefined;
+    }
+    this.announceQueue = [];
+    this.clearTooltipTimers();
+    this.ownerDocument.removeEventListener(
+      'war-text-area-tooltip-open',
+      this.handleGlobalTooltipOpen,
+    );
+    this.removeEventListener('keydown', this.handleHostKeyDownCapture, true);
+    this.removeEventListener(
+      'pointerdown',
+      this.handleHostPointerDownCapture,
+      true,
+    );
+    this.motionMediaQuery?.removeEventListener?.(
+      'change',
+      this.handleMotionMediaChange,
+    );
+    this.motionMediaQuery = undefined;
     this.revokeCreatedObjectUrls();
     this.unbindExternalForm();
     this.gutterMirror?.remove();
@@ -4669,6 +5463,47 @@ export class WarTextArea extends WarElement {
   }
 
   override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('announceLevel')) {
+      this.announceLevel = normalizeAnnounceLevel(this.announceLevel);
+      if (this.announceLevel === 'off') {
+        if (this.announceTimer !== undefined) {
+          clearTimeout(this.announceTimer);
+          this.announceTimer = undefined;
+        }
+        this.announceQueue = [];
+      }
+    }
+    if (changed.has('textAlternative')) {
+      this.textAlternative = normalizeTextAlternativeMode(this.textAlternative);
+    }
+    if (changed.has('motion')) {
+      this.motion = normalizeMotionMode(this.motion);
+    }
+    if (changed.has('pointerDisabled') && this.pointerDisabled) {
+      this.activePointerDrag = undefined;
+      this.tooltipHovered = false;
+      if (!this.focused) this.tooltipOpen = false;
+    }
+    if (changed.has('tooltip') && !this.tooltip.trim()) {
+      this.tooltipOpen = false;
+    }
+    const activeShadowEl = this.getShadowActiveElement();
+    this.lastFocusedPopupId = activeShadowEl
+      ? activeShadowEl.closest('[part="emoji-picker"]')
+        ? 'emoji'
+        : activeShadowEl.closest('[part="snippets-menu"]')
+          ? 'snippets'
+          : activeShadowEl.closest('[part="find-bar"]')
+            ? 'find'
+            : activeShadowEl.closest('[part="versions-panel"]')
+              ? 'versions'
+              : activeShadowEl.closest('[part="recent-values-menu"]')
+                ? 'recent'
+                : activeShadowEl.closest('[part="annotations"]')
+                  ? 'annotation'
+                  : null
+      : null;
+
     const textarea = this.textareaElement;
     if (
       textarea &&
@@ -4907,6 +5742,61 @@ export class WarTextArea extends WarElement {
     this.syncCommentPreviewDom(box.isCommentPreview);
     this.syncPatternChangeNotifications(changed);
 
+    const hasMissingLabel =
+      !this.label.trim() &&
+      !(this.ariaLabel?.trim() ?? '') &&
+      !(this.ariaLabelledby?.trim() ?? '') &&
+      !(this.getAttribute('title')?.trim() ?? '');
+    if (hasMissingLabel && !this.warnedMissingLabel) {
+      this.warnedMissingLabel = true;
+      devWarn(
+        'war-text-area',
+        'missing accessible label; provide label, aria-label, or aria-labelledby.',
+        isDevMode() || WarTextArea.development,
+      );
+    } else if (!hasMissingLabel) {
+      this.warnedMissingLabel = false;
+    }
+
+    if (!this.changeBaseline) {
+      this.changeBaseline = this.captureChangeSnapshot();
+    }
+
+    const nextLineCount = countLines(this.value);
+    if (
+      this.hasUpdated &&
+      changed.has('value') &&
+      this.announceLevel === 'verbose' &&
+      this.lastAnnouncedLineCount !== undefined &&
+      nextLineCount !== this.lastAnnouncedLineCount
+    ) {
+      this.announce(
+        nextLineCount === 1 ? '1 line' : `${nextLineCount} lines`,
+      );
+    }
+    this.lastAnnouncedLineCount = nextLineCount;
+
+    if (
+      (changed.has('disabled') ||
+        changed.has('fieldsetDisabled' as keyof WarTextArea)) &&
+      this.isEffectivelyDisabled
+    ) {
+      this.focused = false;
+      this.focusVisible = false;
+      this.tooltipOpen = false;
+    }
+
+    if (
+      this.lastFocusedPopupId &&
+      !this.getShadowActiveElement() &&
+      !this.isEffectivelyDisabled &&
+      this.isConnected
+    ) {
+      this.lastFocusedPopupId = null;
+      this.focusTextarea(undefined, false);
+    }
+    this.lastFocusedPopupId = null;
+
     const validation = this.computeValidationState();
     this.syncHostFlags();
     this.syncFormValidity(validation);
@@ -5053,7 +5943,7 @@ export class WarTextArea extends WarElement {
       });
     }
 
-    this.live.announce(this.t('textAreaReset'));
+    this.announce(this.t('textAreaReset'));
   }
 
   /**
@@ -5290,7 +6180,7 @@ export class WarTextArea extends WarElement {
       replacement: this.findReplaceText,
       count: 1,
     });
-    this.live.announce(this.t('textAreaReplacedCount', { count: 1 }));
+    this.announce(this.t('textAreaReplacedCount', { count: 1 }));
     this.refreshFindMatches(false);
     return true;
   }
@@ -5340,7 +6230,7 @@ export class WarTextArea extends WarElement {
       replacement: targetReplacement,
       count: result.count,
     });
-    this.live.announce(
+    this.announce(
       this.t('textAreaReplacedCount', { count: result.count }),
     );
     this.refreshFindMatches(false);
@@ -5509,7 +6399,7 @@ export class WarTextArea extends WarElement {
         this.dictationState = 'error';
         this.speechStatusMessage = message;
         this.activeRecognition = undefined;
-        this.live.announce(message);
+        this.announce(message);
         this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
           state: 'error',
           error: code,
@@ -5586,7 +6476,7 @@ export class WarTextArea extends WarElement {
     );
     if (!allowed) return false;
     this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
-    this.live.announce(this.t('textAreaCleared'));
+    this.announce(this.t('textAreaCleared'));
     this.focusTextarea(undefined, false);
     return true;
   }
@@ -5628,7 +6518,7 @@ export class WarTextArea extends WarElement {
       this.copyState = 'idle';
     }, 2000);
 
-    this.live.announce(
+    this.announce(
       this.t(copied ? 'textAreaCopied' : 'textAreaCopyFailed'),
     );
     this.emit<WarTextAreaCopyDetail>('text-area-copy', {
@@ -5737,7 +6627,7 @@ export class WarTextArea extends WarElement {
           max: maxFilesLim,
         });
         this.transientNotice = msg;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
           'text-area-attachment-error',
           {
@@ -5756,7 +6646,7 @@ export class WarTextArea extends WarElement {
           max: maxImagesLim,
         });
         this.transientNotice = msg;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
           'text-area-attachment-error',
           {
@@ -5779,7 +6669,7 @@ export class WarTextArea extends WarElement {
       ) {
         const msg = this.t('textAreaAttachmentUnsupportedType');
         this.transientNotice = msg;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
           'text-area-attachment-error',
           {
@@ -5797,7 +6687,7 @@ export class WarTextArea extends WarElement {
           max: formatByteSize(maxSizeLim),
         });
         this.transientNotice = msg;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
           'text-area-attachment-error',
           {
@@ -5895,7 +6785,7 @@ export class WarTextArea extends WarElement {
       this.attachments = this.attachments.map((item) =>
         item.id === att.id ? { ...item, status: 'error', error: msg } : item,
       );
-      this.live.announce(msg);
+      this.announce(msg);
       this.emit<WarTextAreaAttachmentErrorDetail>(
         'text-area-attachment-error',
         {
@@ -5945,7 +6835,7 @@ export class WarTextArea extends WarElement {
 
     this.editingAltAttachmentId = null;
     this.altDraftText = '';
-    this.live.announce(this.t('textAreaAttachmentAltSaved'));
+    this.announce(this.t('textAreaAttachmentAltSaved'));
     this.emit<WarTextAreaAttachmentsChangeDetail>(
       'text-area-attachments-change',
       { attachments: [...this.attachments] },
@@ -6026,7 +6916,7 @@ export class WarTextArea extends WarElement {
           : this.t('textAreaDraftSaveFailed');
       this.internalSaveState = 'error';
       this.syncSaveTimeTicker();
-      this.live.announce(this.t('textAreaDraftSaveFailed'));
+      this.announce(this.t('textAreaDraftSaveFailed'));
       this.emit<WarTextAreaDraftSaveDetail>('text-area-draft-save', {
         key: this.draftKey || key,
         value: this.value,
@@ -6046,7 +6936,7 @@ export class WarTextArea extends WarElement {
       this.draftBannerState = 'restored';
       this.internalSavedAt = record.updatedAt;
       this.setValue(record.value);
-      this.live.announce(this.t('textAreaDraftRestored'));
+      this.announce(this.t('textAreaDraftRestored'));
       this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
         key: this.draftKey || this.resolvedDraftStorageKey(),
         value: record.value,
@@ -6060,7 +6950,7 @@ export class WarTextArea extends WarElement {
     this.draftBannerState = 'restored';
     this.internalSavedAt = record.updatedAt;
     this.setValue(record.value);
-    this.live.announce(this.t('textAreaDraftRestored'));
+    this.announce(this.t('textAreaDraftRestored'));
     this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
       key: this.draftKey || this.resolvedDraftStorageKey(),
       value: record.value,
@@ -6093,7 +6983,7 @@ export class WarTextArea extends WarElement {
       this.internalSavedAt = undefined;
       this.syncSaveTimeTicker();
     }
-    this.live.announce(this.t('textAreaDraftCleared'));
+    this.announce(this.t('textAreaDraftCleared'));
     this.emit<WarTextAreaDraftClearDetail>('text-area-draft-clear', {
       key: this.draftKey || key,
     });
@@ -6130,7 +7020,7 @@ export class WarTextArea extends WarElement {
     this.activeAnnotationId = annotation.id;
     this.annotationComposerOpen = false;
     this.annotationComposerText = '';
-    this.live.announce(this.t('textAreaAnnotationAdded'));
+    this.announce(this.t('textAreaAnnotationAdded'));
     this.emit<WarTextAreaAnnotationsChangeDetail>(
       'text-area-annotations-change',
       { annotations: [...this.annotations] },
@@ -6258,7 +7148,7 @@ export class WarTextArea extends WarElement {
     } else {
       this.setValue(target.value);
     }
-    this.live.announce(this.t('textAreaVersionRestored'));
+    this.announce(this.t('textAreaVersionRestored'));
     this.emit<WarTextAreaVersionRestoreDetail>('text-area-version-restore', {
       version: target,
       previousValue,
@@ -6319,7 +7209,7 @@ export class WarTextArea extends WarElement {
     const now = Date.now();
     if (now - this.lastRemoteAnnounceAt > 1200) {
       this.lastRemoteAnnounceAt = now;
-      this.live.announce(
+      this.announce(
         change.author
           ? this.t('textAreaRemoteEditedBy', { author: change.author })
           : this.t('textAreaRemoteUpdated'),
@@ -6402,7 +7292,7 @@ export class WarTextArea extends WarElement {
           : this.t('textAreaTransformError');
       this.transformLoading = false;
       this.transformError = msg;
-      this.live.announce(msg);
+      this.announce(msg);
       this.emit<WarTextAreaTransformDetail>('text-area-transform', {
         action: options?.action,
         originalText: this.value,
@@ -6427,7 +7317,7 @@ export class WarTextArea extends WarElement {
       'programmatic',
       { groupKind: 'discrete' },
     );
-    this.live.announce(this.t('textAreaTransformApplied'));
+    this.announce(this.t('textAreaTransformApplied'));
     this.emit<WarTextAreaTransformDetail>('text-area-transform', {
       action: preview.action,
       originalText: preview.originalText,
@@ -6513,7 +7403,7 @@ export class WarTextArea extends WarElement {
 
       const announcement =
         warning || this.t('textAreaImportSuccess', { name: file.name });
-      this.live.announce(announcement);
+      this.announce(announcement);
       this.emit<WarTextAreaImportDetail>('text-area-import', {
         fileName: file.name,
         size: file.size,
@@ -6528,7 +7418,7 @@ export class WarTextArea extends WarElement {
           ? err.message
           : this.t('textAreaImportError');
       this.transientNotice = msg;
-      this.live.announce(msg);
+      this.announce(msg);
       return { ok: false, error: msg };
     }
   }
@@ -6578,7 +7468,7 @@ export class WarTextArea extends WarElement {
           URL.revokeObjectURL(url);
         }
       }
-      this.live.announce(this.t('textAreaExportSuccess', { name: fileName }));
+      this.announce(this.t('textAreaExportSuccess', { name: fileName }));
       this.emit<WarTextAreaExportDetail>('text-area-export', {
         fileName,
         encoding,
@@ -6598,7 +7488,7 @@ export class WarTextArea extends WarElement {
         err instanceof Error && err.message
           ? err.message
           : this.t('textAreaExportError');
-      this.live.announce(msg);
+      this.announce(msg);
       return {
         ok: false,
         fileName,
@@ -6654,7 +7544,7 @@ export class WarTextArea extends WarElement {
     } catch {
       // Ignore storage errors safely.
     }
-    this.live.announce(this.t('textAreaRecentValuesCleared'));
+    this.announce(this.t('textAreaRecentValuesCleared'));
     this.emit<WarTextAreaRecentClearDetail>('text-area-recent-clear', {
       key: this.name || this.draftKey || 'default',
     });
@@ -6698,7 +7588,7 @@ export class WarTextArea extends WarElement {
         const msg = this.t('textAreaEmailEmptyGuard');
         this.emailGuardError = msg;
         this.reported = true;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaSendBlockedDetail>('text-area-send-blocked', {
           reason: 'empty-body',
           message: msg,
@@ -6725,7 +7615,7 @@ export class WarTextArea extends WarElement {
     );
 
     if (!allowed) return false;
-    this.live.announce(this.t('textAreaChatSent'));
+    this.announce(this.t('textAreaChatSent'));
     if (this.clearOnSend && !this.controlled) {
       this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
       this.committedValue = '';
@@ -6742,9 +7632,11 @@ export class WarTextArea extends WarElement {
   ): void {
     const textarea = this.textareaElement;
     if (!textarea || this.disabled) return;
+    const wasAlreadyFocused = this.shadowRoot?.activeElement === textarea;
+    this.focusVisible = true;
     textarea.focus(options);
-    if (announce) {
-      this.live.announce(
+    if (announce && !wasAlreadyFocused) {
+      this.announce(
         this.t('textAreaFocused', {
           label: this.resolvedAccessibleName(),
         }),
@@ -7215,7 +8107,7 @@ export class WarTextArea extends WarElement {
     ) {
       this.lastLimitState = nextLimitState;
       if (nextLimitState === 'over' && this.softLimit !== undefined) {
-        this.live.announce(
+        this.announce(
           this.t('textAreaSoftLimitExceeded', {
             over: snapshot.charCount - this.softLimit,
             count: snapshot.charCount,
@@ -7223,14 +8115,14 @@ export class WarTextArea extends WarElement {
           }),
         );
       } else if (nextLimitState === 'at') {
-        this.live.announce(
+        this.announce(
           this.t('textAreaLimitReached', { max: snapshot.activeLimit }),
         );
       } else if (
         nextLimitState === 'near' &&
         snapshot.remainingToLimit !== undefined
       ) {
-        this.live.announce(
+        this.announce(
           this.t('textAreaLimitNear', {
             remaining: Math.max(0, snapshot.remainingToLimit),
             max: snapshot.activeLimit,
@@ -7242,7 +8134,7 @@ export class WarTextArea extends WarElement {
     const currentError = snapshot.visibleErrors[0] ?? '';
     if (currentError && currentError !== this.lastAnnouncedError) {
       this.lastAnnouncedError = currentError;
-      this.live.announce(currentError);
+      this.announce(currentError);
     } else if (!currentError) {
       this.lastAnnouncedError = '';
     }
@@ -7250,7 +8142,7 @@ export class WarTextArea extends WarElement {
     const currentWarning = snapshot.warnings[0] ?? '';
     if (currentWarning && currentWarning !== this.lastAnnouncedWarning) {
       this.lastAnnouncedWarning = currentWarning;
-      if (!currentError) this.live.announce(currentWarning);
+      if (!currentError) this.announce(currentWarning);
     } else if (!currentWarning) {
       this.lastAnnouncedWarning = '';
     }
@@ -7276,7 +8168,7 @@ export class WarTextArea extends WarElement {
       const controller = new AbortController();
       this.asyncController = controller;
       this.validating = true;
-      this.live.announce(this.t('textAreaValidating'));
+      this.announce(this.t('textAreaValidating'));
 
       void Promise.resolve(activeValidator(targetValue, controller.signal))
         .then((outcome) => {
@@ -7741,7 +8633,7 @@ export class WarTextArea extends WarElement {
       canUndo: this.canUndo,
       canRedo: this.canRedo,
     });
-    this.live.announce(
+    this.announce(
       this.t(action === 'undo' ? 'textAreaUndone' : 'textAreaRedone'),
     );
   }
@@ -7823,7 +8715,7 @@ export class WarTextArea extends WarElement {
         ).sliced;
         caretStart = clampSelectionIndex(caretStart, proposed.length);
         caretEnd = clampSelectionIndex(caretEnd, proposed.length);
-        this.live.announce(
+        this.announce(
           this.t('textAreaLimitReached', { max: effectiveHardLimit }),
         );
       }
@@ -7991,7 +8883,7 @@ export class WarTextArea extends WarElement {
         ? Math.max(0, Math.min(this.mentionActiveIndex, filtered.length - 1))
         : 0;
     if (filtered.length > 0 && (!wasOpen || prevCount !== filtered.length)) {
-      this.live.announce(
+      this.announce(
         this.t('textAreaSuggestionsAvailable', { count: filtered.length }),
       );
     }
@@ -8040,7 +8932,7 @@ export class WarTextArea extends WarElement {
       end: token.end,
       data: item.data ?? { id: item.id, label: item.label },
     });
-    this.live.announce(
+    this.announce(
       this.t('textAreaMentionInserted', { label: item.label }),
     );
     this.focusTextarea(undefined, false);
@@ -8113,7 +9005,7 @@ export class WarTextArea extends WarElement {
       name,
       shortcode,
     });
-    this.live.announce(this.t('textAreaEmojiInserted', { name }));
+    this.announce(this.t('textAreaEmojiInserted', { name }));
     this.focusTextarea(undefined, false);
   }
 
@@ -8143,7 +9035,7 @@ export class WarTextArea extends WarElement {
       snippet,
       placeholderCount: expanded.placeholders.length,
     });
-    this.live.announce(
+    this.announce(
       this.t('textAreaSnippetInserted', { label: snippet.label }),
     );
     this.focusTextarea(undefined, false);
@@ -8206,7 +9098,7 @@ export class WarTextArea extends WarElement {
       currentIndex: result.currentIndex,
     });
     if (announce && this.findQuery) {
-      this.live.announce(
+      this.announce(
         result.count > 0
           ? this.t('textAreaFindCount', {
               current: result.currentIndex + 1,
@@ -8367,32 +9259,83 @@ export class WarTextArea extends WarElement {
   }
 
   private handleTextareaKeyDown = (event: KeyboardEvent): void => {
-    if (this.isComposing || event.isComposing || event.keyCode === 229) return;
+    if (this.isComposing || event.isComposing || event.keyCode === 229) {
+      this.emit<WarTextAreaKeydownDetail>('text-area-keydown', {
+        key: event.key,
+        code: event.code,
+        action: null,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        metaKey: event.metaKey,
+        repeat: event.repeat,
+        isComposing: true,
+        prevented: false,
+      });
+      return;
+    }
     const textarea = event.target as HTMLTextAreaElement;
     const mod = event.ctrlKey || event.metaKey;
+    const emitKey = (action: string | null, prevented: boolean): void => {
+      this.emit<WarTextAreaKeydownDetail>('text-area-keydown', {
+        key: event.key,
+        code: event.code,
+        action,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        metaKey: event.metaKey,
+        repeat: event.repeat,
+        isComposing: false,
+        prevented,
+      });
+    };
+
+    // 0. Tooltip keyboard toggle & dismiss (F1 / Alt+H / Escape)
+    if (
+      this.tooltip.trim() &&
+      !event.repeat &&
+      (event.key === 'F1' || (event.altKey && event.key.toLowerCase() === 'h'))
+    ) {
+      event.preventDefault();
+      if (this.tooltipOpen) this.hideTooltip(true);
+      else this.showTooltip();
+      emitKey('tooltip', true);
+      return;
+    }
+    if (event.key === 'Escape' && this.tooltipOpen) {
+      event.preventDefault();
+      this.hideTooltip(true);
+      emitKey('dismiss', true);
+      return;
+    }
 
     // 1. Undo / Redo keyboard shortcuts
     if (mod && !event.altKey && event.key.toLowerCase() === 'z') {
       event.preventDefault();
       if (event.shiftKey) this.redo();
       else this.undo();
+      emitKey(event.shiftKey ? 'redo' : 'undo', true);
       return;
     }
     if (event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'y') {
       event.preventDefault();
       this.redo();
+      emitKey('redo', true);
       return;
     }
 
     // 2. Find shortcut when findEnabled
     if (this.findEnabled && mod && !event.altKey && event.key.toLowerCase() === 'f') {
       event.preventDefault();
-      this.openFind(true);
+      if (!event.repeat) this.openFind(true);
+      emitKey('find', true);
       return;
     }
     if (this.findEnabled && mod && !event.altKey && event.key.toLowerCase() === 'h') {
       event.preventDefault();
-      this.openFind(true);
+      if (!event.repeat) this.openFind(true);
+      emitKey('find', true);
       return;
     }
 
@@ -8548,7 +9491,7 @@ export class WarTextArea extends WarElement {
       if (event.key === 'Escape' && !this.tabEscaped) {
         event.preventDefault();
         this.tabEscaped = true;
-        this.live.announce(this.t('textAreaTabEscapedHint'));
+        this.announce(this.t('textAreaTabEscapedHint'));
         return;
       }
       if (event.key === 'Tab' && !this.tabEscaped) {
@@ -8664,7 +9607,21 @@ export class WarTextArea extends WarElement {
           'shortcut',
           { groupKind: 'discrete' },
         );
+        emitKey('list-continue', true);
+        return;
       }
+    }
+
+    if (event.key === 'Tab') {
+      emitKey('focus-next', false);
+    } else if (mod && event.key.toLowerCase() === 'a') {
+      emitKey('select', false);
+    } else if (event.shiftKey && event.key.startsWith('Arrow')) {
+      emitKey('select', false);
+    } else if (event.key.length === 1 || event.key === 'Enter' || event.key === 'Backspace' || event.key === 'Delete') {
+      emitKey('type', false);
+    } else {
+      emitKey(null, false);
     }
   };
 
@@ -8707,7 +9664,7 @@ export class WarTextArea extends WarElement {
       notice,
     });
     if (notice) {
-      this.live.announce(notice);
+      this.announce(notice);
     }
     this.emit<WarTextAreaPasteDetail>('text-area-paste', {
       rawLength: raw.length,
@@ -8786,7 +9743,7 @@ export class WarTextArea extends WarElement {
     if (!this.acceptFiles.trim() || !isAcceptedDropFile(file, this.acceptFiles)) {
       const msg = this.t('textAreaDropUnsupportedType');
       this.transientNotice = msg;
-      this.live.announce(msg);
+      this.announce(msg);
       return;
     }
     const maxBytes =
@@ -8796,7 +9753,7 @@ export class WarTextArea extends WarElement {
         max: formatByteSize(maxBytes),
       });
       this.transientNotice = msg;
-      this.live.announce(msg);
+      this.announce(msg);
       return;
     }
 
@@ -8817,7 +9774,7 @@ export class WarTextArea extends WarElement {
     } catch {
       const msg = this.t('textAreaDropReadFailed');
       this.transientNotice = msg;
-      this.live.announce(msg);
+      this.announce(msg);
     }
   }
 
@@ -8844,7 +9801,7 @@ export class WarTextArea extends WarElement {
       fileName,
       size,
     });
-    this.live.announce(this.t('textAreaDropInserted'));
+    this.announce(this.t('textAreaDropInserted'));
   }
 
   private handleChange = (): void => {
@@ -8861,6 +9818,12 @@ export class WarTextArea extends WarElement {
 
   private handleFocus = (): void => {
     this.focused = true;
+    if (this.lastInputMethodKeyboard) {
+      this.focusVisible = true;
+    }
+    if (this.showOnFocus && this.tooltip.trim() && !this.tooltipDismissed) {
+      this.showTooltip();
+    }
     if (this.selectOnFocus && this.value.length > 0) {
       this.select();
     }
@@ -8871,8 +9834,13 @@ export class WarTextArea extends WarElement {
 
   private handleBlur = (event: FocusEvent): void => {
     this.focused = false;
+    this.focusVisible = false;
     this.touched = true;
     this.tabEscaped = false;
+    this.tooltipDismissed = false;
+    if (!this.tooltipHovered) {
+      this.hideTooltip(false);
+    }
     this.pendingTypographyRevert = undefined;
     this.mentionOpen = false;
     this.saveRecentValue(this.value);
@@ -8928,7 +9896,13 @@ export class WarTextArea extends WarElement {
   }
 
   private handleResizePointerDown = (event: PointerEvent): void => {
-    if (this.disabled || normalizeResize(this.resize) === 'none') return;
+    if (
+      this.pointerDisabled ||
+      this.disabled ||
+      normalizeResize(this.resize) === 'none'
+    ) {
+      return;
+    }
     const textarea = this.textareaElement;
     if (!textarea) return;
     const handle = event.currentTarget as HTMLElement;
@@ -8979,6 +9953,13 @@ export class WarTextArea extends WarElement {
     const mode = normalizeResize(this.resize);
     if (mode === 'none') return;
 
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.announce(this.t('textAreaResizeCancelled'));
+      this.focusTextarea(undefined, false);
+      return;
+    }
+
     if (event.key === 'Home') {
       event.preventDefault();
       this.manualWidth = undefined;
@@ -8987,6 +9968,7 @@ export class WarTextArea extends WarElement {
         width: 0,
         height: 0,
       });
+      this.announce(this.t('textAreaResizeDimensions', { width: 0, height: 0 }));
       return;
     }
 
@@ -9006,6 +9988,12 @@ export class WarTextArea extends WarElement {
           ? KEYBOARD_RESIZE_STEP_PX
           : -KEYBOARD_RESIZE_STEP_PX;
       this.applyManualDimensions(undefined, currentHeight + delta);
+      this.announce(
+        this.t('textAreaResizeDimensions', {
+          width: Math.round(this.manualWidth ?? currentWidth),
+          height: Math.round(this.manualHeight ?? currentHeight),
+        }),
+      );
       return;
     }
 
@@ -9019,6 +10007,12 @@ export class WarTextArea extends WarElement {
           ? KEYBOARD_RESIZE_STEP_PX
           : -KEYBOARD_RESIZE_STEP_PX) * rtlFactor;
       this.applyManualDimensions(currentWidth + delta, undefined);
+      this.announce(
+        this.t('textAreaResizeDimensions', {
+          width: Math.round(this.manualWidth ?? currentWidth),
+          height: Math.round(this.manualHeight ?? currentHeight),
+        }),
+      );
     }
   };
 
@@ -9425,7 +10419,7 @@ export class WarTextArea extends WarElement {
       this.draftBannerState = 'restored';
       this.internalSavedAt = record.updatedAt;
       this.setValue(record.value);
-      this.live.announce(this.t('textAreaDraftRestored'));
+      this.announce(this.t('textAreaDraftRestored'));
       this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
         key: this.draftKey || this.resolvedDraftStorageKey(),
         value: record.value,
@@ -9497,11 +10491,11 @@ export class WarTextArea extends WarElement {
     if (key === this.lastAnnouncedSaveKey) return;
     this.lastAnnouncedSaveKey = key;
     if (state === 'saving') {
-      this.live.announce(this.t('textAreaSaveSaving'));
+      this.announce(this.t('textAreaSaveSaving'));
     } else if (state === 'saved') {
-      this.live.announce(this.formatSaveStateLabel());
+      this.announce(this.formatSaveStateLabel());
     } else if (state === 'error') {
-      this.live.announce(this.t('textAreaSaveError'));
+      this.announce(this.t('textAreaSaveError'));
     }
   }
 
@@ -9572,7 +10566,7 @@ export class WarTextArea extends WarElement {
           max: maxFilesLim,
         });
         this.transientNotice = msg;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
           'text-area-attachment-error',
           {
@@ -9590,7 +10584,7 @@ export class WarTextArea extends WarElement {
           max: maxImagesLim,
         });
         this.transientNotice = msg;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
           'text-area-attachment-error',
           {
@@ -9606,7 +10600,7 @@ export class WarTextArea extends WarElement {
       if (acceptRule && !isAcceptedDropFile(file, acceptRule)) {
         const msg = this.t('textAreaAttachmentUnsupportedType');
         this.transientNotice = msg;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
           'text-area-attachment-error',
           {
@@ -9623,7 +10617,7 @@ export class WarTextArea extends WarElement {
           max: formatByteSize(maxSizeLim),
         });
         this.transientNotice = msg;
-        this.live.announce(msg);
+        this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
           'text-area-attachment-error',
           {
@@ -9726,7 +10720,7 @@ export class WarTextArea extends WarElement {
         });
       }
 
-      this.live.announce(
+      this.announce(
         this.t('textAreaImagePasted', { name: finalAtt.name }),
       );
       this.emit<WarTextAreaImagePasteDetail>('text-area-image-paste', {
@@ -10886,7 +11880,7 @@ export class WarTextArea extends WarElement {
                 this.commitEditedValue(val, val.length, val.length, 'programmatic', {
                   groupKind: 'discrete',
                 });
-                this.live.announce(this.t('textAreaRecentValueSelected'));
+                this.announce(this.t('textAreaRecentValueSelected'));
                 this.emit<WarTextAreaRecentSelectDetail>(
                   'text-area-recent-select',
                   { value: val },
@@ -11287,7 +12281,7 @@ export class WarTextArea extends WarElement {
     this.commitEditedValue(nextValue, caret, caret, 'programmatic', {
       groupKind: 'discrete',
     });
-    this.live.announce(this.t('textAreaEmailSignatureInserted'));
+    this.announce(this.t('textAreaEmailSignatureInserted'));
     return true;
   }
 
@@ -11405,7 +12399,7 @@ export class WarTextArea extends WarElement {
     this.inlineOriginalValue = this.value;
     this.inlinePendingFocusTextarea = true;
     this.editing = true;
-    this.live.announce(this.t('textAreaInlineEditingAnnounce'));
+    this.announce(this.t('textAreaInlineEditingAnnounce'));
     return true;
   }
 
@@ -11422,7 +12416,7 @@ export class WarTextArea extends WarElement {
       value: this.value,
       previousValue,
     });
-    this.live.announce(this.t('textAreaInlineSavedAnnounce'));
+    this.announce(this.t('textAreaInlineSavedAnnounce'));
     if (returnFocusToDisplay) {
       void this.updateComplete.then(() => {
         this.shadowRoot
@@ -11448,7 +12442,7 @@ export class WarTextArea extends WarElement {
     this.emit<WarTextAreaInlineCancelDetail>('text-area-inline-cancel', {
       value: original,
     });
-    this.live.announce(this.t('textAreaInlineCanceledAnnounce'));
+    this.announce(this.t('textAreaInlineCanceledAnnounce'));
     if (returnFocusToDisplay) {
       void this.updateComplete.then(() => {
         this.shadowRoot
@@ -11637,7 +12631,7 @@ export class WarTextArea extends WarElement {
           analysis.encoding === 'ucs2' &&
           analysis.encodingSwitched
         ) {
-          this.live.announce(
+          this.announce(
             this.t('textAreaSmsEncodingWarning', {
               limit: analysis.singleLimit,
             }),
@@ -12236,15 +13230,77 @@ export class WarTextArea extends WarElement {
         : '';
 
     const labelTemplate = this.label
-      ? html`<label part="label" class="label" for=${this.textareaId}
+      ? html`<label
+          part="label"
+          class=${`label ${this.hideLabel ? 'sr-only' : ''}`}
+          for=${this.textareaId}
           >${this.label}</label
         >`
       : nothing;
 
+    const extLabelledbyText = resolveElementTextByIds(
+      this.getRootNode(),
+      this.ariaLabelledby,
+      this.ownerDocument,
+    );
     const needsAriaLabel = !this.label && !this.ariaLabelledby;
+    const titleFallback = this.getAttribute('title')?.trim() ?? '';
     const computedAriaLabel = needsAriaLabel
-      ? this.ariaLabel || this.t('textAreaField')
+      ? this.ariaLabel || titleFallback || this.t('textAreaField')
       : nothing;
+    const computedAriaLabelledby = this.ariaLabelledby
+      ? extLabelledbyText
+        ? this.externalLabelId
+        : this.ariaLabelledby
+      : nothing;
+
+    const extDescribedbyText = resolveElementTextByIds(
+      this.getRootNode(),
+      this.ariaDescribedby,
+      this.ownerDocument,
+    );
+    const hasLimitsSummary =
+      this.minLength !== undefined ||
+      this.maxLength !== undefined ||
+      this.softLimit !== undefined ||
+      this.hardLimit !== undefined ||
+      this.maxLines !== undefined ||
+      this.maxLineLength !== undefined ||
+      this.required;
+    const textAltMode = normalizeTextAlternativeMode(this.textAlternative);
+    const hasTooltip = Boolean(this.tooltip.trim());
+    const includeSummaryDesc =
+      hasLimitsSummary || Boolean(this.ariaDescribedby);
+    const motionMode = normalizeMotionMode(this.motion);
+    const reducedMotionActive = this.isMotionReduced;
+
+    const a11ySummaryText = includeSummaryDesc
+      ? buildTextAreaDescription({
+          name: this.accessibleName,
+          value: this.value,
+          charCount: validation.charCount,
+          lineCount: validation.lineCount,
+          minLength: this.minLength,
+          maxLength: this.maxLength,
+          softLimit: this.softLimit,
+          hardLimit: this.hardLimit,
+          maxLines: this.maxLines,
+          maxLineLength: this.maxLineLength,
+          required: this.required,
+          disabled: this.isEffectivelyDisabled,
+          readOnly: this.readOnly,
+          includeExcerpt: false,
+        })
+      : '';
+
+    const lineItems = this.lineSemantics ? this.getLineItems() : [];
+    const activeLineIndex = computeActiveLineIndex(
+      this.value,
+      this.selectionStart ?? this.savedSelection?.start ?? 0,
+    );
+    const windowedLineItems = this.lineSemantics
+      ? windowLineItems(lineItems, activeLineIndex)
+      : [];
 
     const langItems = normalizeLanguageItems(this.languages);
     const activeLangCode = this.resolveActiveLanguageCode(langItems);
@@ -12271,6 +13327,12 @@ export class WarTextArea extends WarElement {
       box.isBio ? this.bioPreviewId : '',
       this.validating ? this.busyId : '',
       hasCounter ? this.counterId : '',
+      includeSummaryDesc ? this.a11ySummaryId : '',
+      extDescribedbyText
+        ? this.externalDescId
+        : (this.ariaDescribedby ?? ''),
+      textAltMode !== 'hidden' ? this.textAlternativeId : '',
+      hasTooltip ? this.tooltipId : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -12317,6 +13379,9 @@ export class WarTextArea extends WarElement {
           `density-${densityMode}`,
           cols !== undefined ? 'fixed-width' : '',
           this.fullscreenOpen ? 'is-fullscreen' : '',
+          reducedMotionActive ? 'motion-reduced' : '',
+          motionMode === 'full' ? 'motion-full' : '',
+          this.touchTargets ? 'touch-targets' : '',
         ]
           .filter(Boolean)
           .join(' ')}
@@ -12332,6 +13397,21 @@ export class WarTextArea extends WarElement {
           }
         }}
       >
+        ${extLabelledbyText
+          ? html`<span id=${this.externalLabelId} class="sr-only"
+              >${extLabelledbyText}</span
+            >`
+          : nothing}
+        ${extDescribedbyText
+          ? html`<span id=${this.externalDescId} class="sr-only"
+              >${extDescribedbyText}</span
+            >`
+          : nothing}
+        ${a11ySummaryText
+          ? html`<span id=${this.a11ySummaryId} class="sr-only"
+              >${a11ySummaryText}</span
+            >`
+          : nothing}
         ${placement === 'above' ? labelTemplate : nothing}
         <div
           part="container"
@@ -12341,6 +13421,7 @@ export class WarTextArea extends WarElement {
             `placement-${placement}`,
             isFloated ? 'floated' : '',
             this.focused ? 'focused' : '',
+            this.focusVisible && this.focused ? 'focus-visible' : '',
             this.disabled ? 'disabled' : '',
             this.readOnly ? 'readonly' : '',
             this.dragActive ? 'drag-over' : '',
@@ -12349,6 +13430,8 @@ export class WarTextArea extends WarElement {
             .filter(Boolean)
             .join(' ')}
           style=${containerStyles}
+          @pointerenter=${this.handleHostPointerEnter}
+          @pointerleave=${this.handleHostPointerLeave}
           @dragenter=${this.handleDragEnter}
           @dragover=${this.handleDragOver}
           @dragleave=${this.handleDragLeave}
@@ -12495,7 +13578,7 @@ export class WarTextArea extends WarElement {
                 ?readonly=${this.readOnly}
                 ?required=${this.required}
                 aria-label=${computedAriaLabel}
-                aria-labelledby=${this.ariaLabelledby || nothing}
+                aria-labelledby=${computedAriaLabelledby}
                 aria-describedby=${describedByIds || nothing}
                 aria-invalid=${hasVisibleError ? 'true' : nothing}
                 aria-busy=${this.validating ? 'true' : nothing}
@@ -12635,6 +13718,54 @@ export class WarTextArea extends WarElement {
                 : nothing}
               ${this.renderSaveIndicator()}
               ${this.renderCounter(validation, box.showCount)}
+            </div>`
+          : nothing}
+        ${hasTooltip
+          ? html`<div
+              part="tooltip"
+              id=${this.tooltipId}
+              role="tooltip"
+              class="tooltip"
+              ?hidden=${!this.tooltipOpen}
+              @pointerenter=${this.handleTooltipPointerEnter}
+              @pointerleave=${this.handleTooltipPointerLeave}
+            >
+              ${this.tooltip}
+            </div>`
+          : nothing}
+        ${textAltMode !== 'hidden'
+          ? html`<div
+              part="text-alternative"
+              id=${this.textAlternativeId}
+              role="region"
+              aria-label=${this.t('textAreaTextAlternativeLabel')}
+              class=${textAltMode === 'assistive'
+                ? 'text-alternative sr-only'
+                : 'text-alternative'}
+            >
+              ${this.describe()}
+            </div>`
+          : nothing}
+        ${this.lineSemantics
+          ? html`<div
+              part="line-items"
+              class="sr-only"
+              role="list"
+              aria-label=${this.t('textAreaLinesLabel')}
+            >
+              ${windowedLineItems.map(
+                (item) => html`<div
+                  role="listitem"
+                  aria-posinset=${item.position}
+                  aria-setsize=${item.setSize}
+                  aria-level=${item.level}
+                  aria-current=${item.active ? 'true' : nothing}
+                  aria-invalid=${item.invalid ? 'true' : nothing}
+                  aria-label=${`${item.name}: ${item.value || 'empty'}${item.group ? ` (${item.group})` : ''}`}
+                >
+                  ${item.name}: ${item.value}
+                </div>`,
+              )}
             </div>`
           : nothing}
         ${activeReason

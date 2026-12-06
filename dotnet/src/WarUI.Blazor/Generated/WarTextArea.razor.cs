@@ -167,6 +167,20 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public bool? Editing { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public bool? Testing { get; set; }
+    [Parameter] public JsonElement? AriaDescribedby { get; set; }
+    [Parameter] public bool? HideLabel { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? LineSemantics { get; set; }
+    [Parameter] public bool? PointerDisabled { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public double? TooltipDelay { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public bool? ShowOnHover { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public string? ChangeSummary { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaFullscreen { get; set; }
@@ -220,6 +234,9 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaTranslationsChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaInlineSave { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaInlineCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaKeydown { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaAnnounce { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaChangeSummary { get; set; }
     [Parameter] public RenderFragment? PrefixContent { get; set; }
     [Parameter] public RenderFragment? SuffixContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
@@ -329,6 +346,19 @@ public partial class WarTextArea : IAsyncDisposable
         ["editing"] = Editing,
         ["empty-text"] = EmptyText,
         ["testing"] = Testing,
+        ["hide-label"] = HideLabel,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["line-semantics"] = LineSemantics,
+        ["pointer-disabled"] = PointerDisabled,
+        ["tooltip"] = Tooltip,
+        ["tooltip-delay"] = TooltipDelay,
+        ["show-on-focus"] = ShowOnFocus,
+        ["show-on-hover"] = ShowOnHover,
+        ["forced-colors"] = ForcedColors,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["changeSummary"] = ChangeSummary,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -392,6 +422,9 @@ public partial class WarTextArea : IAsyncDisposable
                 ["war-text-area-translations-change"] = nameof(ReceiveOnTextAreaTranslationsChange),
                 ["war-text-area-inline-save"] = nameof(ReceiveOnTextAreaInlineSave),
                 ["war-text-area-inline-cancel"] = nameof(ReceiveOnTextAreaInlineCancel),
+                ["war-text-area-keydown"] = nameof(ReceiveOnTextAreaKeydown),
+                ["war-text-area-announce"] = nameof(ReceiveOnTextAreaAnnounce),
+                ["war-text-area-change-summary"] = nameof(ReceiveOnTextAreaChangeSummary),
             });
         }
 
@@ -548,6 +581,20 @@ public partial class WarTextArea : IAsyncDisposable
             ["editing"] = Editing,
             ["emptyText"] = EmptyText,
             ["testing"] = Testing,
+            ["ariaDescribedby"] = AriaDescribedby,
+            ["hideLabel"] = HideLabel,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["lineSemantics"] = LineSemantics,
+            ["pointerDisabled"] = PointerDisabled,
+            ["tooltip"] = Tooltip,
+            ["tooltipDelay"] = TooltipDelay,
+            ["showOnFocus"] = ShowOnFocus,
+            ["showOnHover"] = ShowOnHover,
+            ["forcedColors"] = ForcedColors,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["changeSummary"] = ChangeSummary,
         });
     }
 
@@ -867,6 +914,24 @@ public partial class WarTextArea : IAsyncDisposable
     public async Task ReceiveOnTextAreaInlineCancel(JsonElement detail)
     {
         await OnTextAreaInlineCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaKeydown(JsonElement detail)
+    {
+        await OnTextAreaKeydown.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaAnnounce(JsonElement detail)
+    {
+        await OnTextAreaAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaChangeSummary(JsonElement detail)
+    {
+        await OnTextAreaChangeSummary.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
