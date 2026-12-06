@@ -4,7 +4,7 @@ import {
   type GridApi,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo, mountGridView } from './_demo/index.js';
 
 const source = `const environment = createGridEnvironment();
 const a = createGrid({ rows: shared, columns, environment, instanceId: 'grid-a' });
@@ -58,7 +58,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const shared: readonly Row[] = Object.freeze(
       Array.from({ length: 6 }, (_, i) =>
         Object.freeze({ id: `r${i + 1}`, n: i + 1 }),
@@ -68,71 +67,79 @@ export default {
       server: values.ssr === true,
     });
     const pre = environment.isServer();
-    const grids: (GridApi<Row> | undefined)[] = [];
-    const panels: HTMLElement[] = [];
     const makeGrid = (index: number) =>
       createGrid<Row>({
         batching: 'sync',
         rows: shared,
         columns: [
-          { id: 'id', field: 'id', sortable: true },
-          { id: 'n', field: 'n', sortable: true },
+          { id: 'id', field: 'id', header: 'Id', width: 90, sortable: true },
+          { id: 'n', field: 'n', header: 'N', width: 90, sortable: true },
         ],
         getRowId: (row) => row.id,
         environment,
         instanceId: `grid-${index + 1}`,
         accessibleName: `Grid ${index + 1}`,
       });
+    const grids: (GridApi<Row> | undefined)[] = [0, 1, 2, 3].map(makeGrid);
+    const first = grids[0];
+    if (!first) return;
+    const demo = mountGridDemo<Row>(target, {
+      grid: first,
+      label: 'Grid 1',
+      height: 190,
+      editable: false,
+    });
+    const outputs = [0, 1, 2, 3].map((i) =>
+      demo.output(`Grid ${i + 1} status`, '', `Grid ${i + 1}`),
+    );
     const paint = (index: number) => {
-      const panel = panels[index];
       const api = grids[index];
-      if (!panel) return;
-      const text = panel.querySelector('[role="status"]');
-      if (text)
-        text.textContent = api
-          ? `${api.getInstanceId()}: ${api
-              .getVisibleRows()
-              .map((row) => row.id)
-              .join(' ')}; selected: ${api.getSelectedCount()}`
-          : `grid-${index + 1}: disposed`;
+      const out = outputs[index];
+      if (!out) return;
+      out.value = api
+        ? `${api.getInstanceId()}: ${api
+            .getVisibleRows()
+            .map((row) => row.id)
+            .join(' ')}; selected: ${api.getSelectedCount()}`
+        : `grid-${index + 1}: disposed`;
     };
     for (let i = 0; i < 4; i++) {
-      const panel = doc.createElement('section');
-      panel.setAttribute('aria-label', `Grid ${i + 1}`);
-      const status = doc.createElement('p');
-      status.setAttribute('role', 'status');
-      panel.append(
-        action(doc, `Sort grid ${i + 1}`, () => {
-          grids[i]?.setSort([{ columnId: 'n', direction: 'desc' }]);
-          paint(i);
-        }),
-        action(doc, `Select in grid ${i + 1}`, () => {
-          grids[i]?.selectRows(['r1']);
-          paint(i);
-        }),
-        status,
+      const api = grids[i];
+      if (api && i > 0)
+        mountGridView<Row>(demo.box(`Grid ${i + 1}`), api, {
+          label: `Grid ${i + 1}`,
+          height: 190,
+        });
+      // Header clicks and row selection inside each grid report here too.
+      api?.subscribe(
+        (state) => state.version,
+        () => paint(i),
       );
-      panels.push(panel);
-      grids.push(makeGrid(i));
+      demo.button(`Sort grid ${i + 1}`, () => {
+        grids[i]?.setSort([{ columnId: 'n', direction: 'desc' }]);
+        paint(i);
+      });
+      demo.button(`Select in grid ${i + 1}`, () => {
+        grids[i]?.selectRows(['r1']);
+        paint(i);
+      });
     }
-    const mode = doc.createElement('p');
-    mode.setAttribute('role', 'status');
-    mode.textContent = pre
-      ? 'SSR pre-render: grids built without a DOM, hydrating...'
-      : 'Client mode';
-    target.append(
-      action(doc, 'Dispose grid 2', () => {
-        grids[1]?.dispose();
-        grids[1] = undefined;
-        paint(1);
-      }),
-      mode,
-      ...panels,
+    const mode = demo.output(
+      'Environment mode',
+      pre
+        ? 'SSR pre-render: grids built without a DOM, hydrating...'
+        : 'Client mode',
+      'Environment',
     );
+    demo.button('Dispose grid 2', () => {
+      grids[1]?.dispose();
+      grids[1] = undefined;
+      paint(1);
+    });
     for (let i = 0; i < 4; i++) paint(i);
     if (pre) {
       queueMicrotask(() => {
-        mode.textContent = 'Hydrated: grids are interactive';
+        mode.value = 'Hydrated: grids are interactive';
       });
     }
   },
