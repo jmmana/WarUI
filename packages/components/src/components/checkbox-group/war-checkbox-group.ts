@@ -99,6 +99,19 @@ export class WarCheckboxGroup extends WarElement {
     query: { type: String },
     loading: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    orientation: { type: String, reflect: true },
+    columns: { type: Number, reflect: true },
+    variant: { type: String, reflect: true },
+    labelPosition: { type: String, attribute: 'label-position', reflect: true },
+    size: { type: String, reflect: true },
+    legend: { type: String },
+    caption: { type: String },
+    error: { type: String },
+    warning: { type: String },
+    success: { type: String },
+    maxVisible: { type: Number, attribute: 'max-visible' },
+    maxHeight: { type: Number, attribute: 'max-height' },
+    indicator: { type: String, reflect: true },
     controlled: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
     min: { type: Number, attribute: 'min' },
@@ -112,13 +125,45 @@ export class WarCheckboxGroup extends WarElement {
 
   static override styles = css`
     :host { display: block; color: inherit; }
+    [part='fieldset'] { min-inline-size: 0; margin: 0; border: 0; padding: 0; }
     [part='group'] { display: grid; gap: var(--war-checkbox-group-gap, 0.5rem); }
     [part='heading'] { font: inherit; font-weight: 600; }
+    [part='legend'] { font: inherit; font-weight: 600; padding: 0; }
+    [part='caption'] { margin: 0; color: var(--war-color-muted, currentColor); }
+    [part='options'] { display: grid; gap: var(--war-checkbox-group-gap, 0.5rem); }
+    [part='options'] [part='heading'] { position: sticky; inset-block-start: 0; z-index: 1; background: var(--war-color-surface, Canvas); }
+    [part='option'] { display: flex; min-block-size: 2.75rem; align-items: center; gap: 0.625rem; }
+    [part='option'][data-label-position='before'] { flex-direction: row-reverse; justify-content: flex-end; }
+    [part='option'][data-variant='card'], [part='option'][data-variant='button'] { border: 1px solid currentColor; border-radius: var(--war-radius-medium, 0.5rem); padding: 0.75rem; }
+    [part='option'][data-variant='button'] { border-radius: 999px; padding-inline: 1rem; cursor: pointer; }
+    [part='option'][data-variant='card']:has(input:checked), [part='option'][data-variant='button']:has(input:checked) { outline: 2px solid var(--war-color-focus-ring, currentColor); outline-offset: 1px; }
     [part='option'] { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0.5rem; }
     [part='option']:has(input:disabled) { opacity: 0.65; }
     [part='content'] { display: grid; gap: 0.125rem; }
     [part='description'] { color: var(--war-color-muted, currentColor); font-size: 0.875em; }
     [part='visual'] { inline-size: 1.25rem; block-size: 1.25rem; object-fit: contain; }
+    input[type='checkbox'] { appearance: none; display: grid; place-content: center; inline-size: 1.25em; block-size: 1.25em; flex: none; border: 1px solid currentColor; border-radius: 0.2em; background: transparent; }
+    input[type='checkbox']::after { content: ''; inline-size: 0.3em; block-size: 0.58em; border: solid var(--war-color-on-primary, Canvas); border-width: 0 0.13em 0.13em 0; transform: rotate(45deg) scale(0); }
+    input[type='checkbox']:checked { border-color: var(--war-color-primary, currentColor); background: var(--war-color-primary, currentColor); }
+    input[type='checkbox']:checked::after { transform: rotate(45deg) scale(1); }
+    :host([indicator='circle']) input[type='checkbox'] { border-radius: 50%; }
+    :host([indicator='circle']) input[type='checkbox']::after { inline-size: 0.52em; block-size: 0.52em; border: 0; border-radius: 50%; background: var(--war-color-on-primary, Canvas); transform: scale(0); }
+    :host([indicator='circle']) input[type='checkbox']:checked::after { transform: scale(1); }
+    :host([indicator='square']) input[type='checkbox'] { border-radius: 0; }
+    [part='option'][data-variant='switch'] input[type='checkbox'] { display: block; position: relative; inline-size: 2.5em; block-size: 1.4em; border-radius: 999px; }
+    [part='option'][data-variant='switch'] input[type='checkbox']::before { content: ''; position: absolute; inset-block-start: 0.15em; inset-inline-start: 0.15em; inline-size: 1em; block-size: 1em; border-radius: 50%; background: currentColor; transition: transform 120ms ease; }
+    [part='option'][data-variant='switch'] input[type='checkbox']::after { display: none; }
+    [part='option'][data-variant='switch'] input[type='checkbox']:checked::before { transform: translateX(1.1em); background: var(--war-color-on-primary, Canvas); }
+    [part='options'][dir='rtl'] [part='option'][data-variant='switch'] input[type='checkbox']:checked::before { transform: translateX(-1.1em); }
+    [part='options'][data-orientation='horizontal'] { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
+    [part='options'][data-orientation='wrap'] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+    :host([size='small']) { --war-checkbox-group-gap: 0.25rem; font-size: 0.875em; }
+    :host([size='large']) { --war-checkbox-group-gap: 0.75rem; font-size: 1.125em; }
+    [part='validation-error'] { color: var(--war-color-danger, currentColor); }
+    [part='validation-warning'] { color: var(--war-color-warning, currentColor); }
+    [part='validation-success'] { color: var(--war-color-success, currentColor); }
+    [part='more'] { justify-self: start; }
+    @media (prefers-reduced-motion: reduce) { input[type='checkbox']::after, [part='option'][data-variant='switch'] input[type='checkbox']::before { transition: none; } }
     [part='tags'] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
     [part='tag'] { border: 1px solid currentColor; border-radius: 999px; padding-inline: 0.4em; font-size: 0.75em; }
     [part='empty'], [part='loading'] { color: var(--war-color-muted, currentColor); }
@@ -137,6 +182,19 @@ export class WarCheckboxGroup extends WarElement {
   declare query: string;
   declare loading: boolean;
   declare disabled: boolean;
+  declare orientation: 'vertical' | 'horizontal' | 'wrap';
+  declare columns: number;
+  declare variant: 'checkbox' | 'card' | 'button' | 'switch';
+  declare labelPosition: 'before' | 'after';
+  declare size: 'small' | 'medium' | 'large';
+  declare legend: string;
+  declare caption: string;
+  declare error: string;
+  declare warning: string;
+  declare success: string;
+  declare maxVisible: number;
+  declare maxHeight: number;
+  declare indicator: 'checkbox' | 'circle' | 'square';
   declare controlled: boolean;
   declare required: boolean;
   declare min: number;
@@ -154,6 +212,7 @@ export class WarCheckboxGroup extends WarElement {
   private loader?: () => Promise<readonly unknown[]>;
   private rangeAnchor?: unknown;
   private shiftClick = false;
+  private expanded = false;
   private limitError?: string;
   private renderedOptionIndex = 0;
   private normalizeCache?: { options: readonly unknown[]; fields: WarCheckboxGroupFields; normalized: WarCheckboxGroupOption[] };
@@ -169,6 +228,19 @@ export class WarCheckboxGroup extends WarElement {
     this.query = '';
     this.loading = false;
     this.disabled = false;
+    this.orientation = 'vertical';
+    this.columns = 0;
+    this.variant = 'checkbox';
+    this.labelPosition = 'after';
+    this.size = 'medium';
+    this.legend = '';
+    this.caption = '';
+    this.error = '';
+    this.warning = '';
+    this.success = '';
+    this.maxVisible = 0;
+    this.maxHeight = 0;
+    this.indicator = 'checkbox';
     this.controlled = false;
     this.required = false;
     this.min = 0;
@@ -180,6 +252,7 @@ export class WarCheckboxGroup extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('options') || changed.has('query') || changed.has('maxVisible')) this.expanded = false;
     if ((changed.has('defaultValue') || changed.has('options')) && !this.selectionTouched && this.value === undefined) {
       const defaults: readonly unknown[] = Array.isArray(this.defaultValue) ? this.defaultValue as readonly unknown[] : [];
       const available = this.flatten(this.mappedOptions());
@@ -273,6 +346,10 @@ export class WarCheckboxGroup extends WarElement {
   private get effectiveMaximum(): number {
     return Number.isFinite(this.max) && this.max >= 0 ? this.max : Number.POSITIVE_INFINITY;
   }
+
+  private get effectiveColumns(): number { return Number.isFinite(this.columns) && this.columns > 0 ? Math.min(12, Math.floor(this.columns)) : 0; }
+  private get effectiveMaxVisible(): number { return Number.isFinite(this.maxVisible) && this.maxVisible > 0 ? Math.floor(this.maxVisible) : 0; }
+  private get effectiveMaxHeight(): number { return Number.isFinite(this.maxHeight) && this.maxHeight > 0 ? Math.floor(this.maxHeight) : 0; }
 
   private flatten(options: readonly WarCheckboxGroupOption[]): WarCheckboxGroupOption[] {
     const flat: WarCheckboxGroupOption[] = [];
@@ -491,7 +568,7 @@ export class WarCheckboxGroup extends WarElement {
     const customTemplate = custom && typeof custom === 'object' && 'strings' in custom
       ? custom as TemplateResult
       : nothing;
-    return html`<label part="option" data-value-index=${index}>
+    return html`<label part="option" data-value-index=${index} data-variant=${this.variant} data-label-position=${this.labelPosition}>
       <input type="checkbox" .checked=${checked} .disabled=${disabled} .value=${displayValue(option.value)}
         aria-describedby=${option.description ? descriptionId : nothing}
         @focus=${() => { this.rangeAnchor ??= option.value; }}
@@ -528,16 +605,33 @@ export class WarCheckboxGroup extends WarElement {
     const allOptions = this.mappedOptions();
     const hasOptions = allOptions.length > 0;
     const options = this.visibleOptions(allOptions);
+    const flatOptions = this.flatten(options);
+    const limit = this.effectiveMaxVisible;
+    const remainingCount = limit && !this.expanded ? Math.max(0, flatOptions.length - limit) : 0;
+    const renderedOptions = remainingCount ? flatOptions.slice(0, limit) : options;
+    const describedBy = [this.caption ? `${this.id || 'checkbox-group'}-caption` : '', this.error ? `${this.id || 'checkbox-group'}-error` : '', this.warning ? `${this.id || 'checkbox-group'}-warning` : '', this.success ? `${this.id || 'checkbox-group'}-success` : ''].filter(Boolean).join(' ') || nothing;
+    const columnsStyle = this.effectiveColumns ? `grid-template-columns:repeat(${this.effectiveColumns},minmax(0,1fr));` : '';
+    const heightStyle = this.effectiveMaxHeight ? `max-block-size:${this.effectiveMaxHeight}px;overflow:auto;` : '';
     this.renderedOptionIndex = 0;
-    return html`<div part="group" role="group" aria-label=${this.label || nothing} aria-disabled=${this.disabled ? 'true' : 'false'} lang=${this.localize.locale} dir=${this.localize.direction}>
+    return html`<fieldset part="fieldset" ?disabled=${this.disabled} aria-label=${this.label || nothing} aria-describedby=${describedBy} aria-invalid=${this.error ? 'true' : nothing} lang=${this.localize.locale}>
+      ${(this.legend || this.label) ? html`<legend part="legend">${this.legend || this.label}</legend>` : nothing}
+      ${this.caption ? html`<p id=${`${this.id || 'checkbox-group'}-caption`} part="caption">${this.caption}</p>` : nothing}
+      <div part="group" role="group" aria-label=${this.label || nothing} aria-disabled=${this.disabled ? 'true' : 'false'} dir=${this.localize.direction}>
       ${this.showSelectAll && hasOptions ? html`<label part="select-all"><input type="checkbox" .checked=${this.selectionState === 'all'} .indeterminate=${this.selectionState === 'partial'} .disabled=${this.disabled || !this.flatten(options).some((option) => !this.isDisabled(option))} @change=${(event: Event) => (event.currentTarget as HTMLInputElement).checked ? this.selectAll() : this.clear()}>${this.localize.message('checkboxGroupSelectAll')}</label>` : nothing}
       ${this.filterable ? html`<label part="search-label">${this.localize.message('checkboxGroupSearch')}<input type="search" .value=${this.query} @input=${(event: Event) => { this.query = (event.currentTarget as HTMLInputElement).value; }}></label>` : nothing}
       ${this.loading ? html`<div part="loading" role="status">${this.localize.message('checkboxGroupLoading')}</div>` : nothing}
       ${this.limitError || !this.valid ? html`<div part="error" role="alert">${this.limitError ?? this.limitMessage()}</div>` : nothing}
-      ${hasOptions ? options.length ? this.renderOptionTemplates(options) : html`<div part="empty">${this.localize.message('checkboxGroupEmpty')}</div>` : html`<slot></slot>`}
+      ${this.error ? html`<div id=${`${this.id || 'checkbox-group'}-error`} part="validation-error" role="alert">${this.error}</div>` : nothing}
+      ${this.warning ? html`<div id=${`${this.id || 'checkbox-group'}-warning`} part="validation-warning" role="status">${this.warning}</div>` : nothing}
+      ${this.success ? html`<div id=${`${this.id || 'checkbox-group'}-success`} part="validation-success" role="status">${this.success}</div>` : nothing}
+      <div part="options" data-orientation=${this.orientation} data-size=${this.size} data-indicator=${this.indicator} dir=${this.localize.direction} style=${columnsStyle + heightStyle}>
+        ${hasOptions ? options.length ? this.renderOptionTemplates(renderedOptions) : html`<div part="empty">${this.localize.message('checkboxGroupEmpty')}</div>` : html`<slot></slot>`}
+      </div>
+      ${remainingCount ? html`<button part="more" type="button" aria-expanded="false" @click=${() => { this.expanded = true; this.requestUpdate(); }}>${this.localize.message('checkboxGroupShowMore', { count: remainingCount })}</button>` : this.expanded && limit ? html`<button part="more" type="button" aria-expanded="true" @click=${() => { this.expanded = false; this.requestUpdate(); }}>${this.localize.message('checkboxGroupShowLess')}</button>` : nothing}
       ${this.hiddenSelectedCount ? html`<button part="clear-hidden" type="button" @click=${() => this.clearHiddenSelection()}>${this.localize.message('checkboxGroupClearHidden', { count: this.hiddenSelectedCount })}</button>` : nothing}
       ${this.showSummary ? html`<div part="summary" aria-live="polite">${this.localize.message('checkboxGroupSummary', { count: this.selectedCount, total: this.flatten(allOptions).length })}<span part="selected-chips">${this.selectedValues.map((value) => { const option = this.flatten(allOptions).find((item) => Object.is(item.value, value)); return html`<span part="selected-chip">${option?.label ?? displayValue(value)}</span>`; })}</span></div>` : nothing}
-    </div>`;
+      </div>
+    </fieldset>`;
   }
 
   private limitMessage(): string {
