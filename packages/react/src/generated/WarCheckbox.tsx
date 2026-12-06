@@ -38,6 +38,11 @@ type NativeElement = HTMLElement & {
   animationDuration?: number;
   invalid?: boolean;
   loading?: boolean;
+  hitTarget?: number;
+  debounceActivation?: boolean;
+  activationThreshold?: number;
+  autoFocus?: boolean;
+  preventContextMenu?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -78,6 +83,11 @@ export interface WarCheckboxProps extends Omit<
   | 'animationDuration'
   | 'invalid'
   | 'loading'
+  | 'hitTarget'
+  | 'debounceActivation'
+  | 'activationThreshold'
+  | 'autoFocus'
+  | 'preventContextMenu'
   | 'disabled'
   | 'readOnly'
   | 'persist'
@@ -117,6 +127,11 @@ export interface WarCheckboxProps extends Omit<
   animationDuration?: number;
   invalid?: boolean;
   loading?: boolean;
+  hitTarget?: number;
+  debounceActivation?: boolean;
+  activationThreshold?: number;
+  autoFocus?: boolean;
+  preventContextMenu?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -160,6 +175,11 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       animationDuration,
       invalid,
       loading,
+      hitTarget,
+      debounceActivation,
+      activationThreshold,
+      autoFocus,
+      preventContextMenu,
       disabled,
       readOnly,
       persist,
@@ -210,6 +230,14 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
         node.animationDuration = animationDuration;
       if (invalid !== undefined) node.invalid = invalid;
       if (loading !== undefined) node.loading = loading;
+      if (hitTarget !== undefined) node.hitTarget = hitTarget;
+      if (debounceActivation !== undefined)
+        node.debounceActivation = debounceActivation;
+      if (activationThreshold !== undefined)
+        node.activationThreshold = activationThreshold;
+      if (autoFocus !== undefined) node.autoFocus = autoFocus;
+      if (preventContextMenu !== undefined)
+        node.preventContextMenu = preventContextMenu;
       if (disabled !== undefined) node.disabled = disabled;
       if (readOnly !== undefined) node.readOnly = readOnly;
       if (persist !== undefined) node.persist = persist;

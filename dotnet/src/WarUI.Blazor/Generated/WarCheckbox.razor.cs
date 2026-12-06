@@ -45,6 +45,11 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public double? AnimationDuration { get; set; }
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? HitTarget { get; set; }
+    [Parameter] public bool? DebounceActivation { get; set; }
+    [Parameter] public double? ActivationThreshold { get; set; }
+    [Parameter] public bool? AutoFocus { get; set; }
+    [Parameter] public bool? PreventContextMenu { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? Persist { get; set; }
@@ -90,6 +95,11 @@ public partial class WarCheckbox : IAsyncDisposable
         ["animation-duration"] = AnimationDuration,
         ["invalid"] = Invalid,
         ["loading"] = Loading,
+        ["hit-target"] = HitTarget,
+        ["debounce-activation"] = DebounceActivation,
+        ["activation-threshold"] = ActivationThreshold,
+        ["autofocus"] = AutoFocus,
+        ["prevent-context-menu"] = PreventContextMenu,
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
         ["persist"] = Persist,
@@ -144,6 +154,11 @@ public partial class WarCheckbox : IAsyncDisposable
             ["animationDuration"] = AnimationDuration,
             ["invalid"] = Invalid,
             ["loading"] = Loading,
+            ["hitTarget"] = HitTarget,
+            ["debounceActivation"] = DebounceActivation,
+            ["activationThreshold"] = ActivationThreshold,
+            ["autoFocus"] = AutoFocus,
+            ["preventContextMenu"] = PreventContextMenu,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["persist"] = Persist,

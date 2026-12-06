@@ -42,6 +42,11 @@ type NativeElement = HTMLElement & {
   animationDuration?: number;
   invalid?: boolean;
   loading?: boolean;
+  hitTarget?: number;
+  debounceActivation?: boolean;
+  activationThreshold?: number;
+  autoFocus?: boolean;
+  preventContextMenu?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -105,6 +110,11 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly animationDuration = input<number>();
   readonly invalid = input<boolean>();
   readonly loading = input<boolean>();
+  readonly hitTarget = input<number>();
+  readonly debounceActivation = input<boolean>();
+  readonly activationThreshold = input<number>();
+  readonly autoFocus = input<boolean>();
+  readonly preventContextMenu = input<boolean>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly persist = input<boolean>();
@@ -181,6 +191,19 @@ export class WarCheckbox implements ControlValueAccessor {
       if (invalid !== undefined) control.invalid = invalid;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
+      const hitTarget = this.hitTarget();
+      if (hitTarget !== undefined) control.hitTarget = hitTarget;
+      const debounceActivation = this.debounceActivation();
+      if (debounceActivation !== undefined)
+        control.debounceActivation = debounceActivation;
+      const activationThreshold = this.activationThreshold();
+      if (activationThreshold !== undefined)
+        control.activationThreshold = activationThreshold;
+      const autoFocus = this.autoFocus();
+      if (autoFocus !== undefined) control.autoFocus = autoFocus;
+      const preventContextMenu = this.preventContextMenu();
+      if (preventContextMenu !== undefined)
+        control.preventContextMenu = preventContextMenu;
       const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readOnly = this.readOnly();
