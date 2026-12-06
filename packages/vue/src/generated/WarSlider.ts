@@ -37,6 +37,30 @@ type NativeElement = HTMLElement & {
   ariaLabelledby?: string | null;
   locale?: string;
   announceChange?: boolean;
+  trackClick?: boolean;
+  animateTrackClick?: boolean;
+  keymap?: Record<string, string> | null;
+  wheel?: boolean;
+  wheelModifier?: 'none' | 'shift' | 'alt' | 'ctrl' | 'meta';
+  fineStep?: number | null;
+  coarseStep?: number | null;
+  showStepHint?: boolean;
+  marks?:
+    | readonly (number | { value: number | string | Date; label?: string })[]
+    | null;
+  magnet?: boolean;
+  magnetRadius?: number | null;
+  touchAction?: 'auto' | 'pan-y' | 'pan-x' | 'none';
+  haptics?: boolean;
+  sound?: boolean;
+  buttons?: boolean;
+  repeat?: boolean;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  valueBubble?: 'auto' | 'always' | 'never';
+  holdToFill?: boolean;
+  holdDuration?: number;
+  holdResetOnRelease?: boolean;
 };
 
 export const WarSlider = defineComponent({
@@ -92,13 +116,60 @@ export const WarSlider = defineComponent({
     ariaLabelledby: { type: null as unknown as PropType<string | null> },
     locale: String,
     announceChange: { type: Boolean, default: undefined },
+    trackClick: { type: Boolean, default: undefined },
+    animateTrackClick: { type: Boolean, default: undefined },
+    keymap: {
+      type: null as unknown as PropType<Record<string, string> | null>,
+    },
+    wheel: { type: Boolean, default: undefined },
+    wheelModifier: {
+      type: null as unknown as PropType<
+        'none' | 'shift' | 'alt' | 'ctrl' | 'meta'
+      >,
+    },
+    fineStep: { type: null as unknown as PropType<number | null> },
+    coarseStep: { type: null as unknown as PropType<number | null> },
+    showStepHint: { type: Boolean, default: undefined },
+    marks: {
+      type: null as unknown as PropType<
+        | readonly (
+            number | { value: number | string | Date; label?: string }
+          )[]
+        | null
+      >,
+    },
+    magnet: { type: Boolean, default: undefined },
+    magnetRadius: { type: null as unknown as PropType<number | null> },
+    touchAction: {
+      type: null as unknown as PropType<'auto' | 'pan-y' | 'pan-x' | 'none'>,
+    },
+    haptics: { type: Boolean, default: undefined },
+    sound: { type: Boolean, default: undefined },
+    buttons: { type: Boolean, default: undefined },
+    repeat: { type: Boolean, default: undefined },
+    repeatDelay: Number,
+    repeatInterval: Number,
+    valueBubble: {
+      type: null as unknown as PropType<'auto' | 'always' | 'never'>,
+    },
+    holdToFill: { type: Boolean, default: undefined },
+    holdDuration: Number,
+    holdResetOnRelease: { type: Boolean, default: undefined },
   },
   emits: {
     'slider-clamp': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-sync-error': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-input-start': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'slider-input': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'slider-input-end': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'slider-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'slider-hold-complete': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'slider-hold-cancel': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -143,6 +214,38 @@ export const WarSlider = defineComponent({
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.announceChange !== undefined)
           node.announceChange = props.announceChange;
+        if (props.trackClick !== undefined) node.trackClick = props.trackClick;
+        if (props.animateTrackClick !== undefined)
+          node.animateTrackClick = props.animateTrackClick;
+        if (props.keymap !== undefined) node.keymap = props.keymap;
+        if (props.wheel !== undefined) node.wheel = props.wheel;
+        if (props.wheelModifier !== undefined)
+          node.wheelModifier = props.wheelModifier;
+        if (props.fineStep !== undefined) node.fineStep = props.fineStep;
+        if (props.coarseStep !== undefined) node.coarseStep = props.coarseStep;
+        if (props.showStepHint !== undefined)
+          node.showStepHint = props.showStepHint;
+        if (props.marks !== undefined) node.marks = props.marks;
+        if (props.magnet !== undefined) node.magnet = props.magnet;
+        if (props.magnetRadius !== undefined)
+          node.magnetRadius = props.magnetRadius;
+        if (props.touchAction !== undefined)
+          node.touchAction = props.touchAction;
+        if (props.haptics !== undefined) node.haptics = props.haptics;
+        if (props.sound !== undefined) node.sound = props.sound;
+        if (props.buttons !== undefined) node.buttons = props.buttons;
+        if (props.repeat !== undefined) node.repeat = props.repeat;
+        if (props.repeatDelay !== undefined)
+          node.repeatDelay = props.repeatDelay;
+        if (props.repeatInterval !== undefined)
+          node.repeatInterval = props.repeatInterval;
+        if (props.valueBubble !== undefined)
+          node.valueBubble = props.valueBubble;
+        if (props.holdToFill !== undefined) node.holdToFill = props.holdToFill;
+        if (props.holdDuration !== undefined)
+          node.holdDuration = props.holdDuration;
+        if (props.holdResetOnRelease !== undefined)
+          node.holdResetOnRelease = props.holdResetOnRelease;
       },
       { flush: 'post' },
     );
@@ -159,11 +262,23 @@ export const WarSlider = defineComponent({
           'on:war-slider-sync-error': (event: CustomEvent) => {
             emit('slider-sync-error', event);
           },
+          'on:war-slider-input-start': (event: CustomEvent<unknown>) => {
+            emit('slider-input-start', event);
+          },
           'on:war-slider-input': (event: CustomEvent<unknown>) => {
             emit('slider-input', event);
           },
+          'on:war-slider-input-end': (event: CustomEvent<unknown>) => {
+            emit('slider-input-end', event);
+          },
           'on:war-slider-change': (event: CustomEvent<unknown>) => {
             emit('slider-change', event);
+          },
+          'on:war-slider-hold-complete': (event: CustomEvent<unknown>) => {
+            emit('slider-hold-complete', event);
+          },
+          'on:war-slider-hold-cancel': (event: CustomEvent<unknown>) => {
+            emit('slider-hold-cancel', event);
           },
         },
         [...(slots.default?.() ?? [])],

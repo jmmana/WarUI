@@ -10,6 +10,13 @@ export const en = {
   sliderSecond: '1 second',
   sliderDisabled: 'Disabled',
   sliderReadOnly: 'Read-only',
+  sliderDecrease: 'Decrease',
+  sliderIncrease: 'Increase',
+  sliderFineStep: 'Fine step: {step}',
+  sliderCoarseStep: 'Coarse step: {step}',
+  sliderHoldProgress: '{percent}% complete',
+  sliderHoldComplete: 'Confirmed at {value}',
+  sliderHoldCanceled: 'Hold canceled',
 } as const;
 
 export const es = {
@@ -24,4 +31,11 @@ export const es = {
   sliderSecond: '1 segundo',
   sliderDisabled: 'Deshabilitado',
   sliderReadOnly: 'Solo lectura',
+  sliderDecrease: 'Disminuir',
+  sliderIncrease: 'Aumentar',
+  sliderFineStep: 'Paso fino: {step}',
+  sliderCoarseStep: 'Paso amplio: {step}',
+  sliderHoldProgress: '{percent}% completado',
+  sliderHoldComplete: 'Confirmado en {value}',
+  sliderHoldCanceled: 'Pulsación cancelada',
 } as const;
