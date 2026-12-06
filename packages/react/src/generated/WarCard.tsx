@@ -164,6 +164,14 @@ type NativeElement = HTMLElement & {
     successMessage?: string;
     errorMessage?: string;
   }>;
+  actionOrder?: string;
+  amount?: string;
+  currency?: string;
+  published?: string;
+  timeZone?: string;
+  calendar?: string;
+  dateStyle?: string;
+  timeStyle?: string;
   maxVisibleActions?: number;
   confirmDestructive?: boolean;
   confirmTimeout?: number;
@@ -306,6 +314,14 @@ export interface WarCardProps extends Omit<
   | 'contextActions'
   | 'primaryAction'
   | 'secondaryActions'
+  | 'actionOrder'
+  | 'amount'
+  | 'currency'
+  | 'published'
+  | 'timeZone'
+  | 'calendar'
+  | 'dateStyle'
+  | 'timeStyle'
   | 'maxVisibleActions'
   | 'confirmDestructive'
   | 'confirmTimeout'
@@ -502,6 +518,14 @@ export interface WarCardProps extends Omit<
     successMessage?: string;
     errorMessage?: string;
   }>;
+  actionOrder?: string;
+  amount?: string;
+  currency?: string;
+  published?: string;
+  timeZone?: string;
+  calendar?: string;
+  dateStyle?: string;
+  timeStyle?: string;
   maxVisibleActions?: number;
   confirmDestructive?: boolean;
   confirmTimeout?: number;
@@ -691,6 +715,14 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     contextActions,
     primaryAction,
     secondaryActions,
+    actionOrder,
+    amount,
+    currency,
+    published,
+    timeZone,
+    calendar,
+    dateStyle,
+    timeStyle,
     maxVisibleActions,
     confirmDestructive,
     confirmTimeout,
@@ -856,6 +888,14 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (primaryAction !== undefined) node.primaryAction = primaryAction;
     if (secondaryActions !== undefined)
       node.secondaryActions = secondaryActions;
+    if (actionOrder !== undefined) node.actionOrder = actionOrder;
+    if (amount !== undefined) node.amount = amount;
+    if (currency !== undefined) node.currency = currency;
+    if (published !== undefined) node.published = published;
+    if (timeZone !== undefined) node.timeZone = timeZone;
+    if (calendar !== undefined) node.calendar = calendar;
+    if (dateStyle !== undefined) node.dateStyle = dateStyle;
+    if (timeStyle !== undefined) node.timeStyle = timeStyle;
     if (maxVisibleActions !== undefined)
       node.maxVisibleActions = maxVisibleActions;
     if (confirmDestructive !== undefined)

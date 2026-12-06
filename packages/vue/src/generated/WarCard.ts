@@ -163,6 +163,14 @@ type NativeElement = HTMLElement & {
     successMessage?: string;
     errorMessage?: string;
   }>;
+  actionOrder?: string;
+  amount?: string;
+  currency?: string;
+  published?: string;
+  timeZone?: string;
+  calendar?: string;
+  dateStyle?: string;
+  timeStyle?: string;
   maxVisibleActions?: number;
   confirmDestructive?: boolean;
   confirmTimeout?: number;
@@ -411,6 +419,14 @@ export const WarCard = defineComponent({
         }>
       >,
     },
+    actionOrder: String,
+    amount: String,
+    currency: String,
+    published: String,
+    timeZone: String,
+    calendar: String,
+    dateStyle: String,
+    timeStyle: String,
     maxVisibleActions: Number,
     confirmDestructive: { type: Boolean, default: undefined },
     confirmTimeout: Number,
@@ -680,6 +696,15 @@ export const WarCard = defineComponent({
           node.primaryAction = props.primaryAction;
         if (props.secondaryActions !== undefined)
           node.secondaryActions = props.secondaryActions;
+        if (props.actionOrder !== undefined)
+          node.actionOrder = props.actionOrder;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.published !== undefined) node.published = props.published;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.dateStyle !== undefined) node.dateStyle = props.dateStyle;
+        if (props.timeStyle !== undefined) node.timeStyle = props.timeStyle;
         if (props.maxVisibleActions !== undefined)
           node.maxVisibleActions = props.maxVisibleActions;
         if (props.confirmDestructive !== undefined)

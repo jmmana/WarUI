@@ -72,6 +72,10 @@ export interface CardActionsDeps {
   emit: Emit;
   message: (key: string, values?: Record<string, string | number>) => string;
   navigate: (url: string, newTab: boolean) => void;
+  /** The card lays out right-to-left. */
+  rtl: () => boolean;
+  /** The primary action is rendered after the secondary ones. */
+  primaryLast: () => boolean;
   announce: (text: string) => void;
   name: () => string;
   /** The card itself is loading or pending. */
@@ -244,6 +248,14 @@ export class CardActions {
     const max = Math.floor(Number(this.host.maxVisibleActions));
     if (!(max >= 1) || all.length <= max) return { shown: all, hidden: [] };
     return { shown: all.slice(0, max), hidden: all.slice(max) };
+  }
+
+  /** Moves the primary action behind the secondary ones when the action order asks for it (DOM order = visual = keyboard order). */
+  private ordered(shown: CardAction[]): CardAction[] {
+    const [first, ...rest] = shown;
+    return this.deps.primaryLast() && first && first === this.host.primaryAction
+      ? [...rest, first]
+      : shown;
   }
 
   private result(): CardActionResult | undefined {
@@ -472,7 +484,10 @@ export class CardActions {
     const rect = button.getBoundingClientRect();
     this.popup = {
       owner,
-      left: Math.max(0, rect.left - host.left),
+      left: Math.max(
+        0,
+        this.deps.rtl() ? host.right - rect.right : rect.left - host.left,
+      ),
       bottom: Math.max(0, host.bottom - rect.top),
       trigger: button,
     };
@@ -655,7 +670,7 @@ export class CardActions {
         ?data-full=${full}
         data-war-control
       >
-        ${shown.map((action) => this.renderAction(action))}${
+        ${this.ordered(shown).map((action) => this.renderAction(action))}${
           hidden.length ? this.renderMore(hidden.length) : nothing
         }
       </div>
@@ -897,7 +912,7 @@ export class CardActions {
           ? owner.label
           : this.deps.message('cardMoreActions', { count: entries.length })
       }
-      style=${`left:${popup.left}px;bottom:${popup.bottom}px`}
+      style=${`inset-inline-start:${popup.left}px;inset-block-end:${popup.bottom}px`}
       @keydown=${(event: KeyboardEvent) => this.onMenuKey(event)}
       @click=${(event: MouseEvent) => this.onMenuClick(event)}
     >
@@ -1048,6 +1063,9 @@ export const actionStyles: CSSResult = css`
     border-radius: var(--war-radius-sm);
     transform: translateX(-50%);
     pointer-events: none;
+  }
+  :host(:dir(rtl)) [part~='tooltip'] {
+    transform: translateX(50%);
   }
   .tip:hover [part~='tooltip'],
   .tip:focus-within [part~='tooltip'] {

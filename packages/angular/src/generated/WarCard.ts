@@ -165,6 +165,14 @@ type NativeElement = HTMLElement & {
     successMessage?: string;
     errorMessage?: string;
   }>;
+  actionOrder?: string;
+  amount?: string;
+  currency?: string;
+  published?: string;
+  timeZone?: string;
+  calendar?: string;
+  dateStyle?: string;
+  timeStyle?: string;
   maxVisibleActions?: number;
   confirmDestructive?: boolean;
   confirmTimeout?: number;
@@ -412,6 +420,14 @@ export class WarCard {
       errorMessage?: string;
     }>
   >();
+  readonly actionOrder = input<string>();
+  readonly amount = input<string>();
+  readonly currency = input<string>();
+  readonly published = input<string>();
+  readonly timeZone = input<string>();
+  readonly calendar = input<string>();
+  readonly dateStyle = input<string>();
+  readonly timeStyle = input<string>();
   readonly maxVisibleActions = input<number>();
   readonly confirmDestructive = input<boolean>();
   readonly confirmTimeout = input<number>();
@@ -718,6 +734,22 @@ export class WarCard {
       const secondaryActions = this.secondaryActions();
       if (secondaryActions !== undefined)
         control.secondaryActions = secondaryActions;
+      const actionOrder = this.actionOrder();
+      if (actionOrder !== undefined) control.actionOrder = actionOrder;
+      const amount = this.amount();
+      if (amount !== undefined) control.amount = amount;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const published = this.published();
+      if (published !== undefined) control.published = published;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const dateStyle = this.dateStyle();
+      if (dateStyle !== undefined) control.dateStyle = dateStyle;
+      const timeStyle = this.timeStyle();
+      if (timeStyle !== undefined) control.timeStyle = timeStyle;
       const maxVisibleActions = this.maxVisibleActions();
       if (maxVisibleActions !== undefined)
         control.maxVisibleActions = maxVisibleActions;

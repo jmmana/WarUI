@@ -138,6 +138,14 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public JsonElement? ContextActions { get; set; }
     [Parameter] public JsonElement? PrimaryAction { get; set; }
     [Parameter] public JsonElement? SecondaryActions { get; set; }
+    [Parameter] public string? ActionOrder { get; set; }
+    [Parameter] public string? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Published { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? DateStyle { get; set; }
+    [Parameter] public string? TimeStyle { get; set; }
     [Parameter] public double? MaxVisibleActions { get; set; }
     [Parameter] public bool? ConfirmDestructive { get; set; }
     [Parameter] public double? ConfirmTimeout { get; set; }
@@ -295,6 +303,14 @@ public partial class WarCard : IAsyncDisposable
         ["long-press-delay"] = LongPressDelay,
         ["double-activate-delay"] = DoubleActivateDelay,
         ["focus-ring"] = FocusRing,
+        ["action-order"] = ActionOrder,
+        ["amount"] = Amount,
+        ["currency"] = Currency,
+        ["published"] = Published,
+        ["time-zone"] = TimeZone,
+        ["calendar"] = Calendar,
+        ["date-style"] = DateStyle,
+        ["time-style"] = TimeStyle,
         ["max-visible-actions"] = MaxVisibleActions,
         ["confirm-destructive"] = ConfirmDestructive,
         ["confirm-timeout"] = ConfirmTimeout,
@@ -455,6 +471,14 @@ public partial class WarCard : IAsyncDisposable
             ["contextActions"] = ContextActions,
             ["primaryAction"] = PrimaryAction,
             ["secondaryActions"] = SecondaryActions,
+            ["actionOrder"] = ActionOrder,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["published"] = Published,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["dateStyle"] = DateStyle,
+            ["timeStyle"] = TimeStyle,
             ["maxVisibleActions"] = MaxVisibleActions,
             ["confirmDestructive"] = ConfirmDestructive,
             ["confirmTimeout"] = ConfirmTimeout,
