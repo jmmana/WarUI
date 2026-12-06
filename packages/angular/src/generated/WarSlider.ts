@@ -39,6 +39,30 @@ type NativeElement = HTMLElement & {
   ariaLabelledby?: string | null;
   locale?: string;
   announceChange?: boolean;
+  trackClick?: boolean;
+  animateTrackClick?: boolean;
+  keymap?: Record<string, string> | null;
+  wheel?: boolean;
+  wheelModifier?: 'none' | 'shift' | 'alt' | 'ctrl' | 'meta';
+  fineStep?: number | null;
+  coarseStep?: number | null;
+  showStepHint?: boolean;
+  marks?:
+    | readonly (number | { value: number | string | Date; label?: string })[]
+    | null;
+  magnet?: boolean;
+  magnetRadius?: number | null;
+  touchAction?: 'auto' | 'pan-y' | 'pan-x' | 'none';
+  haptics?: boolean;
+  sound?: boolean;
+  buttons?: boolean;
+  repeat?: boolean;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  valueBubble?: 'auto' | 'always' | 'never';
+  holdToFill?: boolean;
+  holdDuration?: number;
+  holdResetOnRelease?: boolean;
 };
 
 @Component({
@@ -51,8 +75,12 @@ type NativeElement = HTMLElement & {
       #control
       (war-slider-clamp)="handleonSliderClamp($event)"
       (war-slider-sync-error)="handleonSliderSyncError($event)"
+      (war-slider-input-start)="handleonSliderInputStart($event)"
       (war-slider-input)="handleonSliderInput($event)"
+      (war-slider-input-end)="handleonSliderInputEnd($event)"
       (war-slider-change)="handleonSliderChange($event)"
+      (war-slider-hold-complete)="handleonSliderHoldComplete($event)"
+      (war-slider-hold-cancel)="handleonSliderHoldCancel($event)"
     >
     </war-slider>
   `,
@@ -91,10 +119,39 @@ export class WarSlider {
   readonly ariaLabelledby = input<string | null>();
   readonly locale = input<string>();
   readonly announceChange = input<boolean>();
+  readonly trackClick = input<boolean>();
+  readonly animateTrackClick = input<boolean>();
+  readonly keymap = input<Record<string, string> | null>();
+  readonly wheel = input<boolean>();
+  readonly wheelModifier = input<'none' | 'shift' | 'alt' | 'ctrl' | 'meta'>();
+  readonly fineStep = input<number | null>();
+  readonly coarseStep = input<number | null>();
+  readonly showStepHint = input<boolean>();
+  readonly marks = input<
+    | readonly (number | { value: number | string | Date; label?: string })[]
+    | null
+  >();
+  readonly magnet = input<boolean>();
+  readonly magnetRadius = input<number | null>();
+  readonly touchAction = input<'auto' | 'pan-y' | 'pan-x' | 'none'>();
+  readonly haptics = input<boolean>();
+  readonly sound = input<boolean>();
+  readonly buttons = input<boolean>();
+  readonly repeat = input<boolean>();
+  readonly repeatDelay = input<number>();
+  readonly repeatInterval = input<number>();
+  readonly valueBubble = input<'auto' | 'always' | 'never'>();
+  readonly holdToFill = input<boolean>();
+  readonly holdDuration = input<number>();
+  readonly holdResetOnRelease = input<boolean>();
   readonly sliderClamp = output<CustomEvent>();
   readonly sliderSyncError = output<CustomEvent>();
+  readonly sliderInputStart = output<CustomEvent<unknown>>();
   readonly sliderInput = output<CustomEvent<unknown>>();
+  readonly sliderInputEnd = output<CustomEvent<unknown>>();
   readonly sliderChange = output<CustomEvent<unknown>>();
+  readonly sliderHoldComplete = output<CustomEvent<unknown>>();
+  readonly sliderHoldCancel = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -160,6 +217,52 @@ export class WarSlider {
       if (locale !== undefined) control.locale = locale;
       const announceChange = this.announceChange();
       if (announceChange !== undefined) control.announceChange = announceChange;
+      const trackClick = this.trackClick();
+      if (trackClick !== undefined) control.trackClick = trackClick;
+      const animateTrackClick = this.animateTrackClick();
+      if (animateTrackClick !== undefined)
+        control.animateTrackClick = animateTrackClick;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const wheel = this.wheel();
+      if (wheel !== undefined) control.wheel = wheel;
+      const wheelModifier = this.wheelModifier();
+      if (wheelModifier !== undefined) control.wheelModifier = wheelModifier;
+      const fineStep = this.fineStep();
+      if (fineStep !== undefined) control.fineStep = fineStep;
+      const coarseStep = this.coarseStep();
+      if (coarseStep !== undefined) control.coarseStep = coarseStep;
+      const showStepHint = this.showStepHint();
+      if (showStepHint !== undefined) control.showStepHint = showStepHint;
+      const marks = this.marks();
+      if (marks !== undefined) control.marks = marks;
+      const magnet = this.magnet();
+      if (magnet !== undefined) control.magnet = magnet;
+      const magnetRadius = this.magnetRadius();
+      if (magnetRadius !== undefined) control.magnetRadius = magnetRadius;
+      const touchAction = this.touchAction();
+      if (touchAction !== undefined) control.touchAction = touchAction;
+      const haptics = this.haptics();
+      if (haptics !== undefined) control.haptics = haptics;
+      const sound = this.sound();
+      if (sound !== undefined) control.sound = sound;
+      const buttons = this.buttons();
+      if (buttons !== undefined) control.buttons = buttons;
+      const repeat = this.repeat();
+      if (repeat !== undefined) control.repeat = repeat;
+      const repeatDelay = this.repeatDelay();
+      if (repeatDelay !== undefined) control.repeatDelay = repeatDelay;
+      const repeatInterval = this.repeatInterval();
+      if (repeatInterval !== undefined) control.repeatInterval = repeatInterval;
+      const valueBubble = this.valueBubble();
+      if (valueBubble !== undefined) control.valueBubble = valueBubble;
+      const holdToFill = this.holdToFill();
+      if (holdToFill !== undefined) control.holdToFill = holdToFill;
+      const holdDuration = this.holdDuration();
+      if (holdDuration !== undefined) control.holdDuration = holdDuration;
+      const holdResetOnRelease = this.holdResetOnRelease();
+      if (holdResetOnRelease !== undefined)
+        control.holdResetOnRelease = holdResetOnRelease;
     });
   }
 
@@ -175,15 +278,39 @@ export class WarSlider {
     this.sliderSyncError.emit(customEvent);
   }
 
+  protected handleonSliderInputStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.sliderInputStart.emit(customEvent);
+  }
+
   protected handleonSliderInput(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
     this.sliderInput.emit(customEvent);
   }
 
+  protected handleonSliderInputEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.sliderInputEnd.emit(customEvent);
+  }
+
   protected handleonSliderChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
     this.sliderChange.emit(customEvent);
+  }
+
+  protected handleonSliderHoldComplete(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.sliderHoldComplete.emit(customEvent);
+  }
+
+  protected handleonSliderHoldCancel(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.sliderHoldCancel.emit(customEvent);
   }
 }

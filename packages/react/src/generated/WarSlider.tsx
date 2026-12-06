@@ -38,6 +38,30 @@ type NativeElement = HTMLElement & {
   ariaLabelledby?: string | null;
   locale?: string;
   announceChange?: boolean;
+  trackClick?: boolean;
+  animateTrackClick?: boolean;
+  keymap?: Record<string, string> | null;
+  wheel?: boolean;
+  wheelModifier?: 'none' | 'shift' | 'alt' | 'ctrl' | 'meta';
+  fineStep?: number | null;
+  coarseStep?: number | null;
+  showStepHint?: boolean;
+  marks?:
+    | readonly (number | { value: number | string | Date; label?: string })[]
+    | null;
+  magnet?: boolean;
+  magnetRadius?: number | null;
+  touchAction?: 'auto' | 'pan-y' | 'pan-x' | 'none';
+  haptics?: boolean;
+  sound?: boolean;
+  buttons?: boolean;
+  repeat?: boolean;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  valueBubble?: 'auto' | 'always' | 'never';
+  holdToFill?: boolean;
+  holdDuration?: number;
+  holdResetOnRelease?: boolean;
 };
 
 export interface WarSliderProps extends Omit<
@@ -71,10 +95,36 @@ export interface WarSliderProps extends Omit<
   | 'ariaLabelledby'
   | 'locale'
   | 'announceChange'
+  | 'trackClick'
+  | 'animateTrackClick'
+  | 'keymap'
+  | 'wheel'
+  | 'wheelModifier'
+  | 'fineStep'
+  | 'coarseStep'
+  | 'showStepHint'
+  | 'marks'
+  | 'magnet'
+  | 'magnetRadius'
+  | 'touchAction'
+  | 'haptics'
+  | 'sound'
+  | 'buttons'
+  | 'repeat'
+  | 'repeatDelay'
+  | 'repeatInterval'
+  | 'valueBubble'
+  | 'holdToFill'
+  | 'holdDuration'
+  | 'holdResetOnRelease'
   | 'onSliderClamp'
   | 'onSliderSyncError'
+  | 'onSliderInputStart'
   | 'onSliderInput'
+  | 'onSliderInputEnd'
   | 'onSliderChange'
+  | 'onSliderHoldComplete'
+  | 'onSliderHoldCancel'
 > {
   value?: number | string | Date | null;
   defaultValue?: number | string | Date | null;
@@ -105,10 +155,38 @@ export interface WarSliderProps extends Omit<
   ariaLabelledby?: string | null;
   locale?: string;
   announceChange?: boolean;
+  trackClick?: boolean;
+  animateTrackClick?: boolean;
+  keymap?: Record<string, string> | null;
+  wheel?: boolean;
+  wheelModifier?: 'none' | 'shift' | 'alt' | 'ctrl' | 'meta';
+  fineStep?: number | null;
+  coarseStep?: number | null;
+  showStepHint?: boolean;
+  marks?:
+    | readonly (number | { value: number | string | Date; label?: string })[]
+    | null;
+  magnet?: boolean;
+  magnetRadius?: number | null;
+  touchAction?: 'auto' | 'pan-y' | 'pan-x' | 'none';
+  haptics?: boolean;
+  sound?: boolean;
+  buttons?: boolean;
+  repeat?: boolean;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  valueBubble?: 'auto' | 'always' | 'never';
+  holdToFill?: boolean;
+  holdDuration?: number;
+  holdResetOnRelease?: boolean;
   onSliderClamp?: (event: CustomEvent) => void;
   onSliderSyncError?: (event: CustomEvent) => void;
+  onSliderInputStart?: (event: CustomEvent<unknown>) => void;
   onSliderInput?: (event: CustomEvent<unknown>) => void;
+  onSliderInputEnd?: (event: CustomEvent<unknown>) => void;
   onSliderChange?: (event: CustomEvent<unknown>) => void;
+  onSliderHoldComplete?: (event: CustomEvent<unknown>) => void;
+  onSliderHoldCancel?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
@@ -143,10 +221,36 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       ariaLabelledby,
       locale,
       announceChange,
+      trackClick,
+      animateTrackClick,
+      keymap,
+      wheel,
+      wheelModifier,
+      fineStep,
+      coarseStep,
+      showStepHint,
+      marks,
+      magnet,
+      magnetRadius,
+      touchAction,
+      haptics,
+      sound,
+      buttons,
+      repeat,
+      repeatDelay,
+      repeatInterval,
+      valueBubble,
+      holdToFill,
+      holdDuration,
+      holdResetOnRelease,
       onSliderClamp,
       onSliderSyncError,
+      onSliderInputStart,
       onSliderInput,
+      onSliderInputEnd,
       onSliderChange,
+      onSliderHoldComplete,
+      onSliderHoldCancel,
       ...attributes
     },
     ref,
@@ -186,6 +290,30 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
       if (locale !== undefined) node.locale = locale;
       if (announceChange !== undefined) node.announceChange = announceChange;
+      if (trackClick !== undefined) node.trackClick = trackClick;
+      if (animateTrackClick !== undefined)
+        node.animateTrackClick = animateTrackClick;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (wheel !== undefined) node.wheel = wheel;
+      if (wheelModifier !== undefined) node.wheelModifier = wheelModifier;
+      if (fineStep !== undefined) node.fineStep = fineStep;
+      if (coarseStep !== undefined) node.coarseStep = coarseStep;
+      if (showStepHint !== undefined) node.showStepHint = showStepHint;
+      if (marks !== undefined) node.marks = marks;
+      if (magnet !== undefined) node.magnet = magnet;
+      if (magnetRadius !== undefined) node.magnetRadius = magnetRadius;
+      if (touchAction !== undefined) node.touchAction = touchAction;
+      if (haptics !== undefined) node.haptics = haptics;
+      if (sound !== undefined) node.sound = sound;
+      if (buttons !== undefined) node.buttons = buttons;
+      if (repeat !== undefined) node.repeat = repeat;
+      if (repeatDelay !== undefined) node.repeatDelay = repeatDelay;
+      if (repeatInterval !== undefined) node.repeatInterval = repeatInterval;
+      if (valueBubble !== undefined) node.valueBubble = valueBubble;
+      if (holdToFill !== undefined) node.holdToFill = holdToFill;
+      if (holdDuration !== undefined) node.holdDuration = holdDuration;
+      if (holdResetOnRelease !== undefined)
+        node.holdResetOnRelease = holdResetOnRelease;
       const handleonSliderClamp = (event: Event) => {
         onSliderClamp?.(event as CustomEvent);
       };
@@ -194,22 +322,57 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         onSliderSyncError?.(event as CustomEvent);
       };
       node.addEventListener('war-slider-sync-error', handleonSliderSyncError);
+      const handleonSliderInputStart = (event: Event) => {
+        onSliderInputStart?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-slider-input-start', handleonSliderInputStart);
       const handleonSliderInput = (event: Event) => {
         onSliderInput?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-slider-input', handleonSliderInput);
+      const handleonSliderInputEnd = (event: Event) => {
+        onSliderInputEnd?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-slider-input-end', handleonSliderInputEnd);
       const handleonSliderChange = (event: Event) => {
         onSliderChange?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-slider-change', handleonSliderChange);
+      const handleonSliderHoldComplete = (event: Event) => {
+        onSliderHoldComplete?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-slider-hold-complete',
+        handleonSliderHoldComplete,
+      );
+      const handleonSliderHoldCancel = (event: Event) => {
+        onSliderHoldCancel?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-slider-hold-cancel', handleonSliderHoldCancel);
       return () => {
         node.removeEventListener('war-slider-clamp', handleonSliderClamp);
         node.removeEventListener(
           'war-slider-sync-error',
           handleonSliderSyncError,
         );
+        node.removeEventListener(
+          'war-slider-input-start',
+          handleonSliderInputStart,
+        );
         node.removeEventListener('war-slider-input', handleonSliderInput);
+        node.removeEventListener(
+          'war-slider-input-end',
+          handleonSliderInputEnd,
+        );
         node.removeEventListener('war-slider-change', handleonSliderChange);
+        node.removeEventListener(
+          'war-slider-hold-complete',
+          handleonSliderHoldComplete,
+        );
+        node.removeEventListener(
+          'war-slider-hold-cancel',
+          handleonSliderHoldCancel,
+        );
       };
     });
 

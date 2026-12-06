@@ -4,6 +4,7 @@ import {
   registerWarSlider,
   type WarSliderClampDetail,
   type WarSliderEventDetail,
+  type WarSliderHoldDetail,
   type WarSliderSyncErrorDetail,
 } from './war-slider.js';
 
@@ -44,6 +45,8 @@ function press(el: WarSlider, key: string): void {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   document.body.innerHTML = '';
   document.documentElement.removeAttribute('dir');
   document.documentElement.removeAttribute('lang');
@@ -441,6 +444,593 @@ describe('WarSlider (SLIDER-A01)', () => {
       expect(errors).toHaveLength(1);
       expect(input.getAttribute('aria-invalid')).toBe('true');
       expect(el.getValue()).toBe(75);
+    });
+  });
+});
+
+function mockTrackRect(
+  el: WarSlider,
+  rect: Partial<DOMRect> = {},
+): HTMLElement {
+  const track = trackOf(el);
+  const full: DOMRect = {
+    left: 0,
+    top: 0,
+    right: 200,
+    bottom: 32,
+    width: 200,
+    height: 32,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+    ...rect,
+  };
+  vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(full);
+  return track;
+}
+
+describe('WarSlider (SLIDER-A02)', () => {
+  describe('SLID-A02-F01 — Pointer dragging', () => {
+    it('captures pointer, drags smoothly, clamps past ends, and finishes on lostpointercapture', async () => {
+      const el = await mount({ value: '50' });
+      const track = mockTrackRect(el);
+      const setCapture = vi.fn();
+      const releaseCapture = vi.fn();
+      track.setPointerCapture = setCapture;
+      track.releasePointerCapture = releaseCapture;
+      track.hasPointerCapture = () => true;
+
+      track.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 7,
+          button: 0,
+          clientX: 100,
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      expect(setCapture).toHaveBeenCalledWith(7);
+      expect(el.states.dragging).toBe(true);
+
+      // Drag past maximum end — clamps cleanly to 100
+      track.dispatchEvent(
+        new PointerEvent('pointermove', {
+          pointerId: 7,
+          clientX: 350,
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      expect(el.getValue()).toBe(100);
+
+      // Drag past minimum end — clamps cleanly to 0
+      track.dispatchEvent(
+        new PointerEvent('pointermove', {
+          pointerId: 7,
+          clientX: -120,
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      expect(el.getValue()).toBe(0);
+
+      // Leaving window / lostpointercapture finishes drag cleanly
+      const changes: WarSliderEventDetail[] = [];
+      el.addEventListener('war-slider-change', (e) =>
+        changes.push((e as CustomEvent<WarSliderEventDetail>).detail),
+      );
+      track.dispatchEvent(
+        new PointerEvent('lostpointercapture', {
+          pointerId: 7,
+          bubbles: true,
+        }),
+      );
+      expect(el.states.dragging).toBe(false);
+      expect(releaseCapture).toHaveBeenCalledWith(7);
+      expect(changes).toHaveLength(1);
+      expect(changes[0]?.value).toBe(0);
+    });
+  });
+
+  describe('SLID-A02-F02 — Click and tap on the track', () => {
+    it('jumps with snapping and optional animation, and can be disabled via track-click="false"', async () => {
+      vi.useFakeTimers();
+      const el = await mount({
+        value: '0',
+        step: '10',
+        'animate-track-click': 'true',
+      });
+      const track = mockTrackRect(el);
+
+      track.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 1,
+          button: 0,
+          clientX: 146, // 73% -> snaps to 70
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      await el.updateComplete;
+      expect(el.getValue()).toBe(70);
+      expect(el.shadowRoot?.querySelector('.base')?.hasAttribute('data-jumping')).toBe(
+        true,
+      );
+      track.dispatchEvent(
+        new PointerEvent('pointerup', { pointerId: 1, bubbles: true }),
+      );
+      vi.advanceTimersByTime(200);
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('.base')?.hasAttribute('data-jumping')).toBe(
+        false,
+      );
+
+      // Disable track clicks — clicking track does not move thumb
+      el.trackClick = false;
+      await el.updateComplete;
+      track.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 2,
+          button: 0,
+          clientX: 20,
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      expect(el.getValue()).toBe(70);
+    });
+  });
+
+  describe('SLID-A02-F03 — Keyboard control', () => {
+    it('handles arrows, page keys, home/end, custom keymap, RTL, and held key repeat', async () => {
+      const el = await mount({ value: '50', step: '2', 'coarse-step': '20' });
+
+      press(el, 'ArrowRight');
+      expect(el.getValue()).toBe(52);
+      press(el, 'ArrowLeft');
+      expect(el.getValue()).toBe(50);
+      press(el, 'PageUp');
+      expect(el.getValue()).toBe(70);
+      press(el, 'PageDown');
+      expect(el.getValue()).toBe(50);
+      press(el, 'Home');
+      expect(el.getValue()).toBe(0);
+      press(el, 'End');
+      expect(el.getValue()).toBe(100);
+
+      // Custom keymap
+      el.keymap = { j: 'decrement', k: 'increment' };
+      await el.updateComplete;
+      press(el, 'j');
+      expect(el.getValue()).toBe(98);
+      press(el, 'k');
+      expect(el.getValue()).toBe(100);
+
+      // RTL flips ArrowRight/ArrowLeft
+      el.setAttribute('dir', 'rtl');
+      el.setValue(50, { silent: true });
+      await el.updateComplete;
+      press(el, 'ArrowRight');
+      expect(el.getValue()).toBe(48);
+      press(el, 'ArrowLeft');
+      expect(el.getValue()).toBe(50);
+
+      // Held key repeat emits continuous input and commits on keyup
+      el.removeAttribute('dir');
+      await el.updateComplete;
+      const inputs: number[] = [];
+      const changes: number[] = [];
+      el.addEventListener('war-slider-input', (e) =>
+        inputs.push((e as CustomEvent<WarSliderEventDetail>).detail.rawValue),
+      );
+      el.addEventListener('war-slider-change', (e) =>
+        changes.push((e as CustomEvent<WarSliderEventDetail>).detail.rawValue),
+      );
+      thumbOf(el).dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          repeat: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      thumbOf(el).dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          repeat: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(inputs).toEqual([52, 54]);
+      expect(changes).toEqual([]);
+      thumbOf(el).dispatchEvent(
+        new KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true }),
+      );
+      expect(changes).toEqual([54]);
+    });
+  });
+
+  describe('SLID-A02-F04 — Mouse wheel adjustment', () => {
+    it('is off by default, guards page scroll with modifier, and adjusts when enabled', async () => {
+      vi.useFakeTimers();
+      const el = await mount({ value: '50' });
+      expect(el.wheel).toBe(false);
+
+      // Off by default -> wheel does not change value
+      el.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -120,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(el.getValue()).toBe(50);
+
+      // Enable wheel with default shift modifier
+      el.wheel = true;
+      await el.updateComplete;
+      el.focus();
+
+      // Without Shift modifier -> ignored (does not hijack page scroll)
+      const unguarded = new WheelEvent('wheel', {
+        deltaY: -120,
+        bubbles: true,
+        cancelable: true,
+      });
+      el.dispatchEvent(unguarded);
+      expect(unguarded.defaultPrevented).toBe(false);
+      expect(el.getValue()).toBe(50);
+
+      // With Shift modifier -> adjusts value and prevents default scroll
+      const guarded = new WheelEvent('wheel', {
+        deltaY: -24,
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(guarded, 'shiftKey', { value: true });
+      el.dispatchEvent(guarded);
+      expect(guarded.defaultPrevented).toBe(true);
+      expect(el.getValue()).toBeGreaterThan(50);
+    });
+  });
+
+  describe('SLID-A02-F05 — Fine and coarse modifiers', () => {
+    it('applies configurable fineStep/coarseStep with Alt/Shift and displays step hint', async () => {
+      const el = await mount({
+        min: '0',
+        max: '100',
+        step: '5',
+        'fine-step': '0.5',
+        'coarse-step': '25',
+        value: '50',
+        'show-step-hint': true,
+      });
+
+      // Alt + ArrowRight -> fine step
+      thumbOf(el).dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await el.updateComplete;
+      expect(el.getValue()).toBe(50.5);
+      expect(el.shadowRoot?.querySelector('.step-hint')?.textContent).toContain(
+        '0.5',
+      );
+
+      // Shift + ArrowRight -> coarse step
+      thumbOf(el).dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await el.updateComplete;
+      expect(el.getValue()).toBe(75);
+      expect(el.shadowRoot?.querySelector('.step-hint')?.textContent).toContain(
+        '25',
+      );
+    });
+  });
+
+  describe('SLID-A02-F06 — Snap to marks and magnet', () => {
+    it('pulls pointer drags onto nearby marks within magnetRadius while leaving keyboard unaffected', async () => {
+      const el = await mount({
+        min: '0',
+        max: '100',
+        value: '0',
+        magnet: true,
+        'magnet-radius': '6',
+      });
+      el.marks = [
+        { value: 50, label: 'Center' },
+        { value: 100, label: 'Max' },
+      ];
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelectorAll('.mark').length).toBe(2);
+
+      const track = mockTrackRect(el);
+      // Click at 53% (within radius 6 of 50) -> snaps to 50
+      track.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 1,
+          button: 0,
+          clientX: 106,
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      track.dispatchEvent(
+        new PointerEvent('pointerup', { pointerId: 1, bubbles: true }),
+      );
+      await el.updateComplete;
+      expect(el.getValue()).toBe(50);
+      expect(thumbOf(el).getAttribute('aria-valuetext')).toContain('Center');
+
+      // Keyboard moves cleanly off the magnet without being trapped
+      press(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(el.getValue()).toBe(51);
+    });
+  });
+
+  describe('SLID-A02-F07 — Touch gestures and scrolling', () => {
+    it('sets pan-y on horizontal tracks by default and distinguishes horizontal drag from vertical scroll', async () => {
+      const el = await mount({ value: '20' });
+      const track = mockTrackRect(el);
+      expect(track.style.touchAction).toBe('pan-y');
+
+      // Touch down on track sets immediate pressed feedback without mutating value yet
+      track.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 3,
+          pointerType: 'touch',
+          clientX: 100,
+          clientY: 16,
+          bubbles: true,
+        }),
+      );
+      expect(el.states.pressed).toBe(true);
+      expect(el.getValue()).toBe(20);
+
+      // Vertical scroll gesture (dy > dx) does not hijack into drag
+      track.dispatchEvent(
+        new PointerEvent('pointermove', {
+          pointerId: 3,
+          pointerType: 'touch',
+          clientX: 102,
+          clientY: 40,
+          bubbles: true,
+        }),
+      );
+      expect(el.states.dragging).toBe(false);
+
+      // Horizontal gesture (dx > 6 and dx >= dy) commits into drag
+      track.dispatchEvent(
+        new PointerEvent('pointermove', {
+          pointerId: 3,
+          pointerType: 'touch',
+          clientX: 140,
+          clientY: 18,
+          bubbles: true,
+        }),
+      );
+      expect(el.states.dragging).toBe(true);
+      expect(el.getValue()).toBe(70);
+
+      track.dispatchEvent(
+        new PointerEvent('pointerup', {
+          pointerId: 3,
+          pointerType: 'touch',
+          bubbles: true,
+        }),
+      );
+      expect(el.states.dragging).toBe(false);
+    });
+  });
+
+  describe('SLID-A02-F08 — Haptic and sound feedback', () => {
+    it('defaults to off and vibrates at limits/marks when haptics is enabled', async () => {
+      const vibrate = vi.fn().mockReturnValue(true);
+      Object.defineProperty(navigator, 'vibrate', {
+        value: vibrate,
+        configurable: true,
+      });
+
+      const el = await mount({ min: '0', max: '10', value: '9' });
+      expect(el.haptics).toBe(false);
+      expect(el.sound).toBe(false);
+
+      press(el, 'ArrowRight');
+      expect(vibrate).not.toHaveBeenCalled();
+
+      el.haptics = true;
+      el.setValue(9, { silent: true });
+      await el.updateComplete;
+      press(el, 'ArrowRight'); // hits max limit (10)
+      expect(vibrate).toHaveBeenCalledWith(18);
+    });
+  });
+
+  describe('SLID-A02-F09 — Increment and decrement buttons', () => {
+    it('steps on click, repeats on hold, labels buttons, and disables at limits', async () => {
+      vi.useFakeTimers();
+      const el = await mount({
+        min: '0',
+        max: '5',
+        step: '1',
+        value: '0',
+        buttons: true,
+        'repeat-delay': '200',
+        'repeat-interval': '50',
+      });
+
+      const dec = el.shadowRoot?.querySelector<HTMLButtonElement>(
+        '[part="decrement-button"]',
+      );
+      const inc = el.shadowRoot?.querySelector<HTMLButtonElement>(
+        '[part="increment-button"]',
+      );
+      expect(dec).toBeTruthy();
+      expect(inc).toBeTruthy();
+      expect(dec?.getAttribute('aria-label')).toBe('Decrease');
+      expect(inc?.getAttribute('aria-label')).toBe('Increase');
+      expect(dec?.disabled).toBe(true);
+      expect(inc?.disabled).toBe(false);
+
+      // Press and hold increment button
+      inc?.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 1,
+          button: 0,
+          bubbles: true,
+        }),
+      );
+      expect(el.getValue()).toBe(1);
+
+      vi.advanceTimersByTime(200 + 50 * 4);
+      await el.updateComplete;
+      expect(el.getValue()).toBe(5);
+      expect(inc?.disabled).toBe(true);
+
+      inc?.dispatchEvent(
+        new PointerEvent('pointerup', { pointerId: 1, bubbles: true }),
+      );
+    });
+  });
+
+  describe('SLID-A02-F10 — Press, hover and focus feedback', () => {
+    it('tracks distinct hover, focus, pressed, and dragging states with value bubble', async () => {
+      const el = await mount({ value: '42', 'value-bubble': 'auto' });
+      const track = mockTrackRect(el);
+      const base = el.shadowRoot?.querySelector('.base');
+
+      expect(el.states).toEqual({
+        hover: false,
+        pressed: false,
+        focused: false,
+        dragging: false,
+      });
+      expect(el.shadowRoot?.querySelector('.bubble')).toBeNull();
+
+      track.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+      await el.updateComplete;
+      expect(el.states.hover).toBe(true);
+      expect(base?.hasAttribute('data-hover')).toBe(true);
+      expect(el.shadowRoot?.querySelector('.bubble')?.textContent).toBe('42');
+
+      thumbOf(el).dispatchEvent(new FocusEvent('focus'));
+      await el.updateComplete;
+      expect(el.states.focused).toBe(true);
+      expect(base?.hasAttribute('data-focused')).toBe(true);
+
+      track.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+      thumbOf(el).dispatchEvent(new FocusEvent('blur'));
+      await el.updateComplete;
+      expect(el.states.hover).toBe(false);
+      expect(el.states.focused).toBe(false);
+      expect(el.shadowRoot?.querySelector('.bubble')).toBeNull();
+    });
+  });
+
+  describe('SLID-A02-F11 — Interaction events and cancelation', () => {
+    it('fires events in documented order and allows handlers to cancel start, input, or commit', async () => {
+      const el = await mount({ value: '40' });
+      const log: string[] = [];
+      for (const name of [
+        'war-slider-input-start',
+        'war-slider-input',
+        'war-slider-input-end',
+        'war-slider-change',
+      ]) {
+        el.addEventListener(name, (e) => {
+          const detail = (e as CustomEvent<WarSliderEventDetail>).detail;
+          log.push(`${name}:${detail.cause}:${detail.rawValue}`);
+        });
+      }
+
+      press(el, 'ArrowRight');
+      expect(log).toEqual([
+        'war-slider-input-start:keyboard:40',
+        'war-slider-input:keyboard:41',
+        'war-slider-input-end:keyboard:41',
+        'war-slider-change:keyboard:41',
+      ]);
+
+      // Guard cancels war-slider-change when value > 41
+      el.addEventListener('war-slider-change', (e) => {
+        const detail = (e as CustomEvent<WarSliderEventDetail>).detail;
+        if (detail.rawValue > 41) e.preventDefault();
+      });
+      press(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(el.getValue()).toBe(41);
+
+      // Guard cancels war-slider-input-start
+      el.addEventListener('war-slider-input-start', (e) => e.preventDefault());
+      press(el, 'ArrowLeft');
+      await el.updateComplete;
+      expect(el.getValue()).toBe(41);
+    });
+  });
+
+  describe('SLID-A02-F12 — Hold to fill and long press', () => {
+    it('fills while held, cancels and resets on early release, and completes at holdDuration', async () => {
+      vi.useFakeTimers();
+      const el = await mount({
+        min: '0',
+        max: '100',
+        value: '0',
+        'hold-to-fill': true,
+        'hold-duration': '1000',
+      });
+      const track = mockTrackRect(el);
+      const cancels: WarSliderHoldDetail[] = [];
+      const completes: WarSliderHoldDetail[] = [];
+      el.addEventListener('war-slider-hold-cancel', (e) =>
+        cancels.push((e as CustomEvent<WarSliderHoldDetail>).detail),
+      );
+      el.addEventListener('war-slider-hold-complete', (e) =>
+        completes.push((e as CustomEvent<WarSliderHoldDetail>).detail),
+      );
+
+      // Hold halfway and release early -> cancels & resets to 0
+      track.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 1,
+          button: 0,
+          bubbles: true,
+        }),
+      );
+      vi.advanceTimersByTime(400);
+      expect(el.getRawValue()).toBeGreaterThan(20);
+      track.dispatchEvent(
+        new PointerEvent('pointerup', { pointerId: 1, bubbles: true }),
+      );
+      await el.updateComplete;
+      expect(cancels).toHaveLength(1);
+      expect(completes).toHaveLength(0);
+      expect(el.getValue()).toBe(0);
+
+      // Hold via keyboard Space until completion -> reaches 100 and fires complete
+      thumbOf(el).dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: ' ',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      vi.advanceTimersByTime(1050);
+      await el.updateComplete;
+      expect(completes).toHaveLength(1);
+      expect(el.getValue()).toBe(100);
     });
   });
 });

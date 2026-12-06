@@ -5,12 +5,23 @@ export {
   type WarSliderClampDetail,
   type WarSliderElement,
   type WarSliderEventDetail,
+  type WarSliderHoldDetail,
+  type WarSliderInteractionCause,
+  type WarSliderInteractionStates,
   type WarSliderSyncErrorDetail,
 } from './war-slider.js';
 export type {
+  NormalizedSliderMark,
   NormalizedSliderStop,
   WarSliderDisplayAs,
+  WarSliderKeyAction,
+  WarSliderKeymap,
+  WarSliderMark,
   WarSliderOrientation,
+  WarSliderStepMode,
   WarSliderStop,
+  WarSliderTouchAction,
+  WarSliderValueBubble,
   WarSliderValueType,
+  WarSliderWheelModifier,
 } from './slider-model.js';
