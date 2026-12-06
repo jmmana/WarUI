@@ -607,6 +607,9 @@ type NativeElement = HTMLElement & {
   abbreviate?: number | undefined;
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  deferExternalUpdates?: boolean;
+  container?: string | HTMLElement | undefined;
+  tagPrefix?: string;
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -801,6 +804,10 @@ export interface WarTextAreaProps extends Omit<
   | 'abbreviate'
   | 'pseudoLocale'
   | 'writingMode'
+  | 'deferExternalUpdates'
+  | 'container'
+  | 'tagPrefix'
+  | 'onChange'
   | 'onTextAreaClear'
   | 'onTextAreaCopy'
   | 'onTextAreaFullscreen'
@@ -1456,6 +1463,17 @@ export interface WarTextAreaProps extends Omit<
   abbreviate?: number | undefined;
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  deferExternalUpdates?: boolean;
+  container?: string | HTMLElement | undefined;
+  tagPrefix?: string;
+  onChange?: (
+    event: CustomEvent<{
+      value: string;
+      previousValue: string;
+      programmatic: boolean;
+      source: string;
+    }>,
+  ) => void;
   onTextAreaClear?: (event: CustomEvent<unknown>) => void;
   onTextAreaCopy?: (event: CustomEvent<unknown>) => void;
   onTextAreaFullscreen?: (event: CustomEvent<unknown>) => void;
@@ -1708,6 +1726,10 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       abbreviate,
       pseudoLocale,
       writingMode,
+      deferExternalUpdates,
+      container,
+      tagPrefix,
+      onChange,
       onTextAreaClear,
       onTextAreaCopy,
       onTextAreaFullscreen,
@@ -1973,6 +1995,22 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (abbreviate !== undefined) node.abbreviate = abbreviate;
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
+      if (deferExternalUpdates !== undefined)
+        node.deferExternalUpdates = deferExternalUpdates;
+      if (container !== undefined) node.container = container;
+      if (tagPrefix !== undefined) node.tagPrefix = tagPrefix;
+      const handleonChange = (event: Event) => {
+        onChange?.(
+          event as CustomEvent<{
+            value: string;
+            previousValue: string;
+            programmatic: boolean;
+            source: string;
+          }>,
+        );
+        if (value !== undefined) node.value = value;
+      };
+      node.addEventListener('war-change', handleonChange);
       const handleonTextAreaClear = (event: Event) => {
         onTextAreaClear?.(event as CustomEvent<unknown>);
       };
@@ -2307,6 +2345,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         handleonTextAreaLocalechange,
       );
       return () => {
+        node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-text-area-clear', handleonTextAreaClear);
         node.removeEventListener('war-text-area-copy', handleonTextAreaCopy);
         node.removeEventListener(

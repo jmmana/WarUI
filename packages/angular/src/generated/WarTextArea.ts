@@ -611,6 +611,9 @@ type NativeElement = HTMLElement & {
   abbreviate?: number | undefined;
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  deferExternalUpdates?: boolean;
+  container?: string | HTMLElement | undefined;
+  tagPrefix?: string;
 };
 
 @Component({
@@ -627,6 +630,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-text-area
       #control
+      (war-change)="handleonChange($event)"
       (war-text-area-clear)="handleonTextAreaClear($event)"
       (war-text-area-copy)="handleonTextAreaCopy($event)"
       (war-text-area-fullscreen)="handleonTextAreaFullscreen($event)"
@@ -1352,6 +1356,18 @@ export class WarTextArea implements ControlValueAccessor {
   readonly writingMode = input<
     'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
   >();
+  readonly deferExternalUpdates = input<boolean>();
+  readonly container = input<string | HTMLElement | undefined>();
+  readonly tagPrefix = input<string>();
+  readonly change =
+    output<
+      CustomEvent<{
+        value: string;
+        previousValue: string;
+        programmatic: boolean;
+        source: string;
+      }>
+    >();
   readonly textAreaClear = output<CustomEvent<unknown>>();
   readonly textAreaCopy = output<CustomEvent<unknown>>();
   readonly textAreaFullscreen = output<CustomEvent<unknown>>();
@@ -1813,6 +1829,13 @@ export class WarTextArea implements ControlValueAccessor {
       if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
       const writingMode = this.writingMode();
       if (writingMode !== undefined) control.writingMode = writingMode;
+      const deferExternalUpdates = this.deferExternalUpdates();
+      if (deferExternalUpdates !== undefined)
+        control.deferExternalUpdates = deferExternalUpdates;
+      const container = this.container();
+      if (container !== undefined) control.container = container;
+      const tagPrefix = this.tagPrefix();
+      if (tagPrefix !== undefined) control.tagPrefix = tagPrefix;
     });
   }
 
@@ -1836,6 +1859,18 @@ export class WarTextArea implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: string;
+      previousValue: string;
+      programmatic: boolean;
+      source: string;
+    }>;
+    const value = this.control()?.nativeElement.value;
+    if (value !== undefined) this.onChange(value);
+    this.change.emit(customEvent);
+  }
+
   protected handleonTextAreaClear(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 

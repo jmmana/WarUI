@@ -606,13 +606,16 @@ type NativeElement = HTMLElement & {
   abbreviate?: number | undefined;
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  deferExternalUpdates?: boolean;
+  container?: string | HTMLElement | undefined;
+  tagPrefix?: string;
 };
 
 export const WarTextArea = defineComponent({
   name: 'WarTextArea',
   inheritAttrs: false,
   props: {
-    value: String,
+    modelValue: String,
     defaultValue: String,
     name: String,
     label: String,
@@ -1380,8 +1383,21 @@ export const WarTextArea = defineComponent({
         'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
       >,
     },
+    deferExternalUpdates: { type: Boolean, default: undefined },
+    container: {
+      type: null as unknown as PropType<string | HTMLElement | undefined>,
+    },
+    tagPrefix: String,
   },
   emits: {
+    change: (
+      event: CustomEvent<{
+        value: string;
+        previousValue: string;
+        programmatic: boolean;
+        source: string;
+      }>,
+    ) => event instanceof CustomEvent,
     'text-area-clear': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-copy': (event: CustomEvent<unknown>) =>
@@ -1496,6 +1512,7 @@ export const WarTextArea = defineComponent({
       event instanceof CustomEvent,
     'text-area-localechange': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'update:modelValue': (value: string) => typeof value === 'string',
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -1503,7 +1520,7 @@ export const WarTextArea = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.value !== undefined) node.value = props.value;
+        if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
         if (props.name !== undefined) node.name = props.name;
@@ -1770,6 +1787,10 @@ export const WarTextArea = defineComponent({
           node.pseudoLocale = props.pseudoLocale;
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
+        if (props.deferExternalUpdates !== undefined)
+          node.deferExternalUpdates = props.deferExternalUpdates;
+        if (props.container !== undefined) node.container = props.container;
+        if (props.tagPrefix !== undefined) node.tagPrefix = props.tagPrefix;
       },
       { flush: 'post' },
     );
@@ -1780,6 +1801,18 @@ export const WarTextArea = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-change': (
+            event: CustomEvent<{
+              value: string;
+              previousValue: string;
+              programmatic: boolean;
+              source: string;
+            }>,
+          ) => {
+            emit('change', event);
+            const value = control.value?.value;
+            if (value !== undefined) emit('update:modelValue', value);
+          },
           'on:war-text-area-clear': (event: CustomEvent<unknown>) => {
             emit('text-area-clear', event);
           },
