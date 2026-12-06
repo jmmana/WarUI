@@ -379,8 +379,129 @@ type NativeElement = HTMLElement & {
     size: number;
     type?: string;
     file?: File;
+    previewUrl?: string;
+    alt?: string;
+    status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+    error?: string;
+    inlineMarker?: string;
   }[];
   clearOnSend?: boolean;
+  autosave?: boolean | number;
+  draftKey?: string;
+  draftStorage?:
+    | {
+        getItem(key: string): string | null | Promise<string | null>;
+        setItem(key: string, value: string): void | Promise<void>;
+        removeItem(key: string): void | Promise<void>;
+      }
+    | undefined;
+  saveState?: 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
+  savedAt?: number | string | undefined;
+  attachable?: boolean;
+  maxFiles?: number | undefined;
+  maxFileSize?: number | undefined;
+  pasteImages?: boolean | 'attachment' | 'inline';
+  maxImages?: number | undefined;
+  imagePasteHandler?:
+    | ((
+        file: File,
+        attachment: {
+          id: string;
+          name: string;
+          size: number;
+          type?: string;
+          file?: File;
+          previewUrl?: string;
+          alt?: string;
+        },
+      ) =>
+        | Promise<{ url?: string; alt?: string; inlineMarker?: string } | void>
+        | { url?: string; alt?: string; inlineMarker?: string }
+        | void)
+    | undefined;
+  uploadHandler?:
+    | ((attachment: {
+        id: string;
+        name: string;
+        size: number;
+        type?: string;
+        file?: File;
+      }) => Promise<{
+        previewUrl?: string;
+        status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+        error?: string;
+      } | void>)
+    | undefined;
+  annotations?: readonly {
+    id: string;
+    start: number;
+    end: number;
+    quote?: string;
+    author?: string;
+    body: string;
+    createdAt?: string | number;
+    resolved?: boolean;
+    replies?: readonly {
+      id: string;
+      author?: string;
+      body: string;
+      createdAt?: string | number;
+    }[];
+  }[];
+  annotatable?: boolean;
+  versions?: readonly {
+    id: string;
+    value: string;
+    label?: string;
+    author?: string;
+    timestamp: number;
+  }[];
+  versionHistory?: boolean;
+  maxVersions?: number;
+  cursors?: readonly {
+    id: string;
+    name: string;
+    index: number;
+    selectionEnd?: number;
+    tone?: 'primary' | 'secondary' | 'accent' | 'success' | 'warning';
+  }[];
+  remoteChange?:
+    | {
+        id?: string;
+        start: number;
+        end: number;
+        text: string;
+        author?: string;
+        value?: string;
+      }
+    | undefined;
+  transform?:
+    | ((request: {
+        text: string;
+        selectionStart: number;
+        selectionEnd: number;
+        selectedText: string;
+        action?: string;
+        targetLanguage?: string;
+      }) =>
+        | Promise<
+            string | { text: string; summary?: string; language?: string }
+          >
+        | string
+        | { text: string; summary?: string; language?: string })
+    | undefined;
+  transformActions?: readonly {
+    id: string;
+    label: string;
+    targetLanguage?: string;
+  }[];
+  importExport?: boolean;
+  defaultEncoding?: 'utf-8' | 'utf-16le' | 'iso-8859-1';
+  defaultLineEnding?: 'lf' | 'crlf';
+  importLargeFileWarnBytes?: number;
+  recentValues?: boolean | readonly string[];
+  maxRecentValues?: number;
+  sensitive?: boolean;
 };
 
 @Component({
@@ -424,6 +545,29 @@ type NativeElement = HTMLElement & {
       (war-text-area-drop)="handleonTextAreaDrop($event)"
       (war-text-area-dictation)="handleonTextAreaDictation($event)"
       (war-text-area-speak)="handleonTextAreaSpeak($event)"
+      (war-text-area-invalid)="handleonTextAreaInvalid($event)"
+      (war-text-area-draft-save)="handleonTextAreaDraftSave($event)"
+      (war-text-area-draft-restore)="handleonTextAreaDraftRestore($event)"
+      (war-text-area-draft-clear)="handleonTextAreaDraftClear($event)"
+      (war-text-area-save-retry)="handleonTextAreaSaveRetry($event)"
+      (war-text-area-attachment-error)="handleonTextAreaAttachmentError($event)"
+      (war-text-area-image-paste)="handleonTextAreaImagePaste($event)"
+      (war-text-area-annotations-change)="
+        handleonTextAreaAnnotationsChange($event)
+      "
+      (war-text-area-annotation-select)="
+        handleonTextAreaAnnotationSelect($event)
+      "
+      (war-text-area-annotation-reply)="handleonTextAreaAnnotationReply($event)"
+      (war-text-area-version-save)="handleonTextAreaVersionSave($event)"
+      (war-text-area-version-restore)="handleonTextAreaVersionRestore($event)"
+      (war-text-area-remote-change)="handleonTextAreaRemoteChange($event)"
+      (war-text-area-mentions-change)="handleonTextAreaMentionsChange($event)"
+      (war-text-area-transform)="handleonTextAreaTransform($event)"
+      (war-text-area-import)="handleonTextAreaImport($event)"
+      (war-text-area-export)="handleonTextAreaExport($event)"
+      (war-text-area-recent-select)="handleonTextAreaRecentSelect($event)"
+      (war-text-area-recent-clear)="handleonTextAreaRecentClear($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='prefix']"></ng-content>
@@ -820,9 +964,145 @@ export class WarTextArea implements ControlValueAccessor {
       size: number;
       type?: string;
       file?: File;
+      previewUrl?: string;
+      alt?: string;
+      status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+      error?: string;
+      inlineMarker?: string;
     }[]
   >();
   readonly clearOnSend = input<boolean>();
+  readonly autosave = input<boolean | number>();
+  readonly draftKey = input<string>();
+  readonly draftStorage = input<
+    | {
+        getItem(key: string): string | null | Promise<string | null>;
+        setItem(key: string, value: string): void | Promise<void>;
+        removeItem(key: string): void | Promise<void>;
+      }
+    | undefined
+  >();
+  readonly saveState = input<
+    'idle' | 'unsaved' | 'saving' | 'saved' | 'error'
+  >();
+  readonly savedAt = input<number | string | undefined>();
+  readonly attachable = input<boolean>();
+  readonly maxFiles = input<number | undefined>();
+  readonly maxFileSize = input<number | undefined>();
+  readonly pasteImages = input<boolean | 'attachment' | 'inline'>();
+  readonly maxImages = input<number | undefined>();
+  readonly imagePasteHandler = input<
+    | ((
+        file: File,
+        attachment: {
+          id: string;
+          name: string;
+          size: number;
+          type?: string;
+          file?: File;
+          previewUrl?: string;
+          alt?: string;
+        },
+      ) =>
+        | Promise<{ url?: string; alt?: string; inlineMarker?: string } | void>
+        | { url?: string; alt?: string; inlineMarker?: string }
+        | void)
+    | undefined
+  >();
+  readonly uploadHandler = input<
+    | ((attachment: {
+        id: string;
+        name: string;
+        size: number;
+        type?: string;
+        file?: File;
+      }) => Promise<{
+        previewUrl?: string;
+        status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+        error?: string;
+      } | void>)
+    | undefined
+  >();
+  readonly annotations = input<
+    readonly {
+      id: string;
+      start: number;
+      end: number;
+      quote?: string;
+      author?: string;
+      body: string;
+      createdAt?: string | number;
+      resolved?: boolean;
+      replies?: readonly {
+        id: string;
+        author?: string;
+        body: string;
+        createdAt?: string | number;
+      }[];
+    }[]
+  >();
+  readonly annotatable = input<boolean>();
+  readonly versions = input<
+    readonly {
+      id: string;
+      value: string;
+      label?: string;
+      author?: string;
+      timestamp: number;
+    }[]
+  >();
+  readonly versionHistory = input<boolean>();
+  readonly maxVersions = input<number>();
+  readonly cursors = input<
+    readonly {
+      id: string;
+      name: string;
+      index: number;
+      selectionEnd?: number;
+      tone?: 'primary' | 'secondary' | 'accent' | 'success' | 'warning';
+    }[]
+  >();
+  readonly remoteChange = input<
+    | {
+        id?: string;
+        start: number;
+        end: number;
+        text: string;
+        author?: string;
+        value?: string;
+      }
+    | undefined
+  >();
+  readonly transform = input<
+    | ((request: {
+        text: string;
+        selectionStart: number;
+        selectionEnd: number;
+        selectedText: string;
+        action?: string;
+        targetLanguage?: string;
+      }) =>
+        | Promise<
+            string | { text: string; summary?: string; language?: string }
+          >
+        | string
+        | { text: string; summary?: string; language?: string })
+    | undefined
+  >();
+  readonly transformActions = input<
+    readonly {
+      id: string;
+      label: string;
+      targetLanguage?: string;
+    }[]
+  >();
+  readonly importExport = input<boolean>();
+  readonly defaultEncoding = input<'utf-8' | 'utf-16le' | 'iso-8859-1'>();
+  readonly defaultLineEnding = input<'lf' | 'crlf'>();
+  readonly importLargeFileWarnBytes = input<number>();
+  readonly recentValues = input<boolean | readonly string[]>();
+  readonly maxRecentValues = input<number>();
+  readonly sensitive = input<boolean>();
   readonly textAreaClear = output<CustomEvent<unknown>>();
   readonly textAreaCopy = output<CustomEvent<unknown>>();
   readonly textAreaFullscreen = output<CustomEvent<unknown>>();
@@ -848,6 +1128,25 @@ export class WarTextArea implements ControlValueAccessor {
   readonly textAreaDrop = output<CustomEvent<unknown>>();
   readonly textAreaDictation = output<CustomEvent<unknown>>();
   readonly textAreaSpeak = output<CustomEvent<unknown>>();
+  readonly textAreaInvalid = output<CustomEvent<unknown>>();
+  readonly textAreaDraftSave = output<CustomEvent<unknown>>();
+  readonly textAreaDraftRestore = output<CustomEvent<unknown>>();
+  readonly textAreaDraftClear = output<CustomEvent<unknown>>();
+  readonly textAreaSaveRetry = output<CustomEvent<unknown>>();
+  readonly textAreaAttachmentError = output<CustomEvent<unknown>>();
+  readonly textAreaImagePaste = output<CustomEvent<unknown>>();
+  readonly textAreaAnnotationsChange = output<CustomEvent<unknown>>();
+  readonly textAreaAnnotationSelect = output<CustomEvent<unknown>>();
+  readonly textAreaAnnotationReply = output<CustomEvent<unknown>>();
+  readonly textAreaVersionSave = output<CustomEvent<unknown>>();
+  readonly textAreaVersionRestore = output<CustomEvent<unknown>>();
+  readonly textAreaRemoteChange = output<CustomEvent<unknown>>();
+  readonly textAreaMentionsChange = output<CustomEvent<unknown>>();
+  readonly textAreaTransform = output<CustomEvent<unknown>>();
+  readonly textAreaImport = output<CustomEvent<unknown>>();
+  readonly textAreaExport = output<CustomEvent<unknown>>();
+  readonly textAreaRecentSelect = output<CustomEvent<unknown>>();
+  readonly textAreaRecentClear = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -1068,6 +1367,68 @@ export class WarTextArea implements ControlValueAccessor {
       if (attachments !== undefined) control.attachments = attachments;
       const clearOnSend = this.clearOnSend();
       if (clearOnSend !== undefined) control.clearOnSend = clearOnSend;
+      const autosave = this.autosave();
+      if (autosave !== undefined) control.autosave = autosave;
+      const draftKey = this.draftKey();
+      if (draftKey !== undefined) control.draftKey = draftKey;
+      const draftStorage = this.draftStorage();
+      if (draftStorage !== undefined) control.draftStorage = draftStorage;
+      const saveState = this.saveState();
+      if (saveState !== undefined) control.saveState = saveState;
+      const savedAt = this.savedAt();
+      if (savedAt !== undefined) control.savedAt = savedAt;
+      const attachable = this.attachable();
+      if (attachable !== undefined) control.attachable = attachable;
+      const maxFiles = this.maxFiles();
+      if (maxFiles !== undefined) control.maxFiles = maxFiles;
+      const maxFileSize = this.maxFileSize();
+      if (maxFileSize !== undefined) control.maxFileSize = maxFileSize;
+      const pasteImages = this.pasteImages();
+      if (pasteImages !== undefined) control.pasteImages = pasteImages;
+      const maxImages = this.maxImages();
+      if (maxImages !== undefined) control.maxImages = maxImages;
+      const imagePasteHandler = this.imagePasteHandler();
+      if (imagePasteHandler !== undefined)
+        control.imagePasteHandler = imagePasteHandler;
+      const uploadHandler = this.uploadHandler();
+      if (uploadHandler !== undefined) control.uploadHandler = uploadHandler;
+      const annotations = this.annotations();
+      if (annotations !== undefined) control.annotations = annotations;
+      const annotatable = this.annotatable();
+      if (annotatable !== undefined) control.annotatable = annotatable;
+      const versions = this.versions();
+      if (versions !== undefined) control.versions = versions;
+      const versionHistory = this.versionHistory();
+      if (versionHistory !== undefined) control.versionHistory = versionHistory;
+      const maxVersions = this.maxVersions();
+      if (maxVersions !== undefined) control.maxVersions = maxVersions;
+      const cursors = this.cursors();
+      if (cursors !== undefined) control.cursors = cursors;
+      const remoteChange = this.remoteChange();
+      if (remoteChange !== undefined) control.remoteChange = remoteChange;
+      const transform = this.transform();
+      if (transform !== undefined) control.transform = transform;
+      const transformActions = this.transformActions();
+      if (transformActions !== undefined)
+        control.transformActions = transformActions;
+      const importExport = this.importExport();
+      if (importExport !== undefined) control.importExport = importExport;
+      const defaultEncoding = this.defaultEncoding();
+      if (defaultEncoding !== undefined)
+        control.defaultEncoding = defaultEncoding;
+      const defaultLineEnding = this.defaultLineEnding();
+      if (defaultLineEnding !== undefined)
+        control.defaultLineEnding = defaultLineEnding;
+      const importLargeFileWarnBytes = this.importLargeFileWarnBytes();
+      if (importLargeFileWarnBytes !== undefined)
+        control.importLargeFileWarnBytes = importLargeFileWarnBytes;
+      const recentValues = this.recentValues();
+      if (recentValues !== undefined) control.recentValues = recentValues;
+      const maxRecentValues = this.maxRecentValues();
+      if (maxRecentValues !== undefined)
+        control.maxRecentValues = maxRecentValues;
+      const sensitive = this.sensitive();
+      if (sensitive !== undefined) control.sensitive = sensitive;
     });
   }
 
@@ -1239,5 +1600,119 @@ export class WarTextArea implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.textAreaSpeak.emit(customEvent);
+  }
+
+  protected handleonTextAreaInvalid(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaInvalid.emit(customEvent);
+  }
+
+  protected handleonTextAreaDraftSave(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaDraftSave.emit(customEvent);
+  }
+
+  protected handleonTextAreaDraftRestore(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaDraftRestore.emit(customEvent);
+  }
+
+  protected handleonTextAreaDraftClear(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaDraftClear.emit(customEvent);
+  }
+
+  protected handleonTextAreaSaveRetry(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaSaveRetry.emit(customEvent);
+  }
+
+  protected handleonTextAreaAttachmentError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaAttachmentError.emit(customEvent);
+  }
+
+  protected handleonTextAreaImagePaste(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaImagePaste.emit(customEvent);
+  }
+
+  protected handleonTextAreaAnnotationsChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaAnnotationsChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaAnnotationSelect(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaAnnotationSelect.emit(customEvent);
+  }
+
+  protected handleonTextAreaAnnotationReply(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaAnnotationReply.emit(customEvent);
+  }
+
+  protected handleonTextAreaVersionSave(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaVersionSave.emit(customEvent);
+  }
+
+  protected handleonTextAreaVersionRestore(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaVersionRestore.emit(customEvent);
+  }
+
+  protected handleonTextAreaRemoteChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaRemoteChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaMentionsChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaMentionsChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaTransform(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaTransform.emit(customEvent);
+  }
+
+  protected handleonTextAreaImport(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaImport.emit(customEvent);
+  }
+
+  protected handleonTextAreaExport(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaExport.emit(customEvent);
+  }
+
+  protected handleonTextAreaRecentSelect(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaRecentSelect.emit(customEvent);
+  }
+
+  protected handleonTextAreaRecentClear(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaRecentClear.emit(customEvent);
   }
 }

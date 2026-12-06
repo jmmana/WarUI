@@ -119,6 +119,11 @@ export interface WarTextAreaAttachment {
   size: number;
   type?: string;
   file?: File;
+  previewUrl?: string;
+  alt?: string;
+  status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+  error?: string;
+  inlineMarker?: string;
 }
 
 const MAX_SYNTAX_MATCHES = 500;

@@ -374,8 +374,129 @@ type NativeElement = HTMLElement & {
     size: number;
     type?: string;
     file?: File;
+    previewUrl?: string;
+    alt?: string;
+    status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+    error?: string;
+    inlineMarker?: string;
   }[];
   clearOnSend?: boolean;
+  autosave?: boolean | number;
+  draftKey?: string;
+  draftStorage?:
+    | {
+        getItem(key: string): string | null | Promise<string | null>;
+        setItem(key: string, value: string): void | Promise<void>;
+        removeItem(key: string): void | Promise<void>;
+      }
+    | undefined;
+  saveState?: 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
+  savedAt?: number | string | undefined;
+  attachable?: boolean;
+  maxFiles?: number | undefined;
+  maxFileSize?: number | undefined;
+  pasteImages?: boolean | 'attachment' | 'inline';
+  maxImages?: number | undefined;
+  imagePasteHandler?:
+    | ((
+        file: File,
+        attachment: {
+          id: string;
+          name: string;
+          size: number;
+          type?: string;
+          file?: File;
+          previewUrl?: string;
+          alt?: string;
+        },
+      ) =>
+        | Promise<{ url?: string; alt?: string; inlineMarker?: string } | void>
+        | { url?: string; alt?: string; inlineMarker?: string }
+        | void)
+    | undefined;
+  uploadHandler?:
+    | ((attachment: {
+        id: string;
+        name: string;
+        size: number;
+        type?: string;
+        file?: File;
+      }) => Promise<{
+        previewUrl?: string;
+        status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+        error?: string;
+      } | void>)
+    | undefined;
+  annotations?: readonly {
+    id: string;
+    start: number;
+    end: number;
+    quote?: string;
+    author?: string;
+    body: string;
+    createdAt?: string | number;
+    resolved?: boolean;
+    replies?: readonly {
+      id: string;
+      author?: string;
+      body: string;
+      createdAt?: string | number;
+    }[];
+  }[];
+  annotatable?: boolean;
+  versions?: readonly {
+    id: string;
+    value: string;
+    label?: string;
+    author?: string;
+    timestamp: number;
+  }[];
+  versionHistory?: boolean;
+  maxVersions?: number;
+  cursors?: readonly {
+    id: string;
+    name: string;
+    index: number;
+    selectionEnd?: number;
+    tone?: 'primary' | 'secondary' | 'accent' | 'success' | 'warning';
+  }[];
+  remoteChange?:
+    | {
+        id?: string;
+        start: number;
+        end: number;
+        text: string;
+        author?: string;
+        value?: string;
+      }
+    | undefined;
+  transform?:
+    | ((request: {
+        text: string;
+        selectionStart: number;
+        selectionEnd: number;
+        selectedText: string;
+        action?: string;
+        targetLanguage?: string;
+      }) =>
+        | Promise<
+            string | { text: string; summary?: string; language?: string }
+          >
+        | string
+        | { text: string; summary?: string; language?: string })
+    | undefined;
+  transformActions?: readonly {
+    id: string;
+    label: string;
+    targetLanguage?: string;
+  }[];
+  importExport?: boolean;
+  defaultEncoding?: 'utf-8' | 'utf-16le' | 'iso-8859-1';
+  defaultLineEnding?: 'lf' | 'crlf';
+  importLargeFileWarnBytes?: number;
+  recentValues?: boolean | readonly string[];
+  maxRecentValues?: number;
+  sensitive?: boolean;
 };
 
 export const WarTextArea = defineComponent({
@@ -816,10 +937,176 @@ export const WarTextArea = defineComponent({
           size: number;
           type?: string;
           file?: File;
+          previewUrl?: string;
+          alt?: string;
+          status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+          error?: string;
+          inlineMarker?: string;
         }[]
       >,
     },
     clearOnSend: { type: Boolean, default: undefined },
+    autosave: { type: null as unknown as PropType<boolean | number> },
+    draftKey: String,
+    draftStorage: {
+      type: null as unknown as PropType<
+        | {
+            getItem(key: string): string | null | Promise<string | null>;
+            setItem(key: string, value: string): void | Promise<void>;
+            removeItem(key: string): void | Promise<void>;
+          }
+        | undefined
+      >,
+    },
+    saveState: {
+      type: null as unknown as PropType<
+        'idle' | 'unsaved' | 'saving' | 'saved' | 'error'
+      >,
+    },
+    savedAt: { type: null as unknown as PropType<number | string | undefined> },
+    attachable: { type: Boolean, default: undefined },
+    maxFiles: { type: null as unknown as PropType<number | undefined> },
+    maxFileSize: { type: null as unknown as PropType<number | undefined> },
+    pasteImages: {
+      type: null as unknown as PropType<boolean | 'attachment' | 'inline'>,
+    },
+    maxImages: { type: null as unknown as PropType<number | undefined> },
+    imagePasteHandler: {
+      type: null as unknown as PropType<
+        | ((
+            file: File,
+            attachment: {
+              id: string;
+              name: string;
+              size: number;
+              type?: string;
+              file?: File;
+              previewUrl?: string;
+              alt?: string;
+            },
+          ) =>
+            | Promise<{
+                url?: string;
+                alt?: string;
+                inlineMarker?: string;
+              } | void>
+            | { url?: string; alt?: string; inlineMarker?: string }
+            | void)
+        | undefined
+      >,
+    },
+    uploadHandler: {
+      type: null as unknown as PropType<
+        | ((attachment: {
+            id: string;
+            name: string;
+            size: number;
+            type?: string;
+            file?: File;
+          }) => Promise<{
+            previewUrl?: string;
+            status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+            error?: string;
+          } | void>)
+        | undefined
+      >,
+    },
+    annotations: {
+      type: null as unknown as PropType<
+        readonly {
+          id: string;
+          start: number;
+          end: number;
+          quote?: string;
+          author?: string;
+          body: string;
+          createdAt?: string | number;
+          resolved?: boolean;
+          replies?: readonly {
+            id: string;
+            author?: string;
+            body: string;
+            createdAt?: string | number;
+          }[];
+        }[]
+      >,
+    },
+    annotatable: { type: Boolean, default: undefined },
+    versions: {
+      type: null as unknown as PropType<
+        readonly {
+          id: string;
+          value: string;
+          label?: string;
+          author?: string;
+          timestamp: number;
+        }[]
+      >,
+    },
+    versionHistory: { type: Boolean, default: undefined },
+    maxVersions: Number,
+    cursors: {
+      type: null as unknown as PropType<
+        readonly {
+          id: string;
+          name: string;
+          index: number;
+          selectionEnd?: number;
+          tone?: 'primary' | 'secondary' | 'accent' | 'success' | 'warning';
+        }[]
+      >,
+    },
+    remoteChange: {
+      type: null as unknown as PropType<
+        | {
+            id?: string;
+            start: number;
+            end: number;
+            text: string;
+            author?: string;
+            value?: string;
+          }
+        | undefined
+      >,
+    },
+    transform: {
+      type: null as unknown as PropType<
+        | ((request: {
+            text: string;
+            selectionStart: number;
+            selectionEnd: number;
+            selectedText: string;
+            action?: string;
+            targetLanguage?: string;
+          }) =>
+            | Promise<
+                string | { text: string; summary?: string; language?: string }
+              >
+            | string
+            | { text: string; summary?: string; language?: string })
+        | undefined
+      >,
+    },
+    transformActions: {
+      type: null as unknown as PropType<
+        readonly {
+          id: string;
+          label: string;
+          targetLanguage?: string;
+        }[]
+      >,
+    },
+    importExport: { type: Boolean, default: undefined },
+    defaultEncoding: {
+      type: null as unknown as PropType<'utf-8' | 'utf-16le' | 'iso-8859-1'>,
+    },
+    defaultLineEnding: { type: null as unknown as PropType<'lf' | 'crlf'> },
+    importLargeFileWarnBytes: Number,
+    recentValues: {
+      type: null as unknown as PropType<boolean | readonly string[]>,
+    },
+    maxRecentValues: Number,
+    sensitive: { type: Boolean, default: undefined },
   },
   emits: {
     'text-area-clear': (event: CustomEvent<unknown>) =>
@@ -871,6 +1158,44 @@ export const WarTextArea = defineComponent({
     'text-area-dictation': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-speak': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-invalid': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-draft-save': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-draft-restore': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-draft-clear': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-save-retry': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-attachment-error': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-image-paste': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-annotations-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-annotation-select': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-annotation-reply': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-version-save': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-version-restore': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-remote-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-mentions-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-transform': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-import': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-export': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-recent-select': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-recent-clear': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -1020,6 +1345,51 @@ export const WarTextArea = defineComponent({
           node.attachments = props.attachments;
         if (props.clearOnSend !== undefined)
           node.clearOnSend = props.clearOnSend;
+        if (props.autosave !== undefined) node.autosave = props.autosave;
+        if (props.draftKey !== undefined) node.draftKey = props.draftKey;
+        if (props.draftStorage !== undefined)
+          node.draftStorage = props.draftStorage;
+        if (props.saveState !== undefined) node.saveState = props.saveState;
+        if (props.savedAt !== undefined) node.savedAt = props.savedAt;
+        if (props.attachable !== undefined) node.attachable = props.attachable;
+        if (props.maxFiles !== undefined) node.maxFiles = props.maxFiles;
+        if (props.maxFileSize !== undefined)
+          node.maxFileSize = props.maxFileSize;
+        if (props.pasteImages !== undefined)
+          node.pasteImages = props.pasteImages;
+        if (props.maxImages !== undefined) node.maxImages = props.maxImages;
+        if (props.imagePasteHandler !== undefined)
+          node.imagePasteHandler = props.imagePasteHandler;
+        if (props.uploadHandler !== undefined)
+          node.uploadHandler = props.uploadHandler;
+        if (props.annotations !== undefined)
+          node.annotations = props.annotations;
+        if (props.annotatable !== undefined)
+          node.annotatable = props.annotatable;
+        if (props.versions !== undefined) node.versions = props.versions;
+        if (props.versionHistory !== undefined)
+          node.versionHistory = props.versionHistory;
+        if (props.maxVersions !== undefined)
+          node.maxVersions = props.maxVersions;
+        if (props.cursors !== undefined) node.cursors = props.cursors;
+        if (props.remoteChange !== undefined)
+          node.remoteChange = props.remoteChange;
+        if (props.transform !== undefined) node.transform = props.transform;
+        if (props.transformActions !== undefined)
+          node.transformActions = props.transformActions;
+        if (props.importExport !== undefined)
+          node.importExport = props.importExport;
+        if (props.defaultEncoding !== undefined)
+          node.defaultEncoding = props.defaultEncoding;
+        if (props.defaultLineEnding !== undefined)
+          node.defaultLineEnding = props.defaultLineEnding;
+        if (props.importLargeFileWarnBytes !== undefined)
+          node.importLargeFileWarnBytes = props.importLargeFileWarnBytes;
+        if (props.recentValues !== undefined)
+          node.recentValues = props.recentValues;
+        if (props.maxRecentValues !== undefined)
+          node.maxRecentValues = props.maxRecentValues;
+        if (props.sensitive !== undefined) node.sensitive = props.sensitive;
       },
       { flush: 'post' },
     );
@@ -1106,6 +1476,71 @@ export const WarTextArea = defineComponent({
           },
           'on:war-text-area-speak': (event: CustomEvent<unknown>) => {
             emit('text-area-speak', event);
+          },
+          'on:war-text-area-invalid': (event: CustomEvent<unknown>) => {
+            emit('text-area-invalid', event);
+          },
+          'on:war-text-area-draft-save': (event: CustomEvent<unknown>) => {
+            emit('text-area-draft-save', event);
+          },
+          'on:war-text-area-draft-restore': (event: CustomEvent<unknown>) => {
+            emit('text-area-draft-restore', event);
+          },
+          'on:war-text-area-draft-clear': (event: CustomEvent<unknown>) => {
+            emit('text-area-draft-clear', event);
+          },
+          'on:war-text-area-save-retry': (event: CustomEvent<unknown>) => {
+            emit('text-area-save-retry', event);
+          },
+          'on:war-text-area-attachment-error': (
+            event: CustomEvent<unknown>,
+          ) => {
+            emit('text-area-attachment-error', event);
+          },
+          'on:war-text-area-image-paste': (event: CustomEvent<unknown>) => {
+            emit('text-area-image-paste', event);
+          },
+          'on:war-text-area-annotations-change': (
+            event: CustomEvent<unknown>,
+          ) => {
+            emit('text-area-annotations-change', event);
+          },
+          'on:war-text-area-annotation-select': (
+            event: CustomEvent<unknown>,
+          ) => {
+            emit('text-area-annotation-select', event);
+          },
+          'on:war-text-area-annotation-reply': (
+            event: CustomEvent<unknown>,
+          ) => {
+            emit('text-area-annotation-reply', event);
+          },
+          'on:war-text-area-version-save': (event: CustomEvent<unknown>) => {
+            emit('text-area-version-save', event);
+          },
+          'on:war-text-area-version-restore': (event: CustomEvent<unknown>) => {
+            emit('text-area-version-restore', event);
+          },
+          'on:war-text-area-remote-change': (event: CustomEvent<unknown>) => {
+            emit('text-area-remote-change', event);
+          },
+          'on:war-text-area-mentions-change': (event: CustomEvent<unknown>) => {
+            emit('text-area-mentions-change', event);
+          },
+          'on:war-text-area-transform': (event: CustomEvent<unknown>) => {
+            emit('text-area-transform', event);
+          },
+          'on:war-text-area-import': (event: CustomEvent<unknown>) => {
+            emit('text-area-import', event);
+          },
+          'on:war-text-area-export': (event: CustomEvent<unknown>) => {
+            emit('text-area-export', event);
+          },
+          'on:war-text-area-recent-select': (event: CustomEvent<unknown>) => {
+            emit('text-area-recent-select', event);
+          },
+          'on:war-text-area-recent-clear': (event: CustomEvent<unknown>) => {
+            emit('text-area-recent-clear', event);
           },
         },
         [

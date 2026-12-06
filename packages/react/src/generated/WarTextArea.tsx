@@ -375,8 +375,129 @@ type NativeElement = HTMLElement & {
     size: number;
     type?: string;
     file?: File;
+    previewUrl?: string;
+    alt?: string;
+    status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+    error?: string;
+    inlineMarker?: string;
   }[];
   clearOnSend?: boolean;
+  autosave?: boolean | number;
+  draftKey?: string;
+  draftStorage?:
+    | {
+        getItem(key: string): string | null | Promise<string | null>;
+        setItem(key: string, value: string): void | Promise<void>;
+        removeItem(key: string): void | Promise<void>;
+      }
+    | undefined;
+  saveState?: 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
+  savedAt?: number | string | undefined;
+  attachable?: boolean;
+  maxFiles?: number | undefined;
+  maxFileSize?: number | undefined;
+  pasteImages?: boolean | 'attachment' | 'inline';
+  maxImages?: number | undefined;
+  imagePasteHandler?:
+    | ((
+        file: File,
+        attachment: {
+          id: string;
+          name: string;
+          size: number;
+          type?: string;
+          file?: File;
+          previewUrl?: string;
+          alt?: string;
+        },
+      ) =>
+        | Promise<{ url?: string; alt?: string; inlineMarker?: string } | void>
+        | { url?: string; alt?: string; inlineMarker?: string }
+        | void)
+    | undefined;
+  uploadHandler?:
+    | ((attachment: {
+        id: string;
+        name: string;
+        size: number;
+        type?: string;
+        file?: File;
+      }) => Promise<{
+        previewUrl?: string;
+        status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+        error?: string;
+      } | void>)
+    | undefined;
+  annotations?: readonly {
+    id: string;
+    start: number;
+    end: number;
+    quote?: string;
+    author?: string;
+    body: string;
+    createdAt?: string | number;
+    resolved?: boolean;
+    replies?: readonly {
+      id: string;
+      author?: string;
+      body: string;
+      createdAt?: string | number;
+    }[];
+  }[];
+  annotatable?: boolean;
+  versions?: readonly {
+    id: string;
+    value: string;
+    label?: string;
+    author?: string;
+    timestamp: number;
+  }[];
+  versionHistory?: boolean;
+  maxVersions?: number;
+  cursors?: readonly {
+    id: string;
+    name: string;
+    index: number;
+    selectionEnd?: number;
+    tone?: 'primary' | 'secondary' | 'accent' | 'success' | 'warning';
+  }[];
+  remoteChange?:
+    | {
+        id?: string;
+        start: number;
+        end: number;
+        text: string;
+        author?: string;
+        value?: string;
+      }
+    | undefined;
+  transform?:
+    | ((request: {
+        text: string;
+        selectionStart: number;
+        selectionEnd: number;
+        selectedText: string;
+        action?: string;
+        targetLanguage?: string;
+      }) =>
+        | Promise<
+            string | { text: string; summary?: string; language?: string }
+          >
+        | string
+        | { text: string; summary?: string; language?: string })
+    | undefined;
+  transformActions?: readonly {
+    id: string;
+    label: string;
+    targetLanguage?: string;
+  }[];
+  importExport?: boolean;
+  defaultEncoding?: 'utf-8' | 'utf-16le' | 'iso-8859-1';
+  defaultLineEnding?: 'lf' | 'crlf';
+  importLargeFileWarnBytes?: number;
+  recentValues?: boolean | readonly string[];
+  maxRecentValues?: number;
+  sensitive?: boolean;
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -484,6 +605,34 @@ export interface WarTextAreaProps extends Omit<
   | 'sendOnEnter'
   | 'attachments'
   | 'clearOnSend'
+  | 'autosave'
+  | 'draftKey'
+  | 'draftStorage'
+  | 'saveState'
+  | 'savedAt'
+  | 'attachable'
+  | 'maxFiles'
+  | 'maxFileSize'
+  | 'pasteImages'
+  | 'maxImages'
+  | 'imagePasteHandler'
+  | 'uploadHandler'
+  | 'annotations'
+  | 'annotatable'
+  | 'versions'
+  | 'versionHistory'
+  | 'maxVersions'
+  | 'cursors'
+  | 'remoteChange'
+  | 'transform'
+  | 'transformActions'
+  | 'importExport'
+  | 'defaultEncoding'
+  | 'defaultLineEnding'
+  | 'importLargeFileWarnBytes'
+  | 'recentValues'
+  | 'maxRecentValues'
+  | 'sensitive'
   | 'onTextAreaClear'
   | 'onTextAreaCopy'
   | 'onTextAreaFullscreen'
@@ -509,6 +658,25 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaDrop'
   | 'onTextAreaDictation'
   | 'onTextAreaSpeak'
+  | 'onTextAreaInvalid'
+  | 'onTextAreaDraftSave'
+  | 'onTextAreaDraftRestore'
+  | 'onTextAreaDraftClear'
+  | 'onTextAreaSaveRetry'
+  | 'onTextAreaAttachmentError'
+  | 'onTextAreaImagePaste'
+  | 'onTextAreaAnnotationsChange'
+  | 'onTextAreaAnnotationSelect'
+  | 'onTextAreaAnnotationReply'
+  | 'onTextAreaVersionSave'
+  | 'onTextAreaVersionRestore'
+  | 'onTextAreaRemoteChange'
+  | 'onTextAreaMentionsChange'
+  | 'onTextAreaTransform'
+  | 'onTextAreaImport'
+  | 'onTextAreaExport'
+  | 'onTextAreaRecentSelect'
+  | 'onTextAreaRecentClear'
 > {
   value?: string;
   defaultValue?: string;
@@ -875,8 +1043,129 @@ export interface WarTextAreaProps extends Omit<
     size: number;
     type?: string;
     file?: File;
+    previewUrl?: string;
+    alt?: string;
+    status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+    error?: string;
+    inlineMarker?: string;
   }[];
   clearOnSend?: boolean;
+  autosave?: boolean | number;
+  draftKey?: string;
+  draftStorage?:
+    | {
+        getItem(key: string): string | null | Promise<string | null>;
+        setItem(key: string, value: string): void | Promise<void>;
+        removeItem(key: string): void | Promise<void>;
+      }
+    | undefined;
+  saveState?: 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
+  savedAt?: number | string | undefined;
+  attachable?: boolean;
+  maxFiles?: number | undefined;
+  maxFileSize?: number | undefined;
+  pasteImages?: boolean | 'attachment' | 'inline';
+  maxImages?: number | undefined;
+  imagePasteHandler?:
+    | ((
+        file: File,
+        attachment: {
+          id: string;
+          name: string;
+          size: number;
+          type?: string;
+          file?: File;
+          previewUrl?: string;
+          alt?: string;
+        },
+      ) =>
+        | Promise<{ url?: string; alt?: string; inlineMarker?: string } | void>
+        | { url?: string; alt?: string; inlineMarker?: string }
+        | void)
+    | undefined;
+  uploadHandler?:
+    | ((attachment: {
+        id: string;
+        name: string;
+        size: number;
+        type?: string;
+        file?: File;
+      }) => Promise<{
+        previewUrl?: string;
+        status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+        error?: string;
+      } | void>)
+    | undefined;
+  annotations?: readonly {
+    id: string;
+    start: number;
+    end: number;
+    quote?: string;
+    author?: string;
+    body: string;
+    createdAt?: string | number;
+    resolved?: boolean;
+    replies?: readonly {
+      id: string;
+      author?: string;
+      body: string;
+      createdAt?: string | number;
+    }[];
+  }[];
+  annotatable?: boolean;
+  versions?: readonly {
+    id: string;
+    value: string;
+    label?: string;
+    author?: string;
+    timestamp: number;
+  }[];
+  versionHistory?: boolean;
+  maxVersions?: number;
+  cursors?: readonly {
+    id: string;
+    name: string;
+    index: number;
+    selectionEnd?: number;
+    tone?: 'primary' | 'secondary' | 'accent' | 'success' | 'warning';
+  }[];
+  remoteChange?:
+    | {
+        id?: string;
+        start: number;
+        end: number;
+        text: string;
+        author?: string;
+        value?: string;
+      }
+    | undefined;
+  transform?:
+    | ((request: {
+        text: string;
+        selectionStart: number;
+        selectionEnd: number;
+        selectedText: string;
+        action?: string;
+        targetLanguage?: string;
+      }) =>
+        | Promise<
+            string | { text: string; summary?: string; language?: string }
+          >
+        | string
+        | { text: string; summary?: string; language?: string })
+    | undefined;
+  transformActions?: readonly {
+    id: string;
+    label: string;
+    targetLanguage?: string;
+  }[];
+  importExport?: boolean;
+  defaultEncoding?: 'utf-8' | 'utf-16le' | 'iso-8859-1';
+  defaultLineEnding?: 'lf' | 'crlf';
+  importLargeFileWarnBytes?: number;
+  recentValues?: boolean | readonly string[];
+  maxRecentValues?: number;
+  sensitive?: boolean;
   onTextAreaClear?: (event: CustomEvent<unknown>) => void;
   onTextAreaCopy?: (event: CustomEvent<unknown>) => void;
   onTextAreaFullscreen?: (event: CustomEvent<unknown>) => void;
@@ -902,6 +1191,25 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaDrop?: (event: CustomEvent<unknown>) => void;
   onTextAreaDictation?: (event: CustomEvent<unknown>) => void;
   onTextAreaSpeak?: (event: CustomEvent<unknown>) => void;
+  onTextAreaInvalid?: (event: CustomEvent<unknown>) => void;
+  onTextAreaDraftSave?: (event: CustomEvent<unknown>) => void;
+  onTextAreaDraftRestore?: (event: CustomEvent<unknown>) => void;
+  onTextAreaDraftClear?: (event: CustomEvent<unknown>) => void;
+  onTextAreaSaveRetry?: (event: CustomEvent<unknown>) => void;
+  onTextAreaAttachmentError?: (event: CustomEvent<unknown>) => void;
+  onTextAreaImagePaste?: (event: CustomEvent<unknown>) => void;
+  onTextAreaAnnotationsChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaAnnotationSelect?: (event: CustomEvent<unknown>) => void;
+  onTextAreaAnnotationReply?: (event: CustomEvent<unknown>) => void;
+  onTextAreaVersionSave?: (event: CustomEvent<unknown>) => void;
+  onTextAreaVersionRestore?: (event: CustomEvent<unknown>) => void;
+  onTextAreaRemoteChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaMentionsChange?: (event: CustomEvent<unknown>) => void;
+  onTextAreaTransform?: (event: CustomEvent<unknown>) => void;
+  onTextAreaImport?: (event: CustomEvent<unknown>) => void;
+  onTextAreaExport?: (event: CustomEvent<unknown>) => void;
+  onTextAreaRecentSelect?: (event: CustomEvent<unknown>) => void;
+  onTextAreaRecentClear?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
@@ -1010,6 +1318,34 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       sendOnEnter,
       attachments,
       clearOnSend,
+      autosave,
+      draftKey,
+      draftStorage,
+      saveState,
+      savedAt,
+      attachable,
+      maxFiles,
+      maxFileSize,
+      pasteImages,
+      maxImages,
+      imagePasteHandler,
+      uploadHandler,
+      annotations,
+      annotatable,
+      versions,
+      versionHistory,
+      maxVersions,
+      cursors,
+      remoteChange,
+      transform,
+      transformActions,
+      importExport,
+      defaultEncoding,
+      defaultLineEnding,
+      importLargeFileWarnBytes,
+      recentValues,
+      maxRecentValues,
+      sensitive,
       onTextAreaClear,
       onTextAreaCopy,
       onTextAreaFullscreen,
@@ -1035,6 +1371,25 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaDrop,
       onTextAreaDictation,
       onTextAreaSpeak,
+      onTextAreaInvalid,
+      onTextAreaDraftSave,
+      onTextAreaDraftRestore,
+      onTextAreaDraftClear,
+      onTextAreaSaveRetry,
+      onTextAreaAttachmentError,
+      onTextAreaImagePaste,
+      onTextAreaAnnotationsChange,
+      onTextAreaAnnotationSelect,
+      onTextAreaAnnotationReply,
+      onTextAreaVersionSave,
+      onTextAreaVersionRestore,
+      onTextAreaRemoteChange,
+      onTextAreaMentionsChange,
+      onTextAreaTransform,
+      onTextAreaImport,
+      onTextAreaExport,
+      onTextAreaRecentSelect,
+      onTextAreaRecentClear,
       ...attributes
     },
     ref,
@@ -1152,6 +1507,38 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (sendOnEnter !== undefined) node.sendOnEnter = sendOnEnter;
       if (attachments !== undefined) node.attachments = attachments;
       if (clearOnSend !== undefined) node.clearOnSend = clearOnSend;
+      if (autosave !== undefined) node.autosave = autosave;
+      if (draftKey !== undefined) node.draftKey = draftKey;
+      if (draftStorage !== undefined) node.draftStorage = draftStorage;
+      if (saveState !== undefined) node.saveState = saveState;
+      if (savedAt !== undefined) node.savedAt = savedAt;
+      if (attachable !== undefined) node.attachable = attachable;
+      if (maxFiles !== undefined) node.maxFiles = maxFiles;
+      if (maxFileSize !== undefined) node.maxFileSize = maxFileSize;
+      if (pasteImages !== undefined) node.pasteImages = pasteImages;
+      if (maxImages !== undefined) node.maxImages = maxImages;
+      if (imagePasteHandler !== undefined)
+        node.imagePasteHandler = imagePasteHandler;
+      if (uploadHandler !== undefined) node.uploadHandler = uploadHandler;
+      if (annotations !== undefined) node.annotations = annotations;
+      if (annotatable !== undefined) node.annotatable = annotatable;
+      if (versions !== undefined) node.versions = versions;
+      if (versionHistory !== undefined) node.versionHistory = versionHistory;
+      if (maxVersions !== undefined) node.maxVersions = maxVersions;
+      if (cursors !== undefined) node.cursors = cursors;
+      if (remoteChange !== undefined) node.remoteChange = remoteChange;
+      if (transform !== undefined) node.transform = transform;
+      if (transformActions !== undefined)
+        node.transformActions = transformActions;
+      if (importExport !== undefined) node.importExport = importExport;
+      if (defaultEncoding !== undefined) node.defaultEncoding = defaultEncoding;
+      if (defaultLineEnding !== undefined)
+        node.defaultLineEnding = defaultLineEnding;
+      if (importLargeFileWarnBytes !== undefined)
+        node.importLargeFileWarnBytes = importLargeFileWarnBytes;
+      if (recentValues !== undefined) node.recentValues = recentValues;
+      if (maxRecentValues !== undefined) node.maxRecentValues = maxRecentValues;
+      if (sensitive !== undefined) node.sensitive = sensitive;
       const handleonTextAreaClear = (event: Event) => {
         onTextAreaClear?.(event as CustomEvent<unknown>);
       };
@@ -1276,6 +1663,130 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         onTextAreaSpeak?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-text-area-speak', handleonTextAreaSpeak);
+      const handleonTextAreaInvalid = (event: Event) => {
+        onTextAreaInvalid?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-invalid', handleonTextAreaInvalid);
+      const handleonTextAreaDraftSave = (event: Event) => {
+        onTextAreaDraftSave?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-draft-save',
+        handleonTextAreaDraftSave,
+      );
+      const handleonTextAreaDraftRestore = (event: Event) => {
+        onTextAreaDraftRestore?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-draft-restore',
+        handleonTextAreaDraftRestore,
+      );
+      const handleonTextAreaDraftClear = (event: Event) => {
+        onTextAreaDraftClear?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-draft-clear',
+        handleonTextAreaDraftClear,
+      );
+      const handleonTextAreaSaveRetry = (event: Event) => {
+        onTextAreaSaveRetry?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-save-retry',
+        handleonTextAreaSaveRetry,
+      );
+      const handleonTextAreaAttachmentError = (event: Event) => {
+        onTextAreaAttachmentError?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-attachment-error',
+        handleonTextAreaAttachmentError,
+      );
+      const handleonTextAreaImagePaste = (event: Event) => {
+        onTextAreaImagePaste?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-image-paste',
+        handleonTextAreaImagePaste,
+      );
+      const handleonTextAreaAnnotationsChange = (event: Event) => {
+        onTextAreaAnnotationsChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-annotations-change',
+        handleonTextAreaAnnotationsChange,
+      );
+      const handleonTextAreaAnnotationSelect = (event: Event) => {
+        onTextAreaAnnotationSelect?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-annotation-select',
+        handleonTextAreaAnnotationSelect,
+      );
+      const handleonTextAreaAnnotationReply = (event: Event) => {
+        onTextAreaAnnotationReply?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-annotation-reply',
+        handleonTextAreaAnnotationReply,
+      );
+      const handleonTextAreaVersionSave = (event: Event) => {
+        onTextAreaVersionSave?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-version-save',
+        handleonTextAreaVersionSave,
+      );
+      const handleonTextAreaVersionRestore = (event: Event) => {
+        onTextAreaVersionRestore?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-version-restore',
+        handleonTextAreaVersionRestore,
+      );
+      const handleonTextAreaRemoteChange = (event: Event) => {
+        onTextAreaRemoteChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-remote-change',
+        handleonTextAreaRemoteChange,
+      );
+      const handleonTextAreaMentionsChange = (event: Event) => {
+        onTextAreaMentionsChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-mentions-change',
+        handleonTextAreaMentionsChange,
+      );
+      const handleonTextAreaTransform = (event: Event) => {
+        onTextAreaTransform?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-transform',
+        handleonTextAreaTransform,
+      );
+      const handleonTextAreaImport = (event: Event) => {
+        onTextAreaImport?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-import', handleonTextAreaImport);
+      const handleonTextAreaExport = (event: Event) => {
+        onTextAreaExport?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-text-area-export', handleonTextAreaExport);
+      const handleonTextAreaRecentSelect = (event: Event) => {
+        onTextAreaRecentSelect?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-recent-select',
+        handleonTextAreaRecentSelect,
+      );
+      const handleonTextAreaRecentClear = (event: Event) => {
+        onTextAreaRecentClear?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-recent-clear',
+        handleonTextAreaRecentClear,
+      );
       return () => {
         node.removeEventListener('war-text-area-clear', handleonTextAreaClear);
         node.removeEventListener('war-text-area-copy', handleonTextAreaCopy);
@@ -1344,6 +1855,82 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
           handleonTextAreaDictation,
         );
         node.removeEventListener('war-text-area-speak', handleonTextAreaSpeak);
+        node.removeEventListener(
+          'war-text-area-invalid',
+          handleonTextAreaInvalid,
+        );
+        node.removeEventListener(
+          'war-text-area-draft-save',
+          handleonTextAreaDraftSave,
+        );
+        node.removeEventListener(
+          'war-text-area-draft-restore',
+          handleonTextAreaDraftRestore,
+        );
+        node.removeEventListener(
+          'war-text-area-draft-clear',
+          handleonTextAreaDraftClear,
+        );
+        node.removeEventListener(
+          'war-text-area-save-retry',
+          handleonTextAreaSaveRetry,
+        );
+        node.removeEventListener(
+          'war-text-area-attachment-error',
+          handleonTextAreaAttachmentError,
+        );
+        node.removeEventListener(
+          'war-text-area-image-paste',
+          handleonTextAreaImagePaste,
+        );
+        node.removeEventListener(
+          'war-text-area-annotations-change',
+          handleonTextAreaAnnotationsChange,
+        );
+        node.removeEventListener(
+          'war-text-area-annotation-select',
+          handleonTextAreaAnnotationSelect,
+        );
+        node.removeEventListener(
+          'war-text-area-annotation-reply',
+          handleonTextAreaAnnotationReply,
+        );
+        node.removeEventListener(
+          'war-text-area-version-save',
+          handleonTextAreaVersionSave,
+        );
+        node.removeEventListener(
+          'war-text-area-version-restore',
+          handleonTextAreaVersionRestore,
+        );
+        node.removeEventListener(
+          'war-text-area-remote-change',
+          handleonTextAreaRemoteChange,
+        );
+        node.removeEventListener(
+          'war-text-area-mentions-change',
+          handleonTextAreaMentionsChange,
+        );
+        node.removeEventListener(
+          'war-text-area-transform',
+          handleonTextAreaTransform,
+        );
+        node.removeEventListener(
+          'war-text-area-import',
+          handleonTextAreaImport,
+        );
+        node.removeEventListener(
+          'war-text-area-export',
+          handleonTextAreaExport,
+        );
+        node.removeEventListener(
+          'war-text-area-recent-select',
+          handleonTextAreaRecentSelect,
+        );
+        node.removeEventListener(
+          'war-text-area-recent-clear',
+          handleonTextAreaRecentClear,
+        );
       };
     });
 

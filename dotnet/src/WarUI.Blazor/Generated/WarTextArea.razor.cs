@@ -120,6 +120,34 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public JsonElement? SendOnEnter { get; set; }
     [Parameter] public JsonElement? Attachments { get; set; }
     [Parameter] public bool? ClearOnSend { get; set; }
+    [Parameter] public JsonElement? Autosave { get; set; }
+    [Parameter] public string? DraftKey { get; set; }
+    [Parameter] public JsonElement? DraftStorage { get; set; }
+    [Parameter] public string? SaveState { get; set; }
+    [Parameter] public JsonElement? SavedAt { get; set; }
+    [Parameter] public bool? Attachable { get; set; }
+    [Parameter] public JsonElement? MaxFiles { get; set; }
+    [Parameter] public JsonElement? MaxFileSize { get; set; }
+    [Parameter] public JsonElement? PasteImages { get; set; }
+    [Parameter] public JsonElement? MaxImages { get; set; }
+    [Parameter] public JsonElement? ImagePasteHandler { get; set; }
+    [Parameter] public JsonElement? UploadHandler { get; set; }
+    [Parameter] public JsonElement? Annotations { get; set; }
+    [Parameter] public bool? Annotatable { get; set; }
+    [Parameter] public JsonElement? Versions { get; set; }
+    [Parameter] public bool? VersionHistory { get; set; }
+    [Parameter] public double? MaxVersions { get; set; }
+    [Parameter] public JsonElement? Cursors { get; set; }
+    [Parameter] public JsonElement? RemoteChange { get; set; }
+    [Parameter] public JsonElement? Transform { get; set; }
+    [Parameter] public JsonElement? TransformActions { get; set; }
+    [Parameter] public bool? ImportExport { get; set; }
+    [Parameter] public string? DefaultEncoding { get; set; }
+    [Parameter] public string? DefaultLineEnding { get; set; }
+    [Parameter] public double? ImportLargeFileWarnBytes { get; set; }
+    [Parameter] public JsonElement? RecentValues { get; set; }
+    [Parameter] public double? MaxRecentValues { get; set; }
+    [Parameter] public bool? Sensitive { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaFullscreen { get; set; }
@@ -145,6 +173,25 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaDrop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaDictation { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaSpeak { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaInvalid { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaDraftSave { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaDraftRestore { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaDraftClear { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaSaveRetry { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaAttachmentError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaImagePaste { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaAnnotationsChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaAnnotationSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaAnnotationReply { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaVersionSave { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaVersionRestore { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaRemoteChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaMentionsChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaTransform { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaImport { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaExport { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaRecentSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaRecentClear { get; set; }
     [Parameter] public RenderFragment? PrefixContent { get; set; }
     [Parameter] public RenderFragment? SuffixContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
@@ -231,6 +278,18 @@ public partial class WarTextArea : IAsyncDisposable
         ["fullscreen-open"] = FullscreenOpen,
         ["line-numbers"] = LineNumbers,
         ["clear-on-send"] = ClearOnSend,
+        ["draft-key"] = DraftKey,
+        ["save-state"] = SaveState,
+        ["attachable"] = Attachable,
+        ["annotatable"] = Annotatable,
+        ["version-history"] = VersionHistory,
+        ["max-versions"] = MaxVersions,
+        ["import-export"] = ImportExport,
+        ["default-encoding"] = DefaultEncoding,
+        ["default-line-ending"] = DefaultLineEnding,
+        ["import-large-file-warn-bytes"] = ImportLargeFileWarnBytes,
+        ["max-recent-values"] = MaxRecentValues,
+        ["sensitive"] = Sensitive,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -266,6 +325,25 @@ public partial class WarTextArea : IAsyncDisposable
                 ["war-text-area-drop"] = nameof(ReceiveOnTextAreaDrop),
                 ["war-text-area-dictation"] = nameof(ReceiveOnTextAreaDictation),
                 ["war-text-area-speak"] = nameof(ReceiveOnTextAreaSpeak),
+                ["war-text-area-invalid"] = nameof(ReceiveOnTextAreaInvalid),
+                ["war-text-area-draft-save"] = nameof(ReceiveOnTextAreaDraftSave),
+                ["war-text-area-draft-restore"] = nameof(ReceiveOnTextAreaDraftRestore),
+                ["war-text-area-draft-clear"] = nameof(ReceiveOnTextAreaDraftClear),
+                ["war-text-area-save-retry"] = nameof(ReceiveOnTextAreaSaveRetry),
+                ["war-text-area-attachment-error"] = nameof(ReceiveOnTextAreaAttachmentError),
+                ["war-text-area-image-paste"] = nameof(ReceiveOnTextAreaImagePaste),
+                ["war-text-area-annotations-change"] = nameof(ReceiveOnTextAreaAnnotationsChange),
+                ["war-text-area-annotation-select"] = nameof(ReceiveOnTextAreaAnnotationSelect),
+                ["war-text-area-annotation-reply"] = nameof(ReceiveOnTextAreaAnnotationReply),
+                ["war-text-area-version-save"] = nameof(ReceiveOnTextAreaVersionSave),
+                ["war-text-area-version-restore"] = nameof(ReceiveOnTextAreaVersionRestore),
+                ["war-text-area-remote-change"] = nameof(ReceiveOnTextAreaRemoteChange),
+                ["war-text-area-mentions-change"] = nameof(ReceiveOnTextAreaMentionsChange),
+                ["war-text-area-transform"] = nameof(ReceiveOnTextAreaTransform),
+                ["war-text-area-import"] = nameof(ReceiveOnTextAreaImport),
+                ["war-text-area-export"] = nameof(ReceiveOnTextAreaExport),
+                ["war-text-area-recent-select"] = nameof(ReceiveOnTextAreaRecentSelect),
+                ["war-text-area-recent-clear"] = nameof(ReceiveOnTextAreaRecentClear),
             });
         }
 
@@ -375,6 +453,34 @@ public partial class WarTextArea : IAsyncDisposable
             ["sendOnEnter"] = SendOnEnter,
             ["attachments"] = Attachments,
             ["clearOnSend"] = ClearOnSend,
+            ["autosave"] = Autosave,
+            ["draftKey"] = DraftKey,
+            ["draftStorage"] = DraftStorage,
+            ["saveState"] = SaveState,
+            ["savedAt"] = SavedAt,
+            ["attachable"] = Attachable,
+            ["maxFiles"] = MaxFiles,
+            ["maxFileSize"] = MaxFileSize,
+            ["pasteImages"] = PasteImages,
+            ["maxImages"] = MaxImages,
+            ["imagePasteHandler"] = ImagePasteHandler,
+            ["uploadHandler"] = UploadHandler,
+            ["annotations"] = Annotations,
+            ["annotatable"] = Annotatable,
+            ["versions"] = Versions,
+            ["versionHistory"] = VersionHistory,
+            ["maxVersions"] = MaxVersions,
+            ["cursors"] = Cursors,
+            ["remoteChange"] = RemoteChange,
+            ["transform"] = Transform,
+            ["transformActions"] = TransformActions,
+            ["importExport"] = ImportExport,
+            ["defaultEncoding"] = DefaultEncoding,
+            ["defaultLineEnding"] = DefaultLineEnding,
+            ["importLargeFileWarnBytes"] = ImportLargeFileWarnBytes,
+            ["recentValues"] = RecentValues,
+            ["maxRecentValues"] = MaxRecentValues,
+            ["sensitive"] = Sensitive,
         });
     }
 
@@ -526,6 +632,120 @@ public partial class WarTextArea : IAsyncDisposable
     public async Task ReceiveOnTextAreaSpeak(JsonElement detail)
     {
         await OnTextAreaSpeak.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaInvalid(JsonElement detail)
+    {
+        await OnTextAreaInvalid.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaDraftSave(JsonElement detail)
+    {
+        await OnTextAreaDraftSave.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaDraftRestore(JsonElement detail)
+    {
+        await OnTextAreaDraftRestore.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaDraftClear(JsonElement detail)
+    {
+        await OnTextAreaDraftClear.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaSaveRetry(JsonElement detail)
+    {
+        await OnTextAreaSaveRetry.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaAttachmentError(JsonElement detail)
+    {
+        await OnTextAreaAttachmentError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaImagePaste(JsonElement detail)
+    {
+        await OnTextAreaImagePaste.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaAnnotationsChange(JsonElement detail)
+    {
+        await OnTextAreaAnnotationsChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaAnnotationSelect(JsonElement detail)
+    {
+        await OnTextAreaAnnotationSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaAnnotationReply(JsonElement detail)
+    {
+        await OnTextAreaAnnotationReply.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaVersionSave(JsonElement detail)
+    {
+        await OnTextAreaVersionSave.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaVersionRestore(JsonElement detail)
+    {
+        await OnTextAreaVersionRestore.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaRemoteChange(JsonElement detail)
+    {
+        await OnTextAreaRemoteChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaMentionsChange(JsonElement detail)
+    {
+        await OnTextAreaMentionsChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaTransform(JsonElement detail)
+    {
+        await OnTextAreaTransform.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaImport(JsonElement detail)
+    {
+        await OnTextAreaImport.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaExport(JsonElement detail)
+    {
+        await OnTextAreaExport.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaRecentSelect(JsonElement detail)
+    {
+        await OnTextAreaRecentSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaRecentClear(JsonElement detail)
+    {
+        await OnTextAreaRecentClear.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
