@@ -1,0 +1,142 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { createPeople, createPeopleGrid, mountGridDemo } from './index.js';
+
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+describe('WarGrid demo helper', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it('generates the same 500 people every time', () => {
+    const first = createPeople();
+    expect(first).toHaveLength(500);
+    expect(createPeople()).toEqual(first);
+    expect(first[0]).toMatchObject({ id: 0 });
+    expect(new Set(first.map((person) => person.id)).size).toBe(500);
+  });
+
+  it('renders a grid with header, windowed rows and the status bar', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const demo = mountGridDemo(target);
+    await flush();
+    const grid = target.querySelector('[role=grid]');
+    expect(grid?.getAttribute('aria-label')).toBe('People');
+    expect(grid?.getAttribute('aria-rowcount')).toBe('501');
+    expect(grid?.querySelectorAll('[role=columnheader]').length).toBe(11);
+    const rows = grid?.querySelectorAll('[role=rowgroup] [role=row]') ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThan(60);
+    expect(target.textContent).toContain('Data Length:500');
+    demo.destroy();
+    expect(target.querySelector('[role=grid]')).toBeNull();
+  });
+
+  it('sorts from the header and reflects aria-sort', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const demo = mountGridDemo(target);
+    const header = [
+      ...target.querySelectorAll<HTMLElement>('[role=columnheader]'),
+    ].find((cell) => cell.textContent?.startsWith('Age'));
+    header?.click();
+    await flush();
+    const after = [
+      ...target.querySelectorAll<HTMLElement>('[role=columnheader]'),
+    ].find((cell) => cell.textContent?.startsWith('Age'));
+    expect(after?.getAttribute('aria-sort')).toBe('ascending');
+    expect(demo.grid.getSortModel()).toEqual([
+      { columnId: 'age', direction: 'asc' },
+    ]);
+  });
+
+  it('selects rows with click and edits a cell with Enter', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const edits: string[] = [];
+    const demo = mountGridDemo(target, {
+      onEdit: (edit) => edits.push(`${edit.rowId}:${String(edit.newValue)}`),
+    });
+    const nameCell = () =>
+      target.querySelector<HTMLElement>(
+        '[role=rowgroup] [role=row][aria-rowindex="3"] [aria-colindex="2"]',
+      );
+    nameCell()?.click();
+    await flush();
+    expect(demo.grid.getState().selection.rowIds).toEqual(['1']);
+    expect(
+      target
+        .querySelector('[aria-rowindex="3"]')
+        ?.getAttribute('aria-selected'),
+    ).toBe('true');
+    nameCell()?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    const editor = target.querySelector<HTMLInputElement>('input.wgd-editor');
+    expect(editor).not.toBeNull();
+    if (!editor) return;
+    editor.value = 'Grace Hopper';
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await flush();
+    expect(edits).toEqual(['1:Grace Hopper']);
+    expect(demo.grid.getRowNode('1')?.data.name).toBe('Grace Hopper');
+    expect(target.querySelector('output')?.textContent).toContain(
+      'Grace Hopper',
+    );
+  });
+
+  it('rejects a non-number in a number column and keeps the editor open', () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const rejected: string[] = [];
+    mountGridDemo(target, {
+      onEditRejected: (info) => rejected.push(info.text),
+    });
+    const ageCell = target.querySelector<HTMLElement>(
+      '[role=rowgroup] [aria-rowindex="2"] [aria-colindex="3"]',
+    );
+    ageCell?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'F2', bubbles: true }),
+    );
+    const editor = target.querySelector<HTMLInputElement>('input.wgd-editor');
+    if (!editor) throw new Error('editor did not open');
+    editor.value = 'old';
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    expect(rejected).toEqual(['old']);
+    expect(target.querySelector('input.wgd-editor')).not.toBeNull();
+    expect(
+      editor.closest('[role=gridcell]')?.getAttribute('aria-invalid'),
+    ).toBe('true');
+  });
+
+  it('moves the single tab stop with the arrow keys', () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    mountGridDemo(target);
+    const stops = () => target.querySelectorAll('[role=grid] [tabindex="0"]');
+    expect(stops()).toHaveLength(1);
+    const first = stops()[0] as HTMLElement;
+    first.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    expect(stops()).toHaveLength(1);
+    expect(stops()[0]?.getAttribute('aria-colindex')).toBe('2');
+  });
+
+  it('shows a message when the grid is disposed', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const grid = createPeopleGrid(20);
+    mountGridDemo(target, { grid });
+    grid.dispose();
+    await flush();
+    expect(target.querySelector('.wgd-overlay')?.textContent).toBe(
+      'This grid instance was disposed.',
+    );
+  });
+});

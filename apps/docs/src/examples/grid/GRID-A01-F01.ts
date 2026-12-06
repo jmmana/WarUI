@@ -1,16 +1,12 @@
 import type { Example } from '../../lib/examples.js';
-import {
-  action,
-  productGrid,
-  type GridWorkerResponse,
-  type Product,
-} from '../../lib/grid-demo.js';
+import type { GridWorkerResponse } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo, type Person } from './_demo/index.js';
 
 const source = `import { createGrid } from '@warlockcode/warui-core';
 
 const grid = createGrid({
   columns: [{ id: 'name', field: 'name' }],
-  rows: [{ name: 'Product 1' }],
+  rows: [{ name: 'Ada Abbott' }],
 });
 const rows = grid.getVisibleRows();
 const count = grid.getRowCount();
@@ -59,42 +55,42 @@ export default {
     blazor: '// JavaScript module for Blazor interop\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const environment = doc.createElement('select');
-    environment.add(new Option('Main thread', 'main'));
-    environment.add(new Option('Web Worker', 'worker'));
-    const mode = doc.createElement('label');
-    mode.append('Environment ', environment);
-    const count = doc.createElement('input');
-    count.type = 'range';
-    count.min = '10';
-    count.max = '10000';
-    count.value = '50';
-    const size = doc.createElement('label');
-    size.append('Row count ', count);
+    let grid = createPeopleGrid(50);
+    const demo = mountGridDemo<Person>(target, { grid });
+    const environment = demo.select(
+      'Environment',
+      [
+        ['main', 'Main thread'],
+        ['worker', 'Web Worker'],
+      ],
+      () => undefined,
+    );
+    const count = demo.input(
+      'Row count',
+      { type: 'range', min: '10', max: '10000', value: '50' },
+      (value) => (countValue.value = value),
+    );
+    const countValue = demo.root.ownerDocument.createElement('output');
+    countValue.value = count.value;
+    count.after(countValue);
+    const status = demo.output('Grid status', '', 'Headless grid output');
+    const json = demo.code('First rows (JSON)');
 
-    const result = doc.createElement('section');
-    result.setAttribute('aria-label', 'Headless grid output');
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Grid status');
-    const json = doc.createElement('pre');
-    result.append(status, json);
-
-    let grid: ReturnType<typeof productGrid> | undefined;
     let worker: Worker | undefined;
     const clear = () => {
-      grid?.dispose();
-      grid = undefined;
       worker?.terminate();
       worker = undefined;
       json.textContent = '';
     };
-    const show = (total: number, rows: readonly Product[]) => {
-      status.value = `${total} rows`;
-      json.textContent = JSON.stringify(rows, null, 2);
+    const show = (instance: typeof grid, rows: readonly Person[]) => {
+      grid = instance;
+      demo.setGrid(instance);
+      status.value = `${instance.getRowCount()} rows`;
+      json.textContent = JSON.stringify(rows.slice(0, 3), null, 2);
     };
     const create = () => {
       clear();
+      if (!grid.isDisposed()) grid.dispose();
       const total = count.valueAsNumber;
       if (environment.value === 'worker') {
         status.value = 'Starting worker';
@@ -108,10 +104,16 @@ export default {
           (event: MessageEvent<GridWorkerResponse>) => {
             if (worker !== next) return;
             if (event.data.type === 'rows') {
-              show(event.data.count, event.data.rows);
+              // The worker owns the grid; the page shows the rows it returned.
+              show(
+                createPeopleGrid(0, { rows: event.data.rows }),
+                event.data.rows,
+              );
+              status.value = `${event.data.count} rows`;
             } else {
               const message = event.data.message;
               clear();
+              grid.dispose();
               status.value = message;
             }
           },
@@ -123,34 +125,30 @@ export default {
         });
         next.postMessage({ type: 'create', count: total });
       } else {
-        grid = productGrid(total);
-        show(grid.getRowCount(), grid.getVisibleRows());
+        const instance = createPeopleGrid(total);
+        show(instance, instance.getVisibleRows());
       }
     };
-    target.append(
-      mode,
-      size,
-      action(doc, 'Create instance', create),
-      action(doc, 'Dispose instance', () => {
-        if (worker) {
-          worker.postMessage({ type: 'dispose' });
-          return;
-        }
-        const previous = grid;
-        clear();
-        if (previous) {
-          try {
-            previous.getRowCount();
-          } catch (error) {
-            status.value =
-              error instanceof Error ? error.name : 'Grid disposed';
-            return;
-          }
-        }
+    demo.button('Create instance', create, { primary: true });
+    demo.button('Dispose instance', () => {
+      if (worker) {
+        worker.postMessage({ type: 'dispose' });
+        return;
+      }
+      clear();
+      grid.dispose();
+      try {
+        grid.getRowCount();
         status.value = 'Grid disposed';
-      }),
-      result,
+      } catch (error) {
+        status.value = error instanceof Error ? error.name : 'Grid disposed';
+      }
+    });
+    status.value = `${grid.getRowCount()} rows`;
+    json.textContent = JSON.stringify(
+      grid.getVisibleRows().slice(0, 3),
+      null,
+      2,
     );
-    create();
   },
 } satisfies Example;
