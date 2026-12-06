@@ -19,7 +19,9 @@ describe('WarCheckbox A03 visual variants and size', () => {
   it('CHEC-A03-F01 reflects size variants while preserving a minimum target', async () => {
     const { checkbox, control } = await mount({ size: 'lg' });
     expect(checkbox.getAttribute('size')).toBe('lg');
-    expect(getComputedStyle(control).minInlineSize).toBe('24px');
+    expect(
+      Number.parseFloat(getComputedStyle(control).minInlineSize),
+    ).toBeGreaterThanOrEqual(24);
     checkbox.size = 'sm';
     await checkbox.updateComplete;
     expect(checkbox.getAttribute('size')).toBe('sm');

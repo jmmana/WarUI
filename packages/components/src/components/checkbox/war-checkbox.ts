@@ -14,6 +14,10 @@ export interface WarCheckboxChangeDetail {
   previousIndeterminate: boolean;
   cause: WarCheckboxCause;
 }
+export interface WarCheckboxContextMenuDetail {
+  clientX: number;
+  clientY: number;
+}
 
 const booleanValue = (value: unknown): boolean => {
   if (typeof value === 'boolean') return value;
@@ -75,6 +79,23 @@ export class WarCheckbox extends WarElement {
     },
     invalid: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
+    hitTarget: { type: Number, attribute: 'hit-target', reflect: true },
+    debounceActivation: {
+      type: Boolean,
+      attribute: 'debounce-activation',
+      reflect: true,
+    },
+    activationThreshold: {
+      type: Number,
+      attribute: 'activation-threshold',
+      reflect: true,
+    },
+    autoFocus: { type: Boolean, attribute: 'autofocus', reflect: true },
+    preventContextMenu: {
+      type: Boolean,
+      attribute: 'prevent-context-menu',
+      reflect: true,
+    },
     disabled: { type: Boolean, reflect: true },
     readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
     persist: { type: Boolean, reflect: true },
@@ -157,8 +178,8 @@ export class WarCheckbox extends WarElement {
       display: inline-flex;
       align-items: center;
       gap: var(--war-space-sm, 0.5rem);
-      min-inline-size: 24px;
-      min-block-size: 24px;
+      min-inline-size: var(--war-checkbox-hit-target, 40px);
+      min-block-size: var(--war-checkbox-hit-target, 40px);
       padding: 0;
       border: 0;
       background: transparent;
@@ -197,6 +218,9 @@ export class WarCheckbox extends WarElement {
     }
     [part='control']:not(:disabled):hover [part='indicator'] {
       filter: brightness(0.94);
+    }
+    [part='control']:active:not(:disabled) [part='indicator'] {
+      transform: scale(0.94);
     }
     :host([size='sm']) [part='indicator'] {
       inline-size: 1em;
@@ -296,6 +320,11 @@ export class WarCheckbox extends WarElement {
         animation-duration: 0ms !important;
       }
     }
+    @media (hover: none) {
+      [part='control']:active:not(:disabled) [part='indicator'] {
+        filter: brightness(0.84);
+      }
+    }
     @media print {
       [part='control'] {
         color: CanvasText;
@@ -351,6 +380,11 @@ export class WarCheckbox extends WarElement {
   declare animationDuration: number;
   declare invalid: boolean;
   declare loading: boolean;
+  declare hitTarget: number;
+  declare debounceActivation: boolean;
+  declare activationThreshold: number;
+  declare autoFocus: boolean;
+  declare preventContextMenu: boolean;
   declare disabled: boolean;
   declare readOnly: boolean;
   declare persist: boolean;
@@ -371,6 +405,10 @@ export class WarCheckbox extends WarElement {
   private readonly descriptionId = `war-checkbox-description-${++WarCheckbox.instanceCount}`;
   private readonly helperId = `war-checkbox-helper-${++WarCheckbox.instanceCount}`;
   private readonly errorId = `war-checkbox-error-${++WarCheckbox.instanceCount}`;
+  private lastUserActivation = Number.NEGATIVE_INFINITY;
+  private pointerOrigin: { x: number; y: number } | null = null;
+  private pointerMoved = false;
+  private autoFocusAttempted = false;
 
   constructor() {
     super();
@@ -402,6 +440,11 @@ export class WarCheckbox extends WarElement {
     this.animationDuration = 120;
     this.invalid = false;
     this.loading = false;
+    this.hitTarget = 40;
+    this.debounceActivation = false;
+    this.activationThreshold = 250;
+    this.autoFocus = false;
+    this.preventContextMenu = false;
     this.disabled = false;
     this.readOnly = false;
     this.persist = false;
@@ -450,6 +493,14 @@ export class WarCheckbox extends WarElement {
       this.error || (missing ? this.localize.message('checkboxRequired') : ''),
     );
     if (this.persist) this.persistState();
+    if (this.autoFocus && !this.autoFocusAttempted) {
+      this.autoFocusAttempted = true;
+      if (
+        !this.isDisabled() &&
+        this.ownerDocument.activeElement === this.ownerDocument.body
+      )
+        this.focus();
+    }
   }
 
   formDisabledCallback(disabled: boolean): void {
@@ -481,6 +532,10 @@ export class WarCheckbox extends WarElement {
       ?.focus(options);
   }
 
+  activate(): void {
+    this.activateWithCause('programmatic');
+  }
+
   private isDisabled(): boolean {
     return this.disabled || this.formDisabled || this.loading;
   }
@@ -505,6 +560,7 @@ export class WarCheckbox extends WarElement {
     checked: boolean,
     indeterminate: boolean,
     cause: WarCheckboxCause,
+    requestInput = false,
   ): void {
     if (this.isDisabled() || (cause !== 'programmatic' && this.readOnly))
       return;
@@ -512,14 +568,29 @@ export class WarCheckbox extends WarElement {
       return;
     const detail = this.detail(checked, indeterminate, cause);
     const user = cause === 'pointer' || cause === 'keyboard';
-    if (user && !this.emit('input', detail, { cancelable: true })) return;
-    if (!this.controlled || !user) {
+    const shouldEmitInput = user || requestInput;
+    if (shouldEmitInput && !this.emit('input', detail, { cancelable: true }))
+      return;
+    if (!this.controlled || !shouldEmitInput) {
       this.checked = checked;
       this.indeterminate = indeterminate;
     }
     this.emit('change', detail);
   }
-  private activate(cause: 'pointer' | 'keyboard'): void {
+  private activateWithCause(
+    cause: 'pointer' | 'keyboard' | 'programmatic',
+  ): void {
+    if (cause === 'pointer' || cause === 'keyboard') {
+      const now = Date.now();
+      const threshold = Math.max(
+        0,
+        Math.min(5000, Number(this.activationThreshold) || 0),
+      );
+      if (this.debounceActivation && now - this.lastUserActivation < threshold)
+        return;
+      this.lastUserActivation = now;
+    }
+    if (cause === 'pointer') this.focus();
     let checked = !this.checked;
     let indeterminate = false;
     if (this.triState) {
@@ -542,16 +613,64 @@ export class WarCheckbox extends WarElement {
       checked = next === 'checked';
       indeterminate = next === 'indeterminate';
     } else if (this.indeterminate) checked = true;
-    this.setState(checked, indeterminate, cause);
+    this.setState(checked, indeterminate, cause, cause === 'programmatic');
+  }
+  private onControlClick(event: MouseEvent): void {
+    if (this.pointerMoved) {
+      this.pointerMoved = false;
+      this.pointerOrigin = null;
+      return;
+    }
+    this.activateWithCause(event.detail ? 'pointer' : 'keyboard');
+  }
+  private onPointerDown(event: PointerEvent): void {
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('a,button,input,[role="button"]') &&
+      !target.closest('[part="control"]')
+    ) {
+      this.pointerOrigin = null;
+      this.pointerMoved = false;
+      return;
+    }
+    this.pointerOrigin = { x: event.clientX, y: event.clientY };
+    this.pointerMoved = false;
+  }
+  private onPointerMove(event: PointerEvent): void {
+    if (!this.pointerOrigin) return;
+    if (
+      Math.hypot(
+        event.clientX - this.pointerOrigin.x,
+        event.clientY - this.pointerOrigin.y,
+      ) > 8
+    )
+      this.pointerMoved = true;
   }
   private onLabelClick(event: MouseEvent): void {
+    if (this.pointerMoved) {
+      this.pointerMoved = false;
+      this.pointerOrigin = null;
+      return;
+    }
     const target = event.target;
     if (
       target instanceof Element &&
       target.closest('a,button,input,[role="button"]')
     )
       return;
-    this.activate('pointer');
+    this.activateWithCause('pointer');
+  }
+  private onContextMenu(event: MouseEvent): void {
+    const allowed = this.emit(
+      'context-menu',
+      {
+        clientX: event.clientX,
+        clientY: event.clientY,
+      } satisfies WarCheckboxContextMenuDetail,
+      { cancelable: true },
+    );
+    if (this.preventContextMenu || !allowed) event.preventDefault();
   }
   private persistState(): void {
     if (!this.storageKey || typeof localStorage === 'undefined') return;
@@ -602,12 +721,21 @@ export class WarCheckbox extends WarElement {
       ]
         .filter(Boolean)
         .join(' ') || undefined;
-    return html`<div part="row">
+    const requestedTargetSize = Number(this.hitTarget);
+    const targetSize = Number.isFinite(requestedTargetSize)
+      ? Math.max(24, Math.min(128, requestedTargetSize))
+      : 40;
+    return html`<div
+      part="row"
+      @pointerdown=${(event: PointerEvent) => this.onPointerDown(event)}
+      @pointermove=${(event: PointerEvent) => this.onPointerMove(event)}
+      @contextmenu=${(event: MouseEvent) => this.onContextMenu(event)}
+    >
       <button
         part="control"
         type="button"
         role="checkbox"
-        style=${`--war-checkbox-motion: ${this.animated ? Math.max(0, Math.min(2000, Number(this.animationDuration) || 0)) : 0}ms`}
+        style=${`--war-checkbox-motion: ${this.animated ? Math.max(0, Math.min(2000, Number(this.animationDuration) || 0)) : 0}ms; --war-checkbox-hit-target: ${targetSize}px`}
         aria-checked=${state}
         aria-labelledby=${this.ariaLabel ? nothing : this.labelId}
         aria-label=${this.ariaLabel || nothing}
@@ -617,11 +745,11 @@ export class WarCheckbox extends WarElement {
         aria-readonly=${String(this.readOnly)}
         aria-busy=${this.loading ? 'true' : nothing}
         ?disabled=${this.isDisabled() || this.loading}
-        @click=${(event: MouseEvent) => this.activate(event.detail ? 'pointer' : 'keyboard')}
+        @click=${(event: MouseEvent) => this.onControlClick(event)}
         @keydown=${(event: KeyboardEvent) => {
           if (event.key === 'Enter') {
             event.preventDefault();
-            this.activate('keyboard');
+            this.activateWithCause('keyboard');
           }
         }}
       >

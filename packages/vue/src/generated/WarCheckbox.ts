@@ -37,6 +37,11 @@ type NativeElement = HTMLElement & {
   animationDuration?: number;
   invalid?: boolean;
   loading?: boolean;
+  hitTarget?: number;
+  debounceActivation?: boolean;
+  activationThreshold?: number;
+  autoFocus?: boolean;
+  preventContextMenu?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -87,6 +92,11 @@ export const WarCheckbox = defineComponent({
     animationDuration: Number,
     invalid: { type: Boolean, default: undefined },
     loading: { type: Boolean, default: undefined },
+    hitTarget: Number,
+    debounceActivation: { type: Boolean, default: undefined },
+    activationThreshold: Number,
+    autoFocus: { type: Boolean, default: undefined },
+    preventContextMenu: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     persist: { type: Boolean, default: undefined },
@@ -144,6 +154,14 @@ export const WarCheckbox = defineComponent({
           node.animationDuration = props.animationDuration;
         if (props.invalid !== undefined) node.invalid = props.invalid;
         if (props.loading !== undefined) node.loading = props.loading;
+        if (props.hitTarget !== undefined) node.hitTarget = props.hitTarget;
+        if (props.debounceActivation !== undefined)
+          node.debounceActivation = props.debounceActivation;
+        if (props.activationThreshold !== undefined)
+          node.activationThreshold = props.activationThreshold;
+        if (props.autoFocus !== undefined) node.autoFocus = props.autoFocus;
+        if (props.preventContextMenu !== undefined)
+          node.preventContextMenu = props.preventContextMenu;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.persist !== undefined) node.persist = props.persist;
