@@ -35,8 +35,20 @@ type NativeElement = HTMLElement & {
   label?: string;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
+  ariaDescribedby?: string | null;
+  ariaPosinset?: number | null;
+  ariaSetsize?: number | null;
   locale?: string;
   announceChange?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  pointerDisabled?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
   trackClick?: boolean;
   animateTrackClick?: boolean;
   keymap?: Record<string, string> | null;
@@ -336,8 +348,30 @@ export const WarSlider = defineComponent({
     label: String,
     ariaLabel: { type: null as unknown as PropType<string | null> },
     ariaLabelledby: { type: null as unknown as PropType<string | null> },
+    ariaDescribedby: { type: null as unknown as PropType<string | null> },
+    ariaPosinset: { type: null as unknown as PropType<number | null> },
+    ariaSetsize: { type: null as unknown as PropType<number | null> },
     locale: String,
     announceChange: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<
+        'off' | 'minimal' | 'normal' | 'verbose'
+      >,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'sr-only' | 'visible' | 'hidden'>,
+    },
+    showKeymap: { type: Boolean, default: undefined },
+    keyboardAlternatives: { type: Boolean, default: undefined },
+    pointerDisabled: { type: Boolean, default: undefined },
+    showOnFocus: { type: Boolean, default: undefined },
+    forcedColors: {
+      type: null as unknown as PropType<'auto' | 'active' | 'none'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: {
+      type: null as unknown as PropType<'auto' | 'comfortable' | 'large'>,
+    },
     trackClick: { type: Boolean, default: undefined },
     animateTrackClick: { type: Boolean, default: undefined },
     keymap: {
@@ -726,6 +760,8 @@ export const WarSlider = defineComponent({
     'slider-restore': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-interaction': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-sync-error': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-keymap-action': (event: CustomEvent) =>
+      event instanceof CustomEvent,
     'slider-retry': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-popover-open': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-popover-close': (event: CustomEvent) =>
@@ -750,6 +786,9 @@ export const WarSlider = defineComponent({
       event instanceof CustomEvent,
     'slider-speed-change': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-hydrate': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-announce': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-change-summary': (event: CustomEvent) =>
+      event instanceof CustomEvent,
     'slider-input-start': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'slider-input': (event: CustomEvent<unknown>) =>
@@ -802,9 +841,31 @@ export const WarSlider = defineComponent({
         if (props.ariaLabel !== undefined) node.ariaLabel = props.ariaLabel;
         if (props.ariaLabelledby !== undefined)
           node.ariaLabelledby = props.ariaLabelledby;
+        if (props.ariaDescribedby !== undefined)
+          node.ariaDescribedby = props.ariaDescribedby;
+        if (props.ariaPosinset !== undefined)
+          node.ariaPosinset = props.ariaPosinset;
+        if (props.ariaSetsize !== undefined)
+          node.ariaSetsize = props.ariaSetsize;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.announceChange !== undefined)
           node.announceChange = props.announceChange;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.showKeymap !== undefined) node.showKeymap = props.showKeymap;
+        if (props.keyboardAlternatives !== undefined)
+          node.keyboardAlternatives = props.keyboardAlternatives;
+        if (props.pointerDisabled !== undefined)
+          node.pointerDisabled = props.pointerDisabled;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
         if (props.trackClick !== undefined) node.trackClick = props.trackClick;
         if (props.animateTrackClick !== undefined)
           node.animateTrackClick = props.animateTrackClick;
@@ -1011,6 +1072,9 @@ export const WarSlider = defineComponent({
           'on:war-slider-sync-error': (event: CustomEvent) => {
             emit('slider-sync-error', event);
           },
+          'on:war-slider-keymap-action': (event: CustomEvent) => {
+            emit('slider-keymap-action', event);
+          },
           'on:war-slider-retry': (event: CustomEvent) => {
             emit('slider-retry', event);
           },
@@ -1064,6 +1128,12 @@ export const WarSlider = defineComponent({
           },
           'on:war-slider-hydrate': (event: CustomEvent) => {
             emit('slider-hydrate', event);
+          },
+          'on:war-slider-announce': (event: CustomEvent) => {
+            emit('slider-announce', event);
+          },
+          'on:war-slider-change-summary': (event: CustomEvent) => {
+            emit('slider-change-summary', event);
           },
           'on:war-slider-input-start': (event: CustomEvent<unknown>) => {
             emit('slider-input-start', event);

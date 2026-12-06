@@ -37,8 +37,20 @@ type NativeElement = HTMLElement & {
   label?: string;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
+  ariaDescribedby?: string | null;
+  ariaPosinset?: number | null;
+  ariaSetsize?: number | null;
   locale?: string;
   announceChange?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  pointerDisabled?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
   trackClick?: boolean;
   animateTrackClick?: boolean;
   keymap?: Record<string, string> | null;
@@ -308,6 +320,7 @@ type NativeElement = HTMLElement & {
       (war-slider-restore)="handleonSliderRestore($event)"
       (war-slider-interaction)="handleonSliderInteraction($event)"
       (war-slider-sync-error)="handleonSliderSyncError($event)"
+      (war-slider-keymap-action)="handleonSliderKeymapAction($event)"
       (war-slider-retry)="handleonSliderRetry($event)"
       (war-slider-popover-open)="handleonSliderPopoverOpen($event)"
       (war-slider-popover-close)="handleonSliderPopoverClose($event)"
@@ -326,6 +339,8 @@ type NativeElement = HTMLElement & {
       (war-slider-schedule-cancel)="handleonSliderScheduleCancel($event)"
       (war-slider-speed-change)="handleonSliderSpeedChange($event)"
       (war-slider-hydrate)="handleonSliderHydrate($event)"
+      (war-slider-announce)="handleonSliderAnnounce($event)"
+      (war-slider-change-summary)="handleonSliderChangeSummary($event)"
       (war-slider-input-start)="handleonSliderInputStart($event)"
       (war-slider-input)="handleonSliderInput($event)"
       (war-slider-input-end)="handleonSliderInputEnd($event)"
@@ -371,8 +386,20 @@ export class WarSlider {
   readonly label = input<string>();
   readonly ariaLabel = input<string | null>();
   readonly ariaLabelledby = input<string | null>();
+  readonly ariaDescribedby = input<string | null>();
+  readonly ariaPosinset = input<number | null>();
+  readonly ariaSetsize = input<number | null>();
   readonly locale = input<string>();
   readonly announceChange = input<boolean>();
+  readonly announceLevel = input<'off' | 'minimal' | 'normal' | 'verbose'>();
+  readonly textAlternative = input<'sr-only' | 'visible' | 'hidden'>();
+  readonly showKeymap = input<boolean>();
+  readonly keyboardAlternatives = input<boolean>();
+  readonly pointerDisabled = input<boolean>();
+  readonly showOnFocus = input<boolean>();
+  readonly forcedColors = input<'auto' | 'active' | 'none'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<'auto' | 'comfortable' | 'large'>();
   readonly trackClick = input<boolean>();
   readonly animateTrackClick = input<boolean>();
   readonly keymap = input<Record<string, string> | null>();
@@ -659,6 +686,7 @@ export class WarSlider {
   readonly sliderRestore = output<CustomEvent>();
   readonly sliderInteraction = output<CustomEvent>();
   readonly sliderSyncError = output<CustomEvent>();
+  readonly sliderKeymapAction = output<CustomEvent>();
   readonly sliderRetry = output<CustomEvent>();
   readonly sliderPopoverOpen = output<CustomEvent>();
   readonly sliderPopoverClose = output<CustomEvent>();
@@ -677,6 +705,8 @@ export class WarSlider {
   readonly sliderScheduleCancel = output<CustomEvent>();
   readonly sliderSpeedChange = output<CustomEvent>();
   readonly sliderHydrate = output<CustomEvent>();
+  readonly sliderAnnounce = output<CustomEvent>();
+  readonly sliderChangeSummary = output<CustomEvent>();
   readonly sliderInputStart = output<CustomEvent<unknown>>();
   readonly sliderInput = output<CustomEvent<unknown>>();
   readonly sliderInputEnd = output<CustomEvent<unknown>>();
@@ -744,10 +774,38 @@ export class WarSlider {
       if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
       const ariaLabelledby = this.ariaLabelledby();
       if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
+      const ariaDescribedby = this.ariaDescribedby();
+      if (ariaDescribedby !== undefined)
+        control.ariaDescribedby = ariaDescribedby;
+      const ariaPosinset = this.ariaPosinset();
+      if (ariaPosinset !== undefined) control.ariaPosinset = ariaPosinset;
+      const ariaSetsize = this.ariaSetsize();
+      if (ariaSetsize !== undefined) control.ariaSetsize = ariaSetsize;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
       const announceChange = this.announceChange();
       if (announceChange !== undefined) control.announceChange = announceChange;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const showKeymap = this.showKeymap();
+      if (showKeymap !== undefined) control.showKeymap = showKeymap;
+      const keyboardAlternatives = this.keyboardAlternatives();
+      if (keyboardAlternatives !== undefined)
+        control.keyboardAlternatives = keyboardAlternatives;
+      const pointerDisabled = this.pointerDisabled();
+      if (pointerDisabled !== undefined)
+        control.pointerDisabled = pointerDisabled;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const forcedColors = this.forcedColors();
+      if (forcedColors !== undefined) control.forcedColors = forcedColors;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
       const trackClick = this.trackClick();
       if (trackClick !== undefined) control.trackClick = trackClick;
       const animateTrackClick = this.animateTrackClick();
@@ -1075,6 +1133,12 @@ export class WarSlider {
     this.sliderSyncError.emit(customEvent);
   }
 
+  protected handleonSliderKeymapAction(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderKeymapAction.emit(customEvent);
+  }
+
   protected handleonSliderRetry(event: Event): void {
     const customEvent = event as CustomEvent;
 
@@ -1181,6 +1245,18 @@ export class WarSlider {
     const customEvent = event as CustomEvent;
 
     this.sliderHydrate.emit(customEvent);
+  }
+
+  protected handleonSliderAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderAnnounce.emit(customEvent);
+  }
+
+  protected handleonSliderChangeSummary(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sliderChangeSummary.emit(customEvent);
   }
 
   protected handleonSliderInputStart(event: Event): void {
