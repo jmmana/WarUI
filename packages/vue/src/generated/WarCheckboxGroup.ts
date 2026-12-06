@@ -2,6 +2,7 @@
 import type {
   WarCheckboxGroupFields,
   WarCheckboxGroupSelectionDetail,
+  WarCheckboxGroupValidator,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -22,6 +23,27 @@ type NativeElement = HTMLElement & {
   query?: string;
   loading?: boolean;
   disabled?: boolean;
+  orientation?: 'vertical' | 'horizontal' | 'wrap';
+  columns?: number;
+  variant?: 'checkbox' | 'card' | 'button' | 'switch';
+  labelPosition?: 'before' | 'after';
+  size?: 'small' | 'medium' | 'large';
+  legend?: string;
+  caption?: string;
+  error?: string;
+  warning?: string;
+  success?: string;
+  maxVisible?: number;
+  maxHeight?: number;
+  indicator?: 'checkbox' | 'circle' | 'square';
+  validateOn?: 'change' | 'blur' | 'submit' | 'manual';
+  validators?: readonly WarCheckboxGroupValidator[];
+  persistKey?: string;
+  actions?: boolean;
+  linkedTo?: string;
+  counts?: boolean;
+  reorderable?: boolean;
+  roving?: boolean;
   controlled?: boolean;
   required?: boolean;
   min?: number;
@@ -49,6 +71,41 @@ export const WarCheckboxGroup = defineComponent({
     query: String,
     loading: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
+    orientation: {
+      type: null as unknown as PropType<'vertical' | 'horizontal' | 'wrap'>,
+    },
+    columns: Number,
+    variant: {
+      type: null as unknown as PropType<
+        'checkbox' | 'card' | 'button' | 'switch'
+      >,
+    },
+    labelPosition: { type: null as unknown as PropType<'before' | 'after'> },
+    size: { type: null as unknown as PropType<'small' | 'medium' | 'large'> },
+    legend: String,
+    caption: String,
+    error: String,
+    warning: String,
+    success: String,
+    maxVisible: Number,
+    maxHeight: Number,
+    indicator: {
+      type: null as unknown as PropType<'checkbox' | 'circle' | 'square'>,
+    },
+    validateOn: {
+      type: null as unknown as PropType<
+        'change' | 'blur' | 'submit' | 'manual'
+      >,
+    },
+    validators: {
+      type: null as unknown as PropType<readonly WarCheckboxGroupValidator[]>,
+    },
+    persistKey: String,
+    actions: { type: Boolean, default: undefined },
+    linkedTo: String,
+    counts: { type: Boolean, default: undefined },
+    reorderable: { type: Boolean, default: undefined },
+    roving: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
     min: Number,
@@ -90,6 +147,30 @@ export const WarCheckboxGroup = defineComponent({
         if (props.query !== undefined) node.query = props.query;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.columns !== undefined) node.columns = props.columns;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.legend !== undefined) node.legend = props.legend;
+        if (props.caption !== undefined) node.caption = props.caption;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.warning !== undefined) node.warning = props.warning;
+        if (props.success !== undefined) node.success = props.success;
+        if (props.maxVisible !== undefined) node.maxVisible = props.maxVisible;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.indicator !== undefined) node.indicator = props.indicator;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.actions !== undefined) node.actions = props.actions;
+        if (props.linkedTo !== undefined) node.linkedTo = props.linkedTo;
+        if (props.counts !== undefined) node.counts = props.counts;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.roving !== undefined) node.roving = props.roving;
         if (props.controlled !== undefined) node.controlled = props.controlled;
         if (props.required !== undefined) node.required = props.required;
         if (props.min !== undefined) node.min = props.min;
