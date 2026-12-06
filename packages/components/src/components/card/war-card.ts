@@ -13,6 +13,21 @@ import { enumOr, WAR_SHAPES } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { parseRatio, scanSlots, type CardSlotName } from './card-regions.js';
 import {
+  FLEX_ALIGN,
+  OBJECT_FITS,
+  alignOf,
+  cssLength,
+  initialsOf,
+  leadingSize,
+  linesOf,
+  objectPositionOf,
+  prefersReducedMotion,
+  safeMediaUrl,
+  safeSrcset,
+  thresholdOf,
+  type CardMediaTrack,
+} from './card-layout.js';
+import {
   dropIndex,
   fromNestedControl,
   groupOf,
@@ -40,6 +55,28 @@ const OVERLAY_POSITIONS = [
 ] as const;
 const META_POSITIONS = ['header', 'footer'] as const;
 let counter = 0;
+const TRACK_KINDS = [
+  'subtitles',
+  'captions',
+  'descriptions',
+  'chapters',
+  'metadata',
+];
+
+function trackList(
+  tracks: Array<Omit<CardMediaTrack, 'src'> & { src?: string | undefined }>,
+): TemplateResult[] {
+  return tracks.map(
+    (track) =>
+      html`<track
+        src=${track.src!}
+        kind=${TRACK_KINDS.includes(track.kind ?? '') ? track.kind! : 'captions'}
+        srclang=${ifDefined(track.srclang || undefined)}
+        label=${ifDefined(track.label || undefined)}
+        ?default=${track.default}
+      />`,
+  );
+}
 
 /**
  * Card with header, media, body, footer and actions regions.
@@ -103,8 +140,50 @@ let counter = 0;
  * @attr {string} surface-tone - Tone of the gradient and soft surface; falls back to `tone`.
  * @attr {string} light-direction - Shadow light source: `top` (default), `bottom`, `start`, `end`, `top-start` or `top-end`.
  * @attr {string} print-variant - `simplified` (default) flattens shadows, blur and gradients when printing; `preserve` keeps them.
+ * @attr {string} media-src - Image or video URL rendered in the media region when the `media` slot is empty. Only http(s), relative and `data:image` URLs are used.
+ * @attr {string} media-srcset - Responsive candidates for `media-src` (images); unsafe candidates are dropped.
+ * @attr {string} media-sizes - `sizes` of the generated image.
+ * @attr {string} media-alt - Text alternative of the generated image. Empty marks it decorative.
+ * @attr {string} media-kind - `image` (default) or `video`: what `media-src` is.
+ * @attr {string} object-fit - How media fills its box: `cover` (default), `contain`, `fill`, `none` or `scale-down`.
+ * @attr {string} object-position - Where media sits in its box: keywords, percentages or lengths such as `50% 20%`.
+ * @attr {boolean} lazy-media - Loads generated media only when the card nears the viewport (always eager when printing).
+ * @attr {string} poster - Poster frame of generated video.
+ * @attr {boolean} autoplay - Plays generated or slotted video on load; forced muted and skipped under reduced motion.
+ * @attr {boolean} muted - Mutes video. Videos that autoplay are always muted.
+ * @attr {boolean} media-loop - Loops video.
+ * @attr {string} media-controls - Native video controls; `media-controls="false"` hides them.
+ * @attr {boolean} play-on-hover - Plays video while the card is hovered or focused and pauses it afterwards (muted).
+ * @attr {number} title-lines - Clamps the heading to this many lines (0 = off).
+ * @attr {number} body-lines - Clamps the body to this many lines (0 = off).
+ * @attr {number} line-clamp - Default line limit of heading, subtitle and body when no specific limit is set.
+ * @attr {boolean} clamp-title - Adds a `title` attribute with the full text to clamped text.
+ * @attr {boolean} clamp-expandable - Adds a control that reveals the full clamped text.
+ * @attr {number} body-columns - Flows the body into up to this many columns when there is room.
+ * @attr {string} column-gap - Gap between body columns (number = px, or a CSS length).
+ * @attr {string} icon - Short glyph shown before the heading; decorative.
+ * @attr {string} avatar - Avatar image URL shown before the heading; falls back to initials of the heading.
+ * @attr {string} avatar-label - Accessible name of the avatar when it conveys identity; without it the avatar is decorative.
+ * @attr {number} media-hide-below - Hides the media when the card is narrower than this many pixels.
+ * @attr {number} media-replace-below - Shows the `media-replacement` slot instead of the media below this many pixels.
+ * @attr {string} media-width - Width of side media: a percentage (proportional) or a length (fixed). Default 33%.
+ * @attr {number} stack-below - Side media moves above (or below) the content when the card is narrower than this many pixels.
+ * @attr {string} align - Horizontal alignment of header, body, footer and actions: `start`, `center` or `end` (logical, follows the writing direction).
+ * @attr {string} header-align - Alignment of the header; overrides `align`.
+ * @attr {string} content-align - Alignment of the body; overrides `align`.
+ * @attr {string} footer-align - Alignment of the footer; overrides `align`.
+ * @attr {string} actions-align - Alignment of the actions; overrides `align`.
+ * @attr {string} vertical-align - Vertical position of the body in spare height: `start`, `center` or `end`.
+ * @attr {string} min-width - Minimum card width.
+ * @attr {string} max-width - Maximum card width.
+ * @attr {string} min-height - Minimum card height.
+ * @attr {string} max-height - Maximum card height; the body scrolls when the content does not fit.
+ * @attr {string} max-body-height - Maximum height of the body before it scrolls.
+ * @attr {boolean} body-scroll - Makes the body a scrollable region inside a card of limited height.
  * @slot header - Custom header; replaces title, subtitle and meta.
  * @slot media - Image, video or custom media.
+ * @slot media-replacement - Shown instead of the media below `media-replace-below`.
+ * @slot leading - Custom leading visual (icon, avatar) before the heading.
  * @slot - Body fallback when the `body` slot is not used.
  * @slot body - Body content.
  * @slot footer - Footer content.
@@ -127,6 +206,9 @@ let counter = 0;
  * @fires {CustomEvent<{x:number;y:number}>} war-long-press - A touch or pen press lasted `long-press-delay`.
  * @fires {CustomEvent<{open:boolean}>} war-context-menu-change - The context menu opened or closed.
  * @fires {CustomEvent<{id:string}>} war-context-action - A context action was chosen.
+ * @fires {CustomEvent<{src:string}>} war-media-load - Generated media finished loading.
+ * @fires {CustomEvent<{src:string}>} war-media-error - Generated media failed to load.
+ * @fires {CustomEvent<{reason:'blocked'|'reduced-motion'}>} war-autoplay-blocked - The browser refused to start video.
  * @csspart base - Card surface.
  * @csspart media - Media region.
  * @csspart header - Header region.
@@ -139,6 +221,10 @@ let counter = 0;
  * @csspart toggle - Expand control.
  * @csspart overlay - Overlay layer.
  * @csspart skeleton - Loading placeholder.
+ * @csspart media-item - Generated image or video.
+ * @csspart media-placeholder - Placeholder shown while generated media is pending.
+ * @csspart leading - Leading icon or avatar.
+ * @csspart clamp-toggle - Control that expands clamped text.
  * @csspart empty - Empty state.
  * @csspart favourite - Favourite toggle.
  * @csspart spinner - Pending indicator.
@@ -154,6 +240,9 @@ let counter = 0;
  * @cssprop --war-card-divider-width - Width of dividers; `0` turns them off for all descendants.
  * @cssprop --war-card-divider-color - Colour of dividers.
  * @cssprop --war-card-media-ratio - Aspect ratio of the media.
+ * @cssprop --war-card-media-fit - Default object-fit of media.
+ * @cssprop --war-card-column-min-width - Minimum width of a body column (default 14rem).
+ * @cssprop --war-card-leading-size - Size of the leading icon or avatar.
  * @cssprop --war-card-shadow-1 - Shadow of elevation 1; levels 1-5 each have their own property.
  * @cssprop --war-card-accent-color - Colour of the accent strip.
  * @cssprop --war-card-accent-width - Thickness of the accent strip.
@@ -178,6 +267,59 @@ export class WarCard extends WarElement {
     mediaRatio: { attribute: 'media-ratio' },
     mediaDecorative: { type: Boolean, attribute: 'media-decorative' },
     mediaLabel: { attribute: 'media-label' },
+    mediaSrc: { attribute: 'media-src' },
+    mediaSrcset: { attribute: 'media-srcset' },
+    mediaSizes: { attribute: 'media-sizes' },
+    mediaAlt: { attribute: 'media-alt' },
+    mediaKind: { attribute: 'media-kind', reflect: true },
+    objectFit: { attribute: 'object-fit', reflect: true },
+    objectPosition: { attribute: 'object-position', reflect: true },
+    lazyMedia: { type: Boolean, attribute: 'lazy-media', reflect: true },
+    poster: {},
+    autoplay: { type: Boolean, reflect: true },
+    muted: { type: Boolean, reflect: true },
+    mediaLoop: { type: Boolean, attribute: 'media-loop' },
+    mediaControls: {
+      attribute: 'media-controls',
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? '' : 'false'),
+      },
+    },
+    playOnHover: { type: Boolean, attribute: 'play-on-hover' },
+    mediaTracks: { attribute: false },
+    titleLines: { type: Number, attribute: 'title-lines' },
+    bodyLines: { type: Number, attribute: 'body-lines' },
+    lineClamp: { type: Number, attribute: 'line-clamp' },
+    clampTitle: { type: Boolean, attribute: 'clamp-title' },
+    clampExpandable: { type: Boolean, attribute: 'clamp-expandable' },
+    bodyColumns: { type: Number, attribute: 'body-columns' },
+    columnGap: { attribute: 'column-gap' },
+    icon: {},
+    avatar: {},
+    avatarLabel: { attribute: 'avatar-label' },
+    mediaHideBelow: { type: Number, attribute: 'media-hide-below' },
+    mediaReplaceBelow: { type: Number, attribute: 'media-replace-below' },
+    mediaWidth: { attribute: 'media-width' },
+    stackBelow: { type: Number, attribute: 'stack-below' },
+    align: { reflect: true },
+    headerAlign: { attribute: 'header-align' },
+    contentAlign: { attribute: 'content-align' },
+    footerAlign: { attribute: 'footer-align' },
+    actionsAlign: { attribute: 'actions-align' },
+    verticalAlign: { attribute: 'vertical-align' },
+    minWidth: { attribute: 'min-width' },
+    maxWidth: { attribute: 'max-width' },
+    minHeight: { attribute: 'min-height' },
+    maxHeight: { attribute: 'max-height' },
+    maxBodyHeight: { attribute: 'max-body-height' },
+    bodyScroll: { type: Boolean, attribute: 'body-scroll', reflect: true },
+    mediaReady: { state: true },
+    mediaState: { state: true },
+    clampOverflow: { state: true },
+    clampExpanded: { state: true },
+    avatarFailed: { state: true },
+    scrollOverflow: { state: true },
     badge: { type: String },
     badgeLabel: { attribute: 'badge-label' },
     overlayPosition: { attribute: 'overlay-position', reflect: true },
@@ -215,7 +357,11 @@ export class WarCard extends WarElement {
     name: { reflect: true },
     href: { reflect: true },
     target: { reflect: true },
-    rovingTabindex: { type: Boolean, attribute: 'roving-tabindex', reflect: true },
+    rovingTabindex: {
+      type: Boolean,
+      attribute: 'roving-tabindex',
+      reflect: true,
+    },
     orientation: { reflect: true },
     favouritable: { type: Boolean, reflect: true },
     favourited: { type: Boolean, reflect: true },
@@ -248,12 +394,19 @@ export class WarCard extends WarElement {
       :host {
         display: block;
         --war-card-pad: var(--war-card-padding, var(--war-space-md));
+        min-width: var(--war-card-min-width, 0);
+        max-width: var(--war-card-max-width, none);
+        min-height: var(--war-card-min-height, 0);
+        max-height: var(--war-card-max-height, none);
       }
       article {
         display: flex;
         flex-direction: column;
         position: relative;
         height: 100%;
+        min-width: 0;
+        min-height: var(--war-card-min-height, 0);
+        max-height: var(--war-card-max-height, none);
         overflow: hidden;
         background: var(
           --war-card-background,
@@ -281,6 +434,7 @@ export class WarCard extends WarElement {
         flex: 1 1 0;
         flex-direction: column;
         min-width: 0;
+        min-height: 0;
       }
       [part~='media'] {
         position: relative;
@@ -290,15 +444,115 @@ export class WarCard extends WarElement {
       }
       article[data-media='start'] [part~='media'],
       article[data-media='end'] [part~='media'] {
-        width: 33%;
+        width: var(--_media-w, 33%);
         aspect-ratio: auto;
       }
-      ::slotted([slot='media']) {
+      ::slotted([slot='media']),
+      [part~='media-item'] {
         display: block;
         width: 100%;
         height: 100%;
         max-height: var(--war-card-media-max-height, 24rem);
+        object-fit: var(--_fit, var(--war-card-media-fit, cover));
+        object-position: var(--_position, 50% 50%);
+      }
+      [part~='media-placeholder'] {
+        position: absolute;
+        inset: 0;
+        min-height: 4rem;
+        background: var(--war-color-border-subtle);
+      }
+      [part~='media-placeholder'][data-pending] {
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      [part~='media'][data-state='loaded'] [part~='media-placeholder'] {
+        display: none;
+      }
+      [part~='media'][data-state='error'] [part~='media-item'] {
+        visibility: hidden;
+      }
+      [part~='leading'] {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--war-card-leading-size, var(--_lead, 2.5rem));
+        height: var(--war-card-leading-size, var(--_lead, 2.5rem));
+        max-width: 40%;
+        overflow: hidden;
+        border-radius: var(--war-radius-full);
+        background: var(--war-color-border-subtle);
+        color: var(--war-color-on-surface);
+        font-size: calc(
+          var(--war-card-leading-size, var(--_lead, 2.5rem)) * 0.45
+        );
+        line-height: 1;
+      }
+      [part~='leading'] img {
+        width: 100%;
+        height: 100%;
         object-fit: cover;
+      }
+      .head[data-leading] {
+        align-items: center;
+      }
+      [part~='header'] {
+        text-align: var(--_ta-header, start);
+      }
+      [part~='body'] {
+        text-align: var(--_ta-body, start);
+      }
+      [part~='footer'] {
+        text-align: var(--_ta-footer, start);
+      }
+      .clamp {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--_lines);
+        line-clamp: var(--_lines);
+        overflow: hidden;
+        overflow-wrap: break-word;
+        word-break: normal;
+        hyphens: manual;
+      }
+      .text[data-columns] {
+        column-count: var(--_cols);
+        column-width: var(--war-card-column-min-width, 14rem);
+        column-gap: var(--_col-gap, var(--war-space-md));
+      }
+      [part~='clamp-toggle'] {
+        margin-block-start: var(--war-space-xs);
+        padding: 0;
+        font: inherit;
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-primary);
+        background: none;
+        border: 0;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+      .region[data-scroll] {
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: var(--_max-body, none);
+        overflow: auto;
+      }
+      .region[data-scroll]:focus-visible {
+        outline: 2px solid
+          var(--war-card-focus-ring-color, var(--war-color-primary));
+        outline-offset: -2px;
+      }
+      .region[data-valign] {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: var(--_valign);
+      }
+      @media print {
+        .text[data-columns] {
+          column-count: 1;
+          column-width: auto;
+        }
       }
       .region {
         padding: var(--war-card-pad);
@@ -352,7 +606,7 @@ export class WarCard extends WarElement {
         display: flex;
         flex-wrap: wrap;
         gap: var(--war-card-gap, var(--war-space-sm));
-        justify-content: flex-end;
+        justify-content: var(--_ja-actions, flex-end);
       }
       [hidden] {
         display: none !important;
@@ -459,6 +713,59 @@ export class WarCard extends WarElement {
   declare mediaRatio: string;
   declare mediaDecorative: boolean;
   declare mediaLabel: string;
+  declare mediaSrc: string;
+  declare mediaSrcset: string;
+  declare mediaSizes: string;
+  declare mediaAlt: string;
+  declare mediaKind: 'image' | 'video';
+  declare objectFit: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
+  declare objectPosition: string;
+  declare lazyMedia: boolean;
+  declare poster: string;
+  declare autoplay: boolean;
+  declare muted: boolean;
+  declare mediaLoop: boolean;
+  declare mediaControls: boolean;
+  declare playOnHover: boolean;
+  declare mediaTracks: Array<{
+    src: string;
+    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+    srclang?: string;
+    label?: string;
+    default?: boolean;
+  }>;
+  declare titleLines: number;
+  declare bodyLines: number;
+  declare lineClamp: number;
+  declare clampTitle: boolean;
+  declare clampExpandable: boolean;
+  declare bodyColumns: number;
+  declare columnGap: string;
+  declare icon: string;
+  declare avatar: string;
+  declare avatarLabel: string;
+  declare mediaHideBelow: number;
+  declare mediaReplaceBelow: number;
+  declare mediaWidth: string;
+  declare stackBelow: number;
+  declare align: 'start' | 'center' | 'end' | '';
+  declare headerAlign: 'start' | 'center' | 'end' | '';
+  declare contentAlign: 'start' | 'center' | 'end' | '';
+  declare footerAlign: 'start' | 'center' | 'end' | '';
+  declare actionsAlign: 'start' | 'center' | 'end' | '';
+  declare verticalAlign: 'start' | 'center' | 'end' | '';
+  declare minWidth: string;
+  declare maxWidth: string;
+  declare minHeight: string;
+  declare maxHeight: string;
+  declare maxBodyHeight: string;
+  declare bodyScroll: boolean;
+  declare private mediaReady: boolean;
+  declare private mediaState: 'idle' | 'loaded' | 'error';
+  declare private clampOverflow: boolean;
+  declare private clampExpanded: boolean;
+  declare private avatarFailed: boolean;
+  declare private scrollOverflow: boolean;
   declare badge: string;
   declare badgeLabel: string;
   declare overlayPosition:
@@ -539,6 +846,53 @@ export class WarCard extends WarElement {
     this.mediaRatio = '';
     this.mediaDecorative = false;
     this.mediaLabel = '';
+    this.mediaSrc = '';
+    this.mediaSrcset = '';
+    this.mediaSizes = '';
+    this.mediaAlt = '';
+    this.mediaKind = 'image';
+    this.objectFit = '';
+    this.objectPosition = '';
+    this.lazyMedia = false;
+    this.poster = '';
+    this.autoplay = false;
+    this.muted = false;
+    this.mediaLoop = false;
+    this.mediaControls = true;
+    this.playOnHover = false;
+    this.mediaTracks = [];
+    this.titleLines = 0;
+    this.bodyLines = 0;
+    this.lineClamp = 0;
+    this.clampTitle = false;
+    this.clampExpandable = false;
+    this.bodyColumns = 1;
+    this.columnGap = '';
+    this.icon = '';
+    this.avatar = '';
+    this.avatarLabel = '';
+    this.mediaHideBelow = 0;
+    this.mediaReplaceBelow = 0;
+    this.mediaWidth = '';
+    this.stackBelow = 0;
+    this.align = '';
+    this.headerAlign = '';
+    this.contentAlign = '';
+    this.footerAlign = '';
+    this.actionsAlign = '';
+    this.verticalAlign = '';
+    this.minWidth = '';
+    this.maxWidth = '';
+    this.minHeight = '';
+    this.maxHeight = '';
+    this.maxBodyHeight = '';
+    this.bodyScroll = false;
+    this.mediaReady = false;
+    this.mediaState = 'idle';
+    this.clampOverflow = true;
+    this.clampExpanded = false;
+    this.avatarFailed = false;
+    this.scrollOverflow = true;
     this.badge = '';
     this.badgeLabel = '';
     this.overlayPosition = 'top-end';
@@ -596,6 +950,16 @@ export class WarCard extends WarElement {
   }
 
   private static dragSource: WarCard | undefined;
+  private static playing: WarCard | undefined;
+  private resizer?: ResizeObserver;
+  private lazyObserver?: IntersectionObserver;
+  private lazyTarget?: Element;
+  private lastWidth = 0;
+  private printing = false;
+  private hovered = false;
+  private focused = false;
+  private readonly started = new WeakSet<HTMLVideoElement>();
+  private dimensionVars = new Set<string>();
   private autoTab = false;
   private autoDrag = false;
   private static stamp = 0;
@@ -643,7 +1007,10 @@ export class WarCard extends WarElement {
     if (event.target !== this || this.disabled) return;
     const key = event.key;
     if (event.altKey && this.reorderable && this.reorderKey(event)) return;
-    if ((key === 'ContextMenu' || (key === 'F10' && event.shiftKey)) && this.hasContext()) {
+    if (
+      (key === 'ContextMenu' || (key === 'F10' && event.shiftKey)) &&
+      this.hasContext()
+    ) {
       event.preventDefault();
       this.openMenu(undefined, undefined);
       return;
@@ -786,18 +1153,60 @@ export class WarCard extends WarElement {
     super.requestUpdate(name, oldValue, options);
   }
 
+  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    if (
+      changed.has('mediaSrc') ||
+      changed.has('mediaSrcset') ||
+      changed.has('mediaKind')
+    )
+      this.mediaState = 'idle';
+    if (changed.has('avatar')) this.avatarFailed = false;
+    if (
+      changed.has('titleLines') ||
+      changed.has('bodyLines') ||
+      changed.has('lineClamp')
+    )
+      this.clampExpanded = false;
+    this.syncDimensions();
+  }
+
   protected override updated(changed: Map<PropertyKey, unknown>): void {
+    this.syncLazy();
+    this.syncVideos();
+    if (changed.has('body') && this.hasUpdated) this.resetBodyScroll();
+    this.scheduleMeasure();
     // The most recently selected card of a named group wins.
-    if (changed.has('selected') && this.selected && this.selectable && this.name)
+    if (
+      changed.has('selected') &&
+      this.selected &&
+      this.selectable &&
+      this.name
+    )
       for (const peer of groupOf(this))
-        if (peer !== this && peer.selectable && peer.selected && peer.selectedAt < this.selectedAt) {
+        if (
+          peer !== this &&
+          peer.selectable &&
+          peer.selected &&
+          peer.selectedAt < this.selectedAt
+        ) {
           peer.selected = false;
           if (peer.initialized)
             peer.emit('select-change', { selected: false, name: peer.name });
         }
-    if (changed.has('expanded') && this.expanded && this.collapsible && this.name && !this.selectable)
+    if (
+      changed.has('expanded') &&
+      this.expanded &&
+      this.collapsible &&
+      this.name &&
+      !this.selectable
+    )
       for (const peer of groupOf(this))
-        if (peer !== this && peer.collapsible && !peer.selectable && peer.expanded) {
+        if (
+          peer !== this &&
+          peer.collapsible &&
+          !peer.selectable &&
+          peer.expanded
+        ) {
           peer.expanded = false;
           peer.emit('expand-change', { expanded: false });
         }
@@ -849,12 +1258,7 @@ export class WarCard extends WarElement {
   }
 
   private rove(event: KeyboardEvent): void {
-    if (
-      !this.rovingTabindex ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey
-    )
+    if (!this.rovingTabindex || event.ctrlKey || event.metaKey || event.altKey)
       return;
     const rtl = this.direction === 'rtl';
     const horizontal = this.orientation !== 'vertical';
@@ -908,7 +1312,9 @@ export class WarCard extends WarElement {
       return;
     }
     this.lastActivate = now;
-    if (!this.emit('activate', { source, href: this.href }, { cancelable: true }))
+    if (
+      !this.emit('activate', { source, href: this.href }, { cancelable: true })
+    )
       return;
     if (this.selectable && !(this.name && this.selected))
       this.userSelect(!this.selected);
@@ -927,7 +1333,13 @@ export class WarCard extends WarElement {
   private userSelect(next: boolean): void {
     if (this.readOnly || this.selected === next) return;
     this.selected = next;
-    if (!this.emit('select-change', { selected: next, name: this.name }, { cancelable: true })) {
+    if (
+      !this.emit(
+        'select-change',
+        { selected: next, name: this.name },
+        { cancelable: true },
+      )
+    ) {
       this.selected = !next;
       return;
     }
@@ -943,7 +1355,13 @@ export class WarCard extends WarElement {
   private toggleFavourite(): void {
     if (this.readOnly || this.disabled) return;
     this.favourited = !this.favourited;
-    if (!this.emit('favourite-change', { favourited: this.favourited }, { cancelable: true }))
+    if (
+      !this.emit(
+        'favourite-change',
+        { favourited: this.favourited },
+        { cancelable: true },
+      )
+    )
       this.favourited = !this.favourited;
   }
 
@@ -964,7 +1382,8 @@ export class WarCard extends WarElement {
   // Reordering
   private siblings(): WarCard[] {
     return [...(this.parentElement?.children ?? [])].filter(
-      (child): child is WarCard => child instanceof WarCard && child.reorderable,
+      (child): child is WarCard =>
+        child instanceof WarCard && child.reorderable,
     );
   }
   private canDropOn(source: WarCard): boolean {
@@ -1006,7 +1425,11 @@ export class WarCard extends WarElement {
     this.moveTo(from, from + step, 'keyboard');
     return true;
   }
-  private moveTo(from: number, to: number, source: 'pointer' | 'keyboard'): void {
+  private moveTo(
+    from: number,
+    to: number,
+    source: 'pointer' | 'keyboard',
+  ): void {
     const list = this.siblings();
     if (from < 0 || to < 0 || to >= list.length || from === to) return;
     if (!this.emit('drop', { from, to, source }, { cancelable: true })) return;
@@ -1050,15 +1473,24 @@ export class WarCard extends WarElement {
   private menuItems(): HTMLElement[] {
     const root = this.shadowRoot;
     const own = [
-      ...(root?.querySelectorAll<HTMLElement>('[part~="context-item"]:not(:disabled)') ?? []),
+      ...(root?.querySelectorAll<HTMLElement>(
+        '[part~="context-item"]:not(:disabled)',
+      ) ?? []),
     ];
-    const slot = root?.querySelector<HTMLSlotElement>('slot[name="context-menu"]');
-    return [...own, ...((slot?.assignedElements({ flatten: true }) ?? []) as HTMLElement[])];
+    const slot = root?.querySelector<HTMLSlotElement>(
+      'slot[name="context-menu"]',
+    );
+    return [
+      ...own,
+      ...((slot?.assignedElements({ flatten: true }) ?? []) as HTMLElement[]),
+    ];
   }
   private onMenuKey(event: KeyboardEvent): void {
     const items = this.menuItems();
     const index = items.indexOf(
-      (event.composedPath().find((node) => items.includes(node as HTMLElement)) ??
+      (event
+        .composedPath()
+        .find((node) => items.includes(node as HTMLElement)) ??
         null) as HTMLElement,
     );
     let next: HTMLElement | undefined;
@@ -1091,9 +1523,14 @@ export class WarCard extends WarElement {
   }
   private onMenuClick(event: MouseEvent): void {
     const menu = event.currentTarget as HTMLElement;
-    const target = event.composedPath().find(
-      (node) => node instanceof HTMLElement && node !== menu && (node.hasAttribute('data-action') || node.parentElement === this),
-    ) as HTMLElement | undefined;
+    const target = event
+      .composedPath()
+      .find(
+        (node) =>
+          node instanceof HTMLElement &&
+          node !== menu &&
+          (node.hasAttribute('data-action') || node.parentElement === this),
+      ) as HTMLElement | undefined;
     if (!target) return;
     const id = target.getAttribute('data-action');
     if (id !== null && !(target as HTMLButtonElement).disabled)
@@ -1123,11 +1560,35 @@ export class WarCard extends WarElement {
     this.nested = !!this.parentElement?.closest('war-card');
     this.observer = new MutationObserver(() => this.scan());
     this.observer.observe(this, { childList: true });
+    this.addEventListener('pointerenter', this.onHoverStart);
+    this.addEventListener('pointerleave', this.onHoverEnd);
+    this.addEventListener('focusin', this.onFocusStart);
+    this.addEventListener('focusout', this.onFocusEnd);
+    this.addEventListener('play', this.onMediaPlay, true);
+    window.addEventListener('beforeprint', this.onBeforePrint);
+    window.addEventListener('afterprint', this.onAfterPrint);
+    if (typeof ResizeObserver === 'function') {
+      this.resizer = new ResizeObserver((entries) => this.onResize(entries));
+      this.resizer.observe(this);
+    }
   }
 
   override disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    this.resizer?.disconnect();
+    this.resizer = undefined;
+    this.lazyObserver?.disconnect();
+    this.lazyObserver = undefined;
+    this.lazyTarget = undefined;
+    this.removeEventListener('pointerenter', this.onHoverStart);
+    this.removeEventListener('pointerleave', this.onHoverEnd);
+    this.removeEventListener('focusin', this.onFocusStart);
+    this.removeEventListener('focusout', this.onFocusEnd);
+    this.removeEventListener('play', this.onMediaPlay, true);
+    window.removeEventListener('beforeprint', this.onBeforePrint);
+    window.removeEventListener('afterprint', this.onAfterPrint);
+    if (WarCard.playing === this) WarCard.playing = undefined;
     this.cancelPress();
     if (this.menu) this.closeMenu(false);
     for (const type of ['click', 'keydown', 'keyup', 'pointerdown'])
@@ -1146,7 +1607,9 @@ export class WarCard extends WarElement {
     this.removeEventListener('dragleave', this.onDragLeave);
     this.removeEventListener('drop', this.onDrop);
     this.removeEventListener('dragend', this.onDragEnd);
-    const peers = this.peers.filter((peer) => peer !== this && peer.isConnected);
+    const peers = this.peers.filter(
+      (peer) => peer !== this && peer.isConnected,
+    );
     this.peers = [];
     for (const peer of peers) peer.applyTab();
     super.disconnectedCallback();
@@ -1154,6 +1617,257 @@ export class WarCard extends WarElement {
 
   private scan(): void {
     this.present = scanSlots(this);
+  }
+
+  // ---- media and content layout (CARD-A04) ----
+
+  /** Width-driven switches of the media region, read from the observed card width. */
+  private responsive(): { hide: boolean; replace: boolean; stack: boolean } {
+    const below = (limit: unknown): boolean => {
+      const threshold = thresholdOf(limit);
+      return threshold > 0 && this.lastWidth > 0 && this.lastWidth < threshold;
+    };
+    return {
+      hide: below(this.mediaHideBelow),
+      replace: below(this.mediaReplaceBelow),
+      stack: below(this.stackBelow),
+    };
+  }
+
+  private onResize(entries: ResizeObserverEntry[]): void {
+    const before = JSON.stringify(this.responsive());
+    const entry = entries[entries.length - 1];
+    this.lastWidth = entry?.contentRect.width ?? this.lastWidth;
+    if (before !== JSON.stringify(this.responsive())) this.requestUpdate();
+    else this.scheduleMeasure();
+  }
+
+  private readonly onBeforePrint = (): void => {
+    this.printing = true;
+    this.requestUpdate();
+  };
+  private readonly onAfterPrint = (): void => {
+    this.printing = false;
+    this.requestUpdate();
+  };
+
+  /** Slotted videos of the media slot plus the generated one. */
+  private videos(): HTMLVideoElement[] {
+    return [
+      ...this.querySelectorAll<HTMLVideoElement>('video[slot="media"]'),
+      ...(this.shadowRoot?.querySelectorAll<HTMLVideoElement>('video') ?? []),
+    ];
+  }
+
+  private get managedPlayback(): boolean {
+    return this.playOnHover || this.autoplay;
+  }
+
+  private playVideos(): void {
+    if (prefersReducedMotion()) {
+      this.emit('autoplay-blocked', { reason: 'reduced-motion' });
+      return;
+    }
+    for (const video of this.videos()) {
+      video.muted = true;
+      const result = video.play?.() as Promise<void> | undefined;
+      if (result && typeof result.catch === 'function')
+        result.catch(() =>
+          this.emit('autoplay-blocked', { reason: 'blocked' }),
+        );
+    }
+  }
+
+  private pauseVideos(): void {
+    for (const video of this.videos()) video.pause?.();
+  }
+
+  private readonly onHoverStart = (): void => {
+    this.hovered = true;
+    if (this.playOnHover) this.playVideos();
+  };
+  private readonly onHoverEnd = (): void => {
+    this.hovered = false;
+    if (this.playOnHover && !this.focused) this.pauseVideos();
+  };
+  private readonly onFocusStart = (): void => {
+    this.focused = true;
+    if (this.playOnHover) this.playVideos();
+  };
+  private readonly onFocusEnd = (event: FocusEvent): void => {
+    if (
+      event.relatedTarget instanceof Node &&
+      this.contains(event.relatedTarget)
+    )
+      return;
+    this.focused = false;
+    if (this.playOnHover && !this.hovered) this.pauseVideos();
+  };
+
+  /** Only one managed card plays at a time. */
+  private readonly onMediaPlay = (): void => {
+    const other = WarCard.playing;
+    if (other && other !== this && other.isConnected && other.managedPlayback)
+      other.pauseVideos();
+    WarCard.playing = this;
+  };
+
+  private syncVideos(): void {
+    const sound = !(this.muted || this.autoplay || this.playOnHover);
+    for (const video of this.videos()) {
+      // Author-slotted videos are never unmuted by the card.
+      if (video.getAttribute('slot') === 'media') {
+        if (!sound) video.muted = true;
+      } else video.muted = !sound;
+      if (
+        this.autoplay &&
+        !this.started.has(video) &&
+        video.getAttribute('slot') === 'media'
+      ) {
+        this.started.add(video);
+        this.playVideos();
+      }
+    }
+  }
+
+  private syncLazy(): void {
+    const target = this.lazyMedia
+      ? this.shadowRoot?.querySelector('[data-generated]')
+      : null;
+    const waiting =
+      !!target &&
+      !this.mediaReady &&
+      typeof IntersectionObserver === 'function';
+    if (!waiting) {
+      this.lazyObserver?.disconnect();
+      this.lazyObserver = undefined;
+      this.lazyTarget = undefined;
+      return;
+    }
+    if (this.lazyTarget === target) return;
+    this.lazyObserver?.disconnect();
+    this.lazyTarget = target;
+    this.lazyObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        this.mediaReady = true;
+        this.lazyObserver?.disconnect();
+        this.lazyObserver = undefined;
+      },
+      { rootMargin: '200px' },
+    );
+    this.lazyObserver.observe(target);
+  }
+
+  private syncDimensions(): void {
+    const wanted: Record<string, string | undefined> = {
+      '--war-card-min-width': cssLength(this.minWidth),
+      '--war-card-max-width': cssLength(this.maxWidth),
+      '--war-card-min-height': cssLength(this.minHeight),
+      '--war-card-max-height': cssLength(this.maxHeight),
+    };
+    for (const [name, value] of Object.entries(wanted)) {
+      if (value) {
+        this.style.setProperty(name, value);
+        this.dimensionVars.add(name);
+      } else if (this.dimensionVars.delete(name)) {
+        this.style.removeProperty(name);
+      }
+    }
+  }
+
+  private scheduleMeasure(): void {
+    queueMicrotask(() => this.measure());
+  }
+
+  /** Unmeasurable layouts (no layout engine, hidden cards) count as overflowing. */
+  private measure(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const overflows = (element: Element): boolean =>
+      element.clientHeight === 0 ||
+      element.scrollHeight > element.clientHeight + 1;
+    const clamped = [...root.querySelectorAll('.clamp')];
+    if (clamped.length > 0) {
+      const next = clamped.some(overflows);
+      if (next !== this.clampOverflow) this.clampOverflow = next;
+    }
+    const scroller = root.querySelector('[data-scroll]');
+    if (scroller) {
+      const next = overflows(scroller);
+      if (next !== this.scrollOverflow) this.scrollOverflow = next;
+    }
+  }
+
+  /** Scrolls the body region back to the top. */
+  resetBodyScroll(): void {
+    const scroller = this.shadowRoot?.querySelector('[data-scroll]');
+    if (scroller) scroller.scrollTop = 0;
+  }
+
+  /** Full text of the body, from the `body` property or the slotted nodes. */
+  private bodyText(): string {
+    if (!this.present.has('body') && !this.present.has('default'))
+      return this.body.trim();
+    const slotted = [...this.childNodes].filter((node) => {
+      const slot = node instanceof Element ? node.getAttribute('slot') : null;
+      return this.present.has('body') ? slot === 'body' : !slot;
+    });
+    return slotted
+      .map((node) => node.textContent ?? '')
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private mediaSettled(state: 'loaded' | 'error', src: string): void {
+    this.mediaState = state;
+    this.emit(state === 'loaded' ? 'media-load' : 'media-error', { src });
+  }
+
+  private mediaItem(
+    src: string,
+    ready: boolean,
+    srcset: string | undefined,
+    label: string,
+  ): TemplateResult {
+    const url = ready ? src : undefined;
+    if (this.mediaKind === 'video') {
+      const tracks = (Array.isArray(this.mediaTracks) ? this.mediaTracks : [])
+        .map((track) => ({
+          ...track,
+          src: safeMediaUrl(track?.src, { images: false }),
+        }))
+        .filter((track) => track.src !== undefined);
+      return html`<video
+        part="media-item"
+        src=${ifDefined(url)}
+        poster=${ifDefined(ready ? safeMediaUrl(this.poster) : undefined)}
+        preload=${this.lazyMedia && !ready ? 'none' : 'metadata'}
+        aria-label=${ifDefined(label || undefined)}
+        ?controls=${this.mediaControls}
+        ?loop=${this.mediaLoop}
+        ?autoplay=${this.autoplay && !prefersReducedMotion()}
+        .muted=${this.muted || this.autoplay || this.playOnHover}
+        playsinline
+        @loadeddata=${() => this.mediaSettled('loaded', src)}
+        @error=${() => url && this.mediaSettled('error', src)}
+        @play=${this.onMediaPlay}
+      >
+        ${trackList(tracks)}
+      </video>`;
+    }
+    return html`<img
+      part="media-item"
+      alt=${label}
+      src=${ifDefined(url)}
+      srcset=${ifDefined(ready ? srcset : undefined)}
+      sizes=${ifDefined(this.mediaSizes || undefined)}
+      loading=${this.lazyMedia ? 'lazy' : 'eager'}
+      decoding="async"
+      @load=${() => this.mediaSettled('loaded', src)}
+      @error=${() => url && this.mediaSettled('error', src)}
+    />`;
   }
 
   private toggle(): void {
@@ -1199,10 +1913,26 @@ export class WarCard extends WarElement {
     const hasFooterContent =
       has('footer') || this.footer.trim() !== '' || !!metaInFooter;
     const hasActions = has('actions');
-    const hasMedia = has('media');
+    const responsive = this.responsive();
+    const mediaUrl = safeMediaUrl(this.mediaSrc);
+    const generated = !has('media') && mediaUrl !== undefined;
+    const hasMedia = has('media') || generated;
+    const hideMedia = responsive.hide;
+    const replacement =
+      !hideMedia && responsive.replace && has('media-replacement');
+    const mediaHidden = hideMedia || (responsive.replace && !replacement);
+    const sideMedia = mediaPosition === 'start' || mediaPosition === 'end';
+    const effectivePosition =
+      responsive.stack && sideMedia
+        ? mediaPosition === 'start'
+          ? 'top'
+          : 'bottom'
+        : mediaPosition;
+    const hasLeading = has('leading') || !!this.icon || !!this.avatar;
     const toggleable = this.collapsible && hasBodyContent && !loading;
     const headerPresent =
       customHeader ||
+      hasLeading ||
       !!(title || subtitle || metaInHeader) ||
       toggleable ||
       this.favouritable;
@@ -1240,7 +1970,21 @@ export class WarCard extends WarElement {
     const accentTone =
       accent && accent !== 'none' ? toneOf(accent) || 'primary' : '';
     const blur = blurOf(this.blurRadius);
+    const baseAlign = alignOf(this.align);
+    const headerAlign = alignOf(this.headerAlign) ?? baseAlign;
+    const bodyAlign = alignOf(this.contentAlign) ?? baseAlign;
+    const footerAlign = alignOf(this.footerAlign) ?? baseAlign;
+    const actionsAlign = alignOf(this.actionsAlign) ?? baseAlign;
+    const valign = alignOf(this.verticalAlign);
+    const maxHeight = cssLength(this.maxHeight);
+    const maxBody = cssLength(this.maxBodyHeight);
+    const scrollable = this.bodyScroll || !!maxBody || !!maxHeight;
     const styles = [
+      headerAlign && `--_ta-header:${headerAlign}`,
+      bodyAlign && `--_ta-body:${bodyAlign}`,
+      footerAlign && `--_ta-footer:${footerAlign}`,
+      actionsAlign && `--_ja-actions:${FLEX_ALIGN[actionsAlign]}`,
+      hasLeading && `--_lead:${leadingSize(this)}`,
       radius && `--_radius:${radius}`,
       `--_tone:var(--war-color-${tone}-container)`,
       `--_on-tone:var(--war-color-on-${tone}-container)`,
@@ -1311,33 +2055,131 @@ export class WarCard extends WarElement {
         </div>`
       : nothing;
 
+    const fit = enumOr(this.objectFit, OBJECT_FITS, '');
+    const position = objectPositionOf(this.objectPosition);
+    const mediaWidth = cssLength(this.mediaWidth);
+    const mediaStyle = [
+      ratio && `--war-card-media-ratio:${ratio}`,
+      fit && `--_fit:${fit}`,
+      position && `--_position:${position}`,
+      mediaWidth && `--_media-w:${mediaWidth}`,
+    ]
+      .filter(Boolean)
+      .join(';');
+    const ready =
+      !this.lazyMedia ||
+      this.printing ||
+      typeof IntersectionObserver !== 'function' ||
+      this.mediaReady;
+    const pending = generated && !replacement && this.mediaState === 'idle';
+    const mediaName = !this.mediaDecorative && !loading ? this.mediaLabel : '';
     const mediaTemplate =
-      hasMedia || (loading && ratio)
+      !mediaHidden && (hasMedia || (loading && ratio) || replacement)
         ? html`<div
             part="media"
-            style=${ifDefined(ratio ? `--war-card-media-ratio:${ratio}` : undefined)}
+            style=${ifDefined(mediaStyle || undefined)}
+            data-state=${this.mediaState}
+            ?data-generated=${generated && !replacement && !loading}
+            aria-busy=${ifDefined(pending && !loading ? 'true' : undefined)}
             aria-hidden=${ifDefined(
               this.mediaDecorative || loading ? 'true' : undefined,
             )}
-            role=${ifDefined(
-              this.mediaLabel && !this.mediaDecorative && !loading
-                ? 'group'
-                : undefined,
-            )}
+            role=${ifDefined(mediaName && !replacement ? 'group' : undefined)}
             aria-label=${ifDefined(
-              !this.mediaDecorative && !loading && this.mediaLabel
-                ? this.mediaLabel
-                : undefined,
+              mediaName && !replacement ? mediaName : undefined,
             )}
           >
             ${
               loading
                 ? html`<div class="bar block" part="skeleton"></div>`
-                : html`<slot name="media"></slot>`
+                : replacement
+                  ? html`<slot name="media-replacement"></slot>`
+                  : generated
+                    ? html`${this.mediaItem(
+                          mediaUrl,
+                          ready,
+                          safeSrcset(this.mediaSrcset),
+                          this.mediaKind === 'video'
+                            ? this.mediaAlt
+                            : this.mediaDecorative
+                              ? ''
+                              : this.mediaAlt,
+                        )}
+                        <div
+                          part="media-placeholder"
+                          ?data-pending=${this.mediaState === 'idle'}
+                        >
+                          ${
+                            this.mediaState === 'idle'
+                              ? html`<span class="sr-only"
+                                  >${this.i18n.message('cardMediaLoading')}</span
+                                >`
+                              : this.mediaState === 'error'
+                                ? html`<span class="sr-only"
+                                    >${this.i18n.message('cardMediaFailed')}</span
+                                  >`
+                                : nothing
+                          }
+                        </div>`
+                    : html`<slot name="media"></slot>`
             }
             ${overlay}
           </div>`
         : nothing;
+
+    const tLines = linesOf(this.titleLines) || linesOf(this.lineClamp);
+    const sLines = linesOf(this.lineClamp);
+    const bLines = linesOf(this.bodyLines) || linesOf(this.lineClamp);
+    const clampOn = (lines: number): boolean =>
+      lines > 0 && !this.clampExpanded;
+    const clampStyle = (lines: number): string | undefined =>
+      clampOn(lines) ? `--_lines:${lines}` : undefined;
+    const showClampToggle =
+      this.clampExpandable &&
+      !loading &&
+      (tLines > 0 || sLines > 0 || bLines > 0) &&
+      (this.clampExpanded || this.clampOverflow);
+    const clampInBody = hasBodyContent;
+    const clampToggle = (id: string): TemplateResult | typeof nothing =>
+      showClampToggle
+        ? html`<button
+            type="button"
+            part="clamp-toggle"
+            aria-expanded=${this.clampExpanded ? 'true' : 'false'}
+            aria-controls=${id}
+            @click=${() => {
+              this.clampExpanded = !this.clampExpanded;
+            }}
+          >
+            ${this.i18n.message(
+              this.clampExpanded ? 'cardShowLess' : 'cardShowMore',
+            )}
+          </button>`
+        : nothing;
+    const leadingImage = safeMediaUrl(this.avatar);
+    const leading = hasLeading
+      ? html`<span
+          part="leading"
+          role=${ifDefined(this.avatarLabel ? 'img' : undefined)}
+          aria-label=${ifDefined(this.avatarLabel || undefined)}
+          aria-hidden=${ifDefined(this.avatarLabel ? undefined : 'true')}
+          >${
+            has('leading')
+              ? html`<slot name="leading"></slot>`
+              : this.avatar
+                ? leadingImage && !this.avatarFailed
+                  ? html`<img
+                      alt=""
+                      src=${leadingImage}
+                      @error=${() => {
+                        this.avatarFailed = true;
+                      }}
+                    />`
+                  : initialsOf(this.heading) || this.icon
+                : this.icon
+          }</span
+        >`
+      : nothing;
 
     const toggleName = title
       ? this.i18n.message('cardToggleNamed', { title })
@@ -1347,7 +2189,8 @@ export class WarCard extends WarElement {
       ? this.region(
           'header',
           dividers,
-          html`<div class="head">
+          html`<div class="head" ?data-leading=${hasLeading}>
+            ${leading}
             <div class="titles">
               ${
                 customHeader
@@ -1359,6 +2202,13 @@ export class WarCard extends WarElement {
                             id=${`${this.uid}-title`}
                             role="heading"
                             aria-level=${level}
+                            class=${clampOn(tLines) ? 'clamp' : ''}
+                            style=${ifDefined(clampStyle(tLines))}
+                            title=${ifDefined(
+                              this.clampTitle && clampOn(tLines)
+                                ? title
+                                : undefined,
+                            )}
                           >
                             ${title}
                           </div>`
@@ -1366,14 +2216,25 @@ export class WarCard extends WarElement {
                     }
                     ${
                       subtitle
-                        ? html`<div part="subtitle">${subtitle}</div>`
+                        ? html`<div
+                            part="subtitle"
+                            class=${clampOn(sLines) ? 'clamp' : ''}
+                            style=${ifDefined(clampStyle(sLines))}
+                            title=${ifDefined(
+                              this.clampTitle && clampOn(sLines)
+                                ? subtitle
+                                : undefined,
+                            )}
+                          >
+                            ${subtitle}
+                          </div>`
                         : nothing
                     }
                     ${
                       metaInHeader
                         ? html`<div part="meta">${this.meta}</div>`
                         : nothing
-                    }`
+                    }${clampInBody ? nothing : clampToggle(`${this.uid}-title`)}`
               }
             </div>
             ${
@@ -1388,7 +2249,9 @@ export class WarCard extends WarElement {
                     ?disabled=${this.disabled}
                     @click=${() => this.toggleFavourite()}
                   >
-                    <span aria-hidden="true">${this.favourited ? '★' : '☆'}</span>
+                    <span aria-hidden="true"
+                      >${this.favourited ? '★' : '☆'}</span
+                    >
                   </button>`
                 : nothing
             }
@@ -1430,11 +2293,31 @@ export class WarCard extends WarElement {
       bodyContent = html`<div part="skeleton" aria-hidden="true">
         ${skeleton}
       </div>`;
-    else if (hasBodyContent)
-      bodyContent = html`<slot name="body"></slot>${
-          has('body') ? nothing : html`<slot></slot>`
-        }${has('body') || has('default') ? nothing : this.body}`;
-    else bodyContent = html``;
+    else if (hasBodyContent) {
+      const columns = Math.min(6, Math.floor(Number(this.bodyColumns)) || 1);
+      const columned = columns > 1 && !clampOn(bLines) && bLines === 0;
+      const gap = cssLength(this.columnGap);
+      const textStyle = [
+        clampOn(bLines) && `--_lines:${bLines}`,
+        columned && `--_cols:${columns}`,
+        columned && gap && `--_col-gap:${gap}`,
+      ]
+        .filter(Boolean)
+        .join(';');
+      bodyContent = html`<div
+          class=${clampOn(bLines) ? 'text clamp' : 'text'}
+          style=${ifDefined(textStyle || undefined)}
+          ?data-columns=${columned}
+          title=${ifDefined(
+            this.clampTitle && clampOn(bLines) ? this.bodyText() : undefined,
+          )}
+        >
+          <slot name="body"></slot>${
+            has('body') ? nothing : html`<slot></slot>`
+          }${has('body') || has('default') ? nothing : this.body}
+        </div>
+        ${clampInBody ? clampToggle(`${this.uid}-body`) : nothing}`;
+    } else bodyContent = html``;
 
     const body =
       loading || hasBodyContent
@@ -1444,6 +2327,34 @@ export class WarCard extends WarElement {
             id=${`${this.uid}-body`}
             ?hidden=${!loading && !bodyOpen}
             ?data-divider=${dividers.has('body')}
+            ?data-scroll=${scrollable && !loading}
+            data-valign=${ifDefined(valign ?? undefined)}
+            style=${ifDefined(
+              [
+                scrollable && maxBody && `--_max-body:${maxBody}`,
+                valign && `--_valign:${FLEX_ALIGN[valign]}`,
+              ]
+                .filter(Boolean)
+                .join(';') || undefined,
+            )}
+            tabindex=${ifDefined(
+              scrollable && !loading && this.scrollOverflow ? '0' : undefined,
+            )}
+            role=${ifDefined(
+              scrollable && !loading && this.scrollOverflow
+                ? 'region'
+                : undefined,
+            )}
+            aria-label=${ifDefined(
+              scrollable && !loading && this.scrollOverflow && !labelledBy
+                ? this.label || this.i18n.message('cardBodyScroll')
+                : undefined,
+            )}
+            aria-labelledby=${ifDefined(
+              scrollable && !loading && this.scrollOverflow && labelledBy
+                ? labelledBy
+                : undefined,
+            )}
           >
             ${bodyContent}
           </div>`
@@ -1479,13 +2390,14 @@ export class WarCard extends WarElement {
       <div role="status">${emptyState}</div>
       ${footer}${actions}
     </div>`;
-    const mediaFirst = mediaPosition === 'top' || mediaPosition === 'start';
+    const mediaFirst =
+      effectivePosition === 'top' || effectivePosition === 'start';
     // Without media the overlay sits on the card surface instead.
     const surfaceOverlay = mediaTemplate === nothing ? overlay : nothing;
 
     return html`<article
         part="base"
-        data-media=${mediaPosition}
+        data-media=${effectivePosition}
         data-variant=${variant}
         data-elevation=${resting}
         data-hover-elevation=${ifDefined(hoverLevel)}
@@ -1535,7 +2447,9 @@ export class WarCard extends WarElement {
         ${mediaFirst ? mediaTemplate : nothing}${content}${
           mediaFirst ? nothing : mediaTemplate
         }${surfaceOverlay}${
-          this.pending ? html`<div part="spinner" aria-hidden="true"></div>` : nothing
+          this.pending
+            ? html`<div part="spinner" aria-hidden="true"></div>`
+            : nothing
         }
       </article>
       ${

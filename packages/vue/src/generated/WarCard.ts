@@ -20,6 +20,53 @@ type NativeElement = HTMLElement & {
   mediaRatio?: string;
   mediaDecorative?: boolean;
   mediaLabel?: string;
+  mediaSrc?: string;
+  mediaSrcset?: string;
+  mediaSizes?: string;
+  mediaAlt?: string;
+  mediaKind?: 'image' | 'video';
+  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
+  objectPosition?: string;
+  lazyMedia?: boolean;
+  poster?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  mediaLoop?: boolean;
+  mediaControls?: boolean;
+  playOnHover?: boolean;
+  mediaTracks?: Array<{
+    src: string;
+    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+    srclang?: string;
+    label?: string;
+    default?: boolean;
+  }>;
+  titleLines?: number;
+  bodyLines?: number;
+  lineClamp?: number;
+  clampTitle?: boolean;
+  clampExpandable?: boolean;
+  bodyColumns?: number;
+  columnGap?: string;
+  icon?: string;
+  avatar?: string;
+  avatarLabel?: string;
+  mediaHideBelow?: number;
+  mediaReplaceBelow?: number;
+  mediaWidth?: string;
+  stackBelow?: number;
+  align?: 'start' | 'center' | 'end' | '';
+  headerAlign?: 'start' | 'center' | 'end' | '';
+  contentAlign?: 'start' | 'center' | 'end' | '';
+  footerAlign?: 'start' | 'center' | 'end' | '';
+  actionsAlign?: 'start' | 'center' | 'end' | '';
+  verticalAlign?: 'start' | 'center' | 'end' | '';
+  minWidth?: string;
+  maxWidth?: string;
+  minHeight?: string;
+  maxHeight?: string;
+  maxBodyHeight?: string;
+  bodyScroll?: boolean;
   badge?: string;
   badgeLabel?: string;
   overlayPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
@@ -92,6 +139,74 @@ export const WarCard = defineComponent({
     mediaRatio: String,
     mediaDecorative: { type: Boolean, default: undefined },
     mediaLabel: String,
+    mediaSrc: String,
+    mediaSrcset: String,
+    mediaSizes: String,
+    mediaAlt: String,
+    mediaKind: { type: null as unknown as PropType<'image' | 'video'> },
+    objectFit: {
+      type: null as unknown as PropType<
+        'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | ''
+      >,
+    },
+    objectPosition: String,
+    lazyMedia: { type: Boolean, default: undefined },
+    poster: String,
+    autoplay: { type: Boolean, default: undefined },
+    muted: { type: Boolean, default: undefined },
+    mediaLoop: { type: Boolean, default: undefined },
+    mediaControls: { type: Boolean, default: undefined },
+    playOnHover: { type: Boolean, default: undefined },
+    mediaTracks: {
+      type: null as unknown as PropType<
+        Array<{
+          src: string;
+          kind?:
+            'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+          srclang?: string;
+          label?: string;
+          default?: boolean;
+        }>
+      >,
+    },
+    titleLines: Number,
+    bodyLines: Number,
+    lineClamp: Number,
+    clampTitle: { type: Boolean, default: undefined },
+    clampExpandable: { type: Boolean, default: undefined },
+    bodyColumns: Number,
+    columnGap: String,
+    icon: String,
+    avatar: String,
+    avatarLabel: String,
+    mediaHideBelow: Number,
+    mediaReplaceBelow: Number,
+    mediaWidth: String,
+    stackBelow: Number,
+    align: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    headerAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    contentAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    footerAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    actionsAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    verticalAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    minWidth: String,
+    maxWidth: String,
+    minHeight: String,
+    maxHeight: String,
+    maxBodyHeight: String,
+    bodyScroll: { type: Boolean, default: undefined },
     badge: String,
     badgeLabel: String,
     overlayPosition: {
@@ -206,6 +321,13 @@ export const WarCard = defineComponent({
       event instanceof CustomEvent,
     'context-action': (event: CustomEvent<{ id: string }>) =>
       event instanceof CustomEvent,
+    'media-load': (event: CustomEvent<{ src: string }>) =>
+      event instanceof CustomEvent,
+    'media-error': (event: CustomEvent<{ src: string }>) =>
+      event instanceof CustomEvent,
+    'autoplay-blocked': (
+      event: CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -229,6 +351,63 @@ export const WarCard = defineComponent({
         if (props.mediaDecorative !== undefined)
           node.mediaDecorative = props.mediaDecorative;
         if (props.mediaLabel !== undefined) node.mediaLabel = props.mediaLabel;
+        if (props.mediaSrc !== undefined) node.mediaSrc = props.mediaSrc;
+        if (props.mediaSrcset !== undefined)
+          node.mediaSrcset = props.mediaSrcset;
+        if (props.mediaSizes !== undefined) node.mediaSizes = props.mediaSizes;
+        if (props.mediaAlt !== undefined) node.mediaAlt = props.mediaAlt;
+        if (props.mediaKind !== undefined) node.mediaKind = props.mediaKind;
+        if (props.objectFit !== undefined) node.objectFit = props.objectFit;
+        if (props.objectPosition !== undefined)
+          node.objectPosition = props.objectPosition;
+        if (props.lazyMedia !== undefined) node.lazyMedia = props.lazyMedia;
+        if (props.poster !== undefined) node.poster = props.poster;
+        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
+        if (props.muted !== undefined) node.muted = props.muted;
+        if (props.mediaLoop !== undefined) node.mediaLoop = props.mediaLoop;
+        if (props.mediaControls !== undefined)
+          node.mediaControls = props.mediaControls;
+        if (props.playOnHover !== undefined)
+          node.playOnHover = props.playOnHover;
+        if (props.mediaTracks !== undefined)
+          node.mediaTracks = props.mediaTracks;
+        if (props.titleLines !== undefined) node.titleLines = props.titleLines;
+        if (props.bodyLines !== undefined) node.bodyLines = props.bodyLines;
+        if (props.lineClamp !== undefined) node.lineClamp = props.lineClamp;
+        if (props.clampTitle !== undefined) node.clampTitle = props.clampTitle;
+        if (props.clampExpandable !== undefined)
+          node.clampExpandable = props.clampExpandable;
+        if (props.bodyColumns !== undefined)
+          node.bodyColumns = props.bodyColumns;
+        if (props.columnGap !== undefined) node.columnGap = props.columnGap;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.avatar !== undefined) node.avatar = props.avatar;
+        if (props.avatarLabel !== undefined)
+          node.avatarLabel = props.avatarLabel;
+        if (props.mediaHideBelow !== undefined)
+          node.mediaHideBelow = props.mediaHideBelow;
+        if (props.mediaReplaceBelow !== undefined)
+          node.mediaReplaceBelow = props.mediaReplaceBelow;
+        if (props.mediaWidth !== undefined) node.mediaWidth = props.mediaWidth;
+        if (props.stackBelow !== undefined) node.stackBelow = props.stackBelow;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.headerAlign !== undefined)
+          node.headerAlign = props.headerAlign;
+        if (props.contentAlign !== undefined)
+          node.contentAlign = props.contentAlign;
+        if (props.footerAlign !== undefined)
+          node.footerAlign = props.footerAlign;
+        if (props.actionsAlign !== undefined)
+          node.actionsAlign = props.actionsAlign;
+        if (props.verticalAlign !== undefined)
+          node.verticalAlign = props.verticalAlign;
+        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
+        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
+        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.maxBodyHeight !== undefined)
+          node.maxBodyHeight = props.maxBodyHeight;
+        if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
         if (props.badge !== undefined) node.badge = props.badge;
         if (props.badgeLabel !== undefined) node.badgeLabel = props.badgeLabel;
         if (props.overlayPosition !== undefined)
@@ -359,6 +538,17 @@ export const WarCard = defineComponent({
           'on:war-context-action': (event: CustomEvent<{ id: string }>) => {
             emit('context-action', event);
           },
+          'on:war-media-load': (event: CustomEvent<{ src: string }>) => {
+            emit('media-load', event);
+          },
+          'on:war-media-error': (event: CustomEvent<{ src: string }>) => {
+            emit('media-error', event);
+          },
+          'on:war-autoplay-blocked': (
+            event: CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
+          ) => {
+            emit('autoplay-blocked', event);
+          },
         },
         [
           ...(slots.default?.() ?? []),
@@ -374,6 +564,20 @@ export const WarCard = defineComponent({
                 'span',
                 { slot: 'media', style: 'display: contents' },
                 slots['media']?.(),
+              )
+            : null,
+          slots['media-replacement']
+            ? h(
+                'span',
+                { slot: 'media-replacement', style: 'display: contents' },
+                slots['media-replacement']?.(),
+              )
+            : null,
+          slots['leading']
+            ? h(
+                'span',
+                { slot: 'leading', style: 'display: contents' },
+                slots['leading']?.(),
               )
             : null,
           slots['body']

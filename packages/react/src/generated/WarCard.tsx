@@ -21,6 +21,53 @@ type NativeElement = HTMLElement & {
   mediaRatio?: string;
   mediaDecorative?: boolean;
   mediaLabel?: string;
+  mediaSrc?: string;
+  mediaSrcset?: string;
+  mediaSizes?: string;
+  mediaAlt?: string;
+  mediaKind?: 'image' | 'video';
+  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
+  objectPosition?: string;
+  lazyMedia?: boolean;
+  poster?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  mediaLoop?: boolean;
+  mediaControls?: boolean;
+  playOnHover?: boolean;
+  mediaTracks?: Array<{
+    src: string;
+    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+    srclang?: string;
+    label?: string;
+    default?: boolean;
+  }>;
+  titleLines?: number;
+  bodyLines?: number;
+  lineClamp?: number;
+  clampTitle?: boolean;
+  clampExpandable?: boolean;
+  bodyColumns?: number;
+  columnGap?: string;
+  icon?: string;
+  avatar?: string;
+  avatarLabel?: string;
+  mediaHideBelow?: number;
+  mediaReplaceBelow?: number;
+  mediaWidth?: string;
+  stackBelow?: number;
+  align?: 'start' | 'center' | 'end' | '';
+  headerAlign?: 'start' | 'center' | 'end' | '';
+  contentAlign?: 'start' | 'center' | 'end' | '';
+  footerAlign?: 'start' | 'center' | 'end' | '';
+  actionsAlign?: 'start' | 'center' | 'end' | '';
+  verticalAlign?: 'start' | 'center' | 'end' | '';
+  minWidth?: string;
+  maxWidth?: string;
+  minHeight?: string;
+  maxHeight?: string;
+  maxBodyHeight?: string;
+  bodyScroll?: boolean;
   badge?: string;
   badgeLabel?: string;
   overlayPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
@@ -89,6 +136,47 @@ export interface WarCardProps extends Omit<
   | 'mediaRatio'
   | 'mediaDecorative'
   | 'mediaLabel'
+  | 'mediaSrc'
+  | 'mediaSrcset'
+  | 'mediaSizes'
+  | 'mediaAlt'
+  | 'mediaKind'
+  | 'objectFit'
+  | 'objectPosition'
+  | 'lazyMedia'
+  | 'poster'
+  | 'autoplay'
+  | 'muted'
+  | 'mediaLoop'
+  | 'mediaControls'
+  | 'playOnHover'
+  | 'mediaTracks'
+  | 'titleLines'
+  | 'bodyLines'
+  | 'lineClamp'
+  | 'clampTitle'
+  | 'clampExpandable'
+  | 'bodyColumns'
+  | 'columnGap'
+  | 'icon'
+  | 'avatar'
+  | 'avatarLabel'
+  | 'mediaHideBelow'
+  | 'mediaReplaceBelow'
+  | 'mediaWidth'
+  | 'stackBelow'
+  | 'align'
+  | 'headerAlign'
+  | 'contentAlign'
+  | 'footerAlign'
+  | 'actionsAlign'
+  | 'verticalAlign'
+  | 'minWidth'
+  | 'maxWidth'
+  | 'minHeight'
+  | 'maxHeight'
+  | 'maxBodyHeight'
+  | 'bodyScroll'
   | 'badge'
   | 'badgeLabel'
   | 'overlayPosition'
@@ -147,6 +235,9 @@ export interface WarCardProps extends Omit<
   | 'onLongPress'
   | 'onContextMenuChange'
   | 'onContextAction'
+  | 'onMediaLoad'
+  | 'onMediaError'
+  | 'onAutoplayBlocked'
 > {
   heading?: string;
   subtitle?: string;
@@ -160,6 +251,53 @@ export interface WarCardProps extends Omit<
   mediaRatio?: string;
   mediaDecorative?: boolean;
   mediaLabel?: string;
+  mediaSrc?: string;
+  mediaSrcset?: string;
+  mediaSizes?: string;
+  mediaAlt?: string;
+  mediaKind?: 'image' | 'video';
+  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
+  objectPosition?: string;
+  lazyMedia?: boolean;
+  poster?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  mediaLoop?: boolean;
+  mediaControls?: boolean;
+  playOnHover?: boolean;
+  mediaTracks?: Array<{
+    src: string;
+    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+    srclang?: string;
+    label?: string;
+    default?: boolean;
+  }>;
+  titleLines?: number;
+  bodyLines?: number;
+  lineClamp?: number;
+  clampTitle?: boolean;
+  clampExpandable?: boolean;
+  bodyColumns?: number;
+  columnGap?: string;
+  icon?: string;
+  avatar?: string;
+  avatarLabel?: string;
+  mediaHideBelow?: number;
+  mediaReplaceBelow?: number;
+  mediaWidth?: string;
+  stackBelow?: number;
+  align?: 'start' | 'center' | 'end' | '';
+  headerAlign?: 'start' | 'center' | 'end' | '';
+  contentAlign?: 'start' | 'center' | 'end' | '';
+  footerAlign?: 'start' | 'center' | 'end' | '';
+  actionsAlign?: 'start' | 'center' | 'end' | '';
+  verticalAlign?: 'start' | 'center' | 'end' | '';
+  minWidth?: string;
+  maxWidth?: string;
+  minHeight?: string;
+  maxHeight?: string;
+  maxBodyHeight?: string;
+  bodyScroll?: boolean;
   badge?: string;
   badgeLabel?: string;
   overlayPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
@@ -234,6 +372,11 @@ export interface WarCardProps extends Omit<
   onLongPress?: (event: CustomEvent<{ x: number; y: number }>) => void;
   onContextMenuChange?: (event: CustomEvent<{ open: boolean }>) => void;
   onContextAction?: (event: CustomEvent<{ id: string }>) => void;
+  onMediaLoad?: (event: CustomEvent<{ src: string }>) => void;
+  onMediaError?: (event: CustomEvent<{ src: string }>) => void;
+  onAutoplayBlocked?: (
+    event: CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
+  ) => void;
 }
 
 export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
@@ -250,6 +393,47 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     mediaRatio,
     mediaDecorative,
     mediaLabel,
+    mediaSrc,
+    mediaSrcset,
+    mediaSizes,
+    mediaAlt,
+    mediaKind,
+    objectFit,
+    objectPosition,
+    lazyMedia,
+    poster,
+    autoplay,
+    muted,
+    mediaLoop,
+    mediaControls,
+    playOnHover,
+    mediaTracks,
+    titleLines,
+    bodyLines,
+    lineClamp,
+    clampTitle,
+    clampExpandable,
+    bodyColumns,
+    columnGap,
+    icon,
+    avatar,
+    avatarLabel,
+    mediaHideBelow,
+    mediaReplaceBelow,
+    mediaWidth,
+    stackBelow,
+    align,
+    headerAlign,
+    contentAlign,
+    footerAlign,
+    actionsAlign,
+    verticalAlign,
+    minWidth,
+    maxWidth,
+    minHeight,
+    maxHeight,
+    maxBodyHeight,
+    bodyScroll,
     badge,
     badgeLabel,
     overlayPosition,
@@ -308,6 +492,9 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     onLongPress,
     onContextMenuChange,
     onContextAction,
+    onMediaLoad,
+    onMediaError,
+    onAutoplayBlocked,
     ...attributes
   },
   ref,
@@ -330,6 +517,48 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (mediaRatio !== undefined) node.mediaRatio = mediaRatio;
     if (mediaDecorative !== undefined) node.mediaDecorative = mediaDecorative;
     if (mediaLabel !== undefined) node.mediaLabel = mediaLabel;
+    if (mediaSrc !== undefined) node.mediaSrc = mediaSrc;
+    if (mediaSrcset !== undefined) node.mediaSrcset = mediaSrcset;
+    if (mediaSizes !== undefined) node.mediaSizes = mediaSizes;
+    if (mediaAlt !== undefined) node.mediaAlt = mediaAlt;
+    if (mediaKind !== undefined) node.mediaKind = mediaKind;
+    if (objectFit !== undefined) node.objectFit = objectFit;
+    if (objectPosition !== undefined) node.objectPosition = objectPosition;
+    if (lazyMedia !== undefined) node.lazyMedia = lazyMedia;
+    if (poster !== undefined) node.poster = poster;
+    if (autoplay !== undefined) node.autoplay = autoplay;
+    if (muted !== undefined) node.muted = muted;
+    if (mediaLoop !== undefined) node.mediaLoop = mediaLoop;
+    if (mediaControls !== undefined) node.mediaControls = mediaControls;
+    if (playOnHover !== undefined) node.playOnHover = playOnHover;
+    if (mediaTracks !== undefined) node.mediaTracks = mediaTracks;
+    if (titleLines !== undefined) node.titleLines = titleLines;
+    if (bodyLines !== undefined) node.bodyLines = bodyLines;
+    if (lineClamp !== undefined) node.lineClamp = lineClamp;
+    if (clampTitle !== undefined) node.clampTitle = clampTitle;
+    if (clampExpandable !== undefined) node.clampExpandable = clampExpandable;
+    if (bodyColumns !== undefined) node.bodyColumns = bodyColumns;
+    if (columnGap !== undefined) node.columnGap = columnGap;
+    if (icon !== undefined) node.icon = icon;
+    if (avatar !== undefined) node.avatar = avatar;
+    if (avatarLabel !== undefined) node.avatarLabel = avatarLabel;
+    if (mediaHideBelow !== undefined) node.mediaHideBelow = mediaHideBelow;
+    if (mediaReplaceBelow !== undefined)
+      node.mediaReplaceBelow = mediaReplaceBelow;
+    if (mediaWidth !== undefined) node.mediaWidth = mediaWidth;
+    if (stackBelow !== undefined) node.stackBelow = stackBelow;
+    if (align !== undefined) node.align = align;
+    if (headerAlign !== undefined) node.headerAlign = headerAlign;
+    if (contentAlign !== undefined) node.contentAlign = contentAlign;
+    if (footerAlign !== undefined) node.footerAlign = footerAlign;
+    if (actionsAlign !== undefined) node.actionsAlign = actionsAlign;
+    if (verticalAlign !== undefined) node.verticalAlign = verticalAlign;
+    if (minWidth !== undefined) node.minWidth = minWidth;
+    if (maxWidth !== undefined) node.maxWidth = maxWidth;
+    if (minHeight !== undefined) node.minHeight = minHeight;
+    if (maxHeight !== undefined) node.maxHeight = maxHeight;
+    if (maxBodyHeight !== undefined) node.maxBodyHeight = maxBodyHeight;
+    if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
     if (badge !== undefined) node.badge = badge;
     if (badgeLabel !== undefined) node.badgeLabel = badgeLabel;
     if (overlayPosition !== undefined) node.overlayPosition = overlayPosition;
@@ -432,6 +661,20 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
       onContextAction?.(event as CustomEvent<{ id: string }>);
     };
     node.addEventListener('war-context-action', handleonContextAction);
+    const handleonMediaLoad = (event: Event) => {
+      onMediaLoad?.(event as CustomEvent<{ src: string }>);
+    };
+    node.addEventListener('war-media-load', handleonMediaLoad);
+    const handleonMediaError = (event: Event) => {
+      onMediaError?.(event as CustomEvent<{ src: string }>);
+    };
+    node.addEventListener('war-media-error', handleonMediaError);
+    const handleonAutoplayBlocked = (event: Event) => {
+      onAutoplayBlocked?.(
+        event as CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
+      );
+    };
+    node.addEventListener('war-autoplay-blocked', handleonAutoplayBlocked);
     return () => {
       node.removeEventListener('war-expand-change', handleonExpandChange);
       node.removeEventListener('war-activate', handleonActivate);
@@ -446,6 +689,9 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
         handleonContextMenuChange,
       );
       node.removeEventListener('war-context-action', handleonContextAction);
+      node.removeEventListener('war-media-load', handleonMediaLoad);
+      node.removeEventListener('war-media-error', handleonMediaError);
+      node.removeEventListener('war-autoplay-blocked', handleonAutoplayBlocked);
     };
   });
 

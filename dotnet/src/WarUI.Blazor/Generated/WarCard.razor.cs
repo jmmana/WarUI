@@ -15,6 +15,8 @@ public sealed record WarCardDragStartDetail([property: JsonPropertyName("index")
 public sealed record WarCardLongPressDetail([property: JsonPropertyName("x")] double X, [property: JsonPropertyName("y")] double Y);
 public sealed record WarCardContextMenuChangeDetail([property: JsonPropertyName("open")] bool Open);
 public sealed record WarCardContextActionDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarCardMediaLoadDetail([property: JsonPropertyName("src")] string Src);
+public sealed record WarCardMediaErrorDetail([property: JsonPropertyName("src")] string Src);
 
 public partial class WarCard : IAsyncDisposable
 {
@@ -36,6 +38,47 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public string? MediaRatio { get; set; }
     [Parameter] public bool? MediaDecorative { get; set; }
     [Parameter] public string? MediaLabel { get; set; }
+    [Parameter] public string? MediaSrc { get; set; }
+    [Parameter] public string? MediaSrcset { get; set; }
+    [Parameter] public string? MediaSizes { get; set; }
+    [Parameter] public string? MediaAlt { get; set; }
+    [Parameter] public string? MediaKind { get; set; }
+    [Parameter] public JsonElement? ObjectFit { get; set; }
+    [Parameter] public string? ObjectPosition { get; set; }
+    [Parameter] public bool? LazyMedia { get; set; }
+    [Parameter] public string? Poster { get; set; }
+    [Parameter] public bool? Autoplay { get; set; }
+    [Parameter] public bool? Muted { get; set; }
+    [Parameter] public bool? MediaLoop { get; set; }
+    [Parameter] public bool? MediaControls { get; set; }
+    [Parameter] public bool? PlayOnHover { get; set; }
+    [Parameter] public JsonElement? MediaTracks { get; set; }
+    [Parameter] public double? TitleLines { get; set; }
+    [Parameter] public double? BodyLines { get; set; }
+    [Parameter] public double? LineClamp { get; set; }
+    [Parameter] public bool? ClampTitle { get; set; }
+    [Parameter] public bool? ClampExpandable { get; set; }
+    [Parameter] public double? BodyColumns { get; set; }
+    [Parameter] public string? ColumnGap { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Avatar { get; set; }
+    [Parameter] public string? AvatarLabel { get; set; }
+    [Parameter] public double? MediaHideBelow { get; set; }
+    [Parameter] public double? MediaReplaceBelow { get; set; }
+    [Parameter] public string? MediaWidth { get; set; }
+    [Parameter] public double? StackBelow { get; set; }
+    [Parameter] public JsonElement? Align { get; set; }
+    [Parameter] public JsonElement? HeaderAlign { get; set; }
+    [Parameter] public JsonElement? ContentAlign { get; set; }
+    [Parameter] public JsonElement? FooterAlign { get; set; }
+    [Parameter] public JsonElement? ActionsAlign { get; set; }
+    [Parameter] public JsonElement? VerticalAlign { get; set; }
+    [Parameter] public string? MinWidth { get; set; }
+    [Parameter] public string? MaxWidth { get; set; }
+    [Parameter] public string? MinHeight { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public string? MaxBodyHeight { get; set; }
+    [Parameter] public bool? BodyScroll { get; set; }
     [Parameter] public string? Badge { get; set; }
     [Parameter] public string? BadgeLabel { get; set; }
     [Parameter] public string? OverlayPosition { get; set; }
@@ -94,8 +137,13 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public EventCallback<WarCardLongPressDetail> OnLongPress { get; set; }
     [Parameter] public EventCallback<WarCardContextMenuChangeDetail> OnContextMenuChange { get; set; }
     [Parameter] public EventCallback<WarCardContextActionDetail> OnContextAction { get; set; }
+    [Parameter] public EventCallback<WarCardMediaLoadDetail> OnMediaLoad { get; set; }
+    [Parameter] public EventCallback<WarCardMediaErrorDetail> OnMediaError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAutoplayBlocked { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? MediaContent { get; set; }
+    [Parameter] public RenderFragment? MediaReplacementContent { get; set; }
+    [Parameter] public RenderFragment? LeadingContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? BodyContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
@@ -123,6 +171,39 @@ public partial class WarCard : IAsyncDisposable
         ["media-ratio"] = MediaRatio,
         ["media-decorative"] = MediaDecorative,
         ["media-label"] = MediaLabel,
+        ["media-src"] = MediaSrc,
+        ["media-srcset"] = MediaSrcset,
+        ["media-sizes"] = MediaSizes,
+        ["media-alt"] = MediaAlt,
+        ["media-kind"] = MediaKind,
+        ["object-position"] = ObjectPosition,
+        ["lazy-media"] = LazyMedia,
+        ["poster"] = Poster,
+        ["autoplay"] = Autoplay,
+        ["muted"] = Muted,
+        ["media-loop"] = MediaLoop,
+        ["media-controls"] = MediaControls,
+        ["play-on-hover"] = PlayOnHover,
+        ["title-lines"] = TitleLines,
+        ["body-lines"] = BodyLines,
+        ["line-clamp"] = LineClamp,
+        ["clamp-title"] = ClampTitle,
+        ["clamp-expandable"] = ClampExpandable,
+        ["body-columns"] = BodyColumns,
+        ["column-gap"] = ColumnGap,
+        ["icon"] = Icon,
+        ["avatar"] = Avatar,
+        ["avatar-label"] = AvatarLabel,
+        ["media-hide-below"] = MediaHideBelow,
+        ["media-replace-below"] = MediaReplaceBelow,
+        ["media-width"] = MediaWidth,
+        ["stack-below"] = StackBelow,
+        ["min-width"] = MinWidth,
+        ["max-width"] = MaxWidth,
+        ["min-height"] = MinHeight,
+        ["max-height"] = MaxHeight,
+        ["max-body-height"] = MaxBodyHeight,
+        ["body-scroll"] = BodyScroll,
         ["badge"] = Badge,
         ["badge-label"] = BadgeLabel,
         ["overlay-position"] = OverlayPosition,
@@ -190,6 +271,9 @@ public partial class WarCard : IAsyncDisposable
                 ["war-long-press"] = nameof(ReceiveOnLongPress),
                 ["war-context-menu-change"] = nameof(ReceiveOnContextMenuChange),
                 ["war-context-action"] = nameof(ReceiveOnContextAction),
+                ["war-media-load"] = nameof(ReceiveOnMediaLoad),
+                ["war-media-error"] = nameof(ReceiveOnMediaError),
+                ["war-autoplay-blocked"] = nameof(ReceiveOnAutoplayBlocked),
             });
         }
 
@@ -208,6 +292,47 @@ public partial class WarCard : IAsyncDisposable
             ["mediaRatio"] = MediaRatio,
             ["mediaDecorative"] = MediaDecorative,
             ["mediaLabel"] = MediaLabel,
+            ["mediaSrc"] = MediaSrc,
+            ["mediaSrcset"] = MediaSrcset,
+            ["mediaSizes"] = MediaSizes,
+            ["mediaAlt"] = MediaAlt,
+            ["mediaKind"] = MediaKind,
+            ["objectFit"] = ObjectFit,
+            ["objectPosition"] = ObjectPosition,
+            ["lazyMedia"] = LazyMedia,
+            ["poster"] = Poster,
+            ["autoplay"] = Autoplay,
+            ["muted"] = Muted,
+            ["mediaLoop"] = MediaLoop,
+            ["mediaControls"] = MediaControls,
+            ["playOnHover"] = PlayOnHover,
+            ["mediaTracks"] = MediaTracks,
+            ["titleLines"] = TitleLines,
+            ["bodyLines"] = BodyLines,
+            ["lineClamp"] = LineClamp,
+            ["clampTitle"] = ClampTitle,
+            ["clampExpandable"] = ClampExpandable,
+            ["bodyColumns"] = BodyColumns,
+            ["columnGap"] = ColumnGap,
+            ["icon"] = Icon,
+            ["avatar"] = Avatar,
+            ["avatarLabel"] = AvatarLabel,
+            ["mediaHideBelow"] = MediaHideBelow,
+            ["mediaReplaceBelow"] = MediaReplaceBelow,
+            ["mediaWidth"] = MediaWidth,
+            ["stackBelow"] = StackBelow,
+            ["align"] = Align,
+            ["headerAlign"] = HeaderAlign,
+            ["contentAlign"] = ContentAlign,
+            ["footerAlign"] = FooterAlign,
+            ["actionsAlign"] = ActionsAlign,
+            ["verticalAlign"] = VerticalAlign,
+            ["minWidth"] = MinWidth,
+            ["maxWidth"] = MaxWidth,
+            ["minHeight"] = MinHeight,
+            ["maxHeight"] = MaxHeight,
+            ["maxBodyHeight"] = MaxBodyHeight,
+            ["bodyScroll"] = BodyScroll,
             ["badge"] = Badge,
             ["badgeLabel"] = BadgeLabel,
             ["overlayPosition"] = OverlayPosition,
@@ -317,6 +442,24 @@ public partial class WarCard : IAsyncDisposable
     public async Task ReceiveOnContextAction(WarCardContextActionDetail detail)
     {
         await OnContextAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMediaLoad(WarCardMediaLoadDetail detail)
+    {
+        await OnMediaLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMediaError(WarCardMediaErrorDetail detail)
+    {
+        await OnMediaError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAutoplayBlocked(JsonElement detail)
+    {
+        await OnAutoplayBlocked.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
