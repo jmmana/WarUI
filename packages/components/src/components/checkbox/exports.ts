@@ -4,6 +4,7 @@ export {
   type WarCheckboxCause,
   type WarCheckboxContextMenuDetail,
   type WarCheckboxGroupChangeDetail,
+  type WarCheckboxMetricsDetail,
   type WarCheckboxSelectionSummary,
   type WarCheckboxValidateOn,
   type WarCheckboxValidator,

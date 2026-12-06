@@ -24,6 +24,12 @@ export interface WarCheckboxGroupChangeDetail {
   selectedCount: number;
   selectionSummary: 'none' | 'partial' | 'all';
 }
+export interface WarCheckboxMetricsDetail {
+  operation: 'selectGroup';
+  count: number;
+  checked: boolean;
+  durationMs: number;
+}
 export type WarCheckboxSelectionSummary = 'none' | 'partial' | 'all';
 export type WarCheckboxValidateOn = 'change' | 'blur' | 'submit';
 export type WarCheckboxValidator = (value: string, checked: boolean) => string | null | undefined;
@@ -42,11 +48,19 @@ const booleanValue = (value: unknown): boolean => {
   return Boolean(value);
 };
 
+export const monotonicNow = (
+  performanceApi: Pick<Performance, 'now'> | undefined = globalThis.performance,
+): number =>
+  typeof performanceApi?.now === 'function'
+    ? performanceApi.now()
+    : Date.now();
+
 /**
  * Accessible binary checkbox with an optional mixed state and native form participation.
  * @tag war-checkbox
  * @fires {CustomEvent<WarCheckboxChangeDetail>} war-input - Cancelable user input request.
  * @fires {CustomEvent<WarCheckboxChangeDetail>} war-change - State transition after it is applied, or controlled request.
+ * @fires {CustomEvent<WarCheckboxMetricsDetail>} war-checkbox-metrics - Optional timing for group updates.
  * @slot label - Rich checkbox label content.
  */
 export class WarCheckbox extends WarElement {
@@ -87,6 +101,8 @@ export class WarCheckbox extends WarElement {
     indeterminateIcon: { type: String, attribute: 'indeterminate-icon' },
     variant: { type: String, reflect: true },
     theme: { type: String, reflect: true },
+    testMode: { type: Boolean, attribute: 'test-mode', reflect: true },
+    performanceMetrics: { type: Boolean, attribute: 'performance-metrics', reflect: true },
     focusRing: { type: Boolean, attribute: 'focus-ring', reflect: true },
     announceChanges: { type: Boolean, attribute: 'announce-changes', reflect: true },
     animated: { type: Boolean, reflect: true },
@@ -455,6 +471,8 @@ export class WarCheckbox extends WarElement {
   declare indeterminateIcon: string;
   declare variant: 'outlined' | 'filled';
   declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
+  declare testMode: boolean;
+  declare performanceMetrics: boolean;
   declare focusRing: boolean;
   declare announceChanges: boolean;
   declare animated: boolean;
@@ -493,10 +511,14 @@ export class WarCheckbox extends WarElement {
   private explicitIndeterminate = false;
   private static instanceCount = 0;
   private static syncingRelationships = false;
-  private readonly labelId = `war-checkbox-label-${++WarCheckbox.instanceCount}`;
-  private readonly descriptionId = `war-checkbox-description-${++WarCheckbox.instanceCount}`;
-  private readonly helperId = `war-checkbox-helper-${++WarCheckbox.instanceCount}`;
-  private readonly errorId = `war-checkbox-error-${++WarCheckbox.instanceCount}`;
+  private readonly instanceId = ++WarCheckbox.instanceCount;
+  private get idBase(): string {
+    return this.testMode && this.id ? `war-checkbox-${this.id}` : `war-checkbox-${this.instanceId}`;
+  }
+  private get labelId(): string { return `${this.idBase}-label`; }
+  private get descriptionId(): string { return `${this.idBase}-description`; }
+  private get helperId(): string { return `${this.idBase}-helper`; }
+  private get errorId(): string { return `${this.idBase}-error`; }
   private lastUserActivation = Number.NEGATIVE_INFINITY;
   private pointerOrigin: { x: number; y: number } | null = null;
   private pointerMoved = false;
@@ -553,6 +575,8 @@ export class WarCheckbox extends WarElement {
     this.indeterminateIcon = '';
     this.variant = 'filled';
     this.theme = 'auto';
+    this.testMode = false;
+    this.performanceMetrics = false;
     this.focusRing = true;
     this.announceChanges = false;
     this.animated = true;
@@ -853,6 +877,7 @@ export class WarCheckbox extends WarElement {
   }
 
   selectGroup(checked: boolean, visibleOnly = false): void {
+    const startedAt = this.performanceMetrics ? monotonicNow() : 0;
     const members = this.getGroupMembers().filter(
       (member) => !visibleOnly || (member.groupVisible && !member.hidden),
     );
@@ -864,6 +889,13 @@ export class WarCheckbox extends WarElement {
       }));
     for (const member of members)
       member.setState(checked, false, 'programmatic');
+    if (this.performanceMetrics)
+      this.emit<WarCheckboxMetricsDetail>('checkbox-metrics', {
+        operation: 'selectGroup',
+        count: members.length,
+        checked,
+        durationMs: Math.max(0, monotonicNow() - startedAt),
+      });
   }
 
   clearGroup(): void {
@@ -1286,7 +1318,7 @@ export class WarCheckbox extends WarElement {
         part="control"
         type="button"
         role="checkbox"
-        style=${`--war-checkbox-motion: ${this.animated ? Math.max(0, Math.min(2000, Number(this.animationDuration) || 0)) : 0}ms; --war-checkbox-hit-target: ${targetSize}px`}
+        style=${`--war-checkbox-motion: ${this.animated && !this.testMode ? Math.max(0, Math.min(2000, Number(this.animationDuration) || 0)) : 0}ms; --war-checkbox-hit-target: ${targetSize}px`}
         aria-checked=${state}
         aria-labelledby=${this.ariaLabel ? nothing : this.labelId}
         aria-label=${this.ariaLabel || nothing}
