@@ -632,6 +632,37 @@ test('TOOL-A08-F11: a portalled bubble inherits the owner theme, not the theme o
   ).toBe('dark');
 });
 
+test('TOOL-A08-F11: portaled bubble theme sync does not loop', async () => {
+  const box = document.createElement('div');
+  document.body.append(box);
+  const { tip } = await add(
+    {
+      open: true,
+      trigger: 'manual',
+      container: box,
+      boundary: '#box',
+      matchWidth: 'exact',
+      maxWidth: 100,
+    },
+    document.body,
+  );
+  const holder = box.querySelector<HTMLElement>('[data-war-tooltip-portal]')!;
+  expect(holder).toBeTruthy();
+  const records: number[] = [];
+  const observer = new MutationObserver((list) => records.push(list.length));
+  observer.observe(holder, { attributes: true });
+  observer.observe(tip, { attributes: true });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  // Settled: no attribute on the host or the portal is rewritten with the same value.
+  expect(records.reduce((a, b) => a + b, 0)).toBe(0);
+  tip.theme = 'dark';
+  await tip.updateComplete;
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(holder.getAttribute('data-war-theme')).toBe('dark');
+  expect(records.reduce((a, b) => a + b, 0)).toBeLessThan(6);
+  observer.disconnect();
+});
+
 test('TOOL-A08-F11: ThemeProvider writes only changed tokens and releases everything', () => {
   const region = document.createElement('section');
   document.body.append(region);

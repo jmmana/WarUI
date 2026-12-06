@@ -140,15 +140,16 @@ export class TooltipPosition {
     const style = this.host.ownerDocument.defaultView?.getComputedStyle(
       this.host,
     );
-    for (const token of tokens)
-      portal.host.style.setProperty(
-        token,
-        style?.getPropertyValue(token).trim() ?? '',
-      );
-    portal.host.setAttribute(
-      'data-war-theme',
-      natural.getAttribute('data-scheme') ?? 'light',
-    );
+    for (const token of tokens) {
+      const value = style?.getPropertyValue(token).trim() ?? '';
+      if (portal.host.style.getPropertyValue(token) !== value)
+        portal.host.style.setProperty(token, value);
+    }
+    // Only write on change: the document-wide theme watcher observes
+    // `data-war-theme`, and a same-value write would re-trigger this sync forever.
+    const scheme = natural.getAttribute('data-scheme') ?? 'light';
+    if (portal.host.getAttribute('data-war-theme') !== scheme)
+      portal.host.setAttribute('data-war-theme', scheme);
     for (const name of [
       'data-type',
       'data-size',
@@ -161,7 +162,8 @@ export class TooltipPosition {
     ]) {
       const value = natural.getAttribute(name);
       if (value === null) portal.panel.removeAttribute(name);
-      else portal.panel.setAttribute(name, value);
+      else if (portal.panel.getAttribute(name) !== value)
+        portal.panel.setAttribute(name, value);
     }
     for (const name of [
       '--_tip-align',
