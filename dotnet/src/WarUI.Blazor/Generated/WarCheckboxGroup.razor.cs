@@ -27,6 +27,27 @@ public partial class WarCheckboxGroup : IAsyncDisposable
     [Parameter] public string? Query { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public double? Columns { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Legend { get; set; }
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Warning { get; set; }
+    [Parameter] public string? Success { get; set; }
+    [Parameter] public double? MaxVisible { get; set; }
+    [Parameter] public double? MaxHeight { get; set; }
+    [Parameter] public string? Indicator { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public bool? Actions { get; set; }
+    [Parameter] public string? LinkedTo { get; set; }
+    [Parameter] public bool? Counts { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public bool? Roving { get; set; }
     [Parameter] public bool? Controlled { get; set; }
     [Parameter] public bool? Required { get; set; }
     [Parameter] public double? Min { get; set; }
@@ -49,6 +70,26 @@ public partial class WarCheckboxGroup : IAsyncDisposable
         ["query"] = Query,
         ["loading"] = Loading,
         ["disabled"] = Disabled,
+        ["orientation"] = Orientation,
+        ["columns"] = Columns,
+        ["variant"] = Variant,
+        ["label-position"] = LabelPosition,
+        ["size"] = Size,
+        ["legend"] = Legend,
+        ["caption"] = Caption,
+        ["error"] = Error,
+        ["warning"] = Warning,
+        ["success"] = Success,
+        ["max-visible"] = MaxVisible,
+        ["max-height"] = MaxHeight,
+        ["indicator"] = Indicator,
+        ["validate-on"] = ValidateOn,
+        ["persist-key"] = PersistKey,
+        ["actions"] = Actions,
+        ["linked-to"] = LinkedTo,
+        ["counts"] = Counts,
+        ["reorderable"] = Reorderable,
+        ["roving"] = Roving,
         ["controlled"] = Controlled,
         ["required"] = Required,
         ["min"] = Min,
@@ -86,6 +127,27 @@ public partial class WarCheckboxGroup : IAsyncDisposable
             ["query"] = Query,
             ["loading"] = Loading,
             ["disabled"] = Disabled,
+            ["orientation"] = Orientation,
+            ["columns"] = Columns,
+            ["variant"] = Variant,
+            ["labelPosition"] = LabelPosition,
+            ["size"] = Size,
+            ["legend"] = Legend,
+            ["caption"] = Caption,
+            ["error"] = Error,
+            ["warning"] = Warning,
+            ["success"] = Success,
+            ["maxVisible"] = MaxVisible,
+            ["maxHeight"] = MaxHeight,
+            ["indicator"] = Indicator,
+            ["validateOn"] = ValidateOn,
+            ["validators"] = Validators,
+            ["persistKey"] = PersistKey,
+            ["actions"] = Actions,
+            ["linkedTo"] = LinkedTo,
+            ["counts"] = Counts,
+            ["reorderable"] = Reorderable,
+            ["roving"] = Roving,
             ["controlled"] = Controlled,
             ["required"] = Required,
             ["min"] = Min,

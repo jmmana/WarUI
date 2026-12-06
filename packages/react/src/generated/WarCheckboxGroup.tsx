@@ -2,6 +2,7 @@
 import type {
   WarCheckboxGroupFields,
   WarCheckboxGroupSelectionDetail,
+  WarCheckboxGroupValidator,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -23,6 +24,27 @@ type NativeElement = HTMLElement & {
   query?: string;
   loading?: boolean;
   disabled?: boolean;
+  orientation?: 'vertical' | 'horizontal' | 'wrap';
+  columns?: number;
+  variant?: 'checkbox' | 'card' | 'button' | 'switch';
+  labelPosition?: 'before' | 'after';
+  size?: 'small' | 'medium' | 'large';
+  legend?: string;
+  caption?: string;
+  error?: string;
+  warning?: string;
+  success?: string;
+  maxVisible?: number;
+  maxHeight?: number;
+  indicator?: 'checkbox' | 'circle' | 'square';
+  validateOn?: 'change' | 'blur' | 'submit' | 'manual';
+  validators?: readonly WarCheckboxGroupValidator[];
+  persistKey?: string;
+  actions?: boolean;
+  linkedTo?: string;
+  counts?: boolean;
+  reorderable?: boolean;
+  roving?: boolean;
   controlled?: boolean;
   required?: boolean;
   min?: number;
@@ -46,6 +68,27 @@ export interface WarCheckboxGroupProps extends Omit<
   | 'query'
   | 'loading'
   | 'disabled'
+  | 'orientation'
+  | 'columns'
+  | 'variant'
+  | 'labelPosition'
+  | 'size'
+  | 'legend'
+  | 'caption'
+  | 'error'
+  | 'warning'
+  | 'success'
+  | 'maxVisible'
+  | 'maxHeight'
+  | 'indicator'
+  | 'validateOn'
+  | 'validators'
+  | 'persistKey'
+  | 'actions'
+  | 'linkedTo'
+  | 'counts'
+  | 'reorderable'
+  | 'roving'
   | 'controlled'
   | 'required'
   | 'min'
@@ -69,6 +112,27 @@ export interface WarCheckboxGroupProps extends Omit<
   query?: string;
   loading?: boolean;
   disabled?: boolean;
+  orientation?: 'vertical' | 'horizontal' | 'wrap';
+  columns?: number;
+  variant?: 'checkbox' | 'card' | 'button' | 'switch';
+  labelPosition?: 'before' | 'after';
+  size?: 'small' | 'medium' | 'large';
+  legend?: string;
+  caption?: string;
+  error?: string;
+  warning?: string;
+  success?: string;
+  maxVisible?: number;
+  maxHeight?: number;
+  indicator?: 'checkbox' | 'circle' | 'square';
+  validateOn?: 'change' | 'blur' | 'submit' | 'manual';
+  validators?: readonly WarCheckboxGroupValidator[];
+  persistKey?: string;
+  actions?: boolean;
+  linkedTo?: string;
+  counts?: boolean;
+  reorderable?: boolean;
+  roving?: boolean;
   controlled?: boolean;
   required?: boolean;
   min?: number;
@@ -100,6 +164,27 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       query,
       loading,
       disabled,
+      orientation,
+      columns,
+      variant,
+      labelPosition,
+      size,
+      legend,
+      caption,
+      error,
+      warning,
+      success,
+      maxVisible,
+      maxHeight,
+      indicator,
+      validateOn,
+      validators,
+      persistKey,
+      actions,
+      linkedTo,
+      counts,
+      reorderable,
+      roving,
       controlled,
       required,
       min,
@@ -132,6 +217,27 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       if (query !== undefined) node.query = query;
       if (loading !== undefined) node.loading = loading;
       if (disabled !== undefined) node.disabled = disabled;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (columns !== undefined) node.columns = columns;
+      if (variant !== undefined) node.variant = variant;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (size !== undefined) node.size = size;
+      if (legend !== undefined) node.legend = legend;
+      if (caption !== undefined) node.caption = caption;
+      if (error !== undefined) node.error = error;
+      if (warning !== undefined) node.warning = warning;
+      if (success !== undefined) node.success = success;
+      if (maxVisible !== undefined) node.maxVisible = maxVisible;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (indicator !== undefined) node.indicator = indicator;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (validators !== undefined) node.validators = validators;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (actions !== undefined) node.actions = actions;
+      if (linkedTo !== undefined) node.linkedTo = linkedTo;
+      if (counts !== undefined) node.counts = counts;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (roving !== undefined) node.roving = roving;
       if (controlled !== undefined) node.controlled = controlled;
       if (required !== undefined) node.required = required;
       if (min !== undefined) node.min = min;
