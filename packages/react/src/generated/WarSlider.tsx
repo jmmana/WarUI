@@ -106,6 +106,20 @@ type NativeElement = HTMLElement & {
   histogram?: readonly number[] | null;
   preview?:
     | readonly { label?: string; value?: number; image?: string }[]
+    | {
+        mode:
+          | 'brightness'
+          | 'contrast'
+          | 'saturate'
+          | 'hue'
+          | 'temperature'
+          | 'opacity'
+          | 'custom';
+        target?: HTMLElement | string | null;
+        label?: string;
+        cssProperty?: string;
+        filter?: (rawValue: number, ratio: number) => string;
+      }
     | string
     | null;
   previewSummary?: string;
@@ -189,6 +203,87 @@ type NativeElement = HTMLElement & {
   persistStorage?: 'local' | 'session' | 'none';
   persistTtl?: number | null;
   persistVersion?: number;
+  media?: HTMLMediaElement | string | null;
+  volumeCurve?: 'linear' | 'perceptual' | 'logarithmic';
+  muted?: boolean;
+  muteButton?: boolean;
+  seek?: boolean;
+  buffered?: number | readonly { start: number; end: number }[] | null;
+  chapters?:
+    readonly { time: number; label: string; thumbnail?: string }[] | null;
+  liveStream?: boolean;
+  resetButton?: boolean;
+  zoom?:
+    | boolean
+    | {
+        fitValue?: number;
+        defaultValue?: number;
+        snapLevels?: readonly number[];
+        snapRadius?: number;
+        showFit?: boolean;
+        showReset?: boolean;
+      }
+    | null;
+  throttle?: number;
+  lockWhileDragging?: boolean;
+  pending?: boolean;
+  confirm?:
+    | boolean
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => boolean | Promise<boolean>)
+    | null;
+  schedule?:
+    | {
+        value?: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+        autoStart?: boolean;
+      }
+    | readonly {
+        value: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+      }[]
+    | null;
+  compareImages?:
+    | boolean
+    | {
+        beforeSrc?: string;
+        afterSrc?: string;
+        beforeAlt?: string;
+        afterAlt?: string;
+        beforeLabel?: string;
+        afterLabel?: string;
+        aspectRatio?: string;
+      }
+    | null;
+  rating?:
+    | boolean
+    | readonly { value: number; label: string; emoji?: string }[]
+    | null;
+  neutralStart?: boolean;
+  speed?:
+    | boolean
+    | {
+        presets?: readonly { label: string; value: number }[];
+        defaultSpeed?: number;
+        allowPause?: boolean;
+        respectReducedMotion?: boolean;
+      }
+    | null;
+  ssr?: boolean;
+  debug?: boolean;
 };
 
 export interface WarSliderProps extends Omit<
@@ -320,6 +415,27 @@ export interface WarSliderProps extends Omit<
   | 'persistStorage'
   | 'persistTtl'
   | 'persistVersion'
+  | 'media'
+  | 'volumeCurve'
+  | 'muted'
+  | 'muteButton'
+  | 'seek'
+  | 'buffered'
+  | 'chapters'
+  | 'liveStream'
+  | 'resetButton'
+  | 'zoom'
+  | 'throttle'
+  | 'lockWhileDragging'
+  | 'pending'
+  | 'confirm'
+  | 'schedule'
+  | 'compareImages'
+  | 'rating'
+  | 'neutralStart'
+  | 'speed'
+  | 'ssr'
+  | 'debug'
   | 'onSliderZoneChange'
   | 'onSliderClamp'
   | 'onSliderInvalid'
@@ -339,6 +455,18 @@ export interface WarSliderProps extends Omit<
   | 'onSliderPopoverApply'
   | 'onSliderFocus'
   | 'onSliderBlur'
+  | 'onSliderSeek'
+  | 'onSliderMuteChange'
+  | 'onSliderZoomFit'
+  | 'onSliderZoomReset'
+  | 'onSliderStreamUpdate'
+  | 'onSliderDeviceConfirm'
+  | 'onSliderDeviceError'
+  | 'onSliderScheduleStart'
+  | 'onSliderScheduleEnd'
+  | 'onSliderScheduleCancel'
+  | 'onSliderSpeedChange'
+  | 'onSliderHydrate'
   | 'onSliderInputStart'
   | 'onSliderInput'
   | 'onSliderInputEnd'
@@ -443,6 +571,20 @@ export interface WarSliderProps extends Omit<
   histogram?: readonly number[] | null;
   preview?:
     | readonly { label?: string; value?: number; image?: string }[]
+    | {
+        mode:
+          | 'brightness'
+          | 'contrast'
+          | 'saturate'
+          | 'hue'
+          | 'temperature'
+          | 'opacity'
+          | 'custom';
+        target?: HTMLElement | string | null;
+        label?: string;
+        cssProperty?: string;
+        filter?: (rawValue: number, ratio: number) => string;
+      }
     | string
     | null;
   previewSummary?: string;
@@ -526,6 +668,87 @@ export interface WarSliderProps extends Omit<
   persistStorage?: 'local' | 'session' | 'none';
   persistTtl?: number | null;
   persistVersion?: number;
+  media?: HTMLMediaElement | string | null;
+  volumeCurve?: 'linear' | 'perceptual' | 'logarithmic';
+  muted?: boolean;
+  muteButton?: boolean;
+  seek?: boolean;
+  buffered?: number | readonly { start: number; end: number }[] | null;
+  chapters?:
+    readonly { time: number; label: string; thumbnail?: string }[] | null;
+  liveStream?: boolean;
+  resetButton?: boolean;
+  zoom?:
+    | boolean
+    | {
+        fitValue?: number;
+        defaultValue?: number;
+        snapLevels?: readonly number[];
+        snapRadius?: number;
+        showFit?: boolean;
+        showReset?: boolean;
+      }
+    | null;
+  throttle?: number;
+  lockWhileDragging?: boolean;
+  pending?: boolean;
+  confirm?:
+    | boolean
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => boolean | Promise<boolean>)
+    | null;
+  schedule?:
+    | {
+        value?: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+        autoStart?: boolean;
+      }
+    | readonly {
+        value: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+      }[]
+    | null;
+  compareImages?:
+    | boolean
+    | {
+        beforeSrc?: string;
+        afterSrc?: string;
+        beforeAlt?: string;
+        afterAlt?: string;
+        beforeLabel?: string;
+        afterLabel?: string;
+        aspectRatio?: string;
+      }
+    | null;
+  rating?:
+    | boolean
+    | readonly { value: number; label: string; emoji?: string }[]
+    | null;
+  neutralStart?: boolean;
+  speed?:
+    | boolean
+    | {
+        presets?: readonly { label: string; value: number }[];
+        defaultSpeed?: number;
+        allowPause?: boolean;
+        respectReducedMotion?: boolean;
+      }
+    | null;
+  ssr?: boolean;
+  debug?: boolean;
   onSliderZoneChange?: (event: CustomEvent) => void;
   onSliderClamp?: (event: CustomEvent) => void;
   onSliderInvalid?: (event: CustomEvent) => void;
@@ -545,6 +768,18 @@ export interface WarSliderProps extends Omit<
   onSliderPopoverApply?: (event: CustomEvent) => void;
   onSliderFocus?: (event: CustomEvent) => void;
   onSliderBlur?: (event: CustomEvent) => void;
+  onSliderSeek?: (event: CustomEvent) => void;
+  onSliderMuteChange?: (event: CustomEvent) => void;
+  onSliderZoomFit?: (event: CustomEvent) => void;
+  onSliderZoomReset?: (event: CustomEvent) => void;
+  onSliderStreamUpdate?: (event: CustomEvent) => void;
+  onSliderDeviceConfirm?: (event: CustomEvent) => void;
+  onSliderDeviceError?: (event: CustomEvent) => void;
+  onSliderScheduleStart?: (event: CustomEvent) => void;
+  onSliderScheduleEnd?: (event: CustomEvent) => void;
+  onSliderScheduleCancel?: (event: CustomEvent) => void;
+  onSliderSpeedChange?: (event: CustomEvent) => void;
+  onSliderHydrate?: (event: CustomEvent) => void;
   onSliderInputStart?: (event: CustomEvent<unknown>) => void;
   onSliderInput?: (event: CustomEvent<unknown>) => void;
   onSliderInputEnd?: (event: CustomEvent<unknown>) => void;
@@ -683,6 +918,27 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       persistStorage,
       persistTtl,
       persistVersion,
+      media,
+      volumeCurve,
+      muted,
+      muteButton,
+      seek,
+      buffered,
+      chapters,
+      liveStream,
+      resetButton,
+      zoom,
+      throttle,
+      lockWhileDragging,
+      pending,
+      confirm,
+      schedule,
+      compareImages,
+      rating,
+      neutralStart,
+      speed,
+      ssr,
+      debug,
       onSliderZoneChange,
       onSliderClamp,
       onSliderInvalid,
@@ -702,6 +958,18 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       onSliderPopoverApply,
       onSliderFocus,
       onSliderBlur,
+      onSliderSeek,
+      onSliderMuteChange,
+      onSliderZoomFit,
+      onSliderZoomReset,
+      onSliderStreamUpdate,
+      onSliderDeviceConfirm,
+      onSliderDeviceError,
+      onSliderScheduleStart,
+      onSliderScheduleEnd,
+      onSliderScheduleCancel,
+      onSliderSpeedChange,
+      onSliderHydrate,
       onSliderInputStart,
       onSliderInput,
       onSliderInputEnd,
@@ -850,6 +1118,28 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       if (persistStorage !== undefined) node.persistStorage = persistStorage;
       if (persistTtl !== undefined) node.persistTtl = persistTtl;
       if (persistVersion !== undefined) node.persistVersion = persistVersion;
+      if (media !== undefined) node.media = media;
+      if (volumeCurve !== undefined) node.volumeCurve = volumeCurve;
+      if (muted !== undefined) node.muted = muted;
+      if (muteButton !== undefined) node.muteButton = muteButton;
+      if (seek !== undefined) node.seek = seek;
+      if (buffered !== undefined) node.buffered = buffered;
+      if (chapters !== undefined) node.chapters = chapters;
+      if (liveStream !== undefined) node.liveStream = liveStream;
+      if (resetButton !== undefined) node.resetButton = resetButton;
+      if (zoom !== undefined) node.zoom = zoom;
+      if (throttle !== undefined) node.throttle = throttle;
+      if (lockWhileDragging !== undefined)
+        node.lockWhileDragging = lockWhileDragging;
+      if (pending !== undefined) node.pending = pending;
+      if (confirm !== undefined) node.confirm = confirm;
+      if (schedule !== undefined) node.schedule = schedule;
+      if (compareImages !== undefined) node.compareImages = compareImages;
+      if (rating !== undefined) node.rating = rating;
+      if (neutralStart !== undefined) node.neutralStart = neutralStart;
+      if (speed !== undefined) node.speed = speed;
+      if (ssr !== undefined) node.ssr = ssr;
+      if (debug !== undefined) node.debug = debug;
       const handleonSliderZoneChange = (event: Event) => {
         onSliderZoneChange?.(event as CustomEvent);
       };
@@ -953,6 +1243,75 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         onSliderBlur?.(event as CustomEvent);
       };
       node.addEventListener('war-slider-blur', handleonSliderBlur);
+      const handleonSliderSeek = (event: Event) => {
+        onSliderSeek?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-seek', handleonSliderSeek);
+      const handleonSliderMuteChange = (event: Event) => {
+        onSliderMuteChange?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-mute-change', handleonSliderMuteChange);
+      const handleonSliderZoomFit = (event: Event) => {
+        onSliderZoomFit?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-zoom-fit', handleonSliderZoomFit);
+      const handleonSliderZoomReset = (event: Event) => {
+        onSliderZoomReset?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-zoom-reset', handleonSliderZoomReset);
+      const handleonSliderStreamUpdate = (event: Event) => {
+        onSliderStreamUpdate?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-stream-update',
+        handleonSliderStreamUpdate,
+      );
+      const handleonSliderDeviceConfirm = (event: Event) => {
+        onSliderDeviceConfirm?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-device-confirm',
+        handleonSliderDeviceConfirm,
+      );
+      const handleonSliderDeviceError = (event: Event) => {
+        onSliderDeviceError?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-device-error',
+        handleonSliderDeviceError,
+      );
+      const handleonSliderScheduleStart = (event: Event) => {
+        onSliderScheduleStart?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-schedule-start',
+        handleonSliderScheduleStart,
+      );
+      const handleonSliderScheduleEnd = (event: Event) => {
+        onSliderScheduleEnd?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-schedule-end',
+        handleonSliderScheduleEnd,
+      );
+      const handleonSliderScheduleCancel = (event: Event) => {
+        onSliderScheduleCancel?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-schedule-cancel',
+        handleonSliderScheduleCancel,
+      );
+      const handleonSliderSpeedChange = (event: Event) => {
+        onSliderSpeedChange?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-slider-speed-change',
+        handleonSliderSpeedChange,
+      );
+      const handleonSliderHydrate = (event: Event) => {
+        onSliderHydrate?.(event as CustomEvent);
+      };
+      node.addEventListener('war-slider-hydrate', handleonSliderHydrate);
       const handleonSliderInputStart = (event: Event) => {
         onSliderInputStart?.(event as CustomEvent<unknown>);
       };
@@ -1036,6 +1395,45 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
         );
         node.removeEventListener('war-slider-focus', handleonSliderFocus);
         node.removeEventListener('war-slider-blur', handleonSliderBlur);
+        node.removeEventListener('war-slider-seek', handleonSliderSeek);
+        node.removeEventListener(
+          'war-slider-mute-change',
+          handleonSliderMuteChange,
+        );
+        node.removeEventListener('war-slider-zoom-fit', handleonSliderZoomFit);
+        node.removeEventListener(
+          'war-slider-zoom-reset',
+          handleonSliderZoomReset,
+        );
+        node.removeEventListener(
+          'war-slider-stream-update',
+          handleonSliderStreamUpdate,
+        );
+        node.removeEventListener(
+          'war-slider-device-confirm',
+          handleonSliderDeviceConfirm,
+        );
+        node.removeEventListener(
+          'war-slider-device-error',
+          handleonSliderDeviceError,
+        );
+        node.removeEventListener(
+          'war-slider-schedule-start',
+          handleonSliderScheduleStart,
+        );
+        node.removeEventListener(
+          'war-slider-schedule-end',
+          handleonSliderScheduleEnd,
+        );
+        node.removeEventListener(
+          'war-slider-schedule-cancel',
+          handleonSliderScheduleCancel,
+        );
+        node.removeEventListener(
+          'war-slider-speed-change',
+          handleonSliderSpeedChange,
+        );
+        node.removeEventListener('war-slider-hydrate', handleonSliderHydrate);
         node.removeEventListener(
           'war-slider-input-start',
           handleonSliderInputStart,

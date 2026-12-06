@@ -3,12 +3,27 @@ import {
   WarSlider,
   registerWarSlider,
   type WarSliderClampDetail,
+  type WarSliderDeviceConfirmDetail,
+  type WarSliderDeviceErrorDetail,
   type WarSliderEventDetail,
   type WarSliderHoldDetail,
+  type WarSliderHydrateDetail,
+  type WarSliderMuteDetail,
+  type WarSliderSeekDetail,
+  type WarSliderSpeedDetail,
+  type WarSliderStreamDetail,
   type WarSliderSyncErrorDetail,
   type WarSliderZoneChangeDetail,
+  type WarSliderZoomDetail,
 } from './war-slider.js';
-import { computeTicks } from './slider-model.js';
+import {
+  computeTicks,
+  extractSliderSsrState,
+  renderSliderSsrMarkup,
+  sliderRatioToVolume,
+  volumeToSliderRatio,
+} from './slider-model.js';
+import { WarSliderTesting } from './slider-testing.js';
 
 async function mount(
   attrs: Record<string, string | boolean> = {},
@@ -2422,6 +2437,691 @@ describe('WarSlider (SLIDER-A02)', () => {
         el.resetStats();
         expect(el.getStats().interactions).toBe(0);
         expect(el.getStats().lastValue).toBeNull();
+      });
+    });
+  });
+
+  describe('SLIDER-A06 — Media, devices and real-time use', () => {
+    describe('SLID-A06-F01 — Audio volume control', () => {
+      it('binds a media element, applies a perceptual curve, syncs mute state, and announces volume', async () => {
+        expect(sliderRatioToVolume(0.5, 'perceptual')).toBeCloseTo(0.25, 5);
+        expect(volumeToSliderRatio(0.25, 'perceptual')).toBeCloseTo(0.5, 5);
+        expect(sliderRatioToVolume(0.5, 'linear')).toBeCloseTo(0.5, 5);
+
+        const audio = document.createElement('audio');
+        audio.volume = 0.25;
+        audio.muted = false;
+        document.body.append(audio);
+
+        const el = await mount({
+          label: 'Master volume',
+          min: '0',
+          max: '100',
+        });
+        el.volumeCurve = 'perceptual';
+        el.media = audio;
+        await el.updateComplete;
+
+        // Perceptual inverse maps 0.25 volume -> 50% slider position.
+        expect(el.getRawValue()).toBe(50);
+        const muteBtn = el.shadowRoot?.querySelector<HTMLButtonElement>(
+          '[part="mute-button"]',
+        );
+        expect(muteBtn).toBeTruthy();
+        expect(muteBtn?.getAttribute('aria-pressed')).toBe('false');
+
+        const muteEvents: WarSliderMuteDetail[] = [];
+        el.addEventListener('war-slider-mute-change', (e) =>
+          muteEvents.push((e as CustomEvent<WarSliderMuteDetail>).detail),
+        );
+
+        muteBtn?.click();
+        await el.updateComplete;
+        expect(el.muted).toBe(true);
+        expect(audio.muted).toBe(true);
+        expect(muteEvents[0]?.muted).toBe(true);
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toContain('Muted');
+
+        // Adjusting volume up unmutes and updates media element volume perceptually.
+        el.setValue(100);
+        await el.updateComplete;
+        expect(el.muted).toBe(false);
+        expect(audio.muted).toBe(false);
+        expect(audio.volume).toBeCloseTo(1, 5);
+
+        // External media volumechange keeps slider in step.
+        audio.volume = 0.04;
+        audio.dispatchEvent(new Event('volumechange'));
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(20);
+
+        // Works safely with no media attached.
+        el.media = null;
+        await el.updateComplete;
+        expect(() => el.toggleMute()).not.toThrow();
+      });
+    });
+
+    describe('SLID-A06-F02 — Video seek and scrub bar', () => {
+      it('renders buffered ranges and chapters, formats time labels, and pauses timeupdate while dragging', async () => {
+        const video = document.createElement('video');
+        Object.defineProperty(video, 'duration', { value: 120, configurable: true });
+        let currentTimeVal = 15;
+        Object.defineProperty(video, 'currentTime', {
+          get: () => currentTimeVal,
+          set: (v: number) => {
+            currentTimeVal = v;
+          },
+          configurable: true,
+        });
+        document.body.append(video);
+
+        const el = await mount({
+          label: 'Playback position',
+          seek: true,
+        });
+        el.media = video;
+        el.buffered = [{ start: 0, end: 60 }];
+        el.chapters = [
+          { time: 0, label: 'Intro' },
+          { time: 45, label: 'Chorus' },
+          { time: 90, label: 'Outro' },
+        ];
+        await el.updateComplete;
+
+        expect(el.getRawValue()).toBe(15);
+        expect(
+          el.shadowRoot?.querySelectorAll('[part="buffered-range"]').length,
+        ).toBe(1);
+        expect(el.shadowRoot?.querySelectorAll('[part="chapter"]').length).toBe(
+          3,
+        );
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toContain('0:15');
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toContain('Intro');
+
+        const track = trackOf(el);
+        vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+          left: 0,
+          top: 0,
+          right: 120,
+          bottom: 20,
+          width: 120,
+          height: 20,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        });
+
+        const seeks: WarSliderSeekDetail[] = [];
+        el.addEventListener('war-slider-seek', (e) =>
+          seeks.push((e as CustomEvent<WarSliderSeekDetail>).detail),
+        );
+
+        // Begin dragging to 60s.
+        track.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            pointerId: 1,
+            button: 0,
+            clientX: 60,
+            bubbles: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(60);
+
+        // Incoming timeupdate from media while dragging must NOT overwrite user drag position.
+        currentTimeVal = 20;
+        video.dispatchEvent(new Event('timeupdate'));
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(60);
+
+        // Release commits seek to media.currentTime and emits war-slider-seek.
+        track.dispatchEvent(
+          new PointerEvent('pointerup', {
+            pointerId: 1,
+            button: 0,
+            clientX: 60,
+            bubbles: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(currentTimeVal).toBe(60);
+        expect(seeks).toHaveLength(1);
+        expect(seeks[0]?.time).toBe(60);
+        expect(seeks[0]?.chapter?.label).toBe('Chorus');
+
+        // Keyboard seek works and announces time.
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(61);
+        expect(currentTimeVal).toBe(61);
+
+        // Live stream handles Infinity duration cleanly.
+        el.liveStream = true;
+        el.max = 120;
+        el.setValue(120);
+        await el.updateComplete;
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toContain('Live');
+      });
+    });
+
+    describe('SLID-A06-F03 — Brightness and colour controls', () => {
+      it('renders live effect preview, syncs target element filter, supports presets and reset button', async () => {
+        const targetCard = document.createElement('div');
+        document.body.append(targetCard);
+
+        const el = await mount({
+          label: 'Display brightness',
+          min: '20',
+          max: '200',
+          'default-value': '100',
+          value: '100',
+          'reset-button': true,
+        });
+        el.preview = {
+          mode: 'brightness',
+          target: targetCard,
+          label: 'Screen luminance',
+        };
+        el.presets = [
+          { label: 'Dim', value: 50 },
+          { label: 'Daylight', value: 150 },
+        ];
+        await el.updateComplete;
+
+        const previewBox = el.shadowRoot?.querySelector<HTMLElement>(
+          '[part="effect-preview"]',
+        );
+        expect(previewBox).toBeTruthy();
+        expect(previewBox?.style.filter).toContain('brightness(1.000)');
+        expect(targetCard.style.filter).toContain('brightness(1.000)');
+
+        // Apply Daylight preset.
+        const presetBtns = el.shadowRoot?.querySelectorAll<HTMLButtonElement>(
+          '[part="preset"]',
+        );
+        presetBtns?.[1]?.click();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(150);
+        expect(previewBox?.style.filter).toContain('brightness(1.500)');
+        expect(targetCard.style.filter).toContain('brightness(1.500)');
+
+        // Reset button restores defaultValue (100).
+        const resetBtn = el.shadowRoot?.querySelector<HTMLButtonElement>(
+          '[part="reset-button"]',
+        );
+        resetBtn?.click();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(100);
+        expect(targetCard.style.filter).toContain('brightness(1.000)');
+      });
+    });
+
+    describe('SLID-A06-F04 — Zoom and scale controls', () => {
+      it('snaps to common zoom levels, formats percentage, and handles Fit and Reset buttons', async () => {
+        const el = await mount({
+          label: 'Canvas zoom',
+          zoom: true,
+        });
+        expect(el.getState().min).toBe(25);
+        expect(el.getState().max).toBe(400);
+        expect(el.getRawValue()).toBe(100);
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toContain('100%');
+
+        const zoomEvents: WarSliderZoomDetail[] = [];
+        el.addEventListener('war-slider-zoom-fit', (e) =>
+          zoomEvents.push((e as CustomEvent<WarSliderZoomDetail>).detail),
+        );
+        el.addEventListener('war-slider-zoom-reset', (e) =>
+          zoomEvents.push((e as CustomEvent<WarSliderZoomDetail>).detail),
+        );
+
+        const track = trackOf(el);
+        vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+          left: 0,
+          top: 0,
+          right: 375,
+          bottom: 20,
+          width: 375,
+          height: 20,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        });
+
+        // Dragging near 200% (x = 173 -> raw ~198) snaps cleanly to 200%.
+        track.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            pointerId: 1,
+            button: 0,
+            clientX: 173,
+            bubbles: true,
+          }),
+        );
+        track.dispatchEvent(
+          new PointerEvent('pointerup', {
+            pointerId: 1,
+            button: 0,
+            clientX: 173,
+            bubbles: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(200);
+
+        el.zoom = { fitValue: 75, defaultValue: 100 };
+        await el.updateComplete;
+
+        el.shadowRoot
+          ?.querySelector<HTMLButtonElement>('[part="zoom-fit"]')
+          ?.click();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(75);
+        expect(zoomEvents[0]?.action).toBe('fit');
+
+        el.shadowRoot
+          ?.querySelector<HTMLButtonElement>('[part="zoom-reset"]')
+          ?.click();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(100);
+        expect(zoomEvents[1]?.action).toBe('reset');
+      });
+    });
+
+    describe('SLID-A06-F05 — Live streaming values', () => {
+      it('throttles and batches burst stream updates and lets user drag win over incoming stream values', async () => {
+        vi.useFakeTimers();
+        const el = await mount({
+          label: 'Live stream',
+          min: '0',
+          max: '100',
+          value: '10',
+          throttle: '100',
+        });
+
+        const streamEvents: WarSliderStreamDetail[] = [];
+        el.addEventListener('war-slider-stream-update', (e) =>
+          streamEvents.push((e as CustomEvent<WarSliderStreamDetail>).detail),
+        );
+
+        // First push applies immediately; subsequent burst pushes batch until throttle expires.
+        el.pushStreamValue(20);
+        el.pushStreamValue(25);
+        el.pushStreamValue(30);
+        el.pushStreamValue(35);
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(20);
+        expect(streamEvents).toHaveLength(1);
+
+        vi.advanceTimersByTime(110);
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(35);
+        expect(streamEvents).toHaveLength(2);
+        expect(streamEvents[1]?.batchedCount).toBe(3);
+
+        // While dragging with lockWhileDragging, incoming stream values do not fight the user.
+        const track = trackOf(el);
+        vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+          left: 0,
+          top: 0,
+          right: 100,
+          bottom: 20,
+          width: 100,
+          height: 20,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        });
+        track.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            pointerId: 1,
+            button: 0,
+            clientX: 75,
+            bubbles: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(75);
+
+        const accepted = el.pushStreamValue(12);
+        expect(accepted).toBe(false);
+        expect(el.getRawValue()).toBe(75);
+
+        track.dispatchEvent(
+          new PointerEvent('pointerup', {
+            pointerId: 1,
+            button: 0,
+            clientX: 75,
+            bubbles: true,
+          }),
+        );
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(75);
+      });
+    });
+
+    describe('SLID-A06-F06 — Smart home and device controls', () => {
+      it('shows local pending marker, confirms updates, and reverts on device error', async () => {
+        const el = await mount({
+          label: 'Living room dimmer',
+          min: '0',
+          max: '100',
+          value: '40',
+        });
+
+        const pendingState: { resolve: ((ok: boolean) => void) | null } = {
+          resolve: null,
+        };
+        el.confirm = () =>
+          new Promise<boolean>((resolve) => {
+            pendingState.resolve = resolve;
+          });
+        await el.updateComplete;
+
+        const confirms: WarSliderDeviceConfirmDetail[] = [];
+        const errors: WarSliderDeviceErrorDetail[] = [];
+        el.addEventListener('war-slider-device-confirm', (e) =>
+          confirms.push((e as CustomEvent<WarSliderDeviceConfirmDetail>).detail),
+        );
+        el.addEventListener('war-slider-device-error', (e) =>
+          errors.push((e as CustomEvent<WarSliderDeviceErrorDetail>).detail),
+        );
+
+        // Step up to 41 -> enters pending state with local pending marker.
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(41);
+        expect(el.getState().pending).toBe(true);
+        expect(
+          el.shadowRoot?.querySelector('[part="pending-marker"]'),
+        ).toBeTruthy();
+        expect(
+          el.shadowRoot?.querySelector('[part="pending-status"]'),
+        ).toBeTruthy();
+
+        // Confirm succeeds.
+        pendingState.resolve?.(true);
+        await Promise.resolve();
+        await el.updateComplete;
+        expect(el.getState().pending).toBe(false);
+        expect(confirms).toHaveLength(1);
+        expect(confirms[0]?.confirmedValue).toBe(41);
+
+        // Next change fails -> reverts back to 41 and displays error.
+        el.stepUp(10);
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(51);
+        expect(el.getState().pending).toBe(true);
+
+        pendingState.resolve?.(false);
+        await Promise.resolve();
+        await el.updateComplete;
+        expect(el.getState().pending).toBe(false);
+        expect(el.getRawValue()).toBe(41);
+        expect(errors).toHaveLength(1);
+        expect(errors[0]?.revertedTo).toBe(41);
+        expect(el.shadowRoot?.querySelector('[part="error"]')).toBeTruthy();
+      });
+    });
+
+    describe('SLID-A06-F07 — Time-limited and scheduled values', () => {
+      it('runs a timed schedule, automatically returns on expiry, and supports cancel/restart', async () => {
+        vi.useFakeTimers();
+        const el = await mount({
+          label: 'Heater boost',
+          min: '15',
+          max: '30',
+          value: '20',
+        });
+        el.schedule = {
+          value: 26,
+          durationMs: 60000,
+          returnTo: 20,
+          label: '1 min boost',
+        };
+        await el.updateComplete;
+
+        const events: string[] = [];
+        el.addEventListener('war-slider-schedule-start', () =>
+          events.push('start'),
+        );
+        el.addEventListener('war-slider-schedule-end', () =>
+          events.push('end'),
+        );
+        el.addEventListener('war-slider-schedule-cancel', () =>
+          events.push('cancel'),
+        );
+
+        expect(el.startSchedule()).toBe(true);
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(26);
+        expect(el.getScheduleState().active).toBe(true);
+        expect(
+          el.shadowRoot?.querySelector('[part="schedule-status"]'),
+        ).toBeTruthy();
+
+        vi.advanceTimersByTime(60000);
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(20);
+        expect(el.getScheduleState().active).toBe(false);
+        expect(events).toEqual(['start', 'end']);
+
+        // Restart and cancel manually.
+        expect(el.restartSchedule()).toBe(true);
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(26);
+        el.shadowRoot
+          ?.querySelector<HTMLButtonElement>('[part="schedule-cancel"]')
+          ?.click();
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(20);
+        expect(events).toEqual(['start', 'end', 'start', 'cancel']);
+      });
+    });
+
+    describe('SLID-A06-F08 — Compare before and after', () => {
+      it('renders aligned before/after layers with accessible alt text, keyboard control, and RTL support', async () => {
+        const el = await mount({
+          label: 'Photo comparison',
+          min: '0',
+          max: '100',
+          value: '50',
+        });
+        el.compareImages = {
+          beforeSrc: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+          afterSrc: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+          beforeAlt: 'Original exposure',
+          afterAlt: 'Enhanced exposure',
+          beforeLabel: 'Original',
+          afterLabel: 'Enhanced',
+        };
+        await el.updateComplete;
+
+        const stage = el.shadowRoot?.querySelector<HTMLElement>(
+          '[part="compare"]',
+        );
+        const imgs = el.shadowRoot?.querySelectorAll('img');
+        expect(stage).toBeTruthy();
+        expect(imgs?.length).toBe(2);
+        expect(imgs?.[0]?.getAttribute('alt')).toBe('Original exposure');
+        expect(imgs?.[1]?.getAttribute('alt')).toBe('Enhanced exposure');
+
+        press(el, 'ArrowRight');
+        await el.updateComplete;
+        expect(el.getRawValue()).toBe(51);
+
+        const divider = el.shadowRoot?.querySelector<HTMLElement>(
+          '[part="compare-divider"]',
+        );
+        expect(divider?.style.left).toBe('51%');
+
+        // RTL mirrors divider progression.
+        el.setAttribute('dir', 'rtl');
+        await el.updateComplete;
+        expect(divider?.style.left).toBe('49%');
+      });
+    });
+
+    describe('SLID-A06-F09 — Rating and satisfaction sliders', () => {
+      it('leaves rating empty until touched with neutralStart, renders stop labels, and returns numeric rating once chosen', async () => {
+        const el = await mount({
+          label: 'Experience rating',
+          rating: true,
+          'neutral-start': true,
+        });
+
+        expect(el.getRatingValue()).toBeNull();
+        expect(el.getFormValue()).toBeNull();
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toBe('Not rated');
+
+        const stopBtns = el.shadowRoot?.querySelectorAll<HTMLButtonElement>(
+          '[part="rating-stop"]',
+        );
+        expect(stopBtns?.length).toBe(5);
+
+        stopBtns?.[4]?.click();
+        await el.updateComplete;
+
+        expect(el.getRatingValue()).toBe(5);
+        expect(typeof el.getRatingValue()).toBe('number');
+        expect(el.getFormValue()).toBe('5');
+        expect(thumbOf(el).getAttribute('aria-valuetext')).toContain(
+          'Very satisfied',
+        );
+
+        // Clear resets back to untouched neutral state.
+        el.shadowRoot
+          ?.querySelector<HTMLButtonElement>('[part="rating-clear"]')
+          ?.click();
+        await el.updateComplete;
+        expect(el.getRatingValue()).toBeNull();
+        expect(el.getFormValue()).toBeNull();
+      });
+    });
+
+    describe('SLID-A06-F10 — Control of animations and playback speed', () => {
+      it('switches named speed presets, toggles pause/reset, and respects prefers-reduced-motion', async () => {
+        const origMatchMedia = globalThis.matchMedia;
+        globalThis.matchMedia = vi.fn().mockReturnValue({
+          matches: true,
+          media: '(prefers-reduced-motion: reduce)',
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        });
+
+        try {
+          const el = await mount({
+            label: 'Animation speed',
+            speed: true,
+          });
+          expect(el.getRawValue()).toBe(1);
+
+          const speedEvents: WarSliderSpeedDetail[] = [];
+          el.addEventListener('war-slider-speed-change', (e) =>
+            speedEvents.push((e as CustomEvent<WarSliderSpeedDetail>).detail),
+          );
+
+          const preview = el.shadowRoot?.querySelector<HTMLElement>(
+            '[part="speed-preview"]',
+          );
+          expect(preview?.hasAttribute('data-reduced-motion')).toBe(true);
+
+          const presetBtns = el.shadowRoot?.querySelectorAll<HTMLButtonElement>(
+            '[part="speed-preset"]',
+          );
+          presetBtns?.[4]?.click(); // 2x
+          await el.updateComplete;
+          expect(el.getRawValue()).toBe(2);
+          expect(speedEvents[0]?.speed).toBe(2);
+          expect(speedEvents[0]?.reducedMotion).toBe(true);
+
+          el.shadowRoot
+            ?.querySelector<HTMLButtonElement>('[part="speed-pause"]')
+            ?.click();
+          await el.updateComplete;
+          expect(el.getRawValue()).toBe(0);
+
+          el.shadowRoot
+            ?.querySelector<HTMLButtonElement>('[part="speed-reset"]')
+            ?.click();
+          await el.updateComplete;
+          expect(el.getRawValue()).toBe(1);
+        } finally {
+          globalThis.matchMedia = origMatchMedia;
+        }
+      });
+    });
+
+    describe('SLID-A06-F11 — Server rendering and hydration', () => {
+      it('generates browser-free SSR markup and hydrates smoothly without losing value or bounds', async () => {
+        const markup = renderSliderSsrMarkup({
+          name: 'brightness',
+          label: 'Brightness',
+          value: 72,
+          min: 10,
+          max: 90,
+          step: 2,
+          unit: '%',
+        });
+        expect(markup).toContain('aria-valuenow="72"');
+        expect(markup).toContain('aria-valuemin="10"');
+        expect(markup).toContain('aria-valuemax="90"');
+        expect(markup).toContain('data-ssr-fallback');
+
+        const hostWrap = document.createElement('div');
+        hostWrap.innerHTML = markup;
+        document.body.append(hostWrap);
+        const el = hostWrap.querySelector('war-slider') as WarSlider;
+
+        const hydratedEvents: WarSliderHydrateDetail[] = [];
+        el.addEventListener('war-slider-hydrate', (e) =>
+          hydratedEvents.push((e as CustomEvent<WarSliderHydrateDetail>).detail),
+        );
+        await el.updateComplete;
+
+        const extracted = extractSliderSsrState(el);
+        expect(extracted).toEqual({ value: 72, min: 10, max: 90, step: 2 });
+        expect(el.getRawValue()).toBe(72);
+        expect(el.getState().min).toBe(10);
+        expect(el.getState().max).toBe(90);
+        expect(el.querySelector('[data-ssr-fallback]')).toBeNull();
+        expect(el.hasAttribute('data-hydrated')).toBe(true);
+        expect(hydratedEvents).toHaveLength(1);
+        expect(hydratedEvents[0]?.matched).toBe(true);
+      });
+    });
+
+    describe('SLID-A06-F12 — Testing and debugging helpers', () => {
+      it('simulates drag/keys/track clicks, exposes getState(), and toggles optional debug panel', async () => {
+        const el = await mount({
+          label: 'Debuggable slider',
+          min: '0',
+          max: '100',
+          value: '25',
+        });
+
+        expect(el.shadowRoot?.querySelector('[part="debug"]')).toBeNull();
+        expect(el.getState().rawValue).toBe(25);
+
+        await WarSliderTesting.dragTo(el, 80);
+        WarSliderTesting.assertState(el, {
+          rawValue: 80,
+          min: 0,
+          max: 100,
+          dirty: true,
+        });
+
+        await WarSliderTesting.pressKey(el, 'ArrowLeft', { repeat: 5 });
+        WarSliderTesting.assertState(el, { rawValue: 75 });
+
+        await WarSliderTesting.clickTrack(el, 0.5);
+        WarSliderTesting.assertState(el, { rawValue: 50 });
+
+        el.debug = true;
+        await el.updateComplete;
+        const debugPanel = el.shadowRoot?.querySelector('[part="debug"]');
+        expect(debugPanel).toBeTruthy();
+        expect(debugPanel?.textContent).toContain('"rawValue": 50');
       });
     });
   });

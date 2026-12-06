@@ -7,4 +7,12 @@
     {
         <span slot="thumb">@ThumbContent</span>
     }
+    @if (BeforeContent is not null)
+    {
+        <span slot="before">@BeforeContent</span>
+    }
+    @if (AfterContent is not null)
+    {
+        <span slot="after">@AfterContent</span>
+    }
 </war-slider>

@@ -144,6 +144,27 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public string? PersistStorage { get; set; }
     [Parameter] public JsonElement? PersistTtl { get; set; }
     [Parameter] public double? PersistVersion { get; set; }
+    [Parameter] public JsonElement? Media { get; set; }
+    [Parameter] public string? VolumeCurve { get; set; }
+    [Parameter] public bool? Muted { get; set; }
+    [Parameter] public bool? MuteButton { get; set; }
+    [Parameter] public bool? Seek { get; set; }
+    [Parameter] public JsonElement? Buffered { get; set; }
+    [Parameter] public JsonElement? Chapters { get; set; }
+    [Parameter] public bool? LiveStream { get; set; }
+    [Parameter] public bool? ResetButton { get; set; }
+    [Parameter] public JsonElement? Zoom { get; set; }
+    [Parameter] public double? Throttle { get; set; }
+    [Parameter] public bool? LockWhileDragging { get; set; }
+    [Parameter] public bool? Pending { get; set; }
+    [Parameter] public JsonElement? Confirm { get; set; }
+    [Parameter] public JsonElement? Schedule { get; set; }
+    [Parameter] public JsonElement? CompareImages { get; set; }
+    [Parameter] public JsonElement? Rating { get; set; }
+    [Parameter] public bool? NeutralStart { get; set; }
+    [Parameter] public JsonElement? Speed { get; set; }
+    [Parameter] public bool? Ssr { get; set; }
+    [Parameter] public bool? Debug { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderZoneChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderClamp { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInvalid { get; set; }
@@ -163,6 +184,18 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSliderPopoverApply { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderFocus { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderBlur { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderSeek { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderMuteChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderZoomFit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderZoomReset { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderStreamUpdate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderDeviceConfirm { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderDeviceError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderScheduleStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderScheduleEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderScheduleCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderSpeedChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderHydrate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputEnd { get; set; }
@@ -170,6 +203,8 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSliderHoldComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderHoldCancel { get; set; }
     [Parameter] public RenderFragment? ThumbContent { get; set; }
+    [Parameter] public RenderFragment? BeforeContent { get; set; }
+    [Parameter] public RenderFragment? AfterContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -265,6 +300,18 @@ public partial class WarSlider : IAsyncDisposable
         ["persist-key"] = PersistKey,
         ["persist-storage"] = PersistStorage,
         ["persist-version"] = PersistVersion,
+        ["volume-curve"] = VolumeCurve,
+        ["muted"] = Muted,
+        ["mute-button"] = MuteButton,
+        ["seek"] = Seek,
+        ["live-stream"] = LiveStream,
+        ["reset-button"] = ResetButton,
+        ["throttle"] = Throttle,
+        ["lock-while-dragging"] = LockWhileDragging,
+        ["pending"] = Pending,
+        ["neutral-start"] = NeutralStart,
+        ["ssr"] = Ssr,
+        ["debug"] = Debug,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -294,6 +341,18 @@ public partial class WarSlider : IAsyncDisposable
                 ["war-slider-popover-apply"] = nameof(ReceiveOnSliderPopoverApply),
                 ["war-slider-focus"] = nameof(ReceiveOnSliderFocus),
                 ["war-slider-blur"] = nameof(ReceiveOnSliderBlur),
+                ["war-slider-seek"] = nameof(ReceiveOnSliderSeek),
+                ["war-slider-mute-change"] = nameof(ReceiveOnSliderMuteChange),
+                ["war-slider-zoom-fit"] = nameof(ReceiveOnSliderZoomFit),
+                ["war-slider-zoom-reset"] = nameof(ReceiveOnSliderZoomReset),
+                ["war-slider-stream-update"] = nameof(ReceiveOnSliderStreamUpdate),
+                ["war-slider-device-confirm"] = nameof(ReceiveOnSliderDeviceConfirm),
+                ["war-slider-device-error"] = nameof(ReceiveOnSliderDeviceError),
+                ["war-slider-schedule-start"] = nameof(ReceiveOnSliderScheduleStart),
+                ["war-slider-schedule-end"] = nameof(ReceiveOnSliderScheduleEnd),
+                ["war-slider-schedule-cancel"] = nameof(ReceiveOnSliderScheduleCancel),
+                ["war-slider-speed-change"] = nameof(ReceiveOnSliderSpeedChange),
+                ["war-slider-hydrate"] = nameof(ReceiveOnSliderHydrate),
                 ["war-slider-input-start"] = nameof(ReceiveOnSliderInputStart),
                 ["war-slider-input"] = nameof(ReceiveOnSliderInput),
                 ["war-slider-input-end"] = nameof(ReceiveOnSliderInputEnd),
@@ -433,6 +492,27 @@ public partial class WarSlider : IAsyncDisposable
             ["persistStorage"] = PersistStorage,
             ["persistTtl"] = PersistTtl,
             ["persistVersion"] = PersistVersion,
+            ["media"] = Media,
+            ["volumeCurve"] = VolumeCurve,
+            ["muted"] = Muted,
+            ["muteButton"] = MuteButton,
+            ["seek"] = Seek,
+            ["buffered"] = Buffered,
+            ["chapters"] = Chapters,
+            ["liveStream"] = LiveStream,
+            ["resetButton"] = ResetButton,
+            ["zoom"] = Zoom,
+            ["throttle"] = Throttle,
+            ["lockWhileDragging"] = LockWhileDragging,
+            ["pending"] = Pending,
+            ["confirm"] = Confirm,
+            ["schedule"] = Schedule,
+            ["compareImages"] = CompareImages,
+            ["rating"] = Rating,
+            ["neutralStart"] = NeutralStart,
+            ["speed"] = Speed,
+            ["ssr"] = Ssr,
+            ["debug"] = Debug,
         });
     }
 
@@ -548,6 +628,78 @@ public partial class WarSlider : IAsyncDisposable
     public async Task ReceiveOnSliderBlur(JsonElement detail)
     {
         await OnSliderBlur.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderSeek(JsonElement detail)
+    {
+        await OnSliderSeek.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderMuteChange(JsonElement detail)
+    {
+        await OnSliderMuteChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderZoomFit(JsonElement detail)
+    {
+        await OnSliderZoomFit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderZoomReset(JsonElement detail)
+    {
+        await OnSliderZoomReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderStreamUpdate(JsonElement detail)
+    {
+        await OnSliderStreamUpdate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderDeviceConfirm(JsonElement detail)
+    {
+        await OnSliderDeviceConfirm.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderDeviceError(JsonElement detail)
+    {
+        await OnSliderDeviceError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderScheduleStart(JsonElement detail)
+    {
+        await OnSliderScheduleStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderScheduleEnd(JsonElement detail)
+    {
+        await OnSliderScheduleEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderScheduleCancel(JsonElement detail)
+    {
+        await OnSliderScheduleCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderSpeedChange(JsonElement detail)
+    {
+        await OnSliderSpeedChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderHydrate(JsonElement detail)
+    {
+        await OnSliderHydrate.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -14,13 +14,26 @@ import { LiveRegionController } from '../../controllers/live-region.js';
 import {
   applyMagnetSnap,
   applyValueTemplate,
+  bufferedConverter,
+  compareImagesConverter,
   computeTicks,
+  confirmConverter,
+  DEFAULT_RATING_EMOJI,
+  DEFAULT_SPEED_PRESETS,
   defaultTrueConverter,
   describeArcPath,
   evaluateWarnCondition,
+  extractSliderSsrState,
+  findActiveChapter,
   findActiveZone,
+  formatMediaTime,
+  formatRemainingDuration,
   formatSliderValue,
+  formatSpeedValue,
+  isPreviewEffectMode,
   matchesWheelModifier,
+  normalizeBufferedRanges,
+  normalizeChapters,
   normalizeHistogram,
   normalizeMarkers,
   normalizeMarks,
@@ -32,29 +45,48 @@ import {
   parseTypedValue,
   pointerToArcRatio,
   polarToCartesian,
+  previewConverter,
+  ratingConverter,
   ratioToValue,
   rebalanceLinkedValues,
+  renderSliderSsrMarkup,
   resolveArcAngles,
   resolveBounds,
   resolveCoarseStep,
   resolveFineStep,
   resolveKeyAction,
   resolvePrecision,
+  resolvePreviewEffectCss,
   resolveStep,
+  resolveZoomConfig,
   scaledValueToPercent,
+  sliderRatioToVolume,
   snapAndClamp,
+  speedConverter,
   ticksConverter,
   valueToRatio,
+  volumeToSliderRatio,
   warnConverter,
+  zoomConverter,
   type LinkedPeerSpec,
   type NormalizedSliderMark,
   type NormalizedSliderMarker,
   type NormalizedSliderStop,
   type NormalizedSliderZone,
+  type WarSliderBufferedRange,
+  type WarSliderChapter,
+  type WarSliderCompareConfig,
+  type WarSliderDebugState,
   type WarSliderPreset,
+  type WarSliderPreviewEffect,
+  type WarSliderRatingStop,
+  type WarSliderScheduleRule,
+  type WarSliderScheduleState,
+  type WarSliderSpeedPreset,
   type WarSliderStats,
   type WarSliderTick,
   type WarSliderValidationResult,
+  type WarSliderVolumeCurve,
 } from './slider-model.js';
 
 export type WarSliderChangeSource = 'user' | 'programmatic' | 'reset' | 'sync';
@@ -228,12 +260,88 @@ export type WarSliderSubmitHandler = (
   element: WarSlider,
 ) => unknown;
 
+/** Detail of `war-slider-mute-change` when audio mute state changes. */
+export interface WarSliderMuteDetail {
+  muted: boolean;
+  volume: number;
+  value: number | string | Date;
+  rawValue: number;
+}
+
+/** Detail of `war-slider-seek` when a seek position is committed. */
+export interface WarSliderSeekDetail {
+  time: number;
+  value: number | string | Date;
+  rawValue: number;
+  buffered: readonly WarSliderBufferedRange[];
+  chapter: WarSliderChapter | null;
+}
+
+/** Detail of `war-slider-zoom-fit` and `war-slider-zoom-reset`. */
+export interface WarSliderZoomDetail {
+  action: 'fit' | 'reset';
+  value: number | string | Date;
+  rawValue: number;
+}
+
+/** Detail of `war-slider-stream-update` when a batched stream update applies. */
+export interface WarSliderStreamDetail {
+  value: number | string | Date;
+  rawValue: number;
+  batchedCount: number;
+  droppedWhileDragging: number;
+}
+
+/** Detail of `war-slider-device-confirm` when a pending device update is confirmed. */
+export interface WarSliderDeviceConfirmDetail {
+  value: number | string | Date;
+  rawValue: number;
+  confirmedValue: number;
+}
+
+/** Detail of `war-slider-device-error` when a device update fails and reverts. */
+export interface WarSliderDeviceErrorDetail {
+  value: number | string | Date;
+  rawValue: number;
+  revertedTo: number;
+  error: string;
+}
+
+/** Detail of `war-slider-schedule-start`, `war-slider-schedule-end`, and `war-slider-schedule-cancel`. */
+export interface WarSliderScheduleDetail {
+  active: boolean;
+  value: number | string | Date;
+  rawValue: number;
+  returnTo: number | string | Date | null;
+  remainingMs: number;
+  label: string;
+}
+
+/** Detail of `war-slider-speed-change` when playback speed or pause state changes. */
+export interface WarSliderSpeedDetail {
+  speed: number;
+  paused: boolean;
+  label: string;
+  reducedMotion: boolean;
+}
+
+/** Detail of `war-slider-hydrate` when an SSR slider hydrates on the client. */
+export interface WarSliderHydrateDetail {
+  value: number | string | Date;
+  rawValue: number;
+  min: number;
+  max: number;
+  matched: boolean;
+}
+
 /** Scoped registry of linked slider groups per root node (prevents cross-shadow/test leaks). */
 const LINKED_SLIDER_GROUPS = new WeakMap<Node, Map<string, Set<WarSlider>>>();
 
 const catalog = new Messages();
 
 const BUILTIN_ICON_PATHS: Readonly<Record<string, string>> = {
+  'volume-mute':
+    'M3 9v6h4l5 4V5L7 9H3zm13.5 3 2.5-2.5 1.4 1.4L17.9 13.4l2.5 2.5-1.4 1.4-2.5-2.5-2.5 2.5-1.4-1.4 2.5-2.5-2.5-2.5 1.4-1.4 2.5 2.5z',
   'volume-low':
     'M3 9v6h4l5 4V5L7 9H3zm13.5 3a3.5 3.5 0 0 0-2-3.16v6.32A3.5 3.5 0 0 0 16.5 12z',
   'volume-high':
@@ -246,9 +354,18 @@ const BUILTIN_ICON_PATHS: Readonly<Record<string, string>> = {
   hot: 'M12 2c2.5 3 5 6.2 5 10a5 5 0 0 1-10 0c0-2.2 1.1-4.3 2.5-6.2.2 1.7 1.2 2.8 2.5 3.2-.6-2.5-.4-4.7 0-7z',
   slow: 'M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
   fast: 'M13 2 3 14h7l-1 8 10-12h-7l1-8z',
+  'zoom-out': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5.2 12.2L21 21M8 11h6',
+  'zoom-in': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5.2 12.2L21 21M8 11h6M11 8v6',
 };
 
-const STROKE_ICONS = new Set(['brightness-low', 'brightness-high', 'cold', 'slow']);
+const STROKE_ICONS = new Set([
+  'brightness-low',
+  'brightness-high',
+  'cold',
+  'slow',
+  'zoom-out',
+  'zoom-in',
+]);
 
 type ValueKind = 'number' | 'date-object' | 'date-iso' | 'time-string' | 'stop';
 
@@ -294,7 +411,21 @@ function formatTimeString(seconds: number): string {
  * @fires war-slider-submit-cancel - Fired when an in-flight submission is canceled.
  * @fires war-slider-restore - Fired when a persisted value is restored from storage.
  * @fires war-slider-interaction - Analytics-free local usage hook fired on user interactions.
+ * @fires war-slider-mute-change - Fired when audio mute state changes.
+ * @fires war-slider-seek - Fired when a video/audio seek position is committed.
+ * @fires war-slider-zoom-fit - Fired when the zoom Fit control is activated.
+ * @fires war-slider-zoom-reset - Fired when the zoom Reset control is activated.
+ * @fires war-slider-stream-update - Fired when a batched live stream update is applied.
+ * @fires war-slider-device-confirm - Fired when a pending device change is confirmed.
+ * @fires war-slider-device-error - Fired when a pending device change fails and reverts.
+ * @fires war-slider-schedule-start - Fired when a timed/scheduled value starts.
+ * @fires war-slider-schedule-end - Fired when a timed/scheduled value expires and reverts.
+ * @fires war-slider-schedule-cancel - Fired when an active schedule is canceled.
+ * @fires war-slider-speed-change - Fired when playback speed or pause state changes.
+ * @fires war-slider-hydrate - Fired when an SSR slider completes client hydration.
  * @slot thumb - Optional custom content rendered inside the slider thumb.
+ * @slot before - Optional before layer for `compareImages` mode.
+ * @slot after - Optional after layer for `compareImages` mode.
  * @csspart base - Outer wrapper of the slider.
  * @csspart header - Optional label and value readout row.
  * @csspart label - Visible label text.
@@ -354,6 +485,35 @@ function formatTimeString(seconds: number): string {
  * @csspart warning-confirm - Optional confirm button inside the warning message.
  * @csspart submit-status - Submission success or status message container.
  * @csspart link-status - Linked slider constraint status message.
+ * @csspart mute-button - Speaker mute/unmute toggle button for media volume.
+ * @csspart buffered - Container for buffered media ranges inside the rail.
+ * @csspart buffered-range - Individual buffered range segment.
+ * @csspart chapters - Container for video seek chapter markers.
+ * @csspart chapter - Individual chapter marker on the seek bar.
+ * @csspart effect-preview - Live visual effect preview card for brightness/colour controls.
+ * @csspart zoom-controls - Container for zoom Fit and Reset buttons.
+ * @csspart zoom-fit - Zoom Fit button.
+ * @csspart zoom-reset - Zoom Reset button.
+ * @csspart reset-button - Standalone Reset to default button.
+ * @csspart pending-marker - Confirmed-value marker on the track while a device update is pending.
+ * @csspart pending-status - Status indicator while awaiting device confirmation.
+ * @csspart schedule-status - Active schedule timer banner.
+ * @csspart schedule-cancel - Cancel button inside the active schedule banner.
+ * @csspart compare - Before/after image comparison stage.
+ * @csspart compare-before - Before comparison layer.
+ * @csspart compare-after - After comparison layer.
+ * @csspart compare-before-label - Label for the before comparison layer.
+ * @csspart compare-after-label - Label for the after comparison layer.
+ * @csspart compare-divider - Draggable divider handle in compare mode.
+ * @csspart rating-stops - Container for rating emoji/label stop buttons.
+ * @csspart rating-stop - Individual rating stop button.
+ * @csspart rating-clear - Clear rating button when a rating is selected.
+ * @csspart speed-presets - Container for playback speed preset buttons.
+ * @csspart speed-preset - Individual playback speed preset button.
+ * @csspart speed-pause - Pause/play toggle button in speed mode.
+ * @csspart speed-reset - Reset speed button in speed mode.
+ * @csspart speed-preview - Live animation preview indicator scaled by playback speed.
+ * @csspart debug - Optional debug diagnostics panel showing model and bounds state.
  * @cssprop --war-slider-track-size - Thickness of the track bar.
  * @cssprop --war-slider-track-radius - Border radius of the track bar.
  * @cssprop --war-slider-track-border - Optional border around the track bar.
@@ -380,6 +540,10 @@ export class WarSlider extends WarElement {
   /** Getter so wrapper-gen does not force a string-only form value type. */
   static get formAssociated(): boolean {
     return true;
+  }
+
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'dir'];
   }
 
   static override properties = {
@@ -478,7 +642,7 @@ export class WarSlider extends WarElement {
     },
     axis: { reflect: true },
     histogram: { attribute: false },
-    preview: { attribute: false },
+    preview: { converter: previewConverter },
     previewSummary: { attribute: 'preview-summary' },
     endLabels: { type: Boolean, attribute: 'end-labels', reflect: true },
     minLabel: { attribute: 'min-label' },
@@ -542,6 +706,34 @@ export class WarSlider extends WarElement {
     persistStorage: { attribute: 'persist-storage', reflect: true },
     persistTtl: { type: Number, attribute: 'persist-ttl' },
     persistVersion: { type: Number, attribute: 'persist-version' },
+    media: { attribute: 'media' },
+    volumeCurve: { attribute: 'volume-curve', reflect: true },
+    muted: { type: Boolean, reflect: true },
+    muteButton: { type: Boolean, attribute: 'mute-button', reflect: true },
+    seek: { type: Boolean, reflect: true },
+    buffered: { converter: bufferedConverter },
+    chapters: { attribute: false },
+    liveStream: { type: Boolean, attribute: 'live-stream', reflect: true },
+    resetButton: { type: Boolean, attribute: 'reset-button', reflect: true },
+    zoom: { converter: zoomConverter },
+    throttle: { type: Number, reflect: true },
+    lockWhileDragging: {
+      attribute: 'lock-while-dragging',
+      converter: defaultTrueConverter,
+      reflect: true,
+    },
+    pending: { type: Boolean, reflect: true },
+    confirm: { converter: confirmConverter },
+    schedule: { attribute: false },
+    compareImages: {
+      attribute: 'compare-images',
+      converter: compareImagesConverter,
+    },
+    rating: { converter: ratingConverter },
+    neutralStart: { type: Boolean, attribute: 'neutral-start', reflect: true },
+    speed: { converter: speedConverter },
+    ssr: { type: Boolean, reflect: true },
+    debug: { type: Boolean, reflect: true },
     dragging: { state: true },
     hovering: { state: true },
     pressed: { state: true },
@@ -560,6 +752,20 @@ export class WarSlider extends WarElement {
     submitStatus: { state: true },
     submitMessage: { state: true },
     linkMessage: { state: true },
+    internalPending: { state: true },
+    pendingTargetRaw: { state: true },
+    confirmedRaw: { state: true },
+    deviceErrorText: { state: true },
+    scheduleActive: { state: true },
+    scheduleRemainingMs: { state: true },
+    scheduleTotalMs: { state: true },
+    scheduleLabel: { state: true },
+    scheduleReturnExternal: { state: true },
+    scrubHoverRaw: { state: true },
+    speedPaused: { state: true },
+    reducedMotion: { state: true },
+    hydrated: { state: true },
+    mediaBuffered: { state: true },
   };
 
   static override styles = [
@@ -1800,6 +2006,264 @@ export class WarSlider extends WarElement {
         font-size: var(--war-font-size-xs, 0.75rem);
         color: var(--war-color-text-muted, var(--war-color-text, currentColor));
       }
+
+      /* --- Area 06: Media, devices, streaming, scheduling, compare, rating, speed, debug --- */
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 28px;
+        block-size: 28px;
+        padding: 0;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface);
+        color: var(--war-color-text, currentColor);
+        cursor: pointer;
+        flex: 0 0 auto;
+      }
+      .icon-btn svg {
+        inline-size: 16px;
+        block-size: 16px;
+      }
+      .icon-btn:hover:not(:disabled) {
+        border-color: var(--war-color-primary);
+      }
+      .icon-btn[aria-pressed='true'] {
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        color: var(--war-color-danger);
+        border-color: var(--war-color-danger);
+      }
+      .icon-btn:focus-visible,
+      .action-btn:focus-visible,
+      .rating-stop:focus-visible,
+      .speed-btn:focus-visible {
+        outline: 2px solid var(--_focus-ring);
+        outline-offset: 2px;
+      }
+      .base[data-muted] .fill {
+        background: var(--war-color-text-muted, var(--war-color-border));
+      }
+      .buffered-ranges {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        border-radius: inherit;
+      }
+      .buffered-range {
+        position: absolute;
+        inset-block: 0;
+        background: color-mix(in srgb, currentColor 22%, transparent);
+      }
+      .base[data-orientation='vertical'] .buffered-range {
+        inset-block: auto;
+        inset-inline: 0;
+      }
+      .chapters {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .chapter {
+        position: absolute;
+        inset-block: -2px;
+        inline-size: 2px;
+        background: var(--war-color-surface);
+        transform: translateX(-50%);
+      }
+      .scrub-thumb {
+        display: block;
+        inline-size: 96px;
+        block-size: 54px;
+        object-fit: cover;
+        border-radius: var(--war-radius-sm, 4px);
+        margin-block-end: 4px;
+      }
+      .effect-preview {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-sm, 0.5rem);
+        padding: var(--war-space-sm, 0.5rem);
+        border-radius: var(--war-radius-md, 0.5rem);
+        border: 1px solid var(--war-color-border);
+        background: linear-gradient(
+          135deg,
+          var(--war-color-primary) 0%,
+          var(--war-color-surface-elevated, var(--war-color-surface)) 65%
+        );
+        color: var(--war-color-text, currentColor);
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+      .zoom-controls,
+      .speed-controls,
+      .rating-stops,
+      .utility-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-xs, 0.25rem);
+      }
+      .action-btn,
+      .rating-stop,
+      .speed-btn {
+        font: inherit;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        line-height: 1.25;
+        padding: 0.2rem 0.5rem;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface);
+        color: var(--war-color-text, currentColor);
+        cursor: pointer;
+      }
+      .action-btn:hover:not(:disabled),
+      .rating-stop:hover:not(:disabled),
+      .speed-btn:hover:not(:disabled) {
+        border-color: var(--war-color-primary);
+      }
+      .rating-stop[data-active],
+      .speed-btn[data-active] {
+        background: var(--war-color-primary);
+        border-color: var(--war-color-primary);
+        color: var(--war-color-primary-contrast, var(--war-color-surface));
+        font-weight: 600;
+      }
+      .action-btn:disabled,
+      .rating-stop:disabled,
+      .speed-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .pending-marker {
+        position: absolute;
+        inset-block-start: 50%;
+        inline-size: 8px;
+        block-size: 8px;
+        border-radius: var(--war-radius-full, 9999px);
+        background: var(--war-color-warning);
+        border: 1px solid var(--war-color-surface);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 2;
+      }
+      .pending-status,
+      .schedule-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-xs, 0.375rem);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-text-muted, var(--war-color-text, currentColor));
+      }
+      .schedule-row {
+        padding: 0.25rem 0.5rem;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+      .compare-stage {
+        position: relative;
+        inline-size: 100%;
+        min-block-size: 160px;
+        aspect-ratio: var(--_compare-ratio, 16 / 9);
+        overflow: hidden;
+        border-radius: var(--war-radius-md, 0.5rem);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        cursor: ew-resize;
+        user-select: none;
+      }
+      .compare-layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .compare-layer img,
+      .compare-layer ::slotted(*) {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+      }
+      .compare-label {
+        position: absolute;
+        inset-block-start: var(--war-space-xs, 0.375rem);
+        padding: 0.15rem 0.45rem;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: color-mix(in srgb, var(--war-color-surface) 82%, transparent);
+        color: var(--war-color-text, currentColor);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        pointer-events: none;
+      }
+      .compare-label[data-side='before'] {
+        inset-inline-start: var(--war-space-xs, 0.375rem);
+      }
+      .compare-label[data-side='after'] {
+        inset-inline-end: var(--war-space-xs, 0.375rem);
+      }
+      .compare-divider {
+        position: absolute;
+        inset-block: 0;
+        inline-size: 2px;
+        background: var(--war-color-surface);
+        box-shadow: 0 0 0 1px var(--war-color-border);
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+      .compare-divider .thumb {
+        pointer-events: auto;
+        inset-block-start: 50%;
+        inset-inline-start: 50%;
+      }
+      .base[data-untouched] .thumb {
+        border-style: dashed;
+        border-color: var(--war-color-text-muted, var(--war-color-border));
+      }
+      .speed-preview {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+      .speed-dot {
+        display: inline-block;
+        inline-size: 8px;
+        block-size: 8px;
+        border-radius: var(--war-radius-full, 9999px);
+        background: var(--war-color-primary);
+        animation: war-slider-pulse var(--_speed-dur, 1s) ease-in-out infinite;
+      }
+      .speed-preview[data-paused] .speed-dot,
+      .speed-preview[data-reduced-motion] .speed-dot {
+        animation: none;
+        opacity: 0.6;
+      }
+      @keyframes war-slider-pulse {
+        0%,
+        100% {
+          transform: scale(0.8);
+          opacity: 0.55;
+        }
+        50% {
+          transform: scale(1.25);
+          opacity: 1;
+        }
+      }
+      .debug-panel {
+        margin: 0;
+        padding: var(--war-space-xs, 0.4rem);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        border: 1px solid var(--war-color-border);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        color: var(--war-color-text, currentColor);
+        font-family: var(--war-font-mono, ui-monospace, monospace);
+        font-size: 0.7rem;
+        line-height: 1.35;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
       @media (prefers-reduced-motion: reduce) {
         .thumb,
         .fill,
@@ -1944,6 +2408,20 @@ export class WarSlider extends WarElement {
   declare histogram: readonly number[] | null;
   declare preview:
     | readonly { label?: string; value?: number; image?: string }[]
+    | {
+        mode:
+          | 'brightness'
+          | 'contrast'
+          | 'saturate'
+          | 'hue'
+          | 'temperature'
+          | 'opacity'
+          | 'custom';
+        target?: HTMLElement | string | null;
+        label?: string;
+        cssProperty?: string;
+        filter?: (rawValue: number, ratio: number) => string;
+      }
     | string
     | null;
   declare previewSummary: string;
@@ -2027,6 +2505,88 @@ export class WarSlider extends WarElement {
   declare persistStorage: 'local' | 'session' | 'none';
   declare persistTtl: number | null;
   declare persistVersion: number;
+  declare media: HTMLMediaElement | string | null;
+  declare volumeCurve: 'linear' | 'perceptual' | 'logarithmic';
+  declare muted: boolean;
+  declare muteButton: boolean;
+  declare seek: boolean;
+  declare buffered: number | readonly { start: number; end: number }[] | null;
+  declare chapters:
+    | readonly { time: number; label: string; thumbnail?: string }[]
+    | null;
+  declare liveStream: boolean;
+  declare resetButton: boolean;
+  declare zoom:
+    | boolean
+    | {
+        fitValue?: number;
+        defaultValue?: number;
+        snapLevels?: readonly number[];
+        snapRadius?: number;
+        showFit?: boolean;
+        showReset?: boolean;
+      }
+    | null;
+  declare throttle: number;
+  declare lockWhileDragging: boolean;
+  declare pending: boolean;
+  declare confirm:
+    | boolean
+    | ((
+        value: number | string | Date,
+        rawValue: number,
+        element: HTMLElement,
+      ) => boolean | Promise<boolean>)
+    | null;
+  declare schedule:
+    | {
+        value?: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+        autoStart?: boolean;
+      }
+    | readonly {
+        value: number | string | Date;
+        durationMs?: number;
+        returnTo?: number | string | Date;
+        startAt?: string | number | Date;
+        endAt?: string | number | Date;
+        timeZone?: string;
+        label?: string;
+      }[]
+    | null;
+  declare compareImages:
+    | boolean
+    | {
+        beforeSrc?: string;
+        afterSrc?: string;
+        beforeAlt?: string;
+        afterAlt?: string;
+        beforeLabel?: string;
+        afterLabel?: string;
+        aspectRatio?: string;
+      }
+    | null;
+  declare rating:
+    | boolean
+    | readonly { value: number; label: string; emoji?: string }[]
+    | null;
+  declare neutralStart: boolean;
+  declare speed:
+    | boolean
+    | {
+        presets?: readonly { label: string; value: number }[];
+        defaultSpeed?: number;
+        allowPause?: boolean;
+        respectReducedMotion?: boolean;
+      }
+    | null;
+  declare ssr: boolean;
+  declare debug: boolean;
   declare private dragging: boolean;
   declare private hovering: boolean;
   declare private pressed: boolean;
@@ -2045,6 +2605,20 @@ export class WarSlider extends WarElement {
   declare private submitStatus: 'idle' | 'pending' | 'success' | 'error';
   declare private submitMessage: string;
   declare private linkMessage: string;
+  declare private internalPending: boolean;
+  declare private pendingTargetRaw: number | null;
+  declare private confirmedRaw: number | null;
+  declare private deviceErrorText: string;
+  declare private scheduleActive: boolean;
+  declare private scheduleRemainingMs: number;
+  declare private scheduleTotalMs: number;
+  declare private scheduleLabel: string;
+  declare private scheduleReturnExternal: number | string | Date | null;
+  declare private scrubHoverRaw: number | null;
+  declare private speedPaused: boolean;
+  declare private reducedMotion: boolean;
+  declare private hydrated: boolean;
+  declare private mediaBuffered: readonly WarSliderBufferedRange[] | null;
 
   readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === 'function'
@@ -2132,6 +2706,24 @@ export class WarSlider extends WarElement {
   private submitToken = 0;
   private restoredPersistKey = '';
   private lastWarnActive = false;
+  private boundMediaEl: HTMLMediaElement | null = null;
+  private mediaSyncing = false;
+  private throttleTimer: number | null = null;
+  private lastStreamAppliedAt = 0;
+  private pendingStreamRaw: number | null = null;
+  private streamBatchedCount = 0;
+  private streamDroppedWhileDragging = 0;
+  private deviceToken = 0;
+  private scheduleTimer: number | null = null;
+  private scheduleInterval: number | null = null;
+  private scheduleEndsAt = 0;
+  private activeScheduleRule: WarSliderScheduleRule | null = null;
+  private scheduleAutoStarted = false;
+  private lastNonZeroSpeed = 1;
+  private ssrHydrateMatched = true;
+  private ssrHydrateNotified = false;
+  private readonly pendingStatusId = `war-slider-pending-${this.uid}`;
+  private readonly scheduleStatusId = `war-slider-schedule-${this.uid}`;
   private stats: WarSliderStats = {
     interactions: 0,
     changes: 0,
@@ -2294,6 +2886,41 @@ export class WarSlider extends WarElement {
     this.submitStatus = 'idle';
     this.submitMessage = '';
     this.linkMessage = '';
+    this.media = null;
+    this.volumeCurve = 'perceptual';
+    this.muted = false;
+    this.muteButton = false;
+    this.seek = false;
+    this.buffered = null;
+    this.chapters = null;
+    this.liveStream = false;
+    this.resetButton = false;
+    this.zoom = false;
+    this.throttle = 0;
+    this.lockWhileDragging = true;
+    this.pending = false;
+    this.confirm = false;
+    this.schedule = null;
+    this.compareImages = false;
+    this.rating = false;
+    this.neutralStart = false;
+    this.speed = false;
+    this.ssr = false;
+    this.debug = false;
+    this.internalPending = false;
+    this.pendingTargetRaw = null;
+    this.confirmedRaw = null;
+    this.deviceErrorText = '';
+    this.scheduleActive = false;
+    this.scheduleRemainingMs = 0;
+    this.scheduleTotalMs = 0;
+    this.scheduleLabel = '';
+    this.scheduleReturnExternal = null;
+    this.scrubHoverRaw = null;
+    this.speedPaused = false;
+    this.reducedMotion = false;
+    this.hydrated = false;
+    this.mediaBuffered = null;
   }
 
   /** True after the value has changed away from its initial/default state. */
@@ -2495,7 +3122,147 @@ export class WarSlider extends WarElement {
     return normalizeStops(this.stops, this.labelField, this.valueField);
   }
 
+  private get effectiveVolumeCurve(): WarSliderVolumeCurve {
+    if (this.volumeCurve === 'linear' || this.volumeCurve === 'logarithmic') {
+      return this.volumeCurve;
+    }
+    return 'perceptual';
+  }
+
+  private get effectiveSpeedConfig(): {
+    enabled: boolean;
+    presets: readonly WarSliderSpeedPreset[];
+    defaultSpeed: number;
+    allowPause: boolean;
+    respectReducedMotion: boolean;
+  } {
+    if (!this.speed) {
+      return {
+        enabled: false,
+        presets: [],
+        defaultSpeed: 1,
+        allowPause: false,
+        respectReducedMotion: true,
+      };
+    }
+    const cfg =
+      typeof this.speed === 'object' ? this.speed : {};
+    const allowPause = cfg.allowPause !== false;
+    const basePresets =
+      Array.isArray(cfg.presets) && cfg.presets.length > 0
+        ? cfg.presets
+        : DEFAULT_SPEED_PRESETS;
+    const defaultSpeed =
+      typeof cfg.defaultSpeed === 'number' && Number.isFinite(cfg.defaultSpeed)
+        ? cfg.defaultSpeed
+        : 1;
+    return {
+      enabled: true,
+      presets: basePresets,
+      defaultSpeed,
+      allowPause,
+      respectReducedMotion: cfg.respectReducedMotion !== false,
+    };
+  }
+
+  private get normalizedRatingStops(): WarSliderRatingStop[] {
+    if (!this.rating) return [];
+    if (Array.isArray(this.rating)) {
+      return (this.rating as readonly WarSliderRatingStop[])
+        .filter((s) => s && typeof s === 'object' && Number.isFinite(s.value))
+        .map((s, idx) => ({
+          value: Number(s.value),
+          label: String(s.label ?? s.value),
+          emoji: s.emoji ?? DEFAULT_RATING_EMOJI[idx],
+        }));
+    }
+    const labels = [
+      this.message('sliderRatingVeryDissatisfied'),
+      this.message('sliderRatingDissatisfied'),
+      this.message('sliderRatingNeutral'),
+      this.message('sliderRatingSatisfied'),
+      this.message('sliderRatingVerySatisfied'),
+    ];
+    return labels.map((label, idx) => ({
+      value: idx + 1,
+      label,
+      emoji: DEFAULT_RATING_EMOJI[idx],
+    }));
+  }
+
+  private get isNeutralUntouched(): boolean {
+    return (
+      this.neutralStart &&
+      !this.hasExplicitValue &&
+      (this.value === null || this.value === undefined || this.value === '')
+    );
+  }
+
+  private get effectivePreviewEffect(): WarSliderPreviewEffect | null {
+    if (!this.preview) return null;
+    if (isPreviewEffectMode(this.preview)) {
+      return { mode: this.preview };
+    }
+    if (
+      typeof this.preview === 'object' &&
+      !Array.isArray(this.preview) &&
+      isPreviewEffectMode((this.preview as WarSliderPreviewEffect).mode)
+    ) {
+      return this.preview as WarSliderPreviewEffect;
+    }
+    return null;
+  }
+
+  private get normalizedBuffered(): WarSliderBufferedRange[] {
+    const { min, max } = this.bounds;
+    const source = this.buffered !== null ? this.buffered : this.mediaBuffered;
+    return normalizeBufferedRanges(source, min, max);
+  }
+
+  private get normalizedChapters(): WarSliderChapter[] {
+    const { min, max } = this.bounds;
+    return normalizeChapters(this.chapters, min, max);
+  }
+
+  private get isPendingState(): boolean {
+    return this.pending || this.internalPending;
+  }
+
   private get bounds() {
+    if (
+      this.normalizedStops.length === 0 &&
+      this.effectiveType === 'number'
+    ) {
+      const hasMin = this.min !== null && this.min !== undefined && this.min !== '';
+      const hasMax = this.max !== null && this.max !== undefined && this.max !== '';
+      if (
+        this.seek &&
+        this.boundMediaEl &&
+        Number.isFinite(this.boundMediaEl.duration) &&
+        this.boundMediaEl.duration > 0 &&
+        !hasMax
+      ) {
+        const minVal = hasMin ? Number(this.min) : 0;
+        const safeMin = Number.isFinite(minVal) ? minVal : 0;
+        return {
+          min: safeMin,
+          max: Math.max(safeMin + 1, this.boundMediaEl.duration),
+        };
+      }
+      if (!hasMin && !hasMax) {
+        if (this.zoom) return { min: 25, max: 400 };
+        if (this.rating) {
+          const count = Array.isArray(this.rating) ? this.rating.length : 5;
+          return { min: 1, max: Math.max(2, count) };
+        }
+        if (this.speed) {
+          return {
+            min: this.effectiveSpeedConfig.allowPause ? 0 : 0.25,
+            max: 2,
+          };
+        }
+      }
+    }
     return resolveBounds(
       this.min,
       this.max,
@@ -2560,6 +3327,10 @@ export class WarSlider extends WarElement {
   }
 
   private get effectiveStep(): number {
+    if (this.step === null && this.normalizedStops.length === 0) {
+      if (this.speed) return 0.25;
+      if (this.rating) return 1;
+    }
     return resolveStep(
       this.step,
       this.effectiveType,
@@ -2911,6 +3682,17 @@ export class WarSlider extends WarElement {
     if (parsed !== null) {
       return snapAndClamp(parsed.raw, min, max, step, precision).value;
     }
+    if (this.zoom) {
+      const z = min <= 100 && max >= 100 ? 100 : min;
+      return snapAndClamp(z, min, max, step, precision).value;
+    }
+    if (this.speed) {
+      const def = this.effectiveSpeedConfig.defaultSpeed;
+      return snapAndClamp(def, min, max, step, precision).value;
+    }
+    if (this.neutralStart) {
+      return snapAndClamp((min + max) / 2, min, max, step, precision).value;
+    }
     return snapAndClamp(min, min, max, step, precision).value;
   }
 
@@ -2930,6 +3712,45 @@ export class WarSlider extends WarElement {
   }
 
   private formatRawValue(rawValue: number, spoken = false): string {
+    if (
+      this.seek &&
+      !this.format &&
+      this.effectiveType === 'number' &&
+      this.normalizedStops.length === 0
+    ) {
+      const { max } = this.bounds;
+      if (this.liveStream && Math.abs(rawValue - max) < 1e-6) {
+        return this.message('sliderLive');
+      }
+      return formatMediaTime(rawValue);
+    }
+    if (
+      this.speed &&
+      !this.format &&
+      this.effectiveType === 'number' &&
+      this.normalizedStops.length === 0
+    ) {
+      return formatSpeedValue(
+        this.speedPaused ? 0 : rawValue,
+        this.message('sliderSpeedPaused'),
+      );
+    }
+    if (
+      this.rating &&
+      !this.format &&
+      this.effectiveType === 'number' &&
+      this.normalizedStops.length === 0
+    ) {
+      if (this.isNeutralUntouched) {
+        return this.message('sliderRatingUnselected');
+      }
+      const stop = this.normalizedRatingStops.find(
+        (s) => Math.abs(s.value - rawValue) < 1e-6,
+      );
+      if (stop) {
+        return spoken ? `${stop.value}, ${stop.label}` : stop.label;
+      }
+    }
     const { min, max } = this.bounds;
     const base =
       this.relativeBase !== null && Number.isFinite(this.relativeBase)
@@ -2937,7 +3758,7 @@ export class WarSlider extends WarElement {
         : this.defaultValue !== null
           ? this.resolveDefaultRaw()
           : 0;
-    return formatSliderValue({
+    const out = formatSliderValue({
       rawValue,
       min,
       max,
@@ -2970,6 +3791,18 @@ export class WarSlider extends WarElement {
         return this.message(key, { count });
       },
     });
+    if (
+      this.zoom &&
+      !this.unit &&
+      !this.format &&
+      this.effectiveDisplayAs === 'value' &&
+      this.effectiveType === 'number' &&
+      this.normalizedStops.length === 0 &&
+      !out.endsWith('%')
+    ) {
+      return `${out}%`;
+    }
+    return out;
   }
 
   private formatTemplateVars(spoken = false) {
@@ -3019,6 +3852,25 @@ export class WarSlider extends WarElement {
       const zone = this.activeZone;
       if (zone?.label && !formatted.includes(zone.label)) {
         extras.push(zone.label);
+      }
+      if (this.muted) {
+        extras.push(this.message('sliderMuted'));
+      }
+      if (this.seek && this.normalizedChapters.length > 0) {
+        const ch = findActiveChapter(this.internalRaw, this.normalizedChapters);
+        if (ch?.label) {
+          extras.push(this.message('sliderChapter', { label: ch.label }));
+        }
+      }
+      if (this.isPendingState) {
+        extras.push(this.message('sliderPending'));
+      }
+      if (this.scheduleActive && this.scheduleRemainingMs > 0) {
+        extras.push(
+          this.message('sliderScheduleActive', {
+            remaining: formatRemainingDuration(this.scheduleRemainingMs),
+          }),
+        );
       }
       if (extras.length > 0) {
         return `${formatted}, ${extras.join(', ')}`;
@@ -3201,6 +4053,17 @@ export class WarSlider extends WarElement {
     }
   }
 
+  override attributeChangedCallback(
+    name: string,
+    oldVal: string | null,
+    newVal: string | null,
+  ): void {
+    super.attributeChangedCallback(name, oldVal, newVal);
+    if (name === 'dir' && oldVal !== newVal) {
+      this.requestUpdate();
+    }
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.unwatchLocale?.();
@@ -3213,10 +4076,16 @@ export class WarSlider extends WarElement {
       this.requestUpdate();
     });
     this.addEventListener('wheel', this.onHostWheel, { passive: false });
+    this.syncReducedMotionPreference();
+    this.hydrateFromSsr(false);
     this.reconcileModel(false);
+    this.confirmedRaw = this.internalRaw;
     this.registerLinkGroup();
     this.restorePersistedValue();
     this.attachLinkedElement();
+    this.attachMediaElement();
+    this.maybeAutoStartSchedule();
+    this.syncPreviewEffectTarget();
     this.syncFormValue();
     this.syncValidity();
     this.syncHostAttrs();
@@ -3230,7 +4099,10 @@ export class WarSlider extends WarElement {
       this.cancelAllInteractions();
       this.cancelDebounce();
       this.cancelSubmit();
+      this.cancelStreamThrottle();
+      this.clearScheduleTimers();
       this.detachLinkedElement();
+      this.detachMediaElement();
       this.resizeObserver?.disconnect();
       this.resizeObserver = null;
       super.disconnectedCallback();
@@ -3244,7 +4116,7 @@ export class WarSlider extends WarElement {
   }
 
   protected override firstUpdated(): void {
-    const track = this.shadowRoot?.querySelector<HTMLElement>('.track');
+    const track = this.shadowRoot?.querySelector<HTMLElement>('.track, .compare-stage');
     const base = this.shadowRoot?.querySelector<HTMLElement>('.base');
     if (track) {
       const initialW = track.getBoundingClientRect().width;
@@ -3274,9 +4146,22 @@ export class WarSlider extends WarElement {
       if (base) this.resizeObserver.observe(base);
     }
     this.lastActiveZone = this.activeZone;
+    if (
+      (this.ssr || this.hasAttribute('data-ssr-value')) &&
+      !this.ssrHydrateNotified
+    ) {
+      this.ssrHydrateNotified = true;
+      this.emitHydrateEvent(this.ssrHydrateMatched);
+    }
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (
+      (this.ssr || this.hasAttribute('data-ssr-value')) &&
+      !this.hydrated
+    ) {
+      this.hydrateFromSsr(false);
+    }
     if (
       changed.has('disabled') ||
       changed.has('readOnly') ||
@@ -3307,20 +4192,28 @@ export class WarSlider extends WarElement {
     }
 
     if (changed.has('value')) {
-      const parsed = this.parseExternalInput(this.value);
-      if (parsed !== null) {
-        this.hasExplicitValue = true;
-        this.valueKind = parsed.kind;
-        if (parsed.raw !== this.internalRaw) {
-          this.reconcileFromRaw(parsed.raw, true);
+      if (this.lockWhileDragging && this.dragging && !this.controlled) {
+        const parsedPending = this.parseExternalInput(this.value);
+        if (parsedPending !== null) {
+          this.pendingStreamRaw = parsedPending.raw;
+          this.streamDroppedWhileDragging += 1;
         }
-      } else if (
-        this.value === null ||
-        this.value === undefined ||
-        this.value === ''
-      ) {
-        this.hasExplicitValue = false;
-        this.internalRaw = this.resolveDefaultRaw();
+      } else {
+        const parsed = this.parseExternalInput(this.value);
+        if (parsed !== null) {
+          this.hasExplicitValue = true;
+          this.valueKind = parsed.kind;
+          if (parsed.raw !== this.internalRaw) {
+            this.reconcileFromRaw(parsed.raw, true);
+          }
+        } else if (
+          this.value === null ||
+          this.value === undefined ||
+          this.value === ''
+        ) {
+          this.hasExplicitValue = false;
+          this.internalRaw = this.resolveDefaultRaw();
+        }
       }
     }
 
@@ -3332,9 +4225,34 @@ export class WarSlider extends WarElement {
       changed.has('type') ||
       changed.has('axis') ||
       changed.has('stops') ||
-      changed.has('defaultValue')
+      changed.has('defaultValue') ||
+      changed.has('zoom') ||
+      changed.has('rating') ||
+      changed.has('neutralStart') ||
+      changed.has('speed')
     ) {
       this.reconcileModel(false);
+    }
+
+    if (changed.has('media') || changed.has('volumeCurve') || changed.has('seek')) {
+      this.attachMediaElement();
+    }
+
+    if (changed.has('muted')) {
+      this.syncMutedToMedia();
+    }
+
+    if (changed.has('schedule')) {
+      this.scheduleAutoStarted = false;
+      this.maybeAutoStartSchedule();
+    }
+
+    if (changed.has('speed')) {
+      this.syncReducedMotionPreference();
+    }
+
+    if (changed.has('preview') || changed.has('value')) {
+      this.syncPreviewEffectTarget();
     }
 
     if (changed.has('zones')) {
@@ -3493,6 +4411,14 @@ export class WarSlider extends WarElement {
     this.isDirty = true;
     this.warningConfirmed = false;
     this.value = nextExternal;
+    if (this.speed && finalRaw > 0 && this.speedPaused) {
+      this.speedPaused = false;
+    }
+    if (finalRaw > min && this.muted && !this.seek && (this.muteButton || this.media)) {
+      this.setMuted(false, false);
+    }
+    this.syncToMediaVolume();
+    this.syncPreviewEffectTarget();
     this.syncFormValue();
     this.syncValidity();
     this.syncHostAttrs();
@@ -3647,9 +4573,10 @@ export class WarSlider extends WarElement {
     );
   }
 
-  /** Returns the serialized form submission value based on `submitAs` (or `null` when disabled). */
+  /** Returns the serialized form submission value based on `submitAs` (or `null` when disabled or rating untouched). */
   getFormValue(): string | null {
     if (this.disabled) return null;
+    if (this.isNeutralUntouched) return null;
     if (this.isValueMissing) return null;
     const external = this.getValue();
     const { min, max } = this.bounds;
@@ -3703,6 +4630,10 @@ export class WarSlider extends WarElement {
       this.activeWarningMessages.length > 0 && !this.warningConfirmed,
     );
     toggle('data-busy', this.isBusy);
+    toggle('data-pending', this.isPendingState);
+    toggle('data-muted', this.muted);
+    toggle('data-untouched', this.isNeutralUntouched);
+    toggle('data-hydrated', this.hydrated);
     if (WarUITestMode.instantTransitions) set('data-war-test-mode', '');
     else this.removeAttribute('data-war-test-mode');
   }
@@ -3775,6 +4706,17 @@ export class WarSlider extends WarElement {
       );
     }
     this.stats.changes += 1;
+    if (this.seek) {
+      this.commitMediaSeek(detail.rawValue);
+    }
+    if (this.confirm && detail.source !== 'reset') {
+      this.triggerDeviceConfirmation(detail);
+    } else {
+      this.confirmedRaw = detail.rawValue;
+    }
+    if (this.speed) {
+      this.dispatchSpeedChange();
+    }
     if (
       this.effectiveValidateOn === 'change' ||
       this.effectiveValidateOn === 'input' ||
@@ -4797,6 +5739,21 @@ export class WarSlider extends WarElement {
   private applyPointerMagnet(raw: number): number {
     const { min, max } = this.bounds;
     const targets: NormalizedSliderMark[] = [];
+    if (this.zoom) {
+      const zCfg = resolveZoomConfig(
+        this.zoom,
+        min,
+        max,
+        this.resolveDefaultRaw(),
+      );
+      for (const lvl of zCfg.snapLevels) {
+        targets.push({ rawValue: lvl, label: `${lvl}%` });
+      }
+      if (targets.length > 0) {
+        const snappedZoom = applyMagnetSnap(raw, targets, zCfg.snapRadius);
+        if (snappedZoom.snapped) return snappedZoom.value;
+      }
+    }
     if (this.magnet) {
       targets.push(...this.normalizedMarks);
       for (const marker of this.normalizedMarkers) {
@@ -4857,7 +5814,9 @@ export class WarSlider extends WarElement {
         this.scaleFn,
       );
     }
-    const track = this.shadowRoot?.querySelector<HTMLElement>('.track');
+    const track = this.shadowRoot?.querySelector<HTMLElement>(
+      '.track, .compare-stage',
+    );
     if (!track) return null;
     const rect = track.getBoundingClientRect();
     let ratio: number;
@@ -5021,6 +5980,12 @@ export class WarSlider extends WarElement {
   }
 
   private onTrackPointerMove(event: PointerEvent): void {
+    if (this.seek && !this.dragging) {
+      const hoverRaw = this.rawFromPointer(event.clientX, event.clientY, 0);
+      if (hoverRaw !== null) {
+        this.scrubHoverRaw = hoverRaw;
+      }
+    }
     if (this.isInteractionLocked) return;
 
     if (this.touchPending && this.touchPending.pointerId === event.pointerId) {
@@ -5217,6 +6182,10 @@ export class WarSlider extends WarElement {
       ) {
         this.live.announce(this.getFormattedValue(true));
       }
+    } else if (this.pendingStreamRaw !== null && !this.controlled) {
+      const deferred = this.pendingStreamRaw;
+      this.pendingStreamRaw = null;
+      this.applyStreamRaw(deferred);
     }
   }
 
@@ -5341,6 +6310,10 @@ export class WarSlider extends WarElement {
       ) {
         this.live.announce(this.getFormattedValue(true));
       }
+    } else if (this.pendingStreamRaw !== null && !this.controlled) {
+      const deferred = this.pendingStreamRaw;
+      this.pendingStreamRaw = null;
+      this.applyStreamRaw(deferred);
     }
   };
 
@@ -5521,6 +6494,10 @@ export class WarSlider extends WarElement {
       ) {
         this.live.announce(this.getFormattedValue(true));
       }
+    } else if (this.pendingStreamRaw !== null && !this.controlled) {
+      const deferred = this.pendingStreamRaw;
+      this.pendingStreamRaw = null;
+      this.applyStreamRaw(deferred);
     }
   }
 
@@ -6156,6 +7133,1071 @@ export class WarSlider extends WarElement {
     );
   }
 
+  // --- Area 06: Media volume, video seek, preview effect, zoom, streaming, smart devices, schedule, compare, rating, speed, SSR, debug ---
+
+  private resolveMediaTarget(): HTMLMediaElement | null {
+    if (!this.media) return null;
+    if (typeof HTMLMediaElement !== 'undefined' && this.media instanceof HTMLMediaElement) {
+      return this.media;
+    }
+    if (typeof this.media === 'object' && this.media !== null && 'volume' in this.media) {
+      return this.media;
+    }
+    if (typeof this.media === 'string') {
+      const selector = this.media.trim();
+      if (!selector) return null;
+      const root = this.getRootNode();
+      const scope: Document | ShadowRoot =
+        root instanceof ShadowRoot ? root : this.ownerDocument;
+      try {
+        const found =
+          !selector.startsWith('#') && !selector.startsWith('.')
+            ? ('getElementById' in scope
+                ? scope.getElementById(selector)
+                : this.ownerDocument.getElementById(selector)) ??
+              scope.querySelector(selector)
+            : scope.querySelector(selector);
+        if (found && ('volume' in found || 'currentTime' in found)) {
+          return found as HTMLMediaElement;
+        }
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  private attachMediaElement(): void {
+    const next = this.resolveMediaTarget();
+    if (next === this.boundMediaEl) {
+      if (next) {
+        if (this.seek) this.syncFromMediaPlayback();
+        else this.syncToMediaVolume();
+      }
+      return;
+    }
+    this.detachMediaElement();
+    this.boundMediaEl = next;
+    if (!next) return;
+    next.addEventListener('volumechange', this.onMediaVolumeChange);
+    next.addEventListener('timeupdate', this.onMediaTimeUpdate);
+    next.addEventListener('progress', this.onMediaProgress);
+    next.addEventListener('loadedmetadata', this.onMediaDurationChange);
+    next.addEventListener('durationchange', this.onMediaDurationChange);
+
+    if (this.seek) {
+      this.syncFromMediaPlayback();
+    } else if (this.hasExplicitValue) {
+      this.syncToMediaVolume();
+    } else {
+      this.syncFromMediaVolume();
+    }
+  }
+
+  private detachMediaElement(): void {
+    if (!this.boundMediaEl) return;
+    this.boundMediaEl.removeEventListener('volumechange', this.onMediaVolumeChange);
+    this.boundMediaEl.removeEventListener('timeupdate', this.onMediaTimeUpdate);
+    this.boundMediaEl.removeEventListener('progress', this.onMediaProgress);
+    this.boundMediaEl.removeEventListener('loadedmetadata', this.onMediaDurationChange);
+    this.boundMediaEl.removeEventListener('durationchange', this.onMediaDurationChange);
+    this.boundMediaEl = null;
+  }
+
+  private readonly onMediaVolumeChange = (): void => {
+    if (this.mediaSyncing || this.seek) return;
+    this.syncFromMediaVolume();
+  };
+
+  private readonly onMediaTimeUpdate = (): void => {
+    if (this.mediaSyncing || !this.seek || this.dragging) return;
+    this.syncFromMediaPlayback();
+  };
+
+  private readonly onMediaProgress = (): void => {
+    if (!this.boundMediaEl || !this.seek) return;
+    try {
+      const tr = this.boundMediaEl.buffered;
+      if (!tr || typeof tr.length !== 'number') return;
+      const ranges: WarSliderBufferedRange[] = [];
+      for (let i = 0; i < tr.length; i += 1) {
+        ranges.push({ start: tr.start(i), end: tr.end(i) });
+      }
+      this.mediaBuffered = ranges;
+    } catch {
+      // Ignore media TimeRanges errors.
+    }
+  };
+
+  private readonly onMediaDurationChange = (): void => {
+    if (!this.seek) return;
+    this.reconcileModel(false);
+    this.syncFromMediaPlayback();
+    this.requestUpdate();
+  };
+
+  private syncFromMediaVolume(): void {
+    const media = this.boundMediaEl;
+    if (!media || this.mediaSyncing) return;
+    this.mediaSyncing = true;
+    try {
+      const { min, max } = this.bounds;
+      const vol = typeof media.volume === 'number' ? media.volume : 1;
+      const ratio = volumeToSliderRatio(vol, this.effectiveVolumeCurve);
+      const raw = min + ratio * (max - min);
+      this.reconcileFromRaw(raw, false);
+      this.value = this.toExternalValue(this.internalRaw);
+      this.muted = Boolean(media.muted);
+      this.syncFormValue();
+      this.syncHostAttrs();
+      this.requestUpdate();
+    } finally {
+      this.mediaSyncing = false;
+    }
+  }
+
+  private syncToMediaVolume(): void {
+    const media = this.boundMediaEl;
+    if (!media || this.seek || this.mediaSyncing) return;
+    this.mediaSyncing = true;
+    try {
+      const { min, max } = this.bounds;
+      const span = max - min;
+      const ratio = span > 0 ? (this.internalRaw - min) / span : 0;
+      const vol = sliderRatioToVolume(ratio, this.effectiveVolumeCurve);
+      try {
+        media.volume = vol;
+        media.muted = this.muted;
+      } catch {
+        // Guard against read-only or autoplay-restricted media errors.
+      }
+    } finally {
+      this.mediaSyncing = false;
+    }
+  }
+
+  private syncMutedToMedia(): void {
+    const media = this.boundMediaEl;
+    if (!media || this.mediaSyncing) return;
+    this.mediaSyncing = true;
+    try {
+      try {
+        media.muted = this.muted;
+      } catch {
+        // Ignore restricted media errors.
+      }
+    } finally {
+      this.mediaSyncing = false;
+    }
+  }
+
+  private syncFromMediaPlayback(): void {
+    const media = this.boundMediaEl;
+    if (!media || this.dragging || this.mediaSyncing) return;
+    this.mediaSyncing = true;
+    try {
+      this.onMediaProgress();
+      if (typeof media.currentTime === 'number' && Number.isFinite(media.currentTime)) {
+        this.reconcileFromRaw(media.currentTime, false);
+        this.value = this.toExternalValue(this.internalRaw);
+        this.syncFormValue();
+        this.syncHostAttrs();
+        this.requestUpdate();
+      }
+    } finally {
+      this.mediaSyncing = false;
+    }
+  }
+
+  private commitMediaSeek(targetSeconds: number): void {
+    const media = this.boundMediaEl;
+    if (media && !this.mediaSyncing) {
+      this.mediaSyncing = true;
+      try {
+        const canSeek =
+          Number.isFinite(media.duration) ||
+          (media.seekable && media.seekable.length > 0);
+        if (canSeek && !this.liveStream) {
+          media.currentTime = targetSeconds;
+        }
+      } catch {
+        // Ignore seek errors on unbuffered/live media.
+      } finally {
+        this.mediaSyncing = false;
+      }
+    }
+    const chapter = findActiveChapter(targetSeconds, this.normalizedChapters);
+    this.dispatchEvent(
+      new CustomEvent<WarSliderSeekDetail>('war-slider-seek', {
+        detail: {
+          time: targetSeconds,
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+          buffered: this.normalizedBuffered,
+          chapter,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  /** Programmatically seeks to `timeSeconds` when in seek mode. */
+  seekTo(timeSeconds: number): boolean {
+    if (!Number.isFinite(timeSeconds)) return false;
+    return this.applyRawChange(timeSeconds, {
+      programmatic: true,
+      source: 'programmatic',
+      cause: 'programmatic',
+      emitInput: true,
+      emitChange: true,
+    });
+  }
+
+  /** Toggles audio mute state and synchronizes any attached `media` element. */
+  toggleMute(): boolean {
+    return this.setMuted(!this.muted, true);
+  }
+
+  /** Sets audio mute state explicitly and dispatches `war-slider-mute-change`. */
+  setMuted(nextMuted: boolean, announce = true): boolean {
+    if (this.disabled) return false;
+    const prev = this.muted;
+    this.muted = Boolean(nextMuted);
+    this.syncMutedToMedia();
+    this.syncHostAttrs();
+    this.requestUpdate();
+
+    if (prev !== this.muted) {
+      const { min, max } = this.bounds;
+      const span = max - min;
+      const ratio = span > 0 ? (this.internalRaw - min) / span : 0;
+      const volume = this.muted
+        ? 0
+        : sliderRatioToVolume(ratio, this.effectiveVolumeCurve);
+      this.dispatchEvent(
+        new CustomEvent<WarSliderMuteDetail>('war-slider-mute-change', {
+          detail: {
+            muted: this.muted,
+            volume,
+            value: this.getValue(),
+            rawValue: this.internalRaw,
+          },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+      if (announce && this.isConnected) {
+        this.live.announce(
+          this.muted
+            ? this.message('sliderMuted')
+            : `${this.message('sliderUnmute')}, ${this.getFormattedValue(true)}`,
+        );
+      }
+    }
+    return this.muted;
+  }
+
+  private getMediaIconName(pct: number): 'volume-mute' | 'volume-low' | 'volume-high' {
+    if (this.muted || pct <= 0) return 'volume-mute';
+    return pct < 50 ? 'volume-low' : 'volume-high';
+  }
+
+  private syncPreviewEffectTarget(): void {
+    const effect = this.effectivePreviewEffect;
+    if (!effect || !effect.target) return;
+    let targetEl: HTMLElement | null = null;
+    if (typeof effect.target === 'string') {
+      const root = this.getRootNode();
+      const scope: Document | ShadowRoot =
+        root instanceof ShadowRoot ? root : this.ownerDocument;
+      try {
+        targetEl = scope?.querySelector<HTMLElement>(effect.target) ?? null;
+      } catch {
+        targetEl = null;
+      }
+    } else if (effect.target instanceof HTMLElement) {
+      targetEl = effect.target;
+    }
+    if (!targetEl) return;
+    const { min, max } = this.bounds;
+    const cssRes = resolvePreviewEffectCss(
+      effect.mode,
+      this.internalRaw,
+      min,
+      max,
+      effect.filter,
+    );
+    if (effect.cssProperty) {
+      targetEl.style.setProperty(
+        effect.cssProperty,
+        effect.mode === 'opacity' ? cssRes.opacity : cssRes.filter,
+      );
+      return;
+    }
+    if (effect.mode === 'opacity') {
+      targetEl.style.opacity = cssRes.opacity;
+    } else {
+      targetEl.style.filter = cssRes.filter;
+    }
+  }
+
+  /** Zooms to the configured fit level when `zoom` is enabled. */
+  fitZoom(): boolean {
+    if (this.isInteractionLocked) return false;
+    const { min, max } = this.bounds;
+    const cfg = resolveZoomConfig(this.zoom, min, max, this.resolveDefaultRaw());
+    const moved = this.applyRawChange(cfg.fitValue, {
+      programmatic: false,
+      source: 'user',
+      cause: 'button',
+      emitInput: true,
+      emitChange: true,
+    });
+    this.dispatchEvent(
+      new CustomEvent<WarSliderZoomDetail>('war-slider-zoom-fit', {
+        detail: {
+          action: 'fit',
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (this.isConnected) {
+      this.live.announce(
+        this.message('sliderZoomLevel', { level: this.getFormattedValue(true) }),
+      );
+    }
+    return moved;
+  }
+
+  /** Resets zoom level back to the configured default zoom level. */
+  resetZoom(): boolean {
+    if (this.isInteractionLocked) return false;
+    const { min, max } = this.bounds;
+    const cfg = resolveZoomConfig(this.zoom, min, max, this.resolveDefaultRaw());
+    const moved = this.applyRawChange(cfg.defaultValue, {
+      programmatic: false,
+      source: 'reset',
+      cause: 'reset',
+      emitInput: true,
+      emitChange: true,
+    });
+    this.dispatchEvent(
+      new CustomEvent<WarSliderZoomDetail>('war-slider-zoom-reset', {
+        detail: {
+          action: 'reset',
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (this.isConnected) {
+      this.live.announce(
+        this.message('sliderZoomLevel', { level: this.getFormattedValue(true) }),
+      );
+    }
+    return moved;
+  }
+
+  /** Pushes a live streaming value with throttling, batching, and drag-lock protection. */
+  pushStreamValue(next: number | string | Date): boolean {
+    const parsed = this.parseExternalInput(next);
+    if (parsed === null) return false;
+
+    if (this.lockWhileDragging && this.dragging) {
+      this.pendingStreamRaw = parsed.raw;
+      this.streamDroppedWhileDragging += 1;
+      return false;
+    }
+
+    const throttleMs =
+      Number.isFinite(this.throttle) && this.throttle > 0
+        ? Math.round(this.throttle)
+        : 0;
+    const isHidden =
+      typeof document !== 'undefined' && document.hidden === true;
+
+    if (throttleMs <= 0 && !isHidden) {
+      return this.applyStreamRaw(parsed.raw);
+    }
+
+    const now = Date.now();
+    const elapsed = now - this.lastStreamAppliedAt;
+
+    if (!isHidden && elapsed >= throttleMs && this.throttleTimer === null) {
+      return this.applyStreamRaw(parsed.raw);
+    }
+
+    this.pendingStreamRaw = parsed.raw;
+    this.streamBatchedCount += 1;
+    if (this.throttleTimer === null) {
+      const waitMs = Math.max(16, throttleMs - elapsed);
+      this.throttleTimer = globalThis.setTimeout(() => {
+        this.throttleTimer = null;
+        this.flushStreamUpdates();
+      }, waitMs);
+    }
+    return true;
+  }
+
+  /** Flushes any throttled/batched live stream value immediately (respecting drag lock). */
+  flushStreamUpdates(): boolean {
+    if (this.pendingStreamRaw === null) return false;
+    if (this.lockWhileDragging && this.dragging) return false;
+    const nextRaw = this.pendingStreamRaw;
+    this.pendingStreamRaw = null;
+    return this.applyStreamRaw(nextRaw);
+  }
+
+  /** Cancels any pending throttled stream timer. */
+  cancelStreamThrottle(): void {
+    if (this.throttleTimer !== null) {
+      globalThis.clearTimeout(this.throttleTimer);
+      this.throttleTimer = null;
+    }
+    this.pendingStreamRaw = null;
+    this.streamBatchedCount = 0;
+  }
+
+  private applyStreamRaw(raw: number): boolean {
+    const batched = Math.max(1, this.streamBatchedCount || 1);
+    const dropped = this.streamDroppedWhileDragging;
+    this.streamBatchedCount = 0;
+    this.streamDroppedWhileDragging = 0;
+    this.lastStreamAppliedAt = Date.now();
+
+    this.reconcileFromRaw(raw, false);
+    this.value = this.toExternalValue(this.internalRaw);
+    this.syncPreviewEffectTarget();
+    this.syncFormValue();
+    this.syncHostAttrs();
+    this.syncToLinked();
+    this.requestUpdate();
+
+    this.dispatchEvent(
+      new CustomEvent<WarSliderStreamDetail>('war-slider-stream-update', {
+        detail: {
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+          batchedCount: batched,
+          droppedWhileDragging: dropped,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    return true;
+  }
+
+  private triggerDeviceConfirmation(detail: WarSliderEventDetail): void {
+    const token = ++this.deviceToken;
+    this.internalPending = true;
+    this.pendingTargetRaw = detail.rawValue;
+    this.deviceErrorText = '';
+    this.syncHostAttrs();
+    this.requestUpdate();
+    if (this.isConnected) {
+      this.live.announce(this.message('sliderPending'));
+    }
+
+    if (typeof this.confirm === 'function') {
+      let result: boolean | Promise<boolean>;
+      try {
+        result = this.confirm(
+          detail.value,
+          detail.rawValue,
+          this,
+        );
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error && err.message ? err.message : undefined;
+        this.rejectPending(msg);
+        return;
+      }
+      Promise.resolve(result).then(
+        (ok) => {
+          if (token !== this.deviceToken) return;
+          if (ok === false) {
+            this.rejectPending();
+          } else {
+            this.confirmPending(detail.rawValue);
+          }
+        },
+        (err: unknown) => {
+          if (token !== this.deviceToken) return;
+          const msg =
+            err instanceof Error && err.message ? err.message : undefined;
+          this.rejectPending(msg);
+        },
+      );
+    }
+  }
+
+  /** Confirms a pending smart-device update and clears the local pending marker. */
+  confirmPending(confirmedValue?: number | string | Date): boolean {
+    if (confirmedValue !== undefined) {
+      const parsed = this.parseExternalInput(confirmedValue);
+      if (parsed !== null) {
+        this.reconcileFromRaw(parsed.raw, false);
+        this.value = this.toExternalValue(this.internalRaw);
+      }
+    }
+    this.confirmedRaw = this.internalRaw;
+    this.internalPending = false;
+    this.pending = false;
+    this.pendingTargetRaw = null;
+    this.deviceErrorText = '';
+    this.syncFormValue();
+    this.syncHostAttrs();
+    this.syncToLinked();
+    this.requestUpdate();
+    this.dispatchEvent(
+      new CustomEvent<WarSliderDeviceConfirmDetail>('war-slider-device-confirm', {
+        detail: {
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+          confirmedValue: this.confirmedRaw,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (this.isConnected) {
+      this.live.announce(this.message('sliderConfirmed'));
+    }
+    return true;
+  }
+
+  /** Rejects a pending smart-device update, reverting to the last confirmed value. */
+  rejectPending(errorMessage?: string): boolean {
+    const revertRaw =
+      this.confirmedRaw !== null ? this.confirmedRaw : this.resolveDefaultRaw();
+    this.internalPending = false;
+    this.pending = false;
+    this.pendingTargetRaw = null;
+    this.reconcileFromRaw(revertRaw, false);
+    this.value = this.toExternalValue(this.internalRaw);
+    this.deviceErrorText =
+      errorMessage?.trim() || this.message('sliderDeviceError');
+    this.syncFormValue();
+    this.syncHostAttrs();
+    this.syncToLinked();
+    this.requestUpdate();
+    this.dispatchEvent(
+      new CustomEvent<WarSliderDeviceErrorDetail>('war-slider-device-error', {
+        detail: {
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+          revertedTo: revertRaw,
+          error: this.deviceErrorText,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (this.isConnected) {
+      this.live.announce(this.deviceErrorText);
+    }
+    return true;
+  }
+
+  private resolveScheduleRule(
+    ruleOrIndex?: WarSliderScheduleRule | number,
+  ): WarSliderScheduleRule | null {
+    if (ruleOrIndex && typeof ruleOrIndex === 'object') {
+      return ruleOrIndex;
+    }
+    if (Array.isArray(this.schedule)) {
+      const idx = typeof ruleOrIndex === 'number' ? ruleOrIndex : 0;
+      return (this.schedule[idx] as WarSliderScheduleRule | undefined) ?? null;
+    }
+    if (this.schedule && typeof this.schedule === 'object') {
+      return this.schedule as WarSliderScheduleRule;
+    }
+    return null;
+  }
+
+  private maybeAutoStartSchedule(): void {
+    if (this.scheduleAutoStarted || !this.schedule) return;
+    if (
+      !Array.isArray(this.schedule) &&
+      typeof this.schedule === 'object' &&
+      (this.schedule as WarSliderScheduleRule).autoStart
+    ) {
+      this.scheduleAutoStarted = true;
+      this.startSchedule(this.schedule as WarSliderScheduleRule);
+    }
+  }
+
+  /** Activates a time-limited schedule rule and starts the automatic return timer. */
+  startSchedule(ruleOrIndex?: WarSliderScheduleRule | number): boolean {
+    const rule = this.resolveScheduleRule(ruleOrIndex);
+    if (!rule) return false;
+    let durationMs =
+      typeof rule.durationMs === 'number' && Number.isFinite(rule.durationMs)
+        ? Math.max(0, rule.durationMs)
+        : 0;
+    if (durationMs <= 0 && rule.endAt !== undefined) {
+      const endMs =
+        rule.endAt instanceof Date
+          ? rule.endAt.getTime()
+          : typeof rule.endAt === 'number'
+            ? rule.endAt
+            : Date.parse(String(rule.endAt));
+      const startMs =
+        rule.startAt !== undefined
+          ? rule.startAt instanceof Date
+            ? rule.startAt.getTime()
+            : typeof rule.startAt === 'number'
+              ? rule.startAt
+              : Date.parse(String(rule.startAt))
+          : Date.now();
+      if (Number.isFinite(endMs) && Number.isFinite(startMs)) {
+        durationMs = Math.max(0, endMs - startMs);
+      }
+    }
+    if (durationMs <= 0) return false;
+
+    this.clearScheduleTimers();
+    this.activeScheduleRule = rule;
+    this.scheduleReturnExternal =
+      rule.returnTo !== undefined ? rule.returnTo : this.getValue();
+    this.scheduleLabel = rule.label ?? '';
+    this.scheduleTotalMs = durationMs;
+    this.scheduleRemainingMs = durationMs;
+    this.scheduleEndsAt = Date.now() + durationMs;
+    this.scheduleActive = true;
+
+    if (rule.value !== undefined) {
+      const parsed = this.parseExternalInput(rule.value);
+      if (parsed !== null) {
+        this.applyRawChange(parsed.raw, {
+          programmatic: true,
+          source: 'programmatic',
+          cause: 'programmatic',
+          emitInput: true,
+          emitChange: true,
+        });
+      }
+    }
+
+    this.scheduleInterval = globalThis.setInterval(() => {
+      const rem = Math.max(0, this.scheduleEndsAt - Date.now());
+      this.scheduleRemainingMs = rem;
+      if (rem <= 0) {
+        this.completeSchedule();
+      }
+    }, Math.min(1000, Math.max(100, Math.floor(durationMs / 4))));
+
+    this.scheduleTimer = globalThis.setTimeout(() => {
+      this.completeSchedule();
+    }, durationMs);
+
+    this.dispatchEvent(
+      new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-start', {
+        detail: {
+          active: true,
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+          returnTo: this.scheduleReturnExternal,
+          remainingMs: this.scheduleRemainingMs,
+          label: this.scheduleLabel,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (this.isConnected) {
+      this.live.announce(
+        this.message('sliderScheduleActive', {
+          remaining: formatRemainingDuration(this.scheduleRemainingMs),
+        }),
+      );
+    }
+    return true;
+  }
+
+  private completeSchedule(): void {
+    if (!this.scheduleActive) return;
+    this.clearScheduleTimers();
+    const returnVal = this.scheduleReturnExternal;
+    const label = this.scheduleLabel;
+    this.scheduleActive = false;
+    this.scheduleRemainingMs = 0;
+
+    if (returnVal !== null && returnVal !== undefined) {
+      const parsed = this.parseExternalInput(returnVal);
+      if (parsed !== null) {
+        this.applyRawChange(parsed.raw, {
+          programmatic: true,
+          source: 'programmatic',
+          cause: 'programmatic',
+          emitInput: true,
+          emitChange: true,
+        });
+      }
+    }
+    this.dispatchEvent(
+      new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-end', {
+        detail: {
+          active: false,
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+          returnTo: returnVal,
+          remainingMs: 0,
+          label,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (this.isConnected) {
+      this.live.announce(
+        this.message('sliderScheduleEnded', {
+          value: this.getFormattedValue(true),
+        }),
+      );
+    }
+  }
+
+  /** Cancels the active schedule timer and optionally reverts to the saved return value. */
+  cancelSchedule(revert = true): boolean {
+    if (!this.scheduleActive) return false;
+    this.clearScheduleTimers();
+    const returnVal = this.scheduleReturnExternal;
+    const label = this.scheduleLabel;
+    this.scheduleActive = false;
+    this.scheduleRemainingMs = 0;
+    if (revert && returnVal !== null && returnVal !== undefined) {
+      const parsed = this.parseExternalInput(returnVal);
+      if (parsed !== null) {
+        this.applyRawChange(parsed.raw, {
+          programmatic: true,
+          source: 'programmatic',
+          cause: 'programmatic',
+          emitInput: true,
+          emitChange: true,
+        });
+      }
+    }
+    this.dispatchEvent(
+      new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-cancel', {
+        detail: {
+          active: false,
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+          returnTo: returnVal,
+          remainingMs: 0,
+          label,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    return true;
+  }
+
+  /** Restarts the active or configured schedule from full duration. */
+  restartSchedule(): boolean {
+    const rule = this.activeScheduleRule ?? this.resolveScheduleRule(0);
+    if (!rule) return false;
+    const prevReturn = this.scheduleActive
+      ? this.scheduleReturnExternal
+      : rule.returnTo;
+    const nextRule: WarSliderScheduleRule = {
+      ...rule,
+      returnTo: prevReturn ?? undefined,
+    };
+    return this.startSchedule(nextRule);
+  }
+
+  /** Returns the current schedule timer state. */
+  getScheduleState(): WarSliderScheduleState {
+    const remaining = this.scheduleActive
+      ? Math.max(0, this.scheduleEndsAt - Date.now())
+      : 0;
+    return {
+      active: this.scheduleActive,
+      remainingMs: remaining,
+      totalMs: this.scheduleTotalMs,
+      returnTo: this.scheduleReturnExternal,
+      label: this.scheduleLabel,
+      timeZone: this.activeScheduleRule?.timeZone ?? this.timeZone ?? '',
+    };
+  }
+
+  private clearScheduleTimers(): void {
+    if (this.scheduleTimer !== null) {
+      globalThis.clearTimeout(this.scheduleTimer);
+      this.scheduleTimer = null;
+    }
+    if (this.scheduleInterval !== null) {
+      globalThis.clearInterval(this.scheduleInterval);
+      this.scheduleInterval = null;
+    }
+  }
+
+  /** Returns the rating as a number once touched/selected, or `null` when `neutralStart` is untouched. */
+  getRatingValue(): number | null {
+    if (this.isNeutralUntouched) return null;
+    return this.internalRaw;
+  }
+
+  /** Clears a selected rating back to the untouched neutral starting state. */
+  clearRating(): void {
+    const { min, max } = this.bounds;
+    const mid = snapAndClamp(
+      (min + max) / 2,
+      min,
+      max,
+      this.effectiveStep,
+      this.effectivePrecision,
+    ).value;
+    this.hasExplicitValue = false;
+    this.isDirty = false;
+    this.internalRaw = mid;
+    if (!this.controlled) {
+      this.value = null;
+    }
+    this.syncFormValue();
+    this.syncValidity();
+    this.syncHostAttrs();
+    this.requestUpdate();
+  }
+
+  private selectRatingStop(val: number): void {
+    if (this.isInteractionLocked) return;
+    this.isTouched = true;
+    this.applyRawChange(val, {
+      programmatic: false,
+      source: 'user',
+      cause: 'preset',
+      emitInput: true,
+      emitChange: true,
+      feedback: true,
+    });
+  }
+
+  private syncReducedMotionPreference(): void {
+    try {
+      const mq = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+      this.reducedMotion = Boolean(mq?.matches);
+    } catch {
+      this.reducedMotion = false;
+    }
+  }
+
+  /** Toggles pause/resume when `speed` mode is active. */
+  togglePause(): boolean {
+    if (this.isInteractionLocked) return this.speedPaused;
+    if (this.speedPaused) {
+      this.speedPaused = false;
+      const target = this.lastNonZeroSpeed > 0 ? this.lastNonZeroSpeed : 1;
+      if (this.internalRaw <= 0) {
+        this.applyRawChange(target, {
+          programmatic: false,
+          source: 'user',
+          cause: 'button',
+          emitInput: true,
+          emitChange: true,
+        });
+      } else {
+        this.dispatchSpeedChange();
+      }
+    } else {
+      if (this.internalRaw > 0) {
+        this.lastNonZeroSpeed = this.internalRaw;
+      }
+      this.speedPaused = true;
+      if (this.effectiveSpeedConfig.allowPause && this.bounds.min <= 0) {
+        this.applyRawChange(0, {
+          programmatic: false,
+          source: 'user',
+          cause: 'button',
+          emitInput: true,
+          emitChange: true,
+        });
+      } else {
+        this.dispatchSpeedChange();
+      }
+    }
+    return this.speedPaused;
+  }
+
+  /** Resets playback speed back to the configured default speed (typically `1x`). */
+  resetSpeed(): boolean {
+    this.speedPaused = false;
+    const def = this.effectiveSpeedConfig.defaultSpeed;
+    const moved = this.applyRawChange(def, {
+      programmatic: false,
+      source: 'reset',
+      cause: 'reset',
+      emitInput: true,
+      emitChange: true,
+    });
+    if (!moved) {
+      this.dispatchSpeedChange();
+    }
+    return moved;
+  }
+
+  private dispatchSpeedChange(): void {
+    const cfg = this.effectiveSpeedConfig;
+    const currentSpeed = this.speedPaused ? 0 : this.internalRaw;
+    const preset = cfg.presets.find(
+      (p) => Math.abs(p.value - currentSpeed) < 1e-6,
+    );
+    const label =
+      preset?.label ??
+      formatSpeedValue(currentSpeed, this.message('sliderSpeedPaused'));
+    this.dispatchEvent(
+      new CustomEvent<WarSliderSpeedDetail>('war-slider-speed-change', {
+        detail: {
+          speed: currentSpeed,
+          paused: this.speedPaused || currentSpeed <= 0,
+          label,
+          reducedMotion: cfg.respectReducedMotion && this.reducedMotion,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  /** Returns server-safe static HTML markup for SSR pre-rendering. */
+  getSsrMarkup(): string {
+    const { min, max } = this.bounds;
+    return renderSliderSsrMarkup({
+      id: this.id || undefined,
+      name: this.name || undefined,
+      label: this.label || this.ariaLabel || undefined,
+      value: this.internalRaw,
+      defaultValue:
+        this.defaultValue !== null &&
+        this.defaultValue !== undefined &&
+        typeof this.defaultValue !== 'object'
+          ? this.defaultValue
+          : undefined,
+      min,
+      max,
+      step: this.effectiveStep,
+      unit: this.unit || undefined,
+      disabled: this.disabled,
+      readOnly: this.readOnly,
+      orientation: this.effectiveOrientation,
+      reverse: this.reverse,
+    });
+  }
+
+  /** Hydrates SSR-rendered attributes/fallbacks smoothly without value jump. */
+  hydrateFromSsr(emitEvent = true): boolean {
+    const ssrState = extractSliderSsrState(this);
+    const isSsrElement =
+      this.ssr ||
+      this.hasAttribute('data-ssr-value') ||
+      Boolean(this.querySelector('[data-ssr-fallback]'));
+    let matched = true;
+    if (ssrState) {
+      if (ssrState.min !== null && this.min === null) {
+        this.min = ssrState.min;
+      }
+      if (ssrState.max !== null && this.max === null) {
+        this.max = ssrState.max;
+      }
+      if (ssrState.step !== null && this.step === null) {
+        this.step = ssrState.step;
+      }
+      if (ssrState.value !== null && !this.hasExplicitValue) {
+        this.hasExplicitValue = true;
+        this.reconcileFromRaw(ssrState.value, false);
+        this.value = this.toExternalValue(this.internalRaw);
+      } else if (ssrState.value !== null) {
+        matched = Math.abs(ssrState.value - this.internalRaw) < 1e-6;
+      }
+    }
+    this.ssrHydrateMatched = matched;
+    const fallback = this.querySelector('[data-ssr-fallback]');
+    if (fallback) {
+      fallback.remove();
+    }
+    if (isSsrElement) {
+      this.hydrated = true;
+      this.syncHostAttrs();
+    }
+    if (emitEvent) {
+      this.ssrHydrateNotified = true;
+      this.emitHydrateEvent(matched);
+    }
+    return matched;
+  }
+
+  private emitHydrateEvent(matched: boolean): void {
+    const { min, max } = this.bounds;
+    this.dispatchEvent(
+      new CustomEvent<WarSliderHydrateDetail>('war-slider-hydrate', {
+        detail: {
+          value: this.getValue(),
+          rawValue: this.internalRaw,
+          min,
+          max,
+          matched,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  /** Returns a plain JSON-serializable snapshot of the slider's full model, bounds, and interaction state. */
+  getState(): WarSliderDebugState {
+    const { min, max } = this.bounds;
+    const pct = Math.round(
+      scaledValueToPercent(
+        this.internalRaw,
+        min,
+        max,
+        this.effectiveScale,
+        this.scaleExponent,
+        this.scaleFn,
+      ) * 100,
+    ) / 100;
+    return {
+      value: this.getValue(),
+      rawValue: this.internalRaw,
+      defaultValue: this.getDefaultValue(),
+      min,
+      max,
+      step: this.effectiveStep,
+      precision: this.effectivePrecision,
+      percent: pct,
+      type: this.effectiveType,
+      scale: this.effectiveScale,
+      orientation: this.effectiveOrientation,
+      direction: this.resolvedDirection,
+      disabled: this.disabled,
+      readOnly: this.readOnly,
+      controlled: this.controlled,
+      dirty: this.isDirty,
+      touched: this.isTouched,
+      valid: !this.isCurrentlyInvalid,
+      invalid: this.isCurrentlyInvalid,
+      busy: this.isBusy,
+      pending: this.isPendingState,
+      dragging: this.dragging,
+      hovering: this.hovering,
+      pressed: this.pressed,
+      focused: this.focused,
+      muted: this.muted,
+      scheduleActive: this.scheduleActive,
+      stats: this.getStats(),
+    };
+  }
+
   private renderThumbInner(formatted: string) {
     let text = '';
     let iconPath = '';
@@ -6370,6 +8412,17 @@ export class WarSlider extends WarElement {
     const thumbLabelledBy =
       this.ariaLabelledby || (this.label ? this.labelId : nothing);
 
+    const previewEffect = this.effectivePreviewEffect;
+    const previewEffectCss = previewEffect
+      ? resolvePreviewEffectCss(
+          previewEffect.mode,
+          this.internalRaw,
+          min,
+          max,
+          previewEffect.filter,
+        )
+      : null;
+
     // Histogram & preview data.
     const hist = normalizeHistogram(this.histogram);
     const hasHistogram = hist.heights.length > 0;
@@ -6385,7 +8438,11 @@ export class WarSlider extends WarElement {
         }[])
       : [];
     const previewText =
-      typeof this.preview === 'string' && this.preview ? this.preview : '';
+      typeof this.preview === 'string' &&
+      this.preview &&
+      !isPreviewEffectMode(this.preview)
+        ? this.preview
+        : '';
     const hasPreview = previewItems.length > 0 || Boolean(previewText);
 
     const resolvedPreviewSummary =
@@ -6448,10 +8505,13 @@ export class WarSlider extends WarElement {
       !this.warningConfirmed ? this.activeWarningMessages : [];
     const effectiveErrorText =
       this.loadingError ||
+      this.deviceErrorText ||
       (this.submitStatus === 'error' ? this.submitMessage : '');
     const describedByIds: string[] = [];
     if (activeReason) describedByIds.push(this.reasonId);
     if (isBusyState || effectiveErrorText) describedByIds.push(this.loadingId);
+    if (this.isPendingState) describedByIds.push(this.pendingStatusId);
+    if (this.scheduleActive) describedByIds.push(this.scheduleStatusId);
     if (shownErrors.length > 0) describedByIds.push(this.errorId);
     if (activeWarnings.length > 0) describedByIds.push(this.warningId);
     if (this.linkMessage) describedByIds.push(this.linkStatusId);
@@ -6591,7 +8651,174 @@ export class WarSlider extends WarElement {
           </div>`
         : nothing;
 
-    const trackNode = html`
+    const bufferedRanges = this.normalizedBuffered;
+    const chapters = this.normalizedChapters;
+    const scrubRaw =
+      this.seek && this.scrubHoverRaw !== null && !this.dragging
+        ? this.scrubHoverRaw
+        : this.internalRaw;
+    const activeChapter = this.seek
+      ? findActiveChapter(scrubRaw, chapters)
+      : null;
+    const bubbleDisplay =
+      this.seek && (this.hovering || this.dragging)
+        ? html`${activeChapter?.thumbnail
+              ? html`<img
+                  class="scrub-thumb"
+                  src=${activeChapter.thumbnail}
+                  alt=""
+                />`
+              : nothing}${formatMediaTime(scrubRaw)}${activeChapter?.label
+              ? html` · ${activeChapter.label}`
+              : nothing}`
+        : tooltipText;
+
+    const showPendingMarker =
+      this.isPendingState &&
+      this.confirmedRaw !== null &&
+      Math.abs(this.confirmedRaw - this.internalRaw) > 1e-6;
+    const confirmedMarkerPct = showPendingMarker
+      ? scaledValueToPercent(
+          this.confirmedRaw!,
+          min,
+          max,
+          scale,
+          this.scaleExponent,
+          this.scaleFn,
+        )
+      : 0;
+    const pendingMarkerStyle = reversed
+      ? `left: ${100 - confirmedMarkerPct}%;`
+      : `left: ${confirmedMarkerPct}%;`;
+
+    const isCompare = Boolean(this.compareImages);
+    const compareCfg: WarSliderCompareConfig =
+      typeof this.compareImages === 'object' && this.compareImages !== null
+        ? this.compareImages
+        : {};
+    const compareDividerPos = reversed ? 100 - pct : pct;
+    const compareAfterClip = reversed
+      ? `clip-path: inset(0 ${100 - compareDividerPos}% 0 0);`
+      : `clip-path: inset(0 0 0 ${compareDividerPos}%);`;
+    const compareBeforeAlt =
+      compareCfg.beforeAlt ||
+      compareCfg.beforeLabel ||
+      this.message('sliderCompareBefore');
+    const compareAfterAlt =
+      compareCfg.afterAlt ||
+      compareCfg.afterLabel ||
+      this.message('sliderCompareAfter');
+    const compareBeforeLabel =
+      compareCfg.beforeLabel ?? this.message('sliderCompareBefore');
+    const compareAfterLabel =
+      compareCfg.afterLabel ?? this.message('sliderCompareAfter');
+
+    const thumbElementNode = html`<div
+      class="thumb"
+      part="thumb"
+      role="slider"
+      data-shape=${thumbShape}
+      ?data-has-content=${thumbHasContent}
+      style=${isCompare ? '' : thumbStyle}
+      tabindex=${this.disabled || this.print ? -1 : 0}
+      aria-label=${this.ariaLabelledby ? nothing : accessibleName}
+      aria-labelledby=${thumbLabelledBy}
+      aria-describedby=${describedBy}
+      aria-valuemin=${min}
+      aria-valuemax=${max}
+      aria-valuenow=${this.internalRaw}
+      aria-valuetext=${spoken}
+      aria-orientation=${orientation}
+      aria-disabled=${this.disabled ? 'true' : nothing}
+      aria-readonly=${this.readOnly ? 'true' : nothing}
+      aria-required=${this.required ? 'true' : nothing}
+      aria-invalid=${isInvalidState ? 'true' : nothing}
+      aria-busy=${isBusyState ? 'true' : nothing}
+      @focus=${() => this.onThumbFocus()}
+      @blur=${() => this.onThumbBlur()}
+      @keydown=${(e: KeyboardEvent) => this.onThumbKeyDown(e)}
+      @keyup=${(e: KeyboardEvent) => this.onThumbKeyUp(e)}
+    >
+      ${thumbInner.node}
+      ${showBubble
+        ? html`<span
+            class="bubble"
+            part="bubble"
+            data-edge=${bubbleEdge || nothing}
+            aria-hidden="true"
+            >${bubbleDisplay}</span
+          >`
+        : nothing}
+    </div>`;
+
+    const trackNode = isCompare
+      ? html`<div class="track-column">
+          <div
+            class="compare-stage"
+            part="compare"
+            style=${`${trackTouchStyle}${compareCfg.aspectRatio ? ` --_compare-ratio: ${compareCfg.aspectRatio};` : ''}`}
+            @pointerenter=${() => {
+              this.hovering = true;
+            }}
+            @pointerleave=${() => {
+              this.hovering = false;
+            }}
+            @pointerdown=${(e: PointerEvent) => this.onTrackPointerDown(e)}
+            @pointermove=${(e: PointerEvent) => this.onTrackPointerMove(e)}
+            @pointerup=${(e: PointerEvent) => this.onTrackPointerUp(e)}
+            @lostpointercapture=${(e: PointerEvent) =>
+              this.onTrackLostPointerCapture(e)}
+            @pointercancel=${() => {
+              this.cancelDrag();
+              this.cancelHold(true);
+            }}
+          >
+            <div class="compare-layer" part="compare-before">
+              <slot name="before">
+                ${compareCfg.beforeSrc
+                  ? html`<img
+                      src=${compareCfg.beforeSrc}
+                      alt=${compareBeforeAlt}
+                    />`
+                  : nothing}
+              </slot>
+            </div>
+            <div
+              class="compare-layer"
+              part="compare-after"
+              style=${compareAfterClip}
+            >
+              <slot name="after">
+                ${compareCfg.afterSrc
+                  ? html`<img
+                      src=${compareCfg.afterSrc}
+                      alt=${compareAfterAlt}
+                    />`
+                  : nothing}
+              </slot>
+            </div>
+            <span
+              class="compare-label"
+              part="compare-before-label"
+              data-side="before"
+              >${compareBeforeLabel}</span
+            >
+            <span
+              class="compare-label"
+              part="compare-after-label"
+              data-side="after"
+              >${compareAfterLabel}</span
+            >
+            <div
+              class="compare-divider"
+              part="compare-divider"
+              style=${`left: ${compareDividerPos}%;`}
+            >
+              ${thumbElementNode}
+            </div>
+          </div>
+        </div>`
+      : html`
       <div class="track-column">
         ${histogramNode}
         ${previewNode}
@@ -6605,6 +8832,7 @@ export class WarSlider extends WarElement {
           }}
           @pointerleave=${() => {
             this.hovering = false;
+            this.scrubHoverRaw = null;
           }}
           @pointerdown=${(e: PointerEvent) => this.onTrackPointerDown(e)}
           @pointermove=${(e: PointerEvent) => this.onTrackPointerMove(e)}
@@ -6630,6 +8858,42 @@ export class WarSlider extends WarElement {
                     : ''}
                   aria-hidden="true"
                 ></div>`
+              : nothing}
+            ${bufferedRanges.length > 0
+              ? html`<div class="buffered-ranges" part="buffered" aria-hidden="true">
+                  ${bufferedRanges.map((b) => {
+                    const startPct = scaledValueToPercent(
+                      b.start,
+                      min,
+                      max,
+                      scale,
+                      this.scaleExponent,
+                      this.scaleFn,
+                    );
+                    const endPct = scaledValueToPercent(
+                      b.end,
+                      min,
+                      max,
+                      scale,
+                      this.scaleExponent,
+                      this.scaleFn,
+                    );
+                    const spanPct = Math.max(0, endPct - startPct);
+                    const bStyle =
+                      orientation === 'vertical'
+                        ? reversed
+                          ? `top: ${startPct}%; height: ${spanPct}%;`
+                          : `bottom: ${startPct}%; height: ${spanPct}%;`
+                        : reversed
+                          ? `right: ${startPct}%; width: ${spanPct}%;`
+                          : `left: ${startPct}%; width: ${spanPct}%;`;
+                    return html`<span
+                      class="buffered-range"
+                      part="buffered-range"
+                      style=${bStyle}
+                    ></span>`;
+                  })}
+                </div>`
               : nothing}
             ${zones.length > 0
               ? html`<div class="zones" part="zones" aria-hidden="true">
@@ -6678,6 +8942,27 @@ export class WarSlider extends WarElement {
                 ></div>`
               : nothing}
           </div>
+          ${chapters.length > 0
+            ? html`<div class="chapters" part="chapters" aria-hidden="true">
+                ${chapters.map((ch) => {
+                  const cPct = scaledValueToPercent(
+                    ch.time,
+                    min,
+                    max,
+                    scale,
+                    this.scaleExponent,
+                    this.scaleFn,
+                  );
+                  const pos = reversed ? 100 - cPct : cPct;
+                  return html`<span
+                    class="chapter"
+                    part="chapter"
+                    style=${`left: ${pos}%;`}
+                    title=${ch.label}
+                  ></span>`;
+                })}
+              </div>`
+            : nothing}
           ${marks.length > 0
             ? html`<div class="marks" part="marks" aria-hidden="true">
                 ${marks.map((mark) => {
@@ -6742,43 +9027,15 @@ export class WarSlider extends WarElement {
                 })}
               </div>`
             : nothing}
-          <div
-            class="thumb"
-            part="thumb"
-            role="slider"
-            data-shape=${thumbShape}
-            ?data-has-content=${thumbHasContent}
-            style=${thumbStyle}
-            tabindex=${this.disabled || this.print ? -1 : 0}
-            aria-label=${this.ariaLabelledby ? nothing : accessibleName}
-            aria-labelledby=${thumbLabelledBy}
-            aria-describedby=${describedBy}
-            aria-valuemin=${min}
-            aria-valuemax=${max}
-            aria-valuenow=${this.internalRaw}
-            aria-valuetext=${spoken}
-            aria-orientation=${orientation}
-            aria-disabled=${this.disabled ? 'true' : nothing}
-            aria-readonly=${this.readOnly ? 'true' : nothing}
-            aria-required=${this.required ? 'true' : nothing}
-            aria-invalid=${isInvalidState ? 'true' : nothing}
-            aria-busy=${isBusyState ? 'true' : nothing}
-            @focus=${() => this.onThumbFocus()}
-            @blur=${() => this.onThumbBlur()}
-            @keydown=${(e: KeyboardEvent) => this.onThumbKeyDown(e)}
-            @keyup=${(e: KeyboardEvent) => this.onThumbKeyUp(e)}
-          >
-            ${thumbInner.node}
-            ${showBubble
-              ? html`<span
-                  class="bubble"
-                  part="bubble"
-                  data-edge=${bubbleEdge || nothing}
-                  aria-hidden="true"
-                  >${tooltipText}</span
-                >`
-              : nothing}
-          </div>
+          ${showPendingMarker
+            ? html`<span
+                class="pending-marker"
+                part="pending-marker"
+                style=${pendingMarkerStyle}
+                aria-hidden="true"
+              ></span>`
+            : nothing}
+          ${thumbElementNode}
         </div>
         ${this.tickPosition !== 'above' ? ticksNode : nothing}
         ${zoneLabelsNode}
@@ -6923,9 +9180,15 @@ export class WarSlider extends WarElement {
           </div>`
         : nothing;
 
+    const showMuteControl =
+      !isArc && (this.muteButton || (Boolean(this.media) && !this.seek));
+    const mediaIconName = this.getMediaIconName(pct);
+    const mediaIconPath = BUILTIN_ICON_PATHS[mediaIconName] ?? '';
+
     const needsControlRow =
       !isArc &&
-      (this.buttons ||
+      (showMuteControl ||
+        this.buttons ||
         Boolean(this.startIcon) ||
         Boolean(this.endIcon) ||
         readoutPos === 'start' ||
@@ -6936,6 +9199,23 @@ export class WarSlider extends WarElement {
       : needsControlRow
         ? html`<div class="control-row" part="control-row">
             ${readoutPos === 'start' ? readoutNode : nothing}
+            ${showMuteControl
+              ? html`<button
+                  type="button"
+                  class="icon-btn"
+                  part="mute-button"
+                  aria-pressed=${this.muted ? 'true' : 'false'}
+                  aria-label=${this.muted
+                    ? this.message('sliderUnmute')
+                    : this.message('sliderMute')}
+                  ?disabled=${this.disabled}
+                  @click=${() => this.toggleMute()}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                    <path d=${mediaIconPath}></path>
+                  </svg>
+                </button>`
+              : nothing}
             ${this.renderEndIcon(
               this.startIcon,
               this.startIconLabel,
@@ -7024,9 +9304,29 @@ export class WarSlider extends WarElement {
         ?data-invalid=${isInvalidState}
         ?data-warning=${activeWarnings.length > 0}
         ?data-busy=${isBusyState}
+        ?data-muted=${this.muted}
+        ?data-pending=${this.isPendingState}
+        ?data-untouched=${this.isNeutralUntouched}
+        ?data-hydrated=${this.hydrated}
         aria-busy=${isBusyState ? 'true' : nothing}
       >
         ${labelPos !== 'bottom' ? headerNode : nothing}
+
+        ${previewEffect && previewEffectCss
+          ? html`<div
+              class="effect-preview"
+              part="effect-preview"
+              style=${`filter: ${previewEffectCss.filter}; opacity: ${previewEffectCss.opacity};`}
+            >
+              <span
+                >${previewEffect.label ||
+                this.message('sliderPreviewEffect', {
+                  effect: previewEffect.mode,
+                })}</span
+              >
+              <span>${formatted}</span>
+            </div>`
+          : nothing}
 
         ${readoutPos === 'top' ? readoutNode : nothing}
 
@@ -7060,6 +9360,183 @@ export class WarSlider extends WarElement {
           : nothing}
 
         ${labelPos === 'bottom' ? headerNode : nothing}
+
+        ${this.rating
+          ? (() => {
+              const rStops = this.normalizedRatingStops;
+              return html`<div
+                class="rating-stops"
+                part="rating-stops"
+                role="group"
+                aria-label=${accessibleName}
+              >
+                ${rStops.map((stop) => {
+                  const active =
+                    !this.isNeutralUntouched &&
+                    Math.abs(stop.value - this.internalRaw) < 1e-6;
+                  return html`<button
+                    type="button"
+                    class="rating-stop"
+                    part="rating-stop"
+                    aria-pressed=${active ? 'true' : 'false'}
+                    ?data-active=${active}
+                    ?disabled=${this.isInteractionLocked}
+                    @click=${() => this.selectRatingStop(stop.value)}
+                  >
+                    ${stop.emoji
+                      ? html`<span aria-hidden="true">${stop.emoji} </span>`
+                      : nothing}
+                    <span>${stop.label}</span>
+                  </button>`;
+                })}
+                ${this.neutralStart && !this.isNeutralUntouched
+                  ? html`<button
+                      type="button"
+                      class="action-btn"
+                      part="rating-clear"
+                      ?disabled=${this.isInteractionLocked}
+                      @click=${() => this.clearRating()}
+                    >
+                      ${this.message('sliderRatingClear')}
+                    </button>`
+                  : nothing}
+              </div>`;
+            })()
+          : nothing}
+
+        ${this.zoom
+          ? (() => {
+              const zCfg = resolveZoomConfig(
+                this.zoom,
+                min,
+                max,
+                this.resolveDefaultRaw(),
+              );
+              return html`<div class="zoom-controls" part="zoom-controls">
+                ${zCfg.showFit
+                  ? html`<button
+                      type="button"
+                      class="action-btn"
+                      part="zoom-fit"
+                      ?disabled=${this.isInteractionLocked}
+                      @click=${() => this.fitZoom()}
+                    >
+                      ${this.message('sliderZoomFit')}
+                    </button>`
+                  : nothing}
+                ${zCfg.showReset
+                  ? html`<button
+                      type="button"
+                      class="action-btn"
+                      part="zoom-reset"
+                      ?disabled=${this.isInteractionLocked}
+                      @click=${() => this.resetZoom()}
+                    >
+                      ${this.message('sliderZoomReset')}
+                    </button>`
+                  : nothing}
+              </div>`;
+            })()
+          : nothing}
+
+        ${this.speed
+          ? (() => {
+              const sCfg = this.effectiveSpeedConfig;
+              const currentSpeed = this.speedPaused ? 0 : this.internalRaw;
+              const isPaused = this.speedPaused || currentSpeed <= 0;
+              const isReduced =
+                sCfg.respectReducedMotion && this.reducedMotion;
+              const animDur =
+                !isPaused && currentSpeed > 0
+                  ? `${Math.max(0.15, 1 / currentSpeed).toFixed(2)}s`
+                  : '1s';
+              return html`<div
+                class="speed-controls"
+                part="speed-presets"
+                role="group"
+                aria-label=${accessibleName}
+              >
+                ${sCfg.presets.map((p) => {
+                  const active =
+                    !isPaused && Math.abs(p.value - this.internalRaw) < 1e-6;
+                  return html`<button
+                    type="button"
+                    class="speed-btn"
+                    part="speed-preset"
+                    aria-pressed=${active ? 'true' : 'false'}
+                    ?data-active=${active}
+                    ?disabled=${this.isInteractionLocked}
+                    @click=${() => {
+                      this.speedPaused = false;
+                      this.applyRawChange(p.value, {
+                        programmatic: false,
+                        source: 'user',
+                        cause: 'preset',
+                        emitInput: true,
+                        emitChange: true,
+                      });
+                    }}
+                  >
+                    ${p.label}
+                  </button>`;
+                })}
+                ${sCfg.allowPause
+                  ? html`<button
+                      type="button"
+                      class="action-btn"
+                      part="speed-pause"
+                      aria-pressed=${isPaused ? 'true' : 'false'}
+                      ?disabled=${this.isInteractionLocked}
+                      @click=${() => this.togglePause()}
+                    >
+                      ${isPaused
+                        ? this.message('sliderSpeedResume')
+                        : this.message('sliderSpeedPause')}
+                    </button>`
+                  : nothing}
+                <button
+                  type="button"
+                  class="action-btn"
+                  part="speed-reset"
+                  ?disabled=${this.isInteractionLocked}
+                  @click=${() => this.resetSpeed()}
+                >
+                  ${this.message('sliderResetButton')}
+                </button>
+                <span
+                  class="speed-preview"
+                  part="speed-preview"
+                  style=${`--_speed-dur: ${animDur};`}
+                  ?data-paused=${isPaused}
+                  ?data-reduced-motion=${isReduced}
+                >
+                  <span class="speed-dot" aria-hidden="true"></span>
+                  <span
+                    >${isReduced
+                      ? this.message('sliderReducedMotion')
+                      : formatSpeedValue(
+                          currentSpeed,
+                          this.message('sliderSpeedPaused'),
+                        )}</span
+                  >
+                </span>
+              </div>`;
+            })()
+          : nothing}
+
+        ${this.resetButton && !this.zoom && !this.speed
+          ? html`<div class="utility-row">
+              <button
+                type="button"
+                class="action-btn"
+                part="reset-button"
+                ?disabled=${this.isInteractionLocked}
+                @click=${() => this.reset()}
+              >
+                ${this.message('sliderResetButton')}
+              </button>
+            </div>`
+          : nothing}
 
         ${this.presets && this.presets.length > 0
           ? html`<div
@@ -7170,6 +9647,43 @@ export class WarSlider extends WarElement {
                 </p>`
               : nothing}
 
+        ${this.isPendingState
+          ? html`<div
+              class="pending-status"
+              part="pending-status"
+              id=${this.pendingStatusId}
+              role="status"
+              aria-live="polite"
+            >
+              ${this.message('sliderPending')}
+            </div>`
+          : nothing}
+
+        ${this.scheduleActive
+          ? html`<div
+              class="schedule-row"
+              part="schedule-status"
+              id=${this.scheduleStatusId}
+              role="status"
+              aria-live="polite"
+            >
+              <span
+                >${this.scheduleLabel ? `${this.scheduleLabel}: ` : ''}${this.message(
+                  'sliderScheduleActive',
+                  { remaining: formatRemainingDuration(this.scheduleRemainingMs) },
+                )}</span
+              >
+              <button
+                type="button"
+                class="action-btn"
+                part="schedule-cancel"
+                @click=${() => this.cancelSchedule(true)}
+              >
+                ${this.message('sliderScheduleCancel')}
+              </button>
+            </div>`
+          : nothing}
+
         ${this.linkMessage
           ? html`<p
               class="link-note"
@@ -7178,7 +9692,44 @@ export class WarSlider extends WarElement {
               role="status"
               aria-live="polite"
             >
-              ${this.linkMessage}
+              ${this.isPendingState
+          ? html`<div
+              class="pending-status"
+              part="pending-status"
+              id=${this.pendingStatusId}
+              role="status"
+              aria-live="polite"
+            >
+              ${this.message('sliderPending')}
+            </div>`
+          : nothing}
+
+        ${this.scheduleActive
+          ? html`<div
+              class="schedule-row"
+              part="schedule-status"
+              id=${this.scheduleStatusId}
+              role="status"
+              aria-live="polite"
+            >
+              <span
+                >${this.scheduleLabel ? `${this.scheduleLabel}: ` : ''}${this.message(
+                  'sliderScheduleActive',
+                  { remaining: formatRemainingDuration(this.scheduleRemainingMs) },
+                )}</span
+              >
+              <button
+                type="button"
+                class="action-btn"
+                part="schedule-cancel"
+                @click=${() => this.cancelSchedule(true)}
+              >
+                ${this.message('sliderScheduleCancel')}
+              </button>
+            </div>`
+          : nothing}
+
+        ${this.linkMessage}
             </p>`
           : nothing}
 
@@ -7199,9 +9750,25 @@ export class WarSlider extends WarElement {
             >`
           : nothing}
 
+        ${this.debug
+          ? html`<pre
+              class="debug-panel"
+              part="debug"
+              aria-label=${this.message('sliderDebugTitle')}
+            >${JSON.stringify(this.getState(), null, 2)}</pre>`
+          : nothing}
+
         ${activeReason
           ? html`<p class="reason" part="reason" id=${this.reasonId}>
-              ${activeReason}
+              ${this.debug
+          ? html`<pre
+              class="debug-panel"
+              part="debug"
+              aria-label=${this.message('sliderDebugTitle')}
+            >${JSON.stringify(this.getState(), null, 2)}</pre>`
+          : nothing}
+
+        ${activeReason}
             </p>`
           : nothing}
       </div>
