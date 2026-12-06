@@ -30,6 +30,18 @@ type NativeElement = HTMLElement & {
   layout?: 'inline' | 'stacked';
   helperText?: string;
   error?: string;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'square' | 'rounded' | 'circle';
+  color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  checkedIcon?: string;
+  indeterminateIcon?: string;
+  variant?: 'outlined' | 'filled';
+  focusRing?: boolean;
+  animated?: boolean;
+  animationDuration?: number;
+  invalid?: boolean;
+  loading?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -79,6 +91,20 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly layout = input<'inline' | 'stacked'>();
   readonly helperText = input<string>();
   readonly error = input<string>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly shape = input<'square' | 'rounded' | 'circle'>();
+  readonly color = input<
+    'primary' | 'success' | 'warning' | 'danger' | 'neutral'
+  >();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly checkedIcon = input<string>();
+  readonly indeterminateIcon = input<string>();
+  readonly variant = input<'outlined' | 'filled'>();
+  readonly focusRing = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly animationDuration = input<number>();
+  readonly invalid = input<boolean>();
+  readonly loading = input<boolean>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly persist = input<boolean>();
@@ -129,6 +155,32 @@ export class WarCheckbox implements ControlValueAccessor {
       if (helperText !== undefined) control.helperText = helperText;
       const error = this.error();
       if (error !== undefined) control.error = error;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const color = this.color();
+      if (color !== undefined) control.color = color;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const checkedIcon = this.checkedIcon();
+      if (checkedIcon !== undefined) control.checkedIcon = checkedIcon;
+      const indeterminateIcon = this.indeterminateIcon();
+      if (indeterminateIcon !== undefined)
+        control.indeterminateIcon = indeterminateIcon;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const focusRing = this.focusRing();
+      if (focusRing !== undefined) control.focusRing = focusRing;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const animationDuration = this.animationDuration();
+      if (animationDuration !== undefined)
+        control.animationDuration = animationDuration;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
       const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readOnly = this.readOnly();

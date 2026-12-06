@@ -25,6 +25,18 @@ type NativeElement = HTMLElement & {
   layout?: 'inline' | 'stacked';
   helperText?: string;
   error?: string;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'square' | 'rounded' | 'circle';
+  color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  checkedIcon?: string;
+  indeterminateIcon?: string;
+  variant?: 'outlined' | 'filled';
+  focusRing?: boolean;
+  animated?: boolean;
+  animationDuration?: number;
+  invalid?: boolean;
+  loading?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   persist?: boolean;
@@ -55,6 +67,26 @@ export const WarCheckbox = defineComponent({
     layout: { type: null as unknown as PropType<'inline' | 'stacked'> },
     helperText: String,
     error: String,
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    shape: {
+      type: null as unknown as PropType<'square' | 'rounded' | 'circle'>,
+    },
+    color: {
+      type: null as unknown as PropType<
+        'primary' | 'success' | 'warning' | 'danger' | 'neutral'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    checkedIcon: String,
+    indeterminateIcon: String,
+    variant: { type: null as unknown as PropType<'outlined' | 'filled'> },
+    focusRing: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    animationDuration: Number,
+    invalid: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     persist: { type: Boolean, default: undefined },
@@ -97,6 +129,21 @@ export const WarCheckbox = defineComponent({
         if (props.layout !== undefined) node.layout = props.layout;
         if (props.helperText !== undefined) node.helperText = props.helperText;
         if (props.error !== undefined) node.error = props.error;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.checkedIcon !== undefined)
+          node.checkedIcon = props.checkedIcon;
+        if (props.indeterminateIcon !== undefined)
+          node.indeterminateIcon = props.indeterminateIcon;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.focusRing !== undefined) node.focusRing = props.focusRing;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.animationDuration !== undefined)
+          node.animationDuration = props.animationDuration;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.loading !== undefined) node.loading = props.loading;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.persist !== undefined) node.persist = props.persist;
