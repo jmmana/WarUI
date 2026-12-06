@@ -34,8 +34,13 @@ import {
   interactionStyles,
   safeHref,
 } from './card-interaction.js';
+import { applyContent, contentSummary } from './card-group.js';
 import { CardActions, actionStyles } from './card-actions.js';
-export type { CardAction, CardActionItem, CardActionResult } from './card-actions.js';
+export type {
+  CardAction,
+  CardActionItem,
+  CardActionResult,
+} from './card-actions.js';
 import {
   ACCENT_POSITIONS,
   APPEARANCES,
@@ -103,6 +108,9 @@ function trackList(
  * @attr {boolean} show-divider - Per-card switch for the rules; `show-divider="false"` turns them off.
  * @attr {boolean} collapsible - Adds a header control that shows and hides the body.
  * @attr {boolean} expanded - Open state of a collapsible card.
+ * @attr {boolean} controlled - The application owns `expanded`: a user toggle only fires `war-expand-change` with the requested state and the card changes when `expanded` is set.
+ * @attr {boolean} visible - `visible="false"` hides the card from view and from the accessibility tree. `visible=false` sets the native `hidden` property and overrides the author's `hidden=false`; setting `visible` back restores it.
+ * @attr {boolean} live-updates - Announces changes of `heading`, `subtitle` or `body` in a live region and flashes the card once.
  * @attr {boolean} loading - Shows a skeleton and marks the card busy.
  * @attr {number} skeleton-lines - Number of skeleton body lines (default 3).
  * @attr {string} empty - Message shown when the card has no meaningful content.
@@ -370,6 +378,15 @@ export class WarCard extends WarElement {
     },
     collapsible: { type: Boolean, reflect: true },
     expanded: { type: Boolean, reflect: true },
+    controlled: { type: Boolean, reflect: true },
+    visible: {
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? null : 'false'),
+      },
+    },
+    liveUpdates: { type: Boolean, attribute: 'live-updates' },
     loading: { type: Boolean, reflect: true },
     skeletonLines: { type: Number, attribute: 'skeleton-lines' },
     empty: { type: String },
@@ -417,7 +434,11 @@ export class WarCard extends WarElement {
     actionShortcut: { attribute: false },
     shortcutHints: { type: Boolean, attribute: 'shortcut-hints' },
     busy: { type: Boolean, reflect: true },
-    actionsDisabled: { type: Boolean, attribute: 'actions-disabled', reflect: true },
+    actionsDisabled: {
+      type: Boolean,
+      attribute: 'actions-disabled',
+      reflect: true,
+    },
     fullWidthAction: { type: Boolean, attribute: 'full-width-action' },
     actionResult: { attribute: false },
     menu: { state: true },
@@ -441,6 +462,26 @@ export class WarCard extends WarElement {
     interactionStyles,
     actionStyles,
     css`
+      :host([hidden]) {
+        display: none !important;
+      }
+      :host([data-updated]) {
+        animation: war-card-updated 0.6s ease-out;
+      }
+      @keyframes war-card-updated {
+        from {
+          box-shadow: 0 0 0 3px
+            color-mix(in oklch, var(--war-color-primary) 45%, transparent);
+        }
+        to {
+          box-shadow: 0 0 0 3px transparent;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([data-updated]) {
+          animation: none;
+        }
+      }
       :host {
         display: block;
         --war-card-pad: var(--war-card-padding, var(--war-space-md));
@@ -825,6 +866,9 @@ export class WarCard extends WarElement {
   declare showDivider: boolean;
   declare collapsible: boolean;
   declare expanded: boolean;
+  declare controlled: boolean;
+  declare visible: boolean;
+  declare liveUpdates: boolean;
   declare loading: boolean;
   declare skeletonLines: number;
   declare empty: string;
@@ -1020,6 +1064,9 @@ export class WarCard extends WarElement {
     this.showDivider = true;
     this.collapsible = false;
     this.expanded = false;
+    this.controlled = false;
+    this.visible = true;
+    this.liveUpdates = false;
     this.loading = false;
     this.skeletonLines = 3;
     this.empty = '';
@@ -1094,6 +1141,8 @@ export class WarCard extends WarElement {
   private dimensionVars = new Set<string>();
   private autoTab = false;
   private autoDrag = false;
+  private autoHidden = false;
+  private flashTimer?: ReturnType<typeof setTimeout>;
   private static stamp = 0;
   private selectedAt = 0;
   private initialized = false;
@@ -1294,6 +1343,19 @@ export class WarCard extends WarElement {
     )
       this.mediaState = 'idle';
     if (changed.has('avatar')) this.avatarFailed = false;
+    if (
+      this.liveUpdates &&
+      this.initialized &&
+      (changed.has('heading') || changed.has('subtitle') || changed.has('body'))
+    ) {
+      const message = this.i18n.message('cardContentUpdated', {
+        title: this.displayName(),
+        text: contentSummary(this),
+      });
+      this.announcement =
+        message === this.announcement ? `${message}\u200b` : message;
+      this.flash(false);
+    }
     if (changed.has('actionResult')) this.actions.syncResult();
     if (
       changed.has('titleLines') ||
@@ -1349,6 +1411,13 @@ export class WarCard extends WarElement {
         }
     this.applyTab();
     if (this.rovingTabindex) this.refreshGroup();
+    if (!this.visible) {
+      this.hidden = true;
+      this.autoHidden = true;
+    } else if (this.autoHidden) {
+      this.hidden = false;
+      this.autoHidden = false;
+    }
     const drag = this.reorderable && !this.disabled && !this.readOnly;
     if (drag) {
       this.setAttribute('draggable', 'true');
@@ -1378,7 +1447,11 @@ export class WarCard extends WarElement {
 
   private rovers(): WarCard[] {
     return groupOf(this).filter(
-      (peer) => peer.rovingTabindex && peer.actionable && !peer.disabled,
+      (peer) =>
+        peer.rovingTabindex &&
+        peer.actionable &&
+        !peer.disabled &&
+        peer.visible,
     );
   }
   private isTabStop(): boolean {
@@ -1500,6 +1573,32 @@ export class WarCard extends WarElement {
       )
     )
       this.favourited = !this.favourited;
+  }
+
+  /** Updates content properties in place (no remount); only changed values are assigned. Returns the names that changed. */
+  bind(
+    data: Readonly<Record<string, string | number | undefined>>,
+    options: { replay?: boolean } = {},
+  ): string[] {
+    const names = applyContent(
+      this as unknown as Record<string, unknown>,
+      data,
+    );
+    if (options.replay) this.flash(true);
+    return names;
+  }
+
+  private flash(replay: boolean): void {
+    if (replay) {
+      this.removeAttribute('data-updated');
+      void this.offsetWidth;
+    }
+    this.setAttribute('data-updated', '');
+    clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(
+      () => this.removeAttribute('data-updated'),
+      700,
+    );
   }
 
   /** Keeps the card pending while `task` runs, whether it resolves or rejects. */
@@ -1714,6 +1813,7 @@ export class WarCard extends WarElement {
   override disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    clearTimeout(this.flashTimer);
     this.resizer?.disconnect();
     this.resizer = undefined;
     this.lazyObserver?.disconnect();
@@ -2011,8 +2111,10 @@ export class WarCard extends WarElement {
   }
 
   private toggle(): void {
-    this.expanded = !this.expanded;
-    this.emit('expand-change', { expanded: this.expanded });
+    const next = !this.expanded;
+    // A controlled card only asks; the application sets `expanded`.
+    if (!this.controlled) this.expanded = next;
+    this.emit('expand-change', { expanded: next });
   }
 
   private region(
@@ -2523,7 +2625,14 @@ export class WarCard extends WarElement {
 
     const actions =
       !loading && hasActions
-        ? this.region('actions', dividers, html`${declared ? this.actions.renderRegion() : nothing}<div class="slotted" ?inert=${this.busy || this.actionsDisabled}><slot name="actions"></slot></div>`)
+        ? this.region(
+            'actions',
+            dividers,
+            html`${declared ? this.actions.renderRegion() : nothing}
+              <div class="slotted" ?inert=${this.busy || this.actionsDisabled}>
+                <slot name="actions"></slot>
+              </div>`,
+          )
         : nothing;
 
     const content = html`<div class="content">

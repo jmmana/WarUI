@@ -21,6 +21,17 @@ export const en = {
   cardConfirmMessage: '{label}: are you sure?',
   cardCancel: 'Cancel',
   cardOpensNewTab: '(opens in a new tab)',
+  cardContentUpdated: '{title} updated: {text}',
+  cardGroupEmpty: 'No cards to show',
+  cardGroupNoMatch: 'No cards match the filter',
+  cardGroupClearFilter: 'Clear filter',
+  cardGroupResults: '{count} of {total} shown',
+  cardGroupSorted: 'Sorted by {key}, {direction}',
+  cardGroupSortReset: 'Original order restored',
+  cardGroupAscending: 'ascending',
+  cardGroupDescending: 'descending',
+  cardGroupMoved: 'Moved {title} to {group}',
+  cardGroupAnother: 'another group',
 };
 
 export const es = {
@@ -46,4 +57,15 @@ export const es = {
   cardConfirmMessage: '{label}: ¿estás seguro?',
   cardCancel: 'Cancelar',
   cardOpensNewTab: '(se abre en una pestaña nueva)',
+  cardContentUpdated: '{title} actualizado: {text}',
+  cardGroupEmpty: 'No hay tarjetas que mostrar',
+  cardGroupNoMatch: 'Ninguna tarjeta coincide con el filtro',
+  cardGroupClearFilter: 'Borrar filtro',
+  cardGroupResults: '{count} de {total} mostradas',
+  cardGroupSorted: 'Ordenado por {key}, {direction}',
+  cardGroupSortReset: 'Orden original restaurado',
+  cardGroupAscending: 'ascendente',
+  cardGroupDescending: 'descendente',
+  cardGroupMoved: '{title} movida a {group}',
+  cardGroupAnother: 'otro grupo',
 };

@@ -90,6 +90,9 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public bool? ShowDivider { get; set; }
     [Parameter] public bool? Collapsible { get; set; }
     [Parameter] public bool? Expanded { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Visible { get; set; }
+    [Parameter] public bool? LiveUpdates { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public double? SkeletonLines { get; set; }
     [Parameter] public string? Empty { get; set; }
@@ -233,6 +236,9 @@ public partial class WarCard : IAsyncDisposable
         ["show-divider"] = ShowDivider,
         ["collapsible"] = Collapsible,
         ["expanded"] = Expanded,
+        ["controlled"] = Controlled,
+        ["visible"] = Visible,
+        ["live-updates"] = LiveUpdates,
         ["loading"] = Loading,
         ["skeleton-lines"] = SkeletonLines,
         ["empty"] = Empty,
@@ -374,6 +380,9 @@ public partial class WarCard : IAsyncDisposable
             ["showDivider"] = ShowDivider,
             ["collapsible"] = Collapsible,
             ["expanded"] = Expanded,
+            ["controlled"] = Controlled,
+            ["visible"] = Visible,
+            ["liveUpdates"] = LiveUpdates,
             ["loading"] = Loading,
             ["skeletonLines"] = SkeletonLines,
             ["empty"] = Empty,

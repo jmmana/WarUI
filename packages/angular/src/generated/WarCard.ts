@@ -77,6 +77,9 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  controlled?: boolean;
+  visible?: boolean;
+  liveUpdates?: boolean;
   loading?: boolean;
   skeletonLines?: number;
   empty?: string;
@@ -300,6 +303,9 @@ export class WarCard {
   readonly showDivider = input<boolean>();
   readonly collapsible = input<boolean>();
   readonly expanded = input<boolean>();
+  readonly controlled = input<boolean>();
+  readonly visible = input<boolean>();
+  readonly liveUpdates = input<boolean>();
   readonly loading = input<boolean>();
   readonly skeletonLines = input<number>();
   readonly empty = input<string>();
@@ -581,6 +587,12 @@ export class WarCard {
       if (collapsible !== undefined) control.collapsible = collapsible;
       const expanded = this.expanded();
       if (expanded !== undefined) control.expanded = expanded;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const visible = this.visible();
+      if (visible !== undefined) control.visible = visible;
+      const liveUpdates = this.liveUpdates();
+      if (liveUpdates !== undefined) control.liveUpdates = liveUpdates;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
       const skeletonLines = this.skeletonLines();
