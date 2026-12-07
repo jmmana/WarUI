@@ -5,3 +5,17 @@ export {
   type WarToggleHistoryEntry,
   type WarToggleSource,
 } from './war-toggle-button.js';
+export { WarToggleGroup } from './war-toggle-group.js';
+export {
+  buildToggleGroupSummary,
+  clearGroupSelection,
+  getSelectedValues,
+  setGroupDisabled,
+  setGroupReadOnly,
+  setGroupValue,
+  setGroupValues,
+  toggleValue,
+  type WarGroupChangeDetail,
+  type WarToggleGroupSource,
+  type WarToggleGroupSummary,
+} from './toggle-group-helpers.js';

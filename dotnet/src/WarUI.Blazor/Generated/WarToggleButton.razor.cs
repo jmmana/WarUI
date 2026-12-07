@@ -22,11 +22,23 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public string? UnpressedValue { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? SubmitWhenUnpressed { get; set; }
+    [Parameter] public string? PressedLabel { get; set; }
+    [Parameter] public string? UnpressedLabel { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? PressedIcon { get; set; }
+    [Parameter] public string? UnpressedIcon { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public string? BadgeVariant { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public string? Indicator { get; set; }
+    [Parameter] public bool? WrapLabel { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? TrackHistory { get; set; }
     [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Tone { get; set; }
+    [Parameter] public JsonElement? Tone { get; set; }
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
@@ -48,11 +60,22 @@ public partial class WarToggleButton : IAsyncDisposable
         ["unpressed-value"] = UnpressedValue,
         ["name"] = Name,
         ["submit-when-unpressed"] = SubmitWhenUnpressed,
+        ["pressed-label"] = PressedLabel,
+        ["unpressed-label"] = UnpressedLabel,
+        ["icon"] = Icon,
+        ["pressed-icon"] = PressedIcon,
+        ["unpressed-icon"] = UnpressedIcon,
+        ["badge"] = Badge,
+        ["badge-variant"] = BadgeVariant,
+        ["loading"] = Loading,
+        ["shortcut"] = Shortcut,
+        ["tooltip"] = Tooltip,
+        ["indicator"] = Indicator,
+        ["wrap-label"] = WrapLabel,
         ["disabled"] = Disabled,
         ["read-only"] = ReadOnly,
         ["track-history"] = TrackHistory,
         ["label"] = Label,
-        ["tone"] = Tone,
         ["appearance"] = Appearance,
         ["size"] = Size,
         ["shape"] = Shape,
@@ -81,6 +104,18 @@ public partial class WarToggleButton : IAsyncDisposable
             ["unpressedValue"] = UnpressedValue,
             ["name"] = Name,
             ["submitWhenUnpressed"] = SubmitWhenUnpressed,
+            ["pressedLabel"] = PressedLabel,
+            ["unpressedLabel"] = UnpressedLabel,
+            ["icon"] = Icon,
+            ["pressedIcon"] = PressedIcon,
+            ["unpressedIcon"] = UnpressedIcon,
+            ["badge"] = Badge,
+            ["badgeVariant"] = BadgeVariant,
+            ["loading"] = Loading,
+            ["shortcut"] = Shortcut,
+            ["tooltip"] = Tooltip,
+            ["indicator"] = Indicator,
+            ["wrapLabel"] = WrapLabel,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["trackHistory"] = TrackHistory,

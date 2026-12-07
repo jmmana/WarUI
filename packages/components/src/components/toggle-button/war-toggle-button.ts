@@ -147,7 +147,8 @@ export class WarToggleButton extends WarElement {
         padding-inline: var(--war-control-padding-inline);
         border: var(--war-border-width) solid
           var(--war-toggle-button-border, var(--war-toggle-button-stroke));
-        border-radius: var(--war-radius-md);
+        border-radius: var(--war-toggle-button-radius, var(--war-radius-md));
+        inline-size: var(--war-toggle-button-inline-size, auto);
         background: var(--war-color-surface);
         color: var(--war-toggle-button-stroke);
         font: inherit;
@@ -229,7 +230,10 @@ export class WarToggleButton extends WarElement {
         border-radius: 999px;
         text-align: center;
         font-size: 0.8em;
-        background: var(--war-color-surface-variant, color-mix(in srgb, currentColor 20%, transparent));
+        background: var(
+          --war-color-surface-variant,
+          color-mix(in srgb, currentColor 20%, transparent)
+        );
         color: inherit;
       }
       [part='badge'][data-variant='accent'] {

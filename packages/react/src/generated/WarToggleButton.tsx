@@ -14,6 +14,18 @@ type NativeElement = HTMLElement & {
   unpressedValue?: string | undefined;
   name?: string;
   submitWhenUnpressed?: boolean;
+  pressedLabel?: string | undefined;
+  unpressedLabel?: string | undefined;
+  icon?: string | undefined;
+  pressedIcon?: string | undefined;
+  unpressedIcon?: string | undefined;
+  badge?: string | undefined;
+  badgeVariant?: string | undefined;
+  loading?: boolean;
+  shortcut?: string | undefined;
+  tooltip?: string | undefined;
+  indicator?: string | undefined;
+  wrapLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   trackHistory?: boolean;
@@ -40,6 +52,18 @@ export interface WarToggleButtonProps extends Omit<
   | 'unpressedValue'
   | 'name'
   | 'submitWhenUnpressed'
+  | 'pressedLabel'
+  | 'unpressedLabel'
+  | 'icon'
+  | 'pressedIcon'
+  | 'unpressedIcon'
+  | 'badge'
+  | 'badgeVariant'
+  | 'loading'
+  | 'shortcut'
+  | 'tooltip'
+  | 'indicator'
+  | 'wrapLabel'
   | 'disabled'
   | 'readOnly'
   | 'trackHistory'
@@ -58,6 +82,18 @@ export interface WarToggleButtonProps extends Omit<
   unpressedValue?: string | undefined;
   name?: string;
   submitWhenUnpressed?: boolean;
+  pressedLabel?: string | undefined;
+  unpressedLabel?: string | undefined;
+  icon?: string | undefined;
+  pressedIcon?: string | undefined;
+  unpressedIcon?: string | undefined;
+  badge?: string | undefined;
+  badgeVariant?: string | undefined;
+  loading?: boolean;
+  shortcut?: string | undefined;
+  tooltip?: string | undefined;
+  indicator?: string | undefined;
+  wrapLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   trackHistory?: boolean;
@@ -101,6 +137,18 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       unpressedValue,
       name,
       submitWhenUnpressed,
+      pressedLabel,
+      unpressedLabel,
+      icon,
+      pressedIcon,
+      unpressedIcon,
+      badge,
+      badgeVariant,
+      loading,
+      shortcut,
+      tooltip,
+      indicator,
+      wrapLabel,
       disabled,
       readOnly,
       trackHistory,
@@ -129,6 +177,18 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       if (name !== undefined) node.name = name;
       if (submitWhenUnpressed !== undefined)
         node.submitWhenUnpressed = submitWhenUnpressed;
+      if (pressedLabel !== undefined) node.pressedLabel = pressedLabel;
+      if (unpressedLabel !== undefined) node.unpressedLabel = unpressedLabel;
+      if (icon !== undefined) node.icon = icon;
+      if (pressedIcon !== undefined) node.pressedIcon = pressedIcon;
+      if (unpressedIcon !== undefined) node.unpressedIcon = unpressedIcon;
+      if (badge !== undefined) node.badge = badge;
+      if (badgeVariant !== undefined) node.badgeVariant = badgeVariant;
+      if (loading !== undefined) node.loading = loading;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (indicator !== undefined) node.indicator = indicator;
+      if (wrapLabel !== undefined) node.wrapLabel = wrapLabel;
       if (disabled !== undefined) node.disabled = disabled;
       if (readOnly !== undefined) node.readOnly = readOnly;
       if (trackHistory !== undefined) node.trackHistory = trackHistory;

@@ -13,6 +13,18 @@ type NativeElement = HTMLElement & {
   unpressedValue?: string | undefined;
   name?: string;
   submitWhenUnpressed?: boolean;
+  pressedLabel?: string | undefined;
+  unpressedLabel?: string | undefined;
+  icon?: string | undefined;
+  pressedIcon?: string | undefined;
+  unpressedIcon?: string | undefined;
+  badge?: string | undefined;
+  badgeVariant?: string | undefined;
+  loading?: boolean;
+  shortcut?: string | undefined;
+  tooltip?: string | undefined;
+  indicator?: string | undefined;
+  wrapLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   trackHistory?: boolean;
@@ -41,6 +53,18 @@ export const WarToggleButton = defineComponent({
     unpressedValue: { type: null as unknown as PropType<string | undefined> },
     name: String,
     submitWhenUnpressed: { type: Boolean, default: undefined },
+    pressedLabel: { type: null as unknown as PropType<string | undefined> },
+    unpressedLabel: { type: null as unknown as PropType<string | undefined> },
+    icon: { type: null as unknown as PropType<string | undefined> },
+    pressedIcon: { type: null as unknown as PropType<string | undefined> },
+    unpressedIcon: { type: null as unknown as PropType<string | undefined> },
+    badge: { type: null as unknown as PropType<string | undefined> },
+    badgeVariant: { type: null as unknown as PropType<string | undefined> },
+    loading: { type: Boolean, default: undefined },
+    shortcut: { type: null as unknown as PropType<string | undefined> },
+    tooltip: { type: null as unknown as PropType<string | undefined> },
+    indicator: { type: null as unknown as PropType<string | undefined> },
+    wrapLabel: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     trackHistory: { type: Boolean, default: undefined },
@@ -106,6 +130,23 @@ export const WarToggleButton = defineComponent({
         if (props.name !== undefined) node.name = props.name;
         if (props.submitWhenUnpressed !== undefined)
           node.submitWhenUnpressed = props.submitWhenUnpressed;
+        if (props.pressedLabel !== undefined)
+          node.pressedLabel = props.pressedLabel;
+        if (props.unpressedLabel !== undefined)
+          node.unpressedLabel = props.unpressedLabel;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.pressedIcon !== undefined)
+          node.pressedIcon = props.pressedIcon;
+        if (props.unpressedIcon !== undefined)
+          node.unpressedIcon = props.unpressedIcon;
+        if (props.badge !== undefined) node.badge = props.badge;
+        if (props.badgeVariant !== undefined)
+          node.badgeVariant = props.badgeVariant;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.indicator !== undefined) node.indicator = props.indicator;
+        if (props.wrapLabel !== undefined) node.wrapLabel = props.wrapLabel;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.trackHistory !== undefined)
