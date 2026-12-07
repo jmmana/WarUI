@@ -4,6 +4,7 @@ import {
   type TypedColumnDef,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Order {
   id: number;
@@ -67,8 +68,7 @@ export default {
     blazor: '// JavaScript interop module\n' + jsSource,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const orders: Order[] = Array.from({ length: 20 }, (_, i) => ({
+    const orders: Order[] = Array.from({ length: 500 }, (_, i) => ({
       id: i + 1,
       customer: {
         name: `Customer ${i + 1}`,
@@ -77,30 +77,9 @@ export default {
       total: 10 * (i + 1),
       status: i % 2 ? 'shipped' : 'open',
     }));
-    const check = (label: string, checked: boolean) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = checked;
-      const wrap = doc.createElement('label');
-      wrap.append(input, ' ' + label);
-      return { input, wrap };
-    };
-    const ts = check('Show TypeScript source', true);
-    const ids = check('Use explicit id', false);
-    const extra = doc.createElement('select');
-    extra.add(new Option('None', 'none'));
-    extra.add(new Option('City', 'city'));
-    const extraLabel = doc.createElement('label');
-    extraLabel.append('Extra column ', extra);
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Column ids');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Orders');
-    const pre = doc.createElement('pre');
-    pre.setAttribute('aria-label', 'Source code');
-    const update = () => {
-      const explicit = ids.input.checked;
+    let explicit = false;
+    let withCity = false;
+    const build = () => {
       const defs: TypedColumnDef<Order>[] = [
         { ...(explicit && { id: 'order-id' }), field: 'id', header: 'Id' },
         {
@@ -119,45 +98,61 @@ export default {
           header: 'Status',
         },
       ];
-      if (extra.value === 'city')
+      if (withCity)
         defs.push({ field: 'customer.address.city', header: 'City' });
       const { columns, headers } = resolveColumnDefs<Order>(defs, {
         development: false,
       });
       const grid = createGrid<Order>({
         rows: orders,
-        columns,
+        columns: columns.map((column, i) => ({
+          ...column,
+          header: headers[i]?.header ?? column.id,
+          width: 170,
+        })),
         batching: 'sync',
         development: false,
+        defaultColDef: { sortable: true },
       });
-      const head = doc.createElement('tr');
-      for (const h of headers) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
-        th.textContent = h.header;
-        head.append(th);
-      }
-      const body = grid.getVisibleRows().map((row) => {
-        const tr = doc.createElement('tr');
-        for (const column of columns) {
-          const td = doc.createElement('td');
-          td.textContent = String(grid.getCellValue(row, column.id) ?? '');
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
-      status.textContent = `Column ids: ${columns.map((c) => c.id).join(', ')}`;
-      grid.dispose();
+      return { grid, ids: columns.map((c) => c.id) };
     };
-    const source = () => {
-      pre.textContent = ts.input.checked ? tsSource : jsSource;
+    const first = build();
+    const demo = mountGridDemo(target, {
+      grid: first.grid,
+      label: 'Orders',
+      selection: 'none',
+    });
+    const status = demo.output(
+      'Column ids',
+      `Column ids: ${first.ids.join(', ')}`,
+      'Column ids',
+    );
+    const update = () => {
+      demo.grid.dispose();
+      const next = build();
+      demo.setGrid(next.grid);
+      status.value = `Column ids: ${next.ids.join(', ')}`;
     };
-    ids.input.addEventListener('change', update);
-    extra.addEventListener('change', update);
-    ts.input.addEventListener('change', source);
-    target.append(ts.wrap, ids.wrap, extraLabel, status, table, pre);
-    update();
-    source();
+    demo.toggle('Show TypeScript source', true, (on) => {
+      pre.textContent = on ? tsSource : jsSource;
+    });
+    demo.toggle('Use explicit id', false, (on) => {
+      explicit = on;
+      update();
+    });
+    demo.select(
+      'Extra column',
+      [
+        ['none', 'None'],
+        ['city', 'City'],
+      ],
+      (value) => {
+        withCity = value === 'city';
+        update();
+      },
+    );
+    const pre = demo.code('Source code');
+    pre.setAttribute('aria-label', 'Source code');
+    pre.textContent = tsSource;
   },
 } satisfies Example;
