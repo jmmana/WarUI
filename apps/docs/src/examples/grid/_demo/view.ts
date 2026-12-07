@@ -175,7 +175,10 @@ export function mountGridView<TRow extends object>(
   const hints = doc.createElement('span');
   hints.innerHTML =
     '<kbd>Double-click</kbd>, <kbd>Enter</kbd> or <kbd>F2</kbd> edits · <kbd>Space</kbd> selects · click a header to sort';
-  if (!options.editable)
+  if (
+    !options.editable ||
+    (Array.isArray(options.editable) && options.editable.length === 0)
+  )
     hints.innerHTML =
       '<kbd>Space</kbd> selects · <kbd>Arrows</kbd> move · click a header to sort';
   if (mode === 'none')

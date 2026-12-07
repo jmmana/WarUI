@@ -1,6 +1,7 @@
 import { createGrid } from '@warlockcode/warui-core';
 import { createPagination } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const pager = createPagination(grid, {
   pagination: true,
@@ -65,21 +66,32 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const warnings: string[] = [];
     const api = createGrid({
       batching: 'sync',
-      rows: Array.from({ length: 300 }, (_, id) => ({ id: id + 1 })),
-      columns: [{ id: 'id', field: 'id' }],
+      rows: Array.from({ length: 500 }, (_, id) => ({ id: id + 1 })),
+      columns: [
+        {
+          id: 'id',
+          field: 'id',
+          header: 'Record',
+          width: 240,
+          valueFormatter: (value: unknown) => `Row ${String(value)}`,
+        },
+      ],
       getRowId: (r) => r.id,
     });
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Page size events');
-    const live = doc.createElement('p');
-    live.setAttribute('role', 'status');
-    live.setAttribute('aria-live', 'polite');
-    const alert = doc.createElement('p');
+    const demo = mountGridDemo(target, {
+      grid: api,
+      label: 'Records',
+      selection: 'none',
+      editable: [],
+      height: 300,
+    });
+    const log = demo.log('Page size events', 'Page size events');
+    const range = demo.output('Page range', '', 'Page');
+    const live = demo.output('Page size announcement', '', 'Announcement');
+    const alert = demo.output('Pager warnings', '', 'Warnings');
     const pager = createPagination(api, {
       pagination: true,
       paginationPageSize: 25,
@@ -92,43 +104,28 @@ export default {
         .filter(Boolean)
         .map(Number),
       onWarning: (m) => warnings.push(m),
-      onPageSizeChange: (e) => {
-        const item = doc.createElement('li');
-        item.textContent = `Page size ${e.previousSize} → ${e.pageSize}`;
-        log.append(item);
+      onPageSizeChange: (e) => log.add(`Page size ${e.previousSize} → ${e.pageSize}`),
+    });
+    alert.value = warnings.join('. ');
+    const state = pager.getPager();
+    const select = demo.select(
+      'Rows per page',
+      state.pageSizeOptions.map((n) => [String(n), String(n)] as const),
+      (value) => {
+        pager.setPageSize(Number(value));
+        draw();
       },
-    });
-    alert.textContent = warnings.join('. ');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Records');
-    const body = table.createTBody();
-    const label = doc.createElement('label');
-    label.textContent = 'Rows per page ';
-    const select = doc.createElement('select');
-    label.append(select);
-    const range = doc.createElement('p');
+      String(pager.getPageSize()),
+    );
     const draw = () => {
-      body.replaceChildren();
-      for (const row of api.getVisibleRows())
-        body.insertRow().insertCell().textContent = `Row ${row.id}`;
-      const state = pager.getPager();
-      range.textContent = `${state.rangeLabel}. ${state.pageLabel}`;
-      select.replaceChildren();
-      for (const n of state.pageSizeOptions) {
-        const o = doc.createElement('option');
-        o.value = String(n);
-        o.textContent = String(n);
-        select.append(o);
-      }
+      const now = pager.getPager();
+      range.value = `${now.rangeLabel}. ${now.pageLabel}`;
       select.value = String(pager.getPageSize());
-      label.hidden = !state.pageSizeSelectorVisible;
-      live.textContent = pager.getPageSizeAnnouncement();
+      const wrap = select.closest('label');
+      if (wrap) wrap.hidden = !now.pageSizeSelectorVisible;
+      live.value = pager.getPageSizeAnnouncement();
+      demo.refresh();
     };
-    select.addEventListener('change', () => {
-      pager.setPageSize(Number(select.value));
-      draw();
-    });
     draw();
-    target.append(alert, label, range, table, live, log);
   },
 } satisfies Example;

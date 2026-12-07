@@ -1,5 +1,6 @@
 import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Employee {
   id: number;
@@ -22,7 +23,7 @@ const names = [
   'Jamal',
 ];
 const departments = ['Sales', 'Support', 'Engineering', 'Finance', 'Legal'];
-const employees: Employee[] = Array.from({ length: 50 }, (_, i) => ({
+const employees: Employee[] = Array.from({ length: 500 }, (_, i) => ({
   id: i + 1,
   name: `${names[i % 10]} ${String.fromCharCode(65 + ((i * 7) % 26))}${i + 1}`,
   department: departments[(i * 3) % 5] ?? 'Sales',
@@ -114,7 +115,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const grid = createGrid<Employee>({
       batching: 'sync',
       rows: employees,
@@ -123,60 +123,26 @@ export default {
       columns: ids.map((id) => ({
         id,
         field: id,
+        header: labels[id] ?? id,
+        width: id === 'id' ? 80 : 170,
         ...(id === 'salary' && { sortable: values['salarySortable'] === true }),
       })),
     });
-    const reset = doc.createElement('button');
-    reset.type = 'button';
-    reset.textContent = 'Reset sort';
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Sort status');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Employees');
-
-    const render = () => {
-      const head = doc.createElement('tr');
-      for (const id of ids) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
-        th.setAttribute('aria-sort', grid.getAriaSort(id));
-        if (grid.isSortable(id)) {
-          const button = doc.createElement('button');
-          button.type = 'button';
-          button.setAttribute('aria-label', `Sort by ${labels[id]}`);
-          const state = grid.getAriaSort(id);
-          button.append(
-            `${labels[id]}${state === 'ascending' ? ' ▲' : state === 'descending' ? ' ▼' : ''}`,
-          );
-          button.addEventListener('click', () => {
-            grid.toggleSort(id);
-            render();
-          });
-          th.append(button);
-        } else th.append(labels[id] ?? id);
-        head.append(th);
-      }
-      const body = grid.getVisibleRows().map((row) => {
-        const tr = doc.createElement('tr');
-        for (const id of ids) {
-          const td = doc.createElement('td');
-          td.textContent = String(row[id]);
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Employees',
+      selection: 'none',
+      editable: [],
+    });
+    const status = demo.output('Sort status', 'Not sorted', 'Sort result');
+    const sync = () => {
       const [key] = grid.getSortModel();
-      status.textContent = key
+      status.value = key
         ? `Sorted by ${labels[key.columnId]}, ${key.direction === 'asc' ? 'ascending' : 'descending'}`
         : 'Not sorted';
     };
-    reset.addEventListener('click', () => {
-      grid.setSort([]);
-      render();
-    });
-    target.append(reset, status, table);
-    render();
+    grid.subscribe((s) => s.query.sort, sync);
+    demo.button('Reset sort', () => grid.setSort([]));
+    sync();
   },
 } satisfies Example;
