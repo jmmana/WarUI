@@ -10,4 +10,6 @@ test('Reference parameterized SQL translator', async ({ page }) => {
   await expect(page.getByText('LOWER("full_name") LIKE LOWER($1)')).toBeVisible();
   await page.getByLabel('Dialect').selectOption('mssql');
   await expect(page.getByText('[full_name]').first()).toBeVisible();
+  await page.getByRole('columnheader', { name: /Name/ }).first().click();
+  await expect(page.getByText(/ORDER BY .*full_name/).first()).toBeVisible();
 });

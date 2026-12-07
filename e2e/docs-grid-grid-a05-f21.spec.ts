@@ -12,4 +12,6 @@ test('Reference GraphQL translator with variables', async ({ page }) => {
   expect(await hash.textContent()).toBe(before);
   await page.getByLabel('Convention').selectOption('relay');
   await expect(page.getByText('pageInfo').first()).toBeVisible();
+  await page.getByRole('columnheader', { name: /Name/ }).first().click();
+  await expect(page.getByText('"direction": "ASC"').first()).toBeVisible();
 });

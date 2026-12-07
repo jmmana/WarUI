@@ -19,10 +19,14 @@ export function requestFromGrid(grid: GridApi<never> | GridApi<any>, filters: Tr
   const children: FilterAstNode[] = [];
   if (filters.name) children.push({ type: 'condition', field: 'Name', operator: 'contains', value: filters.name });
   if (filters.minAge > 0) children.push({ type: 'condition', field: 'Age', operator: 'gte', value: filters.minAge });
+  const fieldFor = (columnId: string): string | undefined =>
+    Object.keys(peopleColumnMap).find((key) => key.toLowerCase() === columnId.toLowerCase());
   const sortModel = (grid as GridApi<any>)
     .getSortModel()
-    .filter((s: { columnId: string }) => s.columnId in peopleColumnMap)
-    .map((s: { columnId: string; direction: 'asc' | 'desc' }) => ({ field: s.columnId, direction: s.direction }));
+    .flatMap((s: { columnId: string; direction: 'asc' | 'desc' }) => {
+      const field = fieldFor(s.columnId);
+      return field ? [{ field, direction: s.direction }] : [];
+    });
   return createServerRowRequest({
     filterModel: children.length ? { type: 'group', op: 'and', children } : null,
     sortModel,
