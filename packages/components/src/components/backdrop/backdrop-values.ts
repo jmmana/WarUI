@@ -25,6 +25,9 @@ export const WAR_BACKDROP_CAUSES = [
   'method',
   'escape',
   'outside-click',
+  'close-button',
+  'swipe',
+  'hover',
 ] as const;
 export const WAR_BACKDROP_SHAPES = ['rect', 'rounded', 'circle'] as const;
 
