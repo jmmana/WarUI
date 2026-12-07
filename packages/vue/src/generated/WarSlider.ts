@@ -369,6 +369,7 @@ type NativeElement = HTMLElement & {
     | null;
   fontScale?: number | null;
   emptyText?: string;
+  emptyMessage?: string;
   nonce?: string;
   adapter?: {
     name?: string;
@@ -384,6 +385,40 @@ type NativeElement = HTMLElement & {
   model?: unknown;
   container?: HTMLElement | string | null;
   tagPrefix?: string;
+  perf?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'auto' | 'uniform' | 'aggregate' | 'min-max' | 'none';
+  windowing?: boolean;
+  animateChanges?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  lazyLoader?:
+    | ((
+        feature: 'zoom' | 'export' | 'editor' | 'diagnostics',
+      ) => Promise<unknown>)
+    | null;
+  errorState?: boolean;
+  resizeMode?: 'auto' | 'compact' | 'minimal' | 'full';
+  minSize?: number;
+  testHooks?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout?(callback: () => void, ms: number): unknown;
+    clearTimeout?(id: unknown): void;
+    setInterval?(callback: () => void, ms: number): unknown;
+    clearInterval?(id: unknown): void;
+  } | null;
+  fixedLocale?: string;
+  referenceStates?: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly attrs: Readonly<Record<string, string | boolean | number>>;
+    readonly theme?: 'light' | 'dark' | 'high-contrast';
+  }[];
+  diagnosticsPanel?: boolean;
 };
 
 export const WarSlider = defineComponent({
@@ -951,6 +986,7 @@ export const WarSlider = defineComponent({
     },
     fontScale: { type: null as unknown as PropType<number | null> },
     emptyText: String,
+    emptyMessage: String,
     nonce: String,
     adapter: {
       type: null as unknown as PropType<{
@@ -973,6 +1009,57 @@ export const WarSlider = defineComponent({
       type: null as unknown as PropType<HTMLElement | string | null>,
     },
     tagPrefix: String,
+    perf: { type: Boolean, default: undefined },
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: {
+      type: null as unknown as PropType<
+        'auto' | 'uniform' | 'aggregate' | 'min-max' | 'none'
+      >,
+    },
+    windowing: { type: Boolean, default: undefined },
+    animateChanges: { type: Boolean, default: undefined },
+    paused: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    sharedObservers: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    lazyLoader: {
+      type: null as unknown as PropType<
+        | ((
+            feature: 'zoom' | 'export' | 'editor' | 'diagnostics',
+          ) => Promise<unknown>)
+        | null
+      >,
+    },
+    errorState: { type: Boolean, default: undefined },
+    resizeMode: {
+      type: null as unknown as PropType<
+        'auto' | 'compact' | 'minimal' | 'full'
+      >,
+    },
+    minSize: Number,
+    testHooks: { type: Boolean, default: undefined },
+    clock: {
+      type: null as unknown as PropType<{
+        now(): number;
+        setTimeout?(callback: () => void, ms: number): unknown;
+        clearTimeout?(id: unknown): void;
+        setInterval?(callback: () => void, ms: number): unknown;
+        clearInterval?(id: unknown): void;
+      } | null>,
+    },
+    fixedLocale: String,
+    referenceStates: {
+      type: null as unknown as PropType<
+        readonly {
+          readonly id: string;
+          readonly label: string;
+          readonly attrs: Readonly<Record<string, string | boolean | number>>;
+          readonly theme?: 'light' | 'dark' | 'high-contrast';
+        }[]
+      >,
+    },
+    diagnosticsPanel: { type: Boolean, default: undefined },
   },
   emits: {
     'slider-locale-change': (event: CustomEvent) =>
@@ -989,6 +1076,7 @@ export const WarSlider = defineComponent({
     'slider-submit-success': (event: CustomEvent) =>
       event instanceof CustomEvent,
     'slider-submit-error': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-error': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-submit-cancel': (event: CustomEvent) =>
       event instanceof CustomEvent,
     'slider-restore': (event: CustomEvent) => event instanceof CustomEvent,
@@ -1020,6 +1108,10 @@ export const WarSlider = defineComponent({
       event instanceof CustomEvent,
     'slider-speed-change': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-hydrate': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-pause-change': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-feature-load': (event: CustomEvent) => event instanceof CustomEvent,
+    'slider-feature-error': (event: CustomEvent) =>
+      event instanceof CustomEvent,
     'slider-announce': (event: CustomEvent) => event instanceof CustomEvent,
     'slider-change-summary': (event: CustomEvent) =>
       event instanceof CustomEvent,
@@ -1287,11 +1379,38 @@ export const WarSlider = defineComponent({
         if (props.palette !== undefined) node.palette = props.palette;
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.emptyMessage !== undefined)
+          node.emptyMessage = props.emptyMessage;
         if (props.nonce !== undefined) node.nonce = props.nonce;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.model !== undefined) node.model = props.model;
         if (props.container !== undefined) node.container = props.container;
         if (props.tagPrefix !== undefined) node.tagPrefix = props.tagPrefix;
+        if (props.perf !== undefined) node.perf = props.perf;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.animateChanges !== undefined)
+          node.animateChanges = props.animateChanges;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.sharedObservers !== undefined)
+          node.sharedObservers = props.sharedObservers;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.lazyLoader !== undefined) node.lazyLoader = props.lazyLoader;
+        if (props.errorState !== undefined) node.errorState = props.errorState;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.referenceStates !== undefined)
+          node.referenceStates = props.referenceStates;
+        if (props.diagnosticsPanel !== undefined)
+          node.diagnosticsPanel = props.diagnosticsPanel;
       },
       { flush: 'post' },
     );
@@ -1331,6 +1450,9 @@ export const WarSlider = defineComponent({
           },
           'on:war-slider-submit-error': (event: CustomEvent) => {
             emit('slider-submit-error', event);
+          },
+          'on:war-slider-error': (event: CustomEvent) => {
+            emit('slider-error', event);
           },
           'on:war-slider-submit-cancel': (event: CustomEvent) => {
             emit('slider-submit-cancel', event);
@@ -1400,6 +1522,15 @@ export const WarSlider = defineComponent({
           },
           'on:war-slider-hydrate': (event: CustomEvent) => {
             emit('slider-hydrate', event);
+          },
+          'on:war-slider-pause-change': (event: CustomEvent) => {
+            emit('slider-pause-change', event);
+          },
+          'on:war-slider-feature-load': (event: CustomEvent) => {
+            emit('slider-feature-load', event);
+          },
+          'on:war-slider-feature-error': (event: CustomEvent) => {
+            emit('slider-feature-error', event);
           },
           'on:war-slider-announce': (event: CustomEvent) => {
             emit('slider-announce', event);

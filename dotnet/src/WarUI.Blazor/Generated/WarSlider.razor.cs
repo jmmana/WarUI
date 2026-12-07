@@ -200,11 +200,31 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public JsonElement? Palette { get; set; }
     [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
     [Parameter] public string? Nonce { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public JsonElement? Container { get; set; }
     [Parameter] public string? TagPrefix { get; set; }
+    [Parameter] public bool? Perf { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public bool? AnimateChanges { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? SharedObservers { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public JsonElement? LazyLoader { get; set; }
+    [Parameter] public bool? ErrorState { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public JsonElement? ReferenceStates { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderZoneChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderClamp { get; set; }
@@ -215,6 +235,7 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSliderSubmit { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSubmitSuccess { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSubmitError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSubmitCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderRestore { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInteraction { get; set; }
@@ -238,6 +259,9 @@ public partial class WarSlider : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSliderScheduleCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderSpeedChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderHydrate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderPauseChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderFeatureLoad { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSliderFeatureError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderChangeSummary { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSliderInputStart { get; set; }
@@ -377,8 +401,25 @@ public partial class WarSlider : IAsyncDisposable
         ["theme"] = Theme,
         ["selected"] = Selected,
         ["empty-text"] = EmptyText,
+        ["empty-message"] = EmptyMessage,
         ["nonce"] = Nonce,
         ["tag-prefix"] = TagPrefix,
+        ["perf"] = Perf,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["animate"] = AnimateChanges,
+        ["paused"] = Paused,
+        ["lazy-parts"] = LazyParts,
+        ["shared-observers"] = SharedObservers,
+        ["lazy"] = Lazy,
+        ["error-state"] = ErrorState,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["diagnostics-panel"] = DiagnosticsPanel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -399,6 +440,7 @@ public partial class WarSlider : IAsyncDisposable
                 ["war-slider-submit"] = nameof(ReceiveOnSliderSubmit),
                 ["war-slider-submit-success"] = nameof(ReceiveOnSliderSubmitSuccess),
                 ["war-slider-submit-error"] = nameof(ReceiveOnSliderSubmitError),
+                ["war-slider-error"] = nameof(ReceiveOnSliderError),
                 ["war-slider-submit-cancel"] = nameof(ReceiveOnSliderSubmitCancel),
                 ["war-slider-restore"] = nameof(ReceiveOnSliderRestore),
                 ["war-slider-interaction"] = nameof(ReceiveOnSliderInteraction),
@@ -422,6 +464,9 @@ public partial class WarSlider : IAsyncDisposable
                 ["war-slider-schedule-cancel"] = nameof(ReceiveOnSliderScheduleCancel),
                 ["war-slider-speed-change"] = nameof(ReceiveOnSliderSpeedChange),
                 ["war-slider-hydrate"] = nameof(ReceiveOnSliderHydrate),
+                ["war-slider-pause-change"] = nameof(ReceiveOnSliderPauseChange),
+                ["war-slider-feature-load"] = nameof(ReceiveOnSliderFeatureLoad),
+                ["war-slider-feature-error"] = nameof(ReceiveOnSliderFeatureError),
                 ["war-slider-announce"] = nameof(ReceiveOnSliderAnnounce),
                 ["war-slider-change-summary"] = nameof(ReceiveOnSliderChangeSummary),
                 ["war-slider-input-start"] = nameof(ReceiveOnSliderInputStart),
@@ -619,11 +664,31 @@ public partial class WarSlider : IAsyncDisposable
             ["palette"] = Palette,
             ["fontScale"] = FontScale,
             ["emptyText"] = EmptyText,
+            ["emptyMessage"] = EmptyMessage,
             ["nonce"] = Nonce,
             ["adapter"] = Adapter,
             ["model"] = Model,
             ["container"] = Container,
             ["tagPrefix"] = TagPrefix,
+            ["perf"] = Perf,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["animateChanges"] = AnimateChanges,
+            ["paused"] = Paused,
+            ["lazyParts"] = LazyParts,
+            ["sharedObservers"] = SharedObservers,
+            ["lazy"] = Lazy,
+            ["lazyLoader"] = LazyLoader,
+            ["errorState"] = ErrorState,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["testHooks"] = TestHooks,
+            ["clock"] = Clock,
+            ["fixedLocale"] = FixedLocale,
+            ["referenceStates"] = ReferenceStates,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
         });
     }
 
@@ -685,6 +750,12 @@ public partial class WarSlider : IAsyncDisposable
     public async Task ReceiveOnSliderSubmitError(JsonElement detail)
     {
         await OnSliderSubmitError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderError(JsonElement detail)
+    {
+        await OnSliderError.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -823,6 +894,24 @@ public partial class WarSlider : IAsyncDisposable
     public async Task ReceiveOnSliderHydrate(JsonElement detail)
     {
         await OnSliderHydrate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderPauseChange(JsonElement detail)
+    {
+        await OnSliderPauseChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderFeatureLoad(JsonElement detail)
+    {
+        await OnSliderFeatureLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSliderFeatureError(JsonElement detail)
+    {
+        await OnSliderFeatureError.InvokeAsync(detail);
     }
 
     [JSInvokable]
