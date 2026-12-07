@@ -11,8 +11,9 @@ afterEach(() => {
 const settle = async (): Promise<void> => {
   await vi.advanceTimersByTimeAsync(300);
 };
-const click = (el: Element): void =>
+const click = (el: Element): void => {
   el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+};
 
 test('BACKD-A02-F01 click dismisses unless disabled and war-hide is cancelable', async () => {
   const el = await add({ open: '', 'dismiss-on-click': '' });
