@@ -39,6 +39,18 @@ type NativeElement = HTMLElement & {
   description?: string;
   showRequiredIndicator?: boolean;
   errorShown?: boolean;
+  announceChanges?: boolean;
+  announcementFormatter?:
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+        label: string,
+      ) => string)
+    | undefined;
+  uncheckedLabel?: string;
+  indeterminateLabel?: string;
+  checkedLabel?: string;
+  respectReducedMotion?: boolean;
+  announcement?: string;
   animated?: boolean;
   transitionDuration?: number;
   showStateBadge?: boolean;
@@ -98,6 +110,19 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly description = input<string>();
   readonly showRequiredIndicator = input<boolean>();
   readonly errorShown = input<boolean>();
+  readonly announceChanges = input<boolean>();
+  readonly announcementFormatter = input<
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+        label: string,
+      ) => string)
+    | undefined
+  >();
+  readonly uncheckedLabel = input<string>();
+  readonly indeterminateLabel = input<string>();
+  readonly checkedLabel = input<string>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly announcement = input<string>();
   readonly animated = input<boolean>();
   readonly transitionDuration = input<number>();
   readonly showStateBadge = input<boolean>();
@@ -188,6 +213,24 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
         control.showRequiredIndicator = showRequiredIndicator;
       const errorShown = this.errorShown();
       if (errorShown !== undefined) control.errorShown = errorShown;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
+      const announcementFormatter = this.announcementFormatter();
+      if (announcementFormatter !== undefined)
+        control.announcementFormatter = announcementFormatter;
+      const uncheckedLabel = this.uncheckedLabel();
+      if (uncheckedLabel !== undefined) control.uncheckedLabel = uncheckedLabel;
+      const indeterminateLabel = this.indeterminateLabel();
+      if (indeterminateLabel !== undefined)
+        control.indeterminateLabel = indeterminateLabel;
+      const checkedLabel = this.checkedLabel();
+      if (checkedLabel !== undefined) control.checkedLabel = checkedLabel;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const announcement = this.announcement();
+      if (announcement !== undefined) control.announcement = announcement;
       const animated = this.animated();
       if (animated !== undefined) control.animated = animated;
       const transitionDuration = this.transitionDuration();

@@ -34,6 +34,18 @@ type NativeElement = HTMLElement & {
   description?: string;
   showRequiredIndicator?: boolean;
   errorShown?: boolean;
+  announceChanges?: boolean;
+  announcementFormatter?:
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+        label: string,
+      ) => string)
+    | undefined;
+  uncheckedLabel?: string;
+  indeterminateLabel?: string;
+  checkedLabel?: string;
+  respectReducedMotion?: boolean;
+  announcement?: string;
   animated?: boolean;
   transitionDuration?: number;
   showStateBadge?: boolean;
@@ -88,6 +100,21 @@ export const WarTriStateCheckbox = defineComponent({
     description: String,
     showRequiredIndicator: { type: Boolean, default: undefined },
     errorShown: { type: Boolean, default: undefined },
+    announceChanges: { type: Boolean, default: undefined },
+    announcementFormatter: {
+      type: null as unknown as PropType<
+        | ((
+            state: 'unchecked' | 'indeterminate' | 'checked',
+            label: string,
+          ) => string)
+        | undefined
+      >,
+    },
+    uncheckedLabel: String,
+    indeterminateLabel: String,
+    checkedLabel: String,
+    respectReducedMotion: { type: Boolean, default: undefined },
+    announcement: String,
     animated: { type: Boolean, default: undefined },
     transitionDuration: Number,
     showStateBadge: { type: Boolean, default: undefined },
@@ -164,6 +191,20 @@ export const WarTriStateCheckbox = defineComponent({
         if (props.showRequiredIndicator !== undefined)
           node.showRequiredIndicator = props.showRequiredIndicator;
         if (props.errorShown !== undefined) node.errorShown = props.errorShown;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.announcementFormatter !== undefined)
+          node.announcementFormatter = props.announcementFormatter;
+        if (props.uncheckedLabel !== undefined)
+          node.uncheckedLabel = props.uncheckedLabel;
+        if (props.indeterminateLabel !== undefined)
+          node.indeterminateLabel = props.indeterminateLabel;
+        if (props.checkedLabel !== undefined)
+          node.checkedLabel = props.checkedLabel;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.announcement !== undefined)
+          node.announcement = props.announcement;
         if (props.animated !== undefined) node.animated = props.animated;
         if (props.transitionDuration !== undefined)
           node.transitionDuration = props.transitionDuration;

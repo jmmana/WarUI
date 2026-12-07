@@ -35,6 +35,18 @@ type NativeElement = HTMLElement & {
   description?: string;
   showRequiredIndicator?: boolean;
   errorShown?: boolean;
+  announceChanges?: boolean;
+  announcementFormatter?:
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+        label: string,
+      ) => string)
+    | undefined;
+  uncheckedLabel?: string;
+  indeterminateLabel?: string;
+  checkedLabel?: string;
+  respectReducedMotion?: boolean;
+  announcement?: string;
   animated?: boolean;
   transitionDuration?: number;
   showStateBadge?: boolean;
@@ -68,6 +80,13 @@ export interface WarTriStateCheckboxProps extends Omit<
   | 'description'
   | 'showRequiredIndicator'
   | 'errorShown'
+  | 'announceChanges'
+  | 'announcementFormatter'
+  | 'uncheckedLabel'
+  | 'indeterminateLabel'
+  | 'checkedLabel'
+  | 'respectReducedMotion'
+  | 'announcement'
   | 'animated'
   | 'transitionDuration'
   | 'showStateBadge'
@@ -104,6 +123,18 @@ export interface WarTriStateCheckboxProps extends Omit<
   description?: string;
   showRequiredIndicator?: boolean;
   errorShown?: boolean;
+  announceChanges?: boolean;
+  announcementFormatter?:
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+        label: string,
+      ) => string)
+    | undefined;
+  uncheckedLabel?: string;
+  indeterminateLabel?: string;
+  checkedLabel?: string;
+  respectReducedMotion?: boolean;
+  announcement?: string;
   animated?: boolean;
   transitionDuration?: number;
   showStateBadge?: boolean;
@@ -160,6 +191,13 @@ export const WarTriStateCheckbox = forwardRef<
     description,
     showRequiredIndicator,
     errorShown,
+    announceChanges,
+    announcementFormatter,
+    uncheckedLabel,
+    indeterminateLabel,
+    checkedLabel,
+    respectReducedMotion,
+    announcement,
     animated,
     transitionDuration,
     showStateBadge,
@@ -209,6 +247,16 @@ export const WarTriStateCheckbox = forwardRef<
     if (showRequiredIndicator !== undefined)
       node.showRequiredIndicator = showRequiredIndicator;
     if (errorShown !== undefined) node.errorShown = errorShown;
+    if (announceChanges !== undefined) node.announceChanges = announceChanges;
+    if (announcementFormatter !== undefined)
+      node.announcementFormatter = announcementFormatter;
+    if (uncheckedLabel !== undefined) node.uncheckedLabel = uncheckedLabel;
+    if (indeterminateLabel !== undefined)
+      node.indeterminateLabel = indeterminateLabel;
+    if (checkedLabel !== undefined) node.checkedLabel = checkedLabel;
+    if (respectReducedMotion !== undefined)
+      node.respectReducedMotion = respectReducedMotion;
+    if (announcement !== undefined) node.announcement = announcement;
     if (animated !== undefined) node.animated = animated;
     if (transitionDuration !== undefined)
       node.transitionDuration = transitionDuration;
