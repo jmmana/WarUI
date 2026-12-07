@@ -15,6 +15,12 @@ import {
   type WarBreadcrumbNode,
 } from './breadcrumb-path.js';
 import { collapseTrail, limitForWidth } from './breadcrumb-collapse.js';
+import {
+  filterEntries,
+  formatPath,
+  highlight,
+  shortcutHelp,
+} from './breadcrumb-menu.js';
 import { safeHref } from '../icon-button/icon-sanitizer.js';
 
 export type WarBreadcrumbTemplateResult = TemplateResult;
@@ -40,6 +46,8 @@ export interface WarBreadcrumbItem {
   iconOnly?: boolean;
   shortLabel?: string;
   priority?: number;
+  siblings?: WarBreadcrumbItem[];
+  children?: WarBreadcrumbItem[];
   pinned?: boolean;
   id?: string;
   title?: string;
@@ -149,6 +157,26 @@ export class WarBreadcrumb extends WarElement {
     scrollOffset: { type: Number, attribute: 'scroll-offset' },
     scrollBehavior: { type: String, attribute: 'scroll-behavior' },
     scrollContainer: { attribute: false },
+    siblingsMenu: { type: Boolean, attribute: 'siblings-menu' },
+    childrenMenu: { type: Boolean, attribute: 'children-menu' },
+    menuSearch: { type: Boolean, attribute: 'menu-search' },
+    searchPlaceholder: { type: String, attribute: 'search-placeholder' },
+    loadItems: { attribute: false },
+    editable: { type: Boolean, reflect: true },
+    pathSeparator: { type: String, attribute: 'path-separator' },
+    suggest: { attribute: false },
+    suggestions: { type: Array },
+    copyButton: { type: Boolean, attribute: 'copy-button' },
+    copyFormat: { type: String, attribute: 'copy-format' },
+    dropTarget: { type: Boolean, attribute: 'drop-target' },
+    acceptTypes: { type: Array, attribute: 'accept-types' },
+    contextMenu: { type: Boolean, attribute: 'context-menu' },
+    menuItems: { type: Array },
+    favorites: { type: Array },
+    favoriteButton: { type: Boolean, attribute: 'favorite-button' },
+    splitItems: { type: Boolean, attribute: 'split-items' },
+    shortcuts: { type: Boolean },
+    shortcutHelp: { type: Boolean, attribute: 'shortcut-help' },
   };
 
   static override styles = css`
@@ -311,6 +339,89 @@ export class WarBreadcrumb extends WarElement {
         animation: none;
       }
     }
+    [part='tools'] {
+      display: inline-flex;
+      gap: 0.4em;
+      margin-inline-start: 0.5em;
+      position: relative;
+    }
+    [part='tools'] button,
+    [part='menu-button'] {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+      border-radius: 0.25em;
+      cursor: pointer;
+    }
+    [part='menu-button'] {
+      padding-inline: 0.3em;
+      margin-inline-start: 0.15em;
+    }
+    [part='menu-item'] {
+      display: block;
+      padding: 0.25em 0.5em;
+      color: inherit;
+      text-align: start;
+      font: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+      text-decoration: none;
+      inline-size: 100%;
+    }
+    [part='menu-item']:hover,
+    [part='menu-item']:focus-visible {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+    [part='menu'] {
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline-start: 0;
+      z-index: 3;
+      min-inline-size: 11em;
+      background: var(--war-color-surface-subtle, Canvas);
+      border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+      border-radius: 0.4em;
+      padding: 0.25em;
+    }
+    [part='menu-status'],
+    [part='menu-search'] {
+      padding: 0.25em 0.5em;
+      font: inherit;
+    }
+    [data-drop-over] {
+      outline: 2px dashed currentColor;
+      outline-offset: 2px;
+      border-radius: 0.25em;
+    }
+    [part='editor'] {
+      position: relative;
+    }
+    [part='path-input'] {
+      font: inherit;
+      inline-size: 100%;
+      box-sizing: border-box;
+    }
+    [part='suggestions'] {
+      position: absolute;
+      z-index: 3;
+      margin: 0;
+      padding: 0.25em;
+      list-style: none;
+      inline-size: 100%;
+      background: var(--war-color-surface-subtle, Canvas);
+      border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    }
+    [part='shortcut-help'] {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.2em 1em;
+      margin: 0.5em 0 0;
+    }
+    [part='shortcut-help'] dd {
+      margin: 0;
+    }
     [data-limit] {
       display: inline-block;
       max-inline-size: var(--war-breadcrumb-limit);
@@ -450,6 +561,34 @@ export class WarBreadcrumb extends WarElement {
   declare scrollOffset: number;
   declare scrollBehavior: 'auto' | 'smooth';
   declare scrollContainer: HTMLElement | null | undefined;
+  declare siblingsMenu: boolean;
+  declare childrenMenu: boolean;
+  declare menuSearch: boolean;
+  declare searchPlaceholder: string;
+  /** Loads the entries of a menu on demand. */
+  declare loadItems:
+    | ((
+        item: WarBreadcrumbItem,
+        index: number,
+        kind: 'siblings' | 'children',
+      ) => Promise<WarBreadcrumbItem[]>)
+    | undefined;
+  declare editable: boolean;
+  declare pathSeparator: string;
+  /** Returns completions for the text being typed in path editing. */
+  declare suggest: ((text: string) => string[] | Promise<string[]>) | undefined;
+  declare suggestions: readonly string[];
+  declare copyButton: boolean;
+  declare copyFormat: 'text' | 'url' | 'markdown';
+  declare dropTarget: boolean;
+  declare acceptTypes: readonly string[];
+  declare contextMenu: boolean;
+  declare menuItems: readonly { id: string; label: string }[];
+  declare favorites: readonly { label: string; href?: string }[];
+  declare favoriteButton: boolean;
+  declare splitItems: boolean;
+  declare shortcuts: boolean;
+  declare shortcutHelp: boolean;
 
   declare fromUrl: string | undefined;
   declare segmentLabels: Readonly<Record<string, string>>;
@@ -540,7 +679,26 @@ export class WarBreadcrumb extends WarElement {
     this.sectionTrail = false;
     this.scrollOffset = 0;
     this.scrollBehavior = 'auto';
+    this.siblingsMenu = false;
+    this.childrenMenu = false;
+    this.menuSearch = false;
+    this.searchPlaceholder = '';
+    this.editable = false;
+    this.pathSeparator = '/';
+    this.suggestions = [];
+    this.copyButton = false;
+    this.copyFormat = 'text';
+    this.dropTarget = false;
+    this.acceptTypes = [];
+    this.contextMenu = false;
+    this.menuItems = [];
+    this.favorites = [];
+    this.favoriteButton = false;
+    this.splitItems = false;
+    this.shortcuts = false;
+    this.shortcutHelp = false;
     this.addEventListener('keydown', (event) => {
+      if (this.shortcuts && !this.editing) this.onShortcut(event);
       if (this.upShortcut && event.altKey && event.key === 'ArrowUp') {
         event.preventDefault();
         void this.goUp();
@@ -549,6 +707,403 @@ export class WarBreadcrumb extends WarElement {
   }
 
   private historyIndex: number | undefined;
+  private menu:
+    | {
+        key: string;
+        entries: WarBreadcrumbItem[];
+        loading: boolean;
+        error: boolean;
+        query: string;
+      }
+    | undefined;
+  private editing = false;
+  private draft = '';
+  private suggestionList: string[] = [];
+  private copied = false;
+  private helpOpen = false;
+  private dropOver = -1;
+  private contextFor = -1;
+
+  private onShortcut(event: KeyboardEvent): void {
+    const target = event.composedPath()[0];
+    if (target instanceof HTMLInputElement) return;
+    if (event.key === 'F2' && this.editable) {
+      event.preventDefault();
+      this.startEdit();
+    } else if (event.altKey && event.key.toLowerCase() === 'c') {
+      event.preventDefault();
+      void this.copyPath();
+    } else if (event.key === '?') {
+      this.helpOpen = !this.helpOpen;
+      this.requestUpdate();
+    } else if (event.altKey && event.key === 'ArrowDown') {
+      const items = this.trail;
+      const index = Math.max(
+        0,
+        items.findIndex(
+          (item) => item.siblings?.length || item.children?.length,
+        ),
+      );
+      const item = items[index];
+      if (item) {
+        event.preventDefault();
+        void this.openItemMenu(
+          index,
+          item.children?.length ? 'children' : 'siblings',
+        );
+      }
+    }
+  }
+
+  /** The text shown while editing, and the one copied. */
+  get pathText(): string {
+    return this.trail.map((item) => item.label).join(this.pathSeparator);
+  }
+
+  /** Copies the path to the clipboard in the chosen format. */
+  async copyPath(
+    format: 'text' | 'url' | 'markdown' = this.copyFormat,
+  ): Promise<boolean> {
+    const text = formatPath(this.trail, format, this.pathSeparator);
+    try {
+      await navigator.clipboard?.writeText(text);
+    } catch {
+      return false;
+    }
+    this.copied = true;
+    this.requestUpdate();
+    this.emit('breadcrumb-copied', { text, format });
+    globalThis.setTimeout(() => {
+      this.copied = false;
+      this.requestUpdate();
+    }, 1500);
+    return true;
+  }
+
+  /** Stars the current path. */
+  addFavorite(): void {
+    const items = this.trail;
+    const label = this.pathText;
+    if (this.favorites.some((favorite) => favorite.label === label)) return;
+    const href = items.at(-1)?.href;
+    this.favorites = [...this.favorites, { label, ...(href ? { href } : {}) }];
+    this.emit('breadcrumb-favorite-change', { favorites: this.favorites });
+  }
+
+  /** Switches the trail to a text field with the path. */
+  startEdit(): void {
+    this.draft = this.pathText;
+    this.editing = true;
+    this.suggestionList = [];
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.renderRoot
+        .querySelector<HTMLInputElement>('[part="path-input"]')
+        ?.focus(),
+    );
+  }
+
+  private async openItemMenu(
+    index: number,
+    kind: 'siblings' | 'children',
+  ): Promise<void> {
+    const item = this.trail[index];
+    if (!item) return;
+    const key = `${kind}-${index}`;
+    if (this.menu?.key === key) {
+      this.menu = undefined;
+      this.requestUpdate();
+      return;
+    }
+    this.menu = {
+      key,
+      entries: item[kind] ?? [],
+      loading: !!this.loadItems,
+      error: false,
+      query: '',
+    };
+    this.requestUpdate();
+    if (!this.loadItems) return;
+    try {
+      const entries = await this.loadItems(item, index, kind);
+      if (this.menu?.key === key)
+        this.menu = { ...this.menu, entries, loading: false };
+    } catch {
+      this.emit('breadcrumb-load-error', { item, index, kind });
+      if (this.menu?.key === key)
+        this.menu = { ...this.menu, loading: false, error: true };
+    }
+    this.requestUpdate();
+  }
+
+  private chooseEntry(
+    event: MouseEvent,
+    entry: WarBreadcrumbItem,
+    index: number,
+  ): void {
+    const proceed = this.emit(
+      'breadcrumb-menu-select',
+      { item: entry, index, href: safeHref(entry.href) },
+      { cancelable: true },
+    );
+    this.menu = undefined;
+    this.requestUpdate();
+    if (!proceed) {
+      event.preventDefault();
+      return;
+    }
+    if (this.router || this.interceptLinks) {
+      event.preventDefault();
+      this.router?.(safeHref(entry.href), entry);
+    }
+  }
+
+  private renderMenu(entries: readonly WarBreadcrumbItem[], index: number) {
+    const state = this.menu;
+    if (!state) return nothing;
+    const shown = filterEntries(entries, state.query);
+    return html`<div
+      part="menu"
+      role="menu"
+      @keydown=${(event: KeyboardEvent) => this.onMenuKey(event)}
+    >
+      ${
+        this.menuSearch
+          ? html`<input
+              part="menu-search"
+              type="search"
+              aria-label=${this.localize.message('breadcrumbSearch')}
+              placeholder=${this.searchPlaceholder || this.localize.message('breadcrumbSearch')}
+              .value=${state.query}
+              @input=${(event: Event) => {
+                this.menu = {
+                  ...state,
+                  query: (event.target as HTMLInputElement).value,
+                };
+                this.requestUpdate();
+              }}
+            />`
+          : nothing
+      }
+      ${
+        state.loading
+          ? html`<div part="menu-status" role="status">
+              ${this.localize.message('breadcrumbLoading')}
+            </div>`
+          : state.error
+            ? html`<div part="menu-status" role="alert">
+                ${this.localize.message('breadcrumbLoadError')}
+              </div>`
+            : shown.length
+              ? shown.map(
+                  (entry) =>
+                    html`<a
+                      part="menu-item"
+                      role="menuitem"
+                      href=${safeHref(entry.href) ?? '#'}
+                      @click=${(event: MouseEvent) => this.chooseEntry(event, entry, index)}
+                      >${highlight(entry.label, state.query)}</a
+                    >`,
+                )
+              : html`<div part="menu-status">
+                  ${this.localize.message('breadcrumbNoResults')}
+                </div>`
+      }
+    </div>`;
+  }
+
+  private onMenuKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.menu = undefined;
+      this.contextFor = -1;
+      this.requestUpdate();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const entries = Array.from(
+      this.renderRoot.querySelectorAll<HTMLElement>(
+        '[part="menu"] [role="menuitem"]',
+      ),
+    );
+    const at = entries.indexOf(event.target as HTMLElement);
+    const next = event.key === 'ArrowDown' ? at + 1 : at - 1;
+    entries[(next + entries.length) % entries.length]?.focus();
+    event.preventDefault();
+  }
+
+  private renderTools() {
+    const favorites = this.favorites;
+    return html`<span part="tools">
+      ${
+        this.editable
+          ? html`<button
+              type="button"
+              part="edit"
+              @click=${() => this.startEdit()}
+            >
+              ${this.localize.message('breadcrumbEdit')}
+            </button>`
+          : nothing
+      }
+      ${
+        this.copyButton
+          ? html`<button
+              type="button"
+              part="copy"
+              @click=${() => void this.copyPath()}
+            >
+              ${this.localize.message('breadcrumbCopy')}
+            </button>`
+          : nothing
+      }
+      ${
+        this.favoriteButton
+          ? html`<button
+                type="button"
+                part="favorite"
+                aria-pressed=${String(favorites.some((f) => f.label === this.pathText))}
+                aria-label=${this.localize.message('breadcrumbFavorite')}
+                @click=${() => this.addFavorite()}
+              >
+                ☆
+              </button>
+              ${
+                favorites.length
+                  ? html`<span class="favorites-wrap"
+                      ><button
+                        type="button"
+                        part="favorites-button"
+                        aria-haspopup="menu"
+                        aria-expanded=${String(this.menu?.key === 'favorites')}
+                        @click=${() => {
+                          this.menu =
+                            this.menu?.key === 'favorites'
+                              ? undefined
+                              : {
+                                  key: 'favorites',
+                                  entries: favorites.map((f) => ({
+                                    label: f.label,
+                                    ...(f.href ? { href: f.href } : {}),
+                                  })),
+                                  loading: false,
+                                  error: false,
+                                  query: '',
+                                };
+                          this.requestUpdate();
+                        }}
+                      >
+                        ${this.localize.message('breadcrumbFavorites')}
+                      </button>
+                      ${
+                        this.menu?.key === 'favorites'
+                          ? this.renderMenu(this.menu.entries, -1)
+                          : nothing
+                      }</span
+                    >`
+                  : nothing
+              }`
+          : nothing
+      }
+      <span class="visually-hidden" role="status"
+        >${this.copied ? this.localize.message('breadcrumbCopied') : ''}</span
+      >
+    </span>`;
+  }
+
+  private renderEditor() {
+    const list = this.suggestionList;
+    return html`<div part="editor">
+      <input
+        part="path-input"
+        type="text"
+        .value=${this.draft}
+        aria-label=${this.localize.message('breadcrumbEdit')}
+        @input=${(event: Event) => {
+          this.draft = (event.target as HTMLInputElement).value;
+          void this.refreshSuggestions();
+        }}
+        @keydown=${(event: KeyboardEvent) => this.onEditKey(event)}
+      />
+      ${
+        list.length
+          ? html`<ul part="suggestions" role="listbox">
+              ${list.map(
+                (entry) =>
+                  html`<li
+                    role="option"
+                    @click=${() => {
+                      this.draft = entry;
+                      this.suggestionList = [];
+                      this.requestUpdate();
+                    }}
+                  >
+                    ${entry}
+                  </li>`,
+              )}
+            </ul>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private async refreshSuggestions(): Promise<void> {
+    const text = this.draft;
+    const base = this.suggest
+      ? await this.suggest(text)
+      : [...this.suggestions];
+    this.suggestionList = text
+      ? base.filter(
+          (entry) =>
+            entry.toLowerCase().startsWith(text.toLowerCase()) &&
+            entry !== text,
+        )
+      : [];
+    this.requestUpdate();
+  }
+
+  private onEditKey(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const path = this.draft;
+      const segments = path.split(this.pathSeparator).filter(Boolean);
+      this.editing = false;
+      this.requestUpdate();
+      this.emit('breadcrumb-path-change', { path, segments });
+    } else if (event.key === 'Escape') {
+      this.editing = false;
+      this.requestUpdate();
+    } else if (event.key === 'Tab' && this.suggestionList[0]) {
+      event.preventDefault();
+      this.draft = this.suggestionList[0];
+      this.suggestionList = [];
+      this.requestUpdate();
+    }
+  }
+
+  private onDrop(
+    event: DragEvent,
+    item: WarBreadcrumbItem,
+    index: number,
+  ): void {
+    this.dropOver = -1;
+    const types = Array.from(event.dataTransfer?.types ?? []);
+    if (!this.acceptsDrop(types)) return;
+    event.preventDefault();
+    this.emit('breadcrumb-drop', {
+      item,
+      index,
+      types,
+      data: event.dataTransfer?.getData(types[0] ?? 'text/plain') ?? '',
+    });
+    this.requestUpdate();
+  }
+
+  private acceptsDrop(types: readonly string[]): boolean {
+    return (
+      !this.acceptTypes.length ||
+      types.some((type) => this.acceptTypes.includes(type))
+    );
+  }
   private readonly prefetched = new Set<string>();
   private sectionCleanup: (() => void) | undefined;
   private sectionKey = '';
@@ -946,9 +1501,14 @@ export class WarBreadcrumb extends WarElement {
       part="navigation"
       aria-label=${this.localize.message('breadcrumbNavigation')}
     >
-      <ol part="list" role="list" style=${this.listStyle()}>
-        ${this.renderEntries(items, currentIndex)}
-      </ol>
+      ${
+        this.editing
+          ? this.renderEditor()
+          : html`<ol part="list" role="list" style=${this.listStyle()}>
+              ${this.renderEntries(items, currentIndex)}
+            </ol>`
+      }
+      ${this.renderTools()} ${shortcutHelp(this.shortcuts && this.helpOpen)}
     </nav>`;
   }
 
@@ -1180,7 +1740,65 @@ export class WarBreadcrumb extends WarElement {
           >${content}</span
         >`;
     const tooltip = item.tooltip || item.title || (item.truncate ? label : '');
-    return html`<li part="item">
+    const kind = current && this.childrenMenu ? 'children' : 'siblings';
+    const hasMenu =
+      (kind === 'siblings' ? this.siblingsMenu : this.childrenMenu) &&
+      (!!this.loadItems || (item[kind]?.length ?? 0) > 0);
+    const menuKey = `${kind}-${index}`;
+    const split = hasMenu && (this.splitItems || current);
+    const trigger = hasMenu
+      ? html`<button
+          type="button"
+          part="menu-button"
+          aria-haspopup="menu"
+          aria-expanded=${String(this.menu?.key === menuKey)}
+          aria-label=${this.localize.message(
+            kind === 'siblings' ? 'breadcrumbSiblings' : 'breadcrumbChildren',
+          )}
+          @click=${() => void this.openItemMenu(index, kind)}
+        >
+          ▾
+        </button>`
+      : nothing;
+    return html`<li
+      part="item"
+      ?data-drop-over=${this.dropOver === index}
+      @dragover=${
+        this.dropTarget
+          ? (event: DragEvent) => {
+              if (
+                !this.acceptsDrop(Array.from(event.dataTransfer?.types ?? []))
+              )
+                return;
+              event.preventDefault();
+              this.dropOver = index;
+              this.requestUpdate();
+            }
+          : nothing
+      }
+      @dragleave=${
+        this.dropTarget
+          ? () => {
+              this.dropOver = -1;
+              this.requestUpdate();
+            }
+          : nothing
+      }
+      @drop=${
+        this.dropTarget
+          ? (event: DragEvent) => this.onDrop(event, item, index)
+          : nothing
+      }
+      @contextmenu=${
+        this.contextMenu && this.menuItems.length
+          ? (event: MouseEvent) => {
+              event.preventDefault();
+              this.contextFor = index;
+              this.requestUpdate();
+            }
+          : nothing
+      }
+    >
       ${index > 0 ? this.renderSeparator() : nothing}
       ${
         tooltip && !item.disabled
@@ -1195,6 +1813,41 @@ export class WarBreadcrumb extends WarElement {
       ${
         this.trailingSeparator && index === this.trail.length - 1
           ? this.renderSeparator()
+          : nothing
+      }
+      ${split || !hasMenu ? trigger : nothing}
+      ${
+        hasMenu && this.menu?.key === menuKey
+          ? this.renderMenu(this.menu.entries, index)
+          : nothing
+      }
+      ${
+        this.contextFor === index
+          ? html`<div
+              part="menu"
+              role="menu"
+              @keydown=${(event: KeyboardEvent) => this.onMenuKey(event)}
+            >
+              ${this.menuItems.map(
+                (action) =>
+                  html`<button
+                    type="button"
+                    part="menu-item"
+                    role="menuitem"
+                    @click=${() => {
+                      this.contextFor = -1;
+                      this.requestUpdate();
+                      this.emit('breadcrumb-menu-action', {
+                        action: action.id,
+                        item,
+                        index,
+                      });
+                    }}
+                  >
+                    ${action.label}
+                  </button>`,
+              )}
+            </div>`
           : nothing
       }
       ${
