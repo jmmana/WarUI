@@ -11,58 +11,44 @@
 }
 
 :root {
-  --p-bg: #f7f6fb;
-  --p-surface: #ffffff;
-  --p-surface-2: #f0eef8;
-  --p-ink: #14142b;
-  --p-muted: #545270;
-  --p-line: #dedbea;
-  --p-accent: #5b3fd6;
-  --p-accent-ink: #ffffff;
-  --p-accent-soft: #ece7fe;
-  --p-signal: #0b5f75;
-  --p-signal-soft: #def3f8;
-  --p-ok: #166534;
-  --p-ok-soft: #e1f5e7;
-  --p-planned: #5f5d7b;
-  --p-hero: #0b1020;
-  --p-hero-2: #161c33;
+  /* One source of truth per token: light-dark(light, dark). color-scheme decides which side applies:
+     `light dark` follows the OS (System), data-war-theme=light|dark forces one side. */
+  --p-bg: light-dark(#f7f6fb, #0b1020);
+  --p-surface: light-dark(#ffffff, #121729);
+  --p-surface-2: light-dark(#f0eef8, #1a2036);
+  --p-ink: light-dark(#14142b, #ecebf8);
+  --p-muted: light-dark(#545270, #aeadca);
+  --p-line: light-dark(#dedbea, #2a3152);
+  --p-accent: light-dark(#5b3fd6, #b9a6ff);
+  --p-accent-ink: light-dark(#ffffff, #120d2b);
+  --p-accent-soft: light-dark(#ece7fe, #261f4a);
+  --p-signal: light-dark(#0b5f75, #6ae4f6);
+  --p-signal-soft: light-dark(#def3f8, #0d2c36);
+  --p-ok: light-dark(#166534, #6ee79a);
+  --p-ok-soft: light-dark(#e1f5e7, #10301d);
+  --p-planned: light-dark(#5f5d7b, #a3a1c2);
+  --p-hero: light-dark(#0b1020, #070b17);
+  --p-hero-2: light-dark(#161c33, #121729);
   --p-hero-ink: #f1f0fb;
   --p-hero-muted: #b8b6d4;
   --p-hero-accent: #c9bbff;
   --p-hero-line: #2a3152;
-  --p-code: #14142a;
-  --p-code-ink: #e8e6f7;
-  --p-code-line: transparent;
-  --p-logo-line: transparent;
-  --p-control-line: #8c89a8;
-  --p-shadow: 0 24px 60px -30px rgba(24, 14, 80, 0.45);
+  /* Code blocks follow the theme: light surface in light, dark surface in dark. */
+  --p-code: light-dark(#f3f1fa, #070b17);
+  --p-code-ink: light-dark(#1d1b3a, #e8e6f7);
+  --p-code-line: light-dark(#dedbea, #2a3152);
+  --p-logo-line: light-dark(transparent, #4a5385);
+  --p-control-line: light-dark(#8c89a8, #5d6690);
+  --p-shadow: 0 24px 60px -30px light-dark(rgba(24, 14, 80, 0.45), rgba(0, 0, 0, 0.8));
   --p-display: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --p-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --p-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --p-radius: 12px;
   --p-max: 76rem;
-  color-scheme: light;
+  color-scheme: light dark;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-war-theme]) {
-    --p-bg: #0b1020; --p-surface: #121729; --p-surface-2: #1a2036; --p-ink: #ecebf8; --p-muted: #aeadca;
-    --p-line: #2a3152; --p-accent: #b9a6ff; --p-accent-ink: #120d2b; --p-accent-soft: #261f4a;
-    --p-signal: #6ae4f6; --p-signal-soft: #0d2c36; --p-ok: #6ee79a; --p-ok-soft: #10301d; --p-planned: #a3a1c2;
-    --p-hero: #070b17; --p-hero-2: #121729; --p-code: #070b17; --p-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8);
-    --p-code-line: #2a3152; --p-logo-line: #4a5385; --p-control-line: #5d6690;
-    color-scheme: dark;
-  }
-}
-:root[data-war-theme='dark'] {
-  --p-bg: #0b1020; --p-surface: #121729; --p-surface-2: #1a2036; --p-ink: #ecebf8; --p-muted: #aeadca;
-  --p-line: #2a3152; --p-accent: #b9a6ff; --p-accent-ink: #120d2b; --p-accent-soft: #261f4a;
-  --p-signal: #6ae4f6; --p-signal-soft: #0d2c36; --p-ok: #6ee79a; --p-ok-soft: #10301d; --p-planned: #a3a1c2;
-  --p-hero: #070b17; --p-hero-2: #121729; --p-code: #070b17; --p-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8);
-  --p-code-line: #2a3152; --p-logo-line: #4a5385; --p-control-line: #5d6690;
-  color-scheme: dark;
-}
+:root[data-war-theme='light'] { color-scheme: light; }
+:root[data-war-theme='dark'] { color-scheme: dark; }
 :root[data-war-theme='high-contrast'] {
   --p-bg: #000000; --p-surface: #000000; --p-surface-2: #000000; --p-ink: #ffffff; --p-muted: #ffffff;
   --p-line: #ffffff; --p-accent: #ffff00; --p-accent-ink: #000000; --p-accent-soft: #000000;
@@ -72,6 +58,12 @@
   --p-code-line: #ffffff; --p-logo-line: #ffffff; --p-control-line: #ffffff;
   color-scheme: dark;
 }
+@media (forced-colors: active) {
+  :root { --p-line: CanvasText; --p-accent: LinkText; --p-control-line: CanvasText; --p-code-line: CanvasText; }
+}
+/* Themed native UI */
+html { scrollbar-color: var(--p-control-line) var(--p-bg); }
+::selection { background: var(--p-accent-soft); color: var(--p-ink); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
