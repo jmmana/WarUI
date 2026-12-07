@@ -103,6 +103,7 @@ export function toggleStateName(
 
 /** Formats a numeric badge with `Intl.NumberFormat`; other text is returned unchanged. */
 export function formatToggleCount(badge: unknown, locale: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
   const text = String(badge ?? '').trim();
   if (!/^-?\d+(\.\d+)?$/.test(text)) return text;
   const tag = validLocale(locale) ?? 'en';

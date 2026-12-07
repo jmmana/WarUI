@@ -165,6 +165,7 @@ test('F08-F02 forms: FormData value, reset and fieldset disabled', async () => {
   expect(base(el).disabled).toBe(true);
 });
 
+// eslint-disable-next-line @typescript-eslint/require-await
 test('F08-F08 config element supplies a locale and element props win', async () => {
   const cfg = document.createElement('war-ui-config');
   cfg.setAttribute('locale', 'pt');
@@ -186,6 +187,7 @@ test('F08-F09 rendering never needs eval, inline styles or script injection', as
   expect(el.shadowRoot?.querySelector('script, style')).toBeNull();
 });
 
+// eslint-disable-next-line @typescript-eslint/require-await
 test('F08-F12 works for an element created in another document', async () => {
   const other = document.implementation.createHTMLDocument('popout');
   const el = other.createElement('war-toggle-button') as WarToggleButton;
