@@ -7,6 +7,7 @@ export { WarEmptyState } from './generated/WarEmptyState.js';
 export { WarGrid } from './war-grid.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
+export { WarModal } from './generated/WarModal.js';
 export { WarSpinner } from './war-spinner.js';
 export {
   WAR_UI_CONFIG_KEY,
