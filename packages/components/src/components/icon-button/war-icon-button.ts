@@ -33,6 +33,13 @@ import {
   type WarResolvedIcon,
 } from './icon-registry.js';
 import { safeHref, safeIconUrl, sanitizeSvg } from './icon-sanitizer.js';
+import {
+  claimShortcut,
+  matchesShortcut,
+  parseShortcut,
+  shortcutId,
+  toMs,
+} from './icon-button-actions.js';
 
 export {
   clearWarIconCache,
@@ -212,6 +219,24 @@ export class WarIconButton extends WarElement {
     tooltip: { reflect: true },
     density: { reflect: true },
     indicator: { reflect: true },
+    loading: { type: Boolean, reflect: true },
+    disabledReason: { attribute: 'disabled-reason', reflect: true },
+    focusableDisabled: { type: Boolean, attribute: 'focusable-disabled' },
+    confirm: { reflect: true },
+    confirmTimeout: { type: Number, attribute: 'confirm-timeout' },
+    longPress: { type: Number, attribute: 'long-press' },
+    repeat: { type: Number },
+    secondary: { type: Boolean },
+    feedbackDuration: { type: Number, attribute: 'feedback-duration' },
+    debounce: { type: Number },
+    throttle: { type: Number },
+    shortcut: { reflect: true },
+    menu: { type: Boolean, reflect: true },
+    controlled: { type: Boolean },
+    pending: { state: true },
+    confirming: { state: true },
+    feedback: { state: true },
+    menuOpen: { state: true },
     view: { state: true },
     hasSlotted: { state: true },
     labelNarrow: { state: true },
@@ -285,13 +310,22 @@ export class WarIconButton extends WarElement {
         position: relative;
       }
       :host([elevation='1']) [part='base'] {
-        box-shadow: var(--war-shadow-sm, 0 1px 3px color-mix(in srgb, currentColor 30%, transparent));
+        box-shadow: var(
+          --war-shadow-sm,
+          0 1px 3px color-mix(in srgb, currentColor 30%, transparent)
+        );
       }
       :host([elevation='2']) [part='base'] {
-        box-shadow: var(--war-shadow-md, 0 3px 8px color-mix(in srgb, currentColor 30%, transparent));
+        box-shadow: var(
+          --war-shadow-md,
+          0 3px 8px color-mix(in srgb, currentColor 30%, transparent)
+        );
       }
       :host([elevation='3']) [part='base'] {
-        box-shadow: var(--war-shadow-lg, 0 8px 20px color-mix(in srgb, currentColor 35%, transparent));
+        box-shadow: var(
+          --war-shadow-lg,
+          0 8px 20px color-mix(in srgb, currentColor 35%, transparent)
+        );
       }
       [part='badge'] {
         position: absolute;
@@ -348,6 +382,70 @@ export class WarIconButton extends WarElement {
         border-radius: var(--_radius);
         background: currentColor;
         opacity: 0.18;
+      }
+      [part='base'] {
+        position: relative;
+      }
+      [part='base'][data-state] [part='icon'] {
+        visibility: hidden;
+      }
+      [part='state'] {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      [part='state'][data-kind='loading']::before {
+        content: '';
+        inline-size: 1em;
+        block-size: 1em;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: 50%;
+        animation: war-ib-spin 0.8s linear infinite;
+      }
+      @keyframes war-ib-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='state'][data-kind='loading']::before {
+          animation: none;
+        }
+      }
+      [part='caret']::after {
+        content: '';
+        display: inline-block;
+        margin-inline-start: 0.2em;
+        border: 0.3em solid transparent;
+        border-block-start-color: currentColor;
+        translate: 0 0.15em;
+      }
+      [part='menu'] {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        z-index: 10;
+        min-inline-size: 100%;
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        border: var(--war-border-width) solid
+          var(--war-color-outline, currentColor);
+        border-radius: var(--war-radius-md);
+        box-shadow: var(--war-shadow-md, none);
+      }
+      [part='menu'][hidden] {
+        display: none;
+      }
+      .sr {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       [part='base'][data-label='start'] {
         flex-direction: row-reverse;
@@ -548,6 +646,32 @@ export class WarIconButton extends WarElement {
   declare density: string | undefined;
   declare indicator: string | undefined;
   declare value: string;
+  declare loading: boolean;
+  declare disabledReason: string | undefined;
+  declare focusableDisabled: boolean;
+  declare confirm: string | undefined;
+  declare confirmTimeout: number | undefined;
+  declare longPress: number | undefined;
+  declare repeat: number | undefined;
+  declare secondary: boolean;
+  declare feedbackDuration: number | undefined;
+  declare debounce: number | undefined;
+  declare throttle: number | undefined;
+  declare shortcut: string | undefined;
+  declare menu: boolean;
+  declare controlled: boolean;
+  declare private pending: boolean;
+  declare private confirming: boolean;
+  declare private feedback: 'success' | 'error' | undefined;
+  declare private menuOpen: boolean;
+  /** Handler run after a click; a returned promise puts the button in a busy state and drives success/error feedback. */
+  action: (() => unknown) | undefined;
+  private lastClick = 0;
+  private suppressClick = false;
+  private timers: Record<string, ReturnType<typeof setTimeout> | undefined> =
+    {};
+  private repeatCount = 0;
+  private shortcutRelease: (() => void) | undefined;
   declare private view: IconView;
   declare private hasSlotted: boolean;
   declare private labelNarrow: boolean;
@@ -595,6 +719,14 @@ export class WarIconButton extends WarElement {
     this.imageFailed = false;
     this.visible = false;
     this.disabledByForm = false;
+    this.loading = false;
+    this.focusableDisabled = false;
+    this.secondary = false;
+    this.menu = false;
+    this.controlled = false;
+    this.pending = false;
+    this.confirming = false;
+    this.menuOpen = false;
   }
 
   /** Read-only icon state. */
@@ -635,6 +767,7 @@ export class WarIconButton extends WarElement {
     super.connectedCallback();
     this.watchWidth();
     this.watchVisibility();
+    this.wireBehaviour();
   }
 
   private prefersReducedMotion(): boolean {
@@ -737,6 +870,8 @@ export class WarIconButton extends WarElement {
     this.pendingError = undefined;
     if (error) this.emit('icon-button-error', error);
     if (changed.has('label') || changed.has('image')) this.warnWithoutLabel();
+    if (changed.has('shortcut') && this.shortcut !== this.syncedShortcut)
+      this.syncShortcut();
   }
 
   private warnWithoutLabel(): void {
@@ -888,22 +1023,78 @@ export class WarIconButton extends WarElement {
     return this.disabled || this.disabledByForm;
   }
 
+  private get busy(): boolean {
+    return this.loading || this.pending;
+  }
+
   private readonly handleClick = (event: MouseEvent): void => {
-    if (this.hardDisabled) {
+    if (this.hardDisabled || this.busy || this.suppressClick) {
+      this.suppressClick = false;
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
     }
-    if (
-      !this.emit('icon-button-click', { type: this.type }, { cancelable: true })
-    ) {
+    const throttle = toMs(this.throttle);
+    if (throttle && Date.now() - this.lastClick < throttle) {
       event.preventDefault();
       return;
     }
-    if (this.toggle) {
-      this.active = !this.active;
-      this.emit('icon-button-toggle', { active: this.active });
+    if (this.menu) {
+      event.preventDefault();
+      this.menuOpen = !this.menuOpen;
+      this.emit('icon-button-menu-toggle', { open: this.menuOpen });
+      return;
     }
+    const message = String(this.confirm ?? '').trim();
+    if (message && !this.confirming) {
+      event.preventDefault();
+      this.confirming = true;
+      this.emit('icon-button-confirm-request', { message });
+      this.timer(
+        'confirm',
+        () => this.cancelConfirm(),
+        toMs(this.confirmTimeout) || 4000,
+      );
+      return;
+    }
+    this.cancelConfirm();
+    const debounce = toMs(this.debounce);
+    if (debounce && this.href === undefined) {
+      event.preventDefault();
+      this.timer('debounce', () => this.perform(), debounce);
+      return;
+    }
+    this.perform(event);
+  };
+
+  private cancelConfirm(): void {
+    this.timer('confirm');
+    if (this.confirming) {
+      this.confirming = false;
+      this.emit('icon-button-confirm-cancel', {});
+    }
+  }
+
+  private timer(name: string, run?: () => void, ms = 0): void {
+    clearTimeout(this.timers[name]);
+    this.timers[name] = run ? setTimeout(run, ms) : undefined;
+  }
+
+  /** Runs the click effects once guards (disabled, busy, throttle, confirm, debounce) have passed. */
+  private perform(event?: MouseEvent): void {
+    this.lastClick = Date.now();
+    if (
+      !this.emit('icon-button-click', { type: this.type }, { cancelable: true })
+    ) {
+      event?.preventDefault();
+      return;
+    }
+    if (this.toggle) {
+      const next = !this.active;
+      if (!this.controlled) this.active = next;
+      this.emit('icon-button-toggle', { active: next });
+    }
+    this.runAction();
     if (this.href !== undefined) return;
     const form = this.form;
     if (!form) return;
@@ -920,7 +1111,174 @@ export class WarIconButton extends WarElement {
     } finally {
       submitter.remove();
     }
-  };
+  }
+
+  private runAction(): void {
+    const run = this.action;
+    if (typeof run !== 'function') return;
+    let result: unknown;
+    try {
+      result = run();
+    } catch (error) {
+      this.failAction(error);
+      return;
+    }
+    if (result && typeof (result as Promise<unknown>).then === 'function') {
+      this.pending = true;
+      (result as Promise<unknown>).then(
+        () => {
+          this.pending = false;
+          this.flash('success');
+        },
+        (error: unknown) => {
+          this.pending = false;
+          this.failAction(error);
+        },
+      );
+    } else this.flash('success');
+  }
+
+  private failAction(error: unknown): void {
+    this.emit('icon-button-action-error', { error });
+    this.flash('error');
+  }
+
+  /** Shows a check or cross in place of the icon for `feedback-duration` ms (default 1500). */
+  flash(kind: 'success' | 'error'): void {
+    this.feedback = kind;
+    this.emit('icon-button-feedback', { kind });
+    this.timer(
+      'feedback',
+      () => {
+        this.feedback = undefined;
+      },
+      toMs(this.feedbackDuration, 10_000) || 1500,
+    );
+  }
+
+  /** Attaches the host-level listeners for long press, secondary actions, Escape and shortcuts. */
+  private wireBehaviour(): void {
+    const stopPress = (): void => {
+      this.timer('press');
+      clearInterval(this.timers['repeat'] as never);
+      this.timers['repeat'] = undefined;
+    };
+    const down = (event: Event): void => {
+      this.suppressClick = false;
+      const ms = toMs(this.longPress);
+      if (!ms || this.hardDisabled || this.busy) return;
+      if ((event as PointerEvent).button > 0) return;
+      stopPress();
+      this.repeatCount = 0;
+      this.timer(
+        'press',
+        () => {
+          this.suppressClick = true;
+          this.emit('icon-button-longpress', {});
+          if (this.secondary && !toMs(this.repeat))
+            this.emit('icon-button-secondary', { kind: 'long-press' });
+          const every = toMs(this.repeat);
+          if (every)
+            this.timers['repeat'] = setInterval(
+              () =>
+                this.emit('icon-button-repeat', { count: ++this.repeatCount }),
+              Math.max(every, 20),
+            ) as never;
+        },
+        ms,
+      );
+    };
+    const dbl = (): void => {
+      if (this.secondary && !this.hardDisabled)
+        this.emit('icon-button-secondary', { kind: 'double-click' });
+    };
+    const ctx = (event: Event): void => {
+      if (!this.secondary || this.hardDisabled) return;
+      event.preventDefault();
+      this.emit('icon-button-secondary', { kind: 'context' });
+    };
+    const key = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      this.cancelConfirm();
+      if (this.menuOpen) this.menuOpen = false;
+    };
+    const out = (): void => this.cancelConfirm();
+    const doc = this.ownerDocument;
+    const outside = (event: Event): void => {
+      if (this.menuOpen && !event.composedPath().includes(this))
+        this.menuOpen = false;
+    };
+    const onShortcut = (event: KeyboardEvent): void => {
+      const parsed = parseShortcut(this.shortcut);
+      if (!parsed || !matchesShortcut(event, parsed)) return;
+      const owners = this.shortcutOwners;
+      if (owners && owners[0] !== this) return;
+      const target = event.target as HTMLElement | null;
+      const typing =
+        !!target?.closest?.(
+          'input,textarea,select,[contenteditable=""],[contenteditable="true"]',
+        ) && !(parsed.ctrl || parsed.meta || parsed.alt);
+      if (typing || this.hardDisabled || this.busy) return;
+      event.preventDefault();
+      (
+        this.shadowRoot?.querySelector('[part=base]') as HTMLElement | null
+      )?.click();
+    };
+    this.addEventListener('pointerdown', down);
+    for (const name of ['pointerup', 'pointercancel', 'pointerleave'])
+      this.addEventListener(name, stopPress);
+    this.addEventListener('dblclick', dbl);
+    this.addEventListener('contextmenu', ctx);
+    this.addEventListener('keydown', key);
+    this.addEventListener('focusout', out);
+    doc.addEventListener('click', outside, true);
+    doc.addEventListener('keydown', onShortcut);
+    this.syncShortcut();
+    this.disposables.add(() => {
+      stopPress();
+      this.shortcutRelease?.();
+      this.shortcutRelease = undefined;
+      for (const name of ['press', 'confirm', 'debounce', 'feedback'])
+        this.timer(name);
+      this.removeEventListener('pointerdown', down);
+      for (const name of ['pointerup', 'pointercancel', 'pointerleave'])
+        this.removeEventListener(name, stopPress);
+      this.removeEventListener('dblclick', dbl);
+      this.removeEventListener('contextmenu', ctx);
+      this.removeEventListener('keydown', key);
+      this.removeEventListener('focusout', out);
+      doc.removeEventListener('click', outside, true);
+      doc.removeEventListener('keydown', onShortcut);
+    });
+  }
+
+  private shortcutOwners: readonly object[] | undefined;
+  private syncedShortcut: string | undefined;
+
+  /** Claims the shortcut and reports `icon-button-shortcut-conflict` when another button holds it. */
+  private syncShortcut(): void {
+    this.shortcutRelease?.();
+    this.shortcutRelease = undefined;
+    this.shortcutOwners = undefined;
+    this.syncedShortcut = this.shortcut;
+    const parsed = parseShortcut(this.shortcut);
+    if (this.shortcut && !parsed) {
+      this.emit('icon-button-shortcut-conflict', {
+        shortcut: this.shortcut,
+        reason: 'invalid',
+      });
+      return;
+    }
+    if (!parsed) return;
+    const claim = claimShortcut(this.ownerDocument, shortcutId(parsed), this);
+    this.shortcutOwners = claim.owners;
+    this.shortcutRelease = claim.release;
+    if (claim.owners.length > 1)
+      this.emit('icon-button-shortcut-conflict', {
+        shortcut: this.shortcut,
+        reason: 'duplicate',
+      });
+  }
 
   private renderGlyph(): unknown {
     const view = this.view;
@@ -1038,9 +1396,15 @@ export class WarIconButton extends WarElement {
     const spoken =
       badge && badge !== 'dot' && label ? `${label}, ${badge}` : label;
     const tip = String(this.tooltip ?? '').trim();
+    const shortcutText = String(this.shortcut ?? '').trim();
+    const baseTitle = tip || (!textVisible && label ? label : undefined);
     const common = {
       'aria-label': spoken || undefined,
-      title: tip || (!textVisible && label ? label : undefined),
+      title:
+        (this.hardDisabled && String(this.disabledReason ?? '').trim()) ||
+        (shortcutText && baseTitle
+          ? `${baseTitle} (${shortcutText})`
+          : baseTitle),
     };
     const progress = Number.isFinite(this.progress)
       ? clamp(Number(this.progress), 0, 100)
@@ -1054,7 +1418,30 @@ export class WarIconButton extends WarElement {
           ></span>`
         : nothing
     }`;
-    const contents = html`${extras}${this.renderIcon()}${
+    const stateKind = this.busy
+      ? 'loading'
+      : this.feedback
+        ? this.feedback
+        : undefined;
+    const reason = this.hardDisabled
+      ? String(this.disabledReason ?? '').trim()
+      : '';
+    const confirmText = this.confirming
+      ? String(this.confirm ?? '').trim()
+      : '';
+    const live =
+      confirmText ||
+      (this.feedback === 'success'
+        ? 'Done'
+        : this.feedback === 'error'
+          ? 'Failed'
+          : '');
+    const stateGlyph = stateKind
+      ? html`<span part="state" data-kind=${stateKind} aria-hidden="true"
+          >${stateKind === 'success' ? '\u2713' : stateKind === 'error' ? '\u2717' : nothing}</span
+        >`
+      : nothing;
+    const contents = html`${extras}${this.renderIcon()}${stateGlyph}${this.menu ? html`<span part="caret" aria-hidden="true"></span>` : nothing}${
       textVisible ? html`<span part="label">${label}</span>` : nothing
     }`;
     const position = textVisible ? this.labelPosition : undefined;
@@ -1068,6 +1455,9 @@ export class WarIconButton extends WarElement {
           role=${ifDefined(href === undefined ? 'link' : undefined)}
           tabindex=${ifDefined(this.hardDisabled ? -1 : undefined)}
           aria-disabled=${String(this.hardDisabled)}
+          aria-busy=${ifDefined(this.busy ? 'true' : undefined)}
+          aria-describedby=${ifDefined(reason ? 'reason' : undefined)}
+          data-state=${ifDefined(stateKind)}
           aria-label=${ifDefined(common['aria-label'])}
           title=${ifDefined(common.title)}
           data-label=${ifDefined(position)}
@@ -1079,8 +1469,15 @@ export class WarIconButton extends WarElement {
     return html`<button
         part="base"
         type="button"
-        ?disabled=${this.hardDisabled}
+        ?disabled=${this.hardDisabled && !this.focusableDisabled}
         aria-disabled=${String(this.hardDisabled)}
+        aria-busy=${ifDefined(this.busy ? 'true' : undefined)}
+        aria-describedby=${ifDefined(reason ? 'reason' : undefined)}
+        aria-keyshortcuts=${ifDefined(shortcutText || undefined)}
+        aria-haspopup=${ifDefined(this.menu ? 'menu' : undefined)}
+        aria-expanded=${ifDefined(this.menu ? String(this.menuOpen) : undefined)}
+        data-state=${ifDefined(stateKind)}
+        data-confirming=${ifDefined(this.confirming ? '' : undefined)}
         aria-pressed=${ifDefined(this.toggle ? String(this.active) : undefined)}
         aria-label=${ifDefined(common['aria-label'])}
         title=${ifDefined(common.title)}
@@ -1089,7 +1486,13 @@ export class WarIconButton extends WarElement {
         @click=${this.handleClick}
       >
         ${contents}</button
-      >${this.renderOverlays(badge, progress)}`;
+      >${this.renderOverlays(badge, progress)}${reason ? html`<span id="reason" class="sr">${reason}</span>` : nothing}<span
+        part="status"
+        class="sr"
+        role="status"
+        aria-live="polite"
+        >${live}</span
+      >${this.menu ? html`<div part="menu" role="menu" ?hidden=${!this.menuOpen}><slot name="menu"></slot></div>` : nothing}`;
   }
 }
 

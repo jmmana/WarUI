@@ -42,7 +42,29 @@ type NativeElement = HTMLElement & {
   rel?: string | undefined;
   type?: 'button' | 'submit' | 'reset';
   name?: string;
+  badge?: string | undefined;
+  progress?: number | undefined;
+  elevation?: string | undefined;
+  background?: string | undefined;
+  tooltip?: string | undefined;
+  density?: string | undefined;
+  indicator?: string | undefined;
   value?: string;
+  loading?: boolean;
+  disabledReason?: string | undefined;
+  focusableDisabled?: boolean;
+  confirm?: string | undefined;
+  confirmTimeout?: number | undefined;
+  longPress?: number | undefined;
+  repeat?: number | undefined;
+  secondary?: boolean;
+  feedbackDuration?: number | undefined;
+  debounce?: number | undefined;
+  throttle?: number | undefined;
+  shortcut?: string | undefined;
+  menu?: boolean;
+  controlled?: boolean;
+  action?: (() => unknown) | undefined;
 };
 
 export interface WarIconButtonProps extends Omit<
@@ -73,7 +95,29 @@ export interface WarIconButtonProps extends Omit<
   | 'rel'
   | 'type'
   | 'name'
+  | 'badge'
+  | 'progress'
+  | 'elevation'
+  | 'background'
+  | 'tooltip'
+  | 'density'
+  | 'indicator'
   | 'value'
+  | 'loading'
+  | 'disabledReason'
+  | 'focusableDisabled'
+  | 'confirm'
+  | 'confirmTimeout'
+  | 'longPress'
+  | 'repeat'
+  | 'secondary'
+  | 'feedbackDuration'
+  | 'debounce'
+  | 'throttle'
+  | 'shortcut'
+  | 'menu'
+  | 'controlled'
+  | 'action'
   | 'onIconButtonClick'
   | 'onIconButtonToggle'
   | 'onIconButtonError'
@@ -111,7 +155,29 @@ export interface WarIconButtonProps extends Omit<
   rel?: string | undefined;
   type?: 'button' | 'submit' | 'reset';
   name?: string;
+  badge?: string | undefined;
+  progress?: number | undefined;
+  elevation?: string | undefined;
+  background?: string | undefined;
+  tooltip?: string | undefined;
+  density?: string | undefined;
+  indicator?: string | undefined;
   value?: string;
+  loading?: boolean;
+  disabledReason?: string | undefined;
+  focusableDisabled?: boolean;
+  confirm?: string | undefined;
+  confirmTimeout?: number | undefined;
+  longPress?: number | undefined;
+  repeat?: number | undefined;
+  secondary?: boolean;
+  feedbackDuration?: number | undefined;
+  debounce?: number | undefined;
+  throttle?: number | undefined;
+  shortcut?: string | undefined;
+  menu?: boolean;
+  controlled?: boolean;
+  action?: (() => unknown) | undefined;
   onIconButtonClick?: (event: CustomEvent<{ type: string }>) => void;
   onIconButtonToggle?: (event: CustomEvent<{ active: boolean }>) => void;
   onIconButtonError?: (
@@ -148,7 +214,29 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       rel,
       type,
       name,
+      badge,
+      progress,
+      elevation,
+      background,
+      tooltip,
+      density,
+      indicator,
       value,
+      loading,
+      disabledReason,
+      focusableDisabled,
+      confirm,
+      confirmTimeout,
+      longPress,
+      repeat,
+      secondary,
+      feedbackDuration,
+      debounce,
+      throttle,
+      shortcut,
+      menu,
+      controlled,
+      action,
       onIconButtonClick,
       onIconButtonToggle,
       onIconButtonError,
@@ -188,7 +276,31 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       if (rel !== undefined) node.rel = rel;
       if (type !== undefined) node.type = type;
       if (name !== undefined) node.name = name;
+      if (badge !== undefined) node.badge = badge;
+      if (progress !== undefined) node.progress = progress;
+      if (elevation !== undefined) node.elevation = elevation;
+      if (background !== undefined) node.background = background;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (density !== undefined) node.density = density;
+      if (indicator !== undefined) node.indicator = indicator;
       if (value !== undefined) node.value = value;
+      if (loading !== undefined) node.loading = loading;
+      if (disabledReason !== undefined) node.disabledReason = disabledReason;
+      if (focusableDisabled !== undefined)
+        node.focusableDisabled = focusableDisabled;
+      if (confirm !== undefined) node.confirm = confirm;
+      if (confirmTimeout !== undefined) node.confirmTimeout = confirmTimeout;
+      if (longPress !== undefined) node.longPress = longPress;
+      if (repeat !== undefined) node.repeat = repeat;
+      if (secondary !== undefined) node.secondary = secondary;
+      if (feedbackDuration !== undefined)
+        node.feedbackDuration = feedbackDuration;
+      if (debounce !== undefined) node.debounce = debounce;
+      if (throttle !== undefined) node.throttle = throttle;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (menu !== undefined) node.menu = menu;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (action !== undefined) node.action = action;
       const handleonIconButtonClick = (event: Event) => {
         onIconButtonClick?.(event as CustomEvent<{ type: string }>);
       };
