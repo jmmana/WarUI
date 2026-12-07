@@ -46,6 +46,13 @@ type NativeElement = HTMLElement & {
   checkedLabel?: string;
   respectReducedMotion?: boolean;
   announcement?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  checkedIcon?: string;
+  indeterminateIcon?: string;
+  labelPosition?: 'end' | 'start';
+  labelAlign?: 'center' | 'top';
+  variant?: 'default' | 'accent' | 'subtle';
   animated?: boolean;
   transitionDuration?: number;
   showStateBadge?: boolean;
@@ -115,6 +122,21 @@ export const WarTriStateCheckbox = defineComponent({
     checkedLabel: String,
     respectReducedMotion: { type: Boolean, default: undefined },
     announcement: String,
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    checkedIcon: String,
+    indeterminateIcon: String,
+    labelPosition: { type: null as unknown as PropType<'end' | 'start'> },
+    labelAlign: { type: null as unknown as PropType<'center' | 'top'> },
+    variant: {
+      type: null as unknown as PropType<'default' | 'accent' | 'subtle'>,
+    },
     animated: { type: Boolean, default: undefined },
     transitionDuration: Number,
     showStateBadge: { type: Boolean, default: undefined },
@@ -205,6 +227,16 @@ export const WarTriStateCheckbox = defineComponent({
           node.respectReducedMotion = props.respectReducedMotion;
         if (props.announcement !== undefined)
           node.announcement = props.announcement;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.checkedIcon !== undefined)
+          node.checkedIcon = props.checkedIcon;
+        if (props.indeterminateIcon !== undefined)
+          node.indeterminateIcon = props.indeterminateIcon;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.labelAlign !== undefined) node.labelAlign = props.labelAlign;
+        if (props.variant !== undefined) node.variant = props.variant;
         if (props.animated !== undefined) node.animated = props.animated;
         if (props.transitionDuration !== undefined)
           node.transitionDuration = props.transitionDuration;

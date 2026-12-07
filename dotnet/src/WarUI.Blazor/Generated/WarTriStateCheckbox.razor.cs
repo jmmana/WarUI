@@ -48,6 +48,13 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public string? CheckedLabel { get; set; }
     [Parameter] public bool? RespectReducedMotion { get; set; }
     [Parameter] public string? Announcement { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? CheckedIcon { get; set; }
+    [Parameter] public string? IndeterminateIcon { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? LabelAlign { get; set; }
+    [Parameter] public string? Variant { get; set; }
     [Parameter] public bool? Animated { get; set; }
     [Parameter] public double? TransitionDuration { get; set; }
     [Parameter] public bool? ShowStateBadge { get; set; }
@@ -90,6 +97,13 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["checked-label"] = CheckedLabel,
         ["respect-reduced-motion"] = RespectReducedMotion,
         ["announcement"] = Announcement,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["checked-icon"] = CheckedIcon,
+        ["indeterminate-icon"] = IndeterminateIcon,
+        ["label-position"] = LabelPosition,
+        ["label-align"] = LabelAlign,
+        ["variant"] = Variant,
         ["animated"] = Animated,
         ["transition-duration"] = TransitionDuration,
         ["show-state-badge"] = ShowStateBadge,
@@ -143,6 +157,13 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["checkedLabel"] = CheckedLabel,
             ["respectReducedMotion"] = RespectReducedMotion,
             ["announcement"] = Announcement,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["checkedIcon"] = CheckedIcon,
+            ["indeterminateIcon"] = IndeterminateIcon,
+            ["labelPosition"] = LabelPosition,
+            ["labelAlign"] = LabelAlign,
+            ["variant"] = Variant,
             ["animated"] = Animated,
             ["transitionDuration"] = TransitionDuration,
             ["showStateBadge"] = ShowStateBadge,
