@@ -10,5 +10,5 @@ test('Grouping, aggregation and pivot state', async ({ page }) => {
   await page.getByRole('button', { name: 'Register median' }).click();
   await page.getByRole('button', { name: 'Restore with median aggregation' }).click();
   await expect(page.getByRole('status', { name: 'Restore result' })).toHaveText('No issues');
-  await expect(page.getByText('"median"').first()).toBeVisible();
+  await expect(page.getByRole('tabpanel', { name: 'Demo' }).getByText('"median"').first()).toBeVisible();
 });
