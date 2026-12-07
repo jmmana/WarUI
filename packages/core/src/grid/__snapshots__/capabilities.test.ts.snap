@@ -272,6 +272,7 @@ export declare function createComputedColumns<TRow extends object>(options: Comp
   "create-grid.d.ts": "import { type GridPrintOptions, type GridPrintResult } from './print-layout.js';
 import { type ImportBatchChange, type ImportCommitOptions, type ImportCommitSummary, type ImportUndoState } from './import-commit.js';
 import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-features.js';
+import { type ServerExportOptions, type ServerExportState } from './server-export.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import { type InferTypesOptions, type TypeInference } from './type-inference.js';
 import { type FeatureApi, type GridFeature } from './features.js';
@@ -570,6 +571,14 @@ export interface GridApi<TRow extends object> {
      * With \`failOnDrop\` it throws \`DroppedFeaturesError\` (the event still fires).
      */
     reportDroppedFeatures(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;
+    /** GRID-A20-F52: the visible view as a plain, JSON-safe description for a server export. */
+    getExportState(options?: Pick<ServerExportOptions, 'mode' | 'filter' | 'maxRows'>): ServerExportState;
+    /** GRID-A20-F52: posts the view state to \`url\`, delivers the file the server returns, emits \`serverExportStart\` and \`serverExportEnd\`. */
+    exportOnServer(options: ServerExportOptions): Promise<{
+        readonly blob: Blob;
+        readonly fileName: string;
+        readonly status: number;
+    }>;
     getImportUndoState(): ImportUndoState;
     validate(): Promise<ValidationSummary>;
     validateCell(rowId: string, columnId: string, value: unknown): Promise<CellValidationResult>;
@@ -796,7 +805,7 @@ export interface CsvDialect {
     readonly includeBom?: boolean;
     readonly decimalSeparator?: '.' | ',';
 }
-export type GridExportOutput = 'download' | 'blob' | 'string' | 'callback';
+export type GridExportOutput = 'download' | 'blob' | 'string' | 'callback' | 'tab';
 export interface GridExportOptions extends GridFormulaOptions, ExportLocaleOptions, ExportRowOptions {
     /** Where \`runExport\` delivers the file. Default \`download\`. */
     readonly output?: GridExportOutput;
@@ -1087,6 +1096,7 @@ import type { RowModelStage } from './pipeline.js';
 import type { ImportCommittedEvent } from './import-commit.js';
 import type { StreamImportProgress } from './streaming-import.js';
 import type { GridFileDropEvent } from './file-drop.js';
+import type { ServerExportEndEvent, ServerExportStartEvent } from './server-export.js';
 import type { DroppedFeaturesEvent } from './dropped-features.js';
 import type { TypesInferredEvent } from './type-inference.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
@@ -1146,6 +1156,8 @@ export interface GridEventMap extends LifecycleEvents {
     fileDrop: GridFileDropEvent;
     typesInferred: TypesInferredEvent;
     featuresDropped: DroppedFeaturesEvent;
+    serverExportStart: ServerExportStartEvent;
+    serverExportEnd: ServerExportEndEvent;
     sortChanged: {
         readonly sort: readonly GridSort[];
     };
@@ -1475,7 +1487,13 @@ export interface ExportRunHost {
     readonly events: ReturnType<typeof createGridEvents>;
     /** Override for tests and non-DOM hosts. */
     readonly download?: (blob: Blob, fileName: string) => boolean;
+    /** Override for tests: opens a preview tab; returns false when it was blocked. */
+    readonly openTab?: (blob: Blob, fileName: string) => boolean;
 }
+/** Formats a browser can display; others fall back to a download. */
+export declare const previewableFormats: ReadonlySet<string>;
+/** Opens the blob in a new tab and releases it once the tab loaded (or after a minute). */
+export declare function openBlobInTab(blob: Blob): boolean;
 /**
  * Triggers a download without popups: a detached anchor click, with the
  * object URL revoked on the next task. Returns false without a DOM.
@@ -1946,6 +1964,35 @@ export interface HistoryEngine {
     on(listener: (change: HistoryChange) => void): () => void;
 }
 export declare function createHistoryEngine(options?: HistoryOptions): HistoryEngine;",
+  "html-export.d.ts": "import type { ExportAdapter, ExportAdapterContext, ExportModelRow } from './export-adapters.js';
+import type { GridApi } from './create-grid.js';
+/**
+ * GRID-A20-F48: standalone HTML export. A self-contained document (inline
+ * styles, no scripts, no external requests) or a bare \`<table>\` fragment, with
+ * semantic markup: caption, \`thead\` with scoped, spanning header cells, group
+ * and total rows.
+ */
+export interface HtmlExportOptions {
+    /** Inline CSS that mirrors the grid's look (system colors, so dark mode works). Default true. */
+    readonly styled?: boolean;
+    readonly title?: string;
+    readonly lang?: string;
+    /** Only the \`<table>\`, for embedding. Default false. */
+    readonly fragment?: boolean;
+}
+export declare function renderHtmlTable(context: Pick<ExportAdapterContext, 'columns' | 'header' | 'title'>, rows: readonly ExportModelRow[], options?: HtmlExportOptions): string;
+export declare function renderHtmlDocument(table: string, context: Pick<ExportAdapterContext, 'direction' | 'locale' | 'title'>, options: HtmlExportOptions): string;
+export declare function createHtmlExportAdapter(): ExportAdapter<{
+    rows: ExportModelRow[];
+}>;
+/** The current view as an HTML document (\`output: 'file'\` downloads it) or string. */
+export declare function exportHtml<TRow extends object>(grid: Pick<GridApi<TRow>, 'runExport'>, options?: HtmlExportOptions & {
+    readonly output?: 'file' | 'string' | 'tab';
+    readonly fileName?: string;
+}): Promise<{
+    readonly text?: string;
+    readonly fileName: string;
+}>;",
   "identity.d.ts": "export interface RowNode<TRow extends object> {
     readonly id: string;
     readonly index: number;
@@ -3669,6 +3716,96 @@ export interface SensitiveColumns {
     dispose(): void;
 }
 export declare function createSensitiveColumns(options: SensitiveColumnsOptions): SensitiveColumns;",
+  "server-export.d.ts": "/**
+ * GRID-A20-F52: server-side export. The grid describes the visible view as a
+ * plain state object and posts it to the app's endpoint; the server builds the
+ * PDF, Excel or CSV (optionally merged into an existing document) and the
+ * file is handed to the user. WarGrid defines the state and the client call.
+ */
+export interface ServerExportColumn {
+    readonly id: string;
+    readonly header: string;
+    readonly width?: number;
+}
+export interface ServerExportState {
+    readonly version: 1;
+    /** Visible columns in display order. */
+    readonly columns: readonly ServerExportColumn[];
+    readonly sort: readonly {
+        readonly columnId: string;
+        readonly direction: 'asc' | 'desc';
+    }[];
+    readonly groupBy: readonly string[];
+    /** The app's own filter or query description, passed through unchanged. */
+    readonly filter?: unknown;
+    /** \`query\`: the server re-runs the query; \`rows\`: the visible rows are sent. */
+    readonly mode: 'query' | 'rows';
+    readonly rows?: readonly unknown[];
+    readonly rowCount: number;
+}
+export interface ServerExportOptions {
+    readonly url: string;
+    readonly format: 'pdf' | 'xlsx' | 'csv' | (string & {});
+    /** Sent unchanged, for example \`{ appendTo: 'contract-123', position: 'end' }\`. */
+    readonly merge?: unknown;
+    readonly headers?: Readonly<Record<string, string>>;
+    /** Send the visible rows (default) or only the view description (\`query\`). */
+    readonly mode?: 'query' | 'rows';
+    readonly filter?: unknown;
+    readonly fileName?: string;
+    readonly signal?: AbortSignal;
+    /** Default: global \`fetch\`. */
+    readonly fetch?: typeof fetch;
+    /** Hands the file over; default downloads it in the browser. */
+    readonly deliver?: (blob: Blob, fileName: string) => void;
+    /** Maximum rows sent in \`rows\` mode. Default 100,000. */
+    readonly maxRows?: number;
+}
+export interface ServerExportStartEvent {
+    readonly url: string;
+    readonly format: string;
+    readonly state: ServerExportState;
+}
+export type ServerExportEndEvent = {
+    readonly url: string;
+    readonly format: string;
+    readonly ok: true;
+    readonly fileName: string;
+    readonly bytes: number;
+} | {
+    readonly url: string;
+    readonly format: string;
+    readonly ok: false;
+    readonly error: Error;
+};
+export declare class ServerExportError extends Error {
+    readonly status?: number | undefined;
+    constructor(message: string, status?: number | undefined);
+}
+export interface ServerExportGrid {
+    getColumns(): readonly {
+        readonly id: string;
+        readonly header?: string;
+        readonly hidden?: boolean;
+        readonly width?: number;
+        readonly utility?: unknown;
+    }[];
+    getSortModel(): readonly {
+        readonly columnId: string;
+        readonly direction: 'asc' | 'desc';
+    }[];
+    getGroupBy(): readonly string[];
+    getVisibleRows(): readonly unknown[];
+}
+export declare function buildExportState(grid: ServerExportGrid, options?: Pick<ServerExportOptions, 'mode' | 'filter' | 'maxRows'>): ServerExportState;
+export declare function runServerExport(state: ServerExportState, options: ServerExportOptions, hooks?: {
+    readonly start?: (event: ServerExportStartEvent) => void;
+    readonly end?: (event: ServerExportEndEvent) => void;
+}): Promise<{
+    readonly blob: Blob;
+    readonly fileName: string;
+    readonly status: number;
+}>;",
   "spreadsheet-formulas.d.ts": "export type GridFormulaEscapeStrategy = 'prefixQuote' | 'prefixSpace' | 'strip';
 export type GridFormulaGuardMode = 'prefix' | 'typed-text' | 'off';
 export interface GridGuardedCell {

@@ -23,6 +23,7 @@ import {
   type ExportRowGrid,
   type ExportRowKind,
 } from './export-rows.js';
+import { createHtmlExportAdapter } from './html-export.js';
 import { protectSpreadsheetValue } from './spreadsheet-formulas.js';
 
 export type ExportColumnType = 'string' | 'number' | 'boolean' | 'date';
@@ -279,6 +280,8 @@ builtin({
 // GRID-A20-F13: PDF is a regular adapter over the normalized model, so it
 // works with every output target and can be replaced like any other entry.
 registry.set('pdf', createLazyPdfAdapter());
+// GRID-A20-F48: standalone HTML.
+registry.set('html', createHtmlExportAdapter());
 
 /** Options inspected for capability negotiation. */
 function negotiate(

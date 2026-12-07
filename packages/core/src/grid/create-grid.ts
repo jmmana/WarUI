@@ -18,6 +18,12 @@ import {
   type DroppedReport,
   type DroppedReportOptions,
 } from './dropped-features.js';
+import {
+  buildExportState,
+  runServerExport,
+  type ServerExportOptions,
+  type ServerExportState,
+} from './server-export.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import {
   inferColumnTypes,
@@ -569,6 +575,12 @@ export interface GridApi<TRow extends object> {
     items: readonly DroppedFeature[],
     options?: DroppedReportOptions,
   ): DroppedReport;
+  /** GRID-A20-F52: the visible view as a plain, JSON-safe description for a server export. */
+  getExportState(
+    options?: Pick<ServerExportOptions, 'mode' | 'filter' | 'maxRows'>,
+  ): ServerExportState;
+  /** GRID-A20-F52: posts the view state to `url`, delivers the file the server returns, emits `serverExportStart` and `serverExportEnd`. */
+  exportOnServer(options: ServerExportOptions): Promise<{ readonly blob: Blob; readonly fileName: string; readonly status: number }>;
   getImportUndoState(): ImportUndoState;
   validate(): Promise<ValidationSummary>;
   validateCell(
@@ -2238,6 +2250,18 @@ function createGridCore<TRow extends object>(
       if (reportOptions?.failOnDrop && report.total)
         throw new DroppedFeaturesError(report);
       return report;
+    },
+    getExportState(stateOptions) {
+      active();
+      return buildExportState(api, stateOptions);
+    },
+    exportOnServer(serverOptions) {
+      active();
+      const state = buildExportState(api, serverOptions);
+      return runServerExport(state, serverOptions, {
+        start: (event) => events.emit('serverExportStart', event),
+        end: (event) => events.emit('serverExportEnd', event),
+      });
     },
     getImportUndoState: () => (active(), importer.undoState()),
     validate() {
