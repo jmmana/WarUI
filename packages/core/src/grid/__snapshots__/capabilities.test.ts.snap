@@ -1148,6 +1148,13 @@ export interface AdapterExportHost<TRow extends object> {
 export declare function runAdapterExport<TRow extends object>(adapter: ExportAdapter, host: AdapterExportHost<TRow>, startOptions: ExportStartOptions, warn: (code: string, columnId?: string) => void): Promise<ExportProduced>;
 /** A small sample adapter that writes a GitHub-flavoured Markdown table. */
 export declare function createMarkdownExportAdapter(): ExportAdapter<ExportModelRow[]>;
+/**
+ * The PDF writer is loaded on first use (\`await import\`), so grids that never
+ * export PDF do not ship it. Same adapter id, capabilities and output.
+ */
+export declare function createLazyPdfAdapter(): ExportAdapter<{
+    rows: ExportModelRow[];
+}>;
 export {};",
   "export-headers.d.ts": "/** GRID-A20-F10: multi-level header construction shared by every export format. */
 export type ExportHeaderGroupMode = 'merge' | 'repeat' | 'flatten' | 'omit';

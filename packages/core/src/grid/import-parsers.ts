@@ -1,7 +1,6 @@
 import { parseCsv, type CsvDelimiter } from './csv-import.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import { parseJsonImport } from './json-import.js';
-import { parseXlsxImport } from './xlsx-import.js';
 import { NdjsonImportError, parseNdjson } from './ndjson.js';
 
 /**
@@ -157,8 +156,10 @@ const xlsxParser: ImportParser = {
   sniff: (sample) =>
     sample.startsWith('PK\u0003\u0004') &&
     (sample.includes('xl/') || sample.includes('[Content_Types].xml')),
-  parse: (input, options) =>
-    importTableEvents(
+  // The workbook reader is loaded on first use, so grids without Excel import do not ship it.
+  parse: async function* (input, options) {
+    const { parseXlsxImport } = await import('./xlsx-import.js');
+    yield* importTableEvents(
       parseXlsxImport(input, {
         ...(typeof options.sheet === 'string' || typeof options.sheet === 'number'
           ? { sheet: options.sheet }
@@ -172,7 +173,8 @@ const xlsxParser: ImportParser = {
         }),
         ...(options.fillMerged === true && { fillMerged: true }),
       }),
-    ),
+    );
+  },
 };
 
 /** GRID-A20-F47: invalid lines throw with their line number; use `importNdjson` to skip and report them. */
