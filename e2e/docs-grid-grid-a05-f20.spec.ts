@@ -8,4 +8,6 @@ test('Reference OData translator', async ({ page }) => {
   await page.getByLabel('Name contains').fill("o'b");
   await expect(page.getByText("tolower('o''b')").first()).toBeVisible();
   await expect(page.getByRole('status', { name: 'Encoded query' })).toContainText('%24filter=');
+  await page.getByRole('columnheader', { name: /Age/ }).first().click();
+  await expect(page.getByText('$orderby=age asc').first()).toBeVisible();
 });
