@@ -64,6 +64,13 @@ type NativeElement = HTMLElement & {
   shortcut?: string | undefined;
   menu?: boolean;
   controlled?: boolean;
+  reveal?: string | undefined;
+  anchor?: string | undefined;
+  adornment?: boolean;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | undefined;
+  responsive?: string | undefined;
+  tabStop?: 'auto' | 'none' | undefined;
   action?: (() => unknown) | undefined;
 };
 
@@ -117,6 +124,13 @@ export interface WarIconButtonProps extends Omit<
   | 'shortcut'
   | 'menu'
   | 'controlled'
+  | 'reveal'
+  | 'anchor'
+  | 'adornment'
+  | 'persistKey'
+  | 'persistStorage'
+  | 'responsive'
+  | 'tabStop'
   | 'action'
   | 'onIconButtonClick'
   | 'onIconButtonToggle'
@@ -177,6 +191,13 @@ export interface WarIconButtonProps extends Omit<
   shortcut?: string | undefined;
   menu?: boolean;
   controlled?: boolean;
+  reveal?: string | undefined;
+  anchor?: string | undefined;
+  adornment?: boolean;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | undefined;
+  responsive?: string | undefined;
+  tabStop?: 'auto' | 'none' | undefined;
   action?: (() => unknown) | undefined;
   onIconButtonClick?: (event: CustomEvent<{ type: string }>) => void;
   onIconButtonToggle?: (event: CustomEvent<{ active: boolean }>) => void;
@@ -236,6 +257,13 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       shortcut,
       menu,
       controlled,
+      reveal,
+      anchor,
+      adornment,
+      persistKey,
+      persistStorage,
+      responsive,
+      tabStop,
       action,
       onIconButtonClick,
       onIconButtonToggle,
@@ -300,6 +328,13 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       if (shortcut !== undefined) node.shortcut = shortcut;
       if (menu !== undefined) node.menu = menu;
       if (controlled !== undefined) node.controlled = controlled;
+      if (reveal !== undefined) node.reveal = reveal;
+      if (anchor !== undefined) node.anchor = anchor;
+      if (adornment !== undefined) node.adornment = adornment;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistStorage !== undefined) node.persistStorage = persistStorage;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (tabStop !== undefined) node.tabStop = tabStop;
       if (action !== undefined) node.action = action;
       const handleonIconButtonClick = (event: Event) => {
         onIconButtonClick?.(event as CustomEvent<{ type: string }>);

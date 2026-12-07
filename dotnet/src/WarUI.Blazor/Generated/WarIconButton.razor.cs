@@ -68,6 +68,13 @@ public partial class WarIconButton : IAsyncDisposable
     [Parameter] public string? Shortcut { get; set; }
     [Parameter] public bool? Menu { get; set; }
     [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public string? Reveal { get; set; }
+    [Parameter] public string? Anchor { get; set; }
+    [Parameter] public bool? Adornment { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public string? Responsive { get; set; }
+    [Parameter] public string? TabStop { get; set; }
     [Parameter] public JsonElement? Action { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonClickDetail> OnIconButtonClick { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonToggleDetail> OnIconButtonToggle { get; set; }
@@ -118,6 +125,13 @@ public partial class WarIconButton : IAsyncDisposable
         ["shortcut"] = Shortcut,
         ["menu"] = Menu,
         ["controlled"] = Controlled,
+        ["reveal"] = Reveal,
+        ["anchor"] = Anchor,
+        ["adornment"] = Adornment,
+        ["persist-key"] = PersistKey,
+        ["persist-storage"] = PersistStorage,
+        ["responsive"] = Responsive,
+        ["tab-stop"] = TabStop,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -185,6 +199,13 @@ public partial class WarIconButton : IAsyncDisposable
             ["shortcut"] = Shortcut,
             ["menu"] = Menu,
             ["controlled"] = Controlled,
+            ["reveal"] = Reveal,
+            ["anchor"] = Anchor,
+            ["adornment"] = Adornment,
+            ["persistKey"] = PersistKey,
+            ["persistStorage"] = PersistStorage,
+            ["responsive"] = Responsive,
+            ["tabStop"] = TabStop,
             ["action"] = Action,
         });
     }

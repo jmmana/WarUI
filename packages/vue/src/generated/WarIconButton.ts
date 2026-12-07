@@ -63,6 +63,13 @@ type NativeElement = HTMLElement & {
   shortcut?: string | undefined;
   menu?: boolean;
   controlled?: boolean;
+  reveal?: string | undefined;
+  anchor?: string | undefined;
+  adornment?: boolean;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | undefined;
+  responsive?: string | undefined;
+  tabStop?: 'auto' | 'none' | undefined;
   action?: (() => unknown) | undefined;
 };
 
@@ -144,6 +151,15 @@ export const WarIconButton = defineComponent({
     shortcut: { type: null as unknown as PropType<string | undefined> },
     menu: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
+    reveal: { type: null as unknown as PropType<string | undefined> },
+    anchor: { type: null as unknown as PropType<string | undefined> },
+    adornment: { type: Boolean, default: undefined },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    persistStorage: {
+      type: null as unknown as PropType<'local' | 'session' | undefined>,
+    },
+    responsive: { type: null as unknown as PropType<string | undefined> },
+    tabStop: { type: null as unknown as PropType<'auto' | 'none' | undefined> },
     action: { type: null as unknown as PropType<(() => unknown) | undefined> },
   },
   emits: {
@@ -215,6 +231,14 @@ export const WarIconButton = defineComponent({
         if (props.shortcut !== undefined) node.shortcut = props.shortcut;
         if (props.menu !== undefined) node.menu = props.menu;
         if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.reveal !== undefined) node.reveal = props.reveal;
+        if (props.anchor !== undefined) node.anchor = props.anchor;
+        if (props.adornment !== undefined) node.adornment = props.adornment;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistStorage !== undefined)
+          node.persistStorage = props.persistStorage;
+        if (props.responsive !== undefined) node.responsive = props.responsive;
+        if (props.tabStop !== undefined) node.tabStop = props.tabStop;
         if (props.action !== undefined) node.action = props.action;
       },
       { flush: 'post' },

@@ -24,3 +24,15 @@ export {
   type WarSpriteIconSet,
   type WarSvgIconSet,
 } from './war-icon-button.js';
+export {
+  WarIconButtonGroup,
+  type WarIconButtonItem,
+} from './war-icon-button-group.js';
+export {
+  clickIconButton,
+  describeIconButton,
+  expectIconButton,
+  getIconButtonState,
+  toggleIconButton,
+  type IconButtonState,
+} from './icon-button-testing.js';
