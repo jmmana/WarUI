@@ -1,6 +1,6 @@
 import { createCellRenderers, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const cells = createCellRenderers(grid, {
   columns: [{
@@ -77,7 +77,7 @@ export default {
       batching: 'sync',
       rows,
       getRowId: (r) => r.id,
-      columns: [{ id: 'name', field: 'name' }],
+      columns: [{ id: 'name', field: 'name', header: 'User' }],
     });
     const draw = (p: {
       row: User;
@@ -119,32 +119,41 @@ export default {
         },
       ],
     });
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Users');
-    const head = table.createTHead().insertRow();
-    const th = doc.createElement('th');
-    th.scope = 'col';
-    th.textContent = 'User';
-    head.append(th);
-    const body = table.createTBody();
-    const handles = rows.map((row, index) => {
-      const cell = body.insertRow().insertCell();
-      return cells.mount(cell, row, 'name', index);
+    let output: HTMLOutputElement | undefined;
+    const mounted = new Map<
+      string,
+      { host: HTMLElement; row: User; nodes: Node[]; handle: ReturnType<typeof cells.mount> }
+    >();
+    const demo = mountGridDemo<User>(target, {
+      grid,
+      label: 'Users',
+      height: 220,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, row, columnId) {
+        const key = String(row.id);
+        const known = mounted.get(key);
+        if (known && known.host === host) {
+          if (known.row !== row) {
+            known.handle.refresh(row, 0);
+            known.row = row;
+            known.nodes = [...host.childNodes];
+          } else host.append(...known.nodes);
+        } else {
+          const handle = cells.mount(host, row, columnId, row.id - 1);
+          mounted.set(key, { host, row, nodes: [...host.childNodes], handle });
+        }
+        if (output) output.value = `Renders: ${cells.getRenderCount()}`;
+        return true;
+      },
     });
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Render count');
-    const count = () => {
-      status.textContent = `Renders: ${cells.getRenderCount()}`;
-    };
-    count();
-    const update = action(doc, "Update Ada's status", () => {
+    output = demo.output('Render count', `Renders: ${cells.getRenderCount()}`, 'Renders');
+    demo.button("Update Ada's status", () => {
       rows = rows.map((r) => (r.id === 1 ? { ...r, status: 'away' } : r));
       grid.setRows(rows);
-      const row = rows[0];
-      if (row) handles[0]?.refresh(row, 0);
-      count();
+      demo.refresh();
+      if (output) output.value = `Renders: ${cells.getRenderCount()}`;
     });
-    target.append(table, update, status);
   },
 } satisfies Example;
