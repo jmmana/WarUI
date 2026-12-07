@@ -13,6 +13,9 @@ import {
   href,
   specById,
 } from '../lib/portal.js';
+import { featureHref } from '../lib/feature-urls.js';
+import { featureNumber } from '../lib/numbering.js';
+import { progressByName } from '../lib/progress.js';
 import { formatCell, heroColumns, sampleRows } from '../lib/sample-orders.js';
 
 const withCode = components.filter((component) => componentStatus(component.name) !== 'planned').length;
@@ -21,11 +24,14 @@ const latest = (examplesByComponent.get('grid') ?? [])
   .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
   .slice(0, 7)
   .map((id) => ({ id, title: specById.get(id)?.title ?? id }));
-const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
+const wg = progressByName.get('WarGrid');
+const gridDone = wg?.done ?? gridTotals.shipped;
+const gridPlanned = wg?.planned ?? gridTotals.total;
+const pct = ((gridDone / gridPlanned) * 100).toFixed(1);
 const heroRows = [...sampleRows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
 ---
-<Site title="WarUI" current="home">
-  <main id="main" tabindex="-1">
+<Site v2 title="WarUI" current="home">
+  <main id="main" tabindex="-1" class="home">
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
         <div>
@@ -39,8 +45,8 @@ const heroRows = [...sampleRows].sort((a, b) => b.date.localeCompare(a.date)).sl
           </div>
           <div class="proof">
             <span><b>{components.length}</b>components planned</span>
-            <span><b>{gridTotals.total}</b>WarGrid features specified</span>
-            <span><b>{gridTotals.shipped}</b>shipped with live examples</span>
+            <span><b>{gridPlanned}</b>WarGrid features specified</span>
+            <span><b>{gridDone}</b>shipped with live examples</span>
           </div>
         </div>
 
@@ -108,10 +114,10 @@ const heroRows = [...sampleRows].sort((a, b) => b.date.localeCompare(a.date)).sl
         <div class="spotlight">
           <div>
             <p class="eyebrow">Flagship · WarGrid</p>
-            <h2 id="wargrid" style="font-size:clamp(26px,3vw,36px);margin-block:8px 14px">{gridTotals.total} features, built in the open</h2>
+            <h2 id="wargrid" style="font-size:clamp(26px,3vw,36px);margin-block:8px 14px">{gridPlanned} features, built in the open</h2>
             <p style="color:var(--p-muted)">Sorting, filtering, editing, grouping, pivoting, virtualization and spreadsheet interactions, specified across 31 capability areas. Progress below is counted from shipped live examples.</p>
-            <div class="meter" role="img" aria-label={`${gridTotals.shipped} of ${gridTotals.total} features shipped`}><i style={`width:${pct}%`}></i></div>
-            <p><span class="big">{pct}%</span> <span style="color:var(--p-muted)">shipped · {gridTotals.shipped} of {gridTotals.total}</span></p>
+            <div class="meter" role="img" aria-label={`${gridDone} of ${gridPlanned} features shipped`}><i style={`width:${pct}%`}></i></div>
+            <p><span class="big">{pct}%</span> <span style="color:var(--p-muted)">shipped · {gridDone} of {gridPlanned}</span></p>
             <ul class="area-mini">
               {areas.slice(0, 6).map((area) => {
                 const stats = areaStats(area.code);
@@ -122,13 +128,13 @@ const heroRows = [...sampleRows].sort((a, b) => b.date.localeCompare(a.date)).sl
                 );
               })}
             </ul>
-            <p style="margin-block-start:20px"><a class="btn primary" href={href('/components/grid/')}>See all {gridTotals.total} features</a></p>
+            <p style="margin-block-start:20px"><a class="btn primary" href={href('/components/grid/')}>See all {gridPlanned} features</a></p>
           </div>
           <div>
             <p class="eyebrow" style="margin-block-end:10px">Recently shipped</p>
             <ul class="shipped-list">
               {latest.map((item) => (
-                <li><a href={featurePath('grid', item.id)}><span class="dot shipped" aria-hidden="true"></span><span>{item.title}</span><span class="tag">{item.id}</span></a></li>
+                <li><a href={featureHref('grid', item.id)}><span class="dot shipped" aria-hidden="true"></span><span>{item.title}</span><span class="tag">{featureNumber(item.id, 'WarGrid')?.code ?? item.id}</span></a></li>
               ))}
             </ul>
           </div>
