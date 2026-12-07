@@ -129,6 +129,8 @@ import {
   type RefreshOptions,
   type InvalidateOptions,
   type PrefetchIssued,
+  type RetryOptions,
+  type RequestRetry,
 } from './remote.js';
 import {
   createSelectionEngine,
@@ -355,6 +357,10 @@ export interface GridOptions<TRow extends object> {
   readonly prefetchDirectionAware?: boolean;
   /** Called for every prefetch-priority request. */
   readonly onPrefetchIssued?: (info: PrefetchIssued) => void;
+  /** Automatic retry with exponential backoff for failed remote requests. Off by default. */
+  readonly retry?: RetryOptions;
+  /** Called before each retry wait with the attempt number and delay. */
+  readonly onRequestRetry?: (info: RequestRetry) => void;
   /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
   readonly refreshDisplay?: RefreshDisplay;
   /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -1025,6 +1031,32 @@ function createGridCore<TRow extends object>(
     typeof options.onPrefetchIssued !== 'function'
   )
     throw new GridConfigError('onPrefetchIssued', 'expected a function');
+  if (options.retry !== undefined) {
+    const r = options.retry;
+    if (
+      r.maxAttempts !== undefined &&
+      (!Number.isSafeInteger(r.maxAttempts) || r.maxAttempts < 0)
+    )
+      throw new GridConfigError(
+        'retry.maxAttempts',
+        'expected a non-negative safe integer',
+      );
+    for (const [name, value] of [
+      ['retry.baseDelayMs', r.baseDelayMs],
+      ['retry.maxDelayMs', r.maxDelayMs],
+    ] as const)
+      if (value !== undefined && (!Number.isFinite(value) || value < 0))
+        throw new GridConfigError(name, 'expected a non-negative number');
+    if (r.jitter !== undefined && typeof r.jitter !== 'boolean')
+      throw new GridConfigError('retry.jitter', 'expected a boolean');
+    if (r.isRetryable !== undefined && typeof r.isRetryable !== 'function')
+      throw new GridConfigError('retry.isRetryable', 'expected a function');
+  }
+  if (
+    options.onRequestRetry !== undefined &&
+    typeof options.onRequestRetry !== 'function'
+  )
+    throw new GridConfigError('onRequestRetry', 'expected a function');
   if (
     options.protectBlock !== undefined &&
     typeof options.protectBlock !== 'function'
@@ -1077,6 +1109,16 @@ function createGridCore<TRow extends object>(
           evicted: (payload) => events.emit('blockEvicted', payload),
           cancelled: (payload) => events.emit('requestCancelled', payload),
           cancelOutOfRange: options.cancelOutOfRangeRequests ?? true,
+          ...(options.retry !== undefined && { retry: options.retry }),
+          ...(options.onRequestRetry !== undefined && {
+            retried: (payload: RequestRetry) => {
+              try {
+                options.onRequestRetry?.(payload);
+              } catch (error) {
+                report(error);
+              }
+            },
+          }),
           ...(options.prefetchBlocks !== undefined && {
             prefetchBlocks: options.prefetchBlocks,
           }),

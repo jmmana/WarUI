@@ -108,7 +108,7 @@ import { type DuplicateRowIdInfo, type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
-import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore, type RefreshDisplay, type RefreshOptions, type InvalidateOptions, type PrefetchIssued } from './remote.js';
+import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore, type RefreshDisplay, type RefreshOptions, type InvalidateOptions, type PrefetchIssued, type RetryOptions, type RequestRetry } from './remote.js';
 import { type GridSelectionMode, type GridSelectionState } from './selection-engine.js';
 import { type HistoryHandler, type HistoryKeyEvent, type HistoryOptions } from './history-engine.js';
 import { type CellValidationResult, type GridValidationError, type ValidationEngineOptions, type ValidationSummary } from './validation-engine.js';
@@ -241,6 +241,10 @@ export interface GridOptions<TRow extends object> {
     readonly prefetchDirectionAware?: boolean;
     /** Called for every prefetch-priority request. */
     readonly onPrefetchIssued?: (info: PrefetchIssued) => void;
+    /** Automatic retry with exponential backoff for failed remote requests. Off by default. */
+    readonly retry?: RetryOptions;
+    /** Called before each retry wait with the attempt number and delay. */
+    readonly onRequestRetry?: (info: RequestRetry) => void;
     /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
     readonly refreshDisplay?: RefreshDisplay;
     /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -2380,6 +2384,36 @@ export interface PrefetchIssued {
     readonly blockIndex: number;
     readonly direction: PrefetchDirection;
 }
+export interface RetryOptions {
+    /** Retries after the first attempt. 0 disables retry. Defaults to 0. */
+    readonly maxAttempts?: number;
+    /** Defaults to 200. */
+    readonly baseDelayMs?: number;
+    /** Defaults to 5000. */
+    readonly maxDelayMs?: number;
+    /** Equal jitter: the delay becomes a random value in [delay/2, delay]. Defaults to true. */
+    readonly jitter?: boolean;
+    /** Decides whether an error is retried. Defaults to \`defaultIsRetryable\`. */
+    readonly isRetryable?: (error: unknown) => boolean;
+    /** Random source in [0, 1) for jitter, for deterministic tests. */
+    readonly random?: () => number;
+}
+export interface RequestRetry {
+    readonly requestId: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    /** Number of the attempt that is about to run. The first retry is attempt 2. */
+    readonly attempt: number;
+    readonly delayMs: number;
+    readonly error: unknown;
+}
+/** Abort errors and HTTP 4xx (except 408 and 429) are not retried; everything else is. */
+export declare function defaultIsRetryable(error: unknown): boolean;
+/**
+ * Delay before attempt n: min(maxDelayMs, baseDelayMs * 2^(n-1)), then jitter.
+ * A finite non-negative \`retryAfterMs\` on the error takes precedence.
+ */
+export declare function retryDelay(attempt: number, baseDelayMs?: number, maxDelayMs?: number, jitter?: boolean, random?: () => number, error?: unknown): number;
 /** Returns the scroll height for a row count. The 'scale' strategy compresses it below maxHeight, 'clamp' cuts it. */
 export declare function virtualHeight(count: number, rowHeight: number, maxHeight: number, strategy?: 'scale' | 'clamp'): {
     height: number;
