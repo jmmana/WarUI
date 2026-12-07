@@ -1,4 +1,13 @@
 export const en = {
+  backdropClose: 'Close',
+  backdropCancel: 'Cancel',
+  backdropRetry: 'Retry',
+  backdropError: 'Something went wrong',
+  backdropLoading: 'Loading',
+  backdropFinished: 'Finished',
+  backdropEta: 'Expected {when}',
+  backdropPendingOne: '{count} request',
+  backdropPendingOther: '{count} requests',
   backdropShown: 'Layer shown',
   backdropHidden: 'Layer closed',
   backdropState: '{state}',
@@ -16,6 +25,15 @@ export const en = {
 };
 
 export const es = {
+  backdropClose: 'Cerrar',
+  backdropCancel: 'Cancelar',
+  backdropRetry: 'Reintentar',
+  backdropError: 'Algo salió mal',
+  backdropLoading: 'Cargando',
+  backdropFinished: 'Terminado',
+  backdropEta: 'Previsto {when}',
+  backdropPendingOne: '{count} solicitud',
+  backdropPendingOther: '{count} solicitudes',
   backdropShown: 'Capa mostrada',
   backdropHidden: 'Capa cerrada',
   backdropState: '{state}',
