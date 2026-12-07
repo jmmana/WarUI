@@ -72,6 +72,11 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public string? Schedule { get; set; }
     [Parameter] public double? AutoOff { get; set; }
     [Parameter] public string? Autosave { get; set; }
+    [Parameter] public string? SubmitAs { get; set; }
+    [Parameter] public JsonElement? Pattern { get; set; }
+    [Parameter] public string? Conflict { get; set; }
+    [Parameter] public bool? TrackHistory { get; set; }
+    [Parameter] public bool? Testing { get; set; }
     [Parameter] public string? Keymap { get; set; }
     [Parameter] public bool? EnterToggles { get; set; }
     [Parameter] public bool? Draggable { get; set; }
@@ -146,6 +151,10 @@ public partial class WarSwitch : IAsyncDisposable
         ["schedule"] = Schedule,
         ["auto-off"] = AutoOff,
         ["autosave"] = Autosave,
+        ["submit-as"] = SubmitAs,
+        ["conflict"] = Conflict,
+        ["track-history"] = TrackHistory,
+        ["testing"] = Testing,
         ["keymap"] = Keymap,
         ["enter-toggles"] = EnterToggles,
         ["draggable"] = Draggable,
@@ -235,6 +244,11 @@ public partial class WarSwitch : IAsyncDisposable
             ["schedule"] = Schedule,
             ["autoOff"] = AutoOff,
             ["autosave"] = Autosave,
+            ["submitAs"] = SubmitAs,
+            ["pattern"] = Pattern,
+            ["conflict"] = Conflict,
+            ["trackHistory"] = TrackHistory,
+            ["testing"] = Testing,
             ["keymap"] = Keymap,
             ["enterToggles"] = EnterToggles,
             ["draggable"] = Draggable,
