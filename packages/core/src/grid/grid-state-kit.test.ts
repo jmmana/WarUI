@@ -77,7 +77,7 @@ describe('canonical serialization, envelope, partial restore (A21-F08, F09, F10)
   it('serializes deterministically and hashes stably', () => {
     const g = mk();
     const s = createStateKit(g).getState();
-    const shuffled = { expansion: s.expansion, selection: s.selection, sort: s.sort, columns: s.columns, meta: { columnFingerprint: s.meta.columnFingerprint, schemaVersion: s.meta.schemaVersion } } as typeof s;
+    const shuffled = Object.fromEntries(Object.entries(s).reverse()) as typeof s;
     expect(serializeState(shuffled)).toBe(serializeState(s));
     expect(getStateHash(s)).toMatch(/^[0-9a-f]{64}$/);
     expect(stateEquals(s, shuffled)).toBe(true);
