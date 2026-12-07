@@ -1,6 +1,6 @@
 import { createFormulaModule, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const grid = createGrid({ rows, columns, getRowId });
 const formulas = createFormulaModule(grid, {
@@ -24,21 +24,7 @@ export default {
   description: 'Budget grid whose Total column holds formulas such as =B1*C1.',
   expectedBehavior:
     'With formulas enabled, Total cells show computed numbers. Disabled, they show the literal text. With allowFormulas off on Total, the text stays plain.',
-  controls: [
-    {
-      name: 'enabled',
-      label: 'formulas.enabled',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'allow',
-      label: 'allowFormulas on Total',
-      type: 'checkbox',
-      default: true,
-    },
-    { name: 'prefix', label: 'Formula prefix', type: 'text', default: '=' },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -81,77 +67,85 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const prefix =
-      typeof values.prefix === 'string' && values.prefix ? values.prefix : '=';
+  render(target) {
     const qty = [2, 3, 4, 6, 5];
     const price = [10, 5, 7, 2, 3];
-    const rows: Row[] = qty.map((q, i) => ({
-      id: i + 1,
-      item: `Item ${i + 1}`,
-      qty: q,
-      price: price[i] ?? 0,
-      total: `${prefix}B${i + 1}*C${i + 1}`,
-    }));
-    const api = createGrid<Row>({
-      batching: 'sync',
-      rows,
-      getRowId: (r) => r.id,
-      columns: [
-        { id: 'item', field: 'item', header: 'Item' },
-        { id: 'qty', field: 'qty', header: 'Qty' },
-        { id: 'price', field: 'price', header: 'Price' },
-        { id: 'total', field: 'total', header: 'Total' },
-      ],
-    });
+    let enabled = true;
+    let allow = true;
+    let prefix = '=';
     let committed = 0;
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Formula log');
-    status.textContent = '0 formulas committed';
-    const formulas = createFormulaModule(api, {
-      formulas: { enabled: values.enabled === true, prefix },
-      columns: [{ id: 'total', allowFormulas: values.allow === true }],
-      onFormulaCommitted() {
-        committed++;
-        status.textContent = `${committed} formulas committed`;
+    let formulas: ReturnType<typeof createFormulaModule<Row>>;
+    const columnIds = ['item', 'qty', 'price', 'total'];
+
+    const build = () => {
+      const rows: Row[] = qty.map((q, i) => ({
+        id: i + 1,
+        item: `Item ${i + 1}`,
+        qty: q,
+        price: price[i] ?? 0,
+        total: `${prefix}B${i + 1}*C${i + 1}`,
+      }));
+      const api = createGrid<Row>({
+        batching: 'sync',
+        rows,
+        getRowId: (r) => String(r.id),
+        defaultColDef: { sortable: true },
+        columns: [
+          { id: 'item', field: 'item', header: 'Item' },
+          { id: 'qty', field: 'qty', header: 'Qty' },
+          { id: 'price', field: 'price', header: 'Price' },
+          { id: 'total', field: 'total', header: 'Total' },
+        ],
+      });
+      formulas = createFormulaModule(api, {
+        formulas: { enabled, prefix },
+        columns: [{ id: 'total', allowFormulas: allow }],
+        onFormulaCommitted() {
+          committed++;
+          log.value = `${committed} formulas committed`;
+        },
+      });
+      formulas.onChange(() => demo?.refresh());
+      return api;
+    };
+
+    const demo = mountGridDemo<Row>(target, {
+      grid: build(),
+      label: 'Budget',
+      height: 280,
+      selection: 'single',
+      editable: [],
+      renderCell(cell, row, columnId) {
+        if (!columnIds.includes(columnId)) return false;
+        const id = String(row.id);
+        cell.textContent = formulas.getDisplayValue(id, columnId);
+        const description = formulas.getCellDescription(id, columnId);
+        if (description) cell.setAttribute('aria-description', description);
+        return true;
       },
     });
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Budget');
-    const head = table.createTHead().insertRow();
-    for (const label of ['Item', 'Qty', 'Price', 'Total']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    const paint = () => {
-      body.replaceChildren();
-      for (const row of api.getVisibleRows()) {
-        const id = String(row.id);
-        const tr = body.insertRow();
-        for (const column of ['item', 'qty', 'price', 'total']) {
-          const td = tr.insertCell();
-          td.textContent = formulas.getDisplayValue(id, column);
-          const description = formulas.getCellDescription(id, column);
-          if (description) td.setAttribute('aria-description', description);
-        }
-      }
+    const log = demo.output('Formula log', '0 formulas committed', 'Formulas');
+
+    const rebuild = () => {
+      const old = demo.grid;
+      demo.setGrid(build());
+      old.dispose();
     };
-    formulas.onChange(paint);
-    paint();
-    const label = doc.createElement('label');
-    label.textContent = 'New Total formula for row 1 ';
-    const input = doc.createElement('input');
-    input.type = 'text';
-    input.value = `${prefix}B1+C1`;
-    label.append(input);
-    const commit = action(doc, 'Commit formula', () =>
-      formulas.commit('1', 'total', input.value),
-    );
-    target.append(table, label, commit, status);
+    demo.toggle('formulas.enabled', enabled, (on) => {
+      enabled = on;
+      rebuild();
+    });
+    demo.toggle('allowFormulas on Total', allow, (on) => {
+      allow = on;
+      rebuild();
+    });
+    const prefixInput = demo.input('Formula prefix', {}, (text) => {
+      prefix = text || '=';
+      rebuild();
+    });
+    prefixInput.value = prefix;
+    const formula = demo.input('New Total formula for row 1', {}, () => {});
+    formula.value = `${prefix}B1+C1`;
+    demo.button('Commit formula', () => formulas.commit('1', 'total', formula.value));
   },
 } satisfies Example;

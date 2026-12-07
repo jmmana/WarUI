@@ -1,9 +1,17 @@
 import {
   createFormulaEngine,
+  createGrid,
   formulaAstChildren,
   type FormulaAst,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface NodeRow {
+  id: number;
+  depth: number;
+  node: string;
+}
 
 const source = `const engine = createFormulaEngine({ formulas: { maxAstDepth: 32 } });
 const result = engine.parse('=SUM(A1:A3)*2+IF(B1>0,1,-1)');
@@ -42,22 +50,7 @@ export default {
     'Type a formula and inspect its tokens and syntax tree. Nothing is evaluated as JavaScript.',
   expectedBehavior:
     'Each edit updates the AST. Property access gives #NAME?, and formulas deeper than the maximum depth are rejected as too complex.',
-  controls: [
-    {
-      name: 'tokens',
-      label: 'Show token stream',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'maxAstDepth',
-      label: 'Maximum AST depth',
-      type: 'number',
-      min: 1,
-      max: 200,
-      default: 32,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -94,29 +87,42 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const depth = Math.min(
-      200,
-      Math.max(1, Math.floor(Number(values.maxAstDepth)) || 32),
-    );
-    const engine = createFormulaEngine({ formulas: { maxAstDepth: depth } });
-    const label = doc.createElement('label');
-    label.textContent = 'Formula ';
-    const input = doc.createElement('input');
-    input.type = 'text';
-    input.value = '=SUM(A1:A3)*2+IF(B1>0,1,-1)';
-    label.append(input);
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
+    let depth = 32;
+    let engine = createFormulaEngine({ formulas: { maxAstDepth: depth } });
+
+    const grid = createGrid<NodeRow>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows: [],
+      columns: [
+        { id: 'id', field: 'id', header: '#', width: 70 },
+        { id: 'depth', field: 'depth', header: 'Depth', width: 90 },
+        { id: 'node', field: 'node', header: 'Node', width: 260 },
+      ],
+    });
+    const demo = mountGridDemo<NodeRow>(target, {
+      grid,
+      label: 'AST nodes',
+      height: 280,
+      selection: 'single',
+      editable: [],
+      emptyText: 'No syntax tree',
+    });
+    const status = demo.output('Parse result', '', 'Result');
     status.setAttribute('aria-live', 'polite');
-    status.setAttribute('aria-label', 'Parse result');
+    const tokensBox = demo.box('Tokens');
+    tokensBox.style.display = 'none';
     const tokenList = doc.createElement('ol');
     tokenList.setAttribute('aria-label', 'Token stream');
-    tokenList.hidden = values.tokens !== true;
+    tokensBox.append(tokenList);
+    const treeBox = demo.box('Syntax tree');
     const tree = doc.createElement('ul');
     tree.setAttribute('role', 'tree');
     tree.setAttribute('aria-label', 'Formula AST');
+    treeBox.append(tree);
 
     const build = (node: FormulaAst): HTMLLIElement => {
       const item = doc.createElement('li');
@@ -133,8 +139,25 @@ export default {
       }
       return item;
     };
+    const flatten = (node: FormulaAst, level: number, out: NodeRow[]) => {
+      out.push({ id: out.length + 1, depth: level, node: describe(node) });
+      for (const child of formulaAstChildren(node))
+        flatten(child, level + 1, out);
+      return out;
+    };
 
-    const update = () => {
+    const input = demo.input('Formula', {}, () => update());
+    input.value = '=SUM(A1:A3)*2+IF(B1>0,1,-1)';
+    demo.input('Maximum AST depth', { type: 'number', min: '1', max: '200' }, (text) => {
+      depth = Math.min(200, Math.max(1, Math.floor(Number(text)) || 32));
+      engine = createFormulaEngine({ formulas: { maxAstDepth: depth } });
+      update();
+    }).value = String(depth);
+    demo.toggle('Show token stream', false, (on) => {
+      tokensBox.style.display = on ? '' : 'none';
+    });
+
+    function update() {
       const text = input.value;
       const result = engine.validate(text);
       const parsed = engine.parse(text);
@@ -147,12 +170,14 @@ export default {
       );
       tree.replaceChildren();
       if (parsed.ok) tree.append(build(parsed.ast));
+      grid.setRows(parsed.ok ? flatten(parsed.ast, 0, []) : []);
+      demo.refresh();
       const first = tree.querySelector<HTMLElement>('[role=treeitem]');
       if (first) first.tabIndex = 0;
-      status.textContent = result.valid
+      status.value = result.valid
         ? 'Valid formula'
         : `${result.error?.code ?? '#ERROR!'} ${result.error?.message ?? ''} at offset ${result.error?.offset ?? 0}`;
-    };
+    }
     tree.addEventListener('keydown', (event) => {
       const current = event.target as HTMLElement;
       const items = [
@@ -180,8 +205,6 @@ export default {
         group.removeAttribute('hidden');
       }
     });
-    input.addEventListener('input', update);
     update();
-    target.append(label, status, tokenList, tree);
   },
 } satisfies Example;
