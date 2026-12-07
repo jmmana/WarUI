@@ -195,8 +195,10 @@ export class WarSelect extends WarElement {
       }
       [part~='option'] {
         padding: var(--war-space-xs) var(--war-control-padding-inline);
-        white-space: pre-wrap;
         cursor: pointer;
+      }
+      .text {
+        white-space: pre-wrap;
       }
       [part~='option'][aria-selected='true'] {
         font-weight: var(--war-font-weight-semibold);
@@ -590,7 +592,7 @@ export class WarSelect extends WarElement {
       @mousedown=${(event: Event) => event.preventDefault()}
       @click=${() => this.choose(index, 'pointer')}
     >
-      ${item.label}
+      <span class="text">${item.label}</span>
     </div>`;
   }
 
