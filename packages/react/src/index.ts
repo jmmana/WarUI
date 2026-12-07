@@ -22,3 +22,4 @@ export {
   type WarUIConfigContextValue,
   type WarUIConfigProviderProps,
 } from './war-ui-config.js';
+export { WarSelect, type WarSelectProps } from './generated/WarSelect.js';
