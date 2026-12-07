@@ -456,6 +456,23 @@ export function mountGridView<TRow extends object>(
       return;
     }
     cell.removeAttribute('aria-invalid');
+    if (options.renderCell) {
+      let host = cell.firstElementChild;
+      if (
+        !(host instanceof HTMLElement) ||
+        host.dataset.custom !== '1' ||
+        cell.childNodes.length !== 1
+      ) {
+        host = doc.createElement('span');
+        host.className = 'wgd-text';
+        (host as HTMLElement).dataset.custom = '1';
+        cell.replaceChildren(host);
+      }
+      host.replaceChildren();
+      if (options.renderCell(host as HTMLElement, row, column.id, value) !== false)
+        return;
+      delete (host as HTMLElement).dataset.custom;
+    }
     const span = cell.firstElementChild;
     if (span instanceof HTMLSpanElement && cell.childNodes.length === 1) {
       if (span.textContent !== text) span.textContent = text;
@@ -471,6 +488,8 @@ export function mountGridView<TRow extends object>(
   const fillRow = (line: HTMLElement, index: number, allowed: Set<string>) => {
     const row = rows[index] as TRow;
     line.className = index % 2 === 1 ? 'wgd-row even' : 'wgd-row';
+    const rowExtra = options.rowClass?.(row);
+    if (rowExtra) line.className += ` ${rowExtra}`;
     line.setAttribute('aria-rowindex', String(index + 2));
     line.dataset.row = String(index);
     line.style.insetBlockStart = `${index * rowH}px`;
