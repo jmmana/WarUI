@@ -150,6 +150,63 @@ export interface PrefetchIssued {
   readonly direction: PrefetchDirection;
 }
 
+export interface RetryOptions {
+  /** Retries after the first attempt. 0 disables retry. Defaults to 0. */
+  readonly maxAttempts?: number;
+  /** Defaults to 200. */
+  readonly baseDelayMs?: number;
+  /** Defaults to 5000. */
+  readonly maxDelayMs?: number;
+  /** Equal jitter: the delay becomes a random value in [delay/2, delay]. Defaults to true. */
+  readonly jitter?: boolean;
+  /** Decides whether an error is retried. Defaults to `defaultIsRetryable`. */
+  readonly isRetryable?: (error: unknown) => boolean;
+  /** Random source in [0, 1) for jitter, for deterministic tests. */
+  readonly random?: () => number;
+}
+
+export interface RequestRetry {
+  readonly requestId: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+  /** Number of the attempt that is about to run. The first retry is attempt 2. */
+  readonly attempt: number;
+  readonly delayMs: number;
+  readonly error: unknown;
+}
+
+/** Abort errors and HTTP 4xx (except 408 and 429) are not retried; everything else is. */
+export function defaultIsRetryable(error: unknown): boolean {
+  const e = error as { name?: unknown; status?: unknown } | null | undefined;
+  if (e?.name === 'AbortError') return false;
+  const status = e?.status;
+  if (typeof status === 'number') {
+    if (status === 408 || status === 429) return true;
+    if (status >= 400 && status < 500) return false;
+  }
+  return true;
+}
+
+/**
+ * Delay before attempt n: min(maxDelayMs, baseDelayMs * 2^(n-1)), then jitter.
+ * A finite non-negative `retryAfterMs` on the error takes precedence.
+ */
+export function retryDelay(
+  attempt: number,
+  baseDelayMs = 200,
+  maxDelayMs = 5000,
+  jitter = true,
+  random: () => number = Math.random,
+  error?: unknown,
+): number {
+  const hinted = (error as { retryAfterMs?: unknown } | null | undefined)
+    ?.retryAfterMs;
+  if (typeof hinted === 'number' && Number.isFinite(hinted) && hinted >= 0)
+    return hinted;
+  const raw = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1));
+  return jitter ? raw / 2 + (random() * raw) / 2 : raw;
+}
+
 /** Returns the scroll height for a row count. The 'scale' strategy compresses it below maxHeight, 'clamp' cuts it. */
 export function virtualHeight(
   count: number,
@@ -245,6 +302,8 @@ export function createRemote<TRow extends object>(
     prefetchBlocks?: number;
     prefetchDirectionAware?: boolean;
     prefetchIssued?: (payload: PrefetchIssued) => void;
+    retry?: RetryOptions;
+    retried?: (payload: RequestRetry) => void;
   },
 ) {
   const cache = new Map<number, TRow>();
@@ -425,6 +484,7 @@ export function createRemote<TRow extends object>(
     const requestId = ++nextId;
     const controller = new AbortController();
     let done = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const entry: Pending = {
       requestId,
       start,
@@ -434,6 +494,8 @@ export function createRemote<TRow extends object>(
       cancel(reason) {
         if (done) return;
         done = true;
+        if (retryTimer !== undefined) clearTimeout(retryTimer);
+        retryTimer = undefined;
         active.delete(entry);
         controller.abort();
         for (let i = start; i < end; i++) inflight.delete(i);
@@ -589,23 +651,70 @@ export function createRemote<TRow extends object>(
           });
       }
     };
-    let outcome: PromiseLike<WindowResult<TRow>>;
-    try {
-      outcome = Promise.resolve(
-        source.fetchWindow({
-          requestId,
-          startIndex: start,
-          endIndex: end,
-          signal: controller.signal,
-          ...(cursor !== undefined && { cursor }),
-          priority,
-        }),
+    const retryCfg = hooks.retry;
+    const maxRetries = Math.max(0, retryCfg?.maxAttempts ?? 0);
+    let attemptNo = 1;
+    const handleFailure = (error: unknown) => {
+      if (done) return;
+      let retryable = false;
+      if (
+        gen === generation &&
+        !controller.signal.aborted &&
+        attemptNo <= maxRetries
+      ) {
+        try {
+          retryable = (retryCfg?.isRetryable ?? defaultIsRetryable)(error);
+        } catch {
+          retryable = false;
+        }
+      }
+      if (!retryable) {
+        fail(error);
+        return;
+      }
+      attemptNo++;
+      const delayMs = retryDelay(
+        attemptNo,
+        retryCfg?.baseDelayMs,
+        retryCfg?.maxDelayMs,
+        retryCfg?.jitter,
+        retryCfg?.random,
+        error,
       );
-    } catch (error) {
-      fail(error);
-      return;
-    }
-    void outcome.then(succeed, fail);
+      hooks.retried?.({
+        requestId,
+        startIndex: start,
+        endIndex: end,
+        attempt: attemptNo,
+        delayMs,
+        error,
+      });
+      retryTimer = setTimeout(() => {
+        retryTimer = undefined;
+        if (done || controller.signal.aborted || gen !== generation) return;
+        run();
+      }, delayMs);
+    };
+    const run = () => {
+      let outcome: PromiseLike<WindowResult<TRow>>;
+      try {
+        outcome = Promise.resolve(
+          source.fetchWindow({
+            requestId,
+            startIndex: start,
+            endIndex: end,
+            signal: controller.signal,
+            ...(cursor !== undefined && { cursor }),
+            priority,
+          }),
+        );
+      } catch (error) {
+        handleFailure(error);
+        return;
+      }
+      void outcome.then(succeed, handleFailure);
+    };
+    run();
   }
 
   const prefetchDepth = (): number => {
