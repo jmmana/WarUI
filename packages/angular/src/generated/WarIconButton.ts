@@ -21,6 +21,9 @@ type NativeElement = HTMLElement & {
   activeIcon?: string;
   toggle?: boolean;
   label?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
   showLabel?: boolean;
   labelPosition?: 'end' | 'start' | 'top' | 'bottom';
   labelMinWidthPx?: number | undefined;
@@ -107,6 +110,8 @@ type NativeElement = HTMLElement & {
       (focusout)="onTouched()"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-icon-button>
   `,
 })
@@ -118,6 +123,13 @@ export class WarIconButton implements ControlValueAccessor {
   readonly activeIcon = input<string>();
   readonly toggle = input<boolean>();
   readonly label = input<string>();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly palette = input<
+    'default' | 'sequential' | 'diverging' | 'categorical' | undefined
+  >();
+  readonly fontScale = input<number | undefined>();
   readonly showLabel = input<boolean>();
   readonly labelPosition = input<'end' | 'start' | 'top' | 'bottom'>();
   readonly labelMinWidthPx = input<number | undefined>();
@@ -208,6 +220,12 @@ export class WarIconButton implements ControlValueAccessor {
       if (toggle !== undefined) control.toggle = toggle;
       const label = this.label();
       if (label !== undefined) control.label = label;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
       const showLabel = this.showLabel();
       if (showLabel !== undefined) control.showLabel = showLabel;
       const labelPosition = this.labelPosition();

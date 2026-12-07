@@ -24,6 +24,10 @@ import {
   type WarSize,
 } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  WAR_ICON_BUTTON_STATES,
+  iconButtonStateNames,
+} from './icon-button-theme.js';
 import { MISSING_ICON } from './icon-builtins.js';
 import {
   DEFAULT_ICON_SET,
@@ -180,9 +184,24 @@ export function safeBackground(value: unknown): string | undefined {
  * @fires {CustomEvent<{type:string}>} war-icon-button-click - Cancelable, before activation.
  * @fires {CustomEvent<{active:boolean}>} war-icon-button-toggle - After `toggle` changes `active`.
  * @fires {CustomEvent<{reason:string,icon:string}>} war-icon-button-error - The fallback icon is shown.
+ * @attr {string} theme - `light | dark | auto | high-contrast`; `auto` follows the system.
+ * @attr {string} palette - `default | sequential | diverging | categorical` colour scale.
+ * @attr {number} font-scale - Multiplier for the label and badge text (0.5-3).
+ * @slot tooltip - Custom tooltip content; replaces the `tooltip` text.
+ * @slot empty - Shown when the button has neither icon nor label.
  * @csspart base - Native control.
  * @csspart icon - Icon wrapper.
  * @csspart label - Visible label text.
+ * @csspart badge - Badge overlay.
+ * @csspart tip - Tooltip.
+ * @csspart ring - Progress ring.
+ * @csspart indicator - Indicator mark.
+ * @csspart state - Success or error glyph.
+ * @csspart caret - Menu caret.
+ * @csspart menu - Menu container.
+ * @csspart status - Live status text.
+ * @cssprop --war-icon-button-padding - Inner padding (density sets the default).
+ * @cssprop --war-icon-button-font-scale - Text scale multiplier.
  * @cssprop --war-icon-button-icon-size - Icon size.
  * @cssprop --war-icon-button-icon-color - Icon colour (also `-hover`, `-active`, `-disabled`).
  * @cssprop --war-icon-button-animation-duration - Animation duration.
@@ -198,6 +217,9 @@ export class WarIconButton extends WarElement {
     activeIcon: { attribute: 'active-icon', reflect: true },
     toggle: { type: Boolean, reflect: true },
     label: { reflect: true },
+    theme: { reflect: true },
+    palette: { reflect: true },
+    fontScale: { type: Number, attribute: 'font-scale', reflect: true },
     showLabel: { type: Boolean, attribute: 'show-label', reflect: true },
     labelPosition: { attribute: 'label-position', reflect: true },
     labelMinWidthPx: { type: Number, attribute: 'label-min-width-px' },
@@ -310,7 +332,7 @@ export class WarIconButton extends WarElement {
         gap: var(--war-space-xs);
         min-inline-size: calc(var(--_size) + 2 * var(--war-space-sm));
         min-block-size: calc(var(--_size) + 2 * var(--war-space-sm));
-        padding: var(--war-space-sm);
+        padding: var(--war-icon-button-padding, var(--war-space-sm));
         border: var(--war-border-width) solid var(--war-icon-button-stroke);
         border-radius: var(--war-icon-button-radius, var(--_radius));
         background: var(
@@ -319,8 +341,76 @@ export class WarIconButton extends WarElement {
         );
         color: var(--war-icon-button-foreground, var(--war-icon-button-text));
         font: inherit;
+        font-family: var(--war-font-family, inherit);
+        font-size: calc(1em * var(--war-icon-button-font-scale, 1));
         text-decoration: none;
         cursor: pointer;
+      }
+      :host([density='comfortable']) [part='base'] {
+        padding: var(--war-icon-button-padding, var(--war-space-sm));
+      }
+      :host([density='spacious']) [part='base'] {
+        padding: var(--war-icon-button-padding, var(--war-space-md));
+        min-inline-size: calc(var(--_size) + 2 * var(--war-space-md));
+        min-block-size: calc(var(--_size) + 2 * var(--war-space-md));
+      }
+      :host([theme='light']) {
+        color-scheme: light;
+      }
+      :host([theme='dark']) {
+        color-scheme: dark;
+      }
+      :host([theme='auto']) {
+        color-scheme: light dark;
+      }
+      @media print {
+        :host([theme='dark']),
+        :host([theme='auto']) {
+          color-scheme: light;
+        }
+      }
+      :host([theme='high-contrast']) {
+        --war-icon-button-stroke: CanvasText;
+        --war-icon-button-fill: Canvas;
+        --war-icon-button-text: CanvasText;
+        --war-border-width: 3px;
+        color-scheme: light dark;
+      }
+      :host([theme='high-contrast']) [part='base']:focus-visible {
+        outline: 4px solid Highlight;
+        outline-offset: 3px;
+      }
+      :host([theme='high-contrast']) [part='base'][aria-pressed='true'] {
+        border-style: double;
+        text-decoration: underline;
+      }
+      :host([palette='sequential']) {
+        --war-icon-button-fill: color-mix(
+          in srgb,
+          var(--war-color-primary) 70%,
+          Canvas
+        );
+        --war-icon-button-stroke: var(--war-color-primary);
+      }
+      :host([palette='diverging']) {
+        --war-icon-button-fill: var(--war-color-info);
+        --war-icon-button-stroke: var(--war-color-warning);
+        --war-icon-button-text: var(
+          --war-color-on-info,
+          var(--war-color-on-primary)
+        );
+      }
+      :host([palette='categorical']) {
+        --war-icon-button-fill: var(--war-color-success);
+        --war-icon-button-stroke: var(--war-color-success);
+        --war-icon-button-text: var(
+          --war-color-on-success,
+          var(--war-color-on-primary)
+        );
+      }
+      [part='badge'] {
+        font-variant-numeric: tabular-nums;
+        font-size: calc(0.7rem * var(--war-icon-button-font-scale, 1));
       }
       :host([density='compact']) [part='base'] {
         padding: var(--war-space-xs);
@@ -771,6 +861,10 @@ export class WarIconButton extends WarElement {
   declare activeIcon: string;
   declare toggle: boolean;
   declare label: string;
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  declare palette:
+    'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  declare fontScale: number | undefined;
   declare showLabel: boolean;
   declare labelPosition: 'end' | 'start' | 'top' | 'bottom';
   declare labelMinWidthPx: number | undefined;
@@ -916,6 +1010,46 @@ export class WarIconButton extends WarElement {
     this.liveText = '';
     this.tipOpen = false;
     this.tipDismissed = false;
+    this.addEventListener('pointerenter', () => this.setFact('hovered', true));
+    this.addEventListener('pointerleave', () => this.setFact('hovered', false));
+    this.addEventListener('focusin', () => this.setFact('focused', true));
+    this.addEventListener('focusout', () => this.setFact('focused', false));
+  }
+
+  private facts = { hovered: false, focused: false };
+  private shownStates = '';
+  private slotWatch: MutationObserver | undefined;
+
+  private setFact(name: 'hovered' | 'focused', on: boolean): void {
+    this.facts[name] = on;
+    this.syncStates();
+  }
+
+  /** Mirrors hovered/selected/focused/disabled/loading/empty to `:state()` and `data-state`. */
+  private syncStates(): void {
+    const names = iconButtonStateNames({
+      ...this.facts,
+      active: this.active,
+      toggle: this.toggle,
+      disabled: this.hardDisabled,
+      loading: this.busy,
+      hasIcon: Boolean(this.icon || this.image || this.hasSlotted),
+      hasLabel: Boolean(this.label && (this.showLabel || this.hasSlotted)),
+    });
+    const key = names.join(' ');
+    if (key === this.shownStates) return;
+    this.shownStates = key;
+    const set = this.internals?.states;
+    for (const name of WAR_ICON_BUTTON_STATES) {
+      try {
+        if (names.includes(name)) set?.add(name);
+        else set?.delete(name);
+      } catch {
+        /* CustomStateSet unsupported */
+      }
+    }
+    if (key) this.setAttribute('data-state', key);
+    else this.removeAttribute('data-state');
   }
 
   /** Read-only icon state. */
@@ -951,6 +1085,16 @@ export class WarIconButton extends WarElement {
     this.wireBehaviour();
     this.restoreToggle();
     this.watchResponsive();
+    this.slotWatch?.disconnect();
+    if (typeof MutationObserver !== 'undefined') {
+      this.slotWatch = new MutationObserver(() => this.requestUpdate());
+      this.slotWatch.observe(this, { childList: true });
+    }
+  }
+
+  override disconnectedCallback(): void {
+    this.slotWatch?.disconnect();
+    super.disconnectedCallback();
   }
 
   private prefersReducedMotion(): boolean {
@@ -1060,6 +1204,13 @@ export class WarIconButton extends WarElement {
     if (error) this.emit('icon-button-error', error);
     if (changed.has('label') || changed.has('image')) this.warnWithoutLabel();
     this.trackChanges(changed);
+    if (changed.has('fontScale')) {
+      const scale = Number(this.fontScale);
+      if (Number.isFinite(scale) && scale >= 0.5 && scale <= 3)
+        this.style.setProperty('--war-icon-button-font-scale', String(scale));
+      else this.style.removeProperty('--war-icon-button-font-scale');
+    }
+    this.syncStates();
     if (changed.has('shortcut') && this.shortcut !== this.syncedShortcut)
       this.syncShortcut();
   }
@@ -1868,9 +2019,9 @@ export class WarIconButton extends WarElement {
       String(this.description ?? ''),
     ]);
     const a11y = html`<span id="desc" class="sr">${extra}</span>${
-        tipText
+        tipText || this.querySelector(':scope > [slot="tooltip"]')
           ? html`<span id="tip" part="tip" role="tooltip" ?hidden=${!tipVisible}
-              >${tipText}</span
+              ><slot name="tooltip">${tipText}</slot></span
             >`
           : nothing
       }${
@@ -1889,6 +2040,10 @@ export class WarIconButton extends WarElement {
       : nothing;
     const contents = html`${extras}${this.renderIcon()}${stateGlyph}${this.menu ? html`<span part="caret" aria-hidden="true"></span>` : nothing}${
       textVisible ? html`<span part="label">${label}</span>` : nothing
+    }${
+      this.querySelector(':scope > [slot="empty"]')
+        ? html`<slot name="empty"></slot>`
+        : nothing
     }`;
     const position = textVisible ? this.labelPosition : undefined;
     if (this.href !== undefined) {
