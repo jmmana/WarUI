@@ -33,6 +33,7 @@ export type CountdownThemeMode = 'light' | 'dark' | 'auto' | 'high-contrast';
 
 /** Resolves a theme mode to a concrete theme; `auto` follows the system. */
 export function resolveTheme(
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
   mode: CountdownThemeMode | string | undefined,
   systemDark: boolean,
 ): 'light' | 'dark' | 'high-contrast' {

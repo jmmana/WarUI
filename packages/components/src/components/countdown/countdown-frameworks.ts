@@ -126,11 +126,11 @@ export function adapterRegistry(): {
   const map = new Map<string, Adapter<unknown>>([
     ['ms', msAdapter],
     ['seconds', secondsAdapter],
-    ['date', dateAdapter as Adapter<unknown>],
-    ['iso', isoAdapter as Adapter<unknown>],
+    ['date', dateAdapter],
+    ['iso', isoAdapter],
   ]);
   return {
-    register: (n, a) => void map.set(n, a as Adapter<unknown>),
+    register: (n, a) => void map.set(n, a),
     get: (n) => map.get(n),
     names: () => [...map.keys()],
   };

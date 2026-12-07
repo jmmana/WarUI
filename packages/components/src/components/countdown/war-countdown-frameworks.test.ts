@@ -27,6 +27,7 @@ test('COUN-A08-F02 uncontrolled and controlled binding', () => {
 test('COUN-A08-F03 typed listeners return disposers', () => {
   const el = new EventTarget();
   const fn = vi.fn();
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
   const off = f.listen<{ n: number }>(el, 'war-finish', (d) => fn(d.n));
   el.dispatchEvent(new CustomEvent('war-finish', { detail: { n: 1 } }));
   off();
@@ -85,6 +86,7 @@ test('COUN-A08-F10 mount and dispose leave no trace', () => {
 });
 test('COUN-A08-F11 the loader runs once', async () => {
   f.resetLoader();
+  // eslint-disable-next-line @typescript-eslint/require-await
   const loader = vi.fn(async () => 1);
   await f.loadCountdown(loader);
   await f.loadCountdown(loader);

@@ -168,7 +168,8 @@ export function valueState(input: unknown, loading = false): ValueState {
       ? input.getTime()
       : typeof input === 'number'
         ? input
-        : Date.parse(String(input));
+        : // eslint-disable-next-line @typescript-eslint/no-base-to-string
+          Date.parse(String(input));
   return Number.isFinite(ms) ? 'ready' : 'invalid';
 }
 
